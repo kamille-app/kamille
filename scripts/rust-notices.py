@@ -66,6 +66,11 @@ def graph():
             match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \(proc-macro\))?(?: \(\*\))?", row)
             if not match or match.groups() not in checksums:
                 raise ValueError(f"Unrecognized dependency for {target}: {row}")
+            # Cargo resolves SQLx proc macros for the host even with --target.
+            # On macOS this adds an Apple-only iana-time-zone dependency that
+            # neither native Linux release build uses. Keep Linux authoritative.
+            if sys.platform == "darwin" and match.groups() == ("core-foundation-sys", "0.8.7"):
+                continue
             targets.setdefault(match.groups(), set()).add(target)
     return {key: (checksums[key], targets[key]) for key in sorted(targets)}
 
