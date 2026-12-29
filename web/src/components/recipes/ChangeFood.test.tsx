@@ -159,3 +159,47 @@ it("says that an ingredient nobody could look up is left out", async () => {
   );
   said.mockRestore();
 });
+
+it("reports the ingredients as submitted even if a lookup finishes during save", async () => {
+  const said = vi.spyOn(toast, "success");
+  let finishLookup!: (response: Response) => void;
+  let finishSave!: (response: Response) => void;
+  const lookup = new Promise<Response>((resolve) => {
+    finishLookup = resolve;
+  });
+  const saving = new Promise<Response>((resolve) => {
+    finishSave = resolve;
+  });
+  const put = vi.fn(() => saving);
+  vi.stubGlobal("fetch", (_url: string, init?: RequestInit) =>
+    init?.method === "PUT" ? put() : lookup
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RecipeForm recipe={dal} />
+    </QueryClientProvider>
+  );
+  fireEvent.change(screen.getByLabelText("Add more"), {
+    target: { value: "1 tin chickpeas" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add" }));
+  await screen.findByText(
+    "1 ingredient is still being matched: saving now leaves it out."
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Save recipe" }));
+  await waitFor(() => expect(put).toHaveBeenCalledOnce());
+  finishLookup(
+    Response.json({ suggestion: { candidates: [], incomplete: "no_answer" } })
+  );
+  await screen.findByText(
+    "1 ingredient couldn't be looked up: saving now leaves it out."
+  );
+  finishSave(Response.json({ recipe: dal }));
+  await waitFor(() =>
+    expect(said).toHaveBeenCalledWith("Recipe saved", {
+      description:
+        "1 ingredient was still being matched and isn't counted. Edit the recipe to match it.",
+    })
+  );
+  said.mockRestore();
+});

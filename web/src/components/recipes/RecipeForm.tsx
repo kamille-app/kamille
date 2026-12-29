@@ -202,13 +202,11 @@ export function RecipeForm({
     Number.isInteger(servingsCount) && servingsCount >= 1
       ? perServing(totals, servingsCount)
       : null;
-  const matching = rowsMatching(rows);
-  const failedLookups = rowsNotLookedUp(rows);
   const leftOut = rows.filter((row) => row.status === "skipped").length;
   const lost = lostCharacters({ name, description, ingredients: rows, steps });
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (submitted: IngredientRow[]) => {
       const trimmedName = name.trim();
       if (!trimmedName) {
         throw new Error("Give the recipe a name");
@@ -227,13 +225,13 @@ export function RecipeForm({
       if (weight !== null && !(weight > 0 && weight <= 100_000)) {
         throw new Error("Cooked weight must be in grams");
       }
-      const unread = gramsProblem(rows);
+      const unread = gramsProblem(submitted);
       if (unread) {
         throw new Error(unread);
       }
       // Saved as shown: unconfirmed suggestions count, and lines still
       // being matched are saved as not counted.
-      const ingredients = rowsToInput(rows);
+      const ingredients = rowsToInput(submitted);
       const saved = await saveRecipe(savedId, {
         name: trimmedName,
         description: description.trim() || null,
@@ -269,7 +267,7 @@ export function RecipeForm({
       }
       return { recipe: saved, photoError: null };
     },
-    onSuccess: async ({ recipe: saved, photoError: failed }) => {
+    onSuccess: async ({ recipe: saved, photoError: failed }, submitted) => {
       queryClient.setQueryData(recipeKeys.one(saved.id), saved);
       await queryClient.invalidateQueries({ queryKey: ["recipes", "list"] });
       await queryClient.invalidateQueries({ queryKey: recipeKeys.sharing });
@@ -281,6 +279,9 @@ export function RecipeForm({
         return;
       }
       setPhotoError(null);
+      // A lookup may have finished since the request started.
+      const matching = rowsMatching(submitted);
+      const failedLookups = rowsNotLookedUp(submitted);
       const notCounted = [
         ...(matching > 0
           ? [
@@ -352,7 +353,7 @@ export function RecipeForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate();
+        save.mutate(rows);
       }}
     >
       {savedId ? (
