@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A pear with a curling leaf on a striped table</title>
+  <rect x="0" y="0" width="120" height="180" fill="#e6ba4e"/>
+  <rect x="0" y="113" width="120" height="67" fill="#e88c48"/>
+  <path d="M-20 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M-1 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M18 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M37 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M56 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M75 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M94 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M113 113l31 67" fill="none" stroke="#a94234" stroke-width="6"/>
+  <path d="M64 44C94 44 74 67 96 87C130 146 4 155 23 99C33 70 44 81 46 59Q46 44 64 44Z" fill="#577544"/>
+  <path d="M61 47Q61 84 35 94Q18 128 62 134Q-5 141 25 91C48 69 34 45 61 47Z" fill="#bdcc63"/>
+  <path d="M60 53Q60 35 74 23" fill="none" stroke="#463b32" stroke-width="4"/>
+  <path d="M65 39Q31 43 24 15Q55 9 65 39" fill="#224b3d"/>
+</svg>

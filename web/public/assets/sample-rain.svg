@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A small cabin under a shower of rain</title>
+  <rect x="0" y="0" width="120" height="180" fill="#475168"/>
+  <circle cx="29" cy="87" r="37" fill="#c0b494"/>
+  <rect x="0" y="109" width="120" height="71" fill="#232e40"/>
+  <path d="M44 111V94L68 73 94 94V111Z" fill="#152136"/>
+  <rect x="55" y="94" width="11" height="10" fill="#fcc16d"/>
+  <rect x="70" y="94" width="12" height="10" fill="#e28c4d"/>
+  <path d="M55 117H82L107 180H29Z" fill="#38445a"/>
+  <path d="M5 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M20 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M35 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M50 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M65 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M80 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M95 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M110 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M125 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M140 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M155 0l-34 79m19 3l-42 98" fill="none" stroke="#8e9aac" stroke-width="1.15"/>
+  <path d="M48 125h39M42 136h13m8 0h24M34 153h50" fill="none" stroke="#af9477" stroke-width="2"/>
+</svg>

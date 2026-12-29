@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Indigo night with a golden moon and four stars</title>
+  <rect x="0" y="0" width="120" height="180" fill="#434688"/>
+  <circle cx="60" cy="80" r="37" fill="#f3c76b"/>
+  <circle cx="73" cy="66" r="32" fill="#434688"/>
+  <path d="M0 118Q31 99 60 127T120 130V180H0Z" fill="#292e62"/>
+  <path d="M0 149Q38 157 120 116V180H0Z" fill="#171e49"/>
+  <path d="M38 23l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fcefd2"/>
+  <path d="M78 89l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fcefd2"/>
+  <path d="M98 43l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fcefd2"/>
+  <path d="M19 108l2 8 7 2-7 2-2 8-2-8-7-2 7-2Z" fill="#fcefd2"/>
+</svg>

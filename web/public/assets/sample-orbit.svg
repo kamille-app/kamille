@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A small planet on a bright elliptical orbit</title>
+  <rect x="0" y="0" width="120" height="180" fill="#171b38"/>
+  <circle cx="52" cy="88" r="38" fill="#da7545"/>
+  <path d="M50 50A38 38 0 0 1 52 126Q86 88 50 50" fill="#863853"/>
+  <ellipse cx="53" cy="88" rx="76" ry="19" transform="rotate(-35 53 88)" stroke="#fcde9b" fill="none" stroke-width="3"/>
+  <circle cx="95" cy="34" r="11" fill="#ffce64"/>
+  <circle cx="25" cy="29" r="3" fill="#ffedcc"/>
+  <circle cx="92" cy="145" r="2" fill="#fffadd"/>
+  <circle cx="49" cy="158" r="3" fill="#e98045"/>
+</svg>

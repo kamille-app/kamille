@@ -1,0 +1,27 @@
+query KamilleIssues($after: String) {
+  viewer {
+    issues(
+      first: 100
+      after: $after
+      orderBy: { field: CREATED_AT, direction: DESC }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        createdAt
+        repository {
+          id
+          nameWithOwner
+          isPrivate
+        }
+      }
+    }
+  }
+  rateLimit {
+    remaining
+    resetAt
+  }
+}

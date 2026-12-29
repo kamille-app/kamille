@@ -1,0 +1,94 @@
+# Hosting Kamille
+
+The [quick start](../README.md#try-it-locally) builds both application images
+from source. Use a dedicated Compose project and start from an empty database.
+The migration command understands this repository's SQLx history only.
+
+## What starts
+
+- Only the web listener is published, on `127.0.0.1:8080`. Caddy serves
+  the SPA, forwards API requests to Rust and routes signed file requests to
+  the dedicated MinIO bucket. The browser uses one origin.
+- PostgreSQL 16 stores accounts and app records. Redis 7.2 persists queues.
+  The Rust API runs the scheduler and consumers in the same process.
+- The storage volume, bucket setup and migration jobs finish and exit.
+  Exit code 0 is expected. Migration applies the SQL files, syncs the
+  exercise catalog and provisions separate database roles. The account CLI
+  runs on demand with owner permissions. Only trusted operators should have
+  access to it, Docker or either environment file.
+
+If startup fails, check `docker compose ps -a`, then inspect logs for just
+the failed service locally. Avoid publishing logs, container inspection
+output, signed URLs or expanded Compose configuration. A successful
+`/readyz` returns HTTP 200 with no body. Sign in and check an upload, too.
+
+## Network and registration
+
+Keep local HTTP on loopback. For external access, put a TLS reverse proxy on
+the same host in front of `127.0.0.1:8080`. Accept only your chosen hostname,
+preserve the original Host, path, query, request body and content headers,
+and disable caching of API and signed file responses. Support streaming and
+uploads up to 10 MiB. Do not publish the API, data services or storage console.
+
+By default the API sees the internal web proxy as the client. IP-based
+rate limits can therefore be shared across users. For a shared deployment,
+apply per-client limits at your TLS proxy as well. Never trust forwarded
+addresses from an unverified client.
+
+Edit the existing keys in `.env` before starting the public listener.
+
+```dotenv
+KAMILLE_PUBLIC_ORIGIN=https://journal.example.org
+KAMILLE_LOCAL_HTTP=0
+KAMILLE_REGISTRATION=closed
+EMAIL_DELIVERY=off
+```
+
+Use your own domain. A closed installation accepts accounts created by the
+[operator CLI](cli.md). To allow self-signup, set up [Cloudflare delivery](origins.md#email-and-privacy-contacts),
+set registration to `open`, recreate the API and check
+`docker compose run --rm cli registrations status`. There is no SMTP fallback.
+
+Store optional API settings in a private `.env.integrations` file next to
+`compose.yaml`. Keep it outside source control and restrict it to the owner.
+Run `docker compose up -d --build` after changes. Shell variables take
+precedence over Compose's .env file. Use a clean shell without unrelated
+service credentials.
+
+## External requests
+
+Configure only the [integrations](integrations.md) you intend to use. The
+default installation needs no shared OAuth credentials. Each person can
+supply a Hevy key. Mail and mobile push delivery are off. Automatic food
+picture lookup and product picture selection are off. To enable them set
+`KAMILLE_RUST_PICTURES=1` in `.env`. This allows the server to send product
+names and barcodes to Open Food Facts. Personal image uploads work either way.
+
+Even without connected accounts, explicit catalog and weather searches,
+external artwork and map tiles can contact other services. Check
+[provider terms and credits](../THIRD_PARTY_NOTICES.md) and tell users how
+to contact you, how the server handles backups, and which services you enable.
+
+## Updates and recovery
+
+1. Stop incoming use. From the installation directory run `docker compose down`
+   to stop writers and keep the volumes. **Do not add `-v`**. Keep the same
+   directory or Compose project name on every start.
+2. Take a consistent, encrypted backup of the stopped `pgdata`, `objects`
+   and `queues` volumes, both configuration files, and the matching source
+   revision or image digests. Retain the `chunks` volume for tabs still
+   using earlier versions. Test restoring into an isolated project before
+   relying on a backup. Block external delivery in recovery tests.
+3. Check out the intended release. Build both images with the quick-start
+   build command, or use [matching registry images](releasing.md). Run
+   `docker compose up -d --build`. Check the one-shot jobs, readiness, sign-in,
+   a saved entry and a file upload before reopening access.
+4. If an upgrade fails, keep traffic off. Resolve the failure and rerun
+   startup. Never edit previous migrations or erase the migration journal.
+   If rollback requires older data, restore the matching volumes, configuration
+   and release together. Rolling back containers alone does not undo SQL changes.
+
+The generated credentials are for a new installation. Changing a password
+in a file alone cannot rotate an initialized database owner's password.
+Preserve the signing and integration keys. A lost encryption key can require
+users to reconnect providers.

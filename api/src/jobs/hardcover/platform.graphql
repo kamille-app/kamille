@@ -1,0 +1,6 @@
+query KamillePlatforms {
+  platforms(limit: 100) {
+    id
+    name
+  }
+}

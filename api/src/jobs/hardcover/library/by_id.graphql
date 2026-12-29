@@ -1,0 +1,75 @@
+query KamilleShelfByIds($userId: Int!, $ids: [Int!]!, $limit: Int!) {
+  user_books(
+    where: { user_id: { _eq: $userId }, id: { _in: $ids } }
+    limit: $limit
+  ) {
+    id
+    book_id
+    edition_id
+    status_id
+    rating
+    review
+    review_markdown
+    review_has_spoilers
+    private_notes
+    owned
+    privacy_setting_id
+    date_added
+    updated_at
+    merged_at
+    original_book_id
+    read_count
+    book {
+      id
+      title
+      subtitle
+      slug
+      pages
+      audio_seconds
+      release_year
+      cached_image
+      canonical_id
+      default_physical_edition_id
+      default_cover_edition_id
+      default_ebook_edition_id
+      default_audio_edition_id
+      default_physical_edition {
+        id
+        isbn_10
+        isbn_13
+        pages
+        audio_seconds
+      }
+      default_cover_edition {
+        id
+        image {
+          url
+        }
+      }
+      featured_book_series {
+        position
+        details
+        series {
+          name
+        }
+      }
+      contributions(order_by: { id: asc }, limit: 8) {
+        contribution
+        author {
+          name
+        }
+      }
+    }
+    user_book_reads(order_by: { id: asc }, limit: 15) {
+      id
+      edition_id
+      started_at
+      finished_at
+      finished_at_precision
+      paused_at
+      progress
+      progress_pages
+      progress_seconds
+    }
+  }
+}

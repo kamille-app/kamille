@@ -1,0 +1,118 @@
+[package]
+name = "kamille-api"
+default-run = "kamille-api"
+edition = "2024"
+version = "0.1.0"
+publish = false
+license = "AGPL-3.0-only"
+
+[features]
+# Only scripts/queue-maintenance.sh prepares the isolated worker database.
+queue-rehearsal = ["native-auth"]
+native-auth = [
+  "dep:askama",
+  "dep:icu_collator",
+  "dep:redis",
+  "dep:zip",
+  "dep:bullmq-official",
+  "dep:image",
+  "dep:scraper",
+  "dep:webp",
+  "dep:ring",
+  "dep:aws-sigv4",
+  "dep:aws-credential-types",
+  "dep:ipnet",
+  "dep:rand",
+  "dep:url",
+  "dep:hickory-resolver",
+  "reqwest/json",
+  "reqwest/http2",
+  "dep:sea-orm",
+  "dep:hmac",
+  "dep:percent-encoding",
+  "dep:scrypt",
+  "dep:subtle",
+  "dep:hex",
+  "dep:chacha20poly1305",
+]
+
+[dependencies]
+askama = { version = "0.15", optional = true }
+icu_collator = { version = "2.4", optional = true }
+chacha20poly1305 = { version = "0.10", optional = true }
+scraper = { version = "0.25", optional = true, default-features = false }
+image = { version = "0.25.10", optional = true, default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+webp = { version = "0.3", optional = true, default-features = false }
+ring = { version = "0.17", optional = true }
+aws-sigv4 = { version = "1.7.2", optional = true }
+aws-credential-types = { version = "1", optional = true }
+ipnet = { version = "2", optional = true }
+rand = { version = "0.8", optional = true }
+url = { version = "2", optional = true }
+hickory-resolver = { version = "0.24", optional = true, features = [
+  "system-config",
+  "tokio-runtime",
+] }
+sea-orm = { version = "1.1.20", optional = true, default-features = false, features = ["macros", "with-chrono", "sqlx-postgres", "runtime-tokio-rustls"] }
+hmac = { version = "0.12", optional = true }
+percent-encoding = { version = "2", optional = true }
+scrypt = { version = "0.11", default-features = false, optional = true }
+subtle = { version = "2", optional = true }
+hex = { version = "0.4", optional = true }
+unicode-normalization = "0.1"
+axum = "0.8"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+jsonwebtoken = { version = "10", default-features = false, features = [
+  "rust_crypto",
+] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = [
+  "runtime-tokio",
+  "tls-rustls-ring",
+  "postgres",
+  "macros",
+  "migrate",
+  "uuid",
+  "chrono",
+  "json",
+] }
+tokio = { version = "1", features = [
+  "macros",
+  "rt-multi-thread",
+  "signal",
+  "io-util",
+  "net",
+  "time",
+] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["set-header", "timeout"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+uuid = { version = "1", features = ["serde", "v4", "v5"] }
+reqwest = { version = "0.12", default-features = false, features = [
+  "rustls-tls",
+] }
+bullmq-official = { version = "=1.5.5", optional = true }
+redis = { version = "=1.8.5", features = ["tokio-comp"], optional = true }
+unicode-segmentation = "1.12"
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"], optional = true }
+
+[dev-dependencies]
+axum = { version = "0.8", features = ["http2"] }
+
+[profile.dev]
+debug = 0
+
+[[example]]
+name = "queue_probe"
+path = "examples/queue_probe.rs"
+required-features = ["native-auth"]
+
+[[bin]]
+name = "kamille"
+path = "src/bin/kamille.rs"
+required-features = ["native-auth"]

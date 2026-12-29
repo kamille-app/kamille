@@ -1,0 +1,6 @@
+mutation KamilleDeleteUserBookRead($id: Int!) {
+  delete_user_book_read(id: $id) {
+    id
+    error
+  }
+}

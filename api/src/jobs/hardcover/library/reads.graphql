@@ -1,0 +1,17 @@
+query KamilleReads($userBookId: Int!, $limit: Int!, $after: Int!) {
+  user_book_reads(
+    where: { user_book_id: { _eq: $userBookId }, id: { _gt: $after } }
+    order_by: { id: asc }
+    limit: $limit
+  ) {
+    id
+    edition_id
+    started_at
+    finished_at
+    finished_at_precision
+    paused_at
+    progress
+    progress_pages
+    progress_seconds
+  }
+}

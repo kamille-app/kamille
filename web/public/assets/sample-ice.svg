@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Blue glacier and a pale crescent</title>
+  <rect x="0" y="0" width="120" height="180" fill="#304362"/>
+  <circle cx="34" cy="40" r="20" fill="#fff7d7"/>
+  <circle cx="43" cy="34" r="19" fill="#304362"/>
+  <path d="M0 129L44 85 56 92 82 41 120 105V180H0Z" fill="#d5faf8"/>
+  <path d="M82 41L73 115 95 97 120 120V105Z" fill="#78bed4"/>
+  <path d="M0 120L18 96 49 119 69 107 83 128 120 88V180H0Z" fill="#5281ab"/>
+  <path d="M0 124L44 156 120 101V180H0Z" fill="#12324e"/>
+</svg>

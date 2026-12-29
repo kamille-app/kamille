@@ -1,0 +1,71 @@
+/*
+  The details panel of a list-and-details page below the app's lg
+  breakpoint: hidden until an item is picked (`data-detail-open`), then over
+  the whole page on phones and as a drawer on tablets. From lg up the page's
+  own column styles apply. Behaviour is in `detail-overlay.ts`.
+*/
+.panel .close {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .panel:not([data-detail-open]) {
+    display: none;
+  }
+
+  :global(html:has([data-detail-open])) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .panel[data-detail-open] {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    /* The desktop column is see-through over the app background. As an
+       overlay it keeps that page colour, plus the same gradients, so the
+       list behind cannot show through in light or dark. */
+    background-color: var(--background);
+    background-image:
+      radial-gradient(
+        ellipse 70% 48% at 8% -8%,
+        var(--ambient-a),
+        transparent 58%
+      ),
+      radial-gradient(
+        ellipse 55% 42% at 100% 0%,
+        var(--ambient-b),
+        transparent 52%
+      ),
+      radial-gradient(
+        ellipse 48% 40% at 78% 108%,
+        var(--ambient-c),
+        transparent 50%
+      );
+    background-attachment: fixed;
+    border: 0;
+    padding: max(16px, env(safe-area-inset-top)) 16px
+      max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  .panel[data-detail-open] .close {
+    display: inline-flex;
+    align-self: flex-start;
+    flex-shrink: 0;
+    margin-bottom: 14px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .panel[data-detail-open] {
+    left: auto;
+    width: min(420px, 100%);
+    border-left: 1px solid var(--border);
+    box-shadow: -24px 0 48px
+      color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+}

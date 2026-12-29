@@ -1,0 +1,63 @@
+{% if !workouts.groups.is_empty() || !workouts.total.is_empty() %}
+{{ block("Workouts") }}
+{% if !workouts.total.is_empty() %}
+  <p class="k-fg" style="color:#131b29;font-size:14px;line-height:20px;padding:0 0 6px;vertical-align:top;font-weight:600;margin:0">{{ workouts.total }}</p>
+{% endif %}
+{{ table() }}
+{% for group in workouts.groups %}
+  <tr>
+  {% if workouts.labelled %}
+    <td class="k-muted k-rule" style="color:#4b5666;font-size:14px;line-height:20px;padding:6px 0;vertical-align:top;border-top:{% if loop.first && workouts.total.is_empty() %}none{% else %}1px solid #e1e5ea{% endif %};padding-right:12px;white-space:nowrap;width:1%">{{ group.label }}</td>
+  {% endif %}
+    <td class="k-rule" style="color:#131b29;font-size:14px;line-height:20px;padding:6px 0;vertical-align:top;border-top:{% if loop.first && workouts.total.is_empty() %}none{% else %}1px solid #e1e5ea{% endif %}">
+    {% for item in group.items %}
+      <div class="k-fg" style="color:#131b29">
+        {%- if let Some(url) = item.href -%}
+          <a class="k-fg" href="{{ url }}" style="color:#131b29;font-weight:600;text-decoration:none" target="_blank">{{ item.title }}</a>
+        {%- else -%}
+          <span style="font-weight:600">{{ item.title }}</span>
+        {%- endif -%}
+        {% if !item.detail.is_empty() %}<span class="k-muted" style="color:#4b5666"> · {{ item.detail }}</span>{% endif %}
+      </div>
+    {% endfor %}
+    </td>
+  </tr>
+{% endfor %}
+</tbody></table>
+{{ endblock() }}
+{% endif %}
+
+{% if !recovery.rows.is_empty() %}
+{{ block("Recovery") }}
+{% if recovery.daily %}
+  {% let row = recovery.rows[0] %}
+  <p class="k-fg" style="font-size:14px;line-height:20px;color:#131b29;padding:0;vertical-align:top;margin:0">
+    {%- if let Some(score) = row.score -%}
+      <span style="color:{{ row.fill() }}">●</span> <span style="font-weight:600">{{ score }}</span> recovery
+    {%- endif -%}
+    {% if !row.details.is_empty() %}<span class="k-muted" style="color:#4b5666">{% if row.score.is_some() %} · {% endif %}{{ row.details|join(" · ") }}</span>{% endif %}
+  </p>
+{% else %}
+  {{ table() }}
+  <tr>
+    <td class="k-muted" style="color:#4b5666;font-size:13px;line-height:18px;padding:6px 0;vertical-align:top;text-align:left">{% if !recovery.monthly %}Day{% endif %}</td>
+    <td class="k-muted" style="color:#4b5666;font-size:13px;line-height:18px;padding:6px 0 6px 6px;vertical-align:top;text-align:right">Recovery</td>
+    {% for column in recovery.columns %}
+      <td class="k-muted" style="color:#4b5666;font-size:13px;line-height:18px;padding:6px 0 6px 6px;vertical-align:top;text-align:right">{{ column.1 }}</td>
+    {% endfor %}
+  </tr>
+  {% for row in recovery.rows %}
+    <tr>
+      <td class="k-fg k-rule" style="color:#131b29;font-size:13px;line-height:18px;padding:6px 0;vertical-align:top;text-align:left;border-top:{% if row.average && !recovery.monthly %}2{% else %}1{% endif %}px solid #e1e5ea;font-weight:{% if row.average %}600{% else %}400{% endif %}">{{ row.label }}</td>
+      <td class="k-fg k-rule" style="color:#131b29;font-size:13px;line-height:18px;padding:6px 0 6px 6px;vertical-align:top;text-align:right;border-top:{% if row.average && !recovery.monthly %}2{% else %}1{% endif %}px solid #e1e5ea;white-space:nowrap">
+        {% if let Some(score) = row.score %}<span style="color:{{ row.fill() }}">●</span> <span style="font-weight:600">{{ score }}</span>{% else %}<span class="k-muted" style="color:#4b5666">–</span>{% endif %}
+      </td>
+      {% for column in recovery.columns %}
+        <td class="k-fg k-rule" style="color:#131b29;font-size:13px;line-height:18px;padding:6px 0 6px 6px;vertical-align:top;text-align:right;border-top:{% if row.average && !recovery.monthly %}2{% else %}1{% endif %}px solid #e1e5ea;font-weight:{% if row.average %}600{% else %}400{% endif %};white-space:nowrap">{% if row.values[column.0].is_empty() %}–{% else %}{{ row.values[column.0] }}{% endif %}</td>
+      {% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody></table>
+{% endif %}
+{{ endblock() }}
+{% endif %}

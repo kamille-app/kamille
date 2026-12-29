@@ -1,0 +1,84 @@
+# Building and serving the Kamille SPA
+
+TanStack Start builds an anonymous HTML shell and static files. The browser
+calls the [Rust API](../api/README.md) on the same origin. Keep database URLs,
+signing keys and provider credentials out of the frontend environment and files.
+
+## Local development
+
+From the repository root, install the locked frontend dependencies and start
+[Vite](../web/vite.config.ts).
+
+```sh
+cd web
+bun install --frozen-lockfile
+bun run dev
+```
+
+For signed-in flows, run the debug API in public mode on `127.0.0.1:8080`
+with `KAMILLE_LOCAL_HTTP=1` and synthetic accounts. Keep this listener on
+loopback. Leave the local HTTP flag unset for deployed services.
+
+Open **http://127.0.0.1:58081**. Vite and the API use that exact browser
+origin for local writes. Vite proxies API and protocol routes to Rust.
+Use `/readyz` to check backend readiness. On macOS the [browser smoke
+suite](smoke.md) can start both halves and their dependencies for you.
+
+## Build and test
+
+Run these commands in `web/`. The browser check needs Playwright Chromium.
+
+```sh
+bunx playwright-core install chromium
+bun run build:spa
+bun run test:spa
+bun run test scripts/spa
+```
+
+The [build script](../web/scripts/spa/build.ts) stages the client sources,
+public files and config in a temporary root to isolate dotenv files. It
+needs loopback for prerendering. Only the anonymous root shell is prerendered.
+Anything in it, including loader data, is public. The build rejects Start
+RPC imports and removes the temporary build tree. Publish only
+**`web/dist/spa/client`**.
+
+To try the built files locally, stop Vite and run `bun run serve` in
+`web/`. The [preview](../web/scripts/spa/serve.ts) serves the pinned files on
+the same local port and forwards backend requests to Rust on port 8080.
+Restart the preview after rebuilding.
+
+The [Chromium check](../web/scripts/spa/smoke.ts) uses the generated headers
+and synthetic HTTP responses for public pages, password reset, consent,
+profile lookup, logout, Books and live Fitness. Unexpected traffic and CSP
+violations fail the check. This check cannot verify a deployed site or live
+provider login.
+
+## Static security headers
+
+[headers.ts](../web/scripts/spa/headers.ts) removes nonce attributes and
+metadata, then hashes the final inline scripts for the content security
+policy. Client validation runs in jitless mode. Keep `index.html`, `_headers`,
+public files and chunks from the same build together. Minifying HTML,
+injecting scripts or changing inline script text after hashing can break
+startup. Apply the generated rules as response headers on every shell URL.
+Serving `_headers` as text has no effect.
+
+## Same-origin routing
+
+Use [the local smoke adapter](../web/scripts/spa/edge/handler.ts) as a
+reference for the following rules.
+
+- Forward `/api` and descendants, `/mcp`, `/.well-known/*`, `/healthz`,
+  `/readyz` and the OAuth authorize, register, token and revoke paths to Rust.
+  Preserve the request method, path, query, body, cookies and authorization,
+  and the response status, redirects and cache headers. Never replay a failed
+  write automatically.
+- Serve the shell for GET and HEAD requests to recognized browser pages,
+  including `/oauth/consent`, dashboard links and profiles. Preserve the
+  browser URL and query. Use the generated security headers and
+  `Cache-Control: private, no-store`. Profile content needs JavaScript.
+- Serve fingerprinted assets with long-lived immutable caching and revalidate
+  unversioned public files. Keep previously published chunks available for
+  browser tabs that still use them.
+- Reject `/_serverFn` and descendants with 404. Forward unknown routes to Rust.
+  Missing assets and API errors must never return the shell.

@@ -1,0 +1,41 @@
+# Contributing to Kamille
+
+Keep a change focused on one behavior. Explain how to reproduce it and add a
+test that exercises the behavior. Use fictional data and local services.
+Omit personal histories, provider exports, production configuration and real
+credentials from issues, screenshots and test fixtures.
+
+## Development
+
+Use Bun for [web](docs/spa-build.md), stable Rust for [api](api/README.md)
+and PostgreSQL 16 and Redis for integration tests. The standalone application
+runs without a JavaScript application server.
+
+```sh
+(cd web && bun install --frozen-lockfile && bun run --bun typecheck && bun run --bun test:ci)
+cargo fmt --manifest-path api/Cargo.toml --check
+cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
+cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+```
+
+See the [release checks](docs/releasing.md) for the isolated database, queue,
+SPA and Compose suites. The [browser suite](docs/smoke.md) tests the real
+stack on macOS. Keep tests offline from live accounts and services.
+
+## Changing contracts
+
+- Add consecutive transactional SQLx migrations in `api/migrations`. Keep
+  published migrations immutable. Update the restricted grants, schema tests
+  and upgrade checks together.
+- Preserve session boundaries and existing mobile contracts. Document
+  API changes in [the mobile reference](docs/api-v1.md). Test both configured
+  and unconfigured integrations.
+- Include dependency lockfile updates and document new licenses and asset
+  sources. Run `cargo fetch --locked --manifest-path api/Cargo.toml` then
+  `python3 scripts/rust-notices.py` with Python 3.11 or later for Rust notice
+  updates. Keep the browser copies of LICENSE and THIRD_PARTY_NOTICES.md in
+  sync under `web/public/` as `license.txt` and `notices.txt`.
+- Keep pull requests free of deployment access. For sensitive reports see
+  [SECURITY.md](SECURITY.md).
+
+Submit only work you can share under the [project license](LICENSE).

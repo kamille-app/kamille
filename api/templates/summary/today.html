@@ -1,0 +1,39 @@
+<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:0"><tbody><tr><td>
+{% if let Some(m) = t.morning %}
+  {{ table() }}<tr><td style="background-color:{{ m.background }};border-radius:12px;padding:12px 14px">
+    {{ table() }}<tr>
+    {% if let Some(score) = m.score %}
+      <td style="padding-right:14px;vertical-align:middle;width:1%">
+        <div style="color:{{ m.ink }};font-size:30px;font-weight:800;line-height:32px">{{ score }}</div>
+        <div style="color:{{ m.ink }};font-size:10px;font-weight:700;letter-spacing:0.08em;line-height:14px">RECOVERY</div>
+      </td>
+    {% endif %}
+      <td style="color:{{ m.ink }};font-size:13px;line-height:19px;vertical-align:middle">{% if m.detail.is_empty() %}Recovery is in from Whoop.{% else %}{{ m.detail }}{% endif %}</td>
+    </tr></tbody></table>
+  </td></tr></tbody></table>
+{% endif %}
+{% if let Some(w) = t.weather %}
+  <p class="k-muted" style="font-size:13px;line-height:20px;color:#4b5666;margin:{% if t.morning.is_some() %}10px 0 0{% else %}0{% endif %}">{{ w.icon }} {{ w.text }}</p>
+{% endif %}
+{% if let Some(tasks) = t.tasks %}
+  {{ block(tasks.title) }}
+  {{ table() }}
+  {% for item in tasks.items %}
+    <tr>
+      <td style="color:{{ item.color }};font-size:12px;line-height:20px;padding:6px 0;vertical-align:top;width:20px">●</td>
+      <td class="k-fg k-rule" style="color:#131b29;font-size:14px;line-height:20px;padding:6px 0;vertical-align:top;border-bottom:1px solid #e1e5ea">{{ item.title }}{% if !item.note.is_empty() %}<span {% if !item.late %}class="k-muted" {% endif %}style="color:{% if item.late %}#dc2626{% else %}#4b5666{% endif %};font-size:12px">  {{ item.note }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table>
+  <p style="font-size:14px;line-height:20px;color:#131b29;padding:6px 0;vertical-align:top;margin:0;padding-left:20px">
+    <a class="k-link" href="{{ tasks.more.href }}" style="color:#005dcc;font-size:13px;font-weight:600;text-decoration:none" target="_blank">{{ tasks.more.label }} →</a>
+  </p>
+  {{ endblock() }}
+{% endif %}
+{% if !t.note.is_empty() %}
+  <p class="k-muted" style="font-size:13px;line-height:20px;color:#4b5666;margin:{% if t.has_details() %}10px 0 0{% else %}0{% endif %}">{{ t.note }}</p>
+{% endif %}
+</td></tr></tbody></table>
+<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" class="k-rule" style="border-top:1px solid #e1e5ea;margin:28px 0 0"><tbody><tr><td style="padding:16px 0 0">
+  <p class="k-fg" style="font-size:16px;line-height:22px;color:#131b29;font-weight:700;margin:0">{{ t.yesterday }}</p>
+</td></tr></tbody></table>

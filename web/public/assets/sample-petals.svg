@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">Tangerine petals form a pinwheel</title>
+  <rect x="0" y="0" width="120" height="120" fill="#c8ce75"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(0 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(36 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(72 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(108 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(144 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(180 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(216 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(252 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(288 60 60)" fill="#f76539"/>
+  <ellipse cx="60" cy="34" rx="11" ry="25" transform="rotate(324 60 60)" fill="#f76539"/>
+  <circle cx="60" cy="60" r="18" fill="#5e392d"/>
+  <circle cx="60" cy="60" r="10" fill="#ffbf53"/>
+</svg>

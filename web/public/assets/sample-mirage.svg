@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A blue moon over wind-blown dunes</title>
+  <rect x="0" y="0" width="120" height="180" fill="#251e49"/>
+  <circle cx="55" cy="64" r="40" fill="#a8d8ec"/>
+  <circle cx="68" cy="52" r="35" fill="#443d78"/>
+  <path d="M0 77Q49 92 120 61M0 86Q58 100 120 70" fill="none" stroke="#de8e92" stroke-width="2"/>
+  <path d="M0 101Q58 120 120 78V180H0Z" fill="#897bce"/>
+  <path d="M0 119Q65 100 120 141V180H0Z" fill="#e39388"/>
+  <path d="M0 149Q57 150 120 116V180H0Z" fill="#2e366d"/>
+</svg>

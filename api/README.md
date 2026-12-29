@@ -1,0 +1,136 @@
+# Kamille API
+
+The [Axum router](src/public/mod.rs) handles requests from the
+[static SPA](../docs/spa-build.md) and mobile clients, plus OAuth, MCP
+and provider callbacks. Build with
+`native-auth` and set **`KAMILLE_API_MODE=public`** explicitly. Leaving the
+mode unset selects a private assertion protocol that the SPA cannot use.
+Public mode needs no gateway signing keys or route allowlists.
+
+For a full installation use the [standalone configuration](../docs/rust-jobs.md#standalone-deployment).
+The API runs the scheduler, Redis consumers and database work queues.
+
+## Local verification
+
+From the repository root, use Bun with the locked project dependencies, Cargo,
+PostgreSQL 16 (including server tools and contrib), Redis
+server and CLI, Bash and OpenSSL. Run as an unprivileged user. Keep loopback
+ports 55432, 58080 and 58085 free for the HTTP fixture.
+
+```sh
+cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+bash api/parity/ci.sh --local
+bash scripts/queue-maintenance.sh
+```
+
+The [HTTP rehearsal](parity/ci.sh) creates disposable PostgreSQL and Redis
+instances and exercises the Rust API with synthetic accounts. It runs the
+standalone workers against an empty database clone and exercises a paused writer.
+It tests restricted roles, session boundaries, write receipts
+and readiness under missing or excessive grants. The [queue rehearsal](../scripts/queue-maintenance.sh)
+also exercises migration recovery and queue scheduling. Keep real data
+and provider credentials out of both. These checks leave live mail, APNs,
+storage, provider callbacks and edge routing to separate
+authorized verification.
+
+## Migrations and database access
+
+The [migrator](src/bin/kamille-migrate.rs) initializes an empty database and applies later SQLx revisions to that installation. Do not point it at a database with unrelated migration history.
+Run from the repository root. Supply the schema owner's connection in
+`KAMILLE_MIGRATION_DATABASE_URL` only for this process.
+
+```sh
+cargo run --locked --manifest-path api/Cargo.toml --bin kamille-migrate
+```
+
+The migrator serializes deployments with an advisory lock. It applies
+consecutive transactional [SQLx migrations](migrations) from 0001 and records
+checksums in `public._sqlx_migrations`. It then synchronizes the
+[exercise catalogue](../web/src/lib/fitness/catalog/exercises.json).
+Never edit applied migrations or their recorded checksums.
+
+As owner, review the grant scripts and apply them to the migrated database
+with `psql -X -v ON_ERROR_STOP=1`. Give each service login a distinct password
+and only the access below. Keep owner credentials out of the API, Website,
+and image builds. Generate the two SQL scripts offline from the
+repository root before reviewing them. Use an existing private output
+directory and keep these files separate from the Website.
+
+```sh
+bun --no-env-file api/grants.ts > "$release_dir/reader.sql"
+bun --no-env-file api/writer-grants.ts > "$release_dir/writer.sql"
+```
+
+| API variable                                             | Provisioning                                                                                                                                                                                                                     |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                                           | Apply the SQL from [grants.ts](grants.ts) for [reader.json](reader.json). Grant the login only `kamille_api_reader` and set `default_transaction_read_only=on`.                                                                  |
+| `KAMILLE_API_WRITE_DATABASE_URL`                         | Apply the SQL from [writer-grants.ts](writer-grants.ts), create a login with only `kamille_api_writer`, then reapply to validate it. It can execute approved functions without table grants or access to internal claim helpers. |
+| `KAMILLE_AUTH_DATABASE_URL`                              | Apply [auth.sql](grants/auth.sql) and give the identity login only the inherited `kamille_auth_service` role.                                                                                                                    |
+| `KAMILLE_JOBS_DATABASE_URL`, `KAMILLE_PUSH_DATABASE_URL` | Apply [jobs.sql](grants/jobs.sql) with `jobs_role` and `push_role`. Standalone mode requires both logins even with APNs disabled. Use separate non-owner logins without role memberships.                                        |
+
+Reconcile grants whenever the manifests or schema change. Review obsolete
+column privileges separately. Avoid monitoring roles, direct table access and
+overlapping memberships even with `NOINHERIT`. Older writers may reject extra
+functions. Drain incompatible replicas before changing permissions and keep
+the previous grant set for rollback. The API never migrates at startup.
+
+Budget up to three reader connections, two writer connections and five
+identity connections per API process, plus the enabled worker
+pools. The reader uses read-only transactions, a two-second pool wait and
+a 3.5-second statement timeout. Check pool waits under load.
+
+## Running the listener
+
+Use an isolated local database with the reader, identity login and an
+independent `BETTER_AUTH_SECRET` of at least 32 bytes in the API environment.
+For a local browser session start a debug build from the repository root,
+then follow the
+[Vite instructions](../docs/spa-build.md#local-development) in a separate shell.
+
+```sh
+KAMILLE_API_MODE=public KAMILLE_API_BIND=127.0.0.1 PORT=8080 \
+  KAMILLE_LOCAL_HTTP=1 EMAIL_DELIVERY=off \
+  cargo run --locked --manifest-path api/Cargo.toml --features native-auth --bin kamille-api
+```
+
+`KAMILLE_LOCAL_HTTP=1` without an explicit origin permits the Vite browser
+origin `http://127.0.0.1:58081` on a debug public listener bound to
+`127.0.0.1`. For HTTPS set `KAMILLE_PUBLIC_ORIGIN` to the site URL.
+Use `KAMILLE_LOCAL_HTTP=0` or leave it unset for HTTPS. A release build
+of the public API requires an explicit `KAMILLE_PUBLIC_ORIGIN`.
+See [public origins](../docs/origins.md) for local Compose, HTTPS proxy
+setup and OAuth callbacks.
+
+- Without the writer URL, or with `KAMILLE_API_WRITER_PAUSED=1`, the listener
+  can serve sessions and reads. Business writes return 503. Identity has its
+  own connection. Creating an Inbox on first access may also need the writer.
+  Standalone workers require a writable API.
+- Check `GET /readyz` on port 8080. It verifies reader and identity access
+  and, when enabled, the writer. Standalone mode also checks worker health.
+  A writable non-standalone fixture requires a recent effect heartbeat.
+  Readiness alone cannot confirm job completion or provider delivery.
+- Keep the existing signing secret across releases to preserve sessions and
+  OAuth refresh grants. Sign-in uses email. Test verification, recovery,
+  first-password setup for legacy accounts, password changes and logout
+  with controlled accounts. Never log links, passwords, tokens or cookies.
+
+## Request boundaries
+
+The [route inventory](routes.json) lists 304 web operations and 264 mobile
+operations. Check the handlers and HTTP tests for behavior. Mobile business
+routes use the bearer identity independently of browser cookies. Test a
+mismatched cookie, a cookie alone and a revoked token, including on retries.
+For keyed writes keep the original idempotency key and payload. A conflicting
+reuse must fail. Reconcile ambiguous results before resubmitting a mutation.
+
+Rust handles `/mcp`, discovery under `/.well-known/`, OAuth authorization,
+registration, exchange and revocation. The browser renders `/oauth/consent`
+and calls `/api/oauth/consent`. Machine callbacks verify their own credentials.
+Keep the original path, query, method, body, authorization, origin, cookies,
+streaming responses, redirects and cache headers intact at ingress.
+
+Per process, the general business limits are 300 reads and 120 writes per
+user per minute. The network limits are 60 signed-out requests and 300 session
+lookups per minute per IPv4 address or IPv6 /64. Some endpoints have tighter
+limits. Business JSON is bounded at 1 MiB, app writes also at 256,000 UTF-16
+units and auth bodies at 64 KiB.

@@ -1,0 +1,14 @@
+query KamilleIsbn13($isbns: [String!]!, $limit: Int!) {
+  editions(
+    where: { isbn_13: { _in: $isbns } }
+    order_by: { id: asc }
+    limit: $limit
+  ) {
+    isbn_13
+    book_id
+    book {
+      id
+      canonical_id
+    }
+  }
+}

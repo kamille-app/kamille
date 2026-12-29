@@ -1,0 +1,138 @@
+{
+  "dawn": {
+    "products": [
+      {
+        "code": "1001",
+        "brands": "Fizzlet",
+        "product_name": "DAWN GLOW BLUEBERRY EDITION",
+        "image_front_url": "https://images.openfoodfacts.org/test/1001-full.jpg"
+      },
+      {
+        "code": "1002",
+        "brands": "Fizzlet",
+        "product_name": "Dawn Glow",
+        "image_front_url": "https://images.openfoodfacts.org/test/1002-full.jpg",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/1002-small.jpg"
+      },
+      {
+        "code": "1003",
+        "brands": "Fizzlet",
+        "product_name": "Dawn Glow"
+      },
+      {
+        "code": "1004",
+        "brands": "Fizzlet",
+        "product_name": "Dawn Glow",
+        "image_front_url": "https://images.openfoodfacts.org/test/1004-full.jpg"
+      }
+    ]
+  },
+  "dusk": {
+    "products": [
+      {
+        "code": "2001",
+        "brands": "Fizzlet",
+        "product_name": "Dusk glow",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/2001-small.jpg"
+      },
+      {
+        "code": "2002",
+        "brands": "Fizlet, Fizzlet Active",
+        "product_name": "Dusk Glow Orange",
+        "image_front_url": "https://images.openfoodfacts.org/test/2002-full.jpg"
+      },
+      {
+        "code": "2003",
+        "brands": "Fizzlet",
+        "product_name": "Dusk Glow Mango Edition",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/2003-small.jpg"
+      }
+    ]
+  },
+  "citrus": {
+    "products": [
+      {
+        "code": "3001",
+        "brands": "Fizzlet",
+        "product_name": "Sparkling grapefruit lime flavour",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/3001-small.jpg"
+      },
+      {
+        "code": "3002",
+        "brands": "Fizzlet",
+        "product_name": "Sparkling Grapefruit Lime Energy Drink",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/3002-small.jpg"
+      }
+    ]
+  },
+  "berry": {
+    "products": [
+      {
+        "code": "4001",
+        "brands": "Bubblin",
+        "product_name": "Sparkling Berry Lime",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/4001-small.jpg"
+      },
+      {
+        "code": "4002",
+        "brands": "Bubblin",
+        "product_name": "Sparkling berry lime",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/4002-small.jpg"
+      }
+    ]
+  },
+  "orchard": {
+    "products": [
+      {
+        "code": "5001",
+        "brands": "Orchardly",
+        "product_name": "Садовый напиток Зоринка Яблоко",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/5001-small.jpg"
+      },
+      {
+        "code": "5002",
+        "brands": "Orchardly, Зоринка",
+        "product_name": "Мята",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/5002-small.jpg"
+      },
+      {
+        "code": "5003",
+        "brands": "orchardly",
+        "product_name": "Pear Зоринка",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/5003-small.jpg"
+      },
+      {
+        "code": "5004",
+        "brands": "Orchardly",
+        "product_name": "Садовый напиток Зоринка мята",
+        "image_front_small_url": "https://images.openfoodfacts.org/test/5004-small.jpg"
+      }
+    ]
+  },
+  "fairlife core power elite 42g strawberry": {
+    "products": [
+      {
+        "code": "6001",
+        "brands": "Fairlife, Core Power",
+        "product_name": "Core Power 26g Protein Strawberry Banana",
+        "image_front_url": "https://images.openfoodfacts.org/test/6001-full.jpg"
+      },
+      {
+        "code": "6002",
+        "brands": "fairlife",
+        "product_name": "Core Power Elite 42g Protein Shake Strawberry 414 ml",
+        "image_front_url": "https://images.openfoodfacts.org/test/6002-full.jpg"
+      }
+    ]
+  },
+  "kirkland italian style beef meatballs": {
+    "products": [
+      {
+        "code": "7001",
+        "brands": "Kirkland Signature",
+        "product_name": "Italian Style Beef Meatballs",
+        "image_front_url": "https://images.openfoodfacts.org/test/7001-full.jpg"
+      }
+    ]
+  }
+}

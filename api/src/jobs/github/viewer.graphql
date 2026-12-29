@@ -1,0 +1,12 @@
+query KamilleViewer {
+  viewer {
+    id
+    databaseId
+    login
+    createdAt
+  }
+  rateLimit {
+    remaining
+    resetAt
+  }
+}

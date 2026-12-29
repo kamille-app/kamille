@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Sand dunes at midday</title>
+  <rect x="0" y="0" width="120" height="180" fill="#fac985"/>
+  <circle cx="82" cy="43" r="24" fill="#fff5ce"/>
+  <path d="M0 93Q32 100 120 53V180H0Z" fill="#e9953d"/>
+  <path d="M0 71Q57 76 120 122V180H0Z" fill="#bd5b35"/>
+  <path d="M0 145L75 100Q100 92 120 88Q77 121 66 180H0Z" fill="#ffd06c"/>
+  <path d="M120 88Q79 121 66 180H120Z" fill="#773939"/>
+  <path d="M0 145l61-34" fill="none" stroke="#ed9642" stroke-width="1.5"/>
+  <path d="M0 154l61-34" fill="none" stroke="#ed9642" stroke-width="1.5"/>
+  <path d="M0 163l61-34" fill="none" stroke="#ed9642" stroke-width="1.5"/>
+  <path d="M0 172l61-34" fill="none" stroke="#ed9642" stroke-width="1.5"/>
+</svg>

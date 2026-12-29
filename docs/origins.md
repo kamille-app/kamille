@@ -1,0 +1,86 @@
+# Public origin
+
+Set `KAMILLE_PUBLIC_ORIGIN` to the URL people use to open Kamille. Keep it
+identical across API and worker processes and restart them after a change.
+This setting controls browser writes, dashboard bootstrap checks, cookie
+security, account links, mobile links, notifications, provider callbacks and
+MCP discovery. The service ignores request host and forwarding headers when
+building these URLs.
+
+## HTTPS
+
+For example, set `KAMILLE_PUBLIC_ORIGIN=https://journal.example.org`.
+Use `KAMILLE_LOCAL_HTTP=0` or leave it unset. Use a lowercase ASCII host
+with an optional non-default port. A single trailing slash is accepted. Paths, queries,
+fragments, credentials, wildcards and multiple origins fail startup.
+A release build in public API mode refuses to start without an explicit
+`KAMILLE_PUBLIC_ORIGIN`. The Rust API ignores `BETTER_AUTH_URL` and
+`VITE_BASE_URL`.
+
+Terminate TLS at a proxy that serves the SPA and forwards API traffic on
+that same origin. Reject unexpected hostnames at the proxy and keep the API
+port private. Browser writes must send the matching Origin header. Session,
+signup proof and OAuth state cookies are host-only and secure over HTTPS.
+
+Register the exact callback URL with each enabled OAuth provider. For
+example, Google Calendar uses
+`https://journal.example.org/api/integrations/google-calendar/callback`.
+Use `https://journal.example.org/mcp` for MCP clients. Check the issuer and
+resource in the two discovery responses after changing hosts.
+
+```sh
+curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-authorization-server"
+curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-protected-resource/mcp"
+```
+
+## Email and privacy contacts
+
+Leave `EMAIL_DELIVERY=off` for local use. It disables all external email,
+including messages to addresses in `EMAIL_ALLOWLIST`. Omitting the mode never
+enables delivery. The standalone workers require the mode to be set.
+
+- `EMAIL_DELIVERY=allowlist` permits only recipients named in the comma-separated
+  `EMAIL_ALLOWLIST`. Entries can be individual addresses or domains such as
+  `@example.org`. An empty list permits nobody.
+- `EMAIL_DELIVERY=live` permits delivery to all eligible recipients.
+
+Both outbound modes require an explicit `KAMILLE_PUBLIC_ORIGIN`, your own
+`EMAIL_FROM` address, `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_EMAIL_API_TOKEN`.
+Use a sender authorized for your Cloudflare account, for example
+`Journal <mail@journal.example.org>`. Reserved test domains never receive
+email. Set the delivery mode and origin in the main Compose `.env` and the
+sender, token, account ID and optional allowlist in `.env.integrations`.
+Recreate the API service after changing settings. Verify account links on
+your own domain with an allowlisted inbox before enabling live delivery.
+
+Only `https://kamille.app` uses the hosted privacy mailbox. On other
+origins, the [About response](api-v1/settings.md#about) returns a null
+`contactEmail` and deletion confirmations refer to the server administrator.
+
+## Local Compose
+
+The following API settings allow a release build inside the private Compose
+network to serve the loopback site.
+
+```dotenv
+KAMILLE_API_MODE=public
+KAMILLE_API_BIND=0.0.0.0
+KAMILLE_LOCAL_HTTP=1
+KAMILLE_PUBLIC_ORIGIN=http://localhost:8080
+EMAIL_DELIVERY=off
+```
+
+Publish only the web entry point on `127.0.0.1:8080`. Never expose the
+raw API or publish HTTP on a LAN interface. Local cookies lack the Secure
+attribute. The two allowed browser origins are exactly `http://localhost:8080`
+and `http://127.0.0.1:8080`. Either can be the configured origin. Use the
+configured name consistently because the browser keeps separate cookies
+for each host and all generated links return to the configured one.
+
+Local HTTP fails startup with edge secrets, trusted proxy ranges, Cloudflare
+proxy ranges or `RAILWAY_ENVIRONMENT_ID`. Leave these variables unset.
+The Compose mode does not log mail proofs or reset links. The separate
+[Vite development setup](../api/README.md#running-the-listener) uses a
+debug API on `127.0.0.1` with `KAMILLE_LOCAL_HTTP=1` and no explicit
+public origin. Only that setup accepts `http://127.0.0.1:58081` and logs
+synthetic messages for reserved test domains.

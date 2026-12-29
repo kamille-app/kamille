@@ -1,0 +1,773 @@
+//! Direct HTTP transport. Only mount handlers whose input and output already
+//! match the client contract. Never merge the private command router here.
+mod account;
+pub(crate) mod app_account;
+mod app_books;
+mod app_connections;
+pub(crate) mod app_fitness;
+mod app_home;
+pub(crate) mod app_imports;
+pub(crate) mod app_nutrition;
+mod app_social;
+mod app_tasks;
+mod app_watching;
+mod bootstrap;
+mod connectors;
+mod consent;
+use kamille_api::integration_key as crypto;
+mod effects;
+mod external;
+mod files;
+pub(crate) use files::FileStore;
+pub(crate) use files::{book_cover, loadable};
+mod fitness;
+pub(crate) mod integrations;
+mod mcp;
+mod media;
+mod music;
+mod oauth;
+mod picture_changes;
+mod pictures;
+pub(crate) mod social;
+mod streak;
+mod uploads;
+mod weather;
+mod week;
+pub(crate) use streak::account_day;
+mod input;
+#[cfg(test)]
+mod inventory;
+mod limits;
+mod network;
+pub(crate) mod notifications;
+mod nutrition_routes;
+pub(crate) use nutrition_routes::food_picture_work;
+mod preferences;
+mod task_reads;
+mod task_routes;
+pub(crate) use task_routes::comments::display as display_comment;
+
+pub(crate) use task_routes::history as task_history;
+
+use crate::{User, database, mobile, mobile_nutrition, mobile_tasks, settings, task_views, tasks};
+use axum::{
+    Extension, Json, Router,
+    body::{Body, to_bytes},
+    extract::{ConnectInfo, FromRequestParts, MatchedPath, Request, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, patch},
+};
+use kamille_api::identity::{Identity, Session};
+use kamille_api::jobs::Runtime;
+use limits::{Bucket, Limits};
+use serde_json::json;
+use sqlx::PgPool;
+use std::{
+    net::SocketAddr,
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
+
+#[derive(Clone)]
+pub(crate) struct Writer(pub(crate) Option<PgPool>);
+
+#[derive(Clone)]
+struct Access {
+    identity: Arc<Identity>,
+    limits: Arc<Limits>,
+    proxies: Arc<network::Proxies>,
+}
+
+fn task_api() -> Router<PgPool> {
+    task_routes::routes()
+        .route("/api/tasks", get(task_reads::list))
+        .route("/api/tasks/projects", get(task_reads::projects))
+        .route("/api/tasks/sections", get(tasks::sections))
+        .route("/api/tasks/search", get(mobile_tasks::web_search))
+        .route("/api/tasks/{id}", get(task_views::task))
+        .route("/api/tasks/labels", get(tasks::labels))
+        .route("/api/tasks/filters", get(tasks::filters))
+        .route("/api/tasks/view-options", get(tasks::view_options))
+}
+
+pub fn router(
+    pool: PgPool,
+    writer: Option<PgPool>,
+    identity: Arc<Identity>,
+) -> Result<Router, &'static str> {
+    let access = Access {
+        identity: identity.clone(),
+        limits: Arc::default(),
+        proxies: Arc::new(network::Proxies::load()?),
+    };
+    let web = Router::new()
+        .route("/api/streak", get(streak::read))
+        .route(
+            "/api/integrations/strava/stored",
+            get(crate::stored_reads::stored_strava),
+        )
+        .merge(uploads::routes())
+        .merge(picture_changes::routes())
+        .merge(media::routes().layer(Extension(pool.clone())))
+        .merge(music::routes())
+        .merge(fitness::routes())
+        .merge(
+            account::routes()
+                .layer(Extension(identity.clone()))
+                .layer(Extension(access.limits.clone())),
+        )
+        .route(
+            "/api/notifications/summary",
+            axum::routing::post(external::summary),
+        )
+        .merge(connectors::routes())
+        .merge(integrations::routes().layer(Extension(access.limits.clone())))
+        .route("/api/oauth/consent", axum::routing::post(consent::post))
+        .merge(crate::account::routes())
+        .merge(social::routes())
+        .merge(week::routes())
+        .merge(weather::routes())
+        .route(
+            "/api/notifications/read",
+            axum::routing::post(notifications::read),
+        )
+        .route("/api/notifications", get(crate::notice_reads::list))
+        .route(
+            "/api/integrations/github/sharing",
+            get(crate::connection_reads::github_sharing),
+        )
+        .route(
+            "/api/integrations/apple-health",
+            get(crate::connection_reads::apple_health),
+        )
+        .route(
+            "/api/integrations/spotify/feed",
+            get(crate::connection_details::spotify_feed),
+        )
+        .merge(task_api())
+        .merge(nutrition_routes::routes())
+        .route(
+            "/api/fitness/preferences",
+            get(settings::fitness).post(preferences::fitness),
+        )
+        .route("/api/settings/social", get(settings::social))
+        .route("/api/settings/weather", get(settings::weather))
+        .route(
+            "/api/notifications/unread-count",
+            get(settings::unread_count),
+        )
+        .route(
+            "/api/settings/notifications",
+            patch(preferences::notifications::<false>),
+        )
+        .route_layer(middleware::from_fn_with_state(
+            access.clone(),
+            authenticated::<false>,
+        ));
+    let web = web.merge(
+        Router::new()
+            .route("/api/dashboard/bootstrap", get(bootstrap::get))
+            .route_layer(middleware::from_fn_with_state(
+                access.clone(),
+                authenticated::<false>,
+            ))
+            .route_layer(middleware::from_fn(bootstrap::guard)),
+    );
+    let unknown = || async { crate::mobile::not_found("There is nothing at this address.") };
+    let mobile = Router::new()
+        .route("/api/v1", axum::routing::any(unknown))
+        .route("/api/v1/", axum::routing::any(unknown))
+        .route("/api/v1/{*path}", axum::routing::any(unknown))
+        .merge(
+            app_account::routes()
+                .layer(Extension(identity.clone()))
+                .layer(Extension(access.limits.clone())),
+        )
+        .merge(app_books::routes())
+        .merge(app_connections::routes())
+        .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
+        .merge(app_home::routes())
+        .merge(app_nutrition::routes())
+        .merge(app_social::routes())
+        .merge(app_tasks::routes())
+        .merge(app_watching::routes())
+        .route(
+            "/api/v1/fitness/preferences",
+            get(mobile::fitness_preferences),
+        )
+        .route(
+            "/api/v1/notifications/unread-count",
+            get(mobile::unread_count),
+        )
+        .route(
+            "/api/v1/settings/notifications",
+            patch(preferences::notifications::<true>),
+        )
+        .route(
+            "/api/v1/nutrition/foods/recent",
+            get(mobile_nutrition::recent_foods),
+        )
+        .route_layer(middleware::from_fn_with_state(
+            access.clone(),
+            authenticated::<true>,
+        ));
+
+    let views = Router::new()
+        .route("/api/oauth/consent", get(consent::get))
+        .route("/api/files/{fileId}/view", get(files::view))
+        .route("/api/profile/address", get(social::address))
+        .route("/api/social/profile/{username}", get(social::profile))
+        .layer(Extension(pool.clone()))
+        .with_state(access.clone());
+    Ok(web
+        .merge(views)
+        .merge(external::routes().layer(Extension(access.limits.clone())))
+        .merge(mobile)
+        .merge(mcp::routes().layer(Extension(pool.clone())))
+        .merge(oauth::routes().layer(Extension(access.limits.clone())))
+        .layer(Extension(Writer(writer.clone())))
+        .route(
+            "/readyz",
+            get(move |State(pool): State<PgPool>| async move {
+                let writable = match writer {
+                    Some(w) if kamille_api::jobs::schedules::standalone() => {
+                        healthy() && crate::writer_db::ready(&w, true).await
+                    }
+                    Some(w) => {
+                        crate::writer_db::ready(&w, true).await
+                            && sqlx::query_scalar::<_, bool>(
+                                "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
+                                   WHERE seen_at > statement_timestamp()-interval '30 seconds')",
+                            )
+                            .persistent(*database::PREPARE)
+                            .fetch_one(&pool)
+                            .await
+                            .unwrap_or(false)
+                    }
+                    None => true,
+                };
+                if writable && database::ready(&pool).await && identity.available().await {
+                    StatusCode::OK
+                } else {
+                    StatusCode::SERVICE_UNAVAILABLE
+                }
+            }),
+        )
+        .with_state(pool)
+        .merge(access.identity.clone().direct_auth_routes())
+        .fallback(|| async { StatusCode::NOT_FOUND })
+        .layer(middleware::from_fn_with_state(access, boundary)))
+}
+
+#[derive(Clone)]
+struct AppSession {
+    pub id: String,
+    pub signed_in_at: i64,
+}
+
+#[derive(Clone)]
+struct SignIn {
+    id: String,
+    until: i64,
+}
+
+struct Principal<const APP: bool> {
+    session: Session,
+    cookies: HeaderMap,
+    profile: serde_json::Value,
+}
+
+impl<const APP: bool> FromRequestParts<Access> for Principal<APP> {
+    type Rejection = Response;
+    async fn from_request_parts(parts: &mut Parts, access: &Access) -> Result<Self, Response> {
+        let contract = if APP { Contract::App } else { Contract::Web };
+        let result = access
+            .identity
+            .session_for_request(
+                &parts.headers,
+                APP,
+                (APP && matches!(
+                    parts.uri.path(),
+                    "/api/v1/settings/account-deletion" | "/api/v1/settings"
+                )) || !APP
+                    && matches!(
+                        parts.uri.path(),
+                        "/api/dashboard/bootstrap"
+                            | "/api/account/delete"
+                            | "/api/muse/token"
+                            | "/api/oauth/consent"
+                            | "/api/profile/update"
+                            | "/api/settings/notifications"
+                    ),
+            )
+            .await
+            .map_err(|_| contract.error(StatusCode::SERVICE_UNAVAILABLE))?;
+        let Some((session, cookies, profile)) = result else {
+            let peer = parts
+                .extensions
+                .get::<std::net::IpAddr>()
+                .ok_or_else(|| contract.error(StatusCode::SERVICE_UNAVAILABLE))?;
+            if let Some(wait) = access.limits.hit(Bucket::SignedOut(*peer)) {
+                return Err(contract.limited(wait));
+            }
+            if !APP && parts.method == Method::GET {
+                match parts
+                    .extensions
+                    .get::<MatchedPath>()
+                    .map(MatchedPath::as_str)
+                {
+                    Some("/api/recipes/{id}") => {
+                        return Err(crate::ApiError::not_found("Recipe not found").into_response());
+                    }
+                    Some("/api/recipes/{id}/photo") => {
+                        return Err(crate::ApiError::not_found("File not found").into_response());
+                    }
+                    _ => {}
+                }
+            }
+            return Err(contract.error(StatusCode::UNAUTHORIZED));
+        };
+        if parts.uri.path() == "/api/v1/apple-health/batches"
+            && let Some(wait) = access
+                .limits
+                .hit(Bucket::HealthBatch(session.user_id.clone()))
+        {
+            return Err(contract.limited(wait));
+        }
+        if (parts.uri.path() == "/api/integrations/hevy/connect"
+            || (parts.method == Method::PUT
+                && parts.uri.path() == "/api/v1/fitness/connections/hevy"))
+            && let Some(wait) = access.limits.hit(Bucket::Hevy(session.user_id.clone()))
+        {
+            return Err(contract.limited(wait));
+        }
+        if parts.uri.path() == "/api/weather/places"
+            && let Some(wait) = access.limits.hit(Bucket::Places(session.user_id.clone()))
+        {
+            return Err(contract.limited(wait));
+        }
+        if parts.uri.path() == "/api/uploads/complete"
+            && let Some(wait) = access.limits.hit(Bucket::Complete(session.user_id.clone()))
+        {
+            return Err(contract.limited(wait));
+        }
+        let key = if matches!(parts.method, Method::GET | Method::HEAD) {
+            Bucket::Read(session.user_id.clone())
+        } else {
+            Bucket::Write(session.user_id.clone())
+        };
+        if let Some(wait) = access.limits.hit(key) {
+            let mut response = contract.limited(wait);
+            response.headers_mut().extend(cookies);
+            return Err(response);
+        }
+        if parts.uri.path() != "/api/tasks/changes"
+            && access
+                .limits
+                .hit(Bucket::Active(session.user_id.clone()))
+                .is_none()
+        {
+            access.identity.record_active(&session.user_id).await;
+        }
+        Ok(Self {
+            session,
+            cookies,
+            profile,
+        })
+    }
+}
+
+async fn authenticated<const APP: bool>(
+    principal: Principal<APP>,
+    mut req: Request,
+    next: Next,
+) -> Response {
+    req.extensions_mut().insert(User {
+        id: principal.session.user_id.clone(),
+    });
+    if APP {
+        req.extensions_mut().insert(AppSession {
+            id: principal.session.session_id.clone(),
+            signed_in_at: principal.session.created_at.and_utc().timestamp_millis(),
+        });
+    }
+    if !principal.profile.is_null() {
+        req.extensions_mut().insert(SignIn {
+            id: principal.session.session_id.clone(),
+            until: principal.session.created_at.and_utc().timestamp_millis() + 900000,
+        });
+        req.extensions_mut()
+            .insert(bootstrap::Account(principal.profile));
+    }
+    let req_method = req.method().clone();
+    let erasing = req_method == Method::POST && req.uri().path() == "/api/account/delete";
+    let streak_writer = req
+        .extensions()
+        .get::<Writer>()
+        .and_then(|w| w.0.clone())
+        .filter(|_| streak::counts(&req_method, req.uri().path()));
+    let contract = if APP { Contract::App } else { Contract::Web };
+    let mut response = contract.business_response(req_method, next.run(req).await);
+    if erasing && response.status().is_success() {
+        return response;
+    }
+    if let Some(writer) = streak_writer
+        && response.status().is_success()
+        && !response.headers().contains_key("idempotency-replayed")
+    {
+        streak::remember(&writer, &principal.session.user_id).await;
+    }
+    // Session renewal may set its own cookie alongside an OAuth state cookie.
+    for cookie in principal.cookies.get_all(header::SET_COOKIE) {
+        response
+            .headers_mut()
+            .append(header::SET_COOKIE, cookie.clone());
+    }
+    for (name, value) in &principal.cookies {
+        if name != header::SET_COOKIE {
+            response.headers_mut().insert(name, value.clone());
+        }
+    }
+    response
+}
+
+#[derive(Clone, Copy)]
+enum Contract {
+    Auth,
+    Web,
+    App,
+}
+impl Contract {
+    fn for_path(path: &str) -> Self {
+        if path == "/api/v1" || path.starts_with("/api/v1/") {
+            Self::App
+        } else if path.starts_with("/api/auth/") {
+            Self::Auth
+        } else {
+            Self::Web
+        }
+    }
+    fn business_response(self, method: Method, response: Response) -> Response {
+        // A private 204 asks Bun to finish the read. Never publish it as success.
+        if method == Method::GET && response.status() == StatusCode::NO_CONTENT {
+            self.error(StatusCode::SERVICE_UNAVAILABLE)
+        } else {
+            response
+        }
+    }
+
+    fn limited(self, seconds: u64) -> Response {
+        let mut response = self.error(StatusCode::TOO_MANY_REQUESTS);
+        response
+            .headers_mut()
+            .insert(header::RETRY_AFTER, seconds.into());
+        response
+    }
+    fn error(self, status: StatusCode) -> Response {
+        let (code, message) = match status {
+            StatusCode::UNAUTHORIZED => ("unauthorized", "Sign in again."),
+            StatusCode::FORBIDDEN => ("forbidden", "Invalid origin."),
+            StatusCode::NOT_FOUND => ("not_found", "Not found."),
+            StatusCode::METHOD_NOT_ALLOWED => ("method_not_allowed", "Method not allowed."),
+            StatusCode::PAYLOAD_TOO_LARGE => ("payload_too_large", "Request too large."),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE => ("unsupported_media_type", "Expected JSON."),
+            StatusCode::TOO_MANY_REQUESTS => {
+                ("rate_limited", "Too many requests. Try again later.")
+            }
+            StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => {
+                ("invalid_request", "Invalid request.")
+            }
+            StatusCode::INTERNAL_SERVER_ERROR => {
+                ("internal_error", "Something went wrong. Try again.")
+            }
+            _ => ("unavailable", "Temporarily unavailable."),
+        };
+        let body = match self {
+            Self::Auth => json!({"code":code.to_ascii_uppercase(), "message":message}),
+            Self::App => json!({"error":{"code":code, "message":message}}),
+            Self::Web => {
+                json!({"error": if status == StatusCode::UNAUTHORIZED {"Unauthorized"} else {message}})
+            }
+        };
+        let mut response = (status, Json(body)).into_response();
+        if matches!(self, Self::App) && status == StatusCode::UNAUTHORIZED {
+            response
+                .headers_mut()
+                .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+        }
+        response
+    }
+}
+
+async fn boundary(
+    State(access): State<Access>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    req: Request,
+    next: Next,
+) -> Response {
+    let start = std::time::Instant::now();
+    let route = req.extensions().get::<MatchedPath>().cloned();
+    let method = req.method().clone();
+    let contract = Contract::for_path(req.uri().path());
+    let is_mcp = req.uri().path() == "/mcp";
+    let discovery = req.uri().path().starts_with("/.well-known/");
+    let protocol = discovery
+        || matches!(
+            req.uri().path(),
+            "/mcp" | "/oauth/authorize" | "/oauth/token" | "/oauth/register" | "/oauth/revoke"
+        );
+    let mut response = tokio::time::timeout(
+        Duration::from_secs(45),
+        dispatch(access, peer, req, next, contract),
+    )
+    .await
+    .unwrap_or_else(|_| {
+        if is_mcp {
+            mcp::internal()
+        } else {
+            contract.error(StatusCode::GATEWAY_TIMEOUT)
+        }
+    });
+    // Preserve the JSON error shape from business handlers (including the
+    // empty live-workout response) while normalizing the public media type.
+    if !protocol && response.status().is_client_error() {
+        match response
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .map(|h| h.as_bytes())
+        {
+            Some(b"application/json") => {}
+            Some(b"application/json;charset=utf-8") => {
+                response.headers_mut().insert(
+                    header::CONTENT_TYPE,
+                    HeaderValue::from_static("application/json"),
+                );
+            }
+            _ => {
+                // Never return extractor diagnostics or a bare framework 404/405.
+                let allow = response.headers_mut().remove(header::ALLOW);
+                response = contract.error(response.status());
+                if let Some(value) = allow {
+                    response.headers_mut().insert(header::ALLOW, value);
+                }
+            }
+        }
+    }
+    let preserve_redirect =
+        response.status() == StatusCode::FOUND && response.headers().contains_key(header::LOCATION);
+    let h = response.headers_mut();
+    let streaming = h
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|v| v.as_bytes().starts_with(b"text/event-stream"));
+    if !(preserve_redirect || streaming || protocol) || !h.contains_key(header::CACHE_CONTROL) {
+        h.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("private, no-store"),
+        );
+    }
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    expire_partitioned(h);
+    tracing::info!(
+        route = route.as_ref().map_or("unknown", MatchedPath::as_str),
+        method = match method {
+            Method::GET
+            | Method::PUT
+            | Method::DELETE
+            | Method::PATCH
+            | Method::POST
+            | Method::HEAD
+            | Method::OPTIONS => method.as_str(),
+            _ => "other",
+        },
+        status = response.status().as_u16(),
+        duration_ms = start.elapsed().as_millis() as u64,
+        "public request"
+    );
+    response
+}
+
+async fn dispatch(
+    access: Access,
+    peer: SocketAddr,
+    req: Request,
+    next: Next,
+    contract: Contract,
+) -> Response {
+    let (mut parts, body) = req.into_parts();
+    if let Some(token) = parts.uri.path().strip_prefix("/api/auth/reset-password/")
+        && !token
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+    {
+        return contract.error(StatusCode::NOT_FOUND);
+    }
+    let h = &mut parts.headers;
+    // Health probes have no client and may be sent by the proxy itself.
+    if parts.uri.path() == "/readyz" {
+        return next.run(Request::from_parts(parts, body)).await;
+    }
+    let Some(client) = access.proxies.resolve(peer.ip(), h) else {
+        return contract.error(StatusCode::BAD_REQUEST);
+    };
+    parts.extensions.insert(client);
+    // Discard all forwarding and gateway headers before authentication.
+    let mut allowed = HeaderMap::new();
+    for name in [
+        "origin",
+        "cookie",
+        "authorization",
+        "user-agent",
+        "content-type",
+        "sec-fetch-site",
+        "sec-fetch-mode",
+        "sec-fetch-dest",
+        "x-kamille-client",
+        "idempotency-key",
+        "x-todoist-hmac-sha256",
+        "accept",
+        "content-length",
+        "mcp-protocol-version",
+    ] {
+        for value in h.get_all(name) {
+            allowed.append(name, value.clone());
+        }
+    }
+    *h = allowed;
+    if parts.method == Method::HEAD {
+        return contract.error(StatusCode::METHOD_NOT_ALLOWED);
+    }
+    if matches!(
+        parts.uri.path(),
+        "/mcp" | "/oauth/authorize" | "/oauth/token" | "/oauth/register" | "/oauth/revoke"
+    ) {
+        h.remove(header::COOKIE);
+        return next.run(Request::from_parts(parts, body)).await;
+    }
+    if parts.uri.path() == "/api/auth/get-session"
+        && let Some(wait) = access.limits.hit(Bucket::Session(client))
+    {
+        return contract.limited(wait);
+    }
+    // These endpoints accept no session credentials. Each checks its own
+    // provider token, signature or scheduler secret before doing any work.
+    if parts.method == Method::POST
+        && matches!(
+            parts.uri.path(),
+            "/api/internal/summary-emails"
+                | "/api/integrations/strava/webhook/callback"
+                | "/api/integrations/todoist/webhook"
+        )
+    {
+        h.remove(header::COOKIE);
+        return next.run(Request::from_parts(parts, body)).await;
+    }
+    if parts.method != Method::GET && parts.method != Method::OPTIONS {
+        if h.get_all(header::ORIGIN).iter().count() > 1
+            || h.get_all("sec-fetch-site").iter().count() > 1
+            || (matches!(contract, Contract::Web)
+                && (!h
+                    .get(header::ORIGIN)
+                    .and_then(|v| v.to_str().ok())
+                    .is_some_and(|v| kamille_api::origin::accepts(access.identity.origin(), v))
+                    || h.get("sec-fetch-site").is_some_and(|v| v == "cross-site")))
+        {
+            return contract.error(StatusCode::FORBIDDEN);
+        }
+        // Client JSON extractors read bounded business requests after auth.
+        if !matches!(contract, Contract::Auth) {
+            return next.run(Request::from_parts(parts, body)).await;
+        }
+        // Bound chunked auth requests too, including endpoints that ignore bodies.
+        let Ok(bytes) = to_bytes(body, 65536).await else {
+            return contract.error(StatusCode::PAYLOAD_TOO_LARGE);
+        };
+        return next
+            .run(Request::from_parts(parts, Body::from(bytes)))
+            .await;
+    }
+    next.run(Request::from_parts(parts, body)).await
+}
+
+// Match legacy-partitioned-cookies.ts. Older browsers must see the new
+// cookie last. Remove after 2027-03-01 together with the gateway version.
+fn expire_partitioned(headers: &mut HeaderMap) {
+    if !headers.get_all(header::SET_COOKIE).iter().any(|v| {
+        v.as_bytes()
+            .starts_with(b"__Secure-better-auth.session_token=")
+    }) {
+        return;
+    }
+    let cookies: Vec<_> = headers
+        .get_all(header::SET_COOKIE)
+        .iter()
+        .cloned()
+        .collect();
+    headers.remove(header::SET_COOKIE);
+    for name in ["session_token", "session_data", "dont_remember"] {
+        let expiry = format!(
+            "__Secure-better-auth.{name}=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=None; Partitioned"
+        );
+        headers.append(header::SET_COOKIE, expiry.parse().unwrap());
+    }
+    for cookie in cookies {
+        headers.append(header::SET_COOKIE, cookie);
+    }
+}
+
+type Watch = Box<dyn Fn() -> bool + Send + Sync>;
+static WORKERS: OnceLock<Vec<Watch>> = OnceLock::new();
+
+pub(crate) fn register_workers(jobs: &Runtime, pictures: Option<&Runtime>, push: Option<&Runtime>) {
+    let mut checks = jobs.health();
+    for runtime in [pictures, push].into_iter().flatten() {
+        checks.extend(runtime.health());
+    }
+    tracing::info!(
+        checks = checks.len(),
+        push = push.is_some(),
+        pictures = pictures.is_some(),
+        "background workers registered"
+    );
+    let _ = WORKERS.set(checks);
+}
+
+fn all_running(checks: &[Watch]) -> bool {
+    !checks.is_empty() && checks.iter().all(|check| check())
+}
+
+pub(crate) fn healthy() -> bool {
+    WORKERS.get().is_some_and(|checks| all_running(checks))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn standalone_requires_registered_and_running_workers() {
+        assert!(!all_running(&[]));
+        assert!(!all_running(&[Box::new(|| true), Box::new(|| false)]));
+        assert!(all_running(&[Box::new(|| true), Box::new(|| true)]));
+    }
+
+    #[test]
+    fn read_handoffs_fail_closed_without_changing_empty_write_responses() {
+        for contract in [Contract::Web, Contract::App] {
+            let empty = || StatusCode::NO_CONTENT.into_response();
+            let read = contract.business_response(Method::GET, empty());
+            assert_eq!(read.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(read.headers()[header::CONTENT_TYPE], "application/json");
+            let write = contract.business_response(Method::DELETE, empty());
+            assert_eq!(write.status(), StatusCode::NO_CONTENT);
+        }
+    }
+}

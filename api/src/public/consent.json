@@ -1,0 +1,10 @@
+[
+  {
+    "read": "It will be able to read your profile, workouts, activities, feed, body measurements, Whoop recovery, sleep and strain, food log, recipes (yours and ones friends share), the films and shows you track, and your tasks with their comments, and search foods, titles and tasks.",
+    "write": "Also let it log activities, measurements, food, water and recipes, change and delete food entries, mark food days as fasting or incomplete, add meal photos, save recipes from a link or chat and change them, add, change and remove films and shows, and add, change, complete and reopen tasks"
+  },
+  {
+    "read": "It will be able to read your profile, workouts, activities, feed, body measurements, Whoop recovery, sleep and strain, food log, bowel movements, recipes (yours and ones friends share), the films and shows you track, and your tasks with their comments, and search foods, titles and tasks.",
+    "write": "Also let it log activities, measurements, food, water and recipes, change and delete food entries, mark food days as fasting or incomplete, add meal photos, log, change and delete bowel movements, save recipes from a link or chat and change them, add, change and remove films and shows, and add, change, complete and reopen tasks"
+  }
+]

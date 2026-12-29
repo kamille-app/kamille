@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">An amber stairway ascends between deep green walls</title>
+  <rect x="0" y="0" width="120" height="180" fill="#0d3536"/>
+  <path d="M0 0H90V180H0Z" fill="#1a6660"/>
+  <path d="M0 0H42V180H0Z" fill="#2b8c78"/>
+  <rect x="72" y="29" width="25" height="56" fill="#ffdf89"/>
+  <path d="M0 180V149H14V135H28V121H42V107H56V93H72V79H98L0 180Z" fill="#fcb357"/>
+  <path d="M0 180L98 79V93H84V107H70V121H56V135H42V149H28V163H14V180Z" fill="#ffde88"/>
+  <path d="M97 29L120 14V93H97Z" fill="#0a222a"/>
+  <circle cx="90" cy="54" r="2" fill="#8e5635"/>
+</svg>

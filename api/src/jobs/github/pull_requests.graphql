@@ -1,0 +1,34 @@
+query KamillePullRequests($after: String) {
+  viewer {
+    pullRequests(
+      first: 50
+      after: $after
+      orderBy: { field: UPDATED_AT, direction: DESC }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      nodes {
+        id
+        number
+        title
+        state
+        isDraft
+        createdAt
+        mergedAt
+        closedAt
+        updatedAt
+        repository {
+          id
+          nameWithOwner
+          isPrivate
+        }
+      }
+    }
+  }
+  rateLimit {
+    remaining
+    resetAt
+  }
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Two overlapping cut-paper profiles</title>
+  <rect x="0" y="0" width="120" height="180" fill="#edd3b4"/>
+  <path d="M0 17Q69 1 69 64L80 85 67 89 64 110 39 113 47 149 0 167Z" fill="#bc5141"/>
+  <path d="M120 26Q65 17 61 76L44 97 58 104 60 121 84 126 76 153 120 172Z" fill="#376973"/>
+  <path d="M66 49L80 85 67 89 64 110 59 111 58 104 44 97 61 76Z" fill="#2e2434"/>
+  <circle cx="52" cy="68" r="3" fill="#ffe4ad"/>
+  <circle cx="84" cy="76" r="3" fill="#ffe4ad"/>
+</svg>

@@ -1,0 +1,105 @@
+name: Publish images
+
+on: workflow_call
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  API_IMAGE: ghcr.io/kamille-app/kamille-api
+  WEB_IMAGE: ghcr.io/kamille-app/kamille-web
+
+jobs:
+  amd64:
+    if: &upstream >-
+      github.event_name == 'push' &&
+      github.repository == 'kamille-app/kamille' &&
+      github.ref == 'refs/heads/main' &&
+      !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PLATFORM: linux/amd64
+    outputs: &digests
+      api: ${{ steps.api.outputs.digest }}
+      web: ${{ steps.web.outputs.digest }}
+    steps: &build
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - &login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      # Upload by digest only. Tags wait for both native builds.
+      - name: Build API
+        id: api
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          file: api/Dockerfile
+          platforms: ${{ env.PLATFORM }}
+          outputs: type=image,name=${{ env.API_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: &labels |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Build web
+        id: web
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: ./web
+          file: web/Dockerfile
+          build-args: VITE_KAMILLE_REVISION=${{ github.sha }}
+          platforms: ${{ env.PLATFORM }}
+          outputs: type=image,name=${{ env.WEB_IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          labels: *labels
+
+  arm64:
+    if: *upstream
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      PLATFORM: linux/arm64
+    outputs: *digests
+    steps: *build
+
+  publish:
+    needs: [amd64, arm64]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: kamille-ghcr-tags
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - *login
+      - name: Publish and verify both commit tags
+        shell: bash
+        env:
+          API_AMD64: ${{ needs.amd64.outputs.api }}
+          API_ARM64: ${{ needs.arm64.outputs.api }}
+          WEB_AMD64: ${{ needs.amd64.outputs.web }}
+          WEB_ARM64: ${{ needs.arm64.outputs.web }}
+        run: |
+          publish_index() {
+            local image="$1" amd64="$2" arm64="$3"
+            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image@$amd64" "$image@$arm64"
+            docker buildx imagetools inspect --raw "$image:$GITHUB_SHA" |
+              jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]'
+          }
+          publish_index "$API_IMAGE" "$API_AMD64" "$API_ARM64"
+          publish_index "$WEB_IMAGE" "$WEB_AMD64" "$WEB_ARM64"
+      - name: Advance latest only for the current main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+            echo "main has moved. Keeping only the commit tags for this run."
+            exit 0
+          fi
+          for image in "$API_IMAGE" "$WEB_IMAGE"; do
+            docker buildx imagetools create --tag "$image:latest" "$image:$GITHUB_SHA"
+          done

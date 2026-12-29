@@ -1,0 +1,285 @@
+[
+  {
+    "name": "summary-emails",
+    "queue": "kamille",
+    "schedule": {
+      "id": "summary-emails-dispatch",
+      "pattern": "0 * * * *",
+      "attempts": 3,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "spotify-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "spotify-poll",
+      "pattern": "*/30 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "hevy-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "hevy-poll",
+      "pattern": "10,40 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "hevy-export",
+    "queue": "kamille"
+  },
+  {
+    "name": "strava-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "strava-poll",
+      "pattern": "5 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "todoist-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "todoist-poll",
+      "pattern": "2,17,32,47 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "todoist-push",
+    "queue": "kamille"
+  },
+  {
+    "name": "hardcover-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "hardcover-poll",
+      "pattern": "7,22,37,52 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "hardcover-covers",
+    "queue": "kamille"
+  },
+  {
+    "name": "hardcover-push",
+    "queue": "kamille"
+  },
+  {
+    "name": "hardcover-catalog",
+    "queue": "kamille"
+  },
+  {
+    "name": "goodreads-match",
+    "queue": "kamille"
+  },
+  {
+    "name": "goodreads-import",
+    "queue": "kamille"
+  },
+  {
+    "name": "letterboxd-match",
+    "queue": "kamille"
+  },
+  {
+    "name": "letterboxd-import",
+    "queue": "kamille"
+  },
+  {
+    "name": "whoop-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "whoop-poll",
+      "pattern": "20,50 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "google-calendar-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "google-calendar-poll",
+      "pattern": "3,18,33,48 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "github-poll",
+    "queue": "kamille",
+    "schedule": {
+      "id": "github-poll",
+      "pattern": "27 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "github-sync",
+    "queue": "kamille"
+  },
+  {
+    "name": "media-catalog-warm",
+    "queue": "kamille-media",
+    "schedule": {
+      "id": "media-catalog-warm",
+      "pattern": "23 * * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "tmdb-catalog-refresh",
+    "queue": "kamille",
+    "schedule": {
+      "id": "tmdb-catalog-refresh",
+      "pattern": "41 4 * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "spotify-cleanup",
+    "queue": "kamille",
+    "schedule": {
+      "id": "spotify-cleanup",
+      "pattern": "17 3 * * *",
+      "attempts": 3,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "notification-prune",
+    "queue": "kamille",
+    "schedule": {
+      "id": "notification-prune",
+      "pattern": "23 4 * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "sync-run-prune",
+    "queue": "kamille",
+    "schedule": {
+      "id": "sync-run-prune",
+      "pattern": "29 4 * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "expired-row-prune",
+    "queue": "kamille",
+    "schedule": {
+      "id": "expired-row-prune",
+      "pattern": "47 4 * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "idempotency-key-prune",
+    "queue": "kamille",
+    "schedule": {
+      "id": "idempotency-key-prune",
+      "pattern": "35 4 * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "check-in-notify",
+    "queue": "kamille",
+    "schedule": {
+      "id": "check-in-notify",
+      "pattern": "13 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "check-in-alert",
+    "queue": "kamille"
+  },
+  {
+    "name": "storage-erasure",
+    "queue": "kamille",
+    "schedule": {
+      "id": "storage-erasure",
+      "pattern": "4-59/10 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "apple-health-erasure",
+    "queue": "kamille",
+    "schedule": {
+      "id": "apple-health-erasure",
+      "pattern": "* * * * *",
+      "attempts": 1,
+      "completed": 10,
+      "failed": 50
+    }
+  },
+  {
+    "name": "food-pictures",
+    "queue": "kamille-pictures",
+    "schedule": {
+      "id": "food-pictures",
+      "pattern": "10,40 * * * * *",
+      "attempts": 1,
+      "completed": 10,
+      "failed": 50
+    }
+  },
+  {
+    "name": "weather-finalize",
+    "queue": "kamille",
+    "schedule": {
+      "id": "weather-finalize",
+      "pattern": "26 * * * *",
+      "attempts": 1,
+      "completed": 48,
+      "failed": 200
+    }
+  },
+  {
+    "name": "push-alert",
+    "queue": "kamille-push"
+  },
+  {
+    "name": "push-badge",
+    "queue": "kamille-push"
+  }
+]

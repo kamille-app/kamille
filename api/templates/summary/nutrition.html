@@ -1,0 +1,44 @@
+{% if !nutrition.bars.is_empty() || !nutrition.coverage.is_empty() %}
+{{ block("Nutrition") }}
+{% if !nutrition.coverage.is_empty() %}
+  <p class="k-muted" style="color:#4b5666;font-size:14px;line-height:20px;padding:0;vertical-align:top;margin:0">{{ nutrition.coverage }}</p>
+{% endif %}
+{% if !nutrition.bars.is_empty() %}
+  {{ table() }}
+  {% for bar in nutrition.bars %}
+    <tr>
+      <td class="k-fg" style="color:#131b29;font-size:13px;line-height:20px;padding:6px 0;vertical-align:top;width:64px">{{ bar.label }}</td>
+      <td style="padding:12px 10px 0;vertical-align:top">
+        {% if bar.pct.is_some() %}
+          {% let width = bar.width() %}
+          {{ table() }}<tr>
+          {% if width > 0 %}
+            <td style="background-color:{{ bar.fill() }};border-radius:{% if width == 100 %}4px{% else %}4px 0 0 4px{% endif %};font-size:1px;height:8px;line-height:1px;width:{{ width }}%">&nbsp;</td>
+          {% endif %}
+          {% if width < 100 %}
+            <td class="k-tile" style="background-color:#e4eaf1;border-radius:{% if width > 0 %}0 4px 4px 0{% else %}4px{% endif %};font-size:1px;height:8px;line-height:1px;width:{{ 100 - width }}%">&nbsp;</td>
+          {% endif %}
+          </tr></tbody></table>
+        {% endif %}
+      </td>
+      <td class="k-fg" style="color:#131b29;font-size:13px;line-height:20px;padding:6px 0;vertical-align:top;text-align:right;white-space:nowrap;width:1%"><span {% if bar.tone == Tone::Neutral %}class="k-fg" {% endif %}style="color:{{ bar.color() }};font-weight:600">{{ bar.actual }}</span>{% if !bar.target.is_empty() %}<span class="k-muted" style="color:#4b5666"> / {{ bar.target }}</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody></table>
+{% endif %}
+{% if !nutrition.note.is_empty() %}
+  <p class="k-muted" style="color:#4b5666;font-size:14px;line-height:20px;padding:6px 0;vertical-align:top;margin:0">{{ nutrition.note }}</p>
+{% endif %}
+{{ endblock() }}
+{% endif %}
+{% if let Some(w) = weight %}
+{{ block("Weight") }}
+<p class="k-fg" style="color:#131b29;font-size:14px;line-height:20px;padding:0;vertical-align:top;margin:0">
+  <span style="font-weight:600">{{ w.value }}</span>
+  {%- if let Some(c) = w.change -%}
+    <span style="color:{{ c.tone.color() }};font-weight:600"> {{ c.note }}</span>
+  {%- endif -%}
+  {% if !w.note.is_empty() %}<span class="k-muted" style="color:#4b5666"> · {{ w.note }}</span>{% endif %}
+</p>
+{{ endblock() }}
+{% endif %}

@@ -1,0 +1,256 @@
+/* The page theme controls the sky even before hydration. */
+.landing-hero[data-sky="river"] {
+  --sky: #bcdcff;
+  --air: #e3f1ff;
+  --haze: #fdf4e1ab;
+  --glow: #fff1d4;
+  --light: #fffef0;
+  --far: #89b7e9;
+  --mid: #649fd1;
+  --water: #a2d6f2;
+  --front: #193969;
+  --bridge: #336599;
+}
+.landing-hero[data-sky="dawn"] {
+  --sky: #e7dcfa;
+  --air: #ffebdf;
+  --haze: #fff6d1bb;
+  --glow: #ffcc96;
+  --light: #ffface;
+  --far: #d79597;
+  --mid: #bd7480;
+  --water: #efaea3;
+  --front: #49385e;
+  --bridge: #855276;
+}
+.landing-hero[data-sky="gym"] {
+  --sky: #eeddfd;
+  --air: #faeeeb;
+  --haze: #ffdaa188;
+  --glow: #ffd99f;
+  --light: #fffbdf;
+  --far: #bc99c2;
+  --mid: #967aae;
+  --water: #ccadd4;
+  --front: #232952;
+  --bridge: #49517d;
+}
+.landing-hero[data-sky="bike"] {
+  --sky: #b0e1ec;
+  --air: #e0f6f3;
+  --haze: #fff8cfb0;
+  --glow: #fff3c9;
+  --light: #fffef4;
+  --far: #96c7d2;
+  --mid: #62aaa2;
+  --water: #84c6c4;
+  --front: #133e51;
+  --bridge: #346b7b;
+}
+.landing-hero[data-sky="rest"] {
+  --sky: #f1dec7;
+  --air: #fff0de;
+  --haze: #ffe1b9ae;
+  --glow: #ffc690;
+  --light: #fff3ca;
+  --far: #d89980;
+  --mid: #c48870;
+  --water: #ebac80;
+  --front: #503648;
+  --bridge: #935257;
+}
+.landing-hero[data-sky="trail"] {
+  --sky: #abd5f3;
+  --air: #e1f3fb;
+  --haze: #f9e9c3b2;
+  --glow: #ffdeaa;
+  --light: #fff7df;
+  --far: #83b8c7;
+  --mid: #629bb6;
+  --water: #87bace;
+  --front: #103d56;
+  --bridge: #286777;
+}
+.landing-hero[data-sky="walk"] {
+  --sky: #c2c7f6;
+  --air: #f6e4ef;
+  --haze: #fce2b661;
+  --glow: #ffa570;
+  --light: #ffeab6;
+  --far: #b880a3;
+  --mid: #885b8f;
+  --water: #d18d9b;
+  --front: #27204a;
+  --bridge: #513770;
+}
+.landing-hero[data-sky="lifting"] {
+  --sky: #d9e4ff;
+  --air: #fbebfe;
+  --haze: #fbdfcb8a;
+  --glow: #ffd6b2;
+  --light: #fffeed;
+  --far: #899fcd;
+  --mid: #6d80b6;
+  --water: #b7c4f2;
+  --front: #243266;
+  --bridge: #4b5390;
+}
+.dark .landing-hero[data-sky="lifting"] {
+  --sky: #0c1c39;
+  --air: #294b77;
+  --haze: #375a812e;
+  --glow: #efb289;
+  --light: #fdf4ca;
+  --far: #746ea3;
+  --mid: #515283;
+  --water: #8274aa;
+  --front: #121b38;
+  --bridge: #303d67;
+}
+.dark .landing-hero:not([data-sky="lifting"]) {
+  --sky: #101f44;
+  --air: #25537a;
+  --haze: #36367447;
+  --glow: #96c8ed;
+  --light: #fffadc;
+  --far: #7e9dba;
+  --mid: #4b76a1;
+  --water: #477caf;
+  --front: #102240;
+  --bridge: #224470;
+}
+.dark
+  .landing-hero:is(
+    [data-sky="walk"],
+    [data-sky="gym"],
+    [data-sky="rest"],
+    [data-sky="dawn"]
+  ) {
+  --sky: #251b42;
+  --air: #503b73;
+  --haze: #84476a48;
+  --glow: #ffba92;
+  --light: #fff8cf;
+  --far: #947199;
+  --mid: #6a508d;
+  --water: #915882;
+  --front: #171630;
+  --bridge: #37325d;
+}
+
+.week-landscape {
+  position: absolute;
+  inset: auto 0 clamp(-108px, calc(157px - 17vw), 0px);
+  height: clamp(305px, 42.5vw, 612px);
+  pointer-events: none;
+  z-index: -1;
+  --sun-x: -375px;
+  --sun-y: -16px;
+}
+.week-landscape svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent, #0001 5%, #000 18%);
+}
+.week-landscape .scene-sun {
+  transform: translate(var(--sun-x), var(--sun-y));
+}
+.week-landscape .scene-glint {
+  transform: translateX(var(--sun-x));
+}
+[data-moment="sleep"] .week-landscape {
+  --sun-x: -440px;
+  --sun-y: 45px;
+}
+[data-moment="music"] .week-landscape {
+  --sun-x: -330px;
+  --sun-y: -44px;
+}
+[data-moment="task"] .week-landscape {
+  --sun-x: -422px;
+  --sun-y: 35px;
+}
+.week-landscape .scene-clouds {
+  opacity: 0.73;
+}
+.week-landscape .scene-stars {
+  opacity: 0;
+}
+[data-moment="task"] .scene-stars {
+  opacity: 0.35;
+}
+.dark .week-landscape .scene-clouds {
+  opacity: 0.14;
+}
+.dark .week-landscape .scene-stars {
+  opacity: 0.8;
+}
+
+.week-landscape [data-layer] {
+  opacity: 0;
+}
+.week-landscape [data-layer="runner"] {
+  transform: translate(306px, 386px) scale(1.07);
+}
+[data-scene="trail"] [data-layer="runner"] {
+  transform: translate(352px, 366px) scale(0.91);
+}
+/* The diary opens on the day's activity. Music keeps the trail or coffee
+   scene, sleep shows sunrise, and tasks show the walk home. */
+[data-moment="activity"]:is([data-scene="river"], [data-scene="trail"])
+  [data-layer="runner"],
+[data-moment="activity"][data-scene="bike"] [data-layer="bike"],
+[data-moment="activity"][data-scene="walk"] [data-layer="walk"],
+[data-moment="activity"]:is([data-scene="gym"], [data-scene="lifting"])
+  :is([data-layer="inside"], [data-layer="strength"]),
+[data-scene="trail"]:is([data-moment="music"], [data-moment="activity"])
+  [data-layer="trail"],
+[data-scene="rest"]:is([data-moment="music"], [data-moment="activity"])
+  :is([data-layer="inside"], [data-layer="rest"]),
+[data-moment="task"] [data-layer="walk"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .week-landscape :is([data-layer], .scene-stars, .scene-clouds) {
+    transition: opacity 380ms ease;
+  }
+  .week-landscape :is(.scene-sun, .scene-glint) {
+    transition: transform 450ms ease-out;
+  }
+  .week-landscape stop {
+    transition: stop-color 420ms;
+  }
+  .week-landscape :is(path, circle) {
+    transition:
+      fill 420ms,
+      stroke 420ms;
+  }
+}
+
+/* On phones the illustration takes its own row above the card. Extend
+   the bank behind the whole card even when the text wraps. */
+@media (max-width: 675px) {
+  .week-landscape {
+    grid-area: 2/1;
+    position: relative;
+    inset: auto;
+    height: clamp(190px, 39vw, 249px);
+    margin-inline: calc(-1 * var(--hero-pad));
+  }
+  .week-landscape svg {
+    position: absolute;
+    bottom: -36px;
+    height: clamp(250px, 51vw, 312px);
+    mask-image: linear-gradient(transparent, #0001 8%, black 20%);
+  }
+  .week-layout::after {
+    content: "";
+    grid-area: 3/1;
+    align-self: stretch;
+    z-index: -2;
+    margin: 35px calc(-1 * var(--hero-pad)) -10px;
+    background: var(--front);
+  }
+}

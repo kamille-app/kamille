@@ -1,0 +1,245 @@
+// Exercise only the published directory, without Vite or a backend.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../src/lib/http/content-security-policy.ts";
+import { resolve, sep } from "node:path";
+import { directPage } from "./edge/handler.ts";
+import { chromium } from "playwright-core";
+import { sourceCodeUrl } from "../../src/lib/source-code-url.ts";
+
+const client = resolve(import.meta.dirname, "../../dist/spa/client");
+const origin = "https://spa.invalid";
+const shell = readFileSync(resolve(client, "index.html"), "utf8");
+const [pattern, ...rules] = readFileSync(resolve(client, "_headers"), "utf8")
+  .trim()
+  .split("\n");
+assert.equal(pattern, "/*");
+const headers: Record<string, string> = {};
+for (const rule of rules) {
+  const separator = rule.indexOf(": ");
+  assert.ok(separator > 0);
+  headers[rule.slice(0, separator).trim()] = rule.slice(separator + 2);
+}
+const policy = headers["Content-Security-Policy"];
+assert.equal(
+  policy.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g, ""),
+  ENFORCED_CONTENT_SECURITY_POLICY
+);
+assert.doesNotMatch(shell, /\bnonce=|csp-nonce/i);
+const browser = await chromium.launch({
+  args: ["--host-resolver-rules=MAP * ~NOTFOUND"],
+});
+try {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.name));
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (event) => {
+      console.error(
+        "SPA CSP violation",
+        event.effectiveDirective,
+        event.blockedURI
+      );
+    });
+  });
+  page.on("console", (message) => {
+    if (message.text().startsWith("SPA CSP violation"))
+      failures.push(message.text());
+  });
+
+  // Verify the browser's own parsing of the published HTML independently.
+  const scripts = await page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    return Array.from(
+      doc.querySelectorAll("script:not([src])"),
+      (tag) => tag.textContent
+    );
+  }, shell);
+  assert.ok(scripts.length);
+  const expected = scripts.map(
+    (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`
+  );
+  assert.deepEqual(policy.match(/'sha256-[^']+'/g), [...new Set(expected)]);
+
+  let signedIn = false;
+  let missingWorkout = false;
+  const fixtures = new Map<string, unknown>([
+    ["/api/reading/entries", { entries: [] }],
+    ["/api/reading/catalog", { available: false }],
+    ["/api/integrations/accounts", { accounts: [] }],
+    ["/api/profile/get-picture", { picture: null }],
+    [
+      "/api/streak",
+      {
+        today: "2026-01-01",
+        done: false,
+        current: 0,
+        longest: 0,
+        total: 0,
+        ended: null,
+        days: [],
+      },
+    ],
+    ["/api/notifications/unread-count", { unreadCount: 0 }],
+  ]);
+  await page.route("**/*", (route) => {
+    const request = route.request();
+    const { origin: host, pathname } = new URL(request.url());
+    if (host === origin && request.method() === "GET") {
+      if (pathname === "/api/dashboard/bootstrap") {
+        if (signedIn) {
+          return route.fulfill({
+            json: {
+              user: { id: "spa-test", name: "Test", email: "spa@example.com" },
+            },
+          });
+        }
+        return route.fulfill({ status: 401, json: {} });
+      }
+      if (pathname === "/api/profile/address") {
+        assert.equal(new URL(request.url()).searchParams.get("id"), "test-id");
+        return route.fulfill({ json: { username: "missing" } });
+      }
+      if (pathname === "/api/social/profile/missing") {
+        return route.fulfill({ status: 404, json: {} });
+      }
+      if (pathname === "/api/oauth/consent") {
+        assert.equal(new URL(request.url()).searchParams.get("state"), "a+b");
+        return route.fulfill({
+          status: 400,
+          json: { error: "Invalid request" },
+        });
+      }
+      if (signedIn && pathname === "/api/fitness/live") {
+        return route.fulfill({
+          status: 404,
+          json: { error: missingWorkout ? "Workout not found" : "Not found" },
+        });
+      }
+      if (signedIn && fixtures.has(pathname)) {
+        return route.fulfill({ json: fixtures.get(pathname) });
+      }
+      if (request.isNavigationRequest() && directPage(pathname)) {
+        return route.fulfill({
+          body: shell,
+          contentType: "text/html; charset=utf-8",
+          headers,
+        });
+      }
+      const file = resolve(client, "." + pathname);
+      if (file.startsWith(client + sep) && existsSync(file)) {
+        return route.fulfill({ path: file, headers });
+      }
+    }
+    failures.push(request.method() + " " + pathname);
+    return route.abort();
+  });
+
+  await page.goto(origin + "/privacy");
+  await page
+    .getByRole("heading", { name: "Privacy on this server", exact: true })
+    .waitFor();
+  await page.getByText(/Open Food Facts/).waitFor();
+  assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
+
+  const source = page.getByRole("link", { name: "Source code" });
+  await source.waitFor();
+  assert.equal(
+    await source.getAttribute("href"),
+    sourceCodeUrl(process.env.VITE_KAMILLE_REVISION)
+  );
+
+  await page.goto(origin + "/terms");
+  await page
+    .getByRole("heading", { name: "Using this server", exact: true })
+    .waitFor();
+  await page.getByText(/Ask this server’s administrator/).waitFor();
+  assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
+
+  // These are document loads after backend redirects, including the
+  // query strings the browser must retain across the static rewrite.
+  await page.goto(origin + "/reset-password?token=local-test");
+  await page.getByLabel("New password", { exact: true }).waitFor();
+  await page.goto(origin + "/reset-password?error=INVALID_TOKEN");
+  await page
+    .getByText("This reset link is missing or no longer valid.")
+    .waitFor();
+  await page.goto(origin + "/oauth/consent?state=a%2Bb");
+  await page.getByText("Invalid request", { exact: true }).waitFor();
+  await page.goto(origin + "/u/id/test-id");
+  await page.waitForURL(origin + "/u/missing");
+  await page.getByText("Page not found", { exact: true }).first().waitFor();
+  await page.goto(origin + "/logout");
+  await page.getByText("You're not signed in.").waitFor();
+
+  await page.goto(origin + "/dashboard/books");
+  await page.waitForURL(
+    (url) =>
+      url.pathname === "/" &&
+      url.searchParams.get("redirect") === "/dashboard/books"
+  );
+  await page.locator("#integrations").waitFor();
+
+  signedIn = true;
+  // A routing error must never trigger a POST for a fresh workout.
+  await page.goto(origin + "/dashboard/fitness/live?start=true");
+  await page
+    .getByRole("heading", { name: "Workout isn't available" })
+    .waitFor();
+  missingWorkout = true;
+  await page.goto(origin + "/dashboard/fitness/live");
+  await page.getByRole("heading", { name: "No workout in progress" }).waitFor();
+
+  await page.goto(origin + "/dashboard/books");
+  await page
+    .getByText("No books on this shelf yet.", { exact: false })
+    .first()
+    .waitFor();
+  // A second document announces logout. Only the fresh bootstrap 401
+  // authorizes the tab to discard the open account.
+  const other = await page.context().newPage();
+  await other.route("**/*", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<!doctype html>" })
+  );
+  await other.goto(origin);
+  signedIn = false;
+  await other.evaluate(() => {
+    const channel = new BroadcastChannel("kamille.account");
+    channel.postMessage(null);
+    channel.close();
+  });
+  await page.waitForURL((url) => url.pathname === "/");
+  await page.locator("#integrations").waitFor();
+  assert.equal(await page.getByText("No books on this shelf yet.").count(), 0);
+  await other.close();
+  assert.deepEqual(failures, []);
+  // A control confirms Chromium actually enforces the response policy.
+  const blocked = await page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        document.addEventListener(
+          "securitypolicyviolation",
+          (event) => {
+            resolve(
+              event.blockedURI === "inline" &&
+                event.effectiveDirective === "script-src-elem"
+            );
+          },
+          { once: true }
+        );
+        const script = document.createElement("script");
+        script.textContent = "document.title = 'Unexpected inline script'";
+        document.head.appendChild(script);
+        setTimeout(() => resolve(false), 1000);
+      })
+  );
+  assert.ok(blocked, "An unlisted inline script must trigger CSP");
+  console.log(
+    "SPA passed CSP, Privacy, password reset, consent, profile redirect, live workouts, Books and logout."
+  );
+} finally {
+  await browser.close();
+}

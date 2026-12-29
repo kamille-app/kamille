@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Parallel running lanes curve around an oval</title>
+  <rect x="0" y="0" width="120" height="180" fill="#d2543c"/>
+  <path d="M120 17Q15 12 15 106V180H120Z" fill="#de7043"/>
+  <path d="M125 15Q10 15 10 119V181" fill="none" stroke="#ffe4b0" stroke-width="2"/>
+  <path d="M125 29Q24 29 24 119V181" fill="none" stroke="#ffe4b0" stroke-width="2"/>
+  <path d="M125 43Q38 43 38 119V181" fill="none" stroke="#ffe4b0" stroke-width="2"/>
+  <path d="M125 57Q52 57 52 119V181" fill="none" stroke="#ffe4b0" stroke-width="2"/>
+  <path d="M125 71Q66 71 66 119V181" fill="none" stroke="#ffe4b0" stroke-width="2"/>
+  <path d="M125 90Q79 90 79 119V181H125Z" fill="#28605b"/>
+  <path d="M0 144H80" fill="none" stroke="#ffe6a7" stroke-width="4"/>
+  <circle cx="45" cy="54" r="6" fill="#243a3c"/>
+</svg>

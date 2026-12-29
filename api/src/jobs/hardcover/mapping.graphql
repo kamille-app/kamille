@@ -1,0 +1,19 @@
+query KamilleGoodreadsMappings(
+  $platformId: Int!
+  $ids: [String!]!
+  $limit: Int!
+) {
+  book_mappings(
+    where: { platform_id: { _eq: $platformId }, external_id: { _in: $ids } }
+    order_by: { id: asc }
+    limit: $limit
+  ) {
+    external_id
+    book_id
+    edition_id
+    book {
+      id
+      canonical_id
+    }
+  }
+}

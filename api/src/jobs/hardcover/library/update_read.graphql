@@ -1,0 +1,17 @@
+mutation KamilleUpdateUserBookRead($id: Int!, $object: DatesReadInput!) {
+  update_user_book_read(id: $id, object: $object) {
+    error
+    id
+    user_book_read {
+      id
+      edition_id
+      started_at
+      finished_at
+      finished_at_precision
+      paused_at
+      progress
+      progress_pages
+      progress_seconds
+    }
+  }
+}

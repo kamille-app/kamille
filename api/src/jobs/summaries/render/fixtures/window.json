@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "first": "Jamie",
+    "date": "2026-06-01",
+    "weight": "lbs",
+    "distance": "mi",
+    "elevation": "ft"
+  },
+  "previous": {
+    "activities": [{ "volume": 3500 }, { "volume": 2100 }],
+    "cycles": [{ "recovery_score": 51 }, { "recovery_score": 56 }]
+  },
+  "data": {
+    "activities": [
+      {
+        "id": "may-5",
+        "date": "2026-05-05",
+        "title": "Hill repeats",
+        "sport": "run",
+        "duration": 2880,
+        "distance": 6400,
+        "elevation": 265
+      },
+      {
+        "id": "may-14",
+        "date": "2026-05-14",
+        "title": "Pull day",
+        "sport": "strength",
+        "duration": 2610,
+        "volume": 4150
+      },
+      {
+        "id": "may-19",
+        "date": "2026-05-19",
+        "title": "Evening walk",
+        "sport": "walk",
+        "duration": 2340,
+        "distance": 3200
+      },
+      {
+        "id": "may-25",
+        "date": "2026-05-25",
+        "title": "Leg day",
+        "sport": "strength",
+        "duration": 3000,
+        "volume": 3510
+      },
+      {
+        "id": "may-26",
+        "date": "2026-05-26",
+        "title": "Morning miles",
+        "sport": "run",
+        "duration": 1850,
+        "distance": 5000,
+        "elevation": 45
+      },
+      {
+        "id": "may-28",
+        "date": "2026-05-28",
+        "title": "Upper body",
+        "sport": "strength",
+        "duration": 2640,
+        "volume": 4510
+      },
+      {
+        "id": "may-28-b",
+        "date": "2026-05-28",
+        "title": "Evening ride",
+        "sport": "ride",
+        "duration": 1480,
+        "distance": 6200
+      },
+      {
+        "id": "may-31",
+        "date": "2026-05-31",
+        "title": "Park loop",
+        "sport": "run",
+        "duration": 3024,
+        "distance": 8050,
+        "elevation": 82
+      }
+    ],
+    "cycles": [
+      {
+        "local_date": "2026-05-05",
+        "recovery_score": 72,
+        "hrv_rmssd": 56,
+        "strain": 10.4,
+        "step_count": 10736
+      },
+      {
+        "local_date": "2026-05-14",
+        "recovery_score": 65,
+        "hrv_rmssd": 49,
+        "strain": 9.8,
+        "step_count": 6933
+      },
+      {
+        "local_date": "2026-05-19",
+        "recovery_score": 80,
+        "hrv_rmssd": 58,
+        "strain": 7.5,
+        "step_count": 8234
+      },
+      {
+        "local_date": "2026-05-25",
+        "recovery_score": 72,
+        "hrv_rmssd": 54,
+        "strain": 11.6,
+        "resting_hr": 53,
+        "in_bed_milli": 28800000,
+        "awake_milli": 1800000,
+        "performance": 89,
+        "step_count": 12400
+      },
+      {
+        "local_date": "2026-05-26",
+        "recovery_score": 66,
+        "hrv_rmssd": 46,
+        "strain": 10.4,
+        "resting_hr": 57,
+        "performance": 72,
+        "step_count": 10500
+      },
+      {
+        "local_date": "2026-05-27",
+        "recovery_score": 52,
+        "hrv_rmssd": 38,
+        "strain": 6.7,
+        "resting_hr": 58,
+        "performance": 67,
+        "step_count": 4592
+      },
+      {
+        "local_date": "2026-05-28",
+        "recovery_score": 81,
+        "hrv_rmssd": 65,
+        "strain": 13.5,
+        "resting_hr": 51,
+        "performance": 84,
+        "step_count": 13670
+      },
+      {
+        "local_date": "2026-05-29",
+        "recovery_score": 88,
+        "hrv_rmssd": 72,
+        "strain": 7.1,
+        "resting_hr": 49,
+        "performance": 97,
+        "step_count": 6210
+      },
+      {
+        "local_date": "2026-05-30",
+        "recovery_score": 31,
+        "hrv_rmssd": 32,
+        "strain": 8.3,
+        "resting_hr": 60,
+        "performance": 60,
+        "step_count": 8200
+      },
+      {
+        "local_date": "2026-05-31",
+        "recovery_score": 79,
+        "hrv_rmssd": 61,
+        "strain": 14.2,
+        "resting_hr": 50,
+        "in_bed_milli": 29580000,
+        "awake_milli": 1800000,
+        "performance": 91,
+        "step_count": 14325
+      }
+    ],
+    "meals": [
+      {
+        "local_date": "2026-05-25",
+        "calories": 2288,
+        "protein": 140,
+        "carbs": 230,
+        "fat": 71,
+        "fiber": 30
+      },
+      {
+        "local_date": "2026-05-26",
+        "calories": 2156,
+        "protein": 131,
+        "carbs": 240,
+        "fat": 70,
+        "fiber": 21
+      },
+      {
+        "local_date": "2026-05-27",
+        "calories": 2640,
+        "protein": 150,
+        "carbs": 280,
+        "fat": 97,
+        "fiber": 29
+      },
+      {
+        "local_date": "2026-05-28",
+        "calories": 2222,
+        "protein": 124,
+        "carbs": 250,
+        "fat": 79,
+        "fiber": 26
+      },
+      {
+        "local_date": "2026-05-29",
+        "calories": 2090,
+        "protein": 128,
+        "carbs": 226,
+        "fat": 74,
+        "fiber": 18
+      },
+      { "local_date": "2026-05-30", "fasting": true },
+      {
+        "local_date": "2026-05-31",
+        "calories": 2140,
+        "protein": 146,
+        "carbs": 227,
+        "fat": 68,
+        "fiber": 26
+      }
+    ],
+    "targets": {
+      "calories": 2200,
+      "protein": 180,
+      "carbs": 200,
+      "fat": 75,
+      "fiber": 30
+    },
+    "goal": { "type": "lose", "weight": 72.5 },
+    "weight": [
+      { "day": "2026-05-04", "value": 76 },
+      { "day": "2026-05-25", "value": 74.9 },
+      { "day": "2026-05-28", "value": 74.7 },
+      { "day": "2026-05-31", "value": 74.5 }
+    ],
+    "checkins": [
+      {
+        "day": "2026-05-31",
+        "status": "accepted",
+        "logged": 7,
+        "weighed": 3,
+        "trend": 74.6
+      }
+    ],
+    "watched": [{ "kind": "movie", "title": "Past Lives", "rating": 4.5 }],
+    "episodes": [{ "show": "Severance", "count": 2 }],
+    "finished": ["The Left Hand of Darkness"],
+    "morning": {
+      "recovery": 84,
+      "in_bed_milli": 29040000,
+      "awake_milli": 1800000,
+      "performance": 88,
+      "hrv": 65,
+      "resting": 52
+    },
+    "weather": {
+      "code": 61,
+      "high": 21,
+      "low": 14,
+      "precipitation": 5.2,
+      "place": "Brooklyn"
+    },
+    "tasks": [
+      {
+        "priority": 4,
+        "due_date": "2026-05-31",
+        "title": "Send the project brief",
+        "total": 5,
+        "carried": 1
+      },
+      {
+        "priority": 3,
+        "due_date": "2026-06-01",
+        "due_time": "09:30:00",
+        "title": "Call the bike shop"
+      },
+      {
+        "priority": 2,
+        "due_date": "2026-06-01",
+        "due_time": "15:00:00",
+        "title": "Pick up library holds"
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Parallel ribbons curl into a peach whirl</title>
+  <rect x="0" y="0" width="120" height="180" fill="#e2bfae"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-58 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-51 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-44 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-37 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-30 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-23 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-16 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-9 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(-2 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(5 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(12 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(19 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(26 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(33 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(40 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(47 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(54 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <ellipse cx="60" cy="90" rx="23" ry="70" transform="rotate(61 60 90)" stroke="#883c4e" fill="none" stroke-width="1.8"/>
+  <circle cx="60" cy="90" r="17" fill="#c94f47"/>
+</svg>

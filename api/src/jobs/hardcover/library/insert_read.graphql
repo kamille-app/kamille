@@ -1,0 +1,17 @@
+mutation KamilleInsertUserBookRead($userBookId: Int!, $read: DatesReadInput!) {
+  insert_user_book_read(user_book_id: $userBookId, user_book_read: $read) {
+    error
+    id
+    user_book_read {
+      id
+      edition_id
+      started_at
+      finished_at
+      finished_at_precision
+      paused_at
+      progress
+      progress_pages
+      progress_seconds
+    }
+  }
+}

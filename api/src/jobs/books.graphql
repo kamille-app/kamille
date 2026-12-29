@@ -1,0 +1,45 @@
+query KamilleCatalogBooks($ids: [Int!]!) {
+  books(where: { id: { _in: $ids } }, limit: 10) {
+    id
+    title
+    subtitle
+    slug
+    pages
+    audio_seconds
+    release_year
+    cached_image
+    default_physical_edition_id
+    default_cover_edition_id
+    default_ebook_edition_id
+    default_audio_edition_id
+    default_physical_edition {
+      id
+      isbn_10
+      isbn_13
+      pages
+      audio_seconds
+      image {
+        url
+      }
+    }
+    default_cover_edition {
+      id
+      image {
+        url
+      }
+    }
+    featured_book_series {
+      position
+      details
+      series {
+        name
+      }
+    }
+    contributions(order_by: { id: asc }, limit: 30) {
+      contribution
+      author {
+        name
+      }
+    }
+  }
+}

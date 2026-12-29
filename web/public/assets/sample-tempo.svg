@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">Violet and red vinyl grooves</title>
+  <rect x="0" y="0" width="120" height="120" fill="#6c469a"/>
+  <circle cx="42" cy="78" r="78" fill="#502765"/>
+  <circle cx="42" cy="78" r="68" fill="#f36957"/>
+  <circle cx="42" cy="78" r="58" fill="#502765"/>
+  <circle cx="42" cy="78" r="48" fill="#f36957"/>
+  <circle cx="42" cy="78" r="38" fill="#502765"/>
+  <circle cx="42" cy="78" r="28" fill="#f36957"/>
+  <circle cx="42" cy="78" r="18" fill="#502765"/>
+  <circle cx="42" cy="78" r="9" fill="#f8b47a"/>
+</svg>

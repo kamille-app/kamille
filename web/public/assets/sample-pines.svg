@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Dark pines stand against a vermilion sky</title>
+  <rect x="0" y="0" width="120" height="180" fill="#d94233"/>
+  <circle cx="49" cy="63" r="39" fill="#ffc58b"/>
+  <path d="M0 106L74 70 120 88V180H0Z" fill="#a22b2e"/>
+  <path d="M0 127Q51 90 120 114V180H0Z" fill="#532533"/>
+  <path d="M6 54l-12 46h6l-14 30h7l-18 52h62l-18-52h7l-14-30h6Z" fill="#202735"/>
+  <path d="M27 91l-12 46h6l-14 30h7l-18 52h62l-18-52h7l-14-30h6Z" fill="#202735"/>
+  <path d="M88 77l-12 46h6l-14 30h7l-18 52h62l-18-52h7l-14-30h6Z" fill="#202735"/>
+  <path d="M113 32l-12 46h6l-14 30h7l-18 52h62l-18-52h7l-14-30h6Z" fill="#202735"/>
+</svg>

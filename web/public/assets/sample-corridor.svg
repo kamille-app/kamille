@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A corridor of turquoise arches and a white doorway</title>
+  <rect x="0" y="0" width="120" height="180" fill="#0c425e"/>
+  <path d="M7 180V77a53 53 0 0 1 106 0V180Z" fill="#186482"/>
+  <path d="M18 180V77a42 42 0 0 1 84 0V180Z" fill="#269795"/>
+  <path d="M29 180V77a31 31 0 0 1 62 0V180Z" fill="#6bbcb0"/>
+  <path d="M40 180V77a20 20 0 0 1 40 0V180Z" fill="#a2e4d3"/>
+  <path d="M51 180V77a9 9 0 0 1 18 0V180Z" fill="#f1f9dc"/>
+  <path d="M0 180L51 104H69L120 180Z" fill="#e0f0d0"/>
+  <path d="M60 104V180M34 130H86M21 148H99" fill="none" stroke="#5ba49c" stroke-width="2"/>
+</svg>

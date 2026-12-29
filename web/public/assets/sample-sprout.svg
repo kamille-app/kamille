@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">A row of unfurling green leaves</title>
+  <rect x="0" y="0" width="120" height="180" fill="#f3e4bb"/>
+  <path d="M59 180V47" fill="none" stroke="#194740" stroke-width="3"/>
+  <path d="M59 63q-41 0-39-34q33-2 39 34" fill="#4c9965"/><path d="M59 79q41 0 39-34q-33-2-39 34" fill="#175644"/>
+  <path d="M59 94q-41 0-39-34q33-2 39 34" fill="#4c9965"/><path d="M59 110q41 0 39-34q-33-2-39 34" fill="#175644"/>
+  <path d="M59 125q-41 0-39-34q33-2 39 34" fill="#4c9965"/><path d="M59 141q41 0 39-34q-33-2-39 34" fill="#175644"/>
+  <path d="M59 156q-41 0-39-34q33-2 39 34" fill="#4c9965"/><path d="M59 172q41 0 39-34q-33-2-39 34" fill="#175644"/>
+  <circle cx="59" cy="28" r="15" fill="#ee7840"/>
+</svg>

@@ -1,0 +1,4 @@
+[fmt]
+# Trailing commas match the previous formatter: objects and arrays, not function parameters.
+trailingComma = "es5"
+ignorePatterns = ["src/routeTree.gen.ts"]

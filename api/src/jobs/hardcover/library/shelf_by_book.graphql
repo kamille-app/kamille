@@ -1,0 +1,32 @@
+query KamilleBooksOnShelf($userId: Int!, $bookIds: [Int!]!, $limit: Int!) {
+  user_books(
+    where: { user_id: { _eq: $userId }, book_id: { _in: $bookIds } }
+    limit: $limit
+  ) {
+    id
+    user_id
+    book_id
+    status_id
+    rating
+    review
+    review_markdown
+    review_has_spoilers
+    private_notes
+    owned
+    privacy_setting_id
+    date_added
+    updated_at
+    edition_id
+    user_book_reads(order_by: { id: asc }, limit: 15) {
+      id
+      edition_id
+      started_at
+      finished_at
+      finished_at_precision
+      paused_at
+      progress
+      progress_pages
+      progress_seconds
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">A blazing sunset above teal waves</title>
+  <rect x="0" y="0" width="120" height="120" fill="#f2a248"/>
+  <circle cx="65" cy="52" r="31" fill="#ffe0a0"/>
+  <path d="M0 55q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#1c6371"/>
+  <path d="M0 66q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#55ada0"/>
+  <path d="M0 77q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#195365"/>
+  <path d="M0 88q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#67b19b"/>
+  <path d="M0 99q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#21495e"/>
+  <path d="M0 110q15-12 30 0t30 0t30 0t30 0V120H0Z" fill="#133444"/>
+</svg>

@@ -1,0 +1,90 @@
+{
+	admin off
+	persist_config off
+
+	# Keep OAuth codes and signed object URLs out of upstream error logs.
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>uri delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+import spa.caddy
+
+# The upstream HTTPS terminator validates the configured hostname and
+# passes the original Host (including any non-default port) to this listener.
+:80 {
+	root * /srv
+	import pages
+
+	@private path_regexp (?i)^/(_serverFn|_headers|preview|(api/(v1/)?|dashboard/)?(admin|private|internal))(/|$)
+	@bucket path /kamille-uploads /kamille-uploads/*
+	@signed {
+		method GET HEAD PUT
+		path_regexp ^/kamille-uploads/.+
+		expression `{query.X-Amz-Signature} != ""`
+	}
+	@chunk {
+		method GET HEAD
+		path_regexp ^/assets/[\w.-]+-[\w-]{8}\.(js|css|wasm)$
+		file {
+			root /data
+		}
+	}
+
+	route {
+		respond @private 404
+
+		# Storage verifies the signature. Forward only the signed metadata.
+		handle @signed {
+			reverse_proxy storage:9000 {
+				transport http {
+					compression off
+				}
+				header_up -*
+				header_up Host {http.request.hostport}
+				header_up Content-Type {http.request.header.Content-Type}
+				header_down -Set-Cookie
+				header_down Content-Security-Policy "default-src 'none'; sandbox"
+				header_down X-Content-Type-Options nosniff
+				header_down Cache-Control "private, no-store"
+			}
+		}
+		respond @bucket 404
+
+		handle @page {
+			import security
+			encode zstd gzip
+			header Cache-Control "private, no-store"
+			rewrite * /index.html
+			file_server
+		}
+		handle @chunk {
+			import security
+			encode zstd gzip
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server {
+				root /data
+			}
+		}
+		handle @public {
+			import security
+			encode zstd gzip
+			header Cache-Control "public, max-age=0, must-revalidate"
+			file_server
+		}
+
+		# API, OAuth, discovery, MCP, probes, non-page methods and unknown paths.
+		reverse_proxy api:8080 {
+			header_up -X-Kamille-Edge
+			header_up -X-Kamille-Client
+			header_up -CF-Connecting-IP
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

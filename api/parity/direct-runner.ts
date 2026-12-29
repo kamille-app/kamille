@@ -1,0 +1,63 @@
+// Only the external Hevy and mail responses are simulated. The standalone
+// listener executes the requests. No HTTP, SDK, Redis or application imports.
+import assert from "node:assert/strict";
+import { SQL } from "bun";
+
+const password = process.env.FIXTURE_PARITY_DB_PASSWORD;
+assert.ok(password && /^[a-f0-9]{48}$/.test(password));
+const sql = new SQL(
+  `postgresql://kamille_parity_fixture:${password}@127.0.0.1:55432/kamille_api_test`
+);
+const key = await crypto.subtle.importKey(
+  "raw",
+  new Uint8Array(32).fill(1),
+  "AES-GCM",
+  false,
+  ["decrypt"]
+);
+
+let mail = 0;
+let links = 0;
+const deadline = Date.now() + 600_000;
+while (Date.now() < deadline) {
+  const [{ delivery, grant }] = await sql`
+    SELECT public.kamille_worker_summary_request(NULL,NULL) AS delivery,
+           public.kamille_worker_hevy_claim_link() AS grant`;
+  if (delivery) {
+    assert.equal(++mail, 1);
+    assert.equal(delivery.user, "auth-parity");
+    assert.equal(delivery.period, "weekly");
+    const [{ accepted }] =
+      await sql`SELECT public.kamille_worker_summary_request(
+      ${delivery.ticket}::uuid,'{"result":"verify"}') AS accepted`;
+    assert.equal(accepted, true);
+  }
+  if (grant) {
+    assert.equal(++links, 1);
+    assert.equal(grant.user, "auth-parity");
+    assert.equal(grant.operation, "link");
+    const message = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: Buffer.from(grant.nonce, "base64") },
+      key,
+      Buffer.from(grant.cipher, "base64")
+    );
+    assert.deepEqual(JSON.parse(new TextDecoder().decode(message)), {
+      id: grant.id,
+      user: "auth-parity",
+      operation: "link",
+      provider: "hevy",
+      data: { code: "synthetic-key" },
+    });
+    // Require the claim to have erased both secrets. No real Hevy account
+    // is installed by the synthetic response.
+    const acknowledged = await sql`UPDATE public.kamille_api_provider_jobs
+      SET outcome='{"result":"ok"}' WHERE id=${grant.id}::uuid AND claimed
+      AND cipher IS NULL AND nonce IS NULL AND outcome IS NULL RETURNING id`;
+    assert.equal(acknowledged.length, 1);
+  }
+  if (await Bun.file(process.argv[2]!).exists()) break;
+  await Bun.sleep(100);
+}
+assert.equal(mail, 1);
+assert.equal(links, 1);
+await sql.close();

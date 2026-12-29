@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">A rising sun between grassy dunes</title>
+  <rect x="0" y="0" width="120" height="120" fill="#ffe2af"/>
+  <circle cx="64" cy="50" r="29" fill="#db634f"/>
+  <path d="M0 42Q72 60 120 111V120H0Z" fill="#488877"/>
+  <path d="M120 51Q39 59 3 120H120Z" fill="#245b57"/>
+</svg>

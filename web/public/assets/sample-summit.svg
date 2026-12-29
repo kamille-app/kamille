@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">Sunrise behind a jagged mountain ridge</title>
+  <rect x="0" y="0" width="120" height="180" fill="#eee1bb"/>
+  <circle cx="69" cy="63" r="45" fill="#e04c36"/>
+  <path d="M0 108L46 62 65 84 80 70 120 110V180H0Z" fill="#a1332c"/>
+  <path d="M0 128L74 55 120 146V180H0Z" fill="#212f3c"/>
+  <path d="M74 55L65 82 47 96 41 112 0 147V128Z" fill="#fbf1cf"/>
+  <path d="M0 156L52 122 67 124 120 90V180H0Z" fill="#102331"/>
+</svg>

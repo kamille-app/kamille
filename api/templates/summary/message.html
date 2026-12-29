@@ -1,0 +1,101 @@
+{% macro block(label) %}
+<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="margin:24px 0 0"><tbody><tr><td>
+<h2 class="k-muted" style="color:#4b5666;font-size:12px;font-weight:600;letter-spacing:0.08em;line-height:16px;margin:0 0 6px;text-transform:uppercase">{{ label }}</h2>
+{% endmacro %}
+{% macro endblock() %}</td></tr></tbody></table>{% endmacro %}
+{% macro table() %}<table border="0" cellpadding="0" cellspacing="0" role="presentation" style="border-collapse:collapse;width:100%"><tbody>{% endmacro %}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html dir="ltr" lang="en">
+<head>
+<meta content="text/html; charset=UTF-8" http-equiv="Content-Type"/>
+<meta name="x-apple-disable-message-reformatting"/>
+<meta content="light dark" name="color-scheme"/>
+<meta content="light dark" name="supported-color-schemes"/>
+<title>{{ preview }}</title>
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark;}
+@media only screen and (max-width:600px){.k-outer>tbody>tr>td{padding:16px 8px !important;}
+.k-card>tbody>tr>td{padding:24px 20px !important;}
+.k-button{display:block !important;text-align:center !important;}
+}@media (prefers-color-scheme: dark){.k-body{background-color:#090d16 !important;}
+.k-body>table>tbody>tr>td{background-color:#090d16 !important;}
+.k-card{background-color:#191e28 !important;border-color:#3a3f48 !important;}
+.k-fg{color:#eef2f7 !important;}
+.k-muted{color:#a9b2be !important;}
+.k-link{color:#60b0ff !important;}
+.k-button{background-color:#60b0ff !important;color:#060d1a !important;}
+.k-rule{border-color:#3a3f48 !important;}
+.k-tile{background-color:#232933 !important;}
+.k-quote{background-color:#232933 !important;border-color:#60b0ff !important;}
+}[data-ogsc] .k-body{background-color:#090d16 !important;}
+[data-ogsc] .k-body>table>tbody>tr>td{background-color:#090d16 !important;}
+[data-ogsc] .k-card{background-color:#191e28 !important;border-color:#3a3f48 !important;}
+[data-ogsc] .k-fg{color:#eef2f7 !important;}
+[data-ogsc] .k-muted{color:#a9b2be !important;}
+[data-ogsc] .k-link{color:#60b0ff !important;}
+[data-ogsc] .k-button{background-color:#60b0ff !important;color:#060d1a !important;}
+[data-ogsc] .k-rule{border-color:#3a3f48 !important;}
+[data-ogsc] .k-tile{background-color:#232933 !important;}
+[data-ogsc] .k-quote{background-color:#232933 !important;border-color:#60b0ff !important;}
+[data-ogsb] .k-body{background-color:#090d16 !important;}
+[data-ogsb] .k-body>table>tbody>tr>td{background-color:#090d16 !important;}
+[data-ogsb] .k-card{background-color:#191e28 !important;border-color:#3a3f48 !important;}
+[data-ogsb] .k-fg{color:#eef2f7 !important;}
+[data-ogsb] .k-muted{color:#a9b2be !important;}
+[data-ogsb] .k-link{color:#60b0ff !important;}
+[data-ogsb] .k-button{background-color:#60b0ff !important;color:#060d1a !important;}
+[data-ogsb] .k-rule{border-color:#3a3f48 !important;}
+[data-ogsb] .k-tile{background-color:#232933 !important;}
+[data-ogsb] .k-quote{background-color:#232933 !important;border-color:#60b0ff !important;}
+</style>
+</head>
+<body class="k-body" dir="ltr" lang="en" style="background-color:#e9f1f9;margin:0;padding:0">
+<div style="display:none;overflow:hidden;line-height:1px;opacity:0;max-height:0;max-width:0" data-skip-in-text="true">{{ preview }}<div>{{ self.preview_padding() }}</div></div>
+<table border="0" width="100%" cellPadding="0" cellSpacing="0" role="presentation" align="center"><tbody><tr><td dir="ltr" lang="en" style="background-color:#e9f1f9;font-family:-apple-system, BlinkMacSystemFont, Inter, &quot;Segoe UI&quot;, Roboto, &quot;Helvetica Neue&quot;, Arial, sans-serif;margin:0;padding:0;-webkit-font-smoothing:antialiased">
+<table align="center" width="100%" class="k-outer" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="max-width:560px;width:100%"><tbody><tr style="width:100%"><td style="padding:32px 16px">
+<table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody><tr><td style="padding:0 4px 16px">
+<a class="k-fg" href="{{ home }}" style="color:#131b29;text-decoration-line:none;font-size:22px;font-weight:700;letter-spacing:-0.035em;text-decoration:none" target="_blank">Kamille</a>
+</td></tr></tbody></table>
+<table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" class="k-card" style="background-color:#fbfeff;border:1px solid #e1e5ea;border-radius:16px"><tbody><tr><td style="padding:32px">
+<p class="k-muted" style="font-size:13px;line-height:18px;color:#4b5666;margin:0 0 4px;margin-top:0;margin-right:0;margin-bottom:4px;margin-left:0">{{ kicker }}</p>
+<h1 class="k-fg" style="color:#131b29;font-size:22px;font-weight:700;letter-spacing:-0.02em;line-height:28px;margin:0 0 16px">{{ title }}</h1>
+{% if let Some(t) = today %}
+  {% include "today.html" %}
+{% endif %}
+{% include "recap.html" %}
+{% include "fitness.html" %}
+{% include "nutrition.html" %}
+{% if !also.is_empty() %}
+  {{ block("Also") }}
+  {% for line in also %}
+    <p class="k-fg" style="font-size:14px;line-height:20px;color:#131b29;padding:3px 0;vertical-align:top;margin:0">{{ line }}</p>
+  {% endfor %}
+  {{ endblock() }}
+{% endif %}
+{% if !check_ins.is_empty() %}
+  {{ block("Check-ins") }}
+  {% for line in check_ins %}
+    <p class="k-fg{% if !loop.first %} k-rule{% endif %}" style="font-size:14px;line-height:20px;color:#131b29;padding:6px 0;vertical-align:top;border-top:{% if loop.first %}none{% else %}1px solid #e1e5ea{% endif %};margin:0">{{ line }}</p>
+  {% endfor %}
+  {{ endblock() }}
+{% endif %}
+
+<table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:28px 0 0"><tbody><tr><td>
+<table border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:auto"><tbody><tr><td>
+<table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:8px 0 0"><tbody><tr><td>
+<a class="k-button" href="{{ primary.href }}" style="line-height:20px;text-decoration:none;display:inline-block;max-width:100%;mso-padding-alt:0px;background-color:#005dcc;border-radius:999px;color:#fbfcfd;font-size:15px;font-weight:600;padding:12px 24px;padding-top:12px;padding-right:24px;padding-bottom:12px;padding-left:24px" target="_blank"><span>
+<!--[if mso]><i style="mso-font-width:400%;mso-text-raise:18px" hidden>&#8202;&#8202;&#8202;</i><![endif]--></span><span style="max-width:100%;display:inline-block;line-height:120%;mso-padding-alt:0px;mso-text-raise:9px">{{ primary.label }}</span><span>
+<!--[if mso]><i style="mso-font-width:400%" hidden>&#8202;&#8202;&#8202;&#8203;</i><![endif]--></span></a>
+</td></tr></tbody></table></td>{% if let Some(link) = secondary %}
+<td style="padding-left:16px">
+<a class="k-link" href="{{ link.href }}" style="color:#005dcc;text-decoration-line:none;font-size:14px;font-weight:600;text-decoration:none" target="_blank">{{ link.label }}</a></td>
+{% endif %}</tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+<table align="center" width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation"><tbody><tr><td style="padding:16px 4px 0">
+<p class="k-muted" style="font-size:12px;line-height:18px;color:#4b5666;margin:0;margin-top:0;margin-bottom:0;margin-left:0;margin-right:0">Kamille · Life, in context. ·
+<a class="k-muted" href="{{ home }}/dashboard/settings/notifications" style="color:#4b5666;text-decoration-line:none;text-decoration:underline" target="_blank">Email settings</a></p>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</td></tr></tbody></table>
+</body>
+</html>

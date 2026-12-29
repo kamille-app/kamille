@@ -1,0 +1,9 @@
+query GetLibraryIds($userId: Int!, $after: Int!, $limit: Int!) {
+  user_books(
+    where: { user_id: { _eq: $userId }, id: { _gt: $after } }
+    order_by: { id: asc }
+    limit: $limit
+  ) {
+    id
+  }
+}

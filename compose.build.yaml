@@ -1,0 +1,9 @@
+services:
+  api:
+    image: ${KAMILLE_API_IMAGE:-kamille-local-api:dev}
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+  web:
+    image: ${KAMILLE_WEB_IMAGE:-kamille-local-web:dev}
+    build: ./web

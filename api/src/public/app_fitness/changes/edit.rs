@@ -1,0 +1,229 @@
+//! Compare against the locked original, including values that cannot be
+//! re-entered on today's form. Never replace untouched sets with a projection.
+use super::*;
+use crate::database::PREPARE;
+use sqlx::PgConnection;
+
+fn bad() -> Response {
+    invalid(true, "", "Invalid workout data")
+}
+
+fn amounts(list: &Value) -> Option<Value> {
+    let mut out = Vec::new();
+    for ex in list.as_array()? {
+        for set in ex["sets"].as_array()? {
+            out.push(json!([
+                ex.get("exerciseId")?,
+                set.get("kind")?,
+                set.get("weightKg")?,
+                set.get("reps")?,
+                set.get("durationSeconds")?,
+                set.get("distanceMeters")?
+            ]));
+        }
+    }
+    Some(Value::Array(out))
+}
+
+fn same(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| same(x, y))
+        }
+        _ => a == b,
+    }
+}
+
+fn prepare(id: Uuid, fields: &Value, before: &Value) -> Option<Value> {
+    let mut input = fields.clone();
+    let mut kept = Vec::new();
+    let strength = input["sport"] == "strength";
+    let switched = input["sport"] != before["sport"];
+    for (key, placeholder) in [
+        ("title", json!("Workout")),
+        ("notes", Value::Null),
+        ("startedAt", json!("1970-01-01T00:00:00.000Z")),
+        ("durationSeconds", json!(1)),
+        ("averageHeartRateBpm", Value::Null),
+        ("distanceMeters", Value::Null),
+        ("exercises", json!([])),
+    ] {
+        let raw = fields.get(key)?;
+        let value = if key == "exercises" {
+            amounts(raw)?
+        } else {
+            raw.clone()
+        };
+        if switched
+            && ((strength
+                && matches!(key, "averageHeartRateBpm" | "distanceMeters")
+                && !value.is_null())
+                || (!strength && key == "exercises" && !raw.as_array()?.is_empty()))
+        {
+            return None;
+        }
+        if same(&value, before.get(key)?) {
+            kept.push(key);
+            input[key] = placeholder;
+        } else if key == "title" || key == "notes" {
+            input[key] = drafts::text(raw)?;
+        }
+    }
+    let data = drafts::workout(Edit, &input, &json!({"id":id}))?;
+    let (_, draft) =
+        crate::workout_log::draft("update", Some(id), data["workout"].to_string().as_bytes())?;
+    Some(json!({"draft":draft,"kept":kept,"extras":data["extras"]}))
+}
+
+impl Command<'_> {
+    async fn edit_step(
+        &self,
+        db: &mut PgConnection,
+        id: Uuid,
+        payload: Option<Value>,
+    ) -> Result<Value, Response> {
+        let reply: Value =
+            sqlx::query_scalar("SELECT public.kamille_api_app_edit($1,$2,$3,$4,$5,$6)")
+                .bind(&self.user.id)
+                .bind(Uuid::new_v4())
+                .bind(id)
+                .bind(self.key)
+                .bind(self.hash)
+                .bind(payload)
+                .persistent(*PREPARE)
+                .fetch_one(db)
+                .await
+                .map_err(write_error)?;
+        Err(match reply["code"].as_str() {
+            None => return Ok(reply),
+            Some("not_found") => Edit.missing(),
+            Some("imported") => problem(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Imported workouts can't be changed.",
+            ),
+            Some("hidden_by_admin") => problem(
+                StatusCode::CONFLICT,
+                "hidden_by_admin",
+                "This workout cannot be shared.",
+            ),
+            Some("future") => invalid(true, "startedAt", "must not be in the future"),
+            Some("exercises") => invalid(true, "exercises", "Add at least one exercise."),
+            _ => bad(),
+        })
+    }
+    pub(super) async fn edit(&self, fields: &Value, params: &Value) -> Result<Response, Response> {
+        let id = params["id"]
+            .as_str()
+            .and_then(parse_uuid)
+            .ok_or_else(|| Edit.missing())?;
+        let mut tx = self.pool.begin().await.map_err(|_| unavailable())?;
+        let before = self.edit_step(&mut tx, id, None).await?;
+        let receipt = if before["replayed"] == true {
+            before
+        } else {
+            let d = prepare(id, fields, &before).ok_or_else(bad)?;
+            self.edit_step(&mut tx, id, Some(d)).await?
+        };
+        tx.commit().await.map_err(|_| failed())?;
+        Ok(Json(receipt).into_response())
+    }
+}
+
+impl Command<'_> {
+    pub(super) async fn workout_action(
+        &self,
+        fields: &Value,
+        params: &Value,
+    ) -> Result<Response, Response> {
+        let path = || {
+            params["id"]
+                .as_str()
+                .and_then(parse_uuid)
+                .ok_or_else(|| self.op.missing())
+        };
+        let fresh = || drafts::new_id(fields).ok_or_else(bad);
+        let (action, target, source, started) = match self.op {
+            Delete => ("delete", path()?, None, None),
+            Convert => ("convert", fresh()?, Some(path()?), None),
+            Duplicate => ("duplicate", fresh()?, Some(path()?), None),
+            Start => {
+                let raw = fields["startedAt"]
+                    .as_str()
+                    .filter(|s| s.contains('T') && s.ends_with('Z'))
+                    .ok_or_else(bad)?;
+                let date = chrono::DateTime::parse_from_rfc3339(raw).map_err(|_| bad())?;
+                let routine = match &fields["routineId"] {
+                    Value::Null => None,
+                    v => Some(v.as_str().and_then(parse_uuid).ok_or_else(bad)?),
+                };
+                (
+                    "start",
+                    fresh()?,
+                    routine,
+                    Some(
+                        chrono::DateTime::from_timestamp_millis(date.timestamp_millis())
+                            .ok_or_else(bad)?
+                            .naive_utc(),
+                    ),
+                )
+            }
+            _ => return Err(failed()),
+        };
+        let mut tx = self.pool.begin().await.map_err(|_| unavailable())?;
+        let reply: Value = sqlx::query_scalar(
+            "SELECT public.kamille_api_app_workout_action($1,$2,$3,$4,$5,$6,$7,$8)",
+        )
+        .bind(&self.user.id)
+        .bind(Uuid::new_v4())
+        .bind(action)
+        .bind(target)
+        .bind(source)
+        .bind(started)
+        .bind(self.key)
+        .bind(self.hash)
+        .persistent(*PREPARE)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(write_error)?;
+        if let Some(code) = reply["code"].as_str() {
+            return Err(match code {
+                "not_found" | "workout_not_found" => self.op.missing(),
+                "routine_not_found" => crate::mobile::not_found("Routine not found."),
+                "already_in_progress" => problem(
+                    StatusCode::CONFLICT,
+                    code,
+                    "Another workout is already in progress.",
+                ),
+                "id_taken" => problem(StatusCode::CONFLICT, code, "That id is already in use."),
+                "imported" => problem(
+                    StatusCode::FORBIDDEN,
+                    "forbidden",
+                    "Imported workouts can't be changed.",
+                ),
+                "time" => invalid(true, "startedAt", "must be within the last 48 hours"),
+                "not_strength" => invalid(
+                    true,
+                    "sport",
+                    "Only strength workouts can be saved as routines.",
+                ),
+                _ => bad(),
+            });
+        }
+        tx.commit().await.map_err(|_| failed())?;
+        Ok(Json(reply).into_response())
+    }
+}
+
+fn write_error(err: sqlx::Error) -> Response {
+    match err.as_database_error().and_then(|e| e.code()).as_deref() {
+        Some("K0002") => problem(
+            StatusCode::CONFLICT,
+            "idempotency_key_reused",
+            "This Idempotency-Key belongs to another request.",
+        ),
+        Some("22023") => bad(),
+        _ => crate::ApiError::mobile(err).into_response(),
+    }
+}

@@ -1,0 +1,53 @@
+{
+  "termsUrl": "/terms",
+  "privacyUrl": "/privacy",
+  "legalUpdatedOn": "2026-12-29",
+  "contactEmail": null,
+  "website": {
+    "accountUrl": "/dashboard/settings/account",
+    "changeEmailUrl": "/dashboard/settings/account#account-profile",
+    "changePasswordUrl": "/dashboard/settings/account#change-password",
+    "deleteAccountUrl": "/dashboard/settings/account#delete-account",
+    "notificationsUrl": "/dashboard/settings/notifications",
+    "integrationsUrl": "/dashboard/integrations",
+    "aiAppsUrl": "/dashboard/settings/connectors"
+  },
+  "credits": [
+    {
+      "source": "tmdb",
+      "name": "TMDB",
+      "text": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+      "url": "https://www.themoviedb.org"
+    },
+    {
+      "source": "open_food_facts",
+      "name": "Open Food Facts",
+      "text": "Open Food Facts database (ODbL 1.0), contents (DbCL 1.0) and photos (CC BY-SA 3.0).",
+      "url": "https://world.openfoodfacts.org"
+    },
+    {
+      "source": "usda",
+      "name": "USDA FoodData Central",
+      "text": "Food data from USDA FoodData Central.",
+      "url": "https://fdc.nal.usda.gov"
+    },
+    {
+      "source": "spotify",
+      "name": "Spotify",
+      "text": "Music data and artwork from Spotify.",
+      "url": "https://open.spotify.com"
+    },
+    {
+      "source": "strava",
+      "name": "Strava",
+      "text": "Powered by Strava",
+      "url": "https://www.strava.com"
+    },
+    {
+      "source": "open_meteo",
+      "name": "Open-Meteo",
+      "text": "Weather data by Open-Meteo.com (CC BY 4.0).",
+      "url": "https://open-meteo.com"
+    }
+  ]
+}

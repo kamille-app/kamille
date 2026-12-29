@@ -1,0 +1,223 @@
+mod pull;
+mod send;
+mod state;
+use super::{account::Session, facts, number, text};
+use bullmq::{
+    Queue,
+    options::DeduplicationOptions,
+    types::{BackoffStrategy, RemoveOnFinish},
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use state::*;
+use std::time::Duration;
+
+struct Run<'a> {
+    db: &'a PgPool,
+    user: &'a str,
+    profile: i32,
+    grant: Value,
+    cursor: Value,
+    full: bool,
+    changes: [[u64; 3]; 2],
+    failed: u64,
+    client: Session<'a>,
+    requests: usize,
+    sent: [u64; 2],
+    continuation: bool,
+}
+
+async fn call(db: &PgPool, user: &str, op: &str, d: Value) -> Result<Option<Value>, ()> {
+    sqlx::query_scalar("SELECT public.kamille_worker_shelf($1,$2,$3)")
+        .bind(user)
+        .bind(op)
+        .bind(d)
+        .fetch_one(db)
+        .await
+        .map_err(|_| ())
+}
+impl<'a> Run<'a> {
+    fn new(db: &'a PgPool, user: &'a str, grant: Value) -> Result<Self, ()> {
+        let client = Session::library(db, user, text(&grant["credential"]).ok_or(())?)?;
+        let profile = id(&grant["user"]).ok_or(())?;
+        let cursor = if grant["cursor"].is_object() {
+            grant["cursor"].clone()
+        } else {
+            json!({})
+        };
+        Ok(Self {
+            db,
+            user,
+            profile,
+            client,
+            grant,
+            cursor,
+            full: false,
+            failed: 0,
+            changes: [[0; 3]; 2],
+            requests: 0,
+            sent: [0; 2],
+            continuation: false,
+        })
+    }
+    async fn query(&mut self, q: &str, vars: Value) -> Result<Value, ()> {
+        if self.requests >= 400 {
+            return Err(());
+        }
+        self.requests += 1;
+        self.client.query(q, vars).await
+    }
+    async fn step(&self, op: &str, mut d: Value) -> Result<Value, ()> {
+        d["credential"] = self.grant["credential"].clone();
+        d["run"] = self.grant["run"].clone();
+        call(self.db, self.user, op, d).await?.ok_or(())
+    }
+    async fn execute(&mut self, push: bool) -> Result<Value, ()> {
+        let mut ok = push || self.pull().await.is_ok();
+        if ok {
+            ok = self.send().await.is_ok() && self.failed == 0
+        }
+        if !ok {
+            self.failed = self.failed.max(1);
+            if self.full {
+                self.cursor["complete"] = json!(false)
+            }
+        }
+        let changes=["book","reading_session"].into_iter().enumerate().map(|(i,kind)|{
+ let [added,updated,removed]=self.changes[i];
+ json!({"kind":kind,"added":added,"updated":updated,"removed":removed,"sent":self.sent[i]})
+ }).collect::<Vec<_>>();
+        let count = self
+            .changes
+            .iter()
+            .flatten()
+            .chain(self.sent.iter())
+            .sum::<u64>();
+        let stats = json!({"requests":self.requests,"failed":self.failed,"sent":self.sent.iter().sum::<u64>(),"changes":count});
+        self.step(if ok{"finish"}else{"error"},json!({"stats":stats,"summary":{"v":1,"changes":changes},"count":count,"failed":self.failed,"cursor":self.cursor,"full":self.full})).await?;
+        ok.then_some(stats).ok_or(())
+    }
+}
+pub(in crate::jobs) fn enabled() -> bool {
+    std::env::var("KAMILLE_RUST_HARDCOVER").as_deref() == Ok("1")
+}
+async fn enqueue(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
+    let (prefix, delay) = if attempt == 0 {
+        ("hardcover-push", 15000)
+    } else {
+        ("hardcover-push-wait", 30000)
+    };
+    q.add("hardcover-push", json!({"userId":user,"attempt":attempt}))
+        .attempts(1)
+        .deduplication(DeduplicationOptions {
+            id: format!("{prefix}:{user}"),
+            ttl: Some(delay),
+            replace: Some(true),
+            ..Default::default()
+        })
+        .delay(Duration::from_millis(delay))
+        .remove_on_complete(RemoveOnFinish::Count(48))
+        .remove_on_fail(RemoveOnFinish::Count(200))
+        .await
+        .map_err(|_| ())?;
+    Ok(())
+}
+async fn sync(db: &PgPool, q: &Queue, user: &str, grant: Value, push: bool) -> Result<Value, ()> {
+    let Ok(mut run) = Run::new(db, user, grant.clone()) else {
+        call(db,user,"error",json!({"credential":grant["credential"],"run":grant["run"],"stats":{},"summary":{"v":1,"changes":[]},"count":0,"failed":1,"cursor":grant["cursor"]})).await?;
+        return Err(());
+    };
+    let result = run.execute(push).await;
+    if !push
+        && run.changes[0][0] + run.changes[0][1] > 0
+        && q.add("hardcover-covers", json!({"userId":user}))
+            .attempts(3)
+            .backoff(BackoffStrategy::Exponential(30000))
+            .remove_on_complete(RemoveOnFinish::Count(48))
+            .remove_on_fail(RemoveOnFinish::Count(200))
+            .await
+            .is_err()
+    {
+        tracing::warn!("Reading cover dispatch unavailable")
+    }
+    if run.continuation && enabled() {
+        enqueue(q, user, 0).await?
+    }
+    result
+}
+pub(in crate::jobs) async fn push(db: &PgPool, q: &Queue, data: &Value) -> bullmq::Result<Value> {
+    let failed = || bullmq::Error::Unrecoverable("Hardcover push failed".into());
+    let user = text(&data["userId"]).ok_or_else(failed)?;
+    let Some(grant) = call(db, user, "start", json!({"trigger":"push"}))
+        .await
+        .map_err(|_| failed())?
+    else {
+        return Ok(json!({"skipped":true}));
+    };
+    if grant["busy"] == true {
+        let n = data["attempt"].as_u64().unwrap_or(0);
+        if n < 5 {
+            enqueue(q, user, n + 1).await.map_err(|_| failed())?
+        }
+        return Ok(json!({"deferred":true}));
+    }
+    sync(db, q, user, grant, true).await.map_err(|_| failed())
+}
+pub(in crate::jobs) async fn drain(db: &PgPool, q: &Queue) -> Result<bool, ()> {
+    let Some(job) =
+        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_shelf_request()")
+            .fetch_one(db)
+            .await
+            .map_err(|_| ())?
+    else {
+        return Ok(false);
+    };
+    if !job["grant"].is_null() && job["grant"]["busy"] != true {
+        sync(
+            db,
+            q,
+            text(&job["actor"]).ok_or(())?,
+            job["grant"].clone(),
+            false,
+        )
+        .await?;
+    }
+    Ok(true)
+}
+pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
+    let (mut checked, mut synced, mut failed, mut busy, mut deferred) = (0, 0, 0, 0, 0);
+    let mut problems = vec![];
+    if ["HARDCOVER_CLIENT_ID", "HARDCOVER_CLIENT_SECRET"]
+        .iter()
+        .all(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()))
+    {
+        let users = sqlx::query_scalar::<_, String>("SELECT public.kamille_worker_shelf_targets()")
+            .fetch_all(db)
+            .await
+            .map_err(|_| ())?;
+        for user in users {
+            checked += 1;
+            let Some(grant) = call(db, &user, "start", json!({"trigger":"scheduled"})).await?
+            else {
+                deferred += 1;
+                continue;
+            };
+            if grant["busy"] == true {
+                busy += 1;
+                continue;
+            }
+            let key = text(&grant["run"]).ok_or(())?.parse().map_err(|_| ())?;
+            if sync(db, q, &user, grant, false).await.is_ok() {
+                synced += 1
+            } else {
+                failed += 1;
+                problems.push(key)
+            }
+        }
+    }
+    super::super::poll_problem(db, "hardcover", problems).await?;
+    Ok(json!({"checked":checked,"synced":synced,"failed":failed,"busy":busy,"deferred":deferred}))
+}
+
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;

@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: cmp ../LICENSE public/license.txt && cmp ../THIRD_PARTY_NOTICES.md public/notices.txt
+      - run: bun run --bun typecheck
+      - run: bun run --bun test:ci
+      - run: bun run --bun build:spa
+      - run: bunx playwright-core install --with-deps chromium
+      - run: bun run --bun test:spa
+
+  rust:
+    name: Rust, HTTP parity and queues
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.5.0
+      - name: Install the queue interoperability dependencies
+        working-directory: web
+        run: bun install --frozen-lockfile
+      - name: Install PostgreSQL 16 and Redis for the disposable fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16 postgresql-client-16 postgresql-contrib-16 redis-server redis-tools
+      - run: rustup toolchain install stable --profile minimal --no-self-update
+      - run: rustup default stable
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --manifest-path api/Cargo.toml --check
+      - run: cargo fetch --locked --manifest-path api/Cargo.toml
+      - run: python3 scripts/rust-notices.py --check --strict
+      - run: cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+      - name: Verify account management on a disposable database
+        run: |
+          export PATH="/usr/lib/postgresql/16/bin:$PATH"
+          cargo test --locked --manifest-path api/Cargo.toml --features native-auth --test cli -- --ignored
+      - run: bun test ./api/writer-grants.test.ts
+      - run: bash api/parity/ci.sh --local
+      - run: bash scripts/queue-maintenance.sh
+
+  compose:
+    name: Compose rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: bash scripts/compose-test.sh
+
+  publish:
+    needs: [web, rust, compose]
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'kamille-app/kamille' &&
+      github.ref == 'refs/heads/main' &&
+      !github.event.deleted
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml

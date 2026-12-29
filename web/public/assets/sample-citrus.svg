@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" width="120" height="180" role="img" aria-labelledby="title">
+  <title id="title">An orange slice on a cobalt blue cloth</title>
+  <rect x="0" y="0" width="120" height="180" fill="#1e4393"/>
+  <path d="M0 12H120M5 0V180" fill="none" stroke="#4461ba" stroke-width="9"/>
+  <path d="M0 50H120M34 0V180" fill="none" stroke="#4461ba" stroke-width="9"/>
+  <path d="M0 88H120M63 0V180" fill="none" stroke="#4461ba" stroke-width="9"/>
+  <path d="M0 126H120M92 0V180" fill="none" stroke="#4461ba" stroke-width="9"/>
+  <path d="M0 164H120M121 0V180" fill="none" stroke="#4461ba" stroke-width="9"/>
+  <circle cx="58" cy="94" r="50" fill="#f38036"/>
+  <circle cx="58" cy="94" r="44" fill="#ffe9ad"/>
+  <circle cx="58" cy="94" r="39" fill="#f8b030"/>
+  <path transform="rotate(0 58 94)" d="M58 54V134" stroke="#ffe9ad" stroke-width="3"/>
+  <path transform="rotate(36 58 94)" d="M58 54V134" stroke="#ffe9ad" stroke-width="3"/>
+  <path transform="rotate(72 58 94)" d="M58 54V134" stroke="#ffe9ad" stroke-width="3"/>
+  <path transform="rotate(108 58 94)" d="M58 54V134" stroke="#ffe9ad" stroke-width="3"/>
+  <path transform="rotate(144 58 94)" d="M58 54V134" stroke="#ffe9ad" stroke-width="3"/>
+  <circle cx="58" cy="94" r="5" fill="#ffe9ad"/>
+  <path d="M63 47Q64 11 114 19Q96 55 63 47" fill="#72b481"/>
+</svg>

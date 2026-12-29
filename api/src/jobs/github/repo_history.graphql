@@ -1,0 +1,41 @@
+query KamilleRepoHistory(
+  $owner: String!
+  $name: String!
+  $id: ID!
+  $since: GitTimestamp
+  $until: GitTimestamp
+  $after: String
+) {
+  repository(owner: $owner, name: $name) {
+    id
+    nameWithOwner
+    isPrivate
+    isFork
+    defaultBranchRef {
+      name
+      target {
+        ... on Commit {
+          history(
+            author: { id: $id }
+            since: $since
+            until: $until
+            first: 100
+            after: $after
+          ) {
+            pageInfo {
+              hasNextPage
+              endCursor
+            }
+            nodes {
+              authoredDate
+            }
+          }
+        }
+      }
+    }
+  }
+  rateLimit {
+    remaining
+    resetAt
+  }
+}

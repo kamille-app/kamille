@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-labelledby="title">
+  <title id="title">Intersecting arcs in warm rose and ochre</title>
+  <rect x="0" y="0" width="120" height="120" fill="#f5bb94"/>
+  <circle cx="39" cy="54" r="34" fill="#d94957"/>
+  <circle cx="79" cy="66" r="34" fill="#e69338"/>
+  <path d="M49 22Q92 47 68 95Q22 77 49 22" fill="#822a52"/>
+  <circle cx="61" cy="60" r="8" fill="#ffc673"/>
+</svg>

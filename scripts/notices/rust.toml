@@ -1,0 +1,126 @@
+# Each reviewed archive is pinned independently of Cargo.lock. Check the upstream
+# tree and package contents again when updating a pin. Never infer a copyright
+# statement from the authors field. Text digests cover the source bytes with
+# trailing whitespace and surrounding blank lines normalized to one final LF.
+
+[text."simd"]
+source = "LICENSE"
+sha256 = "14e66de892a0e218a4d60b2cc41a17a28080c46621d812fa2471983d8c524748"
+
+[text."bullmq"]
+source = "LICENSE"
+sha256 = "ad9e1382b9c055365f7a6a659a0e94543c7424a0272b8b44a54f79d6c961d321"
+
+[text."sea-orm"]
+source = "LICENSE-MIT"
+sha256 = "293f24ccddb4495fddfaca8ac49ef5bee04bf73efca24608a9701b009ffbb2dc"
+
+[text."sea-query"]
+source = "LICENSE-MIT"
+sha256 = "736563edaf00101b5bf6434eded22564fb18ba7388aac5cbed7400e8f9e94fe9"
+
+# Identical in both pinned SeaQL workspace roots.
+[text."sea-apache"]
+source = "LICENSE-APACHE"
+sha256 = "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+
+[text."Apache-2.0"]
+source = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+sha256 = "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+
+[text."MPL-2.0"]
+source = "https://www.mozilla.org/media/MPL/2.0/index.815ca599c9df.txt"
+sha256 = "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+
+# SPDX MIT permission and warranty text, omitting the unfilled copyright template.
+[text."MIT"]
+source = "https://raw.githubusercontent.com/spdx/license-list-data/d46e94e2c78ceede1cfc63cfa0396472d2798d4c/text/MIT.txt"
+sha256 = "9645fb6e878aebd5e959be648a71973a108d4aa0d18eee478d0579066ad99958"
+
+[package.base64-simd]
+version = "0.8.0"
+checksum = "339abbe78e73178762e23bea9dfd08e697eb3f3301cd4be981c0f78ba5859195"
+repository = "https://github.com/Nugine/simd"
+revision = "d74c030d9dc4f3cae02146d1f497ff62726ef09a"
+manifest = "crates/base64-simd/Cargo.toml"
+texts = ["simd"]
+review = "The manifest and packaged sources match the upstream workspace. Both SIMD crates link to its root MIT notice."
+
+[package.vsimd]
+version = "0.8.0"
+checksum = "5c3082ca00d5a5ef149bb8b555a72ae84c9c59f7250f013ac822ac2e49b19c64"
+repository = "https://github.com/Nugine/simd"
+revision = "d74c030d9dc4f3cae02146d1f497ff62726ef09a"
+manifest = "crates/vsimd/Cargo.toml"
+texts = ["simd"]
+review = "The manifest and packaged sources match the upstream workspace. Both SIMD crates link to its root MIT notice."
+
+[package.bullmq-official]
+version = "1.5.5"
+checksum = "218611c58fb91d7156af6516b2b64ad06fab76f3e9e7af9b5be3be128d2367b2"
+repository = "https://github.com/taskforcesh/bullmq"
+revision = "9ef67b84349c62d6e6bc41b4ec2c894d1fddbf2e"
+manifest = "rust/Cargo.toml"
+texts = ["bullmq"]
+dirty = true
+release = "b6fbf450745ef0a42e7c24e3d00001a7ab21c863"
+review = "The dirty archive matches the base Rust sources. The version bump matches release b6fbf450745ef0a42e7c24e3d00001a7ab21c863, a direct child. Expanding the base Lua includes once per command and removing empty lines reproduced all 64 packaged scripts exactly. See rust/package.json, rust/.gitignore and src/commands/script-loader.ts. The node_modules Markdown files are outside the binary scope."
+
+[package.libwebp-sys]
+version = "0.9.6"
+checksum = "54cd30df7c7165ce74a456e4ca9732c603e8dc5e60784558c1c6dc047f876733"
+repository = "https://github.com/NoXF/libwebp-sys"
+revision = "4007a323c1dcc4ad11d70ddadffc51ecfa1dbb5e"
+manifest = "Cargo.toml"
+texts = ["MIT"]
+required = ["vendor/AUTHORS", "vendor/COPYING", "vendor/PATENTS"]
+review = "All 13 wrapper files match. The wrapper declares MIT and supplies author credits but no copyright line or license file. All 331 vendor files match webmproject/libwebp at 95ea5226c870449522240ccff26f0b006037c520 after normalizing gradlew.bat line endings. Keep vendor/AUTHORS, COPYING and PATENTS separately."
+
+[package.mac]
+version = "0.1.1"
+checksum = "c41e0c4fef86961ac6d6f8a82609f55f31b05e4fce149ac5710e439df7619ba4"
+repository = "https://github.com/reem/rust-mac"
+revision = "66afc663b68a65633ea165c742b5a9c6734581c2"
+manifest = "Cargo.toml"
+texts = ["Apache-2.0"]
+unrecorded = true
+review = "All 12 files match the Release 0.1.1 commit, including the original manifest and README. Commit 6b35d271ca8783a513aaa9bb47c2a926a68107d2 records the dual license. Using the Apache-2.0 option. No upstream NOTICE file."
+
+[package.sea-bae]
+version = "0.2.2"
+checksum = "260bbc7148a8d6818ac5032a1b9970da1a68bdd723d45b12d59f7c1bf3565e24"
+repository = "https://github.com/SeaQL/sea-bae"
+revision = "69863a9b02bbc2eed3d04fe20a5845a147e3a749"
+manifest = "Cargo.toml"
+texts = ["MIT"]
+credit = "Fork of https://github.com/davidpdrsn/bae as identified in README.md."
+review = "All six repository files match. The manifest declares MIT and credits the author. Neither this tree nor the original davidpdrsn/bae source at 3b018d1d5acab4247be5e30b6af5c9c195680431 supplies a standalone copyright or license file. The README identifies the fork."
+
+[package.sea-orm-macros]
+version = "1.1.20"
+checksum = "9b9a3f90e336ec74803e8eb98c61bc98754c1adfba3b4f84d946237b752b1c88"
+repository = "https://github.com/SeaQL/sea-orm"
+revision = "2a99e6c81b2c2c14aa68860e90f67535e10d81ff"
+manifest = "sea-orm-macros/Cargo.toml"
+texts = ["sea-orm", "sea-apache"]
+required = ["src/strum/LICENSE"]
+review = "All 36 packaged source and metadata files checked against the workspace match. Retain the separate Strum notice."
+
+[package.sea-query-binder]
+version = "0.7.0"
+checksum = "b0019f47430f7995af63deda77e238c17323359af241233ec768aba1faea7608"
+repository = "https://github.com/SeaQL/sea-query"
+revision = "b91ba14f680e11a2e813880b775299a44d279c66"
+manifest = "sea-query-binder/Cargo.toml"
+texts = ["sea-query", "sea-apache"]
+review = "All eight packaged files checked against the workspace match. Both root license texts were obtained from this revision."
+
+[package.selectors]
+version = "0.33.0"
+checksum = "feef350c36147532e1b79ea5c1f3791373e61cbd9a6a2615413b3807bb164fb7"
+repository = "https://github.com/servo/stylo"
+revision = "f319793c6989dba83994fbd10d560b21ad4a0c85"
+manifest = "selectors/Cargo.toml"
+texts = ["MPL-2.0"]
+required = ["lib.rs:1"]
+review = "All 19 packaged files checked against Stylo match. The MPL header in selectors/lib.rs points to Mozilla for the full license. Preserve these headers and the exact covered source link."

@@ -1,0 +1,253 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { SignInForm } from "@/components/auth/SignInForm";
+import { DocumentTitle } from "@/components/layout/DocumentTitle";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+
+export const Route = createFileRoute("/oauth/consent")({
+  component: ConsentPage,
+});
+
+type ConsentInfo = {
+  client: {
+    name: string;
+    uri: string | null;
+    redirectHost: string;
+    /** An app here, not a website: `redirectHost` starts with its scheme. */
+    returnsToDevice: boolean;
+  };
+  scopes: Array<"read" | "write">;
+  user: { name: string; email: string } | null;
+  /** Signed in, but too long ago to approve an app. */
+  signInAgain: { email: string } | null;
+  /** What the app would get, in words; null until someone is signed in. */
+  access: { read: string; write: string } | null;
+};
+
+type ConsentError = { error?: string; code?: string; redirectTo?: string };
+
+/** The authorization request, exactly as /oauth/authorize passed it on. */
+function currentQuery(): URLSearchParams {
+  return new URLSearchParams(
+    typeof window === "undefined" ? "" : window.location.search
+  );
+}
+
+function ConsentPage() {
+  const queryClient = useQueryClient();
+  const query = currentQuery();
+  const [allowWrite, setAllowWrite] = useState(true);
+
+  const info = useQuery({
+    queryKey: ["oauth-consent", query.toString()],
+    enabled: typeof window !== "undefined",
+    retry: false,
+    queryFn: async () => {
+      const response = await fetch(`/api/oauth/consent?${query.toString()}`);
+      const body = (await response.json()) as ConsentInfo & ConsentError;
+      if (!response.ok) {
+        throw new Error(body.error ?? "This sign-in link isn't valid.");
+      }
+      return body as ConsentInfo;
+    },
+  });
+
+  const decide = useMutation({
+    mutationFn: async (approve: boolean) => {
+      const params = Object.fromEntries(query);
+      const grantedScope =
+        allowWrite && info.data?.scopes.includes("write")
+          ? "read write"
+          : "read";
+      const response = await fetch("/api/oauth/consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...params, approve, grantedScope }),
+      });
+      const body = (await response.json()) as ConsentError;
+      if (!body.redirectTo) {
+        if (body.code === "reauth_required") {
+          // The page was open too long: this brings up the sign-in step.
+          await info.refetch();
+        }
+        throw new Error(body.error ?? "Something went wrong. Try again.");
+      }
+      return body.redirectTo;
+    },
+    onSuccess: (redirectTo) => {
+      window.location.assign(redirectTo);
+    },
+  });
+
+  const title = info.isError
+    ? "Can't connect to Kamille"
+    : info.data && !info.data.user
+      ? "Sign in to Kamille"
+      : info.data?.user
+        ? `Connect ${info.data.client.name} to Kamille?`
+        : "Sign in";
+
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <DocumentTitle parts={[title]} />
+      <Card className="w-full max-w-md">
+        {info.isLoading ? (
+          <CardContent className="py-10 text-center text-muted-foreground text-sm">
+            Loading…
+          </CardContent>
+        ) : null}
+
+        {info.isError ? (
+          <>
+            <CardHeader>
+              <CardTitle aria-level={1} role="heading">
+                Can't connect to Kamille
+              </CardTitle>
+              <CardDescription>{info.error.message}</CardDescription>
+            </CardHeader>
+          </>
+        ) : null}
+
+        {info.data && !info.data.user ? (
+          <CardContent className="pt-6">
+            <AppFacts client={info.data.client} />
+          </CardContent>
+        ) : null}
+
+        {info.data && !info.data.user ? (
+          <SignInStep
+            again={info.data.signInAgain}
+            appName={info.data.client.name}
+            onSignedIn={() => {
+              queryClient.invalidateQueries({ queryKey: ["user"] });
+              info.refetch();
+            }}
+          />
+        ) : null}
+
+        {info.data?.user ? (
+          <>
+            <CardHeader>
+              <CardTitle aria-level={1} role="heading">
+                Connect {info.data.client.name} to Kamille?
+              </CardTitle>
+              <CardDescription>
+                Signed in as {info.data.user.email}. Only approve if you just
+                started connecting from the address below.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <AppFacts client={info.data.client} />
+              <p>{info.data.access?.read}</p>
+              {info.data.scopes.includes("write") ? (
+                <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+                  <Label className="leading-snug" htmlFor="allow-write">
+                    {info.data.access?.write}
+                  </Label>
+                  <Switch
+                    checked={allowWrite}
+                    id="allow-write"
+                    onCheckedChange={setAllowWrite}
+                  />
+                </div>
+              ) : null}
+              <p className="text-muted-foreground">
+                You can disconnect it any time from Settings, Connectors.
+              </p>
+              {decide.isError ? (
+                <p className="text-destructive" role="alert">
+                  {decide.error.message}
+                </p>
+              ) : null}
+            </CardContent>
+            <CardFooter className="flex justify-end gap-2">
+              <Button
+                disabled={decide.isPending}
+                onClick={() => decide.mutate(false)}
+                type="button"
+                variant="outline"
+              >
+                Cancel
+              </Button>
+              <Button
+                disabled={decide.isPending}
+                onClick={() => decide.mutate(true)}
+                type="button"
+              >
+                {decide.isPending ? "Connecting…" : "Approve"}
+              </Button>
+            </CardFooter>
+          </>
+        ) : null}
+      </Card>
+    </main>
+  );
+}
+
+/**
+ * What the app says about itself, apart from Kamille's own sentences, before
+ * a password is typed as well as before the approval. The name comes in
+ * quotes that nothing in it can end (`app-name.ts`).
+ */
+function AppFacts({ client }: { client: ConsentInfo["client"] }) {
+  return (
+    <dl className="space-y-3 rounded-md border bg-muted/40 p-3 text-sm">
+      <div>
+        <dt className="text-muted-foreground">
+          The app calls itself (not checked by Kamille)
+        </dt>
+        <dd className="break-words font-medium">{client.name}</dd>
+      </div>
+      <div>
+        <dt className="text-muted-foreground">
+          {client.returnsToDevice
+            ? "Approve or cancel, you then go to an app on this device"
+            : "Approve or cancel, you then go to this website"}
+        </dt>
+        <dd className="break-all font-medium">{client.redirectHost}</dd>
+      </div>
+    </dl>
+  );
+}
+
+/**
+ * Sign-in kept on this page, because the app-wide sign-in sends people to
+ * the dashboard afterwards and the authorization request would be lost.
+ */
+function SignInStep({
+  appName,
+  again,
+  onSignedIn,
+}: {
+  appName: string;
+  again: { email: string } | null;
+  onSignedIn: () => void;
+}) {
+  return (
+    <>
+      <CardHeader>
+        <CardTitle aria-level={1} role="heading">
+          {again ? "Sign in again to continue" : "Sign in to Kamille"}
+        </CardTitle>
+        <CardDescription>
+          {appName} wants to connect to your Kamille account.
+          {again ? " To be sure it is you, sign in once more." : null}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <SignInForm initialEmail={again?.email} onSignedIn={onSignedIn} />
+      </CardContent>
+    </>
+  );
+}

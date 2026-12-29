@@ -1,0 +1,69 @@
+[
+  { "alias": "Pull Up", "externalId": "Pullups" },
+  { "alias": "Pull-Up", "externalId": "Pullups" },
+  { "alias": "Chin Up", "externalId": "Chin-Up" },
+  { "alias": "Push Up", "externalId": "Pushups" },
+  { "alias": "Push-Up", "externalId": "Pushups" },
+  { "alias": "Dip", "externalId": "Parallel_Bar_Dip" },
+  { "alias": "Chest Dip", "externalId": "Dips_-_Chest_Version" },
+  { "alias": "Triceps Dip", "externalId": "Dips_-_Triceps_Version" },
+  {
+    "alias": "Bench Press (Barbell)",
+    "externalId": "Barbell_Bench_Press_-_Medium_Grip"
+  },
+  {
+    "alias": "Incline Bench Press (Barbell)",
+    "externalId": "Barbell_Incline_Bench_Press_-_Medium_Grip"
+  },
+  {
+    "alias": "Decline Bench Press (Barbell)",
+    "externalId": "Decline_Barbell_Bench_Press"
+  },
+  {
+    "alias": "Overhead Press (Barbell)",
+    "externalId": "Standing_Military_Press"
+  },
+  {
+    "alias": "Military Press (Barbell)",
+    "externalId": "Standing_Military_Press"
+  },
+  {
+    "alias": "Shoulder Press (Barbell)",
+    "externalId": "Barbell_Shoulder_Press"
+  },
+  { "alias": "Front Squat (Barbell)", "externalId": "Front_Barbell_Squat" },
+  { "alias": "Romanian Deadlift (Barbell)", "externalId": "Romanian_Deadlift" },
+  { "alias": "Hip Thrust (Barbell)", "externalId": "Barbell_Hip_Thrust" },
+  { "alias": "Bent Over Row (Barbell)", "externalId": "Bent_Over_Barbell_Row" },
+  { "alias": "Bicep Curl (Barbell)", "externalId": "Barbell_Curl" },
+  { "alias": "Biceps Curl (Barbell)", "externalId": "Barbell_Curl" },
+  { "alias": "Bicep Curl (Dumbbell)", "externalId": "Dumbbell_Bicep_Curl" },
+  { "alias": "Hammer Curl (Dumbbell)", "externalId": "Hammer_Curls" },
+  { "alias": "Lateral Raise (Dumbbell)", "externalId": "Side_Lateral_Raise" },
+  { "alias": "Chest Fly (Dumbbell)", "externalId": "Dumbbell_Flyes" },
+  { "alias": "Lunge (Dumbbell)", "externalId": "Dumbbell_Lunges" },
+  { "alias": "Walking Lunge (Barbell)", "externalId": "Barbell_Walking_Lunge" },
+  { "alias": "Lat Pulldown (Cable)", "externalId": "Wide-Grip_Lat_Pulldown" },
+  { "alias": "Seated Row (Cable)", "externalId": "Seated_Cable_Rows" },
+  { "alias": "Seated Cable Row", "externalId": "Seated_Cable_Rows" },
+  { "alias": "Triceps Pushdown (Cable)", "externalId": "Triceps_Pushdown" },
+  { "alias": "Face Pull (Cable)", "externalId": "Face_Pull" },
+  { "alias": "Leg Press (Machine)", "externalId": "Leg_Press" },
+  { "alias": "Leg Extension (Machine)", "externalId": "Leg_Extensions" },
+  { "alias": "Leg Curl (Machine)", "externalId": "Lying_Leg_Curls" },
+  { "alias": "Lying Leg Curl (Machine)", "externalId": "Lying_Leg_Curls" },
+  { "alias": "Seated Leg Curl (Machine)", "externalId": "Seated_Leg_Curl" },
+  { "alias": "Calf Raise (Machine)", "externalId": "Standing_Calf_Raises" },
+  {
+    "alias": "Standing Calf Raise (Machine)",
+    "externalId": "Standing_Calf_Raises"
+  },
+  { "alias": "Crunch", "externalId": "Crunches" },
+  { "alias": "Sit Up", "externalId": "Sit-Up" },
+  { "alias": "Goblet Squat (Kettlebell)", "externalId": "Goblet_Squat" },
+  { "alias": "One Arm Row (Dumbbell)", "externalId": "One-Arm_Dumbbell_Row" },
+  {
+    "alias": "Bent Over Row (Dumbbell)",
+    "externalId": "Bent_Over_Two-Dumbbell_Row"
+  }
+]

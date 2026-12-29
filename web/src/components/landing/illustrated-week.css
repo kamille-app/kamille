@@ -1,0 +1,323 @@
+@import "./landscape.css";
+
+.landing-hero {
+  --hero-pad: clamp(18px, 2.9vw, 34px);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  max-width: 1440px;
+  margin: auto;
+  min-height: clamp(590px, 67.5vw, 820px);
+  padding: max(env(safe-area-inset-top), var(--hero-pad)) var(--hero-pad)
+    var(--hero-pad);
+  background:
+    radial-gradient(ellipse 63% 68% at 96% 25%, var(--haze), transparent 91%),
+    linear-gradient(166deg, var(--sky), var(--air) 58%, var(--glow) 82%);
+}
+
+.landing-header {
+  max-width: 1160px;
+  margin: auto;
+  padding: 6px 7px 6px 14px;
+  font-size: clamp(17px, 2.7vw, 23px);
+}
+/* Switch the foreground and background together when the view or theme changes. */
+.landing-hero [data-slot="button"] {
+  transition-property: transform, scale, box-shadow;
+}
+.landing-header [data-app-chrome="icon"] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.landing-header [data-app-chrome="icon"]:hover {
+  background: var(--accent);
+}
+.landing-header [data-app-chrome="icon"]:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.week-layout {
+  display: grid;
+  max-width: 1110px;
+  margin: auto;
+  grid-template-columns: minmax(0, 1fr) clamp(332px, 45vw, 475px);
+  gap: clamp(16px, 3.5vw, 50px);
+  padding: clamp(37px, 5.65vw, 62px) min(1.6vw, 21px) 26px;
+  align-items: start;
+}
+.week-intro {
+  padding-left: min(1.2vw, 15px);
+}
+.week-intro .landing-title {
+  font-size: clamp(41px, 6.62vw, 82px);
+  line-height: 1.08;
+  letter-spacing: -0.066em;
+}
+.week-intro p {
+  max-width: min(35vw, 420px);
+  margin-top: 16px;
+  font-size: clamp(15px, 2.26vw, 20px);
+  letter-spacing: -0.027em;
+  line-height: 1.5;
+  text-wrap: balance;
+  opacity: 0.88;
+}
+
+.week-card {
+  padding: clamp(17px, 2.85vw, 29px);
+  border-radius: 23px;
+  background-color: color-mix(in oklch, var(--glass-hero) 25%, var(--card));
+  box-shadow:
+    0 32px 58px -30px #0b234d4d,
+    0 5px 17px -7px #102a5626,
+    inset 0 1px var(--glass-highlight);
+  font-size: clamp(12px, 1.62vw, 14px);
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+}
+.week-card h2 {
+  font-size: clamp(17px, 2.45vw, 22px);
+  line-height: 1.28;
+  letter-spacing: -0.04em;
+}
+.week-dates {
+  gap: 3px;
+  margin-top: clamp(14px, 2vw, 21px);
+  padding-bottom: clamp(13px, 1.9vw, 21px);
+  border-bottom: 1px solid var(--border);
+}
+.week-dates label > span {
+  min-height: 49px;
+  font-size: clamp(11px, 1.53vw, 13px);
+  line-height: 1.18;
+  padding: 8px 0 7px;
+}
+@media (hover: hover) {
+  .week-dates label:hover input:not(:checked) + span {
+    background: var(--accent);
+  }
+}
+.week-dates b {
+  font-size: clamp(15px, 2.3vw, 20px);
+  font-weight: 600;
+  letter-spacing: -0.043em;
+  margin-top: 4px;
+}
+
+.week-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 15px;
+  padding: clamp(15px, 2.3vw, 27px) 1px clamp(17px, 2.3vw, 28px);
+}
+.week-summary h3 {
+  font-size: clamp(20px, 3vw, 27px);
+  line-height: 1.33;
+}
+.week-summary p {
+  color: var(--muted-foreground);
+  font-size: clamp(13px, 1.9vw, 16px);
+  line-height: 1.5;
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+.week-summary dl {
+  row-gap: clamp(12px, 1.75vw, 18px);
+}
+.week-summary dd {
+  font-size: clamp(17px, 2.6vw, 23px);
+  line-height: 1.24;
+  font-weight: 600;
+  letter-spacing: -0.044em;
+  margin-top: 2px;
+}
+
+.diary-entries {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  padding: 9px 0 12px;
+  gap: 3px;
+}
+.diary-entries button {
+  display: grid;
+  grid-template-columns: 23px 1fr max-content;
+  column-gap: 10px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 7px;
+  min-height: clamp(47px, 6.8vw, 64px);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.diary-entries button:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.diary-entries button:hover {
+  background: var(--accent);
+}
+.diary-entries button:not(.diary-task)[aria-pressed="true"] {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+.diary-entries button > img {
+  width: 21px;
+  height: 21px;
+}
+.diary-entries strong {
+  display: block;
+  line-height: 1.26;
+  font-size: clamp(13px, 1.88vw, 16px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.diary-entries small,
+.diary-entries button > span:last-child {
+  font-size: clamp(11px, 1.52vw, 13px);
+  line-height: 1.38;
+  color: var(--muted-foreground);
+}
+.diary-entries small {
+  display: block;
+  margin-top: 2px;
+}
+.diary-task[aria-pressed="true"] strong {
+  text-decoration: line-through;
+  color: var(--muted-foreground);
+}
+.diary-entries .diary-task[aria-pressed="true"] > span:last-child {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.week-switch {
+  min-height: clamp(44px, 6.15vw, 51px);
+  font-size: clamp(13px, 1.85vw, 15px);
+  font-weight: 600;
+}
+.week-switch[aria-expanded="true"] {
+  color: var(--primary);
+}
+.week-layout .sample-rotation-track {
+  background: var(--glass-stroke);
+}
+.week-layout .sample-rotation-fill {
+  background: var(--primary);
+}
+
+@media (min-width: 1441px) {
+  .landing-hero {
+    margin-top: min(24px, calc(50vw - 720px));
+    border-radius: 24px;
+  }
+}
+@media (max-width: 929px) {
+  .week-intro {
+    padding-top: 1.55vw;
+  }
+  .week-intro .landing-title {
+    font-size: 6.85vw;
+  }
+}
+@media (max-width: 675px) {
+  .landing-hero {
+    --hero-pad: 14px;
+    min-height: 0;
+    padding-bottom: 10px;
+  }
+  .landing-header {
+    padding: 4px 5px 4px 10px;
+  }
+  .landing-header [data-slot="button"] {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .landing-header > div {
+    gap: 0;
+  }
+  .week-layout {
+    grid-template-columns: 100%;
+    gap: 0;
+    padding: 0;
+  }
+  .week-intro {
+    grid-area: 1/1;
+    padding: 0;
+    margin-top: 23px;
+    text-align: center;
+  }
+  .week-intro .landing-title {
+    font-size: clamp(31px, 9.35vw, 47px);
+  }
+  .week-intro br {
+    display: none;
+  }
+  .week-intro p {
+    max-width: 330px;
+    font-size: clamp(14px, 3.82vw, 16px);
+    margin: 11px auto 0;
+  }
+  .week-layout > section {
+    grid-area: 3/1;
+    width: 100%;
+    max-width: 458px;
+    justify-self: center;
+  }
+  .week-card {
+    padding: 17px;
+  }
+  .week-summary {
+    gap: 14px;
+    padding: 14px 1px 17px;
+  }
+  .week-dates {
+    margin: 14px -5px 0;
+    gap: 2px;
+    padding-bottom: 12px;
+  }
+  .week-dates label > span {
+    padding: 7px 0 6px;
+    min-height: 47px;
+  }
+  .diary-entries {
+    padding: 10px 0;
+    gap: 2px;
+  }
+  .diary-entries button {
+    min-height: 46px;
+    column-gap: 7px;
+  }
+}
+@media (max-width: 350px) {
+  .landing-hero {
+    --hero-pad: 10px;
+  }
+  .week-card {
+    padding: 14px;
+  }
+  .landing-header {
+    font-size: 16px;
+  }
+  .landing-header [data-slot="button"] {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .week-intro p {
+    font-size: 13px;
+    max-width: 255px;
+  }
+  .diary-entries button {
+    column-gap: 6px;
+    padding-inline: 5px;
+    grid-template-columns: 18px 1fr max-content;
+  }
+  .diary-entries strong {
+    font-size: 12px;
+  }
+  .week-dates {
+    gap: 1px;
+  }
+  .diary-entries button > img {
+    width: 18px;
+    height: 18px;
+  }
+}

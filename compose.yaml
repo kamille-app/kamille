@@ -1,0 +1,178 @@
+x-api: &api-image ${KAMILLE_API_IMAGE:-kamille-local-api:dev}
+x-migration: &migration
+  KAMILLE_MIGRATION_DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run scripts/configure.sh}@db/kamille
+
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_DB: kamille
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "kamille"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.2-alpine@sha256:2f66de68111e64c3927859f158f8e666066dae2b97d9f82770a6f37a5aa1c335
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    user: redis
+    command:
+      - sh
+      - -ec
+      - |
+        printf 'requirepass %s\n' "$$REDISCLI_AUTH" | redis-server - --appendonly yes
+    volumes: [queues:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  storage-volume:
+    image: redis:7.2-alpine@sha256:2f66de68111e64c3927859f158f8e666066dae2b97d9f82770a6f37a5aa1c335
+    user: "0:0"
+    entrypoint: ["chown", "65532:65532", "/data"]
+    volumes: [objects:/data]
+
+  storage:
+    image: chainguard/minio@sha256:0d20f9d580e301e634d6d12acd97431f6d3008efaf14dd75a3bcd618e3fb58b7
+    depends_on:
+      storage-volume: {condition: service_completed_successfully}
+    environment:
+      MINIO_ROOT_USER: storageowner
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_BROWSER: "off"
+    command: ["server", "/data"]
+    volumes: [objects:/data]
+    restart: unless-stopped
+
+  storage-init:
+    # Local bootstrap utility only. Never ship storage administrator tools in the API.
+    build:
+      context: .
+      dockerfile_inline: |
+        FROM chainguard/minio-client@sha256:6a9ec3c97c997ae7b7af935f4835b22ae0cbef479bc0af3db181cade4282ca3d AS mc
+        FROM alpine:3.23
+        COPY --from=mc /usr/bin/mc /usr/local/bin/mc
+        USER 65532:65532
+    depends_on: [storage]
+    environment:
+      MC_HOST_local: http://storageowner:${MINIO_ROOT_PASSWORD:?}@storage:9000
+      STORAGE_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      HOME: /tmp
+    entrypoint: ["/bin/sh","-ec"]
+    command:
+      - |
+        for n in $$(seq 1 60); do
+          if wget -q -O /dev/null http://storage:9000/minio/health/ready; then break; fi
+          sleep 1
+        done
+        mc mb --ignore-existing local/kamille-uploads
+        mc admin user add local kamilleapp "$$STORAGE_KEY" >/dev/null
+        cat >/tmp/uploads.json <<'POLICY'
+        {"Version":"2012-10-17","Statement":[
+          {"Effect":"Allow","Action":["s3:GetBucketLocation","s3:ListBucket"],"Resource":["arn:aws:s3:::kamille-uploads"]},
+          {"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::kamille-uploads/*"]}
+        ]}
+        POLICY
+        mc admin policy create local uploads /tmp/uploads.json >/dev/null
+        mc admin policy attach local uploads --user kamilleapp >/dev/null
+
+  migrate:
+    image: *api-image
+    command: ["provision"]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      <<: *migration
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: kamille
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_READER_PASSWORD: ${DB_READER_PASSWORD:?}
+      DB_WRITER_PASSWORD: ${DB_WRITER_PASSWORD:?}
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
+      DB_JOBS_PASSWORD: ${DB_JOBS_PASSWORD:?}
+      DB_PUSH_PASSWORD: ${DB_PUSH_PASSWORD:?}
+
+  cli:
+    image: *api-image
+    profiles: [tools]
+    entrypoint: ["kamille"]
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      <<: *migration
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      KAMILLE_REGISTRATION: ${KAMILLE_REGISTRATION-open}
+      KAMILLE_PUBLIC_ORIGIN: ${KAMILLE_PUBLIC_ORIGIN:?}
+      KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
+      KAMILLE_API_BIND: 127.0.0.1
+
+  api:
+    image: *api-image
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      storage-init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    env_file:
+      - path: .env.integrations
+        required: false
+    environment:
+      PORT: "8080"
+      KAMILLE_API_BIND: 0.0.0.0
+      KAMILLE_API_MODE: public
+      KAMILLE_PUBLIC_ORIGIN: ${KAMILLE_PUBLIC_ORIGIN:?}
+      KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
+      KAMILLE_REGISTRATION: ${KAMILLE_REGISTRATION-open}
+      DATABASE_URL: postgresql://km_reader:${DB_READER_PASSWORD:?}@db/kamille
+      KAMILLE_API_WRITE_DATABASE_URL: postgresql://km_writer:${DB_WRITER_PASSWORD:?}@db/kamille
+      KAMILLE_AUTH_DATABASE_URL: postgresql://km_auth:${DB_AUTH_PASSWORD:?}@db/kamille
+      KAMILLE_JOBS_DATABASE_URL: postgresql://km_jobs:${DB_JOBS_PASSWORD:?}@db/kamille
+      KAMILLE_PUSH_DATABASE_URL: postgresql://km_push:${DB_PUSH_PASSWORD:?}@db/kamille
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?}
+      INTEGRATIONS_KMS_KEY: ${INTEGRATIONS_KMS_KEY:?}
+      EMAIL_DELIVERY: ${EMAIL_DELIVERY:-off}
+      S3_ENDPOINT: http://storage:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: kamille-uploads
+      S3_ACCESS_KEY_ID: kamilleapp
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      KAMILLE_STORAGE_PROXY: "1"
+      KAMILLE_STANDALONE: "1"
+      KAMILLE_RUST_JOBS: "1"
+      KAMILLE_RUST_PICTURES: "${KAMILLE_RUST_PICTURES:-0}"
+      KAMILLE_RUST_PUSH: "${KAMILLE_RUST_PUSH:-0}"
+      KAMILLE_RUST_BOOK_IMPORTS: "1"
+      KAMILLE_RUST_LETTERBOXD: "1"
+      KAMILLE_RUST_TODOIST: "1"
+      KAMILLE_RUST_HARDCOVER: "1"
+      KAMILLE_RUST_HEVY_EXPORT: "1"
+      KAMILLE_RUST_GITHUB_SYNC: "1"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    image: ${KAMILLE_WEB_IMAGE:-kamille-local-web:dev}
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:8080:80"]
+    volumes: [chunks:/data]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  queues:
+  objects:
+  chunks:

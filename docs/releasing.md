@@ -1,0 +1,111 @@
+# Releasing Kamille
+
+[CI](../.github/workflows/ci.yml) runs on pull requests and pushes to
+`main`. Only a push to `kamille-app/kamille` on `main` can call the
+[image publisher](../.github/workflows/publish.yml) after all three checks
+pass. The public workflow ends at GitHub Container Registry (GHCR).
+
+## Check a change locally
+
+Run from the repository root with Bun, stable Rust, Python 3.11+, Docker with Compose,
+and the [API test prerequisites](../api/README.md#local-verification).
+Use a disposable environment with no production configuration.
+
+```sh
+(
+  set -e
+  cd web
+  bun install --frozen-lockfile
+  bun run --bun typecheck
+  bun run --bun test:ci
+  bun run --bun build:spa
+  bunx playwright-core install chromium
+  bun run --bun test:spa
+)
+cargo fetch --locked --manifest-path api/Cargo.toml
+python3 scripts/rust-notices.py --check --strict
+cargo fmt --manifest-path api/Cargo.toml --check
+cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
+cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+cargo test --locked --manifest-path api/Cargo.toml --features native-auth --test cli -- --ignored
+bun test ./api/writer-grants.test.ts
+bash api/parity/ci.sh --local
+bash scripts/queue-maintenance.sh
+bash scripts/compose-test.sh
+```
+
+The web job tests the built SPA in Chromium. The Rust job also checks grants,
+HTTP behavior and queue interoperability with disposable PostgreSQL 16 and
+Redis instances. Keep the web dependencies installed for the queue test.
+The Compose rehearsal runs in a separate job.
+
+## Publish a rolling release
+
+The publisher uses the run's built-in GitHub token with `packages: write`.
+The test jobs have read-only repository access. Before the first release,
+check that the repository can publish both packages. For existing packages,
+check their Actions access settings. After first publication, check each
+package's visibility and verify that both images can be pulled anonymously
+before announcing availability.
+
+| Image | Dockerfile | Build context |
+| --- | --- | --- |
+| `ghcr.io/kamille-app/kamille-api` | [api/Dockerfile](../api/Dockerfile) | Repository root |
+| `ghcr.io/kamille-app/kamille-web` | [web/Dockerfile](../web/Dockerfile) | `web/` |
+
+Native Linux runners build both images on AMD64 and ARM64. They push by
+digest first. After both runners succeed, the publisher creates a multi-platform
+index for each image tagged with the full Git commit SHA. It verifies both
+architectures in each index before updating `latest`. If `main` has moved,
+the older run keeps its commit tags and skips `latest`.
+
+To inspect a release from a checkout of the published commit, run
+
+```sh
+revision=$(git rev-parse HEAD)
+for image in kamille-api kamille-web; do
+  docker buildx imagetools inspect "ghcr.io/kamille-app/$image:$revision"
+done
+```
+
+Check for `linux/amd64` and `linux/arm64` on both images. Record the two
+top-level index digests with the revision. Tags can move on a rebuild. Pin
+each image as `ghcr.io/kamille-app/<image>@sha256:<digest>` for a repeatable
+installation.
+
+## Run a published revision
+
+Check out the same source revision as the two images. Set the two keys
+below in the generated `.env`, replacing each placeholder with the
+corresponding digest. Run `docker compose up -d --build`. The small
+storage initializer builds locally from the two upstream images in
+`compose.yaml`. Skip the source build command for prebuilt application images.
+
+```dotenv
+KAMILLE_API_IMAGE=ghcr.io/kamille-app/kamille-api@sha256:<api-index-digest>
+KAMILLE_WEB_IMAGE=ghcr.io/kamille-app/kamille-web@sha256:<web-index-digest>
+```
+
+The website's source link points to the release revision. The matching
+source is at `https://github.com/kamille-app/kamille/tree/<commit>`.
+Keep that revision, build scripts, dependency sources and applicable notices
+accessible for distributed releases. Check the packaged files and the
+licenses of all container layers before redistribution. The API image
+includes its Rust dependency notices in `/app/DEPENDENCY_NOTICES.txt`.
+The SPA serves `/dependencies.txt`, `/notices.txt` and `/license.txt`.
+
+## Private production follow-up
+
+A private release process can watch for a successful **CI** run from a
+`push` to the canonical repository's `main` branch. Verify that the publish
+job succeeded for that exact head SHA, the revision is still intended for
+release, and both commit tags resolve to the expected image indexes. A green
+pull request or a single package event is insufficient. Registry updates for
+the two images are separate operations, so a failed run can leave a partial
+pair. Hold the release until publication succeeds for both images.
+
+Keep deployment credentials, infrastructure configuration, approvals and
+rollout steps private. Review migration and grant compatibility before
+switching to the pinned pair. Retain the previous pair of digests and a
+database recovery plan. Rolling back images alone cannot reverse schema
+changes. This repository's workflows never contact production.
