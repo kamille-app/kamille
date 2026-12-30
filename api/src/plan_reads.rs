@@ -439,10 +439,8 @@ pub(crate) async fn read(
     )
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) struct WorkerPlans(pub PgPool, pub PgPool);
 
-#[cfg(feature = "native-auth")]
 impl kamille_api::jobs::check_ins::Plans for WorkerPlans {
     async fn refresh(&self, user: &str, today: NaiveDate) -> Result<Option<(Uuid, NaiveDate)>, ()> {
         let body = calculate(&self.0, user, today, Some(today), Some(&self.1), true)

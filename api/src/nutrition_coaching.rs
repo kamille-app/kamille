@@ -73,7 +73,6 @@ fn targets(expenditure: f64, kg: f64, sex: &str, goal: &Value, program: &Value) 
     )
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn for_program(
     pool: &PgPool,
     user: &str,

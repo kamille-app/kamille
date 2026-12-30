@@ -578,7 +578,6 @@ pub(crate) fn saved_view(row: Value, sets: Value) -> Option<SavedView> {
     Some(SavedView::Ready(web_view(row, doc, history)))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) fn web_document(raw: Value) -> Option<Value> {
     document(raw).map(|d| json!(d))
 }

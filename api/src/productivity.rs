@@ -61,7 +61,6 @@ LEFT JOIN todoist_productivity s ON s.user_id = a.user_id AND NOT $2
 WHERE a.user_id = $1
 "#;
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn snapshot(pool: &PgPool, user: &str) -> Result<Value, ApiError> {
     let row = sqlx::query_scalar::<_, Option<Value>>(READ)
         .bind(user)

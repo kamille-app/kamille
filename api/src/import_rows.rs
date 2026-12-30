@@ -98,7 +98,7 @@ pub(crate) const FILM_STATUS: &str = r#"
     ), (SELECT status = 'preview' FROM watching_imports WHERE user_id = $1 AND id = $2)"#;
 
 pub(crate) async fn rows<const BOOKS: bool>(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -121,13 +121,9 @@ pub(crate) async fn rows<const BOOKS: bool>(
             .fetch_one(&pool)
             .await
             .map_err(ApiError::mobile)?;
-    #[cfg(feature = "native-auth")]
     let writer = direct
         .and_then(|v| v.0.0)
         .filter(|_| crate::public::app_imports::enabled_for(BOOKS));
-    #[cfg(not(feature = "native-auth"))]
-    let writer: Option<PgPool> = None;
-    #[cfg(feature = "native-auth")]
     if let Some(w) = &writer
         && (cleanup || ready == Some(false))
     {
@@ -199,7 +195,6 @@ impl Book {
     }
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn one(
     pool: &PgPool,
     writer: &PgPool,
@@ -258,7 +253,6 @@ async fn books(
     let next = (rows.len() > page.limit).then(|| encode(rows[page.limit - 1].position));
     rows.truncate(page.limit);
     let items: Vec<_> = rows.into_iter().map(Book::present).collect();
-    #[cfg(feature = "native-auth")]
     let items = if let Some(writer) = writer {
         let mut items = items;
         let writer = crate::public::Writer(Some(writer.clone()));

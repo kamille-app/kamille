@@ -328,7 +328,6 @@ pub(crate) async fn read_history(
     }
     let reconnect = linked && !local_page;
     if reconnect {
-        #[cfg(feature = "native-auth")]
         if let Some(writer) = writer {
             let request = crate::public::task_history::Request {
                 reader: pool,
@@ -347,8 +346,6 @@ pub(crate) async fn read_history(
         } else {
             return Ok(StatusCode::NO_CONTENT.into_response());
         }
-        #[cfg(not(feature = "native-auth"))]
-        return Ok(StatusCode::NO_CONTENT.into_response());
     }
 
     let (at, id) = local.unzip();

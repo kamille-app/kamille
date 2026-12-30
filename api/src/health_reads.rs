@@ -40,7 +40,6 @@ pub(crate) fn app_origin() -> String {
 // Leave provider seeding and sync error presentation with Bun. The restricted
 // view exposes neither the stored error nor any provider identifiers or keys.
 async fn connection(pool: &PgPool, user: &str, _native: bool) -> Result<Option<Value>, ApiError> {
-    #[cfg(feature = "native-auth")]
     if _native {
         return crate::public::app_fitness::whoop(pool, user)
             .await

@@ -209,7 +209,6 @@ async fn load<const DIRECT: bool>(
 
 type Predicate = Box<dyn Fn(&Match) -> bool + Send + Sync>;
 
-#[cfg(feature = "native-auth")]
 pub(crate) fn validate(query: &str) -> Result<(), String> {
     direct::compile(
         query,

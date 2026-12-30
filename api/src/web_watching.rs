@@ -96,7 +96,6 @@ pub(crate) struct Images {
 }
 
 impl Images {
-    #[cfg(feature = "native-auth")]
     pub(crate) async fn for_catalogue(pool: &PgPool) -> Result<Self, ApiError> {
         let images = sqlx::query_as(
             "SELECT secure_base_url,poster_sizes,backdrop_sizes FROM tmdb_configuration
@@ -203,7 +202,6 @@ async fn diary(
     Ok(Json(json!({"logs":logs})).into_response())
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn one_log(
     pool: &PgPool,
     user: &str,

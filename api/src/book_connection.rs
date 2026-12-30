@@ -71,7 +71,7 @@ impl Connection {
 }
 
 async fn connection(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     context: Option<Extension<HardcoverContext>>,
@@ -92,7 +92,6 @@ async fn connection(
     .fetch_optional(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    #[cfg(feature = "native-auth")]
     if direct.is_some()
         && crate::public::app_imports::enabled_for(true)
         && let Some(record) = row.as_ref()

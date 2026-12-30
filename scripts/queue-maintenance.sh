@@ -375,8 +375,8 @@ END $verify$;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
 # Build before starting the 20-second admission clock on manual mail.
-(cd api && cargo build --locked --features native-auth --example queue_probe &&
- cargo test --locked --features native-auth --bin kamille-api --no-run)
+(cd api && cargo build --locked --example queue_probe &&
+ cargo test --locked --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
 PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts

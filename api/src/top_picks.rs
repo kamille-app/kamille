@@ -123,7 +123,6 @@ pub(crate) async fn cached_title(
     let images = web_watching::Images::load(&pool)
         .await
         .map_err(|_| ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, "Failed to load title"))?;
-    #[cfg(feature = "native-auth")]
     let images = if allow_stale && images.is_none() {
         Some(web_watching::Images::for_catalogue(&pool).await?)
     } else {

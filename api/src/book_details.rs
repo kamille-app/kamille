@@ -218,7 +218,7 @@ fn catalog_id(raw: &str) -> Option<i32> {
 }
 
 pub(crate) async fn book(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -240,10 +240,7 @@ pub(crate) async fn book(
     let Some(row) = row else {
         return Ok(not_found("Book not found."));
     };
-    #[cfg(feature = "native-auth")]
     let private = direct.is_none();
-    #[cfg(not(feature = "native-auth"))]
-    let private = true;
     if private && row.needs_signing() {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
@@ -251,7 +248,6 @@ pub(crate) async fn book(
         .await
         .map_err(ApiError::mobile)?;
     let item = row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice));
-    #[cfg(feature = "native-auth")]
     let item = if let Some(Extension(writer)) = direct {
         let mut item = item;
         crate::public::book_cover(&writer, &user.id, &mut item).await;
@@ -407,7 +403,7 @@ struct Shelf {
 }
 
 async fn books(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -429,10 +425,7 @@ async fn books(
         .map_err(ApiError::mobile)?;
     let next_cursor = (rows.len() > page.limit).then(|| encode(&rows[page.limit - 1].keys));
     rows.truncate(page.limit);
-    #[cfg(feature = "native-auth")]
     let private = direct.is_none();
-    #[cfg(not(feature = "native-auth"))]
-    let private = true;
     if private && rows.iter().any(Book::needs_signing) {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
@@ -444,7 +437,6 @@ async fn books(
         .iter()
         .map(|row| row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice)))
         .collect();
-    #[cfg(feature = "native-auth")]
     let items = if let Some(Extension(writer)) = direct {
         let mut items = items;
         for item in &mut items {

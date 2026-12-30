@@ -12,18 +12,10 @@ import registry from "../../api/src/jobs/registry.json";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
 
-execFileSync(
-  "cargo",
-  [
-    "build",
-    "--locked",
-    "--features",
-    "native-auth",
-    "--example",
-    "queue_probe",
-  ],
-  { cwd: "api", stdio: "inherit" }
-);
+execFileSync("cargo", ["build", "--locked", "--example", "queue_probe"], {
+  cwd: "api",
+  stdio: "inherit",
+});
 assert.deepEqual(reviewedAliases, originalAliases);
 const server = createServer().listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -229,8 +221,6 @@ async function test() {
           [
             "test",
             "--locked",
-            "--features",
-            "native-auth",
             "--bin",
             "kamille-api",
             "consume_picture_fixture",

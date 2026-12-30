@@ -118,7 +118,6 @@ mod productivity;
 mod profile_photo;
 mod project_mutations;
 mod provider_connection;
-#[cfg(feature = "native-auth")]
 mod public;
 mod quick_add;
 mod reading;
@@ -164,7 +163,6 @@ mod task_sync;
 mod task_undo_mutations;
 mod task_views;
 mod tasks;
-#[cfg(feature = "native-auth")]
 mod telemetry;
 mod top_picks;
 mod training_reads;
@@ -672,7 +670,6 @@ async fn main() -> Result<(), &'static str> {
         .with_max_level(tracing::Level::INFO)
         .init();
     kamille_api::origin::validate()?;
-    #[cfg(feature = "native-auth")]
     kamille_api::identity::validate_mail()?;
     let port: u16 = env::var("PORT")
         .unwrap_or_else(|_| "8080".into())
@@ -706,11 +703,9 @@ async fn main() -> Result<(), &'static str> {
             let verifier = Verifier::new(&secret)?;
             let writer = writer(&secret).await?;
             let router = app(pool.clone(), verifier, writer.clone());
-            #[cfg(feature = "native-auth")]
             let router = kamille_api::identity::mount(router, &secret).await?;
             (router, writer.map(|(pool, _)| pool))
         }
-        #[cfg(feature = "native-auth")]
         Ok("public") => {
             let identity = kamille_api::identity::public_identity().await?;
             let writer = if writer_paused(env::var("KAMILLE_API_WRITER_PAUSED"))? {
@@ -732,7 +727,6 @@ async fn main() -> Result<(), &'static str> {
     let listener = TcpListener::bind((host.as_str(), port))
         .await
         .map_err(|_| "cannot bind PORT")?;
-    #[cfg(feature = "native-auth")]
     let jobs = kamille_api::jobs::start(
         writer
             .clone()
@@ -740,20 +734,15 @@ async fn main() -> Result<(), &'static str> {
         public::FileStore,
     )
     .await?;
-    #[cfg(feature = "native-auth")]
     let push = kamille_api::jobs::push::start(writer.is_some()).await?;
-    #[cfg(feature = "native-auth")]
     let pictures =
         kamille_api::jobs::start_pictures(jobs.is_some(), public::food_picture_work).await?;
-    #[cfg(feature = "native-auth")]
     if let Some(jobs) = &jobs {
         public::register_workers(jobs, pictures.as_ref(), push.as_ref());
     }
-    #[cfg(feature = "native-auth")]
     if mode.as_deref() == Ok("public") {
         telemetry::start();
     }
-    #[cfg(feature = "native-auth")]
     let router = if let Some(runtime) = &jobs {
         router.layer(axum::Extension(runtime.catalogue()))
     } else {
@@ -764,9 +753,6 @@ async fn main() -> Result<(), &'static str> {
         listener,
         router.into_make_service_with_connect_info::<std::net::SocketAddr>(),
     );
-    #[cfg(not(feature = "native-auth"))]
-    let result = server.with_graceful_shutdown(shutdown()).await;
-    #[cfg(feature = "native-auth")]
     let result = {
         // Stop claiming work as soon as HTTP stops accepting new requests.
         // If serving fails before a signal, dropping the sender also drains jobs.
