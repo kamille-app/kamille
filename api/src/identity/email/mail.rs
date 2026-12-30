@@ -221,8 +221,7 @@ pub(crate) async fn notification_email(
     if !matches!(
         config("EMAIL_DELIVERY").to_ascii_lowercase().as_str(),
         "live" | "allowlist"
-    ) || config("KAMILLE_API_MODE") != "public"
-    {
+    ) {
         return Delivery::Sent;
     }
     deliver(&client, crate::origin::public(), to, subject, html, text).await
@@ -240,8 +239,7 @@ pub(crate) async fn summary_email(
     if !matches!(
         config("EMAIL_DELIVERY").to_ascii_lowercase().as_str(),
         "live" | "allowlist"
-    ) || config("KAMILLE_API_MODE") != "public"
-    {
+    ) {
         return Delivery::NotSent;
     }
     let Ok(client) = reqwest::Client::builder()
@@ -365,10 +363,7 @@ pub(crate) async fn worker_alert(pool: &sqlx::PgPool, job: &str) -> Result<(), (
         "off" => false,
         _ => config("NODE_ENV") == "production",
     };
-    if !enabled
-        || config("KAMILLE_API_MODE") != "public"
-        || !config("EMAIL_DELIVERY").eq_ignore_ascii_case("live")
-    {
+    if !enabled || !config("EMAIL_DELIVERY").eq_ignore_ascii_case("live") {
         return Ok(());
     }
     if config("CLOUDFLARE_ACCOUNT_ID").is_empty() || config("CLOUDFLARE_EMAIL_API_TOKEN").is_empty()

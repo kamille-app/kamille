@@ -15,7 +15,7 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-For signed-in flows, run the debug API in public mode on `127.0.0.1:8080`
+For signed-in flows, run the debug API on `127.0.0.1:8080`
 with `KAMILLE_LOCAL_HTTP=1` and synthetic accounts. Keep this listener on
 loopback. Leave the local HTTP flag unset for deployed services.
 

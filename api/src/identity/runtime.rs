@@ -5,31 +5,6 @@ use sqlx::{
 };
 use std::{env, str::FromStr, time::Duration};
 
-// An unset auth connection means the old gateway owns authentication.
-// An incomplete configuration must not start a partially functional service.
-pub async fn mount(router: Router, api_key: &str) -> Result<Router, &'static str> {
-    if env::var_os("KAMILLE_AUTH_DATABASE_URL").is_none()
-        && env::var_os("KAMILLE_AUTH_GATEWAY_SECRET").is_none()
-    {
-        return Ok(router);
-    }
-    let key = env::var("KAMILLE_AUTH_GATEWAY_SECRET").map_err(|_| "missing auth gateway key")?;
-    let secret = env::var("BETTER_AUTH_SECRET").map_err(|_| "missing auth signing secret")?;
-    let writer = env::var("KAMILLE_API_WRITE_SECRET").unwrap_or_default();
-    if key.len() < 32
-        || !key.bytes().all(|b| b.is_ascii_graphic())
-        || key == secret
-        || [api_key, writer.as_str()]
-            .iter()
-            .any(|k| *k == key || *k == secret)
-    {
-        return Err("invalid or shared auth credentials");
-    }
-    let auth = connect(secret.as_bytes()).await?;
-    tracing::info!("private auth routes enabled");
-    Ok(router.merge(auth.router(&key)))
-}
-
 pub async fn public_identity() -> Result<Arc<Identity>, &'static str> {
     let secret = env::var("BETTER_AUTH_SECRET").map_err(|_| "missing auth signing secret")?;
     for name in [

@@ -9,7 +9,6 @@ The writable public API runs the Tokio workers and scheduler.
 3. Set the following [startup flags](../api/src/jobs/mod.rs) together. Set `KAMILLE_RUST_PUSH=1` with the restricted push login and APNs keys, or explicitly set it to `0` only if APNs is unconfigured and the push queue is idle. **Both settings require the push login.** With delivery disabled Rust still [acknowledges badge claims](../api/src/jobs/effects.rs) without sending them. Choose `EMAIL_DELIVERY` explicitly. Use `off` for isolated tests.
 
    ```sh
-   KAMILLE_API_MODE=public
    KAMILLE_STANDALONE=1
    KAMILLE_RUST_JOBS=1
    KAMILLE_RUST_PICTURES=0

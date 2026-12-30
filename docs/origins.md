@@ -13,7 +13,7 @@ For example, set `KAMILLE_PUBLIC_ORIGIN=https://journal.example.org`.
 Use `KAMILLE_LOCAL_HTTP=0` or leave it unset. Use a lowercase ASCII host
 with an optional non-default port. A single trailing slash is accepted. Paths, queries,
 fragments, credentials, wildcards and multiple origins fail startup.
-A release build in public API mode refuses to start without an explicit
+A release build of the API refuses to start without an explicit
 `KAMILLE_PUBLIC_ORIGIN`. The Rust API ignores `BETTER_AUTH_URL` and
 `VITE_BASE_URL`.
 
@@ -94,7 +94,6 @@ The following API settings allow a release build inside the private Compose
 network to serve the loopback site.
 
 ```dotenv
-KAMILLE_API_MODE=public
 KAMILLE_API_BIND=0.0.0.0
 KAMILLE_LOCAL_HTTP=1
 KAMILLE_PUBLIC_ORIGIN=http://localhost:8080

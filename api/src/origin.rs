@@ -16,20 +16,17 @@ static ORIGIN: LazyLock<Result<String, &'static str>> = LazyLock::new(|| {
     };
     match env::var("KAMILLE_LOCAL_HTTP").as_deref() {
         Err(env::VarError::NotPresent) | Ok("0") => {
-            let public_release =
-                !cfg!(debug_assertions) && env::var("KAMILLE_API_MODE").as_deref() == Ok("public");
-            configured_https(raw.as_deref(), public_release)
+            configured_https(raw.as_deref(), !cfg!(debug_assertions))
         }
         Ok("1")
-            if env::var("KAMILLE_API_MODE").as_deref() == Ok("public")
-                && [
-                    "KAMILLE_EDGE_SECRET",
-                    "KAMILLE_API_TRUSTED_PROXIES",
-                    "KAMILLE_API_CLOUDFLARE_PROXIES",
-                    "RAILWAY_ENVIRONMENT_ID",
-                ]
-                .iter()
-                .all(|key| env::var_os(key).is_none()) =>
+            if [
+                "KAMILLE_EDGE_SECRET",
+                "KAMILLE_API_TRUSTED_PROXIES",
+                "KAMILLE_API_CLOUDFLARE_PROXIES",
+                "RAILWAY_ENVIRONMENT_ID",
+            ]
+            .iter()
+            .all(|key| env::var_os(key).is_none()) =>
         {
             let bind = env::var("KAMILLE_API_BIND");
             let bind = match bind.as_deref() {

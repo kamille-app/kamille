@@ -189,7 +189,6 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
             .env("S3_ACCESS_KEY_ID", "synthetic")
             .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
             .stdout(Stdio::null())
-            .env("KAMILLE_API_MODE", "public")
             .env("KAMILLE_API_BIND", "127.0.0.1")
             .env("PORT", "58085")
             .env("KAMILLE_API_WRITER_PAUSED", if paused { "1" } else { "0" })
