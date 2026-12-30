@@ -2,7 +2,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { pinWebsite } from "./edge/pins.ts";
-import { directPage } from "./edge/handler.ts";
+import { pageRoutes } from "./pages.ts";
 
 const release = pinWebsite("https://website.invalid");
 const output = "dist/caddy";
@@ -29,15 +29,7 @@ const headers = release.headers
 // slash, but an encoded separator must not turn an unknown path into a page.
 const uuid = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}";
 const pages = new Set<string>();
-for (const file of new Bun.Glob("**/*.tsx").scanSync("src/routes")) {
-  if (/^(preview\/|__root\.)|\.test\.tsx$/.test(file)) continue;
-  const path = "/" + file.replace(/(^|\/)index\.tsx$|\.tsx$/, "");
-  if (path === "/") continue;
-  if (
-    !/^\/[a-zA-Z0-9/$-]+$/.test(path) ||
-    !directPage(path.replace(/\$\w+/, "11111111-1111-4111-8111-111111111111"))
-  )
-    throw new Error(`Unrecognized browser page: ${path}`);
+for (const path of pageRoutes()) {
   const parameter =
     path.startsWith("/u/") || path.endsWith("/$name")
       ? "[^/?]+"

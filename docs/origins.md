@@ -52,6 +52,8 @@ Keep registered integration callbacks on the public origin and redirect
 parameters. Serve SPA pages including `/oauth/consent` on the public host.
 Test deep links, callbacks and the signed-out dashboard before switching
 traffic. Never put credentials into the SPA build environment.
+[Build the static site](spa-build.md#static-site-for-a-separate-api) with the
+redirects and page rules for this setup included.
 
 ### Migrating an existing MCP endpoint
 
