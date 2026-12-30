@@ -200,7 +200,6 @@ async fn cached_books(
         .map_err(|e| ApiError::database(e, "Failed to search books"))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn provider_books(
     reader: &PgPool,
     catalogue: &kamille_api::jobs::catalogue::Catalogue,

@@ -62,7 +62,7 @@ pub(crate) async fn dashboard_with_music(
 }
 
 pub(crate) async fn home(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -74,12 +74,8 @@ pub(crate) async fn home(
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    #[cfg(feature = "native-auth")]
     let private = direct.is_none();
-    #[cfg(not(feature = "native-auth"))]
-    let private = true;
     let media = shelves(&pool, &user.id, hardcover, true, private).await;
-    #[cfg(feature = "native-auth")]
     let media = if let Some(Extension(writer)) = direct {
         let mut media = media;
         for shelf in ["reading", "finished"] {

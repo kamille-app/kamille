@@ -55,12 +55,12 @@ jobs:
       - run: cargo fmt --manifest-path api/Cargo.toml --check
       - run: cargo fetch --locked --manifest-path api/Cargo.toml
       - run: python3 scripts/rust-notices.py --check --strict
-      - run: cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
-      - run: cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+      - run: cargo clippy --locked --manifest-path api/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --locked --manifest-path api/Cargo.toml
       - name: Verify account management on a disposable database
         run: |
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
-          cargo test --locked --manifest-path api/Cargo.toml --features native-auth --test cli -- --ignored
+          cargo test --locked --manifest-path api/Cargo.toml --test cli -- --ignored
       - run: bun test ./api/writer-grants.test.ts
       - run: bash api/parity/ci.sh --local
       - run: bash scripts/queue-maintenance.sh

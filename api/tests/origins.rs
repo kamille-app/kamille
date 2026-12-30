@@ -74,7 +74,6 @@ fn public_api_release_requires_an_origin() {
     }
 }
 
-#[cfg(feature = "native-auth")]
 #[test]
 fn outbound_mail_requires_own_origin_and_sender() {
     let cloudflare = [

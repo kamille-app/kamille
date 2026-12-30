@@ -511,7 +511,6 @@ const WEB_LINES: &str = "SELECT jsonb_build_object(
                 'foodSource', i.food_source, 'per100g', i.per_100g,
                 'grams', i.grams, 'gramsSource', coalesce(i.grams_source, 'manual')) END)";
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn prior_lines(
     pool: &PgPool,
     user: &str,
@@ -711,7 +710,6 @@ mod tests {
 // Direct web reads use the authenticated viewer from the session. The owner
 // view enforces mutual friendship and both directions of blocking. Its rows
 // alone never imply that a particular recipe is shared.
-#[cfg(feature = "native-auth")]
 pub(crate) mod direct {
     use super::*;
 

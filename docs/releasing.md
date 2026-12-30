@@ -25,9 +25,9 @@ Use a disposable environment with no production configuration.
 cargo fetch --locked --manifest-path api/Cargo.toml
 python3 scripts/rust-notices.py --check --strict
 cargo fmt --manifest-path api/Cargo.toml --check
-cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
-cargo test --locked --manifest-path api/Cargo.toml --features native-auth
-cargo test --locked --manifest-path api/Cargo.toml --features native-auth --test cli -- --ignored
+cargo clippy --locked --manifest-path api/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path api/Cargo.toml
+cargo test --locked --manifest-path api/Cargo.toml --test cli -- --ignored
 bun test ./api/writer-grants.test.ts
 bash api/parity/ci.sh --local
 bash scripts/queue-maintenance.sh

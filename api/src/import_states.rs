@@ -34,17 +34,14 @@ pub fn routes() -> Router<PgPool> {
 }
 
 pub(crate) async fn current<const BOOKS: bool>(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     route: MatchedPath,
 ) -> Result<Response, ApiError> {
-    #[cfg(feature = "native-auth")]
     let w = direct.and_then(|w| w.0.0).filter(|_| {
         route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
     });
-    #[cfg(not(feature = "native-auth"))]
-    let w: Option<PgPool> = None;
     poll::<BOOKS>(
         &pool,
         &user.id,
@@ -64,7 +61,7 @@ fn missing(mobile: bool) -> Response {
 }
 
 pub(crate) async fn detail<const BOOKS: bool>(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     route: MatchedPath,
@@ -78,12 +75,9 @@ pub(crate) async fn detail<const BOOKS: bool>(
     if !BOOKS && !mobile && param(&params, "view") == Some("films") {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    #[cfg(feature = "native-auth")]
     let w = direct.and_then(|w| w.0.0).filter(|_| {
         route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
     });
-    #[cfg(not(feature = "native-auth"))]
-    let w: Option<PgPool> = None;
     poll::<BOOKS>(&pool, &user.id, Some(id), mobile, w.as_ref()).await
 }
 
@@ -151,7 +145,6 @@ pub(crate) async fn poll<const BOOKS: bool>(
             .await
             .map_err(error)?;
     if cleanup {
-        #[cfg(feature = "native-auth")]
         if let Some(w) = writer
             && let Err(err) = crate::public::app_imports::sweep(pool, w, user, BOOKS, None).await
         {
@@ -177,7 +170,6 @@ pub(crate) async fn poll<const BOOKS: bool>(
             missing(mobile)
         });
     };
-    #[cfg(feature = "native-auth")]
     if row.needs_bun
         && let Some(w) = writer
     {

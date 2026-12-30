@@ -383,7 +383,6 @@ async fn load(
     Ok(present(day, date, pictures, mobile))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn web_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Value, ApiError> {
     let day = read_day(pool, user, date)
         .await

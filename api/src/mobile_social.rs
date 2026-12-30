@@ -227,7 +227,6 @@ fn present(p: &Person, origin: &str) -> Option<Value> {
     }))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn post_owner(pool: &PgPool, viewer: &str, name: &str) -> Result<Value, Response> {
     let Some(p) = person(pool, viewer, name)
         .await
@@ -244,7 +243,7 @@ pub(crate) async fn post_owner(pool: &PgPool, viewer: &str, name: &str) -> Resul
 }
 
 pub(crate) async fn profile(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::social_reads::Direct>>,
+    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(viewer): Extension<User>,
     Path(name): Path<String>,
@@ -252,7 +251,6 @@ pub(crate) async fn profile(
     let Some(p) = person(&pool, &viewer.id, &name).await? else {
         return Ok(not_found("Profile not found."));
     };
-    #[cfg(feature = "native-auth")]
     if direct.is_some() {
         let Some(mut body) = present(&p, &app_origin()) else {
             return Ok(not_found("Profile not found."));

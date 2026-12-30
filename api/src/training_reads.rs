@@ -170,7 +170,6 @@ async fn records(
     }
     // English standard collation uses ICU root ordering. A stable UTF-16
     // tiebreaker also keeps canonically equivalent names on separate pages.
-    #[cfg(feature = "native-auth")]
     let collator = if direct {
         Some(
             icu_collator::Collator::try_new(Default::default(), Default::default())
@@ -180,7 +179,6 @@ async fn records(
         None
     };
     let compare = |a: &Position, b: &Position| {
-        #[cfg(feature = "native-auth")]
         if let Some(c) = &collator {
             return b
                 .last

@@ -109,7 +109,6 @@ async fn rank(Json(input): Json<Ingredients>) -> Result<Json<Value>, StatusCode>
     Ok(Json(json!({"order":order,"best":best})))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) fn rank_foods(term: &str, foods: &[Value]) -> (Vec<usize>, Option<usize>) {
     ordered(Ingredients {
         term: term.to_lowercase(),

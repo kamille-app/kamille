@@ -1,4 +1,3 @@
-#![cfg(feature = "native-auth")]
 //! Native identity contracts against the disposable, restricted auth login.
 //! Public router and cross-account checks run in public_api.rs.
 use axum::http::{

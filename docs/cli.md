@@ -82,5 +82,5 @@ socket, applies the migrations and grants, and tests the CLI alongside web
 and mobile sign-in.
 
 ```sh
-cargo test --locked --manifest-path api/Cargo.toml --features native-auth --test cli -- --ignored
+cargo test --locked --manifest-path api/Cargo.toml --test cli -- --ignored
 ```

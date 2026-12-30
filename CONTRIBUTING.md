@@ -14,8 +14,8 @@ runs without a JavaScript application server.
 ```sh
 (cd web && bun install --frozen-lockfile && bun run --bun typecheck && bun run --bun test:ci)
 cargo fmt --manifest-path api/Cargo.toml --check
-cargo clippy --locked --manifest-path api/Cargo.toml --features native-auth --all-targets -- -D warnings
-cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+cargo clippy --locked --manifest-path api/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path api/Cargo.toml
 ```
 
 See the [release checks](docs/releasing.md) for the isolated database, queue,
