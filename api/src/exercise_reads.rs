@@ -44,7 +44,6 @@ pub(crate) async fn defer_link(
     let Some(Extension(NativeFitness(_db))) = native else {
         return Ok(true);
     };
-    #[cfg(feature = "native-auth")]
     crate::public::app_fitness::repair(_db, user).await;
     Ok(false)
 }

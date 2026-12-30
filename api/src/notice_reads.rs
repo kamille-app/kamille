@@ -412,7 +412,7 @@ impl Notice {
 }
 
 pub(crate) async fn list(
-    #[cfg(feature = "native-auth")] direct: Option<Extension<crate::public::Writer>>,
+    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -423,7 +423,6 @@ pub(crate) async fn list(
     let cursor = param(&params, "cursor");
     let after = match position(cursor.unwrap_or_default()) {
         Ok(after) => after,
-        #[cfg(feature = "native-auth")]
         Err(()) if direct.is_some() => None,
         Err(()) => return Ok(StatusCode::NO_CONTENT.into_response()),
     };
@@ -491,11 +490,7 @@ pub(crate) async fn list(
     });
     rows.truncate(limit);
     let origin = mobile.then(app_origin);
-    #[cfg(not(feature = "native-auth"))]
-    let avatars = std::collections::HashMap::<String, String>::new();
-    #[cfg(feature = "native-auth")]
     let mut avatars = std::collections::HashMap::<String, String>::new();
-    #[cfg(feature = "native-auth")]
     if let Some(Extension(writer)) = &direct {
         let ids = rows
             .iter()
@@ -513,7 +508,6 @@ pub(crate) async fn list(
         .iter()
         .map(|n| n.item(origin.as_deref(), None))
         .collect::<Vec<_>>();
-    #[cfg(feature = "native-auth")]
     let subjects: Value = if let Some(Extension(writer)) = &direct
         && rendered.iter().any(Option::is_none)
     {
@@ -536,8 +530,6 @@ pub(crate) async fn list(
     } else {
         Value::Null
     };
-    #[cfg(not(feature = "native-auth"))]
-    let subjects = Value::Null;
     let mut items = Vec::with_capacity(rows.len());
     let mut omitted = Vec::new();
     for (n, item) in rows.iter().zip(rendered) {
@@ -557,7 +549,6 @@ pub(crate) async fn list(
         }
         items.push(item);
     }
-    #[cfg(feature = "native-auth")]
     if let Some(Extension(writer)) = &direct
         && !omitted.is_empty()
     {

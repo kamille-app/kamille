@@ -55,7 +55,6 @@ struct Filters<'a> {
     cursor: Option<Cursor>,
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) fn invalid_mobile_field(params: &[(String, String)]) -> Option<&'static str> {
     ["service", "cursor", "include", "limit"]
         .into_iter()
@@ -377,7 +376,6 @@ pub(crate) async fn history<const MOBILE: bool, const DIRECT: bool>(
     page::<MOBILE, DIRECT>(state, user, query, false).await
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn service_history(
     state: State<PgPool>,
     user: Extension<User>,

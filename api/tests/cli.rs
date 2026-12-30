@@ -1,4 +1,4 @@
-#![cfg(all(unix, feature = "native-auth"))]
+#![cfg(unix)]
 //! Isolated operator integration test. Only Unix sockets in a private directory.
 use axum::{
     Router,

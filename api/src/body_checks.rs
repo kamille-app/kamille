@@ -203,7 +203,6 @@ pub(crate) async fn progress<const DIRECT: bool>(
     .into_response())
 }
 
-#[cfg(feature = "native-auth")]
 async fn mobile_items(
     pool: &PgPool,
     writer: &crate::public::Writer,
@@ -246,7 +245,7 @@ async fn mobile_items(
 }
 
 pub(crate) async fn list(
-    #[cfg(feature = "native-auth")] writer: Option<Extension<crate::public::Writer>>,
+    writer: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -276,7 +275,6 @@ pub(crate) async fn list(
         encode_cursor(LIST, &last.position, &last.id.to_string())
     });
     rows.truncate(limit);
-    #[cfg(feature = "native-auth")]
     if let Some(Extension(writer)) = writer
         && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
     {
@@ -291,7 +289,7 @@ pub(crate) async fn list(
 }
 
 pub(crate) async fn detail(
-    #[cfg(feature = "native-auth")] writer: Option<Extension<crate::public::Writer>>,
+    writer: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -304,7 +302,6 @@ pub(crate) async fn detail(
         .map_err(ApiError::mobile)?;
     Ok(match rows.first() {
         None => not_found(MISSING),
-        #[cfg(feature = "native-auth")]
         Some(entry)
             if entry.needs_bun
                 && writer.is_some()

@@ -412,7 +412,6 @@ fn assemble(
     ))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn direct(
     pool: &PgPool,
     writer: &PgPool,

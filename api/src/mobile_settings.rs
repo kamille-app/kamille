@@ -133,7 +133,6 @@ async fn load_profile(pool: &PgPool, user: &User) -> Result<Option<Profile>, Api
     .map_err(ApiError::mobile)
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn direct_me(
     pool: &PgPool,
     user: &User,
@@ -366,7 +365,6 @@ async fn settings(
     Ok(Json(settings_body(pool, user, connections).await?).into_response())
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn direct_privacy(pool: PgPool, user: User) -> Result<Value, ApiError> {
     let mut response = settings_body(pool, user, vec![]).await?;
     Ok(response["privacy"].take())
@@ -431,7 +429,6 @@ async fn settings_body(
     }))
 }
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn direct_settings(
     pool: PgPool,
     user: User,
@@ -445,7 +442,6 @@ pub(crate) async fn direct_settings(
 }
 
 /// The full connection page also has sync deadlines and Strava deletion counts.
-#[cfg(feature = "native-auth")]
 pub(crate) async fn direct_connections(
     pool: &PgPool,
     user: &str,

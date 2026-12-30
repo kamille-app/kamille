@@ -79,7 +79,6 @@ const SNAPSHOT:&str="SELECT e.id, e.local_date, e.logged_hour, e.logged_minute, 
            LEFT JOIN nutrition_foods f ON f.id = e.food_id AND (f.user_id IS NULL OR f.user_id = e.user_id)
           WHERE e.user_id = $1";
 
-#[cfg(feature = "native-auth")]
 pub(crate) async fn by_id(
     pool: &PgPool,
     user: &str,

@@ -2,8 +2,7 @@
 
 The [Axum router](src/public/mod.rs) handles requests from the
 [static SPA](../docs/spa-build.md) and mobile clients, plus OAuth, MCP
-and provider callbacks. Build with
-`native-auth` and set **`KAMILLE_API_MODE=public`** explicitly. Leaving the
+and provider callbacks. Set **`KAMILLE_API_MODE=public`** explicitly. Leaving the
 mode unset selects a private assertion protocol that the SPA cannot use.
 Public mode needs no gateway signing keys or route allowlists.
 
@@ -18,7 +17,7 @@ server and CLI, Bash and OpenSSL. Run as an unprivileged user. Keep loopback
 ports 55432, 58080 and 58085 free for the HTTP fixture.
 
 ```sh
-cargo test --locked --manifest-path api/Cargo.toml --features native-auth
+cargo test --locked --manifest-path api/Cargo.toml
 bash api/parity/ci.sh --local
 bash scripts/queue-maintenance.sh
 ```
@@ -90,7 +89,7 @@ then follow the
 ```sh
 KAMILLE_API_MODE=public KAMILLE_API_BIND=127.0.0.1 PORT=8080 \
   KAMILLE_LOCAL_HTTP=1 EMAIL_DELIVERY=off \
-  cargo run --locked --manifest-path api/Cargo.toml --features native-auth --bin kamille-api
+  cargo run --locked --manifest-path api/Cargo.toml --bin kamille-api
 ```
 
 `KAMILLE_LOCAL_HTTP=1` without an explicit origin permits the Vite browser

@@ -165,7 +165,7 @@ fn daily_without_a_brief_and_partial_weather() {
     );
 }
 
-/// From api/, run cargo test --features native-auth --lib summary_previews -- --ignored
+/// From api/, run cargo test --lib summary_previews -- --ignored
 /// to inspect all three multipart messages locally. This never queries user
 /// data, claims a delivery, loads provider configuration or contacts a mailer.
 #[test]
