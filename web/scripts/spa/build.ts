@@ -10,9 +10,12 @@ import {
 import { resolve } from "node:path";
 import { dependencyNotices } from "./dependencies.ts";
 import { staticShell } from "./headers.ts";
+import { pageRoutes } from "./pages.ts";
+import { redirectRules, siteOrigins } from "./redirects.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const output = resolve(root, "dist/spa/client");
+const { api, admin } = siteOrigins(process.env);
 mkdirSync(resolve(root, "dist/spa"), { recursive: true });
 
 // Start reads the root .env files even with Vite's envDir disabled. Give
@@ -69,6 +72,12 @@ try {
   const { html, rules } = staticShell(shell);
   writeFileSync(resolve(client, "index.html"), html);
   writeFileSync(resolve(client, "_headers"), rules);
+  // A single-origin proxy routes API requests itself.
+  if (api)
+    writeFileSync(
+      resolve(client, "_redirects"),
+      redirectRules({ api, admin }, pageRoutes(root))
+    );
   rmSync(output, { recursive: true, force: true });
   renameSync(client, output);
   console.log("Static website ready in dist/spa/client");

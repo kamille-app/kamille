@@ -63,6 +63,46 @@ injecting scripts or changing inline script text after hashing can break
 startup. Apply the generated rules as response headers on every shell URL.
 Serving `_headers` as text has no effect.
 
+## Static site for a separate API
+
+A static host that supports `_headers` and `_redirects` files can serve the
+site without a proxy when the [API has its own origin](origins.md#static-site-with-a-separate-api).
+Set the API origin when building in `web/`, then publish `dist/spa/client`.
+
+```sh
+VITE_KAMILLE_API_ORIGIN=https://api.example.com bun run build:spa
+bun --no-env-file scripts/spa/check-site.ts
+```
+
+[Dockerfile.site](../web/Dockerfile.site) runs the same build. Its final image
+contains only the finished files in **`/dist`** and cannot run as a container.
+Static hosts commonly look for a folder named `dist`. From the repository
+root, copy the files to `out/dist` with
+
+```sh
+docker build -f web/Dockerfile.site \
+  --build-arg VITE_KAMILLE_API_ORIGIN=https://api.example.com \
+  --output type=local,dest=out web
+```
+
+| Build variable | Purpose |
+| --- | --- |
+| `VITE_KAMILLE_API_ORIGIN` | API origin. Required for `_redirects` and `Dockerfile.site` |
+| `VITE_KAMILLE_ADMIN_ORIGIN` | Optional. Origin of a separate admin site that receives `/dashboard/admin` links |
+| `VITE_KAMILLE_LEGACY_MCP` | Optional. Set to `1` for [MCP reconnect guidance](origins.md#migrating-an-existing-mcp-endpoint) |
+| `VITE_KAMILLE_REVISION` | Optional. Full Git commit for the **Source code** link |
+
+Both origins must use HTTPS without a path, trailing slash or credentials. An
+invalid value fails the build.
+
+- `_headers` sets the [security headers](#static-security-headers) on every
+  response.
+- `_redirects` sends API, discovery, MCP and OAuth requests to the API and
+  serves the shell for browser pages. The first matching rule wins. The
+  [generator](../web/scripts/spa/redirects.ts) reads the page routes from
+  `src/routes`, so new pages need no extra rule. A build without
+  `VITE_KAMILLE_API_ORIGIN` has no `_redirects` file.
+
 ## Same-origin routing
 
 Use [the local smoke adapter](../web/scripts/spa/edge/handler.ts) as a

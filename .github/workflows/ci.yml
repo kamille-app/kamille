@@ -27,9 +27,31 @@ jobs:
       - run: cmp ../LICENSE public/license.txt && cmp ../THIRD_PARTY_NOTICES.md public/notices.txt
       - run: bun run --bun typecheck
       - run: bun run --bun test:ci
-      - run: bun run --bun build:spa
+      - run: bun run --bun build:spa && test ! -e dist/spa/client/_redirects
       - run: bunx playwright-core install --with-deps chromium
       - run: bun run --bun test:spa
+      - name: Build and check the static site for a separate API origin
+        env: &split
+          VITE_KAMILLE_API_ORIGIN: https://api.example.com
+          VITE_KAMILLE_ADMIN_ORIGIN: https://admin.example.com
+          VITE_KAMILLE_REVISION: ${{ github.sha }}
+        run: |
+          bun run --bun build:spa
+          cmp scripts/spa/fixtures/split-origin.redirects dist/spa/client/_redirects
+          bun --no-env-file scripts/spa/check-site.ts
+          bun run --bun test:spa
+      - name: Check the files in the static site image
+        env: *split
+        run: |
+          image="$RUNNER_TEMP/static-site"
+          docker build -f Dockerfile.site \
+            --build-arg VITE_KAMILLE_API_ORIGIN \
+            --build-arg VITE_KAMILLE_ADMIN_ORIGIN \
+            --build-arg VITE_KAMILLE_REVISION \
+            --output "type=local,dest=$image" .
+          test "$(ls -A "$image")" = dist
+          cmp scripts/spa/fixtures/split-origin.redirects "$image/dist/_redirects"
+          bun --no-env-file scripts/spa/check-site.ts "$image/dist"
 
   rust:
     name: Rust, HTTP parity and queues

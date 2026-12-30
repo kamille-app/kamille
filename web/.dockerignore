@@ -10,6 +10,8 @@
 !scripts/spa/build.ts
 !scripts/spa/dependencies.ts
 !scripts/spa/headers.ts
+!scripts/spa/pages.ts
+!scripts/spa/redirects.ts
 !scripts/spa/caddy.ts
 !scripts/spa/edge/handler.ts
 !scripts/spa/edge/pins.ts
