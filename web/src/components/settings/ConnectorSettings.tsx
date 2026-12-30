@@ -197,6 +197,17 @@ export function ConnectorSettings({
               Copy URL
             </Button>
           </div>
+          {import.meta.env.VITE_KAMILLE_LEGACY_MCP === "1" &&
+          (signedInApps.length > 0 || activeTokens.length > 0) ? (
+            <p className="rounded-md border bg-muted p-3 text-sm">
+              <strong>Using the old server URL?</strong> If your assistant
+              connects to{" "}
+              <code className="break-all">{window.location.origin}/mcp</code>,
+              replace it with the URL above in your assistant’s connector
+              settings. If you use OAuth, sign in again. If you use a connector
+              token, keep your existing token.
+            </p>
+          ) : null}
           {clients.length > 1 ? (
             <div className="space-y-2">
               <Label>Connect with</Label>

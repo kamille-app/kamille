@@ -76,7 +76,28 @@ impl Request<'_> {
         }
     }
 }
-fn redirect(mut url: Url, state: Option<&str>, code: Option<&str>) -> String {
+// A temporary second URL for this same MCP server. Only configured origins
+// may appear in the authorization response, never a caller-supplied host.
+fn issuer_for_resource<'a>(
+    resource: Option<&str>,
+    api: &'a str,
+    site: &'a str,
+    legacy: bool,
+) -> Option<&'a str> {
+    let Some(resource) = resource.filter(|s| !s.is_empty()) else {
+        return Some(api);
+    };
+    let uri = resource.strip_suffix('/').unwrap_or(resource);
+    if uri == format!("{api}/mcp") {
+        Some(api)
+    } else if legacy && site.starts_with("https://") && uri == format!("{site}/mcp") {
+        Some(site)
+    } else {
+        None
+    }
+}
+
+fn redirect(mut url: Url, state: Option<&str>, code: Option<&str>, issuer: &str) -> String {
     let mut extra = if let Some(code) = code {
         vec![("code", code)]
     } else {
@@ -88,7 +109,7 @@ fn redirect(mut url: Url, state: Option<&str>, code: Option<&str>) -> String {
     if let Some(state) = state {
         extra.push(("state", state));
     }
-    extra.push(("iss", kamille_api::origin::api()));
+    extra.push(("iss", issuer));
     let existing = url
         .query_pairs()
         .filter(|(k, _)| !extra.iter().any(|(s, _)| s == k))
@@ -136,13 +157,12 @@ async fn respond(
             "The app asked in a way Kamille doesn't support: code_challenge_method must be S256.",
         ));
     }
-    if param("resource").is_some_and(|v| {
-        !v.is_empty() && v.trim_end_matches('/') != format!("{}/mcp", kamille_api::origin::api())
-    }) {
-        return Err(invalid(
-            "The app asked in a way Kamille doesn't support: resource must be this server's MCP URL.",
-        ));
-    }
+    let issuer = issuer_for_resource(
+        param("resource"),
+        kamille_api::origin::api(),
+        kamille_api::origin::public(),
+        std::env::var("KAMILLE_LEGACY_MCP").as_deref() == Ok("1"),
+    ).ok_or_else(|| invalid("The app asked in a way Kamille doesn't support: resource must be this server's MCP URL."))?;
     let requested = scopes(param("scope").unwrap_or("")).ok_or_else(|| {
         invalid(
             "The app asked in a way Kamille doesn't support: Supported scopes are read and write.",
@@ -209,7 +229,10 @@ async fn respond(
             code = Some(value);
         }
     }
-    Ok(Json(json!({"redirectTo":redirect(url,param("state"),code.as_deref())})).into_response())
+    Ok(
+        Json(json!({"redirectTo":redirect(url,param("state"),code.as_deref(),issuer)}))
+            .into_response(),
+    )
 }
 pub(super) async fn get(
     State(access): State<Access>,
@@ -264,4 +287,40 @@ pub(super) async fn post(
         false,
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn legacy_mcp_issuer_is_scoped_and_opt_in() {
+        let api = "https://api.example.test";
+        let web = "https://example.test";
+        let old = Some("https://example.test/mcp");
+        assert_eq!(issuer_for_resource(old, api, web, false), None);
+        assert_eq!(issuer_for_resource(old, api, web, true), Some(web));
+        assert_eq!(issuer_for_resource(None, api, web, true), Some(api));
+        assert_eq!(
+            issuer_for_resource(Some("https://api.example.test/mcp"), api, web, true),
+            Some(api)
+        );
+        for bad in [
+            "https://example.test.evil/mcp",
+            "https://example.test/mcp?x",
+            "https://example.test/other",
+            "http://example.test/mcp",
+        ] {
+            assert_eq!(issuer_for_resource(Some(bad), api, web, true), None);
+        }
+        for code in [Some("abc"), None] {
+            let dest = Url::parse("https://client.example/cb?iss=forged").unwrap();
+            let response = Url::parse(&redirect(dest, Some("state"), code, web)).unwrap();
+            let issuers: Vec<_> = response
+                .query_pairs()
+                .filter(|(k, _)| k == "iss")
+                .map(|(_, v)| v)
+                .collect();
+            assert_eq!(issuers, [web]);
+        }
+    }
 }

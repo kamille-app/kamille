@@ -55,6 +55,7 @@ describe("ConnectorSettings", () => {
   }>;
 
   beforeEach(() => {
+    vi.unstubAllEnvs();
     tokens = [];
     failDeletes = false;
     signedInLongAgo = false;
@@ -260,6 +261,26 @@ describe("ConnectorSettings", () => {
 
     expect(screen.getByText(GROK_BOT_CONNECTOR_PROMPT)).toBeTruthy();
     expect(screen.getByText("Grok Bot setup")).toBeTruthy();
+  });
+
+  it("offers migration instructions for existing connectors when enabled", async () => {
+    vi.stubEnv("VITE_KAMILLE_LEGACY_MCP", "1");
+    grants = [
+      {
+        id: "g",
+        clientName: "Reader",
+        clientUri: null,
+        scopes: ["read"],
+        createdAt: "2026-01-01T00:00:00Z",
+        lastUsedAt: null,
+      },
+    ];
+    renderSettings();
+    expect(await screen.findByText("Using the old server URL?")).toBeTruthy();
+    expect(
+      screen.getByText(window.location.origin + "/mcp", { selector: "p code" })
+    ).toBeTruthy();
+    vi.unstubAllEnvs();
   });
 
   it("lists apps that signed in and disconnects one", async () => {

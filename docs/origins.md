@@ -53,6 +53,17 @@ parameters. Serve SPA pages including `/oauth/consent` on the public host.
 Test deep links, callbacks and the signed-out dashboard before switching
 traffic. Never put credentials into the SPA build environment.
 
+### Migrating an existing MCP endpoint
+
+Only when the same MCP server is also reachable at the original public
+HTTPS origin, set `KAMILLE_LEGACY_MCP=1` on the API to recognize that
+origin's exact `/mcp` resource and return its issuer during consent.
+The old authorization endpoint must supply the original resource URL even
+when the client omits it. Keep discovery, bearer challenges and token
+requests on the matching host. Set `VITE_KAMILLE_LEGACY_MCP=1` when
+building the SPA to show reconnect guidance to existing connector users.
+Remove both settings after retiring the old endpoint.
+
 ## Email and privacy contacts
 
 Leave `EMAIL_DELIVERY=off` for local use. It disables all external email,
