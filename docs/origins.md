@@ -100,6 +100,9 @@ KAMILLE_PUBLIC_ORIGIN=http://localhost:8080
 EMAIL_DELIVERY=off
 ```
 
+Current versions do not need `KAMILLE_API_MODE`, but setting it to `public`
+is harmless and required for older images.
+
 Publish only the web entry point on `127.0.0.1:8080`. Never expose the
 raw API or publish HTTP on a LAN interface. Local cookies lack the Secure
 attribute. The two allowed browser origins are exactly `http://localhost:8080`

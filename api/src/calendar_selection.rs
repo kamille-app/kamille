@@ -23,7 +23,10 @@ mod tests {
     fn accepts_only_the_requested_selection() {
         let id = "a0689a67-fc81-4dbc-950b-91a69d8c2ab2";
         let input = json!({"calendarIds":[id,id]});
-        assert!(selection(input.to_string().as_bytes()).is_some());
+        assert_eq!(
+            selection(input.to_string().as_bytes()),
+            Some(vec![id.to_owned(), id.to_owned()])
+        );
         assert!(selection(json!({"calendarIds":vec![id;1001]}).to_string().as_bytes()).is_none());
         assert!(selection(br#"{"calendarIds":[],"userId":"other"}"#).is_none());
     }

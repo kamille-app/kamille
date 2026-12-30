@@ -20,6 +20,8 @@ The writable public API runs the Tokio workers and scheduler.
    KAMILLE_RUST_GITHUB_SYNC=1
    ```
 
+   Current versions do not need `KAMILLE_API_MODE`, but setting it to `public` is harmless and required for older images.
+
 4. Configure private storage with `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and the optional `S3_PUBLIC_BASE_URL`. Review provider keys, callback URLs, webhook verification, catalogue budgets and `SUMMARY_EMAIL_CRON_SECRET` for the integrations in use. Keep credentials on the API.
 5. Drain active requests and outstanding claims before changing consumers. Preserve delayed retries, job IDs and scheduling records.
 6. Check `GET /readyz`, schedule registration, queue ages, failures and actual completions.
