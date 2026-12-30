@@ -1,11 +1,10 @@
 //! Today and Upcoming compare calendar days, never the task's due-time zone.
 //! Only the first page includes overdue tasks. Later pages skip earlier dates.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Days, NaiveDate};
 use serde_json::{Value, json};
@@ -17,12 +16,6 @@ use crate::{
     mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
     pagination::{invalid, param},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/tasks/today", get(today::<false>))
-        .route("/api/v1/tasks/upcoming", get(upcoming::<false>))
-}
 
 // Shared with overview. The project and section references alone do not
 // establish ownership. These predicates apply to the next-page lookup too.

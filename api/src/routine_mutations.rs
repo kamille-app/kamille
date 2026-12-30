@@ -1,12 +1,11 @@
 //! Routine deletes and copies. Bun reloads mobile copies after commit and
 //! handles provider routines or copies requiring exercise resolution.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, post},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,15 +13,6 @@ use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/routines/{id}", delete(write))
-        .route("/api/fitness/routines/{id}/duplicate", post(write))
-        .route("/api/v1/fitness/routines/{id}", delete(write))
-        .route("/api/v1/fitness/routines/{id}/duplicate", post(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -185,6 +175,21 @@ mod tests {
     const SOURCE: &str = "7B99E94A-E9FD-5412-A882-9719E66841CE";
     const DEST: &str = "d4f20b38-a1c8-403f-acf2-71c69afd019e";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            extract::DefaultBodyLimit,
+            routing::{delete, post},
+        };
+
+        Router::new()
+            .route("/api/fitness/routines/{id}", delete(write))
+            .route("/api/fitness/routines/{id}/duplicate", post(write))
+            .route("/api/v1/fitness/routines/{id}", delete(write))
+            .route("/api/v1/fitness/routines/{id}/duplicate", post(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn template(mobile: bool, duplicate: bool) -> &'static str {
         match (mobile, duplicate) {
@@ -452,7 +457,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: parse_uuid(DEST).unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for mobile in [false, true] {
             for duplicate in [false, true] {
                 let route = template(mobile, duplicate);

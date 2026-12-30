@@ -1,10 +1,9 @@
 //! Web and iPhone task search. Reads needing Inbox creation defer to Bun.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde::Serialize;
@@ -13,12 +12,6 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, nutrition::js_trim};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/tasks/search", get(search))
-        .route("/api/tasks/search", get(web_search))
-}
 
 // Match normalizeTaskQuery: ECMAScript whitespace, then lowercase, then
 // truncate to 100 UTF-16 code units. A supplementary character counts as two.

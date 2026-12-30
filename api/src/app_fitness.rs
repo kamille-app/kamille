@@ -11,39 +11,16 @@ use crate::{
     write_auth::VerifiedWrite,
 };
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{post, put},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
-
-/// The app's own bodies are at most 256,000 characters. This leaves room for
-/// text that takes several bytes, as for the website's editors.
-pub(crate) const MAX_BODY: usize = 1_048_576;
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/fitness/live-workout", post(write))
-        .route("/api/v1/fitness/live-workout/{id}", put(write))
-        .route("/api/v1/fitness/live-workout/{id}/finish", post(write))
-        .route("/api/v1/fitness/workouts", post(write))
-        .route("/api/v1/fitness/workouts/{id}", put(write))
-        .route("/api/v1/fitness/workouts/{id}/refresh", post(write))
-        .route(
-            "/api/v1/fitness/workouts/{id}/retry-hevy-export",
-            post(write),
-        )
-        .route("/api/v1/fitness/workouts/{id}/save-as-routine", post(write))
-        .route("/api/v1/fitness/routines", post(write))
-        .route("/api/v1/fitness/routines/{id}", put(write))
-        .route("/api/v1/fitness/photo-uploads", post(write))
-        .layer(DefaultBodyLimit::max(MAX_BODY))
-}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Action {
@@ -90,14 +67,6 @@ fn action(method: &Method, path: &str) -> Option<(Action, Option<Uuid>)> {
         _ => return None,
     };
     Some((action, id))
-}
-
-/// Only these hold a workout or a routine. The rest keep the usual limit.
-pub(crate) fn has_long_body(method: &Method, path: &str) -> bool {
-    matches!(
-        action(method, path),
-        Some((Save | Finish | Log | Edit | CreateRoutine | EditRoutine, _))
-    )
 }
 
 #[derive(Deserialize)]
@@ -525,12 +494,6 @@ mod tests {
                 "{method} {path}"
             );
         }
-        assert!(has_long_body(&Method::POST, "/api/v1/fitness/workouts"));
-        assert!(!has_long_body(
-            &Method::POST,
-            "/api/v1/fitness/live-workout"
-        ));
-        assert!(!has_long_body(&Method::DELETE, "/api/v1/fitness/workouts"));
     }
 
     #[test]

@@ -9,11 +9,10 @@ pub(crate) mod plan_reads;
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate, TimeDelta, Utc};
 use serde::Serialize;
@@ -26,10 +25,6 @@ use crate::{
     due_tasks::day_for,
     pagination::{invalid, param},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/v1/nutrition/expenditure", get(expenditure::<false>))
-}
 
 #[derive(FromRow)]
 struct Profile {

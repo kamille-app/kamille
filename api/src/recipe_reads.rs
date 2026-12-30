@@ -1,10 +1,9 @@
 //! Website and mobile recipe reads with viewer-scoped sharing.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
@@ -22,41 +21,6 @@ use crate::{
 
 const RECIPES: &str = "recipes";
 const CHECK_INS: &str = "nutrition-check-ins";
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/recipes", get(web_recipes))
-        .route("/api/recipes/{id}", get(web_recipe))
-        .route("/api/recipes/{id}/photo", get(photo))
-        .route("/api/v1/nutrition/recipes", get(recipes))
-        .route("/api/v1/nutrition/recipes/{id}", get(recipe))
-        .route("/api/v1/nutrition/check-ins", get(check_ins))
-}
-
-async fn photo(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path(raw): Path<String>,
-) -> Result<Json<Value>, ApiError> {
-    let missing = || ApiError::not_found("File not found");
-    let id = parse_uuid(&raw).ok_or_else(missing)?;
-    let (file_id, owner) = sqlx::query_as::<_, (Uuid, String)>(
-        "SELECT r.photo_file_id,r.user_id FROM public.recipes r
-          JOIN public.storage_files f ON f.id=r.photo_file_id
-         WHERE r.id=$1 AND f.deleted_at IS NULL AND f.status NOT IN ('pending','failed')
-           AND (f.user_id=r.user_id OR f.is_public)
-           AND (r.user_id=$2 OR (r.visibility='followers' AND EXISTS(
-             SELECT FROM public.kamille_api_friends WHERE owner_id=$2 AND user_id=r.user_id)))",
-    )
-    .bind(id)
-    .bind(user.id)
-    .persistent(*crate::database::PREPARE)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Failed to read recipe photo"))?
-    .ok_or_else(missing)?;
-    Ok(Json(json!({"id":id,"fileId":file_id,"ownerId":owner})))
-}
 
 fn limit(params: &[(String, String)], issues: &mut Vec<Value>) -> Option<usize> {
     let raw = param(params, "limit").unwrap_or("20");
@@ -390,38 +354,6 @@ async fn owner_page(
         .await
 }
 
-// Web uses the first query value, removes NULs and clips to 100 UTF-16
-// units at a grapheme boundary. Leave clipping and scope errors to Bun.
-async fn web_recipes(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let q = param(&params, "q").unwrap_or_default().replace('\0', "");
-    if param(&params, "scope").unwrap_or("mine") != "mine" || q.encode_utf16().count() > 100 {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let mut rows = owner_page(&pool, &user.id, js_trim(&q), None, 200)
-        .await
-        .map_err(|e| ApiError::database(e, "Failed to list recipes"))?;
-    rows.truncate(200);
-    if rows.iter().any(|r| r.needs_image) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let items: Vec<_> = rows
-        .iter()
-        .map(|row| {
-            let mut item = row.web_base(&user.id);
-            let each = row.totals.per_serving(row.servings);
-            item["totalMinutes"] = json!(row.minutes());
-            item["perServing"] =
-                json!({"caloriesKcal": each.calories_kcal, "proteinG": each.protein_grams});
-            item
-        })
-        .collect();
-    Ok(Json(json!({"recipes":items})).into_response())
-}
-
 #[derive(FromRow)]
 struct Detail {
     #[sqlx(flatten)]
@@ -535,29 +467,6 @@ async fn owner_ingredients(
     .persistent(*crate::database::PREPARE)
     .fetch_all(pool)
     .await
-}
-
-async fn web_recipe(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path(raw): Path<String>,
-) -> Result<Response, ApiError> {
-    let missing = || ApiError::not_found("Recipe not found");
-    let failed = |e| ApiError::database(e, "Failed to load recipe");
-    // The website accepts all hyphenated UUIDs, independent of version.
-    let id = Uuid::try_parse(&raw)
-        .ok()
-        .filter(|_| raw.len() == 36)
-        .ok_or_else(missing)?;
-    let detail = match owner_detail(&pool, &user.id, id).await.map_err(failed)? {
-        Access::Missing => return Err(missing()),
-        Access::Handoff => return Ok(StatusCode::NO_CONTENT.into_response()),
-        Access::Owned(detail) => detail,
-    };
-    let ingredients = owner_ingredients(&pool, &user.id, id, WEB_LINES)
-        .await
-        .map_err(failed)?;
-    Ok(Json(json!({"recipe":web_detail(detail,&user.id,ingredients)})).into_response())
 }
 
 fn web_detail(detail: Detail, owner: &str, ingredients: Vec<Value>) -> Value {

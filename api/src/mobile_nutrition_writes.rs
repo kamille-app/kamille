@@ -10,32 +10,17 @@ use crate::{
     write_auth::VerifiedWrite,
 };
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, patch, post},
 };
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Number, Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/nutrition/photo-uploads", post(write))
-        .route("/api/v1/nutrition/photo-uploads/{id}", delete(write))
-        .route("/api/v1/nutrition/photos/{id}", delete(write))
-        .route(
-            "/api/v1/nutrition/entries/{id}/picture-uploads",
-            post(write),
-        )
-        .route("/api/v1/nutrition/plan", patch(write))
-        .route("/api/v1/nutrition/check-ins/{id}/decision", post(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

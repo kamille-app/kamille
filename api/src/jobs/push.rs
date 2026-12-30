@@ -499,7 +499,7 @@ pub async fn start(writable: bool) -> Result<Option<Runtime>, &'static str> {
             }));
         }
         Ok("0") | Err(env::VarError::NotPresent) => return Ok(None),
-        Ok("1") if writable && env::var("KAMILLE_API_MODE").as_deref() == Ok("public") => {}
+        Ok("1") if writable => {}
         _ => return Err("invalid push configuration"),
     }
     let url = env::var("REDIS_URL").map_err(|_| "missing Redis URL")?;

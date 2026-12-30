@@ -3,11 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
@@ -17,12 +16,6 @@ use crate::{
     ApiError, User, database::PREPARE, fitness::page_value, nutrition::js_trim, pagination::param,
     workout_reads::time_filter,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/weekly-goals", get(weekly_goals))
-        .route("/api/fitness/summary", get(summary::<false>))
-}
 
 type Params = Vec<(String, String)>;
 type Counts = BTreeMap<NaiveDate, i64>;
@@ -147,17 +140,6 @@ pub(crate) async fn viewer_zone(
         .persistent(*PREPARE)
         .fetch_optional(pool)
         .await
-}
-
-pub(crate) async fn weekly_goals(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Params>,
-) -> Result<Response, ApiError> {
-    Ok(match load(&pool, &user, &params, false).await? {
-        Some(value) => Json(value).into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
 }
 
 pub(crate) async fn load(

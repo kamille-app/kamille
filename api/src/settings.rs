@@ -1,20 +1,9 @@
-use axum::{
-    Extension, Json, Router, extract::State, http::header, response::IntoResponse, routing::get,
-};
+use axum::{Extension, Json, extract::State, http::header, response::IntoResponse};
 use chrono::NaiveDate;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/settings/social", get(social))
-        .route("/api/settings/weather", get(weather))
-        .route("/api/weather", get(weather_range))
-        .route("/api/fitness/preferences", get(fitness))
-        .route("/api/notifications/unread-count", get(unread_count))
-}
 
 #[derive(Default, FromRow)]
 pub(crate) struct Social {
@@ -115,21 +104,6 @@ impl Weather {
     }
 }
 
-// Missing or stale forecasts still need the provider and its shared refresh
-// budget. Return a handoff for the whole range rather than a partial week.
-async fn weather_range(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    axum::extract::Query(params): axum::extract::Query<Vec<(String, String)>>,
-) -> Result<axum::response::Response, ApiError> {
-    load_weather(
-        State(pool),
-        Extension(user),
-        axum::extract::Query(params),
-        None,
-    )
-    .await
-}
 pub(crate) async fn load_weather(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,

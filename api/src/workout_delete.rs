@@ -1,12 +1,11 @@
 //! Discard live drafts or soft-delete saved workouts. Bun handles imported
 //! activities and cancellation of any pending Hevy export.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::delete,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,15 +13,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/live/{id}", delete(write))
-        .route("/api/fitness/workouts/{id}", delete(write))
-        .route("/api/v1/fitness/live-workout/{id}", delete(write))
-        .route("/api/v1/fitness/workouts/{id}", delete(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -176,6 +166,17 @@ mod tests {
         ("/api/v1/fitness/live-workout/{id}", "live", true),
         ("/api/v1/fitness/workouts/{id}", "saved", true),
     ];
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, extract::DefaultBodyLimit, routing::delete};
+
+        Router::new()
+            .route("/api/fitness/live/{id}", delete(write))
+            .route("/api/fitness/workouts/{id}", delete(write))
+            .route("/api/v1/fitness/live-workout/{id}", delete(write))
+            .route("/api/v1/fitness/workouts/{id}", delete(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn envelope(mobile: bool) -> Value {
         if mobile {
@@ -374,7 +375,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: parse_uuid("d4f20b38-a1c8-403f-acf2-71c69afd019e").unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for (route, _, mobile) in ROUTES {
             let body = envelope(mobile).to_string();
             let room = 8192 - body.len();

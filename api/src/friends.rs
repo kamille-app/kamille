@@ -1,11 +1,10 @@
 //! One snapshot for permission, page, and count. Named lists never reveal
 //! the date of someone else's friendship, even through a paging cursor.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
@@ -20,14 +19,6 @@ use crate::{
 };
 
 type Params = Vec<(String, String)>;
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/social/friends", get(own))
-        .route("/api/v1/friends", get(own))
-        .route("/api/social/friends/{username}", get(named))
-        .route("/api/v1/profiles/{username}/friends", get(named))
-}
 
 pub(crate) async fn own(
     direct: Option<Extension<crate::social_reads::Direct>>,

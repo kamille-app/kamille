@@ -2,87 +2,18 @@
 //! the viewer may see. Bun resolves pictures, GitHub totals and Whoop, and
 //! reads the counts of a post, so none of those are readable here.
 use crate::{
-    ApiError, User,
-    database::PREPARE,
-    feed_comments::visible_update,
-    feed_page::{Position, Selection, selection},
-    feed_reactions::update_key,
-    health_reads::app_origin,
-    mobile::not_found,
+    ApiError, User, database::PREPARE, health_reads::app_origin, mobile::not_found,
     nutrition::js_trim,
-    pagination::param,
-    social_reads::web_limit,
 };
 use axum::{
-    Extension, Json, Router,
-    extract::{Path, Query, State},
+    Extension, Json,
+    extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
-use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
-
-type Params = Vec<(String, String)>;
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/posts/{postId}", get(post))
-        .route("/api/v1/profiles/{username}", get(profile))
-        .route("/api/v1/profiles/{username}/posts", get(posts))
-}
-
-// The gateway has checked the query. A post that may be shown goes back to
-// Bun, which checks again as it reads the rest.
-async fn post(
-    State(pool): State<PgPool>,
-    Extension(viewer): Extension<User>,
-    Path(raw): Path<String>,
-) -> Result<Response, ApiError> {
-    let local = || Ok(StatusCode::NO_CONTENT.into_response());
-    let missing = || not_found("Post not found.");
-    // Axum has decoded the address once. Bun decodes what is left.
-    if raw.contains('%') {
-        return local();
-    }
-    let raw = raw.to_lowercase();
-    let visible = if let Some(id) = raw.strip_prefix("workout:") {
-        // parsePostId checks the shape of the UUID only.
-        let Some(id) = Uuid::parse_str(id).ok().filter(|_| id.len() == 36) else {
-            return Ok(missing());
-        };
-        workout_visible(&pool, &viewer.id, id).await
-    } else {
-        let Some(key) = update_key(&raw) else {
-            return Ok(missing());
-        };
-        let mut parts = key.split(':');
-        let (Some(kind), Some(id)) = (parts.next(), parts.next()) else {
-            return Ok(missing());
-        };
-        if matches!(kind, "spotify-playlist" | "github-week") {
-            return local();
-        }
-        let Ok(id) = Uuid::parse_str(id) else {
-            return Ok(missing());
-        };
-        sqlx::query_scalar::<_, bool>(visible_update!(
-            "SELECT EXISTS (SELECT FROM visible_subject)"
-        ))
-        .bind(&viewer.id)
-        .bind(kind)
-        .bind(id)
-        .bind(parts.next())
-        .persistent(*PREPARE)
-        .fetch_one(&pool)
-        .await
-    }
-    .map_err(ApiError::mobile)?;
-    if visible { local() } else { Ok(missing()) }
-}
 
 /// The rules of `getActivityAccess`.
 pub(crate) async fn workout_visible(
@@ -281,65 +212,6 @@ pub(crate) async fn profile(
     })
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Cursor {
-    s: Option<String>,
-    c: String,
-    i: String,
-}
-
-fn position(raw: &str) -> Option<Position> {
-    let Cursor { s, c, i } = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(raw).ok()?).ok()?;
-    Position::canonical(s, c, &i)
-}
-
-// Which workouts are on this page. Bun checks access again as it reads them.
-async fn posts(
-    State(pool): State<PgPool>,
-    Extension(viewer): Extension<User>,
-    Path(name): Path<String>,
-    Query(params): Query<Params>,
-) -> Result<Response, ApiError> {
-    let Some(p) = person(&pool, &viewer.id, &name).await? else {
-        return Ok(not_found("Profile not found."));
-    };
-    if !p.is_close() && !p.public {
-        return Ok(Json(json!({"canViewPosts": false})).into_response());
-    }
-    // The gateway has refused a limit or cursor that this list did not write.
-    let limit = web_limit(&params);
-    let after = match param(&params, "cursor").map(position) {
-        None => None,
-        Some(Some(after)) => Some(after),
-        Some(None) => return Ok(StatusCode::NO_CONTENT.into_response()),
-    };
-    let workouts = sqlx::query_as::<_, Selection>(
-        "SELECT a.id, to_char(a.start_time, 'YYYY-MM-DD HH24:MI:SS.US') AS start_time_text,
-                to_char(a.created_at, 'YYYY-MM-DD HH24:MI:SS.US') AS created_at_text
-           FROM public.activities a
-          WHERE a.user_id = $1 AND a.status = 'active' AND a.deleted_at IS NULL
-            AND ($2 = 'self' OR (
-              (a.provider_slug IS NULL OR a.provider_slug NOT IN ('strava', 'whoop'))
-              AND (a.visibility = 'public' OR ($2 = 'friends' AND a.visibility = 'followers'))))
-            AND ($3::uuid IS NULL OR CASE WHEN $4::text IS NULL THEN
-              a.start_time IS NOT NULL OR (a.created_at, a.id) < ($5::text::timestamp, $3)
-            ELSE (a.start_time, a.created_at, a.id) < ($4::text::timestamp, $5::text::timestamp, $3) END)
-          ORDER BY a.start_time DESC NULLS FIRST, a.created_at DESC, a.id DESC LIMIT $6",
-    )
-    .bind(&p.user_id)
-    .bind(&p.relationship)
-    .bind(after.as_ref().map(|p| p.id))
-    .bind(after.as_ref().and_then(|p| p.start.as_deref()))
-    .bind(after.as_ref().map(|p| p.created.as_str()))
-    .bind(limit as i64 + 1)
-    .persistent(*PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(ApiError::mobile)?;
-    Ok(selection(workouts, limit))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,23 +269,6 @@ mod tests {
                 ..stranger()
             };
             assert_eq!(card(&p, "").unwrap()["user"]["displayName"], shown);
-        }
-    }
-
-    #[test]
-    fn a_profile_cursor_is_not_a_feed_cursor() {
-        let stamp = "2026-12-27 13:14:15.123456";
-        let encode = |v: Value| URL_SAFE_NO_PAD.encode(v.to_string());
-        let id = "ae2166cd-2ed3-44d7-bbe6-a5bf4f238bf7";
-        let at = position(&encode(json!({"s":null,"c":stamp,"i":id}))).unwrap();
-        assert_eq!((at.start, at.created.as_str()), (None, stamp));
-        assert!(position(&encode(json!({"s":stamp,"c":stamp,"i":id}))).is_some());
-        for wrong in [
-            json!({"s":null,"c":stamp,"i":id,"w":false,"b":null,"e":false}),
-            json!({"s":null,"c":"2026-12-27T13:14:15.123Z","i":id}),
-            json!({"s":null,"c":null,"i":id}),
-        ] {
-            assert!(position(&encode(wrong)).is_none());
         }
     }
 }

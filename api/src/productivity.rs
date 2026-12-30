@@ -3,11 +3,10 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -16,12 +15,6 @@ use crate::{
     ApiError, User,
     pagination::{invalid, param},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/karma", get(read))
-        .route("/api/v1/tasks/productivity", get(read))
-}
 
 // No row means disconnected. A connected account with no usable cache
 // returns SQL NULL. Keep the web project's first appearance across days,

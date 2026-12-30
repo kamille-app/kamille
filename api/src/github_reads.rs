@@ -2,41 +2,19 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension, Json, Router,
-    extract::{Query, State},
+    Extension, Json,
+    extract::State,
     http::{HeaderMap, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate, NaiveDateTime, SecondsFormat};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User, database::PREPARE, health_reads::app_origin};
 
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/integrations/github/activity", get(read::<false>))
-        .route("/api/v1/github/activity", get(read::<false>))
-}
-
 pub(crate) use kamille_api::github_app::valid_slug;
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields, rename_all = "camelCase")]
-struct Configuration {
-    client_id_set: bool,
-    client_secret_set: bool,
-    slug: String,
-}
-
-pub(crate) async fn available(Query(input): Query<crate::service::Facts>) -> Response {
-    let Ok(facts) = serde_json::from_str::<Configuration>(&input.facts) else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    Json(json!({"available":facts.client_id_set && facts.client_secret_set && valid_slug(&facts.slug)})).into_response()
-}
 
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)

@@ -347,15 +347,21 @@ mod tests {
     #[tokio::test]
     async fn invalid_page_queries_return_web_errors_before_using_the_pool() {
         use axum::{
+            Router,
             body::{Body, to_bytes},
             http::Request,
+            routing::get,
         };
         use tower::ServiceExt;
 
         let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
         pool.close().await;
-        let app = routes()
-            .merge(crate::fitness_details::routes())
+        let app = Router::new()
+            .route("/api/fitness/page-data/exercise", get(exercise_page))
+            .route(
+                "/api/fitness/page-data/routine",
+                get(crate::fitness_details::routine_page),
+            )
             .with_state(pool)
             .layer(Extension(User {
                 id: "fixture".into(),

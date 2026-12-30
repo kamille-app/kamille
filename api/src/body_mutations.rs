@@ -3,12 +3,9 @@
 use std::collections::HashSet;
 
 use axum::{
-    Extension, Json, Router,
-    body::Bytes,
-    extract::State,
+    Json,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, patch, post},
 };
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
@@ -17,15 +14,6 @@ use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/progress", post(write))
-        .route("/api/fitness/progress/{id}", delete(write))
-        .route("/api/v1/fitness/body-check-ins", post(write))
-        .route("/api/v1/fitness/body-check-ins/{id}", patch(write))
-        .route("/api/v1/fitness/body-check-ins/{id}", delete(write))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -208,19 +196,6 @@ fn response(result: Result<Value, sqlx::Error>) -> Response {
     }
 }
 
-async fn write(
-    State(pool): State<PgPool>,
-    Extension(verified): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    body: Bytes,
-) -> Response {
-    let Some(cmd) = command(&method, &uri, &body) else {
-        return failure(Some("22023"));
-    };
-    execute(&pool, verified, cmd).await
-}
-
 pub(crate) async fn execute(pool: &PgPool, verified: VerifiedWrite, cmd: Command) -> Response {
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_body_check($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
@@ -244,11 +219,7 @@ pub(crate) async fn execute(pool: &PgPool, verified: VerifiedWrite, cmd: Command
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{
-        body::{Body, to_bytes},
-        http::Request,
-    };
-    use tower::ServiceExt;
+    use axum::body::to_bytes;
 
     const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
@@ -465,41 +436,6 @@ mod tests {
                 to_bytes(reply.into_body(), 1024).await.unwrap(),
                 receipt.to_string()
             );
-        }
-    }
-
-    #[tokio::test]
-    async fn five_routes_dispatch_and_closed_pool_failure_is_final() {
-        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
-        pool.close().await;
-        let app = routes().with_state(pool).layer(Extension(VerifiedWrite {
-            user_id: "fixture".into(),
-            operation_id: parse_uuid(ID).unwrap(),
-        }));
-        let mut data = create();
-        data["id"] = json!(ID);
-        for (method, path, body, status) in [
-            ("POST", WEB.to_owned(), json!({"data":create()}), 500),
-            ("DELETE", format!("{WEB}/{ID}"), json!({"data":{}}), 500),
-            ("PATCH", format!("{WEB}/{ID}"), json!({"data":{}}), 405),
-            ("POST", APP.to_owned(), mobile(data), 500),
-            ("PATCH", format!("{APP}/{ID}"), mobile(json!({})), 500),
-            ("DELETE", format!("{APP}/{ID}"), mobile(json!({})), 500),
-            (
-                "PATCH",
-                format!("{APP}/{ID}"),
-                mobile(json!({"photoIds":[]})),
-                400,
-            ),
-        ] {
-            let request = Request::builder()
-                .method(method)
-                .uri(&path)
-                .body(Body::from(body.to_string()))
-                .unwrap();
-            let reply = app.clone().oneshot(request).await.unwrap();
-            assert_eq!(reply.status(), status, "{method} {path}");
-            assert!(!reply.headers().contains_key("x-kamille-write"));
         }
     }
 }

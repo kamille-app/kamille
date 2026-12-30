@@ -2,11 +2,10 @@
 //! The database claims the signed operation, writes the food and handles
 //! mobile receipts in one statement.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
     extract::State,
     http::{Method, StatusCode, Uri},
-    routing::{delete, patch, post, put},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,16 +13,6 @@ use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/foods/custom", post(write))
-        .route("/api/nutrition/foods/custom/{id}", patch(write))
-        .route("/api/nutrition/foods/custom/{id}", delete(write))
-        .route("/api/v1/nutrition/custom-foods", post(write))
-        .route("/api/v1/nutrition/custom-foods/{id}", put(write))
-        .route("/api/v1/nutrition/custom-foods/{id}", delete(write))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -225,6 +214,21 @@ mod tests {
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
     const WEB: &str = "/api/nutrition/foods/custom";
     const APP: &str = "/api/v1/nutrition/custom-foods";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            routing::{delete, patch, post, put},
+        };
+
+        Router::new()
+            .route("/api/nutrition/foods/custom", post(write))
+            .route("/api/nutrition/foods/custom/{id}", patch(write))
+            .route("/api/nutrition/foods/custom/{id}", delete(write))
+            .route("/api/v1/nutrition/custom-foods", post(write))
+            .route("/api/v1/nutrition/custom-foods/{id}", put(write))
+            .route("/api/v1/nutrition/custom-foods/{id}", delete(write))
+    }
 
     fn food() -> Value {
         json!({

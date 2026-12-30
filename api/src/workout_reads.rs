@@ -1,11 +1,10 @@
 //! Owner-only workouts. Direct mode resolves WHOOP day boundaries here.
 //! Detail enrichment and signing live in public/fitness/details.rs.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{NaiveDateTime, Timelike};
@@ -21,13 +20,6 @@ use crate::{
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/workouts/{id}", get(detail::<false>))
-        .route("/api/v1/fitness/workouts", get(list::<false>))
-        .route("/api/v1/fitness/workouts/{id}", get(detail::<false>))
-}
 
 type Params = Vec<(String, String)>;
 

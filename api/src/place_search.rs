@@ -2,15 +2,13 @@
 //! shared search limit first. Never forward a user's headers or raw URL.
 use crate::{nutrition::js_trim, pagination::param};
 use axum::{
-    Json, Router,
+    Json,
     extract::Query,
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use reqwest::{Client, redirect::Policy};
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use std::{sync::LazyLock, time::Duration};
 
 const ENDPOINT: &str = "https://geocoding-api.open-meteo.com/v1/search";
@@ -23,12 +21,6 @@ static CLIENT: LazyLock<Result<Client, reqwest::Error>> = LazyLock::new(|| {
         .timeout(Duration::from_secs(5))
         .build()
 });
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/weather/places", get(places))
-        .route("/api/v1/settings/weather/places", get(mobile_places))
-}
 
 fn normalize(input: &str) -> Option<String> {
     let text = input.replace('\0', "");
@@ -167,6 +159,7 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::Router;
     #[test]
     fn checks_and_bounds_input() {
         assert_eq!(normalize("\u{feff} \0A "), None);

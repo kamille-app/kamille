@@ -1,11 +1,10 @@
 //! Bun authenticates and charges the shared search limit before delegation.
 //! A page with a picture is resolved entirely by Bun, on both clients.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
@@ -15,12 +14,6 @@ use crate::{
     nutrition::js_trim,
     pagination::{invalid, param},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/social/search", get(search))
-        .route("/api/v1/people", get(search))
-}
 
 // Match normalizePeopleQuery, including the single space that can remain
 // after @ removal until the final trim. JS slices UTF-16 before that trim.

@@ -40,11 +40,7 @@ fn public_origin_is_validated_before_database_startup() {
         assert!(!error.contains("do-not-print"));
     }
 
-    let mut config = vec![
-        ("KAMILLE_LOCAL_HTTP", "1"),
-        ("KAMILLE_API_MODE", "public"),
-        ("KAMILLE_API_BIND", "0.0.0.0"),
-    ];
+    let mut config = vec![("KAMILLE_LOCAL_HTTP", "1"), ("KAMILLE_API_BIND", "0.0.0.0")];
     assert!(startup(&config).contains("local HTTP requires"));
     config.push((KEY, LOCAL));
     assert!(startup(&config).contains("missing DATABASE_URL"));
@@ -60,13 +56,25 @@ fn public_origin_is_validated_before_database_startup() {
         assert!(!error.contains("do-not-print"));
         config.pop();
     }
-    config[1].1 = "private";
-    assert!(startup(&config).contains("local HTTP requires"));
+}
+
+#[test]
+fn only_the_public_mode_is_accepted() {
+    const KEY: &str = "KAMILLE_API_MODE";
+    let origin = ("KAMILLE_PUBLIC_ORIGIN", "https://home.example");
+    for config in [vec![origin], vec![origin, (KEY, "public")]] {
+        assert!(startup(&config).contains("missing DATABASE_URL"));
+    }
+    for mode in ["private", "", "Public", "do-not-print"] {
+        let error = startup(&[origin, (KEY, mode)]);
+        assert!(error.contains("KAMILLE_API_MODE must be unset or public"));
+        assert!(!error.contains("do-not-print"));
+    }
 }
 
 #[test]
 fn public_api_release_requires_an_origin() {
-    let error = startup(&[("KAMILLE_API_MODE", "public")]);
+    let error = startup(&[]);
     if cfg!(debug_assertions) {
         assert!(error.contains("missing DATABASE_URL"));
     } else {

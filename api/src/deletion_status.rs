@@ -1,35 +1,8 @@
 //! Read-only information for the confirmation dialog. POST has a separate
 //! signed preflight and always requires fresh proof in the gateway.
-use axum::{
-    Extension, Json, Router,
-    extract::State,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::get,
-};
 use chrono::{DateTime, SecondsFormat, Utc};
-use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlx::{FromRow, PgPool};
-
-use crate::{ApiError, User, database::PREPARE};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/account/delete", get(status::<false>))
-        .route("/api/v1/settings/account-deletion", get(status::<true>))
-}
-
-/// Only from the verified service assertion's `deletion` claim on these
-/// two GETs. Bun computes the deadline from the original session.createdAt.
-/// Never put an email fallback, token or session ID in the assertion.
-#[derive(Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct DeletionContext {
-    username: Option<String>,
-    is_admin: bool,
-    recent_sign_in_until_ms: i64,
-}
+use sqlx::FromRow;
 
 #[derive(FromRow)]
 pub(crate) struct Status {
@@ -78,45 +51,6 @@ impl Status {
             "lastAdmin": last_admin,
         }))
     }
-}
-
-async fn status<const MOBILE: bool>(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    context: Option<Extension<DeletionContext>>,
-) -> Result<Response, ApiError> {
-    let defer = || StatusCode::NO_CONTENT.into_response();
-    let Some(Extension(context)) = context else {
-        return Ok(defer());
-    };
-    // The fallback for a missing/empty username is the person's email.
-    // Only the authenticated Bun handler has it.
-    let Some(username) = context.username.filter(|name| !name.is_empty()) else {
-        return Ok(defer());
-    };
-    let Some(until) = DateTime::from_timestamp_millis(context.recent_sign_in_until_ms) else {
-        return Ok(defer());
-    };
-    let now = Utc::now();
-    let row = sqlx::query_as::<_, Status>(
-        "SELECT has_password, providers, last_admin
-           FROM public.kamille_api_deletion_status
-          WHERE user_id = $1",
-    )
-    .bind(user.id)
-    .persistent(*PREPARE)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|error| {
-        if MOBILE {
-            ApiError::mobile(error)
-        } else {
-            ApiError::database(error, "Could not load account information.")
-        }
-    })?;
-    Ok(row
-        .and_then(|row| row.body::<MOBILE>(&username, context.is_admin, until, now))
-        .map_or_else(defer, |value| Json(value).into_response()))
 }
 
 #[cfg(test)]

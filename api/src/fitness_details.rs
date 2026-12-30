@@ -1,20 +1,13 @@
 //! Owner-only routine details for the website and token clients.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::Value;
 use sqlx::PgPool;
 
 use crate::{ApiError, User, mobile::not_found, nutrition::js_trim, parse_uuid};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/fitness/routines/{id}", get(routine))
-        .route("/api/fitness/page-data/routine", get(routine_page))
-}
 
 const MISSING: &str = "Routine not found.";
 

@@ -1,10 +1,9 @@
 //! Website sign-in methods and connected apps. Both views omit credentials.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDateTime;
 use serde_json::{Value, json};
@@ -12,12 +11,6 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, about::clean_name, activity_stats::iso, database::PREPARE};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/profile/get-accounts", get(accounts::<false>))
-        .route("/api/oauth/grants", get(grants::<false>))
-}
 
 #[derive(FromRow)]
 struct Account {

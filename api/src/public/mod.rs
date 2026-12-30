@@ -235,9 +235,9 @@ pub fn router(
                     let writable =
                         match writer {
                             Some(w) if kamille_api::jobs::schedules::standalone() => {
-                                healthy() && crate::writer_db::ready(&w, true).await
+                                healthy() && crate::writer_db::ready(&w).await
                             }
-                            Some(w) => crate::writer_db::ready(&w, true).await
+                            Some(w) => crate::writer_db::ready(&w).await
                                 && sqlx::query_scalar::<_, bool>(
                                     "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
                                    WHERE seen_at > statement_timestamp()-interval '30 seconds')",

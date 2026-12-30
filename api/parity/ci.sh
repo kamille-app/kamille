@@ -331,7 +331,7 @@ wait_ready() {
 port=58080
 base="http://127.0.0.1:$port"
 "${owner[@]}" -c "INSERT INTO kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()) ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at"
-"${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" KAMILLE_API_MODE=public \
+"${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
   KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 \
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &

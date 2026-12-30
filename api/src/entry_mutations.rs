@@ -1,11 +1,10 @@
 //! Single-entry soft delete and restore. SQL claims the operation and returns
 //! the web snapshot or a mobile receipt. Bun reloads mobile entries and photos.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
-    routing::{delete, post},
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -14,15 +13,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/entries/{id}", delete(write))
-        .route("/api/nutrition/entries/{id}/restore", post(write))
-        .route("/api/v1/nutrition/entries/{id}", delete(write))
-        .route("/api/v1/nutrition/entries/{id}/restore", post(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -191,6 +181,21 @@ mod tests {
 
     const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            extract::DefaultBodyLimit,
+            routing::{delete, post},
+        };
+
+        Router::new()
+            .route("/api/nutrition/entries/{id}", delete(write))
+            .route("/api/nutrition/entries/{id}/restore", post(write))
+            .route("/api/v1/nutrition/entries/{id}", delete(write))
+            .route("/api/v1/nutrition/entries/{id}/restore", post(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn envelope(mobile: bool) -> Value {
         if mobile {
@@ -445,7 +450,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: parse_uuid(ID).unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for mobile in [false, true] {
             for restore in [false, true] {
                 let uri = path(mobile, restore);

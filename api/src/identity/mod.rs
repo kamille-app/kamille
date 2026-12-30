@@ -189,4 +189,4 @@ impl Identity {
 }
 
 mod runtime;
-pub use runtime::{mount, public_identity};
+pub use runtime::public_identity;

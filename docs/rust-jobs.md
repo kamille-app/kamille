@@ -9,7 +9,6 @@ The writable public API runs the Tokio workers and scheduler.
 3. Set the following [startup flags](../api/src/jobs/mod.rs) together. Set `KAMILLE_RUST_PUSH=1` with the restricted push login and APNs keys, or explicitly set it to `0` only if APNs is unconfigured and the push queue is idle. **Both settings require the push login.** With delivery disabled Rust still [acknowledges badge claims](../api/src/jobs/effects.rs) without sending them. Choose `EMAIL_DELIVERY` explicitly. Use `off` for isolated tests.
 
    ```sh
-   KAMILLE_API_MODE=public
    KAMILLE_STANDALONE=1
    KAMILLE_RUST_JOBS=1
    KAMILLE_RUST_PICTURES=0
@@ -20,6 +19,8 @@ The writable public API runs the Tokio workers and scheduler.
    KAMILLE_RUST_HEVY_EXPORT=1
    KAMILLE_RUST_GITHUB_SYNC=1
    ```
+
+   Current versions do not need `KAMILLE_API_MODE`, but setting it to `public` is harmless and required for older images.
 
 4. Configure private storage with `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` and the optional `S3_PUBLIC_BASE_URL`. Review provider keys, callback URLs, webhook verification, catalogue budgets and `SUMMARY_EMAIL_CRON_SECRET` for the integrations in use. Keep credentials on the API.
 5. Drain active requests and outstanding claims before changing consumers. Preserve delayed retries, job IDs and scheduling records.

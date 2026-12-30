@@ -2,11 +2,10 @@
 use std::sync::LazyLock;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{NaiveDate, NaiveDateTime, Timelike};
 use regex::Regex;
@@ -22,12 +21,6 @@ use crate::{
 };
 
 const LIST: &str = "task-completions";
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/completions", get(web))
-        .route("/api/v1/tasks/completions", get(mobile))
-}
 
 #[derive(FromRow)]
 pub(crate) struct Completion {

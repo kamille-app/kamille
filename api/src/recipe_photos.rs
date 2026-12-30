@@ -4,48 +4,16 @@
 use crate::staged_photo::Photo;
 use crate::{database::PREPARE, mutations::mobile_key, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, post, put},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/recipes/{id}/photo-upload", post(write))
-        .route("/api/recipes/{id}/photo", post(write))
-        .route("/api/recipes/{id}/photo", delete(write))
-        .route(
-            "/api/v1/nutrition/recipes/{id}/photo-uploads",
-            post(write_app),
-        )
-        .route("/api/v1/nutrition/recipes/{id}/photo", put(write_app))
-        .route("/api/v1/nutrition/recipes/{id}/photo", delete(write_app))
-        .layer(DefaultBodyLimit::max(8192))
-}
-
-fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<(Uuid, &'static str, Value)> {
-    let target = uri.path().strip_prefix("/api/recipes/")?;
-    let photo: Photo = serde_json::from_slice(body).ok()?;
-    if serde_json::to_value(&photo).ok()? != serde_json::from_slice::<Value>(body).ok()? {
-        return None;
-    }
-    let (action, data) = photo.checked()?;
-    let raw = match (action, method.clone()) {
-        ("reserve", Method::POST) => target.strip_suffix("/photo-upload")?,
-        ("claim" | "attach", Method::POST) | ("delete", Method::DELETE) => {
-            target.strip_suffix("/photo")?
-        }
-        _ => return None,
-    };
-    Some((parse_uuid(raw)?, action, data))
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -116,45 +84,6 @@ fn receipt(id: Uuid, action: &str, data: &Value, value: Value) -> Option<Respons
         _ => return None,
     };
     (value == expected).then(|| Json(value).into_response())
-}
-
-async fn write(
-    State(pool): State<PgPool>,
-    Extension(verified): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    body: Bytes,
-) -> Response {
-    let Some((id, action, data)) = command(&method, &uri, &body) else {
-        return failure(Some("22023"));
-    };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
-    };
-    let value =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_recipe_photo($1,$2,$3,$4,$5)")
-            .bind(verified.user_id)
-            .bind(verified.operation_id)
-            .bind(id)
-            .bind(action)
-            .bind(&data)
-            .persistent(*PREPARE)
-            .fetch_one(&mut *tx)
-            .await;
-    let reply = match value {
-        Ok(value) => receipt(id, action, &data, value),
-        Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
-            return failure(code.as_deref());
-        }
-    };
-    let Some(reply) = reply else {
-        return failure(None);
-    };
-    if tx.commit().await.is_err() {
-        return failure(None);
-    }
-    reply
 }
 
 /// The outcome that is stored with the app's key. A repeat of a reservation
@@ -245,10 +174,16 @@ mod tests {
     const NOW: &str = "2026-12-29T00:01:02.003Z";
     #[test]
     fn binds_photo_action_and_copy_to_the_signed_request() {
-        let path = format!("/api/recipes/{ID}/photo").parse().unwrap();
+        let path = format!("/api/v1/nutrition/recipes/{ID}/photo")
+            .parse()
+            .unwrap();
+        let command = |method: &Method, v: &Value| {
+            let body = json!({"data":v}).to_string();
+            app_command(method, &path, body.as_bytes())
+        };
         let raw = json!({"action":"attach","now":NOW,"copyId":ID,"uploadId":UPLOAD,"width":2048,"height":1});
-        let attach = |v: &Value| command(&Method::POST, &path, v.to_string().as_bytes());
-        let (id, action, data) = attach(&raw).unwrap();
+        let attach = |v: &Value| command(&Method::PUT, v);
+        let (id, action, data, _) = attach(&raw).unwrap();
         assert!(receipt(id, action, &data, json!({"id":ID,"fileId":ID})).is_some());
         for reply in [
             json!({"id":ID,"fileId":UPLOAD}),
@@ -268,14 +203,11 @@ mod tests {
             bad[key] = val;
             assert!(attach(&bad).is_none());
         }
-        assert!(command(&Method::DELETE, &path, raw.to_string().as_bytes()).is_none());
+        assert!(command(&Method::DELETE, &raw).is_none());
         assert!(
             command(
-                &Method::POST,
-                &path,
-                json!({"action":"claim","uploadId":UPLOAD,"now":NOW})
-                    .to_string()
-                    .as_bytes()
+                &Method::PUT,
+                &json!({"action":"claim","uploadId":UPLOAD,"now":NOW})
             )
             .is_some()
         );

@@ -1,12 +1,10 @@
 //! Sharing defaults and mobile profile visibility. Bun reloads settings
 //! after commit, including on a mobile replay. Recipe edits stay separate.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{StatusCode, Uri},
-    response::{IntoResponse, Response},
-    routing::{patch, put},
 };
 use serde::{Deserialize, de};
 use serde_json::{Value, json};
@@ -14,14 +12,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/recipes/sharing", put(write))
-        .route("/api/watching/sharing", put(write))
-        .route("/api/v1/settings/privacy", patch(privacy))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -137,22 +127,6 @@ fn response(result: Result<Value, sqlx::Error>, mobile: bool) -> Reply {
     Ok(Json(value))
 }
 
-async fn privacy(
-    pool: State<PgPool>,
-    verified: Extension<VerifiedWrite>,
-    uri: Uri,
-    body: Bytes,
-) -> Response {
-    // Inspect only the discriminator. Both handlers validate the original
-    // bytes so duplicate keys and mixed commands fail before either write.
-    if serde_json::from_slice::<Value>(&body)
-        .is_ok_and(|v| v["data"].get("profileVisibility").is_some())
-    {
-        return crate::settings_mutations::write(pool, verified, uri, body).await;
-    }
-    write(pool, verified, uri, body).await.into_response()
-}
-
 pub(crate) async fn write(
     State(pool): State<PgPool>,
     Extension(verified): Extension<VerifiedWrite>,
@@ -180,6 +154,7 @@ pub(crate) async fn write(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::response::IntoResponse;
     use axum::{body::Body, http::Request, middleware};
     use tower::ServiceExt;
 
@@ -187,6 +162,20 @@ mod tests {
     const WATCHING: &str = "/api/watching/sharing";
     const MOBILE: &str = "/api/v1/settings/privacy";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            extract::DefaultBodyLimit,
+            routing::{patch, put},
+        };
+
+        Router::new()
+            .route("/api/recipes/sharing", put(write))
+            .route("/api/watching/sharing", put(write))
+            .route("/api/v1/settings/privacy", patch(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn envelope(path: &str, domain: &str) -> Value {
         let data = json!({"domain":domain,"defaultVisibility":"private","applyToExisting":false});
@@ -363,7 +352,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: Uuid::parse_str("7b99e94a-e9fd-4412-a882-9719e66841ce").unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for (method, path, domain) in [
             ("PUT", RECIPES, "recipes"),
             ("PUT", WATCHING, "watching"),
@@ -391,31 +380,6 @@ mod tests {
                 assert_eq!(reply.headers()["x-kamille-route"], path);
                 assert!(!reply.headers().contains_key("x-kamille-write"));
             }
-        }
-        let mut profile = envelope(MOBILE, "recipes");
-        profile["data"] = json!({"profileVisibility":"private"});
-        let mut mixed = envelope(MOBILE, "watching");
-        mixed["data"]["profileVisibility"] = json!("public");
-        let raw = profile.to_string();
-        for (body, status) in [
-            (raw.clone(), 500), // valid profile reaches the closed pool
-            (mixed.to_string(), 400),
-            (
-                raw.replace(r#""private""#, r#""public","profileVisibility":"private""#),
-                400,
-            ),
-            (raw.replace("private", "friends"), 400),
-            (format!("{raw}{}", " ".repeat(8192)), 413),
-        ] {
-            let request = Request::builder()
-                .method("PATCH")
-                .uri(MOBILE)
-                .body(Body::from(body))
-                .unwrap();
-            let reply = app.clone().oneshot(request).await.unwrap();
-            assert_eq!(reply.status().as_u16(), status);
-            assert_eq!(reply.headers()["x-kamille-route"], MOBILE);
-            assert!(!reply.headers().contains_key("x-kamille-write"));
         }
         for path in [
             "/api/recipes/id",

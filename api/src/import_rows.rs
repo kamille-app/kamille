@@ -3,11 +3,10 @@
 use std::collections::HashMap;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
@@ -23,12 +22,6 @@ use crate::{
     pagination::{invalid, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/books/imports/{id}/rows", get(rows::<true>))
-        .route("/api/v1/watching/imports/{id}/rows", get(rows::<false>))
-}
 
 fn encode(position: i32) -> String {
     URL_SAFE_NO_PAD.encode(json!(["import-rows", position.to_string()]).to_string())

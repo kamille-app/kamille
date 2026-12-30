@@ -502,7 +502,6 @@ await step("Starting Rust, its workers and the local SPA edge", async () => {
     cwd: ROOT,
     env: {
       PORT: String(apiPort),
-      KAMILLE_API_MODE: "public",
       KAMILLE_API_BIND: "127.0.0.1",
       KAMILLE_LOCAL_HTTP: "1",
       DATABASE_URL: db("reader"),

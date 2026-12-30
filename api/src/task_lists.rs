@@ -1,11 +1,10 @@
 //! Mobile task lists. A completed task is its current record, not a historical
 //! completion event. The cursor retains the original Postgres microseconds.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::json;
 use sqlx::{FromRow, PgPool};
@@ -20,12 +19,6 @@ use crate::{
 };
 
 const LIST: &str = "completed-tasks";
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/tasks/inbox", get(inbox))
-        .route("/api/v1/tasks/completed", get(completed))
-}
 
 pub(crate) async fn inbox(
     State(pool): State<PgPool>,

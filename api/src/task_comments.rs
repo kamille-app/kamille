@@ -10,32 +10,17 @@ use crate::{
     write_auth::VerifiedWrite,
 };
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, patch, post},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-pub(crate) const LIMIT: usize = 131_072;
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/{id}/comments", post(write))
-        .route("/api/tasks/{id}/comments/{commentId}", patch(write))
-        .route("/api/tasks/{id}/comments/{commentId}", delete(write))
-        .route("/api/tasks/karma", patch(write))
-        .route("/api/v1/tasks/{id}/comments", post(write))
-        .route("/api/v1/tasks/{id}/comments/{commentId}", patch(write))
-        .route("/api/v1/tasks/{id}/comments/{commentId}", delete(write))
-        .route("/api/v1/tasks/productivity/goals", patch(write))
-        .layer(DefaultBodyLimit::max(LIMIT))
-}
 #[derive(Deserialize, Serialize)]
 #[serde(
     tag = "phase",

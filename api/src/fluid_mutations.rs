@@ -1,18 +1,12 @@
 //! Bun signs the rounded daily target. The database claims the operation,
 //! updates preferences and records or replays the mobile receipt atomically.
-use axum::{Extension, Json, Router, body::Bytes, extract::State, http::StatusCode, routing::put};
+use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/fluid-goal", put(write::<false>))
-        .route("/api/v1/nutrition/fluid-goal", put(write::<true>))
-}
 
 // An externally tagged variant requires exactly one field, including when
 // the input repeats goalMl. A struct would also accept a positional array.
@@ -130,6 +124,14 @@ mod tests {
     use tower::ServiceExt;
 
     const KEY: &str = "F2303C03-B110-4D37-A8B2-78E8C683FE44";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, routing::put};
+
+        Router::new()
+            .route("/api/nutrition/fluid-goal", put(write::<false>))
+            .route("/api/v1/nutrition/fluid-goal", put(write::<true>))
+    }
 
     fn envelope(goal: Value, mobile: bool) -> Value {
         let data = json!({"goalMl":goal});
@@ -270,7 +272,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: Uuid::parse_str("7b99e94a-e9fd-4412-a882-9719e66841ce").unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for (path, mobile) in [
             ("/api/nutrition/fluid-goal", false),
             ("/api/v1/nutrition/fluid-goal", true),

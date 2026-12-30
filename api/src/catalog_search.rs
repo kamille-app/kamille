@@ -4,11 +4,10 @@ use crate::{
     pagination::param, reading::public_cover_base,
 };
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde::Serialize;
 use serde_json::json;
@@ -16,13 +15,6 @@ use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use std::collections::HashSet;
 use unicode_normalization::UnicodeNormalization;
 
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/watching/search", get(screens))
-        .route("/api/reading/catalog", get(catalog))
-        .route("/api/reading/search", get(search))
-        .route("/api/v1/books/search", get(mobile_search))
-}
 pub(crate) async fn catalog(context: Option<Extension<HardcoverContext>>) -> Response {
     let Some(Extension(ctx)) = context else {
         return StatusCode::NO_CONTENT.into_response();

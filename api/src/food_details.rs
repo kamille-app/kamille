@@ -1,18 +1,13 @@
 //! Stored foods by UUID. Provider lookups stay with the web service.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use sqlx::PgPool;
 
 use crate::{ApiError, User, mobile::not_found, mobile_custom_foods::Food, parse_uuid};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/v1/nutrition/foods/{id}", get(detail))
-}
 
 // The gateway only forwards UUID-shaped IDs. If a provider ID ever reaches
 // this route, defer to Bun so it can look up the provider food.

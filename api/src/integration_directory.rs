@@ -1,21 +1,15 @@
 use crate::{ApiError, User, database::PREPARE};
 use axum::{
-    Extension, Router,
+    Extension,
     extract::State,
-    http::{HeaderMap, StatusCode},
+    http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{NaiveDateTime, SecondsFormat};
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/integrations/accounts", get(accounts::<false>))
-        .route("/api/integrations/providers", get(providers))
-}
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
@@ -108,29 +102,6 @@ struct Provider {
     enabled: bool,
     created_at: NaiveDateTime,
     updated_at: NaiveDateTime,
-}
-
-pub(crate) async fn providers(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    headers: HeaderMap,
-) -> Result<Response, ApiError> {
-    // Runtime configuration comes from the web service. Eligibility is always
-    // checked separately against the signed user, never a client header.
-    let Some(bits) = headers
-        .get("x-kamille-providers")
-        .map(|h| h.as_bytes())
-        .filter(|s| s.len() == 3 && s.iter().all(|&b| matches!(b, b'0' | b'1')))
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    directory(pool, user, |slug, enabled| match slug {
-        "github" if bits[0] == b'0' => None,
-        "hardcover" => Some(enabled && bits[1] == b'1'),
-        "google-calendar" => Some(enabled && bits[2] == b'1'),
-        _ => Some(enabled),
-    })
-    .await
 }
 
 pub(crate) async fn directory(

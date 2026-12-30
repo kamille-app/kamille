@@ -1,11 +1,8 @@
 //! Mobile task sync. Both transports share cursor and row projections.
 //! The direct API also handles initial copies and linked provider threads.
 use axum::{
-    Extension, Json, Router,
-    extract::{Query, State},
-    http::StatusCode,
+    Json,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
@@ -13,16 +10,12 @@ use sha2::{Digest, Sha256};
 use sqlx::{FromRow, PgPool, Row};
 
 use crate::{
-    ApiError, User,
+    ApiError,
     database::PREPARE,
     mobile_tasks::{CHILD_COUNTS, Match, TASK_COLUMNS},
     pagination::{invalid, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/v1/tasks/sync", get(sync))
-}
 
 const DAY: i64 = 86_400_000;
 const KINDS: [&str; 6] = ["project", "section", "label", "filter", "task", "comment"];
@@ -221,93 +214,6 @@ fn invalid_limit() -> Response {
     invalid(vec![
         json!({"path":"limit", "message":"limit must be from 1 to 500"}),
     ])
-}
-
-async fn sync(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let Some(limit) = page_limit(&params) else {
-        return Ok(invalid_limit());
-    };
-    let Some(cursor) = param(&params, "cursor").and_then(|v| Cursor::decode(&user.id, v)) else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    Ok(
-        match read(&pool, &user.id, cursor, limit)
-            .await
-            .map_err(ApiError::mobile)?
-        {
-            Some(body) => Json(body).into_response(),
-            None => StatusCode::NO_CONTENT.into_response(),
-        },
-    )
-}
-
-async fn read(
-    pool: &PgPool,
-    user: &str,
-    cursor: Cursor,
-    limit: usize,
-) -> Result<Option<Value>, sqlx::Error> {
-    let (kind, id) = cursor
-        .round
-        .as_ref()
-        .map_or(("", ""), |round| (&round.kind, &round.id));
-    // One statement for account eligibility, log, cursor and current records.
-    // Without task links or comments, the indirect thread marks expand to
-    // nothing and direct comment marks are tombstones. No comment text grant.
-    let Some(since) = &cursor.since else {
-        return Ok(None);
-    };
-    let sql = projection(
-        r#"
-        WITH eligible AS MATERIALIZED (
-            SELECT floor(extract(epoch FROM now()) * 1000)::bigint AS at_ms,
-                   pg_current_snapshot()::text AS snapshot
-             WHERE extract(epoch FROM pg_postmaster_start_time())::text = $6
-               AND $7::bigint > floor(extract(epoch FROM now()) * 1000)::bigint - $8::bigint
-               AND NOT EXISTS (SELECT FROM public.kamille_api_todoist WHERE user_id = $1)
-               AND NOT EXISTS (SELECT FROM todoist_links WHERE user_id = $1 AND kind = 'task')
-               AND NOT EXISTS (SELECT FROM todoist_comments WHERE user_id = $1)
-        ), page AS MATERIALIZED (
-            SELECT DISTINCT kind COLLATE "C" AS kind, key COLLATE "C" AS key
-              FROM public.task_sync_log mark
-             WHERE user_id = $1
-               AND xid >= pg_snapshot_xmin($2::text::pg_snapshot)
-               AND NOT pg_visible_in_snapshot(xid, $2::text::pg_snapshot)
-               AND kind IN ('project','section','label','filter','task','comment')
-               AND NOT EXISTS (
-                    SELECT FROM tasks other
-                     WHERE other.id = CASE mark.kind WHEN 'task' THEN mark.key::uuid END
-                       AND other.user_id <> $1)
-               AND (kind COLLATE "C", key COLLATE "C") > ($3::text, $4::text)
-             ORDER BY 1, 2 LIMIT $5
-        )
- "#,
-        false,
-    );
-    let rows = sqlx::query(&sql)
-        .bind(user)
-        .bind(&since.snapshot)
-        .bind(kind)
-        .bind(id)
-        .bind(limit as i64 + 1)
-        .bind(&cursor.run)
-        .bind(since.at)
-        .bind(90 * DAY)
-        .persistent(*PREPARE)
-        .fetch_all(pool)
-        .await?;
-    let Some(first) = rows.first() else {
-        return Ok(None);
-    };
-    let now = Point {
-        at: first.try_get("at_ms")?,
-        snapshot: first.try_get("snapshot")?,
-    };
-    assemble(user, cursor, now, &rows, limit, None)
 }
 
 fn projection(prefix: &str, direct: bool) -> String {

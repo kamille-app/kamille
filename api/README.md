@@ -2,9 +2,9 @@
 
 The [Axum router](src/public/mod.rs) handles requests from the
 [static SPA](../docs/spa-build.md) and mobile clients, plus OAuth, MCP
-and provider callbacks. Set **`KAMILLE_API_MODE=public`** explicitly. Leaving the
-mode unset selects a private assertion protocol that the SPA cannot use.
-Public mode needs no gateway signing keys or route allowlists.
+and provider callbacks. There is one API mode. `KAMILLE_API_MODE` is no longer
+needed. The API still accepts `public` and refuses to start with any other
+value, including the removed `private` mode.
 
 For a full installation use the [standalone configuration](../docs/rust-jobs.md#standalone-deployment).
 The API runs the scheduler, Redis consumers and database work queues.
@@ -87,7 +87,7 @@ then follow the
 [Vite instructions](../docs/spa-build.md#local-development) in a separate shell.
 
 ```sh
-KAMILLE_API_MODE=public KAMILLE_API_BIND=127.0.0.1 PORT=8080 \
+KAMILLE_API_BIND=127.0.0.1 PORT=8080 \
   KAMILLE_LOCAL_HTTP=1 EMAIL_DELIVERY=off \
   cargo run --locked --manifest-path api/Cargo.toml --bin kamille-api
 ```

@@ -1,10 +1,9 @@
 //! Shared task reads. The caller owns validation responses and first-use Inbox creation.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde_json::{Value, json};
@@ -20,12 +19,6 @@ use crate::{
     pagination::param,
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks", get(list))
-        .route("/api/v1/tasks/overview", get(overview::<false>))
-}
 
 #[derive(Debug, PartialEq)]
 pub(crate) enum View {
@@ -104,20 +97,6 @@ fn list_error(error: sqlx::Error) -> ApiError {
 const LIVE: &str = "t.user_id = $1 AND p.user_id = $1 AND t.deleted_at IS NULL
     AND (t.section_id IS NULL OR EXISTS (
         SELECT 1 FROM task_sections s WHERE s.id = t.section_id AND s.user_id = $1))";
-
-async fn list(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let Ok((view, completed)) = web_query(&params) else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    Ok(match load_list(&pool, &user, view, completed).await? {
-        Some(data) => data.into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
-}
 
 // None means the user does not have an Inbox yet.
 pub(crate) async fn load_list(

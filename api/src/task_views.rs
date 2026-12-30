@@ -1,11 +1,10 @@
 //! Web task and project reads, plus mobile display preferences. The two
 //! private listProjects callers defer to Bun when the account needs an Inbox.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -15,13 +14,6 @@ use crate::{
     mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/projects", get(projects))
-        .route("/api/tasks/{id}", get(task))
-        .route("/api/v1/tasks/view-options", get(view_options))
-}
 
 pub(crate) async fn task(
     State(pool): State<PgPool>,
@@ -50,16 +42,6 @@ pub(crate) async fn task(
         .ok_or_else(missing)?;
     let task = row.web_result()["task"].take();
     Ok(Json(json!({ "task": task })))
-}
-
-async fn projects(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    Ok(match load_projects(&pool, &user).await? {
-        Some(data) => data.into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
 }
 
 pub(crate) async fn load_projects(

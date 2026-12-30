@@ -1,11 +1,10 @@
 //! Resolve the update, viewer access and paged reactions in one snapshot.
 use crate::{ApiError, User, database::PREPARE, feed_reactions::update_key, fitness::page_value};
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -46,11 +45,6 @@ macro_rules! visible_update {
             $select
         )
     };
-}
-pub(crate) use visible_update;
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new().route("/api/feed/updates/{key}/comments", get(list))
 }
 
 pub(crate) async fn list(

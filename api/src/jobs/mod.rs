@@ -397,7 +397,7 @@ pub async fn start(
     }
     match env::var("KAMILLE_RUST_JOBS").as_deref() {
         Err(env::VarError::NotPresent) | Ok("0") => return Ok(None),
-        Ok("1") if plans.is_some() && env::var("KAMILLE_API_MODE").as_deref() == Ok("public") => {}
+        Ok("1") if plans.is_some() => {}
         _ => return Err("invalid worker configuration"),
     }
     if crate::integration_key::Key::load().is_none() {

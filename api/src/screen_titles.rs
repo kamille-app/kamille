@@ -3,11 +3,10 @@
 use std::{collections::HashMap, sync::LazyLock};
 
 use axum::{
-    Extension, Json, Router,
-    extract::{Path, Query, State},
+    Extension, Json,
+    extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Duration, NaiveDate, NaiveDateTime, Utc};
@@ -24,17 +23,6 @@ use crate::{
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/watching/titles", get(titles))
-        .route("/api/v1/watching/titles/{id}", get(detail))
-        .route(
-            "/api/v1/watching/titles/{id}/seasons/{seasonNumber}",
-            get(season),
-        )
-        .route("/api/v1/watching/search", get(search))
-}
 
 /// What the gateway found with TMDB, best match first. Only a signed read of
 /// the search can carry it.
@@ -351,29 +339,6 @@ impl Title {
         }
         fields
     }
-}
-
-pub(crate) async fn detail(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path(id): Path<String>,
-) -> Result<Response, ApiError> {
-    single(&pool, &user.id, &id, View::Detail, false).await
-}
-
-pub(crate) async fn season(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path((id, number)): Path<(String, String)>,
-) -> Result<Response, ApiError> {
-    let Some(n) = number
-        .parse::<i32>()
-        .ok()
-        .filter(|n| (0..=1000).contains(n) && n.to_string() == number)
-    else {
-        return Ok(not_found("Season not found."));
-    };
-    single(&pool, &user.id, &id, View::Season(n), false).await
 }
 
 pub(crate) async fn single(

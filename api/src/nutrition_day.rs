@@ -1,57 +1,12 @@
 //! Food and water belong to a local calendar day. Progress measurements use
 //! UTC dates, with the same import cutoff and correction ranking as profile.
-use std::{
-    collections::{HashMap, HashSet},
-    sync::LazyLock,
-};
+use std::{collections::HashSet, sync::LazyLock};
 
-use axum::{
-    Extension, Json, Router,
-    extract::{Path, Query, State},
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::get,
-};
 use chrono::NaiveDate;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool, types::Json as DbJson};
 
-use crate::{ApiError, User, pagination::invalid, water::calendar_date};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/day", get(web))
-        .route("/api/v1/nutrition/days/{date}", get(mobile))
-}
-
-async fn web(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let date = calendar_date(&params).ok_or(ApiError::Web(
-        StatusCode::BAD_REQUEST,
-        "date must be YYYY-MM-DD",
-    ))?;
-    load(&pool, &user.id, date, false).await
-}
-
-async fn mobile(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path(raw): Path<String>,
-) -> Result<Response, ApiError> {
-    let Some(date) = raw
-        .parse::<NaiveDate>()
-        .ok()
-        .filter(|d| ("1900-01-01"..="2100-12-31").contains(&raw.as_str()) && d.to_string() == raw)
-    else {
-        return Ok(invalid(vec![
-            json!({"path":"date","message":"date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31"}),
-        ]));
-    };
-    load(&pool, &user.id, date, true).await
-}
+use crate::ApiError;
 
 #[derive(FromRow)]
 struct Day {
@@ -69,7 +24,6 @@ struct Day {
     water: DbJson<Vec<Value>>,
     entries: DbJson<Vec<Value>>,
     totals: Value,
-    needs_bun: bool,
 }
 
 const JS_SPACE: &str = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
@@ -196,29 +150,6 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
     .await
 }
 
-// Only take names for which food-picture-match.ts has no portions, notes,
-// punctuation cleanup or Unicode normalization to perform. Never guess a key:
-// a different key can hide a picture or another selection by the owner.
-fn picture_name(entry: &Value) -> Option<String> {
-    fn clean(raw: &str) -> Option<String> {
-        if !raw.bytes().all(|b| b.is_ascii_alphabetic() || b == b' ') {
-            return None;
-        }
-        let text = raw.split_ascii_whitespace().collect::<Vec<_>>().join(" ");
-        (text.len() <= 120).then_some(text)
-    }
-    let name = clean(entry["foodName"].as_str()?)?;
-    let brand = clean(entry["brand"].as_str().unwrap_or(""))?;
-    if brand.is_empty()
-        || format!(" {} ", name.to_ascii_lowercase())
-            .contains(&format!(" {} ", brand.to_ascii_lowercase()))
-    {
-        Some(name)
-    } else {
-        clean(&format!("{brand} {name}"))
-    }
-}
-
 pub(crate) fn singular(word: &str) -> String {
     if word.len() <= 3
         || ["ss", "us", "is", "ous"]
@@ -287,65 +218,6 @@ pub(crate) fn looking(key: &str) -> bool {
         .any(|word| word.len() > 1 && !PLAIN.contains(&singular(word)))
 }
 
-#[derive(FromRow)]
-struct Picture {
-    food_key: String,
-    search_name: String,
-    choice: String,
-    looking: bool,
-    needs_bun: bool,
-}
-
-async fn pictures(
-    pool: &PgPool,
-    user: &str,
-    entries: &[Value],
-) -> Result<Option<HashMap<String, Value>>, sqlx::Error> {
-    if entries.is_empty() {
-        return Ok(Some(HashMap::new()));
-    }
-    let Some(names) = entries.iter().map(picture_name).collect::<Option<Vec<_>>>() else {
-        return Ok(None);
-    };
-    let keys: Vec<_> = names.iter().map(|name| name.to_ascii_lowercase()).collect();
-    let rows = sqlx::query_as::<_, Picture>(
-        "SELECT food_key, search_name, choice,
-                choice = 'auto' AND lookup_status = 'pending'
-                    AND updated_at > (now() AT TIME ZONE 'UTC') - interval '10 minutes' AS looking,
-                choice = 'own' OR picture_id IS NOT NULL AS needs_bun
-           FROM nutrition_user_food_pictures
-          WHERE user_id = $1 AND food_key = ANY($2) AND food_key <> ''",
-    )
-    .bind(user)
-    .bind(&keys)
-    .persistent(*crate::database::PREPARE)
-    .fetch_all(pool)
-    .await?;
-    if rows.iter().any(|p| p.needs_bun) {
-        return Ok(None);
-    }
-    let by_key: HashMap<_, _> = rows
-        .iter()
-        .map(|row| (row.food_key.as_str(), row))
-        .collect();
-    let mut pictures = HashMap::new();
-    for ((entry, key), name) in entries.iter().zip(keys).zip(names) {
-        let (name, choice, looking) = match by_key.get(key.as_str()) {
-            Some(row) => (row.search_name.as_str(), row.choice.as_str(), row.looking),
-            None => (name.as_str(), "auto", looking(&key)),
-        };
-        let Some(id) = entry["id"].as_str() else {
-            return Ok(None);
-        };
-        pictures.insert(
-            id.to_string(),
-            json!({"key":key,"name":name,"choice":choice,
-            "picture":null,"saving":false,"looking":looking}),
-        );
-    }
-    Ok(Some(pictures))
-}
-
 pub(crate) fn nutrients(value: &Value) -> Value {
     json!({"caloriesKcal":value["caloriesKcal"],"proteinGrams":value["proteinG"],
            "carbsGrams":value["carbsG"],"fatGrams":value["fatG"],"fiberGrams":value["fiberG"]})
@@ -357,30 +229,6 @@ pub(crate) fn time(row: &Value) -> String {
         row["loggedHour"].as_i64().unwrap_or_default(),
         row["loggedMinute"].as_i64().unwrap_or_default()
     )
-}
-
-async fn load(
-    pool: &PgPool,
-    user: &str,
-    date: NaiveDate,
-    mobile: bool,
-) -> Result<Response, ApiError> {
-    let error = |e| {
-        if mobile {
-            ApiError::mobile(e)
-        } else {
-            ApiError::database(e, "Failed to load nutrition day")
-        }
-    };
-    let day = read_day(pool, user, date).await.map_err(error)?;
-    // Ties in Bun's ordering, images and complex picture keys stay with the original presenter.
-    if day.needs_bun {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let Some(pictures) = pictures(pool, user, &day.entries).await.map_err(error)? else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    Ok(present(day, date, pictures, mobile))
 }
 
 pub(crate) async fn web_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Value, ApiError> {
@@ -400,70 +248,9 @@ fn web_body(day: &Day, date: NaiveDate) -> Value {
     })
 }
 
-fn present(day: Day, date: NaiveDate, pictures: HashMap<String, Value>, mobile: bool) -> Response {
-    if !mobile {
-        let mut body = web_body(&day, date);
-        body["photos"] = json!([]);
-        body["foodPictures"] = json!(pictures);
-        return Json(body).into_response();
-    }
-    let kg = day.weight_kg.map(|kg| (kg * 100.0).round() / 100.0);
-    let mut fluid = json!({"goalMl":day.goal_ml,"totalMl":day.total_ml,"waterMl":day.water_ml,"drinksMl":day.drinks_ml});
-    let mut body = json!({"date":date,"status":day.status,"notes":day.notes,"photos":[]});
-    {
-        let entries = day.entries.iter().map(|e| {
-            let picture = e["id"].as_str().and_then(|id| pictures.get(id));
-            json!({
-                "id": e["id"], "date": date, "time": time(e), "kind": e["entryKind"],
-                "foodId": e["foodId"], "name": e["foodName"], "brand": e["brand"],
-                "servingLabel": e["servingLabel"], "quantity": e["servingQuantity"],
-                "grams": e["gramWeight"], "nutrients": nutrients(e), "volumeMl": e["volumeMl"],
-                "picture": null, "pictureExpected": picture.is_some_and(|p| p["looking"] == true)
-            })
-        }).collect();
-        let water: Vec<_> = day
-            .water
-            .iter()
-            .map(|w| json!({"id":w["id"],"date":date,"time":time(w),"volumeMl":w["volumeMl"]}))
-            .collect();
-        fluid["water"] = Value::Array(water);
-        body["entries"] = Value::Array(entries);
-        body["weightKg"] = json!(kg);
-        body["totals"] = nutrients(&day.totals);
-        body["targets"] = day
-            .program
-            .map_or(Value::Null, |program| nutrients(&program["targets"]));
-    }
-    body["fluid"] = fluid;
-    Json(body).into_response()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn picture_names_keep_brands_once_and_defer_complex_text() {
-        let name = |food: &str, brand: &str| picture_name(&json!({"foodName":food,"brand":brand}));
-        assert_eq!(
-            name("  Egg   whites ", "Farm").as_deref(),
-            Some("Farm Egg whites")
-        );
-        assert_eq!(name("Farm Milk", "farm").as_deref(), Some("Farm Milk"));
-        assert_eq!(
-            name("Farmhouse Milk", "Farm").as_deref(),
-            Some("Farm Farmhouse Milk")
-        );
-        for food in [
-            "Coffee (large)",
-            "Crème",
-            "Oats + milk",
-            "3 eggs",
-            &"x".repeat(121),
-        ] {
-            assert_eq!(name(food, ""), None);
-        }
-    }
 
     #[test]
     fn generic_names_and_plurals_skip_the_initial_product_lookup() {

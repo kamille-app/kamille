@@ -1,10 +1,9 @@
 //! Mobile Home uses the current training week. Media loads separately.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -14,10 +13,6 @@ use crate::{
     ApiError, User, database::PREPARE, due_tasks::overdue_preview, pagination::param,
     training_week::mobile_week,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/v1/home", get(home::<false>))
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +77,12 @@ mod tests {
     use super::*;
     use axum::{body::Body, http::Request};
     use tower::ServiceExt;
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, routing::get};
+
+        Router::new().route("/api/v1/home", get(home::<false>))
+    }
 
     #[tokio::test]
     async fn defers_unvalidated_zones_before_reading_any_home_data() {

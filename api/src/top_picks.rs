@@ -1,11 +1,10 @@
 //! Shared catalog details and private mobile picks. Bun owns TMDB requests,
 //! including the background refreshes scheduled by otherwise cached reads.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::Utc;
 use serde_json::{Value, json};
@@ -18,12 +17,6 @@ use crate::{
     screen_titles::{self, FIELDS, JOINS, Title, View},
     web_watching::{self, SUMMARY},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/watching/top-picks", get(picks))
-        .route("/api/watching/titles/{id}", get(title))
-}
 
 pub(crate) async fn picks(
     direct: Option<Extension<crate::web_watching::Direct>>,

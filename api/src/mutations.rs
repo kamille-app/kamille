@@ -2,11 +2,10 @@
 //! assertion covers the exact method, path and bytes. One database statement
 //! claims the assertion and, for mobile, records or replays the app result.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
     extract::{Path, State},
     http::{Method, StatusCode, Uri},
-    routing::{delete, post},
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -15,17 +14,6 @@ use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/settings/weather", delete(clear_weather))
-        .route("/api/v1/settings/weather/place", delete(clear_weather))
-        .route("/api/nutrition/water", post(log_water))
-        .route("/api/v1/nutrition/water", post(log_water))
-        .route("/api/nutrition/water/{id}", delete(water))
-        .route("/api/v1/nutrition/water/{id}", delete(water))
-        .route("/api/v1/nutrition/water/{id}/restore", post(water))
-}
 
 type Failure = (StatusCode, Json<Value>);
 type Reply = Result<Json<Value>, Failure>;
@@ -105,25 +93,6 @@ fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
         key: Some(mobile_key(&key, &hash)?),
         hash: Some(hash),
     })
-}
-
-async fn clear_weather(
-    State(pool): State<PgPool>,
-    Extension(write): Extension<VerifiedWrite>,
-    uri: Uri,
-    body: Bytes,
-) -> Reply {
-    let cmd = command(&uri, &body).ok_or_else(invalid)?;
-    let result =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_clear_weather($1, $2, $3, $4)")
-            .bind(write.user_id)
-            .bind(write.operation_id)
-            .bind(cmd.key)
-            .bind(cmd.hash)
-            .persistent(*PREPARE)
-            .fetch_one(&pool)
-            .await;
-    response(result)
 }
 
 #[derive(Deserialize)]
@@ -282,6 +251,20 @@ mod tests {
 
     const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            routing::{delete, post},
+        };
+
+        Router::new()
+            .route("/api/nutrition/water", post(log_water))
+            .route("/api/v1/nutrition/water", post(log_water))
+            .route("/api/nutrition/water/{id}", delete(water))
+            .route("/api/v1/nutrition/water/{id}", delete(water))
+            .route("/api/v1/nutrition/water/{id}/restore", post(water))
+    }
 
     fn mobile(data: Value) -> Value {
         json!({"key":KEY, "hash":"a9".repeat(32), "data":data})
@@ -463,12 +446,6 @@ mod tests {
         let web = json!({"data":{}});
         let app_body = mobile(json!({}));
         for (method, path, valid) in [
-            ("DELETE", "/api/settings/weather".into(), web.clone()),
-            (
-                "DELETE",
-                "/api/v1/settings/weather/place".into(),
-                app_body.clone(),
-            ),
             (
                 "POST",
                 "/api/nutrition/water".into(),
