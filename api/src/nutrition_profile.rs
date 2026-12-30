@@ -2,21 +2,16 @@
 //! measurements. Intake history and expenditure calculations do not appear
 //! in this response.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/nutrition/profile", get(profile::<false>))
-}
 
 #[derive(FromRow, Serialize)]
 struct NutritionProfile {

@@ -1,12 +1,6 @@
 //! Macro-only quick adds. Bun signs integer hundredths and builds the web
 //! entry or reloads the mobile entry after a confirmed commit or replay.
-use axum::{
-    Extension, Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, State},
-    http::StatusCode,
-    routing::post,
-};
+use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use chrono::NaiveDate;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,13 +8,6 @@ use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/entries", post(write::<false>))
-        .route("/api/v1/nutrition/entries", post(write::<true>))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -195,6 +182,15 @@ mod tests {
 
     const ID: &str = "7b99e94a-e9fd-4412-a882-9719e66841ce";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, extract::DefaultBodyLimit, routing::post};
+
+        Router::new()
+            .route("/api/nutrition/entries", post(write::<false>))
+            .route("/api/v1/nutrition/entries", post(write::<true>))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn envelope(mobile: bool) -> Value {
         let mut data = json!({
@@ -428,7 +424,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: parse_uuid(ID).unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         for (mobile, path) in [
             (false, "/api/nutrition/entries"),
             (true, "/api/v1/nutrition/entries"),

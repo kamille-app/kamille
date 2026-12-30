@@ -1,11 +1,10 @@
 //! Bun signs normalized day edits and reloads the day after a confirmed write
 //! or mobile replay. Only an explicit null in the signed patch clears notes.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
     extract::State,
     http::{HeaderMap, StatusCode, Uri},
-    routing::patch,
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -14,12 +13,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/day", patch(write))
-        .route("/api/v1/nutrition/days/{date}", patch(write))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -177,6 +170,14 @@ mod tests {
     const WEB: &str = "/api/nutrition/day";
     const MOBILE: &str = "/api/v1/nutrition/days/2000-02-29";
     const KEY: &str = "F2303C03-B110-4D37-A8B2-78E8C683FE44";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, routing::patch};
+
+        Router::new()
+            .route("/api/nutrition/day", patch(write))
+            .route("/api/v1/nutrition/days/{date}", patch(write))
+    }
 
     fn web(date: &str, status: &str, notes: Value) -> Value {
         json!({"data":{"date":date,"status":status,"notes":notes}})
@@ -425,7 +426,7 @@ mod tests {
                 user_id: "fixture".into(),
                 operation_id: parse_uuid(KEY).unwrap(),
             }))
-            .layer(middleware::from_fn(crate::observe));
+            .layer(middleware::from_fn(crate::tests::matched_route));
         let full = web("2000-02-29", "normal", Value::Null);
         let partial = mobile(json!({"notes":null}));
         for (path, template, valid, invalid) in [

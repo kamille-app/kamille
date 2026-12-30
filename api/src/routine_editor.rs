@@ -1,27 +1,9 @@
 //! Create or replace an owned web routine. The gateway normalizes the editor
 //! fields; the signed command never supplies exercise names or tracking rules.
-use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-use axum::{
-    Extension, Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, State},
-    http::{Method, StatusCode, Uri},
-    response::{IntoResponse, Response},
-    routing::{patch, post},
-};
+use crate::{nutrition::js_trim, parse_uuid};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-use sqlx::PgPool;
+use serde_json::Value;
 use uuid::Uuid;
-
-pub(crate) const MAX_BODY: usize = 1_048_576;
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/routines", post(write))
-        .route("/api/fitness/workouts/{id}/routine", post(write))
-        .route("/api/fitness/routines/{id}", patch(write))
-        .layer(DefaultBodyLimit::max(MAX_BODY))
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -82,23 +64,6 @@ impl Set {
             && self.distance_m.is_none_or(|v| v <= 200_000)
     }
 }
-fn command(method: &Method, uri: &Uri, bytes: &[u8]) -> Option<(&'static str, Uuid, Value)> {
-    let (id, draft) = draft(bytes)?;
-    let action = match *method {
-        Method::POST if uri.path() == "/api/fitness/routines" => "create",
-        Method::PATCH
-            if uri
-                .path()
-                .strip_prefix("/api/fitness/routines/")
-                .and_then(parse_uuid)
-                == Some(id) =>
-        {
-            "update"
-        }
-        _ => return None,
-    };
-    Some((action, id, draft))
-}
 
 /// A complete routine and its ID.
 pub(crate) fn draft(bytes: &[u8]) -> Option<(Uuid, Value)> {
@@ -136,156 +101,11 @@ pub(crate) fn draft(bytes: &[u8]) -> Option<(Uuid, Value)> {
     Some((id, draft))
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FromWorkout {
-    id: String,
-}
-
-fn workout_command(uri: &Uri, bytes: &[u8]) -> Option<(Uuid, Uuid)> {
-    let workout = parse_uuid(
-        uri.path()
-            .strip_prefix("/api/fitness/workouts/")?
-            .strip_suffix("/routine")?,
-    )?;
-    if !bytes.trim_ascii_start().starts_with(b"{") {
-        return None;
-    }
-    let input: FromWorkout = serde_json::from_slice(bytes).ok()?;
-    let id = parse_uuid(&input.id)?;
-    (id.to_string() == input.id).then_some((workout, id))
-}
-
-fn failure(code: Option<&str>) -> Response {
-    let (status, reason) = match code {
-        Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
-        Some("K0001") => (StatusCode::CONFLICT, "replay"),
-        _ => {
-            tracing::error!(
-                sql_state = code.unwrap_or("unavailable"),
-                "routine editor failed"
-            );
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
-        }
-    };
-    (status, Json(json!({"code":reason}))).into_response()
-}
-fn receipt(action: &str, id: Uuid, value: Value) -> Option<Response> {
-    if value == json!({"code":"unexecuted"}) {
-        return Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response());
-    }
-    let status = if value == json!({"code":"not_found"})
-        || (action == "workout" && value == json!({"code":"workout_not_found"}))
-    {
-        StatusCode::NOT_FOUND
-    } else if action == "workout" && value == json!({"code":"not_strength"}) {
-        StatusCode::BAD_REQUEST
-    } else if action == "update" && value == json!({"code":"hevy_locked"}) {
-        StatusCode::CONFLICT
-    } else if value == json!({"id":id,"replayed":false})
-        || (matches!(action, "create" | "workout") && value == json!({"id":id,"replayed":true}))
-    {
-        StatusCode::OK
-    } else {
-        return None;
-    };
-    Some((status, Json(value)).into_response())
-}
-
-async fn write(
-    State(pool): State<PgPool>,
-    Extension(v): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    bytes: Bytes,
-) -> Response {
-    // The workout route accepts only a new routine ID. All exercise
-    // names and metrics come from the owned source in PostgreSQL.
-    let (action, id, query) = if method == Method::POST
-        && let Some((workout, id)) = workout_command(&uri, &bytes)
-    {
-        (
-            "workout",
-            id,
-            sqlx::query_scalar::<_, Value>(
-                "SELECT public.kamille_api_workout_routine($1,$2,$3,$4)",
-            )
-            .bind(v.user_id)
-            .bind(v.operation_id)
-            .bind(workout)
-            .bind(id),
-        )
-    } else if let Some((action, id, draft)) = command(&method, &uri, &bytes) {
-        (
-            action,
-            id,
-            sqlx::query_scalar::<_, Value>(
-                "SELECT public.kamille_api_save_routine($1,$2,$3,$4,$5)",
-            )
-            .bind(v.user_id)
-            .bind(v.operation_id)
-            .bind(action)
-            .bind(id)
-            .bind(draft),
-        )
-    } else {
-        return failure(Some("22023"));
-    };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
-    };
-    let result = query.persistent(*PREPARE).fetch_one(&mut *tx).await;
-    let reply = match result {
-        Ok(value) => receipt(action, id, value),
-        Err(e) => {
-            let code = e.as_database_error().and_then(|e| e.code());
-            if tx.rollback().await.is_err() {
-                return failure(None);
-            }
-            return failure(code.as_deref());
-        }
-    };
-    let Some(reply) = reply else {
-        let _ = tx.rollback().await;
-        return failure(None);
-    };
-    if tx.commit().await.is_err() {
-        return failure(None);
-    }
-    reply
-}
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     const ID: &str = "69c6d042-c2b4-402a-b183-8c6ef7628918";
-    #[test]
-    fn workout_commands_only_accept_a_new_id_and_an_exact_source() {
-        let source = format!("/api/fitness/workouts/{}/routine", ID.to_uppercase())
-            .parse()
-            .unwrap();
-        let target = Uuid::nil();
-        let body = serde_json::to_vec(&json!({"id":target})).unwrap();
-        assert_eq!(
-            workout_command(&source, &body),
-            Some((parse_uuid(ID).unwrap(), target))
-        );
-        for invalid in [
-            json!({"id":ID,"name":"override"}),
-            json!([ID]),
-            json!({"id":"bad"}),
-            json!({"id":ID.to_uppercase()}),
-        ] {
-            assert!(workout_command(&source, &serde_json::to_vec(&invalid).unwrap()).is_none());
-        }
-        let miss = json!({"code":"workout_not_found"});
-        assert!(receipt("create", target, miss.clone()).is_none());
-        assert_eq!(
-            receipt("workout", target, miss).unwrap().status(),
-            StatusCode::NOT_FOUND
-        );
-        assert!(receipt("workout", target, json!({"id":ID,"replayed":false})).is_none());
-        assert!(receipt("workout", target, json!({"id":target,"replayed":true})).is_some());
-    }
     fn set() -> Value {
         json!({"setType":null,"reps":10,"repRangeStart":null,"repRangeEnd":null,"weightKg":"12.00","durationSec":null,"distanceM":0})
     }
@@ -293,12 +113,7 @@ mod tests {
         json!({"id":ID,"name":"A","notes":null,"exercises":[{"exerciseId":ID,"sets":[set()],"notes":null,"supersetId":null,"restSeconds":90}]})
     }
     fn valid(d: Value) -> bool {
-        command(
-            &Method::POST,
-            &"/api/fitness/routines".parse().unwrap(),
-            d.to_string().as_bytes(),
-        )
-        .is_some()
+        super::draft(d.to_string().as_bytes()).is_some()
     }
     #[test]
     fn requires_complete_normalized_input() {
@@ -332,23 +147,5 @@ mod tests {
         let exercise = v["exercises"][0].clone();
         v["exercises"] = json!(vec![exercise; 7]);
         assert!(!valid(v));
-    }
-    #[test]
-    fn updates_bind_the_path_and_never_accept_create_receipts() {
-        let raw = draft().to_string();
-        let update = |id: &str| {
-            command(
-                &Method::PATCH,
-                &format!("/api/fitness/routines/{id}").parse().unwrap(),
-                raw.as_bytes(),
-            )
-        };
-        assert!(update(&ID.to_uppercase()).is_some());
-        assert!(update(&Uuid::nil().to_string()).is_none());
-        let id = parse_uuid(ID).unwrap();
-        let replay = json!({"id":id,"replayed":true});
-        assert!(receipt("update", id, replay.clone()).is_none());
-        assert!(receipt("create", id, replay).is_some());
-        assert!(receipt("create", id, json!({"code":"unexecuted","error":true})).is_none());
     }
 }

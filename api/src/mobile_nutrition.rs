@@ -1,40 +1,13 @@
 //! The app remembers foods only, with the last logged serving and quantity.
 use std::collections::HashSet;
 
-use axum::{Extension, Json, Router, extract::State, routing::get};
+use axum::{Extension, Json, extract::State};
 use serde::{Serialize, Serializer};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/nutrition/foods/recent", get(recent_foods))
-        .route("/api/v1/nutrition/photo-uploads", get(open_uploads))
-}
-
-/// The uploads that can still be finished, as listOpenMealPhotoUploads finds
-/// them. Only the gateway can read where a file is kept and sign its address.
-async fn open_uploads(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Json<Value>, ApiError> {
-    let ids = sqlx::query_scalar::<_, Uuid>(
-        "SELECT u.id FROM public.nutrition_meal_photo_uploads u
-           JOIN public.storage_files f ON f.id=u.file_id
-          WHERE u.user_id=$1 AND u.status IN ('pending','processing')
-            AND u.expires_at > clock_timestamp() AT TIME ZONE 'UTC' AND f.deleted_at IS NULL
-          ORDER BY u.created_at, u.id LIMIT 10",
-    )
-    .bind(user.id)
-    .persistent(*PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(ApiError::mobile)?;
-    Ok(Json(json!({"ids":ids})))
-}
+use crate::{ApiError, User, nutrition::js_trim};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

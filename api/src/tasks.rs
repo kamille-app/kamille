@@ -1,8 +1,7 @@
 //! Web task reads. Changes that enqueue Todoist syncs stay with the writer.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
-    routing::get,
 };
 use chrono::{NaiveDateTime, SecondsFormat};
 use serde::{Serialize, Serializer};
@@ -10,14 +9,6 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/labels", get(labels))
-        .route("/api/tasks/filters", get(filters))
-        .route("/api/tasks/view-options", get(view_options))
-        .route("/api/tasks/sections", get(sections))
-}
 
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]

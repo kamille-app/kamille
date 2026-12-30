@@ -1,10 +1,9 @@
 //! Resolve stored barcodes before the caller attempts a provider lookup.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde_json::json;
 use sqlx::PgPool;
@@ -15,15 +14,6 @@ use crate::{
     nutrition::{FOOD_COLUMNS, Food},
     pagination::invalid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/foods/barcode/{code}", get(web::<false>))
-        .route(
-            "/api/v1/nutrition/foods/barcode/{code}",
-            get(mobile::<false>),
-        )
-}
 
 // Keep the indexed barcode column intact. A provider can store the same
 // digits padded to any width from 8 to 14, even for an all-zero code.

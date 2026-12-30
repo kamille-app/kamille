@@ -1,21 +1,9 @@
-use axum::{
-    Extension, Json, Router,
-    extract::State,
-    http::{StatusCode, header},
-    response::{IntoResponse, Response},
-    routing::get,
-};
+use axum::{Extension, Json, extract::State};
 use chrono::{Days, NaiveDate};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::{ApiError, User, database::PREPARE};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/streak", get(streak))
-        .route("/api/integrations/strava/stored", get(stored_strava))
-}
 
 pub(crate) async fn stored_strava(
     State(pool): State<PgPool>,
@@ -38,40 +26,6 @@ pub(crate) async fn stored_strava(
     Ok(Json(
         json!({"activities": activities, "deleted": deleted, "photos": photos}),
     ))
-}
-
-async fn streak(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    // Missing preference means UTC. Leave aliases, unfamiliar names and
-    // offsets to Bun's Intl validation instead of guessing the calendar day.
-    let (today, days) = sqlx::query_as::<_, (Option<NaiveDate>, Vec<NaiveDate>)>(
-        "WITH account AS (
-             SELECT coalesce((SELECT preferences ->> 'timezone' FROM user_preferences
-                              WHERE user_id = $1), 'UTC') AS zone
-         )
-         SELECT CASE WHEN upper(zone) = 'UTC' THEN (now() AT TIME ZONE 'UTC')::date
-                     WHEN zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/'
-                     THEN (SELECT (now() AT TIME ZONE z.name)::date FROM pg_timezone_names z
-                           WHERE lower(z.name) = lower(zone) LIMIT 1)
-                END,
-                ARRAY(SELECT day FROM streak_days WHERE user_id = $1 ORDER BY day)
-           FROM account",
-    )
-    .bind(&user.id)
-    .persistent(*PREPARE)
-    .fetch_one(&pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Failed to load the streak"))?;
-    let Some(today) = today else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    Ok((
-        [(header::CONTENT_TYPE, "application/json;charset=utf-8")],
-        Json(streak_from(today, &days)),
-    )
-        .into_response())
 }
 
 // Each day appears once, in ascending order. The history window applies

@@ -1,11 +1,10 @@
 //! Reconcile missing notification subjects locally, retaining the original cursor even
 //! when items have gone away. The private reader still delegates such pages.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, SecondsFormat};
@@ -20,12 +19,6 @@ use crate::{
     pagination::{invalid, param},
     watching::query_number,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/notifications", get(list))
-        .route("/api/v1/notifications", get(list))
-}
 
 fn web_limit(raw: &str) -> usize {
     let n = query_number(raw);

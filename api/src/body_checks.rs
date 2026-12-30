@@ -1,11 +1,10 @@
 //! Web progress and mobile check-ins share one owner-scoped page. The app
 //! resolves photo links only after selecting entries for the signed-in viewer.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -22,13 +21,6 @@ use crate::{
 
 const LIST: &str = "body-check-ins";
 const MISSING: &str = "Check-in not found.";
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/progress", get(progress::<false>))
-        .route("/api/v1/fitness/body-check-ins", get(list))
-        .route("/api/v1/fitness/body-check-ins/{id}", get(detail))
-}
 
 #[derive(Deserialize)]
 struct Measurement {

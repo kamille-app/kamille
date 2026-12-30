@@ -1,11 +1,10 @@
 //! Lists visible to the signed-in participant. The views expose only outgoing
 //! blocks and pending requests. Bun resolves avatars for the entire page.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
@@ -25,16 +24,6 @@ pub(crate) struct Direct;
 
 type Params = Vec<(String, String)>;
 
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/social/profile/{username}", get(profile))
-        .route("/api/profile/address", get(address))
-        .route("/api/social/blocks", get(blocks))
-        .route("/api/v1/blocked-people", get(blocks))
-        .route("/api/social/friend-requests", get(web_requests))
-        .route("/api/v1/friend-requests", get(mobile_requests))
-}
-
 #[derive(FromRow)]
 pub(crate) struct Card {
     pub(crate) user_id: String,
@@ -47,7 +36,6 @@ pub(crate) struct Card {
     pub(crate) bio: Option<String>,
     pub(crate) location: Option<String>,
     pub(crate) website: Option<String>,
-    pub(crate) has_workouts: bool,
 }
 
 pub(crate) async fn card(
@@ -85,55 +73,6 @@ pub(crate) async fn card(
     .fetch_optional(pool).await.map_err(|e|ApiError::database(e,"Failed to get profile"))
 }
 
-// The private profile card visible before a request is accepted contains
-// neither personal settings nor activities. Friends and owners may require
-// additional GitHub data. Keep them on the gateway for now.
-async fn profile(
-    State(pool): State<PgPool>,
-    Extension(viewer): Extension<User>,
-    axum::extract::Path(username): axum::extract::Path<String>,
-    Query(params): Query<Params>,
-) -> Result<Response, ApiError> {
-    let missing = || {
-        (
-            StatusCode::NOT_FOUND,
-            Json(json!({"error":"User not found"})),
-        )
-            .into_response()
-    };
-    let row = card(&pool, Some(&viewer.id), &username).await?;
-    let Some(r) = row else {
-        return Ok(missing());
-    };
-    if r.has_picture
-        || matches!(r.relationship.as_str(), "self" | "friends")
-        || (r.public
-            && (r.has_workouts
-                || param(&params, "limit").is_some()
-                || param(&params, "cursor").is_some()))
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let name = if r.trim_name {
-        js_trim(&r.display_name)
-    } else {
-        &r.display_name
-    };
-    let mut card = json!({
-        "user":{"id":r.user_id,"username":username,"displayName":name,"avatarUrl":null},
-        "settings":{"visibility":"private"},
-        "counts":{"friends":r.friends},
-        "viewerState":{"isOwner":false,"relationship":r.relationship,"canViewActivities":r.public}
-    });
-    if r.public {
-        card["settings"] =
-            json!({"visibility":"public","bio":r.bio,"location":r.location,"website":r.website});
-        card["activities"] = json!([]);
-        card["hasMore"] = json!(false);
-    }
-    Ok(Json(card).into_response())
-}
-
 pub(crate) async fn address_name(
     pool: &PgPool,
     viewer: Option<&str>,
@@ -150,35 +89,6 @@ pub(crate) async fn address_name(
             )))"
     ).bind(viewer).bind(id).persistent(*crate::database::PREPARE)
      .fetch_optional(pool).await.map_err(|e|ApiError::database(e,"Failed to find profile"))
-}
-
-// Never reveal the username of a blocked or inaccessible account. The
-// gateway still resolves public requests without a session.
-async fn address(
-    State(pool): State<PgPool>,
-    Extension(viewer): Extension<User>,
-    Query(params): Query<Params>,
-) -> Result<Response, ApiError> {
-    let missing = || {
-        (
-            StatusCode::NOT_FOUND,
-            Json(json!({"error":"User not found"})),
-        )
-            .into_response()
-    };
-    let Some(id) = param(&params, "id")
-        .filter(|s| !s.contains('\0') && (1..=128).contains(&s.encode_utf16().count()))
-    else {
-        return Ok(missing());
-    };
-    let name = address_name(&pool, Some(&viewer.id), id).await?;
-    Ok(match name {
-        Some(username) => Json(json!({"username":username})).into_response(),
-        // The name projection omits users who haven't selected a username.
-        // Only the owner can distinguish one from a missing account.
-        None if id == viewer.id => StatusCode::NO_CONTENT.into_response(),
-        None => missing(),
-    })
 }
 
 #[derive(FromRow)]

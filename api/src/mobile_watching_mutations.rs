@@ -3,12 +3,11 @@
 //! TMDB, signs uploads and presents the answer. One SQL function claims the
 //! operation, checks the key and runs the website's own writer.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, patch, post, put},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -19,18 +18,6 @@ use crate::{
     database::PREPARE, diary_mutations::valid_field, mutations::mobile_key, parse_uuid,
     write_auth::VerifiedWrite,
 };
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/watching/diary", post(write))
-        .route("/api/v1/watching/titles", post(write))
-        .route("/api/v1/watching/titles/{id}/status", put(write))
-        .route("/api/v1/watching/titles/{id}/episode-marks", post(write))
-        .route("/api/v1/watching/imports/uploads", post(write))
-        .route("/api/v1/watching/imports/{id}", delete(write))
-        .route("/api/v1/watching/imports/{id}/rows/{rowId}", patch(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

@@ -5,48 +5,33 @@ mod activity_stats;
 mod app_fitness;
 mod area_reads;
 mod auth;
-mod block_mutations;
 mod body_checks;
 mod body_mutations;
 mod book_connection;
 mod book_details;
-mod book_sync;
-mod books_mutations;
-mod calendar_reads;
 mod calendar_selection;
 mod catalog_search;
-mod close_mutations;
-mod comment_mutations;
 mod comment_reads;
 mod completions;
 mod connection_details;
 mod connection_reads;
-mod consent_read;
-mod consent_write;
 mod copy_mutations;
 mod custom_exercise_write;
 mod custom_food_write;
-mod dashboard;
 mod database;
 mod day_mutations;
-mod delete_preflight;
 mod deletion_status;
-mod device_reads;
 mod diary_mutations;
 mod due_tasks;
-mod edit_mutations;
 mod entry_mutations;
 mod entry_reads;
-mod episode_mutations;
 mod exercise_reads;
 mod expenditure;
 mod feed_comments;
 mod feed_page;
 mod feed_reactions;
 mod file_reads;
-mod file_visibility;
 mod film_credits;
-mod filter_mutations;
 mod filter_reads;
 mod fitness;
 mod fitness_connections;
@@ -54,31 +39,21 @@ mod fitness_details;
 mod fluid_mutations;
 mod food_details;
 mod food_lookup;
-mod food_pictures;
 mod food_search;
-mod friend_mutations;
 mod friends;
 mod github_reads;
-mod goal_mutations;
-mod goodreads;
 mod health_reads;
 mod home_media;
 mod import_rows;
 mod import_states;
 mod import_upload;
 mod integration_directory;
-mod label_mutations;
-mod letterboxd;
-mod like_mutations;
 mod live_editor;
 mod live_workout;
 mod log_mutations;
-mod manual_sync;
 mod media_reads;
 mod media_stats;
 mod mobile;
-mod mobile_account;
-mod mobile_book_writes;
 mod mobile_books;
 mod mobile_custom_foods;
 mod mobile_fitness;
@@ -91,37 +66,26 @@ mod mobile_task_mutations;
 mod mobile_tasks;
 mod mobile_watching;
 mod mobile_watching_mutations;
-mod muse_capacity;
 mod music_connection;
-mod music_reads;
 mod music_web;
 mod mutations;
 mod notice_reads;
 mod notice_settings;
-mod notice_write;
 mod nutri_mutations;
 mod nutrition;
-mod nutrition_batch;
 mod nutrition_day;
 mod nutrition_photos;
 mod nutrition_profile;
 mod nutrition_stats;
 mod oauth_redirect;
-mod oauth_state;
 mod pagination;
 mod people_search;
-mod picks_mutations;
 mod place_search;
 mod portion_mutations;
 mod preference_mutations;
 mod productivity;
-mod profile_photo;
-mod project_mutations;
-mod provider_connection;
 mod public;
-mod quick_add;
 mod reading;
-mod reading_mutations;
 mod recipe_delete_mutations;
 mod recipe_editor;
 mod recipe_photos;
@@ -132,35 +96,21 @@ mod remove_mutations;
 mod routine_editor;
 mod routine_mutations;
 mod screen_titles;
-mod season_mutations;
-mod section_mutations;
-mod service;
-mod sessions_mutations;
 mod settings;
-mod settings_mutations;
 mod sharing_mutations;
-mod shelf_mutations;
 mod social_reads;
 mod staged_photo;
 mod stored_reads;
-mod structure_mutations;
-mod switch_mutations;
 mod sync_history;
 mod task_activity;
-mod task_bulk_mutations;
 mod task_changes;
 mod task_comments;
-mod task_delete_mutations;
 mod task_details;
-mod task_duplicate_mutations;
 mod task_index;
 mod task_list_mutations;
 mod task_lists;
-mod task_mutations;
 mod task_order_mutations;
-mod task_reschedule_mutations;
 mod task_sync;
-mod task_undo_mutations;
 mod task_views;
 mod tasks;
 mod telemetry;
@@ -168,17 +118,14 @@ mod top_picks;
 mod training_reads;
 mod training_week;
 mod uploads;
-mod view_mutations;
 mod watch_delete;
 mod watching;
 mod water;
-mod weather_mutations;
 mod web_analytics;
 mod web_health;
 mod web_watching;
 mod weekly_goals;
 mod workout_delete;
-mod workout_integrations;
 mod workout_log;
 mod workout_reads;
 mod write_auth;
@@ -187,9 +134,7 @@ mod writer_db;
 use auth::User;
 use axum::{
     Json,
-    extract::{MatchedPath, Request},
-    http::{HeaderValue, StatusCode},
-    middleware::Next,
+    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde_json::json;
@@ -197,11 +142,7 @@ use sqlx::{
     ConnectOptions, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
-use std::{
-    env,
-    str::FromStr,
-    time::{Duration, Instant},
-};
+use std::{env, str::FromStr, time::Duration};
 use tokio::{net::TcpListener, signal};
 
 pub(crate) fn parse_uuid(value: &str) -> Option<uuid::Uuid> {
@@ -276,26 +217,6 @@ impl IntoResponse for ApiError {
     }
 }
 
-async fn observe(request: Request, next: Next) -> Response {
-    let path = request.extensions().get::<MatchedPath>().cloned();
-    let start = Instant::now();
-    let mut response = next.run(request).await;
-    // A newer gateway may know a static route that this binary would match
-    // as a detail. Return only the router template, never the request URL.
-    if let Some(route) = &path
-        && let Ok(value) = HeaderValue::from_str(route.as_str())
-    {
-        response.headers_mut().insert("x-kamille-route", value);
-    }
-    tracing::info!(
-        route = path.as_ref().map_or("unknown", MatchedPath::as_str),
-        status = response.status().as_u16(),
-        duration_ms = start.elapsed().as_millis() as u64,
-        "request"
-    );
-    response
-}
-
 async fn shutdown() {
     #[cfg(unix)]
     {
@@ -339,7 +260,7 @@ async fn writer_pool(url: &str) -> Result<PgPool, &'static str> {
         .connect_with(options)
         .await
         .map_err(|_| "writer unavailable")?;
-    if !writer_db::ready(&pool, true).await {
+    if !writer_db::ready(&pool).await {
         return Err("unsafe writer permissions or unavailable schema");
     }
     Ok(pool)

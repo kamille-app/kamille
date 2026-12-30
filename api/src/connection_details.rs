@@ -1,11 +1,7 @@
 use crate::{ApiError, User, database::PREPARE};
-use axum::{Extension, Router, extract::State, response::Response, routing::get};
+use axum::{Extension, extract::State, response::Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-
-pub fn routes() -> Router<PgPool> {
-    Router::new().route("/api/integrations/spotify/feed", get(spotify_feed))
-}
 
 pub(crate) async fn spotify_feed(
     State(pool): State<PgPool>,

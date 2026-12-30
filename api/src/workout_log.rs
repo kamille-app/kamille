@@ -1,33 +1,12 @@
 //! One manual workout writer for after-the-fact logging and live finishes.
 //! Only the signed subject can own a log. Names and tracking types come
 //! from the locked exercises, and live starts come from the locked draft.
-use crate::{
-    database::PREPARE, live_workout::exercise_id, nutrition::js_trim, routine_editor::weight,
-    write_auth::VerifiedWrite,
-};
-use axum::{
-    Extension, Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, State},
-    http::{Method, StatusCode, Uri},
-    response::{IntoResponse, Response},
-    routing::{patch, post},
-};
+use crate::{live_workout::exercise_id, nutrition::js_trim, routine_editor::weight};
+use axum::http::Method;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-use sqlx::PgPool;
+use serde_json::Value;
 use uuid::Uuid;
-
-pub(crate) const MAX_BODY: usize = 131_072;
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/activities/create", post(manual))
-        .route("/api/fitness/workouts", post(write))
-        .route("/api/fitness/workouts/{id}", patch(write))
-        .route("/api/fitness/live/{id}/finish", post(write))
-        .layer(DefaultBodyLimit::max(MAX_BODY))
-}
 
 pub(crate) fn action(method: &Method, path: &str) -> Option<(&'static str, Option<Uuid>)> {
     match *method {
@@ -99,12 +78,6 @@ pub(crate) fn instant(s: &str) -> bool {
 }
 fn text(s: &str, max: usize) -> bool {
     !s.is_empty() && !s.contains('\0') && s == js_trim(s) && s.encode_utf16().count() <= max
-}
-
-fn command(method: &Method, uri: &Uri, bytes: &[u8]) -> Option<(&'static str, Uuid, Value)> {
-    let (action, path) = action(method, uri.path())?;
-    let (id, draft) = draft(action, path, bytes)?;
-    Some((action, id, draft))
 }
 
 /// A complete workout for `action`. `path` is the ID the address names: the
@@ -191,80 +164,6 @@ pub(crate) fn draft(action: &str, path: Option<Uuid>, bytes: &[u8]) -> Option<(U
     Some((id, draft))
 }
 
-fn receipt(action: &str, id: Uuid, draft: &Value, value: Value) -> Option<Response> {
-    if value == json!({"code":"unexecuted"}) {
-        return Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response());
-    }
-    let status = if value == json!({"code":"not_found"}) {
-        StatusCode::NOT_FOUND
-    } else if value == json!({"id":id,"replayed":false,"hevyExport":false})
-        || (action != "update"
-            && (value == json!({"id":id,"replayed":true,"hevyExport":false})
-                || (draft["sport"] != "other"
-                    && value == json!({"id":id,"replayed":false,"hevyExport":true}))))
-    {
-        StatusCode::OK
-    } else {
-        return None;
-    };
-    Some((status, Json(value)).into_response())
-}
-fn failure(code: Option<&str>) -> Response {
-    let (status, reason) = match code {
-        Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
-        Some("K0001") => (StatusCode::CONFLICT, "replay"),
-        _ => {
-            tracing::error!(
-                sql_state = code.unwrap_or("unavailable"),
-                "workout log failed"
-            );
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
-        }
-    };
-    (status, Json(json!({"code":reason}))).into_response()
-}
-async fn write(
-    State(pool): State<PgPool>,
-    Extension(v): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    bytes: Bytes,
-) -> Response {
-    let Some((action, id, draft)) = command(&method, &uri, &bytes) else {
-        return failure(Some("22023"));
-    };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
-    };
-    let result =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_workout_log($1,$2,$3,$4,$5)")
-            .bind(v.user_id)
-            .bind(v.operation_id)
-            .bind(action)
-            .bind(id)
-            .bind(&draft)
-            .persistent(*PREPARE)
-            .fetch_one(&mut *tx)
-            .await;
-    let reply = match result {
-        Ok(value) => receipt(action, id, &draft, value),
-        Err(e) => {
-            let code = e.as_database_error().and_then(|e| e.code());
-            if tx.rollback().await.is_err() {
-                return failure(None);
-            }
-            return failure(code.as_deref());
-        }
-    };
-    let Some(reply) = reply else {
-        let _ = tx.rollback().await;
-        return failure(None);
-    };
-    if tx.commit().await.is_err() {
-        return failure(None);
-    }
-    reply
-}
 // The legacy web activity form stores metrics without exercise sets. It has
 // a different replay contract from workout logs, including on foreign IDs.
 pub(crate) fn manual_command(bytes: &[u8]) -> Option<(Uuid, Value)> {
@@ -318,41 +217,10 @@ pub(crate) fn manual_command(bytes: &[u8]) -> Option<(Uuid, Value)> {
     Some((id, data))
 }
 
-async fn manual(
-    State(pool): State<PgPool>,
-    Extension(v): Extension<VerifiedWrite>,
-    bytes: Bytes,
-) -> Response {
-    let Some((id, data)) = manual_command(&bytes) else {
-        return failure(Some("22023"));
-    };
-    let answer =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_manual_activity($1,$2,$3,$4)")
-            .bind(v.user_id)
-            .bind(v.operation_id)
-            .bind(id)
-            .bind(data)
-            .persistent(*PREPARE)
-            .fetch_one(&pool)
-            .await;
-    match answer {
-        Ok(value) if value == json!({"code":"unexecuted"}) => {
-            (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response()
-        }
-        Ok(value)
-            if value["createdAt"].as_str().is_some_and(instant)
-                && value == json!({"id":id,"createdAt":value["createdAt"]}) =>
-        {
-            Json(value).into_response()
-        }
-        Ok(_) => failure(None),
-        Err(e) => failure(e.as_database_error().and_then(|e| e.code()).as_deref()),
-    }
-}
-
 #[cfg(test)]
 #[test]
 fn manual_rejects_spoofed_ownership_and_out_of_range_metrics() {
+    use serde_json::json;
     let mut payload = json!({"id":"f8657ea3-8e32-424e-9540-a8d9b054e9cd","sport":"run","visibility":"followers","title":null,"notes":null,"startTime":null,"endTime":null,"distanceM":0,"durationSec":1,"caloriesKcal":null,"elevationGainM":null,"avgHr":null,"maxHr":null,"rpe":10});
     let valid = |v: &Value| manual_command(v.to_string().as_bytes()).is_some();
     assert!(valid(&payload));
@@ -375,6 +243,7 @@ fn manual_rejects_spoofed_ownership_and_out_of_range_metrics() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     const ID: &str = "94cb6044-f38c-4871-9688-7c551b70dd6b";
     const LIVE: &str = "cdec5034-6d38-47f6-a4df-23dd9460eabc";
     fn draft() -> Value {
@@ -383,7 +252,9 @@ mod tests {
        "exercises":[{"exerciseId":ID,"sets":[{"reps":4,"weightKg":"45.00","durationSec":null,"distanceM":null,"setType":null}]}]})
     }
     fn valid(method: Method, path: &str, body: &Value) -> bool {
-        command(&method, &path.parse().unwrap(), body.to_string().as_bytes()).is_some()
+        action(&method, path).is_some_and(|(action, id)| {
+            super::draft(action, id, body.to_string().as_bytes()).is_some()
+        })
     }
     #[test]
     fn manual_logs_are_complete_and_path_bound() {
@@ -429,21 +300,5 @@ mod tests {
         assert!(finish(&d));
         d["live"]["id"] = json!(ID);
         assert!(!finish(&d));
-    }
-    #[test]
-    fn rejects_impossible_exports_and_edit_replays() {
-        let id = exercise_id(ID).unwrap();
-        let replay = json!({"id":id,"replayed":true,"hevyExport":false});
-        assert!(receipt("update", id, &draft(), replay.clone()).is_none());
-        assert!(receipt("finish", id, &draft(), replay).is_some());
-        assert!(
-            receipt(
-                "create",
-                id,
-                &draft(),
-                json!({"id":id,"replayed":true,"hevyExport":true})
-            )
-            .is_none()
-        );
     }
 }

@@ -3,10 +3,9 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, Months, NaiveDate, Weekday};
 use serde_json::{Value, json};
@@ -16,12 +15,6 @@ use crate::{
     ApiError, User,
     pagination::{invalid, param},
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/books/statistics", get(books))
-        .route("/api/v1/watching/statistics", get(watching))
-}
 
 pub(crate) struct Range<'a> {
     pub(crate) interval: &'a str,

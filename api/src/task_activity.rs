@@ -1,10 +1,9 @@
 //! Task activity for the private adapter and the standalone API.
 use axum::{
-    Extension, Json, Router,
-    extract::{Path, Query, State},
+    Extension, Json,
+    extract::{Path, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{NaiveDateTime, Timelike};
@@ -18,14 +17,6 @@ use crate::{
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/{id}/comments", get(comments))
-        .route("/api/v1/tasks/{id}/comments", get(comments))
-        .route("/api/tasks/history", get(history))
-        .route("/api/v1/tasks/history", get(history))
-}
 
 pub(crate) async fn comments(
     State(pool): State<PgPool>,
@@ -226,15 +217,6 @@ SELECT h.id, h.event, to_char(h.at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS at,
    AND ($5::timestamp IS NULL OR h.at < $5)
    AND ($6::timestamp IS NULL OR (h.at, h.id) < ($6, $7::text))
  ORDER BY h.at DESC, h.id DESC LIMIT $8"#;
-
-pub(crate) async fn history(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-    uri: Uri,
-) -> Result<Response, ApiError> {
-    read_history(&pool, &user, &params, &uri, None).await
-}
 
 pub(crate) async fn read_history(
     pool: &PgPool,

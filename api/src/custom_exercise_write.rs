@@ -1,11 +1,10 @@
 //! Bun normalizes custom exercises before signing. PostgreSQL claims the
 //! operation, checks ownership and saves or replays a mobile receipt atomically.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
     extract::State,
     http::{Method, StatusCode, Uri},
-    routing::{delete, patch, post, put},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -14,16 +13,6 @@ use std::collections::HashSet;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/exercises", post(write))
-        .route("/api/fitness/exercises/custom/{id}", patch(write))
-        .route("/api/fitness/exercises/custom/{id}", delete(write))
-        .route("/api/v1/fitness/exercises", post(write))
-        .route("/api/v1/fitness/exercises/{id}", put(write))
-        .route("/api/v1/fitness/exercises/{id}", delete(write))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

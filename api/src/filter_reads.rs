@@ -4,11 +4,10 @@ mod direct;
 use std::collections::HashSet;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Days, NaiveDate};
 use serde_json::{Value, json};
@@ -25,12 +24,6 @@ use crate::{
     pagination::param,
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/tasks/filters/{id}/tasks", get(web::<false>))
-        .route("/api/v1/tasks/filters/{id}", get(mobile::<false>))
-}
 
 pub(crate) async fn web<const DIRECT: bool>(
     State(pool): State<PgPool>,

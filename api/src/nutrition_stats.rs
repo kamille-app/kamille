@@ -3,23 +3,16 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::Response,
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User, media_stats::Range, pagination::param};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/week", get(week))
-        .route("/api/v1/nutrition/statistics", get(statistics))
-}
 
 // The web calendar uses four-digit years, including the cursor one day
 // beyond the last day of the week.

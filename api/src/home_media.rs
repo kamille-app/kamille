@@ -2,11 +2,10 @@
 //! Direct web callers supply their own Spotify projection. The private route
 //! still hands Spotify and signed mobile covers back to its caller.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde_json::{Value, json};
@@ -17,19 +16,6 @@ use crate::{
     ApiError, User, book_details::picture_id, database::PREPARE, media_reads::Posters,
     reading::public_cover_base,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/dashboard/media", get(dashboard))
-        .route("/api/v1/home/media", get(home))
-}
-
-pub(crate) async fn dashboard(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    dashboard_with_music(&pool, &user.id, None).await
-}
 
 pub(crate) async fn dashboard_with_music(
     pool: &PgPool,

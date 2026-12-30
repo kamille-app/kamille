@@ -1,11 +1,9 @@
 //! Mobile profile and settings. The public service adds the authenticated
 //! email from the session and resolves pictures under the same user.
 use axum::{
-    Extension, Json, Router,
-    extract::State,
-    http::{HeaderMap, StatusCode},
+    Json,
+    http::HeaderMap,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDate;
 use serde_json::{Map, Value, json};
@@ -15,7 +13,7 @@ use crate::{
     ApiError, User,
     account::{AccountStorage, storage_of},
     database::PREPARE,
-    fitness_connections::{Connection, stored_strava},
+    fitness_connections::stored_strava,
     health_reads::app_origin,
     mobile::{fitness_preferences_of, not_found},
     notice_settings,
@@ -23,13 +21,6 @@ use crate::{
     settings::{Fitness, Social, Weather},
     watching,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/me", get(me))
-        .route("/api/v1/settings", get(settings))
-        .route("/api/v1/connections", get(connections))
-}
 
 #[derive(Default, FromRow)]
 struct Profile {
@@ -100,19 +91,6 @@ fn profile(id: &str, row: Profile) -> Value {
     })
 }
 
-pub(crate) async fn me(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    let row = load_profile(&pool, &user).await?;
-    Ok(match row {
-        None => not_found("The account no longer exists."),
-        // The private listener cannot sign pictures.
-        Some(row) if row.has_picture => StatusCode::NO_CONTENT.into_response(),
-        Some(row) => Json(profile(&user.id, row)).into_response(),
-    })
-}
-
 async fn load_profile(pool: &PgPool, user: &User) -> Result<Option<Profile>, ApiError> {
     sqlx::query_as::<_, Profile>(
         "SELECT u.username, u.name, u.first_name, u.last_name, u.has_picture, u.tracks_bowel_movements,
@@ -163,81 +141,6 @@ fn configured(headers: &HeaderMap) -> Option<Configured> {
         github: bits[0] == b'1',
         hardcover: bits[1] == b'1',
     })
-}
-
-// Connected ones first, each part by name. None leaves the list to Bun.
-fn present(rows: Vec<Connection>, setup: Configured, origin: &str, now: i64) -> Option<Vec<Value>> {
-    let mut list = Vec::with_capacity(rows.len());
-    for mut row in rows {
-        match row.slug.as_str() {
-            "github" if !setup.github => continue,
-            "hardcover" if !setup.hardcover => row.state = "unavailable".into(),
-            "github" | "hardcover" | "hevy" | "spotify" | "strava" | "todoist" | "whoop" => {}
-            _ => return None,
-        }
-        // Names from the registry are ASCII. Another order needs a collation.
-        if !row.display_name.is_ascii() {
-            return None;
-        }
-        let linked = !matches!(row.state.as_str(), "not_connected" | "unavailable");
-        list.push((
-            (!linked, row.display_name.to_ascii_lowercase()),
-            row.present(origin, now)?,
-        ));
-    }
-    list.sort_by(|a, b| a.0.cmp(&b.0));
-    Some(list.into_iter().map(|(_, item)| item).collect())
-}
-
-async fn load_connections(
-    pool: &PgPool,
-    user: &str,
-    setup: Configured,
-) -> Result<Option<Vec<Value>>, sqlx::Error> {
-    let rows = sqlx::query_as::<_, Connection>(
-        "SELECT p.slug, p.display_name,
-                CASE WHEN p.enabled THEN coalesce(a.state, 'not_connected') ELSE 'unavailable' END AS state,
-                a.last_synced_at, a.running_since, a.last_manual
-           FROM public.integration_providers p
-           LEFT JOIN public.kamille_api_service_connections a
-             ON a.provider_slug = p.slug AND a.user_id = $1
-          WHERE p.deleted_at IS NULL AND p.slug <> 'google-calendar'",
-    )
-    .bind(user)
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await?;
-    let now = chrono::Utc::now().timestamp_millis();
-    Ok(present(rows, setup, &app_origin(), now))
-}
-
-pub(crate) async fn connections(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    headers: HeaderMap,
-) -> Result<Response, ApiError> {
-    let Some(setup) = configured(&headers) else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    let Some(mut items) = load_connections(&pool, &user.id, setup)
-        .await
-        .map_err(ApiError::mobile)?
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    for item in &mut items {
-        if item["service"] == "strava"
-            && !matches!(
-                item["state"].as_str(),
-                Some("not_connected" | "unavailable")
-            )
-        {
-            item["erasedOnDisconnect"] = stored_strava(&pool, &user.id)
-                .await
-                .map_err(ApiError::mobile)?;
-        }
-    }
-    Ok(Json(json!({"items":items, "nextCursor":null})).into_response())
 }
 
 /// `connections` in Settings has no field for reading a service again.
@@ -346,23 +249,6 @@ fn privacy(saved: &Saved, watching: &Value, recipes: &Value) -> Value {
         })),
         "github": saved.github_totals.map(|share| json!({"shareTotals": share})),
     })
-}
-
-async fn settings(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    headers: HeaderMap,
-) -> Result<Response, ApiError> {
-    let Some(setup) = configured(&headers) else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    let Some(connections) = load_connections(&pool, &user.id, setup)
-        .await
-        .map_err(ApiError::mobile)?
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
-    Ok(Json(settings_body(pool, user, connections).await?).into_response())
 }
 
 pub(crate) async fn direct_privacy(pool: PgPool, user: User) -> Result<Value, ApiError> {
@@ -549,19 +435,6 @@ pub(crate) fn service_message(name: &str, state: &str, reason: Option<&str>) -> 
 mod tests {
     use super::*;
 
-    const NOW: i64 = 1_800_000_000_000;
-
-    fn row(slug: &str, name: &str, state: &str) -> Connection {
-        Connection {
-            slug: slug.into(),
-            display_name: name.into(),
-            state: state.into(),
-            last_synced_at: None,
-            running_since: None,
-            last_manual: None,
-        }
-    }
-
     #[test]
     fn profile_uses_both_names_or_the_saved_one_and_defaults() {
         let none = profile(
@@ -601,63 +474,6 @@ mod tests {
     }
 
     #[test]
-    fn connections_follow_the_server_setup_and_put_linked_ones_first() {
-        let rows = || {
-            vec![
-                row("whoop", "Whoop", "connected"),
-                row("github", "GitHub", "connected"),
-                row("hardcover", "Hardcover", "connected"),
-                row("hevy", "Hevy", "needs_reconnect"),
-                row("todoist", "Todoist", "not_connected"),
-            ]
-        };
-        let names = |setup| {
-            present(rows(), setup, "https://app.test", NOW)
-                .unwrap()
-                .into_iter()
-                .map(|item| format!("{} {}", item["service"], item["state"]).replace('"', ""))
-                .collect::<Vec<_>>()
-        };
-        let off = Configured {
-            github: false,
-            hardcover: false,
-        };
-        assert_eq!(
-            names(off),
-            [
-                "hevy needs_reconnect",
-                "whoop connected",
-                "hardcover unavailable",
-                "todoist not_connected"
-            ]
-        );
-        let on = Configured {
-            github: true,
-            hardcover: true,
-        };
-        assert_eq!(
-            names(on),
-            [
-                "github connected",
-                "hardcover connected",
-                "hevy needs_reconnect",
-                "whoop connected",
-                "todoist not_connected"
-            ]
-        );
-        for unclear in [
-            row("other", "Other", "not_connected"),
-            row("hevy", "Hevy", "needs_bun"),
-        ] {
-            assert!(present(vec![unclear], on, "", NOW).is_none());
-        }
-        let mut stale = row("todoist", "Todoist", "connected");
-        stale.running_since =
-            chrono::DateTime::from_timestamp_millis(NOW - 900_000).map(|t| t.naive_utc());
-        assert!(present(vec![stale], on, "", NOW).is_none());
-    }
-
-    #[test]
     fn setup_is_three_exact_flags() {
         let read = |value: Option<&str>| {
             let mut headers = HeaderMap::new();
@@ -675,17 +491,11 @@ mod tests {
 
     #[test]
     fn settings_leave_out_sync_fields_and_name_every_group() {
-        let item = present(
-            vec![row("hevy", "Hevy", "connected")],
-            Configured {
-                github: true,
-                hardcover: true,
-            },
-            "https://app.test",
-            NOW,
-        )
-        .unwrap()
-        .remove(0);
+        let item = json!({
+            "service":"hevy", "name":"Hevy", "state":"connected", "lastSyncedAt":null,
+            "isSyncing":false, "canSync":true, "canSyncAt":null, "error":null,
+            "manageUrl":"https://app.test/dashboard/integrations#hevy"
+        });
         assert_eq!(
             settings_connection(item),
             json!({

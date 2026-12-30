@@ -1,24 +1,12 @@
 //! Web bulk undo for nutrition entries. The operation claim and all soft
 //! deletes commit together, only after validating the affected row count.
-use axum::{
-    Extension, Json, Router,
-    body::Bytes,
-    extract::{DefaultBodyLimit, State},
-    http::StatusCode,
-    routing::post,
-};
+use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/entries/remove", post(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -118,6 +106,34 @@ mod tests {
     const FIRST: &str = "2d107f53-a1a7-469e-915c-71cb143bb53a";
     const SECOND: &str = "aa668e3d-36a1-54a4-aeec-75e72eb4d330";
     const PATH: &str = "/api/nutrition/entries/remove";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            extract::DefaultBodyLimit,
+            routing::{delete, post},
+        };
+
+        Router::new()
+            .route(
+                "/api/nutrition/entries/{id}",
+                delete(crate::entry_mutations::write),
+            )
+            .route(
+                "/api/nutrition/entries/{id}/restore",
+                post(crate::entry_mutations::write),
+            )
+            .route(
+                "/api/v1/nutrition/entries/{id}",
+                delete(crate::entry_mutations::write),
+            )
+            .route(
+                "/api/v1/nutrition/entries/{id}/restore",
+                post(crate::entry_mutations::write),
+            )
+            .route("/api/nutrition/entries/remove", post(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn parse(ids: Value) -> Option<Vec<Uuid>> {
         command(json!({"data":{"ids":ids}}).to_string().as_bytes())
@@ -248,13 +264,10 @@ mod tests {
         // A closed lazy pool distinguishes valid dispatch from input rejection.
         let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
         pool.close().await;
-        let app = crate::entry_mutations::routes()
-            .merge(routes())
-            .with_state(pool)
-            .layer(Extension(VerifiedWrite {
-                user_id: "fixture".into(),
-                operation_id: parse_uuid(FIRST).unwrap(),
-            }));
+        let app = routes().with_state(pool).layer(Extension(VerifiedWrite {
+            user_id: "fixture".into(),
+            operation_id: parse_uuid(FIRST).unwrap(),
+        }));
         let body = json!({"data":{"ids":[FIRST]}}).to_string();
         let room = 8192 - body.len();
         for (method, path, payload, status) in [

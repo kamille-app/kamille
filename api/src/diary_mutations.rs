@@ -1,12 +1,11 @@
 //! Watch diary edits and soft deletes. Bun sends stored half-star units and
 //! presents the log after commit. SQL returns only a log ID or mobile receipt.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{delete, patch, post},
 };
 use chrono::NaiveDate;
 use serde::{Deserialize, de};
@@ -15,17 +14,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/watching/logs", post(create))
-        .route("/api/watching/entries/{id}/logs", post(create))
-        .route("/api/watching/logs/{id}", patch(write))
-        .route("/api/watching/logs/{id}", delete(write))
-        .route("/api/v1/watching/diary/{id}", patch(write))
-        .route("/api/v1/watching/diary/{id}", delete(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -187,88 +175,6 @@ fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
     Some(Json(value).into_response())
 }
 
-fn new_log(uri: &Uri, body: &[u8]) -> Option<(Uuid, Option<Uuid>, Value)> {
-    let entry = match uri.path() {
-        "/api/watching/logs" => None,
-        path => Some(parse_uuid(
-            path.strip_prefix("/api/watching/entries/")?
-                .strip_suffix("/logs")?,
-        )?),
-    };
-    let Fields(mut fields) = serde_json::from_slice(body).ok()?;
-    let title = parse_uuid(fields.remove("titleId")?.as_str()?)?;
-    if !fields.contains_key("watchedOn")
-        || !fields.contains_key("tags")
-        || fields.iter().any(|(name, v)| !match name.as_str() {
-            "target" => matches!(v.as_str(), Some("show" | "season")),
-            "seasonNumber" => matches!(v.as_u64(), Some(0..=1000)),
-            "liked" => v.is_boolean(),
-            "expectedVersion" => v
-                .as_u64()
-                .is_some_and(|n| (1..=i32::MAX as u64).contains(&n)),
-            _ => valid_field(name, v),
-        })
-        || (fields.get("target").and_then(Value::as_str) == Some("season"))
-            != fields.contains_key("seasonNumber")
-    {
-        return None;
-    }
-    Some((title, entry, Value::Object(fields)))
-}
-
-async fn create(
-    State(pool): State<PgPool>,
-    Extension(verified): Extension<VerifiedWrite>,
-    uri: Uri,
-    body: Bytes,
-) -> Response {
-    let Some((title, entry, data)) = new_log(&uri, &body) else {
-        return failure(Some("22023"), false);
-    };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None, false);
-    };
-    let result =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_log_watch($1,$2,$3,$4,$5)")
-            .bind(verified.user_id)
-            .bind(verified.operation_id)
-            .bind(title)
-            .bind(entry)
-            .bind(&data)
-            .persistent(*PREPARE)
-            .fetch_one(&mut *tx)
-            .await;
-    let response = match result {
-        Ok(v)
-            if v == json!({"code":"title_gone"})
-                || (data.get("expectedVersion").is_some()
-                    && v == json!({"code":"version_conflict"})) =>
-        {
-            (StatusCode::CONFLICT, Json(v)).into_response()
-        }
-        Ok(v) if entry.is_some() && v == json!({"code":"not_found"}) => {
-            (StatusCode::NOT_FOUND, Json(v)).into_response()
-        }
-        Ok(v)
-            if v.as_object().is_some_and(|m| m.len() == 1)
-                && v["id"].as_str().and_then(parse_uuid).is_some() =>
-        {
-            Json(v).into_response()
-        }
-        Ok(_) => return failure(None, false),
-        Err(e) => {
-            return failure(
-                e.as_database_error().and_then(|e| e.code()).as_deref(),
-                false,
-            );
-        }
-    };
-    if tx.commit().await.is_err() {
-        return failure(None, false);
-    }
-    response
-}
-
 pub(crate) async fn write(
     State(pool): State<PgPool>,
     Extension(verified): Extension<VerifiedWrite>,
@@ -321,24 +227,19 @@ pub(crate) async fn write(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn manual_log_requires_a_real_date_or_explicit_null_and_corresponding_season() {
-        let uri = Uri::from_static("/api/watching/logs");
-        let valid = json!({"titleId":Uuid::nil(),"watchedOn":null,"tags":["good"]});
-        assert!(new_log(&uri, valid.to_string().as_bytes()).is_some());
-        for extra in [
-            json!({"target":"season"}),
-            json!({"seasonNumber":1}),
-            json!({"userId":"other"}),
-            json!({"watchedOn":"2026-02-29"}),
-            json!({"liked":null}),
-        ] {
-            let mut bad = valid.clone();
-            bad.as_object_mut()
-                .unwrap()
-                .extend(extra.as_object().unwrap().clone());
-            assert!(new_log(&uri, bad.to_string().as_bytes()).is_none());
-        }
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{
+            Router,
+            extract::DefaultBodyLimit,
+            routing::{delete, patch},
+        };
+
+        Router::new()
+            .route("/api/watching/logs/{id}", patch(write))
+            .route("/api/watching/logs/{id}", delete(write))
+            .route("/api/v1/watching/diary/{id}", patch(write))
+            .route("/api/v1/watching/diary/{id}", delete(write))
+            .layer(DefaultBodyLimit::max(8192))
     }
 
     use super::*;

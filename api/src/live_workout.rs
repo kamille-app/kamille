@@ -3,11 +3,10 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, State},
     http::{StatusCode, header},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};
@@ -18,13 +17,6 @@ use uuid::Uuid;
 use crate::{
     ApiError, User, fitness::PERCENT, fitness_details::set_kind, nutrition::js_trim, parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/live", get(current::<false>))
-        .route("/api/fitness/live/{id}", get(detail::<false>))
-        .route("/api/v1/fitness/live-workout", get(mobile))
-}
 
 #[derive(Deserialize, FromRow)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

@@ -1,11 +1,10 @@
 //! Poll imports without reading raw staged data. Bun performs stale-job
 //! maintenance, builds full web previews and renders detailed failures.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{MatchedPath, Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
@@ -20,18 +19,6 @@ use crate::{
     pagination::param,
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/reading/imports", get(current::<true>))
-        .route("/api/reading/imports/{id}", get(detail::<true>))
-        .route("/api/watching/imports", get(current::<false>))
-        .route("/api/watching/imports/{id}", get(detail::<false>))
-        .route("/api/v1/books/imports/current", get(current::<true>))
-        .route("/api/v1/books/imports/{id}", get(detail::<true>))
-        .route("/api/v1/watching/imports/current", get(current::<false>))
-        .route("/api/v1/watching/imports/{id}", get(detail::<false>))
-}
 
 pub(crate) async fn current<const BOOKS: bool>(
     direct: Option<Extension<crate::public::Writer>>,

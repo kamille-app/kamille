@@ -7,12 +7,11 @@ use crate::{
     write_auth::VerifiedWrite,
 };
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::{patch, post, put},
 };
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -20,35 +19,8 @@ use serde_json::{Number, Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-pub(crate) const MAX_BODY: usize = 1_048_576;
 const WEB: &str = "/api/recipes";
 const APP: &str = "/api/v1/nutrition/recipes";
-
-/// Whether a signed request may carry a whole recipe.
-pub(crate) fn whole(method: &Method, path: &str) -> bool {
-    [WEB, APP].iter().any(|base| match path.strip_prefix(base) {
-        Some("") => *method == Method::POST,
-        Some(rest) => {
-            *method == Method::PUT && rest.strip_prefix('/').and_then(parse_uuid).is_some()
-        }
-        None => false,
-    })
-}
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/recipes", post(write))
-        .route("/api/recipes/{id}", put(write))
-        .route("/api/recipes/{id}", patch(write))
-        .route("/api/recipes/{id}/copy", post(write))
-        .route("/api/recipes/{id}/log", post(write))
-        .route("/api/v1/nutrition/recipes", post(write_app))
-        .route("/api/v1/nutrition/recipes/{id}", put(write_app))
-        .route("/api/v1/nutrition/recipes/{id}", patch(write_app))
-        .route("/api/v1/nutrition/recipes/{id}/copy", post(write_app))
-        .route("/api/v1/nutrition/recipes/{id}/log", post(write_app))
-        .layer(DefaultBodyLimit::max(MAX_BODY))
-}
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -718,23 +690,5 @@ mod tests {
             assert_eq!(status(&update, json!({"code":code,"id":id})), None);
         }
         assert_eq!(status(&copy, json!({"id":NEW})), None);
-    }
-
-    #[test]
-    fn only_a_whole_recipe_may_be_large() {
-        for base in [WEB, APP] {
-            assert!(whole(&Method::POST, base));
-            assert!(whole(&Method::PUT, &format!("{base}/{ID}")));
-            for (method, path) in [
-                (Method::PUT, base.to_owned()),
-                (Method::POST, format!("{base}/{ID}")),
-                (Method::PATCH, format!("{base}/{ID}")),
-                (Method::PUT, format!("{base}/{ID}/photo")),
-                (Method::POST, format!("{base}/import")),
-                (Method::PUT, format!("{base}{ID}")),
-            ] {
-                assert!(!whole(&method, &path), "{method} {path}");
-            }
-        }
     }
 }

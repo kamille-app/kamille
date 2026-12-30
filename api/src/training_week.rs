@@ -1,11 +1,10 @@
 //! The web dashboard and mobile week share a local seven-day window.
 //! Bun retains the web-only private counter and all dashboard mutations.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
@@ -15,16 +14,9 @@ use uuid::Uuid;
 use crate::{
     ApiError, User,
     database::PREPARE,
-    nutrition::js_trim,
     pagination::{invalid, param},
     water::calendar_date,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/training-week", get(web))
-        .route("/api/v1/training-week", get(mobile::<false>))
-}
 
 type Params = Vec<(String, String)>;
 
@@ -78,38 +70,6 @@ pub(crate) fn web_date(raw: &str) -> Result<NaiveDate, &'static str> {
         .ok()
         .filter(|d| d.year() >= 100)
         .ok_or("Week must be a real calendar date")
-}
-
-async fn web(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Params>,
-) -> Result<Response, ApiError> {
-    let requested = param(&params, "week")
-        .filter(|s| !s.is_empty())
-        .map(web_date)
-        .transpose();
-    let date = match requested {
-        Err(details) => {
-            return Ok((
-                StatusCode::BAD_REQUEST,
-                Json(json!({
-                    "error":"Invalid request data", "details":details
-                })),
-            )
-                .into_response());
-        }
-        // The reference's calendar arithmetic drops leading year zeroes.
-        Ok(Some(d)) if d.year() <= 1000 => return Ok(StatusCode::NO_CONTENT.into_response()),
-        Ok(date) => date,
-    };
-    let zone = param(&params, "timeZone")
-        .map(js_trim)
-        .filter(|z| zone_shape(z));
-    load::<false>(&pool, &user.id, date, zone, false)
-        .await
-        .map(week_response)
-        .map_err(|e| ApiError::database(e, "Failed to load training week"))
 }
 
 pub(crate) async fn mobile<const DIRECT: bool>(

@@ -1,12 +1,11 @@
 //! Web deletes address a watch entry. Mobile deletes address its catalogue title.
 //! Only the signed envelope supplies the version, even when the URL has a query.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::delete,
 };
 use serde::{Deserialize, de};
 use serde_json::{Value, json};
@@ -14,13 +13,6 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/watching/entries/{id}", delete(write))
-        .route("/api/v1/watching/titles/{id}", delete(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -210,6 +202,15 @@ mod tests {
     const ENTRY: &str = "7B99E94A-E9FD-5412-A882-9719E66841CE";
     const TITLE: &str = "C57D9B77-7DF3-402E-8B90-D1FA5DD28EDF";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, extract::DefaultBodyLimit, routing::delete};
+
+        Router::new()
+            .route("/api/watching/entries/{id}", delete(write))
+            .route("/api/v1/watching/titles/{id}", delete(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn path(mobile: bool) -> Uri {
         if mobile {

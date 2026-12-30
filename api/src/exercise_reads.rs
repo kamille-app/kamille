@@ -1,10 +1,9 @@
 //! Exercise catalogue for both clients and the mobile record/history contract.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
@@ -19,15 +18,6 @@ use crate::{
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/fitness/exercises", get(web_list::<false>))
-        .route("/api/fitness/exercises/search", get(web_search::<false>))
-        .route("/api/v1/fitness/exercises", get(mobile_list))
-        .route("/api/v1/fitness/exercises/{id}", get(detail))
-        .route("/api/v1/fitness/exercise-history", get(history))
-}
 
 /// Installed only by the public app router when the native consumer owns linking.
 #[derive(Clone)]

@@ -1,19 +1,12 @@
 //! Owner-only connection settings and status. The views omit credentials,
 //! unrelated provider settings, device metadata and individual health samples.
-use axum::{Extension, Json, Router, extract::State, routing::get};
+use axum::{Extension, Json, extract::State};
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, database::PREPARE};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/integrations/github/sharing", get(github_sharing))
-        .route("/api/integrations/apple-health", get(apple_health))
-        .route("/api/v1/apple-health", get(mobile_apple_health))
-}
 
 pub(crate) async fn github_sharing(
     State(pool): State<PgPool>,

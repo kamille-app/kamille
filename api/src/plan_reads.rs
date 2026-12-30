@@ -1,11 +1,10 @@
 //! Both screens refresh a pending check-in, even outside its scheduled week.
 //! Only answer when the original handler has no check-in work to do.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate, TimeDelta, Utc};
 use serde_json::{Value, json};
@@ -14,12 +13,6 @@ use uuid::Uuid;
 
 use super::{JS_SPACE, Profile, Series, estimate, intake, trend_series};
 use crate::{ApiError, User, database::PREPARE, due_tasks::day_for, pagination::param};
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/nutrition/plan", get(plan))
-        .route("/api/nutrition/strategy", get(strategy))
-}
 
 fn handoff() -> Response {
     StatusCode::NO_CONTENT.into_response()
@@ -32,34 +25,6 @@ pub(crate) async fn plan(
 ) -> Result<Response, Response> {
     let (today, _) = day_for(&pool, &user.id, param(&params, "timeZone")).await?;
     read(&pool, &user.id, today, None, None).await
-}
-
-async fn strategy(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, Response> {
-    let raw = param(&params, "today").unwrap_or_default();
-    let Some(today) = raw
-        .parse::<NaiveDate>()
-        .ok()
-        .filter(|d| raw.len() == 10 && !raw.starts_with("00") && d.to_string() == raw)
-    else {
-        return Err(
-            ApiError::Web(StatusCode::BAD_REQUEST, "today must be YYYY-MM-DD").into_response(),
-        );
-    };
-    // Keep outlying calendar arithmetic and ArkType issues on the web handler.
-    if !(1900..=2100).contains(&today.year()) {
-        return Ok(handoff());
-    }
-    let from = match param(&params, "range").unwrap_or("30d") {
-        "30d" => today - Days::new(29),
-        "90d" => today - Days::new(89),
-        "all" => NaiveDate::MIN,
-        _ => return Ok(handoff()),
-    };
-    read(&pool, &user.id, today, Some(from), None).await
 }
 
 #[derive(FromRow)]

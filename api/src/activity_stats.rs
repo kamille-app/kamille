@@ -3,11 +3,10 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{NaiveDate, NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
@@ -20,12 +19,6 @@ use crate::{
     pagination::{invalid, param},
     workout_reads::time_filter,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/v1/tasks/statistics", get(stats::<false, false>))
-        .route("/api/v1/fitness/statistics", get(stats::<true, false>))
-}
 
 pub(crate) fn iso(at: NaiveDateTime) -> String {
     at.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)

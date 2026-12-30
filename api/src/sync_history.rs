@@ -2,11 +2,10 @@
 //! providers. Both views enforce visibility too. Only typed counts cross
 //! the boundary, never provider errors, account identifiers or legacy stats.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::{NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
@@ -20,15 +19,6 @@ use crate::{
     pagination::param,
     parse_uuid,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route(
-            "/api/integrations/sync-history",
-            get(private_history::<false>),
-        )
-        .route("/api/v1/connections/syncs", get(private_history::<true>))
-}
 
 const CALENDAR: &str = "google-calendar";
 
@@ -358,14 +348,6 @@ async fn candidates(
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
-}
-
-async fn private_history<const MOBILE: bool>(
-    state: State<PgPool>,
-    user: Extension<User>,
-    params: Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    history::<MOBILE, false>(state, user, params).await
 }
 
 pub(crate) async fn history<const MOBILE: bool, const DIRECT: bool>(

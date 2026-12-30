@@ -1,12 +1,11 @@
 //! Copy stored nutrition entries. SQL orders the inserts and returns web
 //! snapshots or a mobile receipt in the original request order.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::post,
 };
 use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
@@ -16,13 +15,6 @@ use std::collections::HashSet;
 use uuid::{Uuid, Version};
 
 use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/entries/copy", post(write::<false>))
-        .route("/api/v1/nutrition/entries/copy", post(write::<true>))
-        .layer(DefaultBodyLimit::max(16_384))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -251,6 +243,15 @@ mod tests {
     const SECOND: &str = "2d107f53-a1a7-469e-915c-71cb143bb53a";
     const SOURCE: &str = "aa668e3d-36a1-54a4-aeec-75e72eb4d330";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, extract::DefaultBodyLimit, routing::post};
+
+        Router::new()
+            .route("/api/nutrition/entries/copy", post(write::<false>))
+            .route("/api/v1/nutrition/entries/copy", post(write::<true>))
+            .layer(DefaultBodyLimit::max(16_384))
+    }
 
     fn data() -> Value {
         json!({"localDate":"2000-02-29","copies":[

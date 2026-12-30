@@ -1,11 +1,10 @@
 //! Workout comments only. The authenticated viewer, parent access, visible
 //! authors and displayed like counts all use one database snapshot.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     extract::{Path, Query, State},
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::get,
 };
 use chrono::NaiveDateTime;
 use serde::Deserialize;
@@ -23,12 +22,6 @@ use crate::{
     parse_uuid,
     social_reads::mobile_page,
 };
-
-pub fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/activities/{id}/comments", get(list))
-        .route("/api/v1/posts/{postId}/comments", get(list))
-}
 
 // listCursor re-encodes a JavaScript Date before accepting a cursor. This
 // requires exactly three fractional digits, even for a whole second.

@@ -1,12 +1,11 @@
 //! Patch one nutrition entry. Bun normalizes amounts before signing. SQL
 //! decides under lock whether the requested edit can run here.
 use axum::{
-    Extension, Json, Router,
+    Extension, Json,
     body::Bytes,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{StatusCode, Uri},
     response::{IntoResponse, Response},
-    routing::patch,
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -18,13 +17,6 @@ use crate::{
     database::PREPARE, entry_mutations::valid_entry, mutations::mobile_key, nutrition::js_trim,
     parse_uuid, write_auth::VerifiedWrite,
 };
-
-pub(crate) fn routes() -> Router<PgPool> {
-    Router::new()
-        .route("/api/nutrition/entries/{id}", patch(write))
-        .route("/api/v1/nutrition/entries/{id}", patch(write))
-        .layer(DefaultBodyLimit::max(8192))
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -258,6 +250,15 @@ mod tests {
     const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
     const OTHER: &str = "aa668e3d-36a1-54a4-aeec-75e72eb4d330";
+
+    fn routes() -> axum::Router<PgPool> {
+        use axum::{Router, extract::DefaultBodyLimit, routing::patch};
+
+        Router::new()
+            .route("/api/nutrition/entries/{id}", patch(write))
+            .route("/api/v1/nutrition/entries/{id}", patch(write))
+            .layer(DefaultBodyLimit::max(8192))
+    }
 
     fn uri(mobile: bool, id: &str) -> Uri {
         let prefix = if mobile { "/api/v1" } else { "/api" };
