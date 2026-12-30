@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
@@ -459,7 +460,9 @@ export function IntegrationsTable() {
       return;
     }
     if (provider.authType === "oauth") {
-      window.location.href = `/api/integrations/${provider.slug}/connect`;
+      window.location.href = apiUrl(
+        `/api/integrations/${provider.slug}/connect`
+      );
       return;
     }
     setSelectedProvider(provider);

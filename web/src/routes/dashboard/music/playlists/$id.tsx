@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import { useProvider } from "@/lib/integrations/availability";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, useLoaderData } from "@tanstack/react-router";
@@ -271,7 +272,7 @@ function SpotifyPage() {
                   : "Liked Songs needs one more Spotify permission. Reconnect Spotify to let Kamille read the songs you like."}
               </p>
               <Button asChild variant="outline">
-                <a href="/api/integrations/spotify/connect">
+                <a href={apiUrl("/api/integrations/spotify/connect")}>
                   Reconnect Spotify
                 </a>
               </Button>

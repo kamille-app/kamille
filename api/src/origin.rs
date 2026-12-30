@@ -92,7 +92,26 @@ fn local(raw: Option<&str>, bind: &str, debug: bool) -> Result<String, &'static 
 }
 
 pub fn validate() -> Result<&'static str, &'static str> {
-    ORIGIN.as_deref().map_err(|e| *e)
+    let site = ORIGIN.as_deref().map_err(|e| *e)?;
+    API.as_ref().map_err(|e| *e)?;
+    Ok(site)
+}
+
+// Optional HTTPS sibling for a static SPA. Browser links and the allowlisted
+// integration callback URLs stay on the public site. Its static host redirects
+// those callbacks (including the query) to the API.
+static API: LazyLock<Result<Option<String>, &'static str>> =
+    LazyLock::new(|| match env::var("KAMILLE_API_ORIGIN") {
+        Ok(raw) => https(&raw).map(Some),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(_) => Err("invalid API origin"),
+    });
+
+pub fn api() -> &'static str {
+    API.as_ref()
+        .expect("API origin must be validated")
+        .as_deref()
+        .unwrap_or_else(|| public())
 }
 
 pub fn public() -> &'static str {

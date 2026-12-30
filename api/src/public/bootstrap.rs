@@ -16,8 +16,11 @@ pub(super) struct Account(pub Value);
 
 pub(super) async fn guard(request: Request, next: Next) -> Response {
     let h = request.headers();
+    let web = kamille_api::origin::public();
+    let sibling = web != kamille_api::origin::api() && super::browser::allowed(h, web);
     let forbidden = h.get_all("sec-fetch-site").iter().count() > 1
-        || h.get("sec-fetch-site").is_some_and(|v| v != "same-origin")
+        || h.get("sec-fetch-site")
+            .is_some_and(|v| v != "same-origin" && !sibling)
         || h.get_all(header::ORIGIN).iter().count() > 1
         || h.get(header::ORIGIN).is_some_and(|v| {
             !v.to_str()

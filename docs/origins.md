@@ -17,7 +17,7 @@ A release build in public API mode refuses to start without an explicit
 `KAMILLE_PUBLIC_ORIGIN`. The Rust API ignores `BETTER_AUTH_URL` and
 `VITE_BASE_URL`.
 
-Terminate TLS at a proxy that serves the SPA and forwards API traffic on
+For a single origin, terminate TLS at a proxy that serves the SPA and forwards API traffic on
 that same origin. Reject unexpected hostnames at the proxy and keep the API
 port private. Browser writes must send the matching Origin header. Session,
 signup proof and OAuth state cookies are host-only and secure over HTTPS.
@@ -32,6 +32,26 @@ resource in the two discovery responses after changing hosts.
 curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-authorization-server"
 curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-protected-resource/mcp"
 ```
+
+## Static site with a separate API
+
+Keep the public origin on the SPA, for example `https://journal.example.org`.
+Set `KAMILLE_API_ORIGIN=https://api.example.org` on the API and
+`VITE_KAMILLE_API_ORIGIN=https://api.example.org` when building and testing
+the SPA. Use HTTPS hosts on the same site, without trailing slashes. Leave
+both settings unset for a single origin.
+
+The API accepts credentialed browser requests from the exact public origin.
+Session cookies stay on the API host. Users sign in again after changing
+hosts. Point MCP clients, mobile clients, webhooks and discovery checks
+directly at the API origin. Account verification and reset emails link to
+the API, which redirects back to the SPA.
+
+Keep registered integration callbacks on the public origin and redirect
+`/api/integrations/*` to the same path on the API, preserving query
+parameters. Serve SPA pages including `/oauth/consent` on the public host.
+Test deep links, callbacks and the signed-out dashboard before switching
+traffic. Never put credentials into the SPA build environment.
 
 ## Email and privacy contacts
 

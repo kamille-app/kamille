@@ -133,7 +133,7 @@ fn unauthorized(presented: bool) -> Response {
     let mut response = error(StatusCode::UNAUTHORIZED, -32001, message);
     let mut challenge = format!(
         r#"Bearer realm="kamille", resource_metadata="{}/.well-known/oauth-protected-resource/mcp", scope="read write""#,
-        kamille_api::origin::public()
+        kamille_api::origin::api()
     );
     if presented {
         challenge.push_str(r#", error="invalid_token", error_description="Invalid bearer token""#);
@@ -283,7 +283,7 @@ mod tests {
                 .unwrap();
             assert!(challenge.contains(&format!(
                 "{}/.well-known/oauth-protected-resource/mcp",
-                kamille_api::origin::public()
+                kamille_api::origin::api()
             )));
             assert!(!challenge.contains("invalid_token"));
             assert_eq!(

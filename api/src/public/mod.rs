@@ -12,6 +12,7 @@ mod app_social;
 mod app_tasks;
 mod app_watching;
 mod bootstrap;
+mod browser;
 mod connectors;
 mod consent;
 use kamille_api::integration_key as crypto;
@@ -221,44 +222,49 @@ pub fn router(
         .route("/api/social/profile/{username}", get(social::profile))
         .layer(Extension(pool.clone()))
         .with_state(access.clone());
-    Ok(web
-        .merge(views)
-        .merge(external::routes().layer(Extension(access.limits.clone())))
-        .merge(mobile)
-        .merge(mcp::routes().layer(Extension(pool.clone())))
-        .merge(oauth::routes().layer(Extension(access.limits.clone())))
-        .layer(Extension(Writer(writer.clone())))
-        .route(
-            "/readyz",
-            get(move |State(pool): State<PgPool>| async move {
-                let writable = match writer {
-                    Some(w) if kamille_api::jobs::schedules::standalone() => {
-                        healthy() && crate::writer_db::ready(&w, true).await
-                    }
-                    Some(w) => {
-                        crate::writer_db::ready(&w, true).await
-                            && sqlx::query_scalar::<_, bool>(
-                                "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
+    let router =
+        web.merge(views)
+            .merge(external::routes().layer(Extension(access.limits.clone())))
+            .merge(mobile)
+            .merge(mcp::routes().layer(Extension(pool.clone())))
+            .merge(oauth::routes().layer(Extension(access.limits.clone())))
+            .layer(Extension(Writer(writer.clone())))
+            .route(
+                "/readyz",
+                get(move |State(pool): State<PgPool>| async move {
+                    let writable =
+                        match writer {
+                            Some(w) if kamille_api::jobs::schedules::standalone() => {
+                                healthy() && crate::writer_db::ready(&w, true).await
+                            }
+                            Some(w) => crate::writer_db::ready(&w, true).await
+                                && sqlx::query_scalar::<_, bool>(
+                                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
                                    WHERE seen_at > statement_timestamp()-interval '30 seconds')",
-                            )
-                            .persistent(*database::PREPARE)
-                            .fetch_one(&pool)
-                            .await
-                            .unwrap_or(false)
+                                )
+                                .persistent(*database::PREPARE)
+                                .fetch_one(&pool)
+                                .await
+                                .unwrap_or(false),
+                            None => true,
+                        };
+                    if writable && database::ready(&pool).await && identity.available().await {
+                        StatusCode::OK
+                    } else {
+                        StatusCode::SERVICE_UNAVAILABLE
                     }
-                    None => true,
-                };
-                if writable && database::ready(&pool).await && identity.available().await {
-                    StatusCode::OK
-                } else {
-                    StatusCode::SERVICE_UNAVAILABLE
-                }
-            }),
-        )
-        .with_state(pool)
-        .merge(access.identity.clone().direct_auth_routes())
-        .fallback(|| async { StatusCode::NOT_FOUND })
-        .layer(middleware::from_fn_with_state(access, boundary)))
+                }),
+            )
+            .with_state(pool)
+            .merge(access.identity.clone().direct_auth_routes())
+            .fallback(|| async { StatusCode::NOT_FOUND })
+            .layer(middleware::from_fn_with_state(access, boundary));
+    let site = kamille_api::origin::public();
+    Ok(if kamille_api::origin::api() == site {
+        router
+    } else {
+        router.layer(middleware::from_fn_with_state(site, browser::serve))
+    })
 }
 
 #[derive(Clone)]

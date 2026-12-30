@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -229,7 +230,9 @@ export function WhoopPanel() {
             </Button>
           ) : (
             <Button asChild type="button">
-              <a href="/api/integrations/whoop/connect">Connect Whoop</a>
+              <a href={apiUrl("/api/integrations/whoop/connect")}>
+                Connect Whoop
+              </a>
             </Button>
           )}
           {data.status === "connected" || data.status === "error" ? (

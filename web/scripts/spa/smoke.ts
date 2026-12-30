@@ -10,6 +10,7 @@ import { sourceCodeUrl } from "../../src/lib/source-code-url.ts";
 
 const client = resolve(import.meta.dirname, "../../dist/spa/client");
 const origin = "https://spa.invalid";
+const api = process.env.VITE_KAMILLE_API_ORIGIN || origin;
 const shell = readFileSync(resolve(client, "index.html"), "utf8");
 const [pattern, ...rules] = readFileSync(resolve(client, "_headers"), "utf8")
   .trim()
@@ -88,7 +89,10 @@ try {
   await page.route("**/*", (route) => {
     const request = route.request();
     const { origin: host, pathname } = new URL(request.url());
-    if (host === origin && request.method() === "GET") {
+    if (
+      host === (pathname.startsWith("/api/") ? api : origin) &&
+      request.method() === "GET"
+    ) {
       if (pathname === "/api/dashboard/bootstrap") {
         if (signedIn) {
           return route.fulfill({

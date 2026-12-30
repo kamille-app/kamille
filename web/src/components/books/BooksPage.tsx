@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import { useProvider } from "@/lib/integrations/availability";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, Plus, RefreshCw, Search, Trash2, X } from "lucide-react";
@@ -793,7 +794,7 @@ function HardcoverFooter({
           </p>
           <a
             className="inline-flex h-8 w-full items-center justify-center rounded-[8px] bg-primary px-3 font-semibold text-[12px] text-primary-foreground leading-4 hover:bg-primary/90"
-            href="/api/integrations/hardcover/connect"
+            href={apiUrl("/api/integrations/hardcover/connect")}
           >
             {needsReconnect ? "Reconnect" : "Connect Hardcover"}
           </a>

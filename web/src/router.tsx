@@ -4,6 +4,16 @@ import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query
 import { DefaultNotFound } from "@/components/DefaultNotFound";
 import { routeTree } from "./routeTree.gen";
 
+import { apiOrigin, withApiOrigin } from "@/lib/http/api";
+
+// Install before router loaders or the streak observer can capture fetch.
+if (typeof window !== "undefined" && apiOrigin) {
+  window.fetch = withApiOrigin(
+    apiOrigin,
+    window.fetch.bind(window)
+  ) as typeof fetch;
+}
+
 export function getRouter() {
   const queryClient = new QueryClient();
 

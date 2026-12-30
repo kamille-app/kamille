@@ -62,7 +62,7 @@ async fn send_reset(auth: &Identity, email: &str) -> Result<(), CheckError> {
         .inspect_err(|_| refund(scope, email))?;
     let url = format!(
         "{}/api/auth/reset-password/{token}?callbackURL=%2Freset-password",
-        auth.origin
+        crate::origin::api()
     );
     if !mail::send(auth,email,"Reset your Kamille password",
         "Use the link below to choose a new password. It expires in one hour. If you didn't ask for this, ignore this email.",
@@ -244,7 +244,7 @@ pub(super) async fn send_verification(
             .inspect_err(|_| refund("verify-link", &email))?;
         let url = format!(
             "{}/api/auth/verify-email?token={token}&callbackURL=%2Fdashboard%2Fsettings%2Fnotifications",
-            auth.origin
+            crate::origin::api()
         );
         if !mail::send(&auth,&email,"Confirm your Kamille email",
             "Confirm this email to receive Kamille summaries and notifications. This link expires in one hour. If you didn't ask for this, ignore this email.",

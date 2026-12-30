@@ -88,7 +88,7 @@ fn redirect(mut url: Url, state: Option<&str>, code: Option<&str>) -> String {
     if let Some(state) = state {
         extra.push(("state", state));
     }
-    extra.push(("iss", kamille_api::origin::public()));
+    extra.push(("iss", kamille_api::origin::api()));
     let existing = url
         .query_pairs()
         .filter(|(k, _)| !extra.iter().any(|(s, _)| s == k))
@@ -137,7 +137,7 @@ async fn respond(
         ));
     }
     if param("resource").is_some_and(|v| {
-        !v.is_empty() && v.trim_end_matches('/') != format!("{}/mcp", kamille_api::origin::public())
+        !v.is_empty() && v.trim_end_matches('/') != format!("{}/mcp", kamille_api::origin::api())
     }) {
         return Err(invalid(
             "The app asked in a way Kamille doesn't support: resource must be this server's MCP URL.",

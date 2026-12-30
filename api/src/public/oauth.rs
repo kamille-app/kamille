@@ -52,7 +52,7 @@ async fn preflight() -> Response {
 }
 
 async fn discovery(uri: Uri) -> Response {
-    let issuer = kamille_api::origin::public();
+    let issuer = kamille_api::origin::api();
     let methods = ["client_secret_basic", "client_secret_post", "none"];
     let body = match uri.path().trim_end_matches('/') {
         "/.well-known/oauth-protected-resource" | "/.well-known/oauth-protected-resource/mcp" => {
@@ -484,14 +484,14 @@ mod tests {
             if path.contains("protected-resource") {
                 assert_eq!(
                     metadata["resource"],
-                    format!("{}/mcp", kamille_api::origin::public())
+                    format!("{}/mcp", kamille_api::origin::api())
                 );
                 assert_eq!(
                     metadata["authorization_servers"],
-                    json!([kamille_api::origin::public()])
+                    json!([kamille_api::origin::api()])
                 );
             } else {
-                assert_eq!(metadata["issuer"], kamille_api::origin::public());
+                assert_eq!(metadata["issuer"], kamille_api::origin::api());
                 assert_eq!(
                     metadata["code_challenge_methods_supported"],
                     json!(["S256"])

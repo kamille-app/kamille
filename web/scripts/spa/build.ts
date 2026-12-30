@@ -43,6 +43,7 @@ try {
       env: {
         PATH: process.env.PATH,
         NODE_ENV: "production",
+        VITE_KAMILLE_API_ORIGIN: process.env.VITE_KAMILLE_API_ORIGIN ?? "",
         VITE_KAMILLE_REVISION: process.env.VITE_KAMILLE_REVISION ?? "",
       },
     }

@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -252,7 +253,7 @@ export function PlaylistsPanel({
                   size="sm"
                   variant="outline"
                 >
-                  <a href="/api/integrations/spotify/connect">
+                  <a href={apiUrl("/api/integrations/spotify/connect")}>
                     Reconnect Spotify
                   </a>
                 </Button>

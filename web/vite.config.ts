@@ -57,6 +57,15 @@ const proxy = {
   "^/oauth/(?:authorize|register|revoke|token)(?:/|\\?|$)": rust,
 };
 
+const apiOrigin = process.env.VITE_KAMILLE_API_ORIGIN;
+if (
+  apiOrigin &&
+  (!apiOrigin.startsWith("https://") || new URL(apiOrigin).origin !== apiOrigin)
+)
+  throw new Error(
+    "VITE_KAMILLE_API_ORIGIN must be an HTTPS origin without a path"
+  );
+
 export default defineConfig({
   envDir: false,
   server: {

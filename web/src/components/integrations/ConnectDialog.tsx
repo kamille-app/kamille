@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/http/api";
 import {
   Dialog,
   DialogContent,
@@ -68,7 +69,9 @@ export function ConnectDialog({
       } else if (authType === "oauth") {
         // Strava OAuth flow - redirect immediately
         onOpenChange(false);
-        window.location.href = `/api/integrations/${providerSlug}/connect`;
+        window.location.href = apiUrl(
+          `/api/integrations/${providerSlug}/connect`
+        );
         return; // Return immediately since we're redirecting
       }
     } catch (err) {
