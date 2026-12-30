@@ -75,8 +75,9 @@ bun --no-env-file scripts/spa/check-site.ts
 ```
 
 [Dockerfile.site](../web/Dockerfile.site) runs the same build. Its final image
-contains only the finished files in **`/site`** and cannot run as a container.
-From the repository root, copy them to `out/site` with
+contains only the finished files in **`/dist`** and cannot run as a container.
+Static hosts commonly look for a folder named `dist`. From the repository
+root, copy the files to `out/dist` with
 
 ```sh
 docker build -f web/Dockerfile.site \

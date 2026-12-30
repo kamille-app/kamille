@@ -1,5 +1,5 @@
 # Static files for a site whose API has its own origin. The final image holds
-# only the finished files in /site, for a static host or script to copy out.
+# only the finished files in /dist, for a static host or script to copy out.
 FROM oven/bun:1.4.4 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -16,4 +16,4 @@ ARG VITE_KAMILLE_REVISION
 RUN : "${VITE_KAMILLE_API_ORIGIN:?is required}" && bun run build:spa
 
 FROM scratch
-COPY --from=build /app/dist/spa/client/ /site/
+COPY --from=build /app/dist/spa/client/ /dist/
