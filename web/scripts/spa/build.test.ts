@@ -76,3 +76,23 @@ it("only accepts full Git revisions for the public source link", () => {
     expect(() => sourceCodeUrl(invalid)).toThrow("VITE_KAMILLE_REVISION");
   }
 });
+
+it("links a modified version to its own public source", () => {
+  const own = "https://git.example.org/my-kamille/tree/my-release";
+  const revision = "0123456789".repeat(4);
+  expect(sourceCodeUrl(undefined, own)).toBe(own);
+  expect(sourceCodeUrl(revision, own)).toBe(own);
+  expect(sourceCodeUrl(revision, "")).toContain(revision);
+  expect(() => sourceCodeUrl("main", own)).toThrow("VITE_KAMILLE_REVISION");
+  for (const invalid of [
+    "http://git.example.org/my-kamille",
+    "javascript:alert(1)",
+    "git.example.org",
+    "https://",
+    "https://user:password@git.example.org/my-kamille",
+  ]) {
+    expect(() => sourceCodeUrl(undefined, invalid)).toThrow(
+      "VITE_KAMILLE_SOURCE_URL"
+    );
+  }
+});

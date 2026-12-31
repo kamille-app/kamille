@@ -101,6 +101,7 @@ docker build -f web/Dockerfile.site \
 | `VITE_KAMILLE_HSTS` | Optional. `Strict-Transport-Security` value. The default `max-age=31536000` covers only the site's own host. To cover all subdomains and allow browser preload lists, use `max-age=31536000; includeSubDomains; preload` |
 | `VITE_KAMILLE_LEGACY_MCP` | Optional. Set to `1` for [MCP reconnect guidance](origins.md#migrating-an-existing-mcp-endpoint) |
 | `VITE_KAMILLE_REVISION` | Optional. Full Git commit for the **Source code** link |
+| `VITE_KAMILLE_SOURCE_URL` | Optional. Public HTTPS address of the source of a modified version. The **Source code** link opens it instead |
 | `VITE_KAMILLE_STORAGE_ORIGIN` | Optional. [Storage origin](origins.md#storage-origin). Limits connections to the hosts the page needs |
 
 All origins must use HTTPS without a path, trailing slash or credentials. An

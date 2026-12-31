@@ -47,7 +47,7 @@ unusable.
 - [Develop the SPA](docs/spa-build.md) and [run the Rust API](api/README.md)
 - [Use the mobile API](docs/api-v1.md)
 - [Contribute](CONTRIBUTING.md), [run browser tests](docs/smoke.md) or [report a security problem](SECURITY.md)
-- [Build and verify container releases](docs/releasing.md)
+- [See what changed](CHANGELOG.md) and [how releases are made](docs/releasing.md)
 - [Get help and see what is supported](SUPPORT.md)
 
 ## License and name
@@ -60,5 +60,13 @@ The Kamille name and flower mark are reserved. The software license grants
 no trademark rights. Identify forks and independently operated services
 clearly and avoid suggesting official endorsement. For a renamed fork, update
 the [mark](web/src/components/brand/KamilleMark.tsx), icons, web manifest,
-social preview and app titles. When deploying a modified version, point the
-**Source code** link at its corresponding source, including build scripts.
+social preview and app titles.
+
+When deploying a modified version, point the **Source code** link at its
+corresponding source, including build scripts. Set the public address in `.env`
+and build the web image again. The published images already link to the exact
+commit they were built from.
+
+```dotenv
+VITE_KAMILLE_SOURCE_URL=https://git.example.org/my-kamille/tree/my-release
+```

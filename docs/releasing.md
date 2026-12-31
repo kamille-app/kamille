@@ -71,7 +71,38 @@ only if it adds an advisory. To run the same lookup locally with
 bash scripts/advisories.sh /path/to/osv-scanner
 ```
 
-## Publish a rolling release
+## Make a version
+
+A version is a Git tag such as `v0.1.0` on a commit of `main`. The
+[release workflow](../.github/workflows/release.yml) gives the images of that
+commit their version and creates the GitHub release. It builds nothing, so a
+version is exactly what CI tested.
+
+1. Choose the number. While the first number is 0, raise the second one if
+   anybody has to do something for the upgrade, and the third one otherwise.
+2. In a pull request, give the version its date in the
+   [changelog](../CHANGELOG.md), as in `## 0.1.0 (2027-01-15)`. Put **Needs
+   action** first. The release stops without a date.
+3. Merge it and wait until **Publish images** has finished for that commit.
+4. Tag the commit on `main` and push the tag.
+
+   ```sh
+   git tag -a v0.1.0 -m "Kamille 0.1.0" <commit>
+   git push origin v0.1.0
+   ```
+
+If the images are not there yet, the workflow fails and changes nothing. Run
+it again later. A version never moves to another image. If one is broken,
+release the next number.
+
+| Image tag | Meaning |
+| --- | --- |
+| `0.1.0` | One version. Does not change |
+| `latest` | The highest version |
+| `edge` | The newest commit on `main` that passed CI |
+| Full commit | One commit on `main` that passed CI |
+
+## Publish the images of main
 
 The publisher uses the run's built-in GitHub token with `packages: write`.
 The test jobs have read-only repository access. Before the first release,
@@ -88,8 +119,8 @@ before announcing availability.
 Native Linux runners build both images on AMD64 and ARM64. They push by
 digest first. After both runners succeed, the publisher creates a multi-platform
 index for each image tagged with the full Git commit SHA. It verifies both
-architectures in each index before updating `latest`. If `main` has moved,
-the older run keeps its commit tags and skips `latest`.
+architectures in each index before updating `edge`. If `main` has moved,
+the older run keeps its commit tags and skips `edge`.
 
 Each build gets a second attempt within the run. If publishing still fails,
 open the failed **Publish images** run in the Actions tab and choose

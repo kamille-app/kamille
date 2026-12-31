@@ -166,7 +166,10 @@ try {
   await source.waitFor();
   assert.equal(
     await source.getAttribute("href"),
-    sourceCodeUrl(process.env.VITE_KAMILLE_REVISION)
+    sourceCodeUrl(
+      process.env.VITE_KAMILLE_REVISION,
+      process.env.VITE_KAMILLE_SOURCE_URL
+    )
   );
 
   await page.goto(origin + "/terms");

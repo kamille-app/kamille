@@ -115,7 +115,8 @@ jobs:
           }
           publish_index "$API_IMAGE" "$API_AMD64" "$API_ARM64"
           publish_index "$WEB_IMAGE" "$WEB_AMD64" "$WEB_ARM64"
-      - name: Advance latest only for the current main commit
+      # release.yml moves latest. This tag is for people who test main.
+      - name: Advance edge only for the current main commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -125,5 +126,5 @@ jobs:
             exit 0
           fi
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
-            docker buildx imagetools create --tag "$image:latest" "$image:$REVISION"
+            docker buildx imagetools create --tag "$image:edge" "$image:$REVISION"
           done
