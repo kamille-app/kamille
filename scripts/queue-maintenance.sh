@@ -241,12 +241,14 @@ END $verify$;
 SQL
 createdb -T postgres km_refresh
 psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
-for target in --lib '--bin kamille-api'; do
- # shellcheck disable=SC2086
+# One test in the library, and the whole module of the API, whatever its tests are called.
+refresh() {
  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= TODOIST_CLIENT_ID=fixture TODOIST_CLIENT_SECRET=fixture \
   PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
-  scripts/fixture-test.sh kamille-api todoist_refresh --features queue-rehearsal $target
-done
+  scripts/fixture-test.sh kamille-api "$1" --features queue-rehearsal "${@:2}"
+}
+refresh todoist_refresh_by_a_sync_job --lib
+refresh public::week::todoist::client::rehearsal:: --bin kamille-api
 createdb -T postgres km_shelf
 sed -n '/^INSERT INTO public."user"/,/^INSERT INTO public.books/p' api/parity/shelf.sql | psql -X -v ON_ERROR_STOP=1 -d km_shelf
 psql -X -v ON_ERROR_STOP=1 -d km_shelf <<'SQL'
