@@ -4,6 +4,7 @@ pub(super) mod codes;
 mod devices;
 mod links;
 pub(super) mod mail;
+pub(super) use kamille_platform::mail::address;
 pub(crate) use mail::{
     Delivery, check_in_email, notification_email, summary_email, sync_failed_email, sync_worked,
     worker_alert,
@@ -29,7 +30,6 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
     time::{Duration, Instant},
 };
-use unicode_normalization::UnicodeNormalization;
 
 type Tx<'a> = Transaction<'a, Postgres>;
 type Answer = Result<Response, CheckError>;
@@ -78,11 +78,6 @@ fn failed() -> Response {
 
 fn field<'a>(body: &'a Value, key: &str) -> &'a str {
     body[key].as_str().unwrap_or_default().trim()
-}
-
-pub(super) fn address(raw: &str) -> Option<String> {
-    let value = raw.trim().nfc().collect::<String>().to_lowercase();
-    (value.len() <= 254 && mail::domain(&value).is_some()).then_some(value)
 }
 
 fn signed(secret: &[u8], fields: &[&str]) -> String {

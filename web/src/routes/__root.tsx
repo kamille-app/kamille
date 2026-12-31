@@ -2,21 +2,17 @@ import type { QueryClient } from "@tanstack/react-query";
 import {
   createRootRouteWithContext,
   HeadContent,
-  Outlet,
   Scripts,
-  useLocation,
 } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { Toaster } from "sonner";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { DefaultNotFound } from "@/components/DefaultNotFound";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ToastArea } from "@/components/ui/toast-area";
 import { AuthProvider } from "@/lib/auth/use-auth";
-import { MotionProvider } from "@/components/motion/MotionProvider";
+import { PageOutlet } from "@/components/motion/PageOutlet";
 import { siteShareMeta } from "@/lib/landing-share";
 import { reloadForMissingChunk } from "@/lib/stale-chunks";
-import { AnimatePresence, m } from "motion/react";
 import "@/styles/app.css";
 
 export const Route = createRootRouteWithContext<{
@@ -69,39 +65,11 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootComponent() {
-  const location = useLocation();
-  const [hasViewTransition, setHasViewTransition] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-
-  // Check if View Transitions API is available (runs once on mount)
-  useEffect(() => {
-    setIsMounted(true);
-    setHasViewTransition("startViewTransition" in document);
-  }, []);
-
-  const useViewTransitions = isMounted && hasViewTransition;
-
   return (
     <RootDocument>
-      <MotionProvider>
-        <ErrorBoundary>
-          {useViewTransitions ? (
-            <Outlet />
-          ) : (
-            <AnimatePresence mode="wait">
-              <m.div
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                initial={{ opacity: 0 }}
-                key={location.pathname}
-                transition={{ duration: 0.2 }}
-              >
-                <Outlet />
-              </m.div>
-            </AnimatePresence>
-          )}
-        </ErrorBoundary>
-      </MotionProvider>
+      <ErrorBoundary>
+        <PageOutlet />
+      </ErrorBoundary>
     </RootDocument>
   );
 }
@@ -116,7 +84,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ThemeProvider>
           <AuthProvider>
             {children}
-            <Toaster closeButton richColors />
+            <ToastArea />
           </AuthProvider>
         </ThemeProvider>
 
