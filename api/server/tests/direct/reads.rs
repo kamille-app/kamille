@@ -170,8 +170,8 @@ async fn every_get_route_answers() {
             .json(&json!({"email":"reads@example.test","password":"Café parity 42"}))
     };
     let browser = check(login().header("origin", ORIGIN), 200).await;
-    let cookie = browser.headers().get_all(header::SET_COOKIE).iter();
-    let cookie = cookie.last().unwrap().to_str().unwrap();
+    let mut cookies = browser.headers().get_all(header::SET_COOKIE).iter();
+    let cookie = cookies.next_back().unwrap().to_str().unwrap();
     let cookie = cookie.split(';').next().unwrap();
     let app = check(login(), 200).await;
     let token = app.headers()["set-auth-token"].to_str().unwrap();
