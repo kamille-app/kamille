@@ -47,7 +47,7 @@ async fn demo_pages_agree_and_the_account_can_be_deleted() {
             .json(&json!({"email":EMAIL,"password":PASSWORD}))
     };
     let browser = check(login(), 200).await;
-    let cookie = browser.headers().get_all(header::SET_COOKIE).iter().last();
+    let cookie = browser.headers().get_all(header::SET_COOKIE).iter().next_back();
     let cookie = cookie.unwrap().to_str().unwrap().split(';').next().unwrap();
     let get = async |path: &str| {
         let request = client.get(format!("{URL}{path}")).header("cookie", cookie);
