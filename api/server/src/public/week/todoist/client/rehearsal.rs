@@ -185,16 +185,18 @@ async fn pool_as(login: &str) -> PgPool {
 }
 async fn pool_with(login: &str, patience: Duration) -> PgPool {
     let env = |name| std::env::var(name).unwrap();
-    sqlx::postgres::PgPoolOptions::new()
+    let pool = sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
         .acquire_timeout(patience)
-        .connect(&format!(
+        .connect_lazy(&format!(
             "postgres://{login}:{}@127.0.0.1:{}/km_refresh",
             env("PROBE_PG_PASSWORD"),
             env("PROBE_PG_PORT")
         ))
-        .await
-        .unwrap()
+        .unwrap();
+    // Connect now. A slow computer needs much of a limit only for that.
+    drop(every_connection(&pool).await);
+    pool
 }
 
 async fn stored(pool: &PgPool, user: &str) -> Stored {
