@@ -99,8 +99,9 @@ network named `front`. If `172.16.83.0/28` is in use on your host, set the
 first three numbers of another private network, for example
 `KAMILLE_WEB_NETWORK=10.83.16`. Run `docker compose down` before you change
 it, because some Compose versions keep an existing network as it is. The
-proxy on the host then arrives from `10.83.16.1`. A proxy that runs in its own container can join `front` with a
-fixed address from 3 to 7 and forward to `web:80`.
+proxy on the host then arrives from `10.83.16.1`. A proxy that runs in its
+own container can join `front` with a fixed address from 3 to 7 and forward
+to `web:80`.
 
 ### HTTPS only in browsers
 
@@ -182,8 +183,9 @@ only on the [`front` network](#behind-a-tls-proxy). Check two things.
 
 - **A proxy in its own container** no longer reaches `web:80` over the
   project's default network. Connect it to `front` with an address from 3 to
-  7, for example in `compose.override.yaml`. Use that address for
-  `KAMILLE_WEB_TRUSTED_PROXIES`. A proxy on the host needs no change.
+  7, for example in `compose.override.yaml`. Once the proxy replaces
+  `X-Forwarded-For`, use that address for `KAMILLE_WEB_TRUSTED_PROXIES`. A
+  proxy on the host still reaches `127.0.0.1:8080`.
 
   ```yaml
   services:

@@ -12,7 +12,7 @@ RUN bun run build:spa && bun --no-env-file scripts/spa/caddy.ts
 FROM caddy:2.11.9-alpine
 COPY public/license.txt public/notices.txt /usr/share/doc/kamille/
 COPY Caddyfile /etc/caddy/Caddyfile
-COPY start.sh /usr/local/bin/start-web
+COPY start.sh /etc/caddy/start.sh
 COPY --from=build /app/dist/caddy/spa.caddy /etc/caddy/spa.caddy
 COPY --from=build /app/dist/caddy/site/ /srv/
 COPY --from=build /app/dist/caddy/assets/ /opt/assets/
@@ -22,4 +22,4 @@ RUN chmod -R a+rX /srv /opt/assets /etc/caddy \
 USER 1000:1000
 RUN caddy validate --config /etc/caddy/Caddyfile
 EXPOSE 80
-CMD ["sh", "/usr/local/bin/start-web"]
+CMD ["sh", "/etc/caddy/start.sh"]
