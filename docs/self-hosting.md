@@ -161,24 +161,25 @@ to contact you, how the server handles backups, and which services you enable.
 1. Stop incoming use. From the installation directory run `docker compose down`
    to stop writers and keep the volumes. **Do not add `-v`**. Keep the same
    directory or Compose project name on every start.
-2. Take a consistent, encrypted backup of the stopped `pgdata`, `objects`
-   and `queues` volumes, both configuration files, and the matching source
-   revision or image digests. Retain the `chunks` volume for tabs still
-   using earlier versions. Test restoring into an isolated project before
-   relying on a backup. Block external delivery in recovery tests.
+2. [Back up](backup.md) the database, uploaded files, queues, configuration
+   files and version. Keep the backup encrypted, and
+   [try restoring it](backup.md#try-a-restore) before you rely on it. Retain
+   the `chunks` volume for tabs still using earlier versions.
 3. Check out the intended release. Build both images with the quick-start
    build command, or use [matching registry images](releasing.md). Run
    `docker compose up -d --build`. Check the one-shot jobs, readiness, sign-in,
    a saved entry and a file upload before reopening access.
 4. If an upgrade fails, keep traffic off. Resolve the failure and rerun
    startup. Never edit previous migrations or erase the migration journal.
-   If rollback requires older data, restore the matching volumes, configuration
-   and release together. Rolling back containers alone does not undo SQL changes.
+   If rollback requires older data, [restore](backup.md#before-an-upgrade) the
+   matching volumes, configuration and release together. Rolling back
+   containers alone does not undo SQL changes.
 
 The generated credentials are for a new installation. Changing a password
 in a file alone cannot rotate an initialized database owner's password.
 Preserve the signing and integration keys. A lost encryption key can require
-users to reconnect providers.
+users to reconnect providers. To stop Kamille for good, see
+[stop or remove Kamille](backup.md#stop-or-remove-kamille).
 
 ### Updating to the `front` network
 

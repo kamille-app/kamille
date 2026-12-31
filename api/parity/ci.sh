@@ -222,7 +222,11 @@ require_test "$library_test" identity::password::integration::sessions_and_proof
 require_test "$library_test" identity::password::integration::a_link_or_proof_allows_a_few_passwords
 require_test "$library_test" identity::password::integration::ipv6_sites_have_their_own_window
 require_test "$library_test" identity::password::integration::known_sign_ins_share_the_kept_slot
-"${clean[@]}" "$parser_test" --ignored matches_spa
+require_test "$parser_test" public::media::imports::csv::tests::library_csv_matches_spa
+require_test "$parser_test" public::media::imports::letterboxd::tests::letterboxd_matches_spa
+require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
+require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
+scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)
@@ -250,7 +254,7 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
-"${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
+scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
@@ -268,7 +272,7 @@ INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
 INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,created_at,updated_at)
  VALUES(gen_random_uuid(),'closing-account','todoist','connected',now(),now());
 SQL
-"${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
+scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
   "$library_test" --ignored erasure_survives_disconnect
 
 "${owner[@]}" <<'SQL'
@@ -313,9 +317,9 @@ SQL
 "${owner[@]}" -f api/parity/direct-effects.sql
 auth_secret=$("${clean[@]}" openssl rand -hex 32)
 auth_test=("${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" AUTH_PARITY_SECRET="$auth_secret")
-"${auth_test[@]}" "$library_test" --ignored identity::email::integration
-"${auth_test[@]}" "$library_test" --ignored identity::password::integration
-"${auth_test[@]}" "$identity_test" --ignored
+scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::email::integration
+scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::password::integration
+scripts/ran-tests.sh "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then
   exit 0
