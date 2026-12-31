@@ -106,21 +106,15 @@ try {
   }
   if (process.env.PROBE_PG_PORT) {
     execFileSync(
-      "cargo",
+      "scripts/fixture-test.sh",
       [
-        "test",
-        "--locked",
-        "-p",
         "kamille-api",
+        "github_round_trip",
         "--features",
         "queue-rehearsal",
         "--lib",
-        "github_round_trip",
-        "--",
-        "--ignored",
       ],
       {
-        cwd: "api",
         stdio: "inherit",
         env: {
           ...process.env,
@@ -223,20 +217,9 @@ async function test() {
         assert(Number.isInteger(pgPort) && pgPort > 0 && pgPort <= 65535);
         assert(/^[0-9a-f-]{36}$/.test(pw));
         execFileSync(
-          "cargo",
-          [
-            "test",
-            "--locked",
-            "-p",
-            "kamille-api",
-            "--bin",
-            "kamille-api",
-            "consume_picture_fixture",
-            "--",
-            "--ignored",
-          ],
+          "scripts/fixture-test.sh",
+          ["kamille-api", "consume_picture_fixture", "--bin", "kamille-api"],
           {
-            cwd: "api",
             stdio: "inherit",
             env: {
               PATH: process.env.PATH,
