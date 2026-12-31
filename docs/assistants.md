@@ -85,8 +85,8 @@ An operator can answer 404 at the proxy for `/mcp`, `/oauth/authorize`,
 
 The assistant sees the read tools and, with write access, also the write
 tools. Strava data is never included. The four bowel movement tools appear
-only for accounts with the `bowel_movement_tracking` feature. Neither the web
-app nor the account commands can switch that on today.
+only for accounts with the `bowel_movement_tracking` feature, which an operator
+[switches on](cli.md#features-of-one-account).
 
 The list comes from the [tool catalogue](../api/server/src/public/mcp/catalog.json)
 that the server sends to assistants. Each line is the first sentence of the

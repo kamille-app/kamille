@@ -1,8 +1,68 @@
 # Hosting Kamille
 
-The [quick start](../README.md#try-it-locally) builds both application images
-from source. Use a dedicated Compose project and start from an empty database.
+The [quick start](../README.md#try-it-locally) installs the published images
+on one machine. This guide explains the installation and takes it to a public
+address. Use a dedicated Compose project and start from an empty database.
 The migration command understands this repository's SQLx history only.
+
+## Install from published images
+
+Commits on `main` that pass CI are published for AMD64 and ARM64 at
+`ghcr.io/kamille-app/kamille-api` and `ghcr.io/kamille-app/kamille-web`. You
+can download them without signing in. A release is the Git commit it was built
+from. The two images and `compose.yaml` must come from the same one.
+
+```sh
+git clone https://github.com/kamille-app/kamille.git
+cd kamille
+sh scripts/configure.sh
+sh scripts/use-release.sh
+docker compose up -d --build
+```
+
+[`use-release.sh`](../scripts/use-release.sh) takes the newest release. It
+downloads both images, checks that they belong together, checks out their
+commit and writes their digests to `.env`.
+
+```dotenv
+KAMILLE_API_IMAGE=ghcr.io/kamille-app/kamille-api@sha256:<digest>
+KAMILLE_WEB_IMAGE=ghcr.io/kamille-app/kamille-web@sha256:<digest>
+```
+
+**This pins the version.** Kamille keeps these images until you
+[take another release](#take-another-release).
+
+`--build` in the last command only builds a small helper that sets up the
+file storage. If you changed `compose.yaml`, Git may refuse to check out
+another release. Put your changes in `compose.override.yaml` instead.
+
+### First visit to a remote server
+
+Kamille listens only on the server itself. To open it before HTTPS is set up,
+forward the port from your own computer, and keep the command running.
+
+```sh
+ssh -N -L 8080:localhost:8080 you@server.example.org
+```
+
+Then open `http://localhost:8080` in your browser.
+
+## What you need
+
+- **Processor:** AMD64 or ARM64.
+- **Disk:** about 1 GB for the images of one release, and about 100 MB for an
+  empty installation. An upgrade needs up to 300 MB more until you remove the old
+  images. Your entries and pictures come on top.
+- **Memory:** right after the start, with one account, all containers together
+  used about 280 MiB. **How much a busy installation needs is not measured.**
+  Pictures and imports need far more for a moment, which is why the API may
+  use up to 1 GiB. See [memory limits](#memory-limits).
+
+- **Building from source** instead took about 4 minutes on 4 processors, needed
+  about 2.6 GiB of free memory and left 2 GB of build cache. A small server
+  should use the published images.
+
+These numbers come from CI on an AMD64 machine with 16 GB of memory.
 
 ## What starts
 
@@ -30,6 +90,12 @@ preserve the original Host, path, query, request body and content headers,
 and disable caching of API and signed file responses. Support streaming and
 uploads up to 10 MiB. Do not publish the API, data services or storage console.
 
+**From outside, only your proxy has to be reachable.** Open port 443 for
+HTTPS and port 80 for the redirect and for certificates that are checked over
+HTTP. Keep 8080 closed. Compose binds it to the machine itself. The server
+needs outgoing HTTPS for the services you enable, and access to
+`github.com`, `ghcr.io` and Docker Hub for installations and upgrades.
+
 Edit the existing keys in `.env` before starting the public listener.
 
 ```dotenv
@@ -52,9 +118,24 @@ set registration to `open`, recreate the API and check
 
 Store optional API settings in a private `.env.integrations` file next to
 `compose.yaml`. Keep it outside source control and restrict it to the owner.
+The [settings reference](configuration.md) says which file each setting belongs
+in. In the wrong one it has no effect.
 Run `docker compose up -d --build` after changes. Shell variables take
 precedence over Compose's .env file. Use a clean shell without unrelated
 service credentials.
+
+### Running without email
+
+Kamille works with `EMAIL_DELIVERY=off`. Then nobody gets codes, links or
+notices, which has these effects.
+
+- **Registration.** People cannot sign up themselves. [Create their account](cli.md#create-an-account)
+  on the command line.
+- **Forgotten passwords.** People cannot reset them. Use
+  [`users reset-password`](cli.md#disable-re-enable-or-reset-a-password).
+- **Email address.** People cannot change it.
+- **Notices.** Nobody hears about a sign-in from a new device, and there are
+  no summary or reminder emails.
 
 ### Behind a TLS proxy
 
@@ -77,9 +158,9 @@ address on, and Kamille has to know which proxy to believe.
 
 2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
    web container sees it. A proxy on the same host arrives from
-   `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
-   CDN sits in front of your proxy and the proxy extends the header, list the
-   CDN's ranges too.
+   `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If
+   Cloudflare sits in front of your proxy, see
+   [behind Cloudflare](#behind-cloudflare).
 3. Run `docker compose up -d`, sign in through your public address and check
    the address of the newest session.
 
@@ -106,6 +187,121 @@ it, because some Compose versions keep an existing network as it is. The
 proxy on the host then arrives from `10.83.16.1`. A proxy that runs in its
 own container can join `front` with a fixed address from 3 to 7 and forward
 to `web:80`.
+
+### Complete proxy examples
+
+Both examples serve only `kamille.example.org`, which you replace everywhere,
+and work with the settings above, including
+`KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1`. CI runs both in front of the
+published images, with the largest allowed upload.
+
+**Caddy** gets and renews the certificate itself. This is the whole
+`Caddyfile`. Caddy sends every host name from port 80 to HTTPS, and refuses
+all others there.
+
+<!-- published-test: caddy -->
+```caddyfile
+kamille.example.org {
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-For {remote_host}
+	}
+}
+```
+
+**nginx** needs a certificate from another program. The paths are those that
+Certbot uses. Without `client_max_body_size` nginx refuses uploads above 1 MB.
+Access logs are off because addresses can contain one-time codes and signed
+links to files.
+
+**This needs nginx 1.19.4 or newer.** `nginx -v` shows yours. Older versions do
+not know `ssl_reject_handshake`. The first two blocks refuse every other host
+name. nginx allows only one `default_server` for each port, so remove the
+default site that came with your nginx, or leave out these blocks if one of
+your own sites is the default. The example listens on IPv4. If your host name
+also has an IPv6 address, add a line for `[::]:80` or `[::]:443` next to each
+`listen` line, with the same words after it.
+
+<!-- published-test: nginx -->
+```nginx
+server {
+    listen 80 default_server;
+    access_log off;
+    return 444;
+}
+
+server {
+    listen 443 ssl default_server;
+    ssl_reject_handshake on;
+    access_log off;
+    return 444;
+}
+
+server {
+    listen 80;
+    server_name kamille.example.org;
+    access_log off;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name kamille.example.org;
+    access_log off;
+
+    ssl_certificate /etc/letsencrypt/live/kamille.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/kamille.example.org/privkey.pem;
+
+    client_max_body_size 11m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+    }
+}
+```
+
+### Behind Cloudflare
+
+If visitors reach your TLS proxy through Cloudflare, the address that connects
+to it is Cloudflare's. All visitors would then share a few addresses and their
+limits. Have the proxy take the visitor's address from `CF-Connecting-IP`, but
+only if Cloudflare sent the request. It keeps replacing `X-Forwarded-For`, and
+`KAMILLE_WEB_TRUSTED_PROXIES` still names only your proxy.
+
+In both examples, replace the two ranges with **all** of
+[Cloudflare's](https://www.cloudflare.com/ips/). Check the list from time to
+time. Visitors who come through a range that is missing share one address.
+
+**nginx:** put these lines at the top of the file with the example above. nginx
+needs its real IP module for this. `nginx -V` then shows
+`--with-http_realip_module`.
+
+<!-- published-test: nginx-cloudflare -->
+```nginx
+set_real_ip_from 192.0.2.0/24;
+set_real_ip_from 2001:db8::/32;
+real_ip_header CF-Connecting-IP;
+```
+
+**Caddy:** put this block at the top of the `Caddyfile`, and change the line in
+the example to `header_up X-Forwarded-For {client_ip}`.
+
+<!-- published-test: caddy-cloudflare -->
+```caddyfile
+{
+	servers {
+		trusted_proxies static 192.0.2.0/24 2001:db8::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+```
+
+CI runs both, with a local address in place of Cloudflare. It checks that the
+API counts two visitors separately, and that somebody who goes around
+Cloudflare cannot choose an address.
 
 ### HTTPS only in browsers
 
@@ -165,21 +361,45 @@ to contact you, how the server handles backups, and which services you enable.
    files and version. Keep the backup encrypted, and
    [try restoring it](backup.md#try-a-restore) before you rely on it. Retain
    the `chunks` volume for tabs still using earlier versions.
-3. Check out the intended release. Build both images with the quick-start
-   build command, or use [matching registry images](releasing.md). Run
+3. [Take the new release](#take-another-release). If you build from source,
+   check out the commit and build both images instead. Run
    `docker compose up -d --build`. Check the one-shot jobs, readiness, sign-in,
    a saved entry and a file upload before reopening access.
 4. If an upgrade fails, keep traffic off. Resolve the failure and rerun
    startup. Never edit previous migrations or erase the migration journal.
-   If rollback requires older data, [restore](backup.md#before-an-upgrade) the
-   matching volumes, configuration and release together. Rolling back
-   containers alone does not undo SQL changes.
+   To go back, [restore the backup](backup.md#before-an-upgrade) from before
+   the upgrade. It brings back the volumes, configuration and release
+   together, and names the old images, so there is nothing to build. Changing
+   only the images back does not undo SQL changes, and an older release
+   refuses a database with newer migrations.
 
 The generated credentials are for a new installation. Changing a password
 in a file alone cannot rotate an initialized database owner's password.
 Preserve the signing and integration keys. A lost encryption key can require
 users to reconnect providers. To stop Kamille for good, see
 [stop or remove Kamille](backup.md#stop-or-remove-kamille).
+
+### Take another release
+
+Run this in the installation folder. It works for every installation made with
+`git clone`, whatever its version and also if you built the images yourself
+until now.
+
+<!-- published-test: release -->
+```sh
+git fetch --quiet origin main &&
+  git show FETCH_HEAD:scripts/use-release.sh > .git/use-release.sh &&
+  sh .git/use-release.sh
+```
+
+This takes the newest release. For a certain one, add its full commit to the
+last line. Not every commit on `main` has images. The script stops if one is
+missing, and then changes nothing.
+
+To read the script first, run only the first two lines and open
+`.git/use-release.sh`. Each time, these lines get the newest version of the script. They keep
+it inside `.git`, because the script checks out the source of the release, and
+an older release does not contain the script.
 
 ### Updating to the `front` network
 
