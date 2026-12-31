@@ -1,136 +1,162 @@
-import { activitySport, isoDateTime, type, uuid } from "@/lib/validation";
+import {
+  fields,
+  flag,
+  instant,
+  listOf,
+  number,
+  oneOf,
+  orNull,
+  text,
+  uuid,
+} from "@/lib/http/shape";
 import { EXERCISE_TRACKING_TYPES } from "./exercise-vocabulary";
 
-const instant = isoDateTime.or("null");
-const record = type({
-  valueKg: "number",
-  weightKg: "number",
-  reps: "number | null",
-  activityId: uuid,
-  performedAt: instant,
-}).or("null");
+const record = orNull(
+  fields({
+    valueKg: number,
+    weightKg: number,
+    reps: orNull(number),
+    activityId: uuid,
+    performedAt: orNull(instant),
+  })
+);
 
 const session = {
-  title: "string | null",
-  performedAt: instant,
-  volumeKg: "number",
-} as const;
+  title: orNull(text),
+  performedAt: orNull(instant),
+  volumeKg: number,
+};
 
-const exercise = type({
-  name: "string",
+export const isExercise = fields({
+  name: text,
   estimatedOneRepMax: record,
   heaviestWeight: record,
   bestSetVolume: record,
-  volumeSeries: type({
-    ...session,
-    activityId: uuid,
-    heaviestWeightKg: "number | null",
-    estimatedOneRepMaxKg: "number | null",
-  }).array(),
-  workouts: type({ ...session, id: uuid, setCount: "number" }).array(),
-});
-
-const trackingType = type.enumerated(...EXERCISE_TRACKING_TYPES).or("null");
-const setFields = {
-  setType: "string | null",
-  weightKg: "string | number | null",
-  reps: "number | null",
-  durationSec: "number | null",
-  distanceM: "number | null",
-} as const;
-
-const routine = type({
-  id: uuid,
-  name: "string | null",
-  notes: "string | null",
-  providerSlug: "string | null",
-  readOnly: "boolean",
-  exercises: type({
-    exerciseId: "string | null",
-    name: "string",
-    trackingType,
-    restSeconds: "number | null",
-    notes: "string | null",
-    supersetId: "number | null",
-    sets: type({
-      ...setFields,
-      repRangeStart: "number | null",
-      repRangeEnd: "number | null",
-    }).array(),
-  }).array(),
-});
-
-const strava = type({
-  providerActivityId: "string",
-  photos: type({
-    id: "string",
-    url: "string",
-    width: "number | null",
-    height: "number | null",
-    isPrimary: "boolean",
-    orderIndex: "number",
-  }).array(),
-  comments: type({
-    id: "string",
-    text: "string",
-    authorId: "string | null",
-    authorName: "string | null",
-    createdAt: instant,
-  }).array(),
-  kudos: type({
-    id: "string",
-    athleteId: "string | null",
-    athleteName: "string | null",
-  }).array(),
-});
-
-const workout = type({
-  activity: {
-    id: uuid,
-    source: "'manual' | 'integration'",
-    providerSlug: "string | null",
-    sport: activitySport,
-    title: "string | null",
-    notes: "string | null",
-    visibility: "'public' | 'followers' | 'private'",
-    startTime: instant,
-    startTimeUtc: instant,
-    endTime: instant,
-    createdAt: isoDateTime,
-    durationSec: "number | null",
-    distanceM: "number | null",
-    elevationGainM: "number | null",
-    caloriesKcal: "number | null",
-    avgHr: "number | null",
-    maxHr: "number | null",
-    routePolyline: "string | null",
-    routeMapPolyline: "string | null",
-    elevationProfile: type({
-      hasDistance: "boolean",
-      samples: type({ distanceM: "number", elevationM: "number" }).array(),
-    }).or("null"),
-  },
-  sets: type({
-    ...setFields,
-    exerciseId: "string | null",
-    exerciseName: "string",
-    trackingType,
-    notes: "string | null",
-    orderIndex: "number",
-  }).array(),
-  setsCount: "number",
-  volumeKg: "number",
-  strava: strava.or("null"),
-  whoop: type({ recoveryScore: "number | null", strain: "number | null" }).or(
-    "null"
+  volumeSeries: listOf(
+    fields({
+      ...session,
+      activityId: uuid,
+      heaviestWeightKg: orNull(number),
+      estimatedOneRepMaxKg: orNull(number),
+    })
   ),
-  hevy: type({
-    state: "string",
-    headline: "string",
-    reason: "string | null",
-    hevyCopy: "boolean",
-    retry: "boolean",
-  }).or("null"),
+  workouts: listOf(fields({ ...session, id: uuid, setCount: number })),
+});
+
+const trackingType = orNull(oneOf(...EXERCISE_TRACKING_TYPES));
+const setFields = {
+  setType: orNull(text),
+  weightKg: (value: unknown): value is string | number | null =>
+    value === null || text(value) || number(value),
+  reps: orNull(number),
+  durationSec: orNull(number),
+  distanceM: orNull(number),
+};
+
+export const isRoutine = fields({
+  id: uuid,
+  name: orNull(text),
+  notes: orNull(text),
+  providerSlug: orNull(text),
+  readOnly: flag,
+  exercises: listOf(
+    fields({
+      exerciseId: orNull(text),
+      name: text,
+      trackingType,
+      restSeconds: orNull(number),
+      notes: orNull(text),
+      supersetId: orNull(number),
+      sets: listOf(
+        fields({
+          ...setFields,
+          repRangeStart: orNull(number),
+          repRangeEnd: orNull(number),
+        })
+      ),
+    })
+  ),
+});
+
+const strava = fields({
+  providerActivityId: text,
+  photos: listOf(
+    fields({
+      id: text,
+      url: text,
+      width: orNull(number),
+      height: orNull(number),
+      isPrimary: flag,
+      orderIndex: number,
+    })
+  ),
+  comments: listOf(
+    fields({
+      id: text,
+      text,
+      authorId: orNull(text),
+      authorName: orNull(text),
+      createdAt: orNull(instant),
+    })
+  ),
+  kudos: listOf(
+    fields({ id: text, athleteId: orNull(text), athleteName: orNull(text) })
+  ),
+});
+
+export const isWorkout = fields({
+  activity: fields({
+    id: uuid,
+    source: oneOf("manual", "integration"),
+    providerSlug: orNull(text),
+    sport: oneOf("run", "ride", "walk", "hike", "strength", "other"),
+    title: orNull(text),
+    notes: orNull(text),
+    visibility: oneOf("public", "followers", "private"),
+    startTime: orNull(instant),
+    startTimeUtc: orNull(instant),
+    endTime: orNull(instant),
+    createdAt: instant,
+    durationSec: orNull(number),
+    distanceM: orNull(number),
+    elevationGainM: orNull(number),
+    caloriesKcal: orNull(number),
+    avgHr: orNull(number),
+    maxHr: orNull(number),
+    routePolyline: orNull(text),
+    routeMapPolyline: orNull(text),
+    elevationProfile: orNull(
+      fields({
+        hasDistance: flag,
+        samples: listOf(fields({ distanceM: number, elevationM: number })),
+      })
+    ),
+  }),
+  sets: listOf(
+    fields({
+      ...setFields,
+      exerciseId: orNull(text),
+      exerciseName: text,
+      trackingType,
+      notes: orNull(text),
+      orderIndex: number,
+    })
+  ),
+  setsCount: number,
+  volumeKg: number,
+  strava: orNull(strava),
+  whoop: orNull(
+    fields({ recoveryScore: orNull(number), strain: orNull(number) })
+  ),
+  hevy: orNull(
+    fields({
+      state: text,
+      headline: text,
+      reason: orNull(text),
+      hevyCopy: flag,
+      retry: flag,
+    })
+  ),
 });
 
 export type PageRequest =
@@ -141,15 +167,14 @@ export type PageRequest =
 export function matchesPage(body: unknown, request: PageRequest): boolean {
   switch (request.page) {
     case "exercise":
-      return exercise.allows(body) && body.name === request.name;
+      return isExercise(body) && body.name === request.name;
     case "routine":
       return (
-        routine.allows(body) &&
-        body.id.toLowerCase() === request.id.toLowerCase()
+        isRoutine(body) && body.id.toLowerCase() === request.id.toLowerCase()
       );
     case "workout":
       return (
-        workout.allows(body) &&
+        isWorkout(body) &&
         body.activity.id.toLowerCase() === request.id.toLowerCase()
       );
   }

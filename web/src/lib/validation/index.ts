@@ -1,6 +1,7 @@
 import { type } from "arktype";
 import type { Type } from "arktype";
 import { searchText } from "@/lib/http/search-text";
+import { ISO_DATETIME_Z, USERNAME } from "@/lib/http/shape";
 
 export { type };
 export type { Type };
@@ -148,9 +149,6 @@ export const positiveFinite = type("number > 0").narrow(
 
 export const uuid = type("string.uuid");
 
-const ISO_DATETIME_Z =
-  /^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|02-(?:0[1-9]|1\d|2[0-8])))T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?Z$/;
-
 /** Zod's default `datetime()`: calendar date, seconds, and a `Z` offset. */
 export const isoDateTime = type("string").narrow(
   (value, ctx) =>
@@ -208,7 +206,7 @@ export const measurementInput = type({
   return true;
 });
 
-const usernameValue = type(/^[a-z0-9_-]{3,30}$/);
+const usernameValue = type(USERNAME);
 // Postgres cannot take a zero byte in text, so nothing stored has one.
 const noZeroByte = (value: string) => !value.includes("\0");
 const textId = type("1 <= string <= 128").narrow(noZeroByte);
