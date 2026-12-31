@@ -88,6 +88,32 @@ to contact you, how the server handles backups, and which services you enable.
    If rollback requires older data, restore the matching volumes, configuration
    and release together. Rolling back containers alone does not undo SQL changes.
 
+### Update the database before a deploy
+
+A hosting platform that runs one command before it replaces the API can use
+`migrate-deploy` from the new API image. It is for installations whose logins
+already exist. Compose keeps using its `migrate` job.
+
+The command applies new migrations, syncs the exercise catalog and reapplies
+the grants. It needs only `KAMILLE_MIGRATION_DATABASE_URL` with the schema
+owner's login. Give that variable to this step, not to the running API. It
+creates no login and sets no password. Any failure gives a nonzero exit status,
+and it is safe to run again. With nothing new it leaves the schema, grants and
+catalog as they are.
+
+| Optional variable | Default | Purpose |
+| --- | --- | --- |
+| `KAMILLE_JOBS_ROLE` | `km_jobs` | Existing login of the job workers |
+| `KAMILLE_PUSH_ROLE` | `km_push` | Existing login of the push worker |
+| `KAMILLE_MIGRATION_LOCK_SECONDS` | `60` | Longest wait for another migration to finish |
+
+The previous API version keeps serving during this step and until the new one
+is ready. Migrations must therefore only add to the schema. Remove or rename
+something only in a later release, once no running version uses it.
+
+Rolling back the API does not undo schema changes. An older image also refuses
+a database with newer migrations, so skip this command for a rollback.
+
 The generated credentials are for a new installation. Changing a password
 in a file alone cannot rotate an initialized database owner's password.
 Preserve the signing and integration keys. A lost encryption key can require

@@ -87,6 +87,7 @@ jobs:
       - run: bun test ./api/writer-grants.test.ts
       - run: bash api/parity/ci.sh --local
       - run: bash scripts/queue-maintenance.sh
+      - run: bash scripts/migrate-deploy-test.sh
 
   compose:
     name: Compose rehearsal
