@@ -158,9 +158,13 @@ async fn social(
         None | Some(Value::Null) => Ok(None),
         _ => Err(bad()),
     };
-    let website = optional("website", 2048)?
+    // The spaces around it don't count, as in the app.
+    let website = optional("website", usize::MAX)?
         .map(js_trim)
         .filter(|s| !s.is_empty());
+    if website.is_some_and(|s| s.encode_utf16().count() > 2048) {
+        return Err(bad());
+    }
     if website.is_some_and(|s| {
         !(s.starts_with("http://") || s.starts_with("https://")) || url::Url::parse(s).is_err()
     }) {

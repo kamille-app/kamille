@@ -131,7 +131,11 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     let long = response(patch("me", 5).json(&json!({"website":website(2049)})), 422).await;
     let long = long.json::<Value>().await.unwrap();
     assert_eq!(long["error"]["issues"][0]["path"], "website");
-    let saved = body(patch("me", 6).json(&json!({"website":website(2048)})), 200).await;
+    let saved = body(
+        patch("me", 6).json(&json!({"website":format!("  {}  ",website(2048))})),
+        200,
+    )
+    .await;
     assert_eq!(saved["website"], website(2048));
     // A longer one from before stays readable, and other fields can change.
     let writer = sqlx::PgPool::connect(&super::database("writer", "WRITER_PARITY_DB_PASSWORD"))

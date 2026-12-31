@@ -1051,9 +1051,15 @@ having to know its id.
   `groups` is then `[]`. A filter from Todoist can use terms Kamille does not
   know, or have more lists or terms than
   [Kamille takes](#projects-sections-labels-and-filters-tier-2).
-- It is also set, instead of showing a part, when the account has more than
-  5,000 open tasks or 8 MB of descriptions in them, or when the groups together
-  would be larger than 8 MB.
+- It is also set, instead of showing a part, when the groups together would be
+  larger than 8 MB, or when the query names a project or section and the account
+  has more than 5,000 of them.
+- `accountLimit` is `true` when the account has more than 5,000 open tasks or 8 MB
+  of descriptions in them. `queryError` then says so. No filter can be shown
+  until there are fewer, so do not offer to edit the query. It is left out
+  otherwise.
+- One filter view is made at a time. Others wait for a few seconds, then get a
+  429 with `Retry-After`.
 - 404 `not_found`
 
 ### `GET /api/v1/tasks/search` (Tier 1)

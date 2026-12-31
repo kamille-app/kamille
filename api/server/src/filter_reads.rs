@@ -1,17 +1,19 @@
 //! Saved filters only inspect the signed-in owner's live tasks. The private
 //! adapter can still decline a request for compatibility with older clients.
 mod direct;
-use std::collections::HashSet;
+mod turns;
+use std::collections::{HashMap, HashSet};
 
 use axum::{
-    Extension, Json,
+    Extension,
     extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::{Days, NaiveDate};
+use memchr::memmem::Finder;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, value::RawValue};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
@@ -37,7 +39,7 @@ pub(crate) async fn web<const DIRECT: bool>(
     let Some(today) = param(&params, "today").and_then(calendar_date) else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
-    load::<DIRECT>(&pool, &user.id, id, today, None).await
+    view::<DIRECT>(pool, user.id, id, today, None).await
 }
 
 pub(crate) async fn mobile<const DIRECT: bool>(
@@ -54,7 +56,7 @@ pub(crate) async fn mobile<const DIRECT: bool>(
             Ok(day) => day,
             Err(response) => return Ok(response),
         };
-    load::<DIRECT>(&pool, &user.id, id, today, Some(zone)).await
+    view::<DIRECT>(pool, user.id, id, today, Some(zone)).await
 }
 
 #[derive(FromRow)]
@@ -64,17 +66,55 @@ struct Item {
     position: i64,
 }
 
+/// The names that a query can look for, prepared once for all of its terms.
 #[derive(Default)]
 struct Names {
-    projects: Vec<(Uuid, String, Option<Uuid>)>,
+    projects: Vec<(Uuid, String)>,
+    nested: HashMap<Uuid, Vec<Uuid>>,
     sections: Vec<(Uuid, String)>,
+}
+
+impl Names {
+    fn new(projects: Vec<(Uuid, String, Option<Uuid>)>, sections: Vec<(Uuid, String)>) -> Self {
+        let mut nested: HashMap<_, Vec<_>> = HashMap::new();
+        for (id, _, parent) in &projects {
+            if let Some(parent) = parent {
+                nested.entry(*parent).or_default().push(*id);
+            }
+        }
+        let projects = projects
+            .into_iter()
+            .map(|(id, name, _)| (id, normal(&name)));
+        let sections = sections.into_iter().map(|(id, name)| (id, normal(&name)));
+        Self {
+            projects: projects.collect(),
+            nested,
+            sections: sections.collect(),
+        }
+    }
+    /// The projects with a name like `pattern`, with those nested in them if
+    /// they count too.
+    fn under(&self, pattern: &str, nested: bool) -> HashSet<Uuid> {
+        let pattern = Wildcard::new(pattern);
+        let named = self.projects.iter().filter(|(_, name)| pattern.fits(name));
+        let mut ids: HashSet<_> = named.map(|(id, _)| *id).collect();
+        let mut next: Vec<_> = ids.iter().copied().filter(|_| nested).collect();
+        while let Some(id) = next.pop() {
+            for child in self.nested.get(&id).into_iter().flatten() {
+                if ids.insert(*child) {
+                    next.push(*child);
+                }
+            }
+        }
+        ids
+    }
 }
 
 // Each task is held once, however many groups it is in. The fields are in the
 // order that serde_json gives a map's keys.
 #[derive(Serialize)]
 struct Group<'a> {
-    tasks: Vec<&'a Value>,
+    tasks: Vec<&'a RawValue>,
     title: &'a str,
 }
 
@@ -83,22 +123,67 @@ struct Group<'a> {
 enum Page<'a> {
     #[serde(rename_all = "camelCase")]
     App {
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        account_limit: bool,
         filter: &'a Value,
         groups: &'a [Group<'a>],
         query_error: Option<&'a str>,
         time_zone: &'a str,
         today: NaiveDate,
     },
+    #[serde(rename_all = "camelCase")]
     Web {
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        account_limit: bool,
         error: Option<&'a str>,
         filter: &'a Value,
         groups: &'a [Group<'a>],
     },
 }
 
-/// The open tasks a filter looks through, the text in their descriptions and
-/// the size of its groups together, all well above what people keep.
+/// What every answer about a filter has.
+struct Head {
+    filter: Value,
+    zone: Option<String>,
+    today: NaiveDate,
+}
+
+impl Head {
+    fn write(&self, groups: &[Group], error: Option<&str>, account_limit: bool) -> Vec<u8> {
+        let page = if let Some(time_zone) = &self.zone {
+            Page::App {
+                account_limit,
+                filter: &self.filter,
+                groups,
+                query_error: error,
+                time_zone,
+                today: self.today,
+            }
+        } else {
+            Page::Web {
+                account_limit,
+                error,
+                filter: &self.filter,
+                groups,
+            }
+        };
+        serde_json::to_vec(&page).expect("a page has only text keys")
+    }
+    /// The query itself can't be shown, and changing it can help.
+    fn refuse(&self, message: &str) -> Vec<u8> {
+        self.write(&[], Some(message), false)
+    }
+    /// No filter of this account can be shown, whatever its query.
+    fn full(&self, message: &str) -> Vec<u8> {
+        self.write(&[], Some(message), true)
+    }
+}
+
+/// The open tasks a filter looks through, the text in their descriptions, the
+/// projects or sections it looks for by name, and the size of its groups
+/// together, all well above what people keep.
 const OPEN_TASKS: i64 = 5000;
+const NAMES: usize = 5000;
 const TEXT: i64 = 8 << 20;
 const PAGE: usize = 8 << 20;
 
@@ -108,12 +193,53 @@ const LIVE: &str = "t.user_id=$1 AND t.deleted_at IS NULL AND NOT t.checked
             AND (t.section_id IS NULL OR EXISTS (
                 SELECT 1 FROM task_sections s WHERE s.id=t.section_id AND s.user_id=$1))";
 
+fn failed(mobile: bool) -> ApiError {
+    if mobile {
+        ApiError::Mobile
+    } else {
+        ApiError::Web(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Failed to list filter tasks",
+        )
+    }
+}
+
+async fn view<const DIRECT: bool>(
+    pool: PgPool,
+    owner: String,
+    id: Uuid,
+    today: NaiveDate,
+    zone: Option<String>,
+) -> Result<Response, ApiError> {
+    let mobile = zone.is_some();
+    let Some(turn) = turns::take(&owner).await else {
+        return Ok(turns::busy(mobile));
+    };
+    // A query goes on in the database after its client has gone. In a task of
+    // its own the view keeps its turn until it is really over.
+    let work = async move { load::<DIRECT>(&pool, &owner, id, today, zone, turn).await };
+    tokio::spawn(work)
+        .await
+        .unwrap_or_else(|_| Err(failed(mobile)))
+}
+
+/// Runs what can take longer than a request may hold up others.
+async fn aside<T: Send + 'static>(
+    mobile: bool,
+    work: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, ApiError> {
+    tokio::task::spawn_blocking(work)
+        .await
+        .map_err(|_| failed(mobile))
+}
+
 async fn load<const DIRECT: bool>(
     pool: &PgPool,
     owner: &str,
     id: Uuid,
     today: NaiveDate,
     zone: Option<String>,
+    turn: turns::Turn,
 ) -> Result<Response, ApiError> {
     let mobile = zone.is_some();
     let error = |e| {
@@ -143,56 +269,54 @@ async fn load<const DIRECT: bool>(
             Err(ApiError::not_found("Filter not found"))
         };
     };
-    let page = |groups: &[Group], message: Option<&str>| {
-        Json(if let Some(zone) = &zone {
-            Page::App {
-                filter: &filter,
-                groups,
-                query_error: message,
-                time_zone: zone,
-                today,
-            }
-        } else {
-            Page::Web {
-                error: message,
-                filter: &filter,
-                groups,
-            }
-        })
-        .into_response()
+    let query = filter["query"].as_str().unwrap_or_default().to_owned();
+    let head = Head {
+        filter,
+        zone,
+        today,
     };
-    let query = filter["query"].as_str().unwrap_or_default();
-    let mut names = Names::default();
+    let mut projects = Vec::new();
+    let mut sections = Vec::new();
     if query.contains('#') {
-        names.projects = sqlx::query_as(
+        projects = sqlx::query_as(
             "SELECT id,name,parent_project_id FROM task_projects
-             WHERE user_id=$1 AND deleted_at IS NULL AND archived_at IS NULL",
+             WHERE user_id=$1 AND deleted_at IS NULL AND archived_at IS NULL LIMIT $2",
         )
         .bind(owner)
+        .bind(NAMES as i64 + 1)
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
         .map_err(error)?;
     }
     if query.contains('/') {
-        names.sections = sqlx::query_as(
-            "SELECT id,name FROM task_sections WHERE user_id=$1 AND deleted_at IS NULL",
+        sections = sqlx::query_as(
+            "SELECT id,name FROM task_sections WHERE user_id=$1 AND deleted_at IS NULL LIMIT $2",
         )
         .bind(owner)
+        .bind(NAMES as i64 + 1)
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
         .map_err(error)?;
     }
-    let groups: direct::Groups = if DIRECT {
-        match direct::compile(query, today, &names) {
-            Ok(groups) => groups,
-            Err(message) => return Ok(page(&[], Some(&message))),
+    if projects.len().max(sections.len()) > NAMES {
+        return Ok(turn.reply(head.refuse(
+            "It looks for a project or section by name, which works with up to 5,000 of them.",
+        )));
+    }
+    let compiled = aside(mobile, move || {
+        let names = Names::new(projects, sections);
+        if DIRECT {
+            return direct::compile(&query, today, &names).map(Some);
         }
-    } else if let Some(groups) = compile(query, today, &names) {
-        groups.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
-    } else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        Ok(compile(&query, today, &names)
+            .map(|groups| groups.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()))
+    });
+    let groups: direct::Groups = match compiled.await? {
+        Ok(Some(groups)) => groups,
+        Ok(None) => return Ok(StatusCode::NO_CONTENT.into_response()),
+        Err(message) => return Ok(turn.reply(head.refuse(&message))),
     };
     let size = format!(
         "SELECT count(*), coalesce(sum(size), 0)::bigint FROM (
@@ -206,13 +330,14 @@ async fn load<const DIRECT: bool>(
         .await
         .map_err(error)?;
     if open > OPEN_TASKS {
-        return Ok(page(&[], Some("Filters work with up to 5,000 open tasks.")));
+        return Ok(turn.reply(head.full(
+            "Filters can't be shown while you have more than 5,000 open tasks. Complete or delete some first.",
+        )));
     }
     if text > TEXT {
-        return Ok(page(
-            &[],
-            Some("The descriptions of your open tasks are too long together for a filter."),
-        ));
+        return Ok(turn.reply(head.full(
+            "Filters can't be shown while your open tasks have more than 8 MB of descriptions. Shorten or complete some first.",
+        )));
     }
     // JS sorts stably but Bun reads tasks without an initial ORDER BY. When
     // two matching tasks tie even at millisecond precision, defer that view.
@@ -233,47 +358,60 @@ async fn load<const DIRECT: bool>(
         .fetch_all(pool)
         .await
         .map_err(error)?;
+    let body = aside(mobile, move || show::<DIRECT>(&head, &groups, items)).await?;
+    Ok(match body {
+        Some(body) => turn.reply(body),
+        None => StatusCode::NO_CONTENT.into_response(),
+    })
+}
+
+/// The answer with the tasks of each group.
+fn show<const DIRECT: bool>(
+    head: &Head,
+    groups: &direct::Groups,
+    items: Vec<Item>,
+) -> Option<Vec<u8>> {
     let mut lists = vec![Vec::new(); groups.len()];
     let mut last = vec![None; groups.len()];
     let mut tasks = Vec::new();
     let mut total = 0;
     for item in items {
         let task = Candidate::from(item.task);
-        let size = task.size();
-        let mut shown = false;
+        let mut times = 0;
         for (index, (_, matches)) in groups.iter().enumerate() {
             if matches(&task) {
                 if !DIRECT && last[index].replace(item.position) == Some(item.position) {
-                    return Ok(StatusCode::NO_CONTENT.into_response());
-                }
-                total += size;
-                if total > PAGE {
-                    return Ok(page(
-                        &[],
-                        Some("It matches too many tasks to show together. Make it narrower."),
-                    ));
+                    return None;
                 }
                 lists[index].push(tasks.len());
-                shown = true;
+                times += 1;
             }
         }
-        if shown {
-            tasks.push(if mobile {
+        if times > 0 {
+            let data = if head.zone.is_some() {
                 task.task.mobile_item()
             } else {
                 task.task.web_result()["task"].take()
-            });
+            };
+            let data = serde_json::value::to_raw_value(&data).expect("a task has only text keys");
+            // Counted as it is sent, with the comma after it.
+            total += (data.get().len() + 1) * times;
+            if total > PAGE {
+                let message = "It matches too many tasks to show together. Make it narrower.";
+                return Some(head.refuse(message));
+            }
+            tasks.push(data);
         }
     }
     let groups: Vec<_> = groups
         .iter()
         .zip(lists)
         .map(|((title, _), list)| Group {
-            tasks: list.into_iter().map(|i| &tasks[i]).collect(),
+            tasks: list.into_iter().map(|i| &*tasks[i]).collect(),
             title,
         })
         .collect();
-    Ok(page(&groups, None))
+    Some(head.write(&groups, None, false))
 }
 
 /// A task with the names that terms look for, prepared once for all of them.
@@ -384,26 +522,50 @@ fn normal(s: &str) -> String {
         .to_lowercase()
 }
 
+#[cfg(test)]
 fn wildcard(pattern: &str, name: &str) -> bool {
-    fits(pattern, &normal(name))
+    Wildcard::new(pattern).fits(&normal(name))
 }
 
-fn fits(pattern: &str, name: &str) -> bool {
-    let Some((head, rest)) = pattern.split_once('*') else {
-        return name == pattern;
-    };
-    let Some(mut remaining) = name.strip_prefix(head) else {
-        return false;
-    };
-    let mut pieces = rest.split('*');
-    let tail = pieces.next_back().unwrap_or("");
-    for piece in pieces {
-        let Some((_, after)) = remaining.split_once(piece) else {
+/// A pattern where `*` stands for anything, prepared for many names. Each piece
+/// between two stars is looked for after the one before it.
+struct Wildcard {
+    head: String,
+    pieces: Vec<Finder<'static>>,
+    tail: Option<String>,
+}
+
+impl Wildcard {
+    fn new(pattern: &str) -> Self {
+        let mut parts = pattern.split('*');
+        let head = parts.next().unwrap_or_default().to_owned();
+        let mut parts: Vec<_> = parts.collect();
+        let tail = parts.pop().map(str::to_owned);
+        let pieces = parts.into_iter().filter(|piece| !piece.is_empty());
+        Self {
+            head,
+            pieces: pieces
+                .map(|piece| Finder::new(piece).into_owned())
+                .collect(),
+            tail,
+        }
+    }
+    /// `name` is already `normal`.
+    fn fits(&self, name: &str) -> bool {
+        let Some(tail) = &self.tail else {
+            return name == self.head;
+        };
+        let Some(mut rest) = name.as_bytes().strip_prefix(self.head.as_bytes()) else {
             return false;
         };
-        remaining = after;
+        for piece in &self.pieces {
+            let Some(at) = piece.find(rest) else {
+                return false;
+            };
+            rest = &rest[at + piece.needle().len()..];
+        }
+        rest.ends_with(tail.as_bytes())
     }
-    remaining.ends_with(tail)
 }
 
 fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Option<Predicate> {
@@ -411,32 +573,15 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
     if let Some(pattern) = lower.strip_prefix('#') {
         let children = pattern.starts_with('#');
         let pattern = js_trim(pattern.strip_prefix('#').unwrap_or(pattern));
-        let mut ids: HashSet<_> = names
-            .projects
-            .iter()
-            .filter(|(_, name, _)| wildcard(pattern, name))
-            .map(|(id, _, _)| *id)
-            .collect();
-        if children {
-            loop {
-                let before = ids.len();
-                for (id, _, parent) in &names.projects {
-                    if parent.is_some_and(|p| ids.contains(&p)) {
-                        ids.insert(*id);
-                    }
-                }
-                if before == ids.len() {
-                    break;
-                }
-            }
-        }
+        let ids = names.under(pattern, children);
         return Some(Box::new(move |t| ids.contains(&t.project_id)));
     }
     if let Some(pattern) = lower.strip_prefix('/') {
+        let pattern = Wildcard::new(js_trim(pattern));
         let ids: HashSet<_> = names
             .sections
             .iter()
-            .filter(|(_, name)| wildcard(js_trim(pattern), name))
+            .filter(|(_, name)| pattern.fits(name))
             .map(|(id, _)| *id)
             .collect();
         return Some(Box::new(move |t| {
@@ -444,17 +589,18 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
         }));
     }
     if let Some(pattern) = lower.strip_prefix('@') {
-        let pattern = js_trim(pattern).to_owned();
+        let pattern = Wildcard::new(js_trim(pattern));
         return Some(Box::new(move |t| {
-            t.names.iter().any(|name| fits(&pattern, name))
+            t.names.iter().any(|name| pattern.fits(name))
         }));
     }
     if let Some(search) = lower.strip_prefix("search:") {
-        let needle = js_trim(search).to_owned();
-        if needle.is_empty() {
+        let words = js_trim(search);
+        if words.is_empty() {
             return None;
         }
-        return Some(Box::new(move |t| t.title.contains(&needle)));
+        let words = Finder::new(words).into_owned();
+        return Some(Box::new(move |t| words.find(t.title.as_bytes()).is_some()));
     }
     Some(match lower.as_str() {
         "p1" | "priority 1" => Box::new(|t| t.priority == 4),
@@ -586,5 +732,25 @@ mod tests {
             )
             .is_some()
         );
+    }
+    #[test]
+    fn deeply_nested_projects_are_found_in_little_time() {
+        // A chain where each project is stored before the one it is in.
+        let ids: Vec<_> = (0..2000).map(|_| Uuid::new_v4()).collect();
+        let chain = (0..ids.len()).rev().map(|i| {
+            let parent = i.checked_sub(1).map(|parent| ids[parent]);
+            (ids[i], format!("Level {i}"), parent)
+        });
+        let names = Names::new(chain.collect(), Vec::new());
+        assert_eq!(names.nested.len(), 1999);
+        let started = std::time::Instant::now();
+        let query = vec!["##level 0"; 100].join("|");
+        let day = calendar_date("2026-01-01").unwrap();
+        assert!(direct::compile(&query, day, &names).is_ok());
+        assert!(started.elapsed().as_secs() < 5);
+        assert_eq!(names.under("level 0", true).len(), 2000);
+        assert_eq!(names.under("level 1998", true).len(), 2);
+        assert_eq!(names.under("LEVEL 1998", false).len(), 0);
+        assert_eq!(names.under("level 1998", false).len(), 1);
     }
 }
