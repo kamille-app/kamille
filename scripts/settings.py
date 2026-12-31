@@ -12,8 +12,8 @@ The check stops when it meets another way to read the environment.
 Web. A setting is NAME in process.env.NAME, import.meta.env.NAME or env.NAME.
 Other. compose.yaml, web/Caddyfile and web/start.sh.
 
-The column "Where" must match compose.yaml, and so must defaults and required
-values. .env.integrations.example must offer the settings of OFFERED sections.
+The column "Where" must match compose.yaml, and so must required values and
+the defaults that it gives. .env.integrations.example must offer the settings of OFFERED sections.
 """
 
 from pathlib import Path
@@ -105,6 +105,8 @@ def product(text):
 
     code = TOKEN.sub(mask, text)
     for match in TEST.finditer(code):
+        if not code[match.start():match.end()].strip():
+            continue  # It is inside an item that is already blank.
         rule = text[match.start():match.end()]
         if "cfg" in rule and (not re.search(r"\btest\b|rehearsal", rule) or "not" in rule):
             continue
@@ -175,11 +177,12 @@ def rust(sources):
 
 
 def web(sources):
-    """Return the names that TypeScript code takes from the environment."""
-    found = set()
+    """Map each name that TypeScript code takes from the environment to the files that do."""
+    found = {}
     for path, text in sources.items():
         code = re.sub(r"(?ms:^[ \t]*/\*.*?\*/)|(?m:^\s*//.*$)", "", text)
-        found |= set(re.findall(r"\benv\s*\??\.\s*([A-Z][A-Z0-9_]*)\b", code))
+        for name in re.findall(r"\benv\s*\??\.\s*([A-Z][A-Z0-9_]*)\b", code):
+            found.setdefault(name, set()).add(path)
         # The whole environment may only go to a function that reads env.NAME.
         rest = re.sub(r"siteOrigins\(process\.env\)|= process\.env\n\)|\.env\s*\??\.\s*\w+", "", code)
         if re.search(r"\b(?:process|Bun|import\.meta)\.env\b|\bloadEnv\b", rest):
@@ -215,35 +218,78 @@ def reference(text):
     return rows
 
 
+def compose_default(value):
+    return f"Compose: `{value}`" if value else "Compose: empty"
+
+
+def missing(name, where, inserted, readers, container):
+    """Say which row to add for a new setting, and where."""
+    if container:
+        readers = [*readers, "web/Caddyfile or web/start.sh"]
+    if name in inserted:
+        readers = [*readers, "compose.yaml"]
+    section = {
+        "Build": 'in section "Website build"', "Fixed": 'in section "Without Compose"',
+        "Command": 'in the second table of section "Without Compose"',
+    }.get(where, "in the section for its topic")
+    default = inserted.get(name)
+    if default is not None:
+        default = compose_default(default) + (". Without: ..." if len(readers) > 1 else "")
+    cells = [f"`{name}`", where if where[0] != "." else f"`{where}`", "Yes" if name in inserted and default is None else "No",
+             default or "None", "What it does, and what a wrong value does"]
+    return (
+        f"{REFERENCE}: {name} is not listed. {', '.join(readers)} reads it.\n"
+        f"  Add this row {section} and correct the last three columns:\n"
+        f"  | {' | '.join(cells)} |"
+        + ("\n  In the sections for " + ", ".join(sorted(OFFERED)) + f", also add a line to {EXAMPLE}." if where == ".env.integrations" else "")
+    )
+
+
 def compare(api, site, container, composed, text, example):
     inserted, fixed = composed
     rows, problems = reference(text), []
     commands = {name for name, paths in api.items() if all("bin" in path.parts for path in paths)}
-    read = set(api) | site | container | set(inserted)
-    problems += [f"{REFERENCE}: add {name}" for name in sorted(read - set(rows))]
-    problems += [f"{REFERENCE}: nothing reads {name}" for name in sorted(set(rows) - read)]
-    for name in sorted(read & set(rows)):
-        section, where, required, default = rows[name]
-        right = (
+    read = set(api) | set(site) | container | set(inserted)
+
+    def place(name):
+        return (
             ".env" if name in inserted
             else "Fixed" if name in fixed
             else "Build" if name in site
             else "Command" if name in commands
             else ".env.integrations"
         )
+
+    for name in sorted(read - set(rows)):
+        problems.append(missing(name, place(name), inserted, sorted(map(str, api.get(name, set()) | site.get(name, set()))), name in container))
+    for name in sorted(set(rows) - read):
+        problems.append(f"{REFERENCE}: nothing reads {name} any more. Remove it from section \"{rows[name][0]}\"")
+    for name in sorted(read & set(rows)):
+        section, where, required, default = rows[name]
+        right = place(name)
         if where != right:
             problems.append(f"{REFERENCE}: {name} belongs in {right}, not in {where}")
         if name in inserted and (inserted[name] is None) != required.startswith("Yes"):
             problems.append(f"{REFERENCE}: {name} is {'required' if inserted[name] is None else 'optional'} in compose.yaml")
-        if inserted.get(name) and f"`{inserted[name]}`" not in default:
-            problems.append(f"{REFERENCE}: {name} has the default {inserted[name]} in compose.yaml")
+        if inserted.get(name) is not None:
+            start = compose_default(inserted[name])
+            if not re.match(re.escape(start) + r"(?:\.|$)", default):
+                problems.append(f'{REFERENCE}: compose.yaml gives {name} its default. Start the column "Default" with "{start}"')
+            elif (name in api or name in container) != (". Without: " in default):
+                problems.append(
+                    f'{REFERENCE}: {name} needs "Without: ..." in the column "Default", what happens if it is unset without Compose'
+                    if ". Without: " not in default else f"{REFERENCE}: only compose.yaml reads {name}, so remove \"Without: ...\""
+                )
     lines = [line for line in example.splitlines() if line and not line.startswith("# ")]
     offered = {line[1:].partition("=")[0] for line in lines if re.fullmatch(r"#[A-Z0-9_]+=.*", line)}
     if len(offered) != len(lines):
         problems.append(f"{EXAMPLE}: every setting must be a line #NAME=value, once")
     expected = {name for name, row in rows.items() if row[0] in OFFERED and row[1] == ".env.integrations"}
-    problems += [f"{EXAMPLE}: add {name}" for name in sorted(expected - offered)]
-    problems += [f"{EXAMPLE}: remove {name}" for name in sorted(offered - expected)]
+    problems += [
+        f'{EXAMPLE}: add the line "#{name}=" with an example, because {REFERENCE} lists it in section "{rows[name][0]}"'
+        for name in sorted(expected - offered)
+    ]
+    problems += [f"{EXAMPLE}: remove the line for {name}, or list it in one of the sections it is for" for name in sorted(offered - expected)]
     return problems
 
 
@@ -256,13 +302,14 @@ def check():
     scripts = [ROOT / "web/vite.config.ts", *ROOT.glob("web/scripts/spa/**/*.ts")]
     sources = [*scripts, *ROOT.glob("web/src/**/*.ts"), *ROOT.glob("web/src/**/*.tsx")]
     site = web(read(path for path in sources if ".test." not in path.name and ROOT / "web/src/test" not in path.parents))
-    if stale := NO_EFFECT - site - {"DEV"}:
+    if stale := NO_EFFECT - set(site) - {"DEV"}:
         raise Problem(f"NO_EFFECT has names that the web sources no longer mention: {sorted(stale)}")
     container = set(re.findall(r"\{\$([A-Z0-9_]+)", (ROOT / "web/Caddyfile").read_text()))
     container |= set(re.findall(r"\$\{?([A-Z][A-Z0-9_]+)", (ROOT / "web/start.sh").read_text()))
     composed = compose((ROOT / "compose.yaml").read_text())
     text, example = ((ROOT / name).read_text(encoding="utf-8") for name in (REFERENCE, EXAMPLE))
-    return compare(api, site - NO_EFFECT - PLUMBING, container, composed, text, example), len(reference(text))
+    site = {name: paths for name, paths in site.items() if name not in NO_EFFECT | PLUMBING}
+    return compare(api, site, container, composed, text, example), len(reference(text))
 
 
 def self_test():
@@ -291,6 +338,10 @@ def self_test():
         assert refused(lambda: names(a="pub fn get(key: &str){env::var(key)}"))
         # Tests do not count, but code for anything except tests does
         assert names(a='#[cfg(test)]\nmod tests { fn f(){env::var("T")} }\nfn g(){env::var("U")}') == {"U"}
+        # Code after a test module counts, also if tests in the module have attributes of their own
+        inner = '#[cfg(test)]\nmod tests {\n#[test]\nfn a(){env::var("T")}\n#[tokio::test]\nasync fn b(){env::var("T")}\n}\n'
+        assert names(a=inner + 'fn g(){env::var("U")}\nfn h(){env::var("W")}') == {"U", "W"}
+        assert names(a='#[test]\n#[cfg(test)]\nfn a(){env::var("T")}\nfn g(){env::var("U")}') == {"U"}
         assert names(a='#[cfg(all(test, feature = "queue-rehearsal"))]\nmod b;', **{"a/b": 'fn f(){env::var("T")}'}) == set()
         assert names(a='#[cfg(not(test))]\nfn f(){env::var("U")}') == {"U"}
         assert refused(lambda: names(a='fn f(){env::vars()}'))
@@ -298,7 +349,7 @@ def self_test():
         assert refused(lambda: names(a='fn f(){env::var(format!("NEW_{key}"))}'))
         assert refused(lambda: names(a='fn f(){match p {\n"acme" | "other" => pair(&p.to_uppercase()), _ => env::var(k)}}'))
 
-        assert web({"a.ts": "process.env.A_B ?? import.meta.env.C; env?.D\n// env.E"}) == {"A_B", "C", "D"}
+        assert set(web({"a.ts": "process.env.A_B ?? import.meta.env.C; env?.D\n// env.E"})) == {"A_B", "C", "D"}
         assert refused(lambda: web({"a.ts": "const { A } = process.env;"}))
         assert refused(lambda: web({"a.ts": "process.env[name]"}))
 
@@ -306,16 +357,35 @@ def self_test():
         assert composed == ({"A": None, "C": "7"}, {"B", "D"}), composed
         head = "## Email\n| Variable | Where | Required | Default | Notes |\n| --- | --- | --- | --- | --- |\n"
         good = [
-            "| `A` | `.env` | Yes | None | x |", "| `C` | `.env` | No | `7` | x |", "| `D` | Fixed | No | x | x |",
+            "| `A` | `.env` | Yes | None | x |", "| `C` | `.env` | No | Compose: `7` | x |", "| `D` | Fixed | No | x | x |",
             "| `G`, `H` | `.env.integrations` | No | None | x |", "| `I` | Build | No | None | x |", "| `J` | Command | No | None | x |",
         ]
         api = {name: {Path("src/a.rs")} for name in "AGHD"} | {"J": {Path("src/bin/a.rs")}}
 
         def run(rows, example="# Text\n#G=\n#H=1\n"):
-            return compare(api, {"I"}, set(), composed, head + "\n".join(rows), example)
+            return compare(api, {"I": {Path("web/a.ts")}}, set(), composed, head + "\n".join(rows), example)
 
         assert run(good) == [], run(good)
         assert len(run(good[1:])) == 1 and len(run([*good, "| `K` | Build | No | None | x |"])) == 1
+        # A missing row is printed as it has to be added, apart from what only a person can say.
+        for name, words in {
+            "I": ["web/a.ts reads it", 'section "Website build"', "| `I` | Build | No | None |"],
+            "J": ["src/bin/a.rs", "second table", "| `J` | Command | No | None |"],
+            "C": ["compose.yaml reads it", "| `C` | `.env` | No | Compose: `7` |"],
+            "A": ["src/a.rs, compose.yaml", "| `A` | `.env` | Yes | None |"],
+            "D": ['section "Without Compose"', "| `D` | Fixed | No | None |"],
+        }.items():
+            message, = run([row for row in good if not row.startswith(f"| `{name}`")])
+            assert all(word in message for word in words), message
+        # Compose's default is not the program's
+        shared = {**api, "C": {Path("src/a.rs")}}
+        for default, names_read, count in [
+            ("`7`", api, 1), ("Compose: `7`", shared, 1), ("Compose: `7`. Without: None", shared, 0),
+            ("Compose: `7`. Without: None", api, 1), ("Compose: `77`", api, 1),
+        ]:
+            rows = [*good[:1], f"| `C` | `.env` | No | {default} | x |", *good[2:]]
+            found = compare(names_read, {"I": {Path("web/a.ts")}}, set(), composed, head + "\n".join(rows), "#G=\n#H=1\n")
+            assert len(found) == count, (default, found)
         for at, change in [(0, ("Yes", "No")), (1, ("`7`", "`8`")), (2, ("Fixed", "`.env`")), (5, ("Command", "Build"))]:
             assert len(run([*good[:at], good[at].replace(*change), *good[at + 1:]])) == 1, change
         assert run(good, "#G=\n") and run(good, "#G=\n#H=\n#C=\n") and run(good, "#G=\nH=1\n")

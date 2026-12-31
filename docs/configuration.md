@@ -33,13 +33,18 @@ exits. Docker then keeps restarting it. Look at `docker compose logs api`.
 "Required" describes the Compose installation. Without Compose, the API also
 needs [the values marked Fixed](#without-compose).
 
+"Default" is what the program itself uses if the variable is not set. A
+default that `compose.yaml` gives is marked "Compose:". "Without:" then says
+what happens if the variable is not set and you do not use Compose. If there is
+no "Without:", only Compose reads the variable.
+
 ## Address and access
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
 | `KAMILLE_PUBLIC_ORIGIN` | `.env` | Yes | None. `configure.sh` writes `http://localhost:8080` | The [address people open](origins.md). HTTPS, or one of the two local addresses. Another form stops the API with `invalid KAMILLE_PUBLIC_ORIGIN` |
-| `KAMILLE_LOCAL_HTTP` | `.env` | No | `0` | `1` allows `http://localhost:8080` and `http://127.0.0.1:8080`, nothing else. A value that does not fit the address, or `1` together with a trusted proxy, stops the API |
-| `KAMILLE_REGISTRATION` | `.env` | No | `open` | `closed` [closes registration](cli.md#public-registration). Another value stops the API with `KAMILLE_REGISTRATION must be open or closed` |
+| `KAMILLE_LOCAL_HTTP` | `.env` | No | Compose: `0`. Without: the same | `1` allows `http://localhost:8080` and `http://127.0.0.1:8080`, nothing else. A value that does not fit the address, or `1` together with a trusted proxy, stops the API |
+| `KAMILLE_REGISTRATION` | `.env` | No | Compose: `open`. Without: the same | `closed` [closes registration](cli.md#public-registration). Another value stops the API with `KAMILLE_REGISTRATION must be open or closed` |
 | `KAMILLE_API_ORIGIN` | `.env.integrations` | No | The public origin | HTTPS origin of a [separate API host](origins.md#static-site-with-a-separate-api). Another form stops the API |
 | `KAMILLE_LEGACY_MCP` | `.env.integrations` | No | Off | `1` keeps an [old MCP address](origins.md#migrating-an-existing-mcp-endpoint) working. Anything else is off |
 
@@ -47,23 +52,42 @@ needs [the values marked Fixed](#without-compose).
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `KAMILLE_WEB_PORT` | `.env` | No | `8080` | Port on this machine that your TLS proxy forwards to. Change it if 8080 is taken. With `KAMILLE_LOCAL_HTTP=1` it must stay 8080, or people cannot sign in. Docker reports a port that is in use |
-| `KAMILLE_WEB_TRUSTED_PROXIES` | `.env` | No | Empty | Addresses or CIDR ranges of [your TLS proxy](self-hosting.md#behind-a-tls-proxy), separated by spaces. The web container does not start with anything else, such as commas. If it is missing behind a proxy, all visitors share one address and its limits |
-| `KAMILLE_HSTS` | `.env` | No | `max-age=31536000` | [HTTPS rule for browsers](self-hosting.md#https-only-in-browsers). The web container does not start with another form |
-| `KAMILLE_STORAGE_ORIGIN` | `.env` | No | `https:` | [Where browsers may upload](origins.md#storage-origin). The web container does not start with another form. With the wrong address, uploads fail |
-| `KAMILLE_WEB_NETWORK` | `.env` | No | `172.16.83` | First three numbers of the [private `front` network](self-hosting.md#behind-a-tls-proxy). Docker refuses a range that is in use |
-| `KAMILLE_API_TRUSTED_PROXIES` | `.env.integrations` | No | The web container over HTTPS, otherwise none | CIDR ranges that may name the visitor in `X-Real-IP`, separated by commas. Leave it unset with Compose. An invalid range stops the API |
-| `KAMILLE_API_CLOUDFLARE_PROXIES` | `.env.integrations` | No | None | CIDR ranges of Cloudflare, for a trusted proxy that sees Cloudflare as the visitor. The API then uses `CF-Connecting-IP`. Needs the setting above, or the API stops |
+| `KAMILLE_WEB_PORT` | `.env` | No | Compose: `8080` | Port on this machine that your TLS proxy forwards to. Change it if 8080 is taken. With `KAMILLE_LOCAL_HTTP=1` it must stay 8080, or people cannot sign in. Docker reports a port that is in use |
+| `KAMILLE_WEB_TRUSTED_PROXIES` | `.env` | No | Compose: empty. Without: the same | Addresses or CIDR ranges of [your TLS proxy](self-hosting.md#behind-a-tls-proxy), separated by spaces. The web container does not start with anything else, such as commas. If it is missing behind a proxy, all visitors share one address and its limits |
+| `KAMILLE_HSTS` | `.env` | No | Compose: `max-age=31536000`. Without: the same | [HTTPS rule for browsers](self-hosting.md#https-only-in-browsers). The web container does not start with another form |
+| `KAMILLE_STORAGE_ORIGIN` | `.env` | No | Compose: `https:`. Without: the same | [Where browsers may upload](origins.md#storage-origin). The web container does not start with another form. With the wrong address, uploads fail |
+| `KAMILLE_WEB_NETWORK` | `.env` | No | Compose: `172.16.83` | First three numbers of the [private `front` network](self-hosting.md#behind-a-tls-proxy). Docker refuses a range that is in use |
+| `KAMILLE_API_TRUSTED_PROXIES` | `.env.integrations` | No | Compose: the web container over HTTPS, otherwise none. Without: none | CIDR ranges that may name the visitor in `X-Real-IP`, separated by commas. Leave it unset with Compose. An invalid range stops the API |
+| `KAMILLE_API_CLOUDFLARE_PROXIES` | `.env.integrations` | No | None | **Do not set this with Compose.** Visitors who come through Cloudflare can then get only error 400. [When it may be used](#visitors-through-cloudflare). Without the setting above, or with an invalid range, the API stops |
 | `KAMILLE_EDGE_SECRET` | `.env.integrations` | No | None | 64 hexadecimal digits shared with your own edge service, which sends them as `X-Kamille-Edge` and the visitor as `X-Kamille-Client`. Cannot be combined with trusted proxies. Another form stops the API. The web container removes both headers, so this does not work behind it |
+
+### Visitors through Cloudflare
+
+`KAMILLE_API_CLOUDFLARE_PROXIES` cannot work with Compose. It tells the API to
+read `CF-Connecting-IP` when the address in `X-Real-IP` belongs to Cloudflare.
+The web container removes `CF-Connecting-IP`, because visitors can send it
+too. The API then answers every such request with 400, except `/readyz`, so
+the installation still looks healthy.
+
+With Compose, add Cloudflare's ranges to `KAMILLE_WEB_TRUSTED_PROXIES`, next to
+your TLS proxy, and let that proxy extend `X-Forwarded-For` instead of replacing it.
+See [behind a TLS proxy](self-hosting.md#behind-a-tls-proxy).
+
+Use the variable only if a proxy of your own connects directly to the API,
+without the web container, and all of this is true:
+
+- The proxy's address is in `KAMILLE_API_TRUSTED_PROXIES`.
+- It sets `X-Real-IP` to the address that connected to it, which is Cloudflare's.
+- It passes on `CF-Connecting-IP` from Cloudflare.
 
 ## Images and memory
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `KAMILLE_API_IMAGE` | `.env` | No | `kamille-local-api:dev` | Image of the API and its commands. Set both images to the [same release](releasing.md#run-a-published-revision) |
-| `KAMILLE_WEB_IMAGE` | `.env` | No | `kamille-local-web:dev` | Image of the website |
-| `KAMILLE_API_MEMORY` | `.env` | No | `1g` | [Memory limit](self-hosting.md#memory-limits) of the API. Too little makes Docker stop it during picture uploads or imports |
-| `KAMILLE_WEB_MEMORY` | `.env` | No | `512m` | Memory limit of the web container |
+| `KAMILLE_API_IMAGE` | `.env` | No | Compose: `kamille-local-api:dev` | Image of the API and its commands. Set both images to the [same release](releasing.md#run-a-published-revision) |
+| `KAMILLE_WEB_IMAGE` | `.env` | No | Compose: `kamille-local-web:dev` | Image of the website |
+| `KAMILLE_API_MEMORY` | `.env` | No | Compose: `1g` | [Memory limit](self-hosting.md#memory-limits) of the API. Too little makes Docker stop it during picture uploads or imports |
+| `KAMILLE_WEB_MEMORY` | `.env` | No | Compose: `512m` | Memory limit of the web container |
 
 ## Secrets and passwords
 
@@ -89,7 +113,7 @@ is missing, the API stops with a message that names it.
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `EMAIL_DELIVERY` | `.env` | No | `off` | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY` |
+| `EMAIL_DELIVERY` | `.env` | No | Compose: `off`. Without: none. With background jobs the API then stops with `set explicit worker EMAIL_DELIVERY mode`, otherwise email is off | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY` |
 | `EMAIL_FROM` | `.env.integrations` | For email | None | Sender, for example `Kamille <mail@kamille.example.org>` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` | `.env.integrations` | For email | None | Your Cloudflare account. With wrong values nothing arrives |
 | `EMAIL_ALLOWLIST` | `.env.integrations` | No | Empty | Addresses and domains that may get email in the `allowlist` mode, separated by commas. Empty means nobody |
@@ -103,7 +127,7 @@ This needs an app of your own and its Apple keys. See
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `KAMILLE_RUST_PUSH` | `.env` | No | `0` | `1` sends push messages. Then the four values below must be right, or the API stops with `invalid push credentials`. With `0` they must not be set, or it stops too |
+| `KAMILLE_RUST_PUSH` | `.env` | No | Compose: `0`. Without: none. With `KAMILLE_STANDALONE=1` the API then stops with `incomplete standalone worker configuration`, otherwise push is off | `1` sends push messages. Then the four values below must be right, or the API stops with `invalid push credentials`. With `0` they must not be set, or it stops too |
 | `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_KEY_ID`, `APNS_KEY` | `.env.integrations` | For push | None | Your Apple team, app, key ID and private key. Write the key on one line with `\n` for each line break |
 | `APNS_SANDBOX_KEY_ID`, `APNS_SANDBOX_KEY` | `.env.integrations` | No | The key above | A separate key for Apple's sandbox. Set both or neither |
 
@@ -135,7 +159,7 @@ connects.
 | `TMDB_API_KEY` | `.env.integrations` | No | None | Older key, used for search only if the token is missing. Refreshes and Letterboxd imports need the token |
 | `HARDCOVER_CATALOG_TOKEN` | `.env.integrations` | No | None | [Book search](integrations.md#shared-book-search) for people without a Hardcover connection |
 | `USDA_FDC_API_KEY` | `.env.integrations` | No | `DEMO_KEY` | [Food search](integrations.md#food-data) at USDA. The default has low limits. If USDA refuses the key, only the other sources answer |
-| `KAMILLE_RUST_PICTURES` | `.env` | No | `0` | `1` looks up [product pictures](rust-jobs.md#pictures-and-catalogue-maintenance). Another value stops the API with `set KAMILLE_RUST_PICTURES to 0 or 1` |
+| `KAMILLE_RUST_PICTURES` | `.env` | No | Compose: `0`. Without: none. With `KAMILLE_STANDALONE=1` the API then stops with the message on the right, otherwise this is off | `1` looks up [product pictures](rust-jobs.md#pictures-and-catalogue-maintenance). Another value stops the API with `set KAMILLE_RUST_PICTURES to 0 or 1` |
 
 ## Catalogue worker
 
@@ -235,10 +259,11 @@ secret.
 
 `python3 scripts/settings.py` collects the names from the Rust and web
 sources, `compose.yaml` and the web container's files. It fails if one is
-missing here, if nothing reads a name listed here, or if the column "Where", a
-default or a required value differs from `compose.yaml`. It also compares the
+missing here and prints the row to add. It also fails if nothing reads a name
+listed here, or if the column "Where", a required value or a "Compose:" default
+differs from `compose.yaml`. It also compares the
 [example file](../.env.integrations.example) with this page. It cannot check
-the descriptions.
+the descriptions or the defaults of the programs.
 
 Some libraries in the API read common variables themselves, such as
 `HTTPS_PROXY`. They are not listed and the project does not test them.
