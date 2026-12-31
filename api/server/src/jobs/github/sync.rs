@@ -634,17 +634,16 @@ pub(super) async fn execute(
         Err(_) => ("failed", None),
     };
     let answer=run.step(state,json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated})).await?;
-    if let Some(to) = answer["to"].as_str() {
-        crate::identity::sync_failed_email(to, "GitHub").await;
+    let user = run.ticket["user"].as_str().ok_or(Error::Failed)?;
+    if state == "ok" {
+        crate::identity::sync_worked("GitHub", user);
+    } else if let Some(to) = answer["to"].as_str() {
+        crate::identity::sync_failed_email("GitHub", user, to).await;
     }
     if let Some(delay) = retry {
-        super::submit(
-            q,
-            run.ticket["user"].as_str().ok_or(Error::Failed)?,
-            Some(delay),
-        )
-        .await
-        .map_err(|_| Error::Failed)?;
+        super::submit(q, user, Some(delay))
+            .await
+            .map_err(|_| Error::Failed)?;
     }
     if matches!(state, "auth" | "failed") {
         return Err(Error::Failed);

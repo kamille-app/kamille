@@ -406,7 +406,7 @@ async fn change_password(
         .issue(&mut tx, &s.user_id, &headers, false, true)
         .await?;
     tx.commit().await?;
-    email::mail::password_changed(auth, email);
+    email::mail::password_changed(auth, &s.user_id, email);
     let body = json!({"token":issued.token,"user":issued.user});
     Ok(issued.respond(body))
 }

@@ -257,10 +257,11 @@ async fn sync(db: &PgPool, grant: Value, manual: bool) -> Result<()> {
                 .await
             && let Some(to) = out["to"].as_str()
         {
-            crate::identity::sync_failed_email(to, "Hevy").await;
+            crate::identity::sync_failed_email("Hevy", &account.to_string(), to).await;
         }
         return Err(e);
     }
+    crate::identity::sync_worked("Hevy", &account.to_string());
     if let (Some(actor), Ok(url)) = (job.grant["user"].as_str(), std::env::var("REDIS_URL")) {
         let _ = effects::hevy_drain(actor, &url).await;
     }

@@ -3,7 +3,10 @@ mod connection;
 mod project;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
-use crate::{identity::sync_failed_email, integration_key::Key};
+use crate::{
+    identity::{sync_failed_email, sync_worked},
+    integration_key::Key,
+};
 use project::{instant, project, text, window};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
@@ -181,6 +184,7 @@ impl Run<'_> {
             json!({"days":days,"skipped":skipped,"body":measures,"next":w["next"]}),
         )
         .await?;
+        sync_worked("Whoop", &self.account.to_string());
         Ok(())
     }
     async fn erase(&self) -> Result<()> {
@@ -213,7 +217,7 @@ impl Run<'_> {
         };
         let result = self.step("error", json!({"code":code})).await?;
         if let Some(to) = text(&result["to"]) {
-            sync_failed_email(to, "Whoop").await;
+            sync_failed_email("Whoop", &self.account.to_string(), to).await;
         }
         Ok(())
     }

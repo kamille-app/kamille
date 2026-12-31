@@ -8,6 +8,7 @@ use bullmq::{
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
+use unicode_normalization::UnicodeNormalization;
 use uuid::Uuid;
 
 struct Message {
@@ -37,13 +38,63 @@ fn shorten(text: &str, max: usize) -> String {
     format!("{}…", start.trim_end())
 }
 
-/// Mail programs turn these into links.
+/// The name in its plain form on one line, without marks that nobody can see.
+fn plain(name: &str) -> String {
+    let unseen = |c| {
+        matches!(c, '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}' | '\u{1160}' | '\u{17b4}' | '\u{17b5}'
+            | '\u{180b}'..='\u{180f}' | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}'
+            | '\u{feff}' | '\u{fff0}'..='\u{fffb}' | '\u{e0000}'..='\u{e0fff}')
+    };
+    // Full-width and similar letters become ordinary ones here.
+    let name: String = name.nfkc().filter(|c| !unseen(*c)).collect();
+    single_line(&name).replace(['"', '“', '”', '„', '«', '»'], "'")
+}
+
+/// Mail programs turn these into links. Some characters only look like the dots,
+/// slashes and colons of an address.
 fn has_address(name: &str) -> bool {
-    name.contains(['/', '\\', '@', ':'])
+    let dot = |c| {
+        matches!(
+            c,
+            '.' | '\u{3002}'
+                | '\u{6d4}'
+                | '\u{701}'
+                | '\u{702}'
+                | '\u{a4f8}'
+                | '\u{a60e}'
+                | '\u{10a50}'
+                | '\u{1d16d}'
+        )
+    };
+    let mark = |c| {
+        matches!(
+            c,
+            '/' | '\\'
+                | '@'
+                | ':'
+                | '\u{2041}'
+                | '\u{2044}'
+                | '\u{2215}'
+                | '\u{2216}'
+                | '\u{2571}'
+                | '\u{27cb}'
+                | '\u{27cd}'
+                | '\u{29f5}'
+                | '\u{29f8}'
+                | '\u{29f9}'
+                | '\u{589}'
+                | '\u{5c3}'
+                | '\u{205a}'
+                | '\u{2236}'
+                | '\u{a789}'
+        )
+    };
+    name.contains(mark)
         || name.split(' ').any(|word| {
-            word.split('.')
+            // Initials like J.R. have single letters between the dots.
+            word.split(dot)
                 .skip(1)
-                .any(|part| part.chars().take_while(|c| c.is_alphanumeric()).count() > 1)
+                .any(|part| part.chars().filter(|c| c.is_alphanumeric()).count() > 1)
         })
 }
 
@@ -56,8 +107,7 @@ fn handle(mail: &Value) -> Option<&str> {
 /// The recipient may not know who sent a friend request. Keep the chosen name
 /// short, quote it in the text and put the username beside it.
 fn requester(mail: &Value) -> (String, String) {
-    let name = single_line(mail["name"].as_str().unwrap_or_default())
-        .replace(['"', '“', '”', '„', '«', '»'], "'");
+    let name = plain(mail["name"].as_str().unwrap_or_default());
     let name = (!name.is_empty() && !has_address(&name)).then(|| shorten(&name, 40));
     let user = handle(mail).map(|user| format!("@{user}"));
     match (name, user) {
@@ -260,13 +310,57 @@ mod tests {
             ),
             ("See https://site.test", "jane_1", "@jane_1", "@jane_1"),
             ("Visit site.test now", "jane_1", "@jane_1", "@jane_1"),
-            ("👩‍👩‍👧", "jane_1", "👩‍👩‍👧", "“👩‍👩‍👧” (@jane_1)"),
+            ("Zoë 👋", "jane_1", "Zoë 👋", "“Zoë 👋” (@jane_1)"),
+            ("Ｊａｎｅ", "jane_1", "Jane", "“Jane” (@jane_1)"),
+            (
+                "\u{202e}Ja\u{200b}ne\u{2066} D\u{ad}oe\u{200d}",
+                "jane_1",
+                "Jane Doe",
+                "“Jane Doe” (@jane_1)",
+            ),
             (" \u{200b} ", "", "Someone", "Someone"),
         ] {
             let mail = json!({"kind":"followRequests","name":name,"username":username});
             let mail = message(&mail).unwrap();
             assert_eq!(mail.subject, format!("{subject} sent you a friend request"));
             assert_eq!(mail.note, format!("{text} sent you a friend request."));
+        }
+    }
+
+    #[test]
+    fn an_address_in_a_name_is_found_in_other_spellings() {
+        for name in [
+            "ｓｉｔｅ．ｔｅｓｔ",
+            "site。test",
+            "site｡test",
+            "site․test",
+            "site﹒test",
+            "site\u{a4f8}test",
+            "site.\u{200d}test",
+            "site\u{200b}.\u{2060}test",
+            "site\u{202e}.test",
+            "site.\u{301}test",
+            "𝓼𝓲𝓽𝓮.𝓽𝓮𝓼𝓽",
+            "site.тест",
+            "https:／／site",
+            "https：∕∕site",
+            "site⁄path",
+            "site⧸path",
+            "jane＠site",
+            "jane﹫site",
+        ] {
+            let mail = json!({"kind":"followRequests","name":name,"username":"jane_1"});
+            let mail = message(&mail).unwrap();
+            assert_eq!(mail.subject, "@jane_1 sent you a friend request", "{name}");
+        }
+        for name in [
+            "J.R. Doe",
+            "Dr. Jane Doe",
+            "José-María",
+            "ジェーン・ドウ",
+            "O'Neil",
+        ] {
+            assert!(!has_address(&plain(name)), "{name}");
         }
     }
 }

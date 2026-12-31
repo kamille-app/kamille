@@ -205,8 +205,12 @@ fn accepted(result: &Value, to: &str) -> bool {
             })
 }
 
-/// Sends in the background, so that a slow email never holds up the change.
-pub(in crate::identity) fn password_changed(auth: Arc<Identity>, to: String) {
+/// Sends in the background, so that a slow email never holds up the change. Like
+/// the notices about new devices, at most ten a day for each account.
+pub(in crate::identity) fn password_changed(auth: Arc<Identity>, user: &str, to: String) {
+    if hit("password-changed", user, 10, DAY).is_some() {
+        return;
+    }
     tokio::spawn(async move {
         if !send(&auth,&to,"Your Kamille password was changed",
             "The password of your Kamille account was changed. If you didn't do this, reset your password immediately from the sign-in page.",
@@ -256,11 +260,17 @@ pub(crate) async fn check_in_email(recipient: &str) -> Delivery {
     .await
 }
 
-/// At most one email a day per account and provider, also when the person starts
-/// each sync. The notification in Kamille still shows every failure.
-pub(crate) async fn sync_failed_email(recipient: &str, provider: &str) {
-    let key = format!("{provider}\0{recipient}");
-    if hit("sync-failed", &key, 1, DAY).is_some() {
+fn sync_key(provider: &str, account: &str) -> String {
+    format!("{provider}\0{account}")
+}
+
+/// One email until the sync works again, or a day has passed, also when the person
+/// starts each sync. `account` is the id of the connection or of its owner. A
+/// connection that keeps changing sends at most five a day. The notification in
+/// Kamille still shows every failure.
+pub(crate) async fn sync_failed_email(provider: &str, account: &str, recipient: &str) {
+    let key = sync_key(provider, account);
+    if hit("sync-failed", &key, 1, DAY).is_some() || hit("sync-failures", &key, 5, DAY).is_some() {
         return;
     }
     let sent = notification_email(
@@ -273,7 +283,13 @@ pub(crate) async fn sync_failed_email(recipient: &str, provider: &str) {
     .await;
     if sent == Delivery::NotSent {
         refund("sync-failed", &key);
+        refund("sync-failures", &key);
     }
+}
+
+/// The next failure of this connection is news again.
+pub(crate) fn sync_worked(provider: &str, account: &str) {
+    refund("sync-failed", &sync_key(provider, account));
 }
 
 pub(crate) async fn notification_email(
@@ -839,28 +855,54 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_failing_sync_sends_one_email_a_day_for_each_service() {
-        let (one, two) = (
-            "auth-email-parity+sync-1@example.com",
-            "auth-email-parity+sync-2@example.com",
-        );
-        for (to, provider) in [
-            (one, "Hevy"),
-            (one, "Hevy"),
-            (one, "Strava"),
-            (two, "Hevy"),
-            (one, "Hevy"),
-            (one, "Strava"),
+    async fn a_failing_sync_sends_one_email_until_it_works_again() {
+        let to = "auth-email-parity+sync@example.com";
+        let sent = || super::super::integration::subjects(to);
+        for (provider, account) in [
+            ("Hevy", "one"),
+            ("Hevy", "one"),
+            ("Strava", "one"),
+            ("Hevy", "two"),
+            ("Hevy", "one"),
+            ("Strava", "one"),
         ] {
-            sync_failed_email(to, provider).await;
+            sync_failed_email(provider, account, to).await;
         }
-        let subjects = |to| super::super::integration::subjects(to);
-        assert_eq!(subjects(one), ["Hevy sync failed", "Strava sync failed"]);
-        assert_eq!(subjects(two), ["Hevy sync failed"]);
-        // An email that could not be sent does not use up the day.
-        refund("sync-failed", &format!("Hevy\0{one}"));
-        sync_failed_email(one, "Hevy").await;
-        assert_eq!(subjects(one).len(), 3);
+        let first = ["Hevy sync failed", "Strava sync failed", "Hevy sync failed"];
+        assert_eq!(sent(), first);
+        // Only the connection that worked again sends another one.
+        sync_worked("Hevy", "one");
+        for (provider, account) in [("Strava", "one"), ("Hevy", "two"), ("Hevy", "one")] {
+            sync_failed_email(provider, account, to).await;
+        }
+        assert_eq!(sent().len(), 4);
+        // A connection that works and fails in turns stops at five.
+        for _ in 0..9 {
+            sync_worked("Hevy", "one");
+            sync_failed_email("Hevy", "one", to).await;
+        }
+        assert_eq!(sent().len(), 3 + 4);
+    }
+
+    #[tokio::test]
+    async fn password_notices_stop_at_ten_a_day_for_each_account() {
+        let pool = sqlx::PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        let auth = Arc::new(
+            Identity::new(
+                pool,
+                b"synthetic-password-notice-test-secret",
+                crate::identity::CookieName::LocalHttp,
+            )
+            .unwrap(),
+        );
+        let to = "auth-email-parity+password-notice@example.com";
+        for (user, sent) in [("one", 10), ("two", 20)] {
+            for _ in 0..12 {
+                password_changed(auth.clone(), user, to.into());
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            assert_eq!(super::super::integration::subjects(to).len(), sent);
+        }
     }
 
     #[tokio::test]

@@ -5,7 +5,8 @@ mod devices;
 mod links;
 pub(super) mod mail;
 pub(crate) use mail::{
-    Delivery, check_in_email, notification_email, summary_email, sync_failed_email, worker_alert,
+    Delivery, check_in_email, notification_email, summary_email, sync_failed_email, sync_worked,
+    worker_alert,
 };
 
 use super::{
