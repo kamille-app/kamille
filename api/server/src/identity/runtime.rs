@@ -1,6 +1,6 @@
 use super::*;
 use sqlx::{
-    ConnectOptions,
+    ConnectOptions, PgConnection,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
 use std::{env, str::FromStr, time::Duration};
@@ -31,13 +31,8 @@ async fn connect(secret: &[u8]) -> Result<Identity, &'static str> {
         ("lock_timeout", "2500"),
     ])
     .disable_statement_logging();
-    let pool = PgPoolOptions::new()
-        .max_connections(5)
-        .acquire_timeout(Duration::from_secs(3))
-        .connect_with(options)
-        .await
-        .map_err(|_| "auth database unavailable")?;
-    let ready: bool = sqlx::query_scalar(
+    let ready = async |db: &mut PgConnection| {
+        sqlx::query_scalar::<_, bool>(
         r#"SELECT NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls OR rolreplication)
         AND pg_has_role('kamille_auth_service','USAGE')
         AND has_function_privilege('kamille_auth.lookup(text)','EXECUTE')
@@ -49,11 +44,18 @@ async fn connect(secret: &[u8]) -> Result<Identity, &'static str> {
         FROM pg_roles WHERE rolname=current_user"#,
     )
     .bind(env::var("KAMILLE_RUST_JOBS").as_deref()==Ok("1"))
-    .fetch_one(&pool)
+    .fetch_one(db)
     .await
-    .map_err(|_| "auth schema unavailable")?;
-    if !ready {
-        return Err("unsafe auth role");
+    };
+    if !kamille_platform::database::first_login("sign-in", &options, ready)
+        .await
+        .ok_or("auth database unavailable")?
+    {
+        return Err("unsafe auth role or unavailable auth schema");
     }
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .acquire_timeout(Duration::from_secs(3))
+        .connect_lazy_with(options);
     Identity::with_origin(pool, secret, crate::origin::validate()?)
 }
