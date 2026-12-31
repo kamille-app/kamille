@@ -373,4 +373,80 @@ async fn ipv6_sites_have_their_own_window() {
     assert_eq!(service.sign_in(&v6(a, 30), PASSWORD).await.0, 429);
     assert_eq!(service.sign_in(&v6(b, 30), PASSWORD).await.0, 200);
 }
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
+async fn known_sign_ins_share_the_kept_slot() {
+    let service = Service::start().await;
+    let [a, b] = rand::random::<[u16; 2]>();
+    let b = b ^ u16::from(a == b);
+    // Written like the server does, or the network would not be known.
+    let v6 = |site: u16, network: usize| {
+        let ip = std::net::Ipv6Addr::new(0x2001, 0xdb8, site, network as u16, 0, 0, 0, 0);
+        ip.to_string()
+    };
+    let known = |email: String, ips: Vec<String>| {
+        let service = &service;
+        async move {
+            let mut tx = service.pool.begin().await.unwrap();
+            for ip in &ips {
+                service
+                    .auth
+                    .remember(&mut tx, &email, Some(ip))
+                    .await
+                    .unwrap();
+            }
+            tx.commit().await.unwrap();
+        }
+    };
+    let all = |email: &str, ips: Vec<String>| {
+        let mut requests = tokio::task::JoinSet::new();
+        for ip in ips {
+            let (service, email) = (service.clone(), email.to_owned());
+            requests.spawn(async move {
+                let body = json!({"email":email,"password":PASSWORD});
+                service.post(SIGN_IN, &ip, body).await.0
+            });
+        }
+        async move {
+            let mut statuses = requests.join_all().await;
+            statuses.sort_unstable();
+            statuses
+        }
+    };
+    // Only the kept slot is free, so a sign-in succeeds only as a known one.
+    let _open = service.slots.take(Caller::Stranger).await.unwrap();
+
+    // One address from many networks it knows, all in one site.
+    let ips: Vec<_> = (0..35).map(|network| v6(a, network)).collect();
+    known(service.email.clone(), ips.clone()).await;
+    let statuses = all(&service.email, ips).await;
+    assert_eq!(statuses, [vec![200; 10], vec![503; 25]].concat());
+
+    // Other addresses still have the kept slot, up to the part of their site.
+    let mut others = Vec::new();
+    for n in 0..3 {
+        let name = format!("{}-{n}", service.name);
+        let email = format!("{name}@example.test");
+        operator::create(&service.auth, &email, &name, "Queue", "Parity", PASSWORD)
+            .await
+            .unwrap();
+        let ips: Vec<_> = (0..10).map(|k| v6(b, 100 * n + k)).collect();
+        known(email.clone(), ips.clone()).await;
+        others.push((email, ips));
+    }
+    for (email, ips) in &others {
+        assert_eq!(all(email, ips.clone()).await, vec![200; 10]);
+    }
+    known(format!("no-{}", service.email), vec![v6(b, 999)]).await;
+    let last = json!({"email":format!("no-{}", service.email),"password":PASSWORD});
+    assert_eq!(
+        service.post(SIGN_IN, &v6(b, 999), last.clone()).await.0,
+        503
+    );
+    // IPv4 has no site, so the same address is only counted by itself there.
+    let ip = network();
+    known(format!("no-{}", service.email), vec![ip.clone()]).await;
+    assert_eq!(service.post(SIGN_IN, &ip, last).await.0, 401);
+}
 const TOO_MANY: &str = "Too many requests. Please try again in 10 seconds.";

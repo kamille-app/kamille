@@ -101,12 +101,25 @@ impl Identity {
         if !known {
             keys.push(self.try_key("email", email));
         }
-        let caller = if known {
+        let wait = self.running_wait(&keys).await?;
+        let caller = if known && (wait > 0 || self.known_sign_in(email, ip).await?) {
             Caller::Known
         } else {
             Caller::Stranger
         };
-        Ok((caller, self.running_wait(&keys).await?))
+        Ok((caller, wait))
+    }
+    // The kept slot is for everybody, so one address takes only a part of it,
+    // from however many networks, and so does one IPv6 site. Past that a
+    // sign-in is treated like one from a new network.
+    async fn known_sign_in(&self, email: &str, ip: Option<&str>) -> Result<bool, CheckError> {
+        if !self.window("known-sign-in", email, 10, 10).await? {
+            return Ok(false);
+        }
+        match ip.and_then(site) {
+            Some(site) => self.window("known-sign-in", &site, 30, 10).await,
+            None => Ok(true),
+        }
     }
     // The first of these waits that is still running. This needs no hash slot
     // and changes nothing: only password_try and user_try count.

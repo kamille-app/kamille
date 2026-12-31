@@ -219,6 +219,7 @@ require_test "$library_test" identity::password::integration::a_try_counts_befor
 require_test "$library_test" identity::password::integration::sessions_and_proofs_use_the_kept_slot
 require_test "$library_test" identity::password::integration::a_link_or_proof_allows_a_few_passwords
 require_test "$library_test" identity::password::integration::ipv6_sites_have_their_own_window
+require_test "$library_test" identity::password::integration::known_sign_ins_share_the_kept_slot
 "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.

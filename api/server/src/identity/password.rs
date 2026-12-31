@@ -26,8 +26,9 @@ pub(super) static HASH_SLOTS: HashSlots = HashSlots::new();
 pub(super) enum Caller {
     /// A sign-in from a network that this address never signed in from.
     Stranger,
-    /// A sign-in from a network known for the address, or a request that
-    /// already showed a session, a reset link or a confirmed inbox.
+    /// A sign-in from a network known for the address, up to a number of them,
+    /// or a request that already showed a session, a reset link or a confirmed
+    /// inbox.
     Known,
 }
 
