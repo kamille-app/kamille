@@ -141,10 +141,18 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
   it or, after an error, nothing.
 - The days count back from today. `--refresh` replaces the data after a while.
   The same `--seed NUMBER` gives the same data. The default is 1.
-- A second run changes nothing. `--remove` removes only what the command added.
-  The time zone stays.
+- A second run changes nothing. `--remove` removes what the command added. The
+  time zone stays. **It also takes the person's own changes to demo rows, and any
+  subtasks that they added to demo tasks.** `--refresh` removes the same before it
+  adds the data again.
 - An account with data is refused. `--force` puts the demo data next to it and
-  changes none of it. An account with a connected service is always refused.
+  changes none of it. **The person's real friends then see the invented posts in
+  their feed**: workouts, films, books and recipes are shared with friends.
+- An account with a connected service is always refused. If somebody connects one
+  later, `--refresh` and `--remove` are refused until every service is
+  disconnected on the Integrations page. Better do not connect one to an account
+  with demo data: Todoist would receive the demo tasks and keep them, and Whoop
+  replaces the demo recovery.
 - If `EMAIL_DELIVERY` is `live`, the command refuses to run, because real people
   probably use the installation. `--mail-is-live` confirms that you mean it.
 - No other account is changed. The two friends are accounts that the command
@@ -153,13 +161,30 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
   friends and the demo books and films stay. Run `--remove` with the same address
   afterwards to remove them.
 - Demo books and films are in the catalog that all accounts share, so others
-  can find them in a search.
+  can find them in a search. No refresh from TMDB or Hardcover touches them.
 
 **Whoop and Spotify look connected.** The dashboard, Fitness and Health show
 recovery, and Music shows plays, only for a connected account. These two
 connections are not real: the command stores no keys and asks no service, and
 the app never syncs them. No page shows a time of a last sync, and the command
 says the same when it is done.
+
+**What the server can do with the data later.** The command itself sends no mail
+and contacts no service. Afterwards the background jobs treat the account as any
+other. Where the server sends mail, this is what the demo data can cause:
+
+| What | Can it happen? |
+| --- | --- |
+| Weekly nutrition check-in: mail, push message, notice | No. The invented plan would cause it every week, so the command switches it off in the notification settings. `--remove` puts the setting back. After you switch it on again, it comes, until the next `--refresh`. |
+| The same, with `--force` on an account that has its own nutrition plan | Yes. The command leaves that plan and its settings alone, and the invented food can make its check-in due. |
+| Daily, weekly or monthly summary by mail | Only if the account has it switched on. It is off by default. It then contains the invented data. |
+| Mail or notice about likes, comments and friendship of the two invented friends | No. The command creates none, and nobody can sign in as them to cause another. |
+| The same from real people, for example friends of an account with `--force` | Yes, as for any other post. |
+| Mail to the two invented friends | No. Their addresses are not confirmed and cannot receive mail. |
+| Mail or notice about a streak or a weekly goal | No. The app has none. |
+| Mail or notice about a failed sync, or that Whoop or Spotify needs a new sign-in | No. The app never syncs the two demo connections. |
+| Mail about sign-ins and the password of the account | Yes, as for any other account. |
+| A search for product pictures at Open Food Facts | Only with [`KAMILLE_RUST_PICTURES=1`](configuration.md). It sends the names of the invented foods. |
 
 Recovery on the dashboard needs no further settings. The Whoop tab, the Music
 page and the two rows on the Integrations page appear only on a server with the

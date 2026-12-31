@@ -13,6 +13,18 @@ Fills one account with four months of invented data. Set EMAIL_DELIVERY to the
 value that the API uses. Unless it is off or allowlist, add --mail-is-live to
 confirm that you mean an installation that sends mail to real people.";
 
+const STAYS: &str = "What the account added itself stays, but not its changes to demo rows, nor subtasks \
+     that it added to demo tasks.";
+const DEMO_PLAN: &str = "The weekly check-in of the invented nutrition plan sends nothing: its mail, push \
+     message and notice are switched off in the notification settings of the account.";
+const OWN_PLAN: &str = "The account has a nutrition plan of its own. The invented food can make its weekly \
+     check-in due. The app then sends mail about it, unless the account switched that off.";
+/// What a job or a person can still cause later. The list is in docs/cli.md, too.
+const MAIL: &str = "Where the server sends mail, this account can still get\n\
+    - the daily, weekly or monthly summary, if the account switches it on. It contains the invented data.\n\
+    - mail about a friend request, like or comment from a real person, not from the invented friends.\n\
+    - mail about its own sign-ins, password and connected services, as any account.";
+
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Action {
     Seed { force: bool },
@@ -110,6 +122,18 @@ impl<'a> Command<'a> {
         let has_demo = s.has_demo().await?;
         let friends = s.friend_emails().join(" and ");
         let who = s.describe().await?;
+        // A real connection to Whoop has the row of the demo one, so it would go
+        // with it. A refresh also adds workouts, which Hevy would receive.
+        let connected = match self.action {
+            Action::Remove => s.has_credentials().await?,
+            _ => s.is_connected().await?,
+        };
+        if connected && has_demo && !matches!(self.action, Action::Seed { .. }) {
+            return Err(format!(
+                "{who} has a connected service. Disconnect every service on its Integrations page, \
+                 wait a minute and try again."
+            ));
+        }
         match self.action {
             Action::Remove if !has_demo => {
                 println!("{who} has no demo data. Nothing was changed.");
@@ -118,7 +142,7 @@ impl<'a> Command<'a> {
             Action::Remove => {
                 println!(
                     "Removing the demo data of {who}, and the invented friends {friends}.\n\
-                     What the account added itself stays."
+                     {STAYS}"
                 );
                 s.remove().await?;
                 s.tx.commit().await.map_err(database)?;
@@ -131,7 +155,7 @@ impl<'a> Command<'a> {
             Action::Refresh => {
                 println!(
                     "Replacing the demo data of {who}, and the invented friends {friends}.\n\
-                     What the account added itself stays."
+                     {STAYS}"
                 );
                 s.remove().await?;
             }
@@ -142,7 +166,7 @@ impl<'a> Command<'a> {
             Action::Seed { force } => {
                 // A change here would be sent to Todoist or Hevy, and an import
                 // would mix with the demo days. There is no safe way to force it.
-                if s.is_connected().await? {
+                if connected {
                     return Err(format!(
                         "{who} has a connected service, or had Whoop or Spotify connected. Use another account."
                     ));
@@ -156,15 +180,16 @@ impl<'a> Command<'a> {
                 println!(
                     "Adding {DAYS} days of invented data to {who}{}.\n\
                      Creating two invented friends for it, {friends}.\n\
-                     No other account is changed, no service is contacted and no mail is sent.",
+                     No other account is changed. This command itself contacts no service and sends no mail.",
                     if own {
-                        ", next to the data it already has"
+                        ", next to the data it already has.\nIts real friends see the invented posts in their feed"
                     } else {
                         ""
                     }
                 );
             }
         }
+        let own_plan = s.has_plan().await?;
         s.fill().await?;
         s.forget_receipts().await?;
         let counts = s.counts().await?;
@@ -178,8 +203,9 @@ impl<'a> Command<'a> {
         }
         println!(
             "Whoop and Spotify look connected, so that the app shows this data. They are not.\n\
-             Remove everything with --remove, also after the account was deleted."
+             Remove everything with --remove, also after the account was deleted.\n"
         );
+        println!("{}\n{MAIL}", if own_plan { OWN_PLAN } else { DEMO_PLAN });
         Ok(())
     }
 }

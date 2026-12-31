@@ -5,11 +5,11 @@ use serde_json::json;
 use std::collections::BTreeMap;
 
 /// Days with food, days with a workout, and tasks done in a week.
-pub(super) const FOOD_TARGET: i32 = 6;
-pub(super) const WORKOUT_TARGET: i32 = 4;
-pub(super) const TASK_TARGET: i32 = 12;
+const FOOD_TARGET: i32 = 6;
+const WORKOUT_TARGET: i32 = 4;
+const TASK_TARGET: i32 = 12;
 /// The name of the Whoop connection within the seed.
-const WHOOP: &str = "whoop import";
+pub(super) const WHOOP: &str = "whoop import";
 const HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 /// The week away: no gym, no tasks, long walks.
 const AWAY: std::ops::RangeInclusive<i64> = 44..=50;
@@ -70,6 +70,7 @@ impl Sport {
 impl Seeder {
     pub(super) async fn fill(&mut self) -> Result<()> {
         let days = self.plan();
+        self.keep_catalogue(self.now).await?;
         self.sleep(&days).await?;
         self.training(&days).await?;
         self.body().await?;
@@ -80,6 +81,7 @@ impl Seeder {
         self.music().await?;
         self.friends().await?;
         self.streak().await?;
+        self.keep_catalogue(NEVER.into()).await?;
         backdate(self).await
     }
 
@@ -461,10 +463,7 @@ impl Seeder {
         let user = self.user.clone();
         let first = self.day(DAYS);
         // A person who forces the seed may have a plan already. Leave it alone.
-        if !self
-            .exists("SELECT EXISTS (SELECT FROM public.nutrition_profiles WHERE user_id=$1)")
-            .await?
-        {
+        if !self.has_plan().await? {
             let plan = call!(
                 self,
                 &user,
@@ -500,6 +499,7 @@ impl Seeder {
             );
             self.keep_id("nutrition_programs", uuid(&program)?, "program")
                 .await?;
+            self.quiet_check_in().await?;
         }
         let mut foods = BTreeMap::new();
         for food in FOODS {
@@ -669,6 +669,29 @@ impl Seeder {
             }
         }
         Ok(())
+    }
+
+    /// The plan makes a check-in due every week, about which the app sends mail,
+    /// a push message and a notice. Nobody wants those for an invented plan.
+    async fn quiet_check_in(&mut self) -> Result<()> {
+        let user = self.user.clone();
+        let before = sqlx::query_scalar::<_, Value>(
+            "SELECT jsonb_build_object('email',p#>'{notifications,checkInReady}','inApp',p#>'{notifications,inApp,checkInReady}')
+               FROM (SELECT (SELECT preferences FROM public.user_preferences WHERE user_id=$1) AS p) x",
+        )
+        .bind(&user)
+        .fetch_one(&mut *self.tx)
+        .await
+        .map_err(database)?;
+        call!(
+            self,
+            &user,
+            "kamille_api_write_notification_preferences",
+            json!({"checkInReady":false,"inApp":{"checkInReady":false}}),
+            None::<Uuid>,
+            None::<&str>
+        );
+        self.note("demoNotice", before).await
     }
 
     fn portion(
@@ -906,6 +929,14 @@ impl Seeder {
                 call!(self, &user, "kamille_api_write_weekly_goal", week, json!({"goal":goal,"target":target}));
             }
             call!(self, &user, "kamille_api_local_target", week, TASK_TARGET);
+            let goals = sqlx::query_scalar(
+                "SELECT (preferences->'weeklyGoals')-'pausedWeeks' FROM public.user_preferences WHERE user_id=$1",
+            )
+            .bind(&user)
+            .fetch_one(&mut *self.tx)
+            .await
+            .map_err(database)?;
+            self.note("demoGoals", goals).await?;
         }
         Ok(())
     }
@@ -1605,24 +1636,21 @@ impl Seeder {
     }
 
     /// Written directly, because the app can only count today as a day of the
-    /// streak. A day has no ID, so note on our own connection which ones were
-    /// added. An account that has earlier days keeps its own streak.
+    /// streak. An account that has earlier days keeps its own streak.
     async fn streak(&mut self) -> Result<()> {
-        let today = self.today;
-        sqlx::query(
-            "WITH added AS (INSERT INTO public.streak_days(user_id,day)
+        let added = sqlx::query_scalar::<_, NaiveDate>(
+            "INSERT INTO public.streak_days(user_id,day)
                SELECT $1,d::date FROM generate_series($2::date-23,$2::date-1,interval '1 day') s(d)
-                WHERE NOT EXISTS (SELECT FROM public.streak_days WHERE user_id=$1 AND day<$2) RETURNING day)
-             UPDATE public.integration_accounts
-                SET settings=settings||(SELECT jsonb_build_object('demoStreak',jsonb_build_array(min(day),max(day))) FROM added)
-              WHERE id=$3 AND EXISTS (SELECT FROM added)",
+                WHERE NOT EXISTS (SELECT FROM public.streak_days WHERE user_id=$1 AND day<$2) RETURNING day",
         )
         .bind(&self.user)
-        .bind(today)
-        .bind(self.id(WHOOP))
-        .execute(&mut *self.tx)
+        .bind(self.today)
+        .fetch_all(&mut *self.tx)
         .await
         .map_err(database)?;
+        if let (Some(first), Some(last)) = (added.iter().min(), added.iter().max()) {
+            self.note("demoStreak", json!([first, last])).await?;
+        }
         Ok(())
     }
 }

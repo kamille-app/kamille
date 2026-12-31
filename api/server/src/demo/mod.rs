@@ -25,6 +25,8 @@ const FIRST_ID: &str = "5eedda7a-0000-0000-0000-000000000000";
 const LAST_ID: &str = "5eedda7a-ffff-ffff-ffff-ffffffffffff";
 /// How far back the data goes.
 const DAYS: i64 = 120;
+/// When the catalogue may refresh a demo book or film: never. See `keep_catalogue`.
+const NEVER: NaiveDate = NaiveDate::from_ymd_opt(2999, 1, 1).unwrap();
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -267,6 +269,45 @@ impl Seeder {
         Ok(id)
     }
 
+    /// Demo books and films have numbers that no provider uses. A refresh would
+    /// ask TMDB for them, get no answer and clear their year, genre and episodes.
+    /// It skips whatever is newer than itself, so the seed dates them in a far
+    /// future when it is done, and back to now before it stores them again.
+    /// Written directly, because the functions only take the current time.
+    async fn keep_catalogue(&mut self, until: NaiveDateTime) -> Result<()> {
+        for sql in [
+            "UPDATE public.books SET details_fetched_at=$2 WHERE hardcover_book_id>=$1",
+            "UPDATE public.screen_titles SET fetched_at=$2,detail_fetched_at=$2,refresh_attempted_at=$2,
+                movie_credits_at=CASE WHEN kind='movie' THEN $2 END WHERE tmdb_id>=$1",
+            "UPDATE public.screen_seasons s SET fetched_at=$2,episodes_fetched_at=$2
+               FROM public.screen_titles t WHERE t.id=s.title_id AND t.tmdb_id>=$1",
+            "UPDATE public.screen_episodes e SET fetched_at=$2
+               FROM public.screen_titles t WHERE t.id=e.title_id AND t.tmdb_id>=$1",
+        ] {
+            sqlx::query(sql)
+                .bind(data::CATALOGUE)
+                .bind(until)
+                .execute(&mut *self.tx)
+                .await
+                .map_err(database)?;
+        }
+        Ok(())
+    }
+
+    /// Goals, settings and days of a streak have no ID of ours. Note on our own
+    /// Whoop connection what was added, for `remove`. The note stays there if
+    /// somebody connects or disconnects Whoop.
+    async fn note(&mut self, key: &str, value: Value) -> Result<()> {
+        sqlx::query("UPDATE public.integration_accounts SET settings=settings||jsonb_build_object($2::text,$3::jsonb) WHERE id=$1")
+            .bind(self.id(fill::WHOOP))
+            .bind(key)
+            .bind(value)
+            .execute(&mut *self.tx)
+            .await
+            .map_err(database)?;
+        Ok(())
+    }
+
     fn friend_emails(&self) -> Vec<String> {
         data::FRIENDS
             .iter()
@@ -322,6 +363,23 @@ impl Seeder {
             "(SELECT id FROM public.screen_titles WHERE tmdb_id>={})",
             data::CATALOGUE
         );
+        // Put a switch back as it was, if it is still off.
+        let notice = |path: &str, was: &str| {
+            format!(
+                "UPDATE public.user_preferences p SET preferences=CASE jsonb_typeof(a.settings#>'{{demoNotice,{was}}}')
+                    WHEN 'null' THEN preferences #- '{path}'
+                    ELSE jsonb_set(preferences,'{path}',a.settings#>'{{demoNotice,{was}}}') END
+                   FROM public.integration_accounts a WHERE p.user_id=$1 AND a.user_id=$1 AND a.id {demo}
+                    AND a.settings?'demoNotice' AND p.preferences#>'{path}'='false'"
+            )
+        };
+        let empty = |path: &str| {
+            format!(
+                "UPDATE public.user_preferences p SET preferences=preferences #- '{path}'
+                   FROM public.integration_accounts a WHERE p.user_id=$1 AND a.user_id=$1 AND a.id {demo}
+                    AND a.settings?'demoNotice' AND p.preferences#>'{path}'='{{}}'"
+            )
+        };
         let recipes = data::RECIPES
             .iter()
             .map(|r| format!("'{}'", r.name.replace('\'', "''")))
@@ -370,17 +428,41 @@ impl Seeder {
                    AND a.user_id=$1 AND a.id {demo} AND s.day BETWEEN (a.settings#>>'{{demoStreak,0}}')::date
                    AND (a.settings#>>'{{demoStreak,1}}')::date"
             ),
-            format!("DELETE FROM public.integration_accounts WHERE user_id=$1 AND id {demo}"),
-            // Goals have no ID either. Ours are three with these numbers that
-            // begin in the same week. A changed goal stays.
+            // Goals and settings have no ID either. `tasks` and `quiet_check_in`
+            // noted theirs in the same place. A goal that was changed since stays,
+            // and so does a notice that somebody switched on again.
             format!(
-                "UPDATE public.user_preferences SET preferences=preferences-'weeklyGoals'
-                  WHERE user_id=$1 AND (preferences->'weeklyGoals')-'pausedWeeks'=(
-                    SELECT jsonb_object_agg(goal,jsonb_build_object('off',false,'targets',jsonb_build_array(
-                             jsonb_build_object('from',preferences#>'{{weeklyGoals,food,targets,0,from}}','target',target))))
-                      FROM (VALUES('food',{}),('workouts',{}),('tasks',{})) v(goal,target))",
-                fill::FOOD_TARGET, fill::WORKOUT_TARGET, fill::TASK_TARGET
+                "UPDATE public.user_preferences p SET preferences=preferences-'weeklyGoals'
+                   FROM public.integration_accounts a WHERE p.user_id=$1 AND a.user_id=$1 AND a.id {demo}
+                    AND (p.preferences->'weeklyGoals')-'pausedWeeks'=a.settings->'demoGoals'"
             ),
+            notice("{notifications,checkInReady}", "email"),
+            notice("{notifications,inApp,checkInReady}", "inApp"),
+            empty("{notifications,inApp}"),
+            empty("{notifications}"),
+            // The caller has made sure that no connection has keys. Should one
+            // have them after all, it is real, and the notes above stay with it.
+            format!(
+                "DELETE FROM public.integration_accounts a WHERE user_id=$1 AND id {demo}
+                   AND NOT EXISTS (SELECT FROM public.integration_credentials WHERE account_id=a.id)"
+            ),
+            // Todoist and Hardcover may have been connected for a while. What
+            // they keep about a row has no foreign key, and a later sync fails
+            // on a link to a task that is gone.
+            "WITH gone AS (DELETE FROM public.todoist_links l WHERE user_id=$1
+                AND NOT EXISTS (SELECT FROM public.tasks WHERE l.kind='task' AND id=l.local_id)
+                AND NOT EXISTS (SELECT FROM public.task_projects WHERE l.kind='project' AND id=l.local_id)
+                AND NOT EXISTS (SELECT FROM public.task_sections WHERE l.kind='section' AND id=l.local_id)
+                AND NOT EXISTS (SELECT FROM public.task_labels WHERE l.kind='label' AND id=l.local_id)
+                AND NOT EXISTS (SELECT FROM public.task_filters WHERE l.kind='filter' AND id=l.local_id)
+              RETURNING kind,remote_id)
+             DELETE FROM public.todoist_comments WHERE user_id=$1
+                AND remote_task_id IN (SELECT remote_id FROM gone WHERE kind='task')"
+                .into(),
+            "DELETE FROM public.reading_links l WHERE user_id=$1
+                AND NOT EXISTS (SELECT FROM public.reading_entries WHERE l.kind='entry' AND id=l.local_id)
+                AND NOT EXISTS (SELECT FROM public.reading_sessions WHERE l.kind='session' AND id=l.local_id)"
+                .into(),
         ] {
             self.run(&sql).await?;
         }
@@ -456,9 +538,23 @@ async fn remove_orphans(tx: &mut Transaction<'_, Postgres>) -> Result<u64> {
 }
 
 impl Seeder {
+    /// Whether any connection has keys to a service. The demo connections have
+    /// none. Somebody who connects Whoop later gets the row of the demo one, with
+    /// its ID, so only the keys tell which of the two it is.
+    async fn has_credentials(&mut self) -> Result<bool> {
+        self.exists(
+            "SELECT EXISTS (SELECT FROM public.integration_credentials c
+               JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id=$1)",
+        )
+        .await
+    }
+
     /// Whether a change could be sent to a service. An ended connection to
     /// Whoop or Spotify is also in the way, as an account has only one of each.
     async fn is_connected(&mut self) -> Result<bool> {
+        if self.has_credentials().await? {
+            return Ok(true);
+        }
         self.exists(&format!(
             "SELECT EXISTS (SELECT FROM public.integration_accounts WHERE user_id=$1
                AND id NOT BETWEEN '{FIRST_ID}' AND '{LAST_ID}'
@@ -466,6 +562,12 @@ impl Seeder {
              OR EXISTS (SELECT FROM public.apple_health_connections WHERE user_id=$1)"
         ))
         .await
+    }
+
+    /// Whether the account has a nutrition plan that the seed must not touch.
+    async fn has_plan(&mut self) -> Result<bool> {
+        self.exists("SELECT EXISTS (SELECT FROM public.nutrition_profiles WHERE user_id=$1)")
+            .await
     }
 
     /// Whether any table has a row of this account that the seed did not add.

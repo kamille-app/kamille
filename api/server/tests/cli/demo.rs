@@ -234,7 +234,8 @@ async fn demo_data_is_repeatable_and_removable() {
     assert!(f.mentions("maya").await.is_empty());
     assert!(
         f.yes("SELECT bool_and(preferences='{}') FROM public.user_preferences")
-            .await
+            .await,
+        "A goal or a setting is left"
     );
 }
 
@@ -282,7 +283,10 @@ async fn demo_data_follows_the_rules_of_a_real_account() {
         "SELECT format('public.%I',c.table_name),c.column_name::text FROM information_schema.columns c
            JOIN pg_tables t ON t.schemaname='public' AND t.tablename=c.table_name
           WHERE c.table_schema='public' AND c.data_type LIKE 'timestamp%'
-            AND c.column_name NOT IN ('expires_at','refresh_at','recorded_at')",
+            AND c.column_name NOT IN ('expires_at','refresh_at','recorded_at')
+            -- Demo books and films are dated far ahead, so that no refresh takes them.
+            AND NOT (c.table_name IN ('books','screen_titles','screen_seasons','screen_episodes')
+              AND (c.column_name LIKE '%fetched_at' OR c.column_name IN ('refresh_attempted_at','movie_credits_at')))",
     )
     .fetch_all(&f.owner)
     .await
@@ -331,6 +335,231 @@ async fn demo_data_follows_the_rules_of_a_real_account() {
             "Broken: {rule}"
         );
     }
+
+    // A server with TMDB or Hardcover never asks for the demo books and films,
+    // and an answer that they do not exist clears nothing.
+    f.run(
+        "DO $$ DECLARE t record; at timestamp:=timezone('utc',clock_timestamp()); BEGIN
+           ASSERT public.kamille_worker_catalog_claim('tmdb',720)='\"idle\"', 'TMDB refresh';
+           ASSERT public.kamille_worker_catalog_claim('hardcover',720)='\"idle\"', 'Hardcover refresh';
+           ASSERT public.kamille_worker_screen_sweep()->'titles'='[]', 'daily refresh';
+           ASSERT (SELECT count(*) FROM public.screen_titles)>10;
+           FOR t IN SELECT * FROM public.screen_titles LOOP
+             PERFORM public.kamille_worker_catalog_screen(
+               jsonb_build_object('id',t.id,'kind',t.kind,'tmdb',t.tmdb_id,'stamp',at),NULL,'gone');
+             ASSERT cardinality(public.kamille_worker_follow_seasons(t.id,at+interval '1 year'))=0;
+             ASSERT NOT public.kamille_worker_season(t.id,1,at,NULL);
+           END LOOP;
+           ASSERT (SELECT bool_and(blanked_at IS NULL AND year IS NOT NULL AND genres IS NOT NULL) FROM public.screen_titles);
+           ASSERT (SELECT bool_and(name IS NOT NULL) FROM public.screen_episodes);
+         END $$",
+        "",
+        "",
+    )
+    .await;
+}
+
+/// What the jobs could send later about the invented data.
+#[tokio::test]
+#[ignore = "requires PostgreSQL 16 initdb and pg_ctl on PATH"]
+async fn demo_data_sends_nothing_later() {
+    let f = Fixture::new(&[(FIRST, "demo"), ("person@example.test", "person")]).await;
+    let [me, person] = [f.id(FIRST).await, f.id("person@example.test").await];
+    let said = f.seed(&[FIRST], true);
+    assert!(said.contains("The weekly check-in of the invented nutrition plan sends nothing"));
+    assert!(said.contains("if the account switches it on"));
+    // The check-in is due as if it were a week later, and reaches nobody.
+    let due = "DELETE FROM public.nutrition_check_ins; DELETE FROM public.notifications;
+         INSERT INTO public.nutrition_check_ins(user_id,program_id,scheduled_for,adherence_logged_days,adherence_weigh_in_days,
+             previous_expenditure_kcal,new_expenditure_kcal,previous_targets,proposed_targets,created_at,updated_at)
+           SELECT $me,id,now()::date,7,1,2250,2200,'{}','{}',timezone('utc',now()),timezone('utc',now())
+             FROM public.nutrition_programs WHERE user_id=$me;
+         SELECT public.kamille_worker_announce($me,id,now()::date) FROM public.nutrition_check_ins";
+    let alert = |channel: &str, what: &str| {
+        format!(
+            "SELECT {what} FROM public.nutrition_check_ins c,
+               public.kamille_worker_check_alert(c.user_id,c.id,c.scheduled_for,'{channel}') a"
+        )
+    };
+    assert!(
+        f.yes(&format!(
+            "SELECT count(*)=1 FROM public.kamille_worker_check_ins() WHERE recipient='{me}'"
+        ))
+        .await
+    );
+    f.run(due, &me, &person).await;
+    assert!(f.yes(&alert("email", "a.address IS NULL")).await);
+    assert!(f.yes(&alert("push", "a.notice IS NULL")).await);
+    assert!(
+        f.yes("SELECT NOT EXISTS (SELECT FROM public.notifications)")
+            .await
+    );
+    // The same check-in without the setting, to know that the test can fail.
+    f.run(
+        "UPDATE public.user_preferences SET preferences=preferences-'notifications' WHERE user_id=$me",
+        &me,
+        &person,
+    )
+    .await;
+    f.run(due, &me, &person).await;
+    assert!(f.yes(&alert("email", "a.address IS NOT NULL")).await);
+    assert!(f.yes(&alert("push", "a.notice IS NOT NULL")).await);
+
+    // Nobody asked for summaries, so none has a recipient.
+    assert!(
+        f.yes("SELECT bool_and(preferences#>'{notifications,summaries}' IS NULL AND preferences#>'{notifications,summary}' IS NULL) FROM public.user_preferences")
+            .await
+    );
+
+    // Somebody's own plan keeps its own check-in, and the command says so.
+    f.run(
+        "SELECT public.kamille_api_direct_plan($me,gen_random_uuid(),now()::date-30,
+           '{\"sex\":\"female\",\"birthYear\":1980,\"heightTenths\":1700,\"activityLevel\":\"active\",\"initialExpenditureKcal\":2200,
+             \"checkinDayOfWeek\":1,\"minValidDayKcal\":900,\"timelineStartHour\":6,\"timelineEndHour\":22}',NULL,
+           '{\"goalType\":\"maintain\",\"rateMilliPct\":0,\"weightCentiKg\":null}')",
+        &person,
+        &me,
+    )
+    .await;
+    let said = f.seed(&["person@example.test", "--force"], true);
+    assert!(said.contains("a nutrition plan of its own"), "{said}");
+    assert!(
+        f.yes(&format!(
+            "SELECT NOT preferences?'notifications' FROM public.user_preferences WHERE user_id='{person}'"
+        ))
+        .await
+    );
+}
+
+/// Somebody connects a real service to an account that has demo data. Whoop then
+/// takes over the row of the demo connection, with its ID.
+#[tokio::test]
+#[ignore = "requires PostgreSQL 16 initdb and pg_ctl on PATH"]
+async fn demo_data_never_takes_a_real_connection_along() {
+    let f = Fixture::new(&[(FIRST, "demo")]).await;
+    let me = f.id(FIRST).await;
+    f.seed(&[FIRST], true);
+    // What the API and its worker do for each service.
+    let job = async |service: &str, operation: &str| {
+        f.run(
+            &format!(
+                "DELETE FROM public.kamille_api_provider_jobs;
+                 INSERT INTO public.kamille_api_provider_jobs(id,user_id,provider,operation,cipher,nonce)
+                   VALUES(gen_random_uuid(),$me,'{service}','{operation}','x','x')"
+            ),
+            &me,
+            "",
+        )
+        .await;
+    };
+    let refused = async || {
+        let before = (
+            f.rows().await,
+            f.mentions(&me).await,
+            f.mentions("real-key").await,
+        );
+        for option in ["--remove", "--refresh"] {
+            let said = f.seed(&[FIRST, option], false);
+            assert!(said.contains("Disconnect every service"), "{said}");
+        }
+        let after = (
+            f.rows().await,
+            f.mentions(&me).await,
+            f.mentions("real-key").await,
+        );
+        assert_eq!(before, after);
+        before.2.len()
+    };
+    let keys = "'{\"profile\":\"real\",\"access\":\"real-key\",\"iv\":\"n\",\"refresh\":\"r\",\"nonce\":\"n\",\"seconds\":600,\"type\":\"bearer\",\"scope\":\"offline\"}'";
+
+    job("whoop", "link").await;
+    assert!(
+        f.yes(&format!(
+            "SELECT public.kamille_worker_whoop_link((public.kamille_worker_whoop_claim_link()->>'id')::uuid,{keys}) IS NOT NULL"
+        ))
+        .await
+    );
+    let real = "SELECT count(*)=1 FROM public.integration_accounts a JOIN public.integration_credentials c ON c.account_id=a.id
+                 WHERE a.provider_slug='whoop' AND a.id::text LIKE '5eedda7a-%' AND a.external_account_id='real' AND c.access_token_enc='real-key'";
+    assert!(f.yes(real).await);
+    assert_eq!(refused().await, 1);
+    assert!(f.yes(real).await);
+    // The keys stay until the worker has ended the access at Whoop.
+    job("whoop", "unlink").await;
+    f.yes("SELECT public.kamille_worker_whoop_link((public.kamille_worker_whoop_claim_link()->>'id')::uuid,'null') IS NOT NULL").await;
+    assert_eq!(refused().await, 1);
+    assert!(
+        f.yes("SELECT public.kamille_worker_whoop(id,'erase',jsonb_build_object('mark',settings->>'whoopErasurePending'))='true'
+                 FROM public.integration_accounts WHERE provider_slug='whoop'")
+            .await
+    );
+    f.seed(&[FIRST, "--refresh"], true);
+
+    // Hevy would receive every workout that a refresh adds.
+    f.run(
+        "INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
+           VALUES($me,'hevy','connected',now(),now())",
+        &me,
+        "",
+    )
+    .await;
+    assert!(
+        f.seed(&[FIRST, "--refresh"], false)
+            .contains("connected service")
+    );
+    assert!(
+        f.yes("SELECT NOT EXISTS (SELECT FROM public.hevy_workout_exports)")
+            .await
+    );
+    f.run(
+        "UPDATE public.integration_accounts SET status='revoked' WHERE provider_slug='hevy'",
+        "",
+        "",
+    )
+    .await;
+    f.seed(&[FIRST, "--refresh"], true);
+
+    // Todoist links every task by its ID, and keeps the comments.
+    job("todoist", "link").await;
+    assert!(
+        f.yes(&format!(
+            "SELECT public.kamille_worker_library_connect((public.kamille_worker_library_ticket()->>'id')::uuid,{keys})"
+        ))
+        .await
+    );
+    f.run(
+        "SELECT public.kamille_api_ensure_inbox($me,gen_random_uuid());
+         INSERT INTO public.tasks(id,user_id,project_id,parent_task_id,content,created_at,updated_at)
+           SELECT '70000000-0000-4000-8000-000000000001'::uuid,$me,p.id,NULL::uuid,'My own',timezone('utc',now()),timezone('utc',now())
+             FROM public.task_projects p WHERE is_inbox
+           UNION ALL (SELECT '70000000-0000-4000-8000-000000000002',$me,project_id,id,'My subtask',timezone('utc',now()),timezone('utc',now())
+             FROM public.tasks WHERE id::text LIKE '5eedda7a-%' AND parent_task_id IS NULL LIMIT 1);
+         INSERT INTO public.todoist_links(user_id,kind,local_id,remote_id,local_version,synced_at,created_at)
+           SELECT $me,kind,id,'remote-'||id,1,now(),now() FROM (SELECT 'task' AS kind,id FROM public.tasks
+             UNION ALL SELECT 'project',id FROM public.task_projects UNION ALL SELECT 'section',id FROM public.task_sections
+             UNION ALL SELECT 'label',id FROM public.task_labels) x;
+         INSERT INTO public.todoist_comments(user_id,remote_id,remote_task_id,content,posted_at,synced_at)
+           SELECT $me,'comment-'||id,'remote-'||id,'Hello',now(),now() FROM public.tasks;
+         INSERT INTO public.reading_links(user_id,kind,local_id,remote_id,local_version,synced_at,created_at)
+           SELECT $me,'entry',id,id,1,now(),now() FROM public.reading_entries",
+        &me,
+        "",
+    )
+    .await;
+    assert_eq!(refused().await, 1);
+    job("todoist", "unlink").await;
+    f.yes("SELECT public.kamille_worker_library_ticket() IS NOT NULL")
+        .await;
+    f.seed(&[FIRST, "--remove"], true);
+    assert!(
+        f.yes(
+            "SELECT (SELECT array_agg(id::text)=ARRAY['70000000-0000-4000-8000-000000000001'] FROM public.tasks)
+                AND (SELECT count(*)=2 AND bool_and(kind='project' OR local_id='70000000-0000-4000-8000-000000000001') FROM public.todoist_links)
+                AND (SELECT array_agg(remote_id)=ARRAY['comment-70000000-0000-4000-8000-000000000001'] FROM public.todoist_comments)
+                AND NOT EXISTS (SELECT FROM public.reading_links)"
+        )
+        .await
+    );
 }
 
 /// `--force` on an account that somebody uses, next to people who know them.
@@ -354,7 +583,7 @@ async fn demo_data_leaves_everybody_else_alone() {
         f.id(people[2]).await,
     ];
     // Things that the seed writes as well: a label, described days, favorite
-    // films, goals, a plan for the day and a friendship.
+    // films, the very same goals, a notice, a plan for the day and a friendship.
     f.run(
         "SELECT public.kamille_api_change_friendship($me,gen_random_uuid(),'add',$friend,NULL,NULL);
          SELECT public.kamille_api_change_friendship($friend,gen_random_uuid(),'accept',$me,NULL,NULL);
@@ -366,7 +595,11 @@ async fn demo_data_leaves_everybody_else_alone() {
            SELECT $me,'quick_add','My lunch',d::date,12,500,20,50,20,5,timezone('utc',now()),timezone('utc',now())
              FROM generate_series(now()-interval '9 days',now()-interval '1 day',interval '1 day') d;
          INSERT INTO public.streak_days(user_id,day) SELECT $me,now()::date-n FROM unnest(ARRAY[0,1,2,9]) n;
-         SELECT public.kamille_api_write_weekly_goal($me,gen_random_uuid(),date_trunc('week',now())::date,'{\"goal\":\"food\",\"target\":6}');
+         SELECT public.kamille_api_write_weekly_goal($me,gen_random_uuid(),date_trunc('week',now())::date,g::jsonb)
+           FROM unnest(ARRAY['{\"goal\":\"food\",\"target\":6}','{\"goal\":\"workouts\",\"target\":4}']) g;
+         SELECT public.kamille_api_local_target($me,gen_random_uuid(),date_trunc('week',now())::date,12);
+         SELECT public.kamille_api_write_notification_preferences($me,gen_random_uuid(),
+           '{\"likes\":false,\"inApp\":{\"checkInReady\":true}}',NULL,NULL);
          INSERT INTO public.screen_titles(id,kind,tmdb_id,title,fetched_at,created_at,updated_at)
            VALUES('70000000-0000-4000-8000-000000000001','movie',11,'My film',timezone('utc',now()),timezone('utc',now()),timezone('utc',now()));
          SELECT public.kamille_api_add_watch_entry($me,gen_random_uuid(),'70000000-0000-4000-8000-000000000001','watchlist');
@@ -378,7 +611,29 @@ async fn demo_data_leaves_everybody_else_alone() {
     )
     .await;
     let counts = f.rows().await;
-    let mine = f.mentions(&me).await;
+    // The notice about a check-in is the one setting that changes for a while.
+    let mine_now = async || {
+        let mut rows = f.mentions(&me).await;
+        rows.retain(|(table, _)| table != "public.user_preferences");
+        rows
+    };
+    let settings = async || {
+        sqlx::query_scalar::<_, serde_json::Value>(
+            "SELECT preferences FROM public.user_preferences WHERE user_id=$1",
+        )
+        .bind(&me)
+        .fetch_one(&f.owner)
+        .await
+        .unwrap()
+    };
+    let chosen = settings().await;
+    let quiet = {
+        let mut quiet = chosen.clone();
+        quiet["notifications"]["checkInReady"] = false.into();
+        quiet["notifications"]["inApp"]["checkInReady"] = false.into();
+        quiet
+    };
+    let mine = mine_now().await;
     let theirs = [f.mentions(&friend).await, f.mentions(&stranger).await];
     assert!(mine.len() > 130 && theirs[0].len() > 4);
 
@@ -387,18 +642,21 @@ async fn demo_data_leaves_everybody_else_alone() {
     let forced = f.seed(&[people[0], "--force"], true);
     assert!(forced.contains("next to the data it already has"));
     // Every row of the person is still there, letter for letter.
-    let after = f.mentions(&me).await;
+    let after = mine_now().await;
+    assert_eq!(settings().await, quiet);
     let changed = mine.difference(&after).collect::<Vec<_>>();
     assert!(changed.is_empty(), "{changed:#?}");
     let others = async || [f.mentions(&friend).await, f.mentions(&stranger).await];
     assert_eq!(others().await, theirs);
     f.seed(&[people[0], "--refresh"], true);
-    assert!(mine.is_subset(&f.mentions(&me).await));
+    assert!(mine.is_subset(&mine_now().await));
+    assert_eq!(settings().await, quiet);
     assert_eq!(others().await, theirs);
 
     f.seed(&[people[0], "--remove"], true);
     assert_eq!(f.rows().await, counts);
-    let left = f.mentions(&me).await;
+    assert_eq!(settings().await, chosen);
+    let left = mine_now().await;
     assert!(mine.is_subset(&left));
     for (table, row) in left.difference(&mine) {
         assert_eq!(table, "public.task_sync_log", "{row}");
