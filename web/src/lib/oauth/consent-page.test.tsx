@@ -121,6 +121,37 @@ describe("the consent page", () => {
     }
   );
 
+  it.each([
+    ["signed in", {}],
+    ["signed out", { user: null, access: null }],
+  ])(
+    "asks to try again when the answer has no request, %s",
+    async (_name, changes) => {
+      const fetch = open(
+        200,
+        {
+          ...consent({
+            redirectHost: "client.example",
+            returnsToDevice: false,
+          }),
+          request: undefined,
+          ...changes,
+        },
+        "?client_id=app&state=a"
+      );
+      await screen.findByText(
+        "Kamille is being updated. Try again in a moment."
+      );
+      expect(
+        screen.getByRole("heading", { name: "Can't connect to Kamille" })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByLabelText("Password")).toBeNull();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0]![1]?.method).toBeUndefined();
+    }
+  );
+
   it("shows a mistake in the request", async () => {
     open(400, { error: "The app asked in a way Kamille doesn't support." });
     expect(
