@@ -15,6 +15,7 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { NavUser } from "@/components/nav-user";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import type authClient from "@/lib/auth/auth-client";
+import { OUTBOX_PREFIX } from "@/lib/outbox/outbox";
 import { Route as LogoutRoute } from "@/routes/logout";
 import { useTellUnsaved } from "@/lib/unsaved-changes";
 import { watchAccount } from "./account-channel";
@@ -161,6 +162,30 @@ describe("signOut", () => {
       expect(Object.keys(localStorage)).toEqual([`${KEY}:unsent`])
     );
     localStorage.clear();
+  });
+
+  it.each([
+    [1, "1 entry was still waiting"],
+    [2, "2 entries were still waiting"],
+  ])("clears %i waiting in the outbox, and says so", async (count, says) => {
+    const told = vi.spyOn(toast, "warning");
+    localStorage.clear();
+    for (let i = 0; i < count; i++) {
+      localStorage.setItem(`${OUTBOX_PREFIX}ada.${i}`, "{}");
+    }
+    const refused = renderAuth({ data: null, error: { status: 503 } });
+    await waitFor(() => expect(refused.current.user).toEqual(ada));
+    await act(() => refused.current.signOut().catch(() => {}));
+    expect(localStorage).toHaveLength(count);
+    expect(told).not.toHaveBeenCalled();
+    cleanup();
+
+    const auth = renderAuth({ data: { success: true }, error: null });
+    await act(() => auth.current.signOut());
+    expect(localStorage).toHaveLength(0);
+    // What it was is not for whoever sits here now.
+    expect(told).toHaveBeenCalledOnce();
+    expect(told.mock.calls[0]?.[0]).toMatch(says);
   });
 
   it("takes a title that was not saved off the screen", async () => {

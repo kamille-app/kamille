@@ -56,9 +56,15 @@ export function AddTaskDialog({
           className="border-0 bg-transparent shadow-none"
           defaultDueDate={defaultDueDate}
           defaultOpen
-          onAdded={(projectName) => {
+          onAdded={(projectName, waiting) => {
             onOpenChange(false);
-            toast.success(`Task added to ${projectName}`);
+            if (waiting) {
+              toast(
+                `Kept on this device. It goes to ${projectName} once there is a connection.`
+              );
+            } else {
+              toast.success(`Task added to ${projectName}`);
+            }
           }}
           onClose={() => onOpenChange(false)}
           projectId={projectId}

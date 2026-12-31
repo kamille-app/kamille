@@ -1,3 +1,5 @@
+import { OUTBOX_PREFIX } from "@/lib/outbox/outbox";
+
 /**
  * What the app keeps in this browser about an account, beside its queries. A
  * trailing part of the key can name the account or the workout. Choices about
@@ -5,6 +7,7 @@
  * nothing about anyone and stay.
  */
 const ACCOUNT_KEYS = [
+  OUTBOX_PREFIX,
   "kamille.live-workout.",
   "kamille.fitness-rest-seconds",
   "kamille.fitness-units",
@@ -28,7 +31,9 @@ function unsent(raw: string | null): Unsent | null {
   }
 }
 
-function forget(keep: (copy: Unsent) => boolean): void {
+/** Returns how many saves were still waiting in the outbox. */
+function forget(keep: (copy: Unsent) => boolean): number {
+  let waiting = 0;
   for (const open of [() => localStorage, () => sessionStorage]) {
     try {
       const storage = open();
@@ -39,20 +44,23 @@ function forget(keep: (copy: Unsent) => boolean): void {
         const copy = unsent(storage.getItem(key));
         if (!(copy && keep(copy))) {
           storage.removeItem(key);
+          waiting += key.startsWith(OUTBOX_PREFIX) ? 1 : 0;
         }
       }
     } catch {
       // Blocked storage has nothing to forget.
     }
   }
+  return waiting;
 }
 
 /**
  * Nobody is signed in here any more. Sets that were never sent are nowhere
- * else, so they wait for the person who made them to sign in again.
+ * else, so they wait for the person who made them to sign in again. What waits
+ * in the outbox goes too: the number of those is returned, to be told.
  */
-export function forgetSignedOutStorage(): void {
-  forget(() => true);
+export function forgetSignedOutStorage(): number {
+  return forget(() => true);
 }
 
 /**

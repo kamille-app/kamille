@@ -5,6 +5,7 @@ import { forgetUnsaved } from "@/lib/unsaved-changes";
 import { watchAccount } from "./account-channel";
 import { forgetAccountMutations } from "./account-mutations";
 import { forgetSignedOutStorage } from "./account-storage";
+import { tellOutboxCleared } from "./outbox-cleared";
 
 const isAccountData = (query: { queryKey: readonly unknown[] }) =>
   query.queryKey[0] !== "user";
@@ -22,7 +23,7 @@ export async function leaveSignedOutAccount(
   const clear = () => {
     router.clearCache();
     queryClient.removeQueries({ predicate: isAccountData });
-    forgetSignedOutStorage();
+    tellOutboxCleared(forgetSignedOutStorage());
   };
   forgetUnsaved();
   clear();

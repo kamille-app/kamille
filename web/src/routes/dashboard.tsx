@@ -11,6 +11,8 @@ import { returnPath } from "@/lib/auth/return-path";
 import { useAuth } from "@/lib/auth/use-auth";
 import { InstallPrompt } from "@/components/install/InstallPrompt";
 import { AppShell } from "@/components/layout/AppShell";
+import { OutboxSender } from "@/components/outbox/OutboxSender";
+import { RefusedRows } from "@/components/outbox/WaitingRows";
 import { TimeZoneSync } from "@/components/layout/TimeZoneSync";
 import { pageNameFor, parentPageFor } from "@/components/layout/page-location";
 
@@ -87,6 +89,8 @@ function DashboardLayout() {
       tabBar
     >
       <TimeZoneSync userId={user.id} storedTimeZone={storedTimeZone} />
+      <OutboxSender userId={user.id} />
+      <RefusedRows />
       {/* What someone typed or picked here is not for the next account. */}
       <Fragment key={accountTurn}>
         <Outlet />
