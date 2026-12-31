@@ -212,6 +212,7 @@ require_test "$public_test" without_gateway
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
+require_test "$library_test" identity::email::integration::new_devices_are_announced
 "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
@@ -303,7 +304,7 @@ SQL
 "${owner[@]}" -f api/parity/direct-effects.sql
 auth_secret=$("${clean[@]}" openssl rand -hex 32)
 auth_test=("${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" AUTH_PARITY_SECRET="$auth_secret")
-"${auth_test[@]}" "$library_test" --ignored inbox_proofs_and_recovery
+"${auth_test[@]}" "$library_test" --ignored identity::email::integration
 "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then

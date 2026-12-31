@@ -36,6 +36,17 @@ fn code(to: &str, fragment: &str) -> String {
     subject.split_whitespace().next().unwrap().to_owned()
 }
 
+// Mail about a sign-in leaves in the background.
+async fn announced(to: &str) -> Vec<String> {
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    let mut messages = OUTBOX.lock().unwrap();
+    let (found, rest) = messages.drain(..).partition(|(address, subject, _)| {
+        address == to && subject == "New sign-in to your Kamille account"
+    });
+    *messages = rest;
+    found.into_iter().map(|(_, _, text)| text).collect()
+}
+
 async fn request(
     app: &Router,
     path: &str,
@@ -43,12 +54,25 @@ async fn request(
     body: Option<Value>,
     status: u16,
 ) -> (HeaderMap, Value) {
+    let mut fields = vec![("origin", ORIGIN)];
+    if !cookie.is_empty() {
+        fields.push(("cookie", cookie));
+    }
+    request_from(app, path, &fields, body, status).await
+}
+
+async fn request_from(
+    app: &Router,
+    path: &str,
+    fields: &[(&str, &str)],
+    body: Option<Value>,
+    status: u16,
+) -> (HeaderMap, Value) {
     let mut request = Request::builder()
         .uri(format!("/api/auth/{path}"))
-        .header("x-kamille-auth-key", KEY)
-        .header(header::ORIGIN, ORIGIN);
-    if !cookie.is_empty() {
-        request = request.header(header::COOKIE, cookie)
+        .header("x-kamille-auth-key", KEY);
+    for (name, value) in fields {
+        request = request.header(*name, *value)
     }
     let request = if let Some(body) = body {
         request
@@ -83,9 +107,7 @@ fn cookie(headers: &HeaderMap, name: &str) -> String {
         .to_owned()
 }
 
-#[tokio::test]
-#[ignore = "requires api/parity/ci.sh disposable database"]
-async fn inbox_proofs_and_recovery() {
+async fn connect() -> (sqlx::PgPool, Router) {
     let password = std::env::var("AUTH_PARITY_DB_PASSWORD").unwrap();
     assert!(password.len() == 48 && password.bytes().all(|b| b.is_ascii_hexdigit()));
     let pool = PgPoolOptions::new()
@@ -97,7 +119,13 @@ async fn inbox_proofs_and_recovery() {
         .unwrap();
     let secret = std::env::var("AUTH_PARITY_SECRET").unwrap();
     let auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
-    let app = auth.router(KEY);
+    (pool, auth.router(KEY))
+}
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
+async fn inbox_proofs_and_recovery() {
+    let (pool, app) = connect().await;
     let suffix = &random_token()[..12];
     let from = format!("auth-email-parity+{suffix}@example.com");
     let to = format!("auth-email-parity+new-{suffix}@example.com");
@@ -318,5 +346,188 @@ async fn inbox_proofs_and_recovery() {
     assert_eq!(signed["user"]["id"], "auth-provider");
     let count:i64=sqlx::query_scalar("SELECT count(*) FROM public.account WHERE user_id='auth-provider' AND provider_id IN ('credential','google')").fetch_one(&pool).await.unwrap();
     assert_eq!(count, 2);
+    pool.close().await;
+}
+
+const PASSWORD: &str = "SyntheticPassword883";
+
+// Returns the cookies of the browser that signed up.
+async fn sign_up(app: &Router, email: &str, device: &str) -> (String, String) {
+    request(
+        app,
+        "sign-up/code/send",
+        "",
+        Some(json!({"email":email})),
+        200,
+    )
+    .await;
+    let code = code(email, "is your Kamille code");
+    let verify = json!({"email":email,"code":code});
+    let (headers, _) = request(app, "sign-up/code/verify", "", Some(verify), 200).await;
+    let proof = cookie(&headers, "better-auth.sign_up_proof=");
+    let finish = json!({"firstName":"Device","lastName":"Parity","password":PASSWORD,
+        "username":format!("device-{}", &random_token()[..12])});
+    let jar = format!("{proof}; {device}");
+    let (headers, _) = request(app, "sign-up/code/finish", &jar, Some(finish), 200).await;
+    (session_cookie(&headers), device_cookie(&headers))
+}
+
+fn session_cookie(headers: &HeaderMap) -> String {
+    cookie(headers, "better-auth.session_token=")
+}
+
+fn device_cookie(headers: &HeaderMap) -> String {
+    cookie(headers, "better-auth.known_device=")
+}
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
+async fn new_devices_are_announced() {
+    let (pool, app) = connect().await;
+    let suffix = &random_token()[..12];
+    let email = format!("auth-email-parity+device-{suffix}@example.com");
+    let login = |password: &str| Some(json!({"email":email,"password":password}));
+    let browser = async |device: &str| {
+        let (headers, _) = request(&app, "sign-in/email", device, login(PASSWORD), 200).await;
+        (session_cookie(&headers), device_cookie(&headers))
+    };
+
+    // The browser someone signs up in is theirs, and stays so.
+    let (session, laptop) = sign_up(&app, &email, "").await;
+    assert_eq!(browser(&laptop).await.1, laptop);
+    assert!(announced(&email).await.is_empty());
+
+    // A guess says nothing. The right password on another browser does.
+    request(&app, "sign-in/email", "", login("not the password"), 401).await;
+    assert!(announced(&email).await.is_empty());
+    let firefox =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0";
+    let (headers, _) = request_from(
+        &app,
+        "sign-in/email",
+        &[
+            ("origin", ORIGIN),
+            ("user-agent", firefox),
+            ("x-kamille-client-ip", "203.0.113.9"),
+        ],
+        login(PASSWORD),
+        200,
+    )
+    .await;
+    let work = device_cookie(&headers);
+    let mail = announced(&email).await;
+    assert_eq!(mail.len(), 1);
+    assert!(mail[0].contains("Device: Firefox on Windows\nTime: "));
+    assert!(mail[0].contains(" UTC\nIP address: 203.0.113.9\n"));
+    assert!(mail[0].ends_with(&format!(
+        "Change your password: {ORIGIN}/dashboard/settings/account#change-password"
+    )));
+    browser(&work).await;
+    assert!(announced(&email).await.is_empty());
+
+    // The app sends no Origin. Without an ID it can't be told apart.
+    let phone = ("x-kamille-device", "5a3cbb0e-7f3e-4a55-9c0e-3f1f2f0c9b11");
+    let agent = (
+        "user-agent",
+        "Kamille/12 CFNetwork/3860.100.1 Darwin/25.1.0",
+    );
+    for (fields, mails) in [
+        (&[agent, phone][..], 1),
+        (&[agent, phone], 0),
+        (&[agent], 1),
+        (&[agent], 1),
+    ] {
+        let (headers, _) = request_from(&app, "sign-in/email", fields, login(PASSWORD), 200).await;
+        assert!(!headers.contains_key(header::SET_COOKIE));
+        let sent = announced(&email).await;
+        assert_eq!(sent.len(), mails);
+        assert!(sent.iter().all(|m| m.contains("Kamille for iPhone")));
+    }
+
+    // Nothing stored can be used as the cookie.
+    let value = laptop.split_once('=').unwrap().1;
+    let user: String = sqlx::query_scalar("SELECT id FROM public.\"user\" WHERE email=$1")
+        .bind(&email)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let (rows, leaked): (i64, bool) = sqlx::query_as(
+        "SELECT count(*),bool_or(strpos(id||identifier||value,$2)>0) FROM public.verification
+          WHERE value=$1 AND identifier LIKE 'known-device:%'",
+    )
+    .bind(&user)
+    .bind(value)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!((rows, leaked), (4, false));
+
+    // Someone else on the same browser starts their own record.
+    let other = format!("auth-email-parity+shared-{suffix}@example.com");
+    assert_eq!(sign_up(&app, &other, &laptop).await.1, laptop);
+    let shared = Some(json!({"email":other,"password":PASSWORD}));
+    request(&app, "sign-in/email", &work, shared, 200).await;
+    assert_eq!(announced(&other).await.len(), 1);
+    browser(&laptop).await;
+    assert!(announced(&email).await.is_empty());
+
+    // Signing the others out makes them new again, and not this one.
+    let jar = format!("{session}; {laptop}");
+    request(&app, "revoke-other-sessions", &jar, Some(json!({})), 200).await;
+    browser(&laptop).await;
+    assert!(announced(&email).await.is_empty());
+    browser(&work).await;
+    assert_eq!(announced(&email).await.len(), 1);
+
+    // An account from before devices were recorded: the first sign-in only
+    // starts the record.
+    let before = async || {
+        sqlx::query(
+            "DELETE FROM public.verification WHERE value=$1 AND identifier LIKE 'known-device:%'",
+        )
+        .bind(&user)
+        .execute(&pool)
+        .await
+        .unwrap()
+    };
+    before().await;
+    let (session, first) = browser("").await;
+    assert!(announced(&email).await.is_empty());
+    browser("").await;
+    assert_eq!(announced(&email).await.len(), 1);
+
+    // A browser that was signed in all along is adopted on its next visit.
+    before().await;
+    let visit = async |jar: &str| request(&app, "get-session", jar, None, 200).await.0;
+    let adopted = device_cookie(&visit(&session).await);
+    assert_ne!(adopted, first);
+    assert_eq!(device_cookie(&visit(&session).await), adopted);
+    let jar = format!("{session}; {adopted}");
+    assert!(!visit(&jar).await.contains_key(header::SET_COOKIE));
+    browser(&adopted).await;
+    assert!(announced(&email).await.is_empty());
+    browser(&first).await;
+    assert_eq!(announced(&email).await.len(), 1);
+
+    // A new password forgets the rest, and keeps the browser that chose it.
+    let jar = format!("{session}; {adopted}");
+    let next = "NewSyntheticPassword885";
+    let change = json!({"currentPassword":PASSWORD,"newPassword":next});
+    request(&app, "change-password", &jar, Some(change), 200).await;
+    for (device, mails) in [(&adopted, 0), (&first, 1)] {
+        request(&app, "sign-in/email", device, login(next), 200).await;
+        assert_eq!(announced(&email).await.len(), mails);
+    }
+    let reset = Some(json!({"email":email}));
+    request(&app, "request-password-reset", "", reset, 200).await;
+    let (_, message) = self::mail(&email, "Reset your Kamille password");
+    let path = message.split_once("/api/auth/reset-password/").unwrap().1;
+    let token = path.split('?').next().unwrap();
+    let reset = json!({"token":token,"newPassword":PASSWORD});
+    let (headers, _) = request(&app, "reset-password", "", Some(reset), 200).await;
+    browser(&device_cookie(&headers)).await;
+    assert!(announced(&email).await.is_empty());
+    browser(&adopted).await;
+    assert_eq!(announced(&email).await.len(), 1);
     pool.close().await;
 }
