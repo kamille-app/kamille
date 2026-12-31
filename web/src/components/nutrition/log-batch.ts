@@ -7,6 +7,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 import { nutritionFetch, type LogEntry } from "@/components/nutrition/types";
 import { saveFailure } from "@/lib/lost-answer";
+import { outbox } from "@/lib/outbox/outbox";
 
 /** Everything on the page that is read from the food log. */
 const FROM_THE_LOG = [
@@ -55,6 +56,8 @@ export type EntryBatch = {
   body: unknown;
   /** "Added 3 foods to 8 AM". */
   done: string;
+  /** Lets it wait here until there is a connection, shown like this. */
+  waiting?: { title: string; note: string; day: string };
 };
 
 /**
@@ -65,9 +68,25 @@ export function useLogBatch(onLogged?: () => void) {
   const queryClient = useQueryClient();
   const sending = useRef(false);
   const mutation = useMutation({
-    mutationFn: ({ url, body }: EntryBatch) =>
-      postJson<{ entries: LogEntry[] }>(url, body),
-    onSuccess: async ({ entries }, { done }) => {
+    networkMode: "always",
+    mutationFn: ({ url, body, waiting }: EntryBatch) =>
+      waiting
+        ? outbox.submit<{ entries: LogEntry[] }>({
+            kind: "food",
+            url,
+            body: body as Record<string, unknown>,
+            ...waiting,
+          })
+        : postJson<{ entries: LogEntry[] }>(url, body).then((data) => ({
+            state: "sent" as const,
+            data,
+          })),
+    onSuccess: async (result, { done }) => {
+      if (result.state === "waiting") {
+        onLogged?.();
+        return;
+      }
+      const { entries } = result.data;
       await refreshFoodLog(queryClient);
       const ids = entries.map(({ id }) => id);
       toast.success(done, {

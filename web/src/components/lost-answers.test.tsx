@@ -71,7 +71,7 @@ const CASES: {
   {
     name: "food",
     page: <AddFoodDialog date={DATE} hour={8} onOpenChange={() => {}} open />,
-    url: "/api/nutrition/entries",
+    url: "/api/nutrition/entries/batch",
     list: "nutrition-day",
     send: () => {
       click("Quick add");

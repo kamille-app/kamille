@@ -78,6 +78,7 @@ import { useSidebarSectionOpen } from "@/components/tasks/useSidebarSectionOpen"
 import { useViewDisplay } from "@/components/tasks/view-options";
 import { useTaskLivePoll } from "@/components/tasks/use-task-live-poll";
 import { Empty, Group } from "@/components/tasks/Group";
+import { WaitingRows } from "@/components/outbox/WaitingRows";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -766,6 +767,7 @@ export function TasksPage({
         </nav>
 
         <section className="flex min-w-0 flex-col gap-4 md:col-start-2 md:row-start-2">
+          <WaitingRows kind="task" />
           {github?.selected ? (
             github.panel
           ) : projects.isPending ? (

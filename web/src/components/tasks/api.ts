@@ -19,6 +19,8 @@ import type {
 } from "@/lib/tasks/types";
 import { formatDue, waitsForTodoist } from "@/lib/tasks/view";
 import type { KarmaGoalsInput } from "@/integrations/todoist/productivity";
+import { saveFailure } from "@/lib/lost-answer";
+import { outbox } from "@/lib/outbox/outbox";
 import { beginTaskWrite, endTaskWrite } from "@/components/tasks/live-sync";
 
 export type TaskView =
@@ -344,6 +346,35 @@ export function useTaskMutation<TInput, TResult = unknown>(
 }
 
 export type TaskPatch = Record<string, unknown>;
+
+/** Adds a task, or keeps it here until there is a connection. */
+export function useAddTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: ({ body, project }: { body: TaskPatch; project: string }) =>
+      outbox.submit<{ task: TaskItem }>({
+        kind: "task",
+        url: "/api/tasks",
+        body,
+        title: String(body.content),
+        note: project,
+      }),
+    onSuccess: async ({ state }) => {
+      if (state === "sent") {
+        await refreshTasks(queryClient);
+      }
+    },
+    onError: (error: Error) =>
+      toast.error(
+        saveFailure(
+          error,
+          "the task was added",
+          "your tasks before you add it again"
+        )
+      ),
+  });
+}
 
 /** One change for several selected tasks; see POST /api/tasks/bulk. */
 export type TaskBulkRequest = {

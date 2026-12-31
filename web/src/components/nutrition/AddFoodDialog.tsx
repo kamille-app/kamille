@@ -53,6 +53,7 @@ import { Input } from "@/components/ui/input";
 import { useKeyboardSafeSheet } from "@/hooks/use-keyboard-safe-sheet";
 import { useLocalToday } from "@/hooks/use-local-today";
 import { saveFailure } from "@/lib/lost-answer";
+import { outbox } from "@/lib/outbox/outbox";
 import { addCalendarDays } from "@/lib/nutrition/calendar";
 import type { FluidUnit } from "@/lib/nutrition/fluid";
 import { cn } from "@/lib/utils";
@@ -184,6 +185,11 @@ function AddFoodPanel({
           entries: picked.map(pickedBody),
         },
         done: `Logged ${countFoods(picked.length)} to ${shortHour(when.hour)}`,
+        waiting: {
+          title: picked.map(({ item }) => itemName(item)).join(", "),
+          note: shortHour(when.hour),
+          day: when.date,
+        },
       });
     } catch (error) {
       setReviewing(true);
@@ -207,28 +213,42 @@ function AddFoodPanel({
   /** Held from a tap until its answer, so that a second tap logs nothing. */
   const sending = useRef(false);
   const log = useMutation({
+    networkMode: "always",
     // Reads what was typed here, so that a number it cannot read shows as an
-    // error like any other.
-    mutationFn: async (readBody: () => Record<string, unknown>) =>
-      nutritionFetch<{ entry: LogEntry }>("/api/nutrition/entries", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+    // error like any other. A batch of one, as only a batch takes the entry's
+    // id from here: sent twice, it is logged once.
+    mutationFn: async (readBody: () => Record<string, unknown>) => {
+      const entry = readBody();
+      return outbox.submit<{ entries: LogEntry[] }>({
+        kind: "food",
+        url: "/api/nutrition/entries/batch",
+        body: {
           localDate: when.date,
           loggedHour: when.hour,
-          loggedMinute: 0,
-          ...readBody(),
-        }),
-      }),
-    onSuccess: async (saved) => {
+          entries: [{ ...entry, id: crypto.randomUUID() }],
+        },
+        title: opened ? itemName(opened) : String(entry.name || "Quick add"),
+        note: shortHour(when.hour),
+        day: when.date,
+      });
+    },
+    onSuccess: async (result) => {
       const pendingPhoto = photoRef.current;
+      if (result.state === "waiting") {
+        onClose();
+        if (pendingPhoto) {
+          toast("The photo can't wait here. Add it once the food is logged.");
+        }
+        return;
+      }
+      const [saved] = result.data.entries;
       await refreshFoodLog(queryClient);
       toast.success("Food logged");
       onClose();
-      if (pendingPhoto) {
+      if (pendingPhoto && saved) {
         // The entry is saved already; the photo uploads after the dialog
         // closes and a failure only says so.
-        void uploadPhotoForNewEntry(pendingPhoto, saved.entry.id, () =>
+        void uploadPhotoForNewEntry(pendingPhoto, saved.id, () =>
           queryClient.invalidateQueries({
             queryKey: ["nutrition-day", when.date],
           })

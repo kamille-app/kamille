@@ -85,7 +85,7 @@ function openQuickAdd() {
       return Response.json({ items: [] });
     }
     sent.push(JSON.parse(String(init.body)));
-    return Response.json({ entry: { id: "e1" } });
+    return Response.json({ entries: [{ id: "e1" }] });
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -126,10 +126,7 @@ it("reads a decimal comma, and logs macros left empty as none", async () => {
   logQuickAdd();
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({
-    caloriesKcal: 90.5,
-    fatG: 1.5,
-    proteinG: 0,
-    volumeMl: 12.5,
+    entries: [{ caloriesKcal: 90.5, fatG: 1.5, proteinG: 0, volumeMl: 12.5 }],
   });
 });
 
@@ -206,7 +203,7 @@ function openRecents(answer: () => Promise<Response> | Response) {
   );
   return { sent, onOpenChange };
 }
-const logged = () => Response.json({ entry: { id: "e1" } });
+const logged = () => Response.json({ entries: [{ id: "e1" }] });
 
 it("opens on recent foods, ready to type", async () => {
   openRecents(logged);
@@ -235,11 +232,16 @@ it("logs a food in its last serving and amount, once for two taps", async () => 
     {
       localDate: "2026-12-23",
       loggedHour: 8,
-      loggedMinute: 0,
-      kind: "food",
-      foodId: "oats",
-      servingLabel: "1 cup",
-      servingQuantity: 0.75,
+      entries: [
+        {
+          // Its own id, so that sending it again logs it once.
+          id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+          kind: "food",
+          foodId: "oats",
+          servingLabel: "1 cup",
+          servingQuantity: 0.75,
+        },
+      ],
     },
   ]);
 });
@@ -249,7 +251,9 @@ it("logs a quick add again with its numbers and volume", async () => {
   fireEvent.click(await screen.findByText("Canteen lunch"));
   logQuickAdd();
   await waitFor(() => expect(sent).toHaveLength(1));
-  expect(sent[0]).toMatchObject({ kind: "quick_add", ...LUNCH });
+  expect(sent[0]).toMatchObject({
+    entries: [{ kind: "quick_add", ...LUNCH }],
+  });
 });
 
 it("logs to another hour when it was changed", async () => {

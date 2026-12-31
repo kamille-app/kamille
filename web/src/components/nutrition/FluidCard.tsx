@@ -3,6 +3,8 @@ import { ChevronDown, Droplet, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { nutritionFetch, type FluidDay } from "@/components/nutrition/types";
+import { formatClock } from "@/components/date-time/clock";
+import { outbox } from "@/lib/outbox/outbox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveFailure } from "@/lib/lost-answer";
@@ -48,16 +50,10 @@ export function FluidBar({ fluid }: { fluid: FluidDay }) {
   );
 }
 
-type WaterLog = {
-  localDate: string;
-  loggedHour: number;
-  loggedMinute: number;
-  volumeMl: number;
-  clientRequestId: string;
-};
+type Tap = { localDate: string; loggedHour: number; loggedMinute: number };
 
 /** Logs plain water on a day, and takes a log back. */
-export function useWater(date: string) {
+export function useWater(date: string, unit: FluidDay["unit"]) {
   const queryClient = useQueryClient();
   const refresh = async (day: string) => {
     await queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
@@ -66,14 +62,22 @@ export function useWater(date: string) {
     });
   };
   const addWater = useMutation({
-    mutationFn: (log: WaterLog) =>
-      nutritionFetch<{ water: { id: string } }>("/api/nutrition/water", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(log),
+    // Offline too: the outbox keeps it until there is a connection.
+    networkMode: "always",
+    mutationFn: ({ volumeMl, at }: { volumeMl: number; at: Tap }) =>
+      outbox.submit<{ water: { id: string } }>({
+        kind: "water",
+        url: "/api/nutrition/water",
+        body: { ...at, volumeMl, clientRequestId: crypto.randomUUID() },
+        title: `${formatFluid(volumeMl, unit)} of water`,
+        note: formatClock(
+          `${String(at.loggedHour).padStart(2, "0")}:${String(at.loggedMinute).padStart(2, "0")}`
+        ),
+        day: at.localDate,
       }),
-    onSuccess: (_, { localDate }) => refresh(localDate),
-    onError: (error: Error, { localDate }) => {
+    onSuccess: ({ state }, { at }) =>
+      state === "sent" ? refresh(at.localDate) : undefined,
+    onError: (error: Error, { at: { localDate } }) => {
       toast.error(
         saveFailure(
           error,
@@ -84,10 +88,7 @@ export function useWater(date: string) {
       void refresh(localDate);
     },
   });
-  /**
-   * The day and time are read here, at the tap. `mutationFn` runs once there
-   * is a connection, which can be hours later.
-   */
+  /** The day and time are read here, at the tap. */
   const logWater = (
     volumeMl: number,
     options?: Parameters<typeof addWater.mutate>[1]
@@ -95,11 +96,12 @@ export function useWater(date: string) {
     const now = new Date();
     addWater.mutate(
       {
-        localDate: date,
-        loggedHour: now.getHours(),
-        loggedMinute: now.getMinutes(),
         volumeMl,
-        clientRequestId: crypto.randomUUID(),
+        at: {
+          localDate: date,
+          loggedHour: now.getHours(),
+          loggedMinute: now.getMinutes(),
+        },
       },
       options
     );
@@ -139,7 +141,7 @@ export function FluidCard({
   const queryClient = useQueryClient();
   const [editingGoal, setEditingGoal] = useState(false);
   const [goal, setGoal] = useState("");
-  const { addWater, logWater, undo } = useWater(date);
+  const { addWater, logWater, undo } = useWater(date, fluid.unit);
   const last = fluid.water.at(-1);
   const saveGoal = useMutation({
     mutationFn: (goalMl: number) =>

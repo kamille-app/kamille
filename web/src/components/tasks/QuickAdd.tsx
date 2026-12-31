@@ -24,7 +24,7 @@ import {
   type DatePickerPanelHandle,
   DatePickerShell,
 } from "@/components/date-time/DatePicker";
-import { taskApi, useLabels, useTaskMutation } from "@/components/tasks/api";
+import { useAddTask, useLabels } from "@/components/tasks/api";
 import { DUE_TONE_CLASS } from "@/components/tasks/DueDate";
 import { PRIORITY_TEXT } from "@/components/tasks/details/TaskProperties";
 import { TaskDatePanel } from "@/components/tasks/TaskDatePicker";
@@ -66,10 +66,11 @@ type Props = {
   /** Called when the box closes, by Cancel or Escape. */
   onClose?: () => void;
   /**
-   * Called with the project's name once the task is saved. Without it the
-   * box clears and stays open for the next task.
+   * Called with the project's name once the task is saved, or kept on this
+   * device until there is a connection. Without it the box clears and stays
+   * open for the next task.
    */
-  onAdded?: (projectName: string) => void;
+  onAdded?: (projectName: string, waiting: boolean) => void;
   /** Extra classes for the form, such as dropping its frame in a dialog. */
   className?: string;
 };
@@ -197,7 +198,7 @@ export function QuickAdd({
     ).values(),
   ];
 
-  const add = useTaskMutation(taskApi.createTask);
+  const add = useAddTask();
 
   /** Made at the tap, so that "tomorrow" is counted from that day. */
   const typedTask = () => {
@@ -244,23 +245,27 @@ export function QuickAdd({
     if (!parsed.content || add.isPending) {
       return;
     }
-    add.mutate(typedTask(), {
-      onSuccess: () => {
-        // Text typed since is the next task, not the one that was saved.
-        if (input.current && input.current.value !== content) {
-          return;
-        }
-        if (onAdded) {
-          onAdded(project?.name ?? "Inbox");
-          return;
-        }
-        // Ready for the next one, in the same place, like Todoist.
-        clearText();
-        setDueTime("");
-        setChosenPriority(defaultPriority);
-        input.current?.focus();
-      },
-    });
+    const name = project?.name ?? "Inbox";
+    add.mutate(
+      { body: typedTask(), project: name },
+      {
+        onSuccess: ({ state }) => {
+          // Text typed since is the next task, not the one that was saved.
+          if (input.current && input.current.value !== content) {
+            return;
+          }
+          if (onAdded) {
+            onAdded(name, state === "waiting");
+            return;
+          }
+          // Ready for the next one, in the same place, like Todoist.
+          clearText();
+          setDueTime("");
+          setChosenPriority(defaultPriority);
+          input.current?.focus();
+        },
+      }
+    );
   };
 
   // "#" and "@" suggestions for the word under the caret.

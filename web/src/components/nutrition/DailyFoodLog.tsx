@@ -46,6 +46,7 @@ import {
   useNutritionWeek,
 } from "@/components/nutrition/useFoodDay";
 import { WeekStrip } from "@/components/nutrition/WeekStrip";
+import { WaitingRows } from "@/components/outbox/WaitingRows";
 import { Button } from "@/components/ui/button";
 import { useLocalToday } from "@/hooks/use-local-today";
 
@@ -216,6 +217,7 @@ export function DailyFoodLog({
             <MacroStrip targets={week.targets} totals={data.totals} />
           )}
           {data.fluid ? <FluidLine date={date} fluid={data.fluid} /> : null}
+          <WaitingRows day={date} kind="food" />
           <ul className="surface-content divide-y overflow-hidden rounded-[1.25rem]">
             {data.entries.length === 0 ? (
               <li className="px-3.5 py-6 text-center text-muted-foreground text-sm">

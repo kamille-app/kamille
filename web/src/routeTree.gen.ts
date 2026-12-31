@@ -26,6 +26,7 @@ import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
 import { Route as PreviewNotificationsRouteImport } from './routes/preview/notifications'
+import { Route as PreviewOutboxRouteImport } from './routes/preview/outbox'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as DashboardAnalyticsIndexRouteImport } from './routes/dashboard/analytics/index'
 import { Route as DashboardFitnessIndexRouteImport } from './routes/dashboard/fitness/index'
@@ -141,6 +142,11 @@ const PreviewMoviesRoute = PreviewMoviesRouteImport.update({
 const PreviewNotificationsRoute = PreviewNotificationsRouteImport.update({
   id: '/preview/notifications',
   path: '/preview/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewOutboxRoute = PreviewOutboxRouteImport.update({
+  id: '/preview/outbox',
+  path: '/preview/outbox',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UUsernameRoute = UUsernameRouteImport.update({
@@ -333,6 +339,7 @@ export interface FileRoutesByFullPath {
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/outbox': typeof PreviewOutboxRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/outbox': typeof PreviewOutboxRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/outbox': typeof PreviewOutboxRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -484,6 +493,7 @@ export interface FileRouteTypes {
     | '/preview/dashboard'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/outbox'
     | '/u/$username'
     | '/dashboard/'
     | '/dashboard/fitness/live'
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/preview/dashboard'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/outbox'
     | '/u/$username'
     | '/dashboard'
     | '/dashboard/fitness/live'
@@ -582,6 +593,7 @@ export interface FileRouteTypes {
     | '/preview/dashboard'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/outbox'
     | '/u/$username'
     | '/dashboard/'
     | '/dashboard/fitness/live'
@@ -627,6 +639,7 @@ export interface RootRouteChildren {
   PreviewDashboardRoute: typeof PreviewDashboardRoute
   PreviewMoviesRoute: typeof PreviewMoviesRoute
   PreviewNotificationsRoute: typeof PreviewNotificationsRoute
+  PreviewOutboxRoute: typeof PreviewOutboxRoute
   UUsernameRoute: typeof UUsernameRoute
   UIdIdRoute: typeof UIdIdRoute
 }
@@ -750,6 +763,13 @@ declare module '@tanstack/react-router' {
       path: '/preview/notifications'
       fullPath: '/preview/notifications'
       preLoaderRoute: typeof PreviewNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/outbox': {
+      id: '/preview/outbox'
+      path: '/preview/outbox'
+      fullPath: '/preview/outbox'
+      preLoaderRoute: typeof PreviewOutboxRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$username': {
@@ -1074,6 +1094,7 @@ const rootRouteChildren: RootRouteChildren = {
   PreviewDashboardRoute: PreviewDashboardRoute,
   PreviewMoviesRoute: PreviewMoviesRoute,
   PreviewNotificationsRoute: PreviewNotificationsRoute,
+  PreviewOutboxRoute: PreviewOutboxRoute,
   UUsernameRoute: UUsernameRoute,
   UIdIdRoute: UIdIdRoute,
 }

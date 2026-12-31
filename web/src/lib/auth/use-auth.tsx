@@ -18,10 +18,15 @@ import {
   useAccountTurn,
 } from "./account-switch";
 import authClient from "./auth-client";
+import { tellOutboxCleared } from "./outbox-cleared";
 import { AvailableProviders } from "@/lib/integrations/availability";
 import type { DashboardUser } from "./dashboard-bootstrap";
 import { authQueryOptions } from "./queries";
 import { returnPath } from "./return-path";
+import { outbox } from "@/lib/outbox/outbox";
+
+/** How long signing out waits for saves that are still on this device. */
+const OUTBOX_SIGN_OUT_MS = 4000;
 
 type AuthContextValue = {
   user: DashboardUser | null;
@@ -134,7 +139,7 @@ export function AuthProvider({
   // with "Sign out everywhere else" on another device.
   useEffect(() => {
     if (signedOut) {
-      forgetSignedOutStorage();
+      tellOutboxCleared(forgetSignedOutStorage());
     }
   }, [signedOut]);
 
@@ -163,6 +168,8 @@ export function AuthProvider({
 
   const signOutMutation = useMutation({
     mutationFn: async () => {
+      // Signing out clears what still waits here, so it gets one more chance.
+      await outbox.settle(OUTBOX_SIGN_OUT_MS);
       const result = await client.signOut();
       // Leaving as if it worked would keep the session open unseen.
       if (result?.error) {

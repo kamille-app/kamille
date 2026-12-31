@@ -16,6 +16,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FluidLine } from "@/components/nutrition/FluidLine";
 import { WeightForm } from "@/components/nutrition/FoodDayActions";
 import type { FluidDay } from "@/components/nutrition/types";
+import { OutboxSender } from "@/components/outbox/OutboxSender";
 import { useToggleTask } from "@/components/tasks/api";
 import { QuickAdd } from "@/components/tasks/QuickAdd";
 import type { TaskItem } from "@/lib/tasks/types";
@@ -24,9 +25,17 @@ vi.mock("sonner", () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
+vi.mock("@/lib/auth/queries", () => ({
+  authQueryOptions: () => ({
+    queryKey: ["user"],
+    queryFn: async () => ({ id: "sam" }),
+  }),
+}));
+
 /**
- * Without a connection a save waits and goes when the connection is back. It
- * must still say when the person tapped, also when the day is over by then.
+ * Without a connection a save waits, in the page or in the outbox, and goes
+ * when the connection is back. It must still say when the person tapped, also
+ * when the day is over by then.
  */
 const DAY = "2026-12-24";
 const NEXT_DAY = "2026-12-25";
@@ -50,6 +59,10 @@ beforeEach(() => {
       });
     })
   );
+  localStorage.clear();
+  vi.spyOn(navigator, "onLine", "get").mockImplementation(() =>
+    onlineManager.isOnline()
+  );
   onlineManager.setOnline(false);
 });
 
@@ -58,6 +71,7 @@ afterEach(() => {
   onlineManager.setOnline(true);
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 /** Taps offline, then comes back after midnight with the page on the new day. */
@@ -67,7 +81,10 @@ async function tapThenReturn(
 ) {
   const client = new QueryClient();
   const at = (day: string) => (
-    <QueryClientProvider client={client}>{page(day)}</QueryClientProvider>
+    <QueryClientProvider client={client}>
+      <OutboxSender userId="sam" />
+      {page(day)}
+    </QueryClientProvider>
   );
   const { rerender } = render(at(DAY));
   tap();
@@ -75,7 +92,10 @@ async function tapThenReturn(
   expect(posts).toEqual([]);
   vi.setSystemTime(new Date(2026, 11, 25, 8, 15));
   rerender(at(NEXT_DAY));
-  act(() => onlineManager.setOnline(true));
+  act(() => {
+    onlineManager.setOnline(true);
+    window.dispatchEvent(new Event("online"));
+  });
   await waitFor(() => expect(posts).toHaveLength(1));
   return posts[0]!;
 }
