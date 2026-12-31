@@ -3,9 +3,11 @@
 //! administrator recipients. The general transport stays private.
 use super::*;
 use hickory_resolver::{
-    TokioAsyncResolver,
-    error::{ResolveError, ResolveErrorKind},
-    proto::op::ResponseCode,
+    TokioResolver,
+    config::{ResolverConfig, ResolverOpts},
+    lookup::Lookup,
+    net::{NetError, runtime::TokioRuntimeProvider},
+    proto::rr::{RData, RecordType},
 };
 
 pub(super) fn domain(email: &str) -> Option<&str> {
@@ -70,36 +72,75 @@ fn allowlisted(to: &str, domain: &str, list: &str) -> bool {
         .any(|entry| entry == to || entry.strip_prefix('@').unwrap_or(&entry) == domain)
 }
 
-fn nx_domain(e: &ResolveError) -> bool {
-    matches!(
-        e.kind(),
-        ResolveErrorKind::NoRecordsFound {
-            response_code: ResponseCode::NXDomain,
-            ..
-        }
-    )
+async fn deliverable(domain: &str) -> bool {
+    match hickory_resolver::system_conf::read_system_conf() {
+        Ok((config, options)) => accepts_mail(config, options, domain).await,
+        Err(_) => true,
+    }
 }
 
-async fn deliverable(domain: &str) -> bool {
-    let Ok(resolver) = TokioAsyncResolver::tokio_from_system_conf() else {
+async fn accepts_mail(config: ResolverConfig, mut options: ResolverOpts, domain: &str) -> bool {
+    let (.., mut servers) = config.into_parts();
+    for server in &mut servers {
+        // Ask the other name servers before accepting that a domain is missing.
+        server.trust_negative_responses = false;
+    }
+    options.edns0 = false;
+    let attempts = std::mem::take(&mut options.attempts);
+    let Ok(resolver) = TokioResolver::builder_with_config(
+        ResolverConfig::from_name_servers(servers),
+        TokioRuntimeProvider::default(),
+    )
+    .with_options(options)
+    .build() else {
         return true;
     };
     let name = format!("{domain}.");
-    match resolver.mx_lookup(name.as_str()).await {
+    match lookup(&resolver, attempts, &name, RecordType::MX).await {
         // A null MX is an explicit opt-out. An absent MX can still receive
         // mail through A/AAAA. Never treat a resolver outage as a rejection.
         Ok(records) => {
-            records.iter().next().is_none() || records.iter().any(|mx| !mx.exchange().is_root())
+            let mut hosts = records
+                .answers()
+                .iter()
+                .filter_map(|record| match &record.data {
+                    RData::MX(mx) => Some(&mx.exchange),
+                    _ => None,
+                })
+                .peekable();
+            hosts.peek().is_none() || hosts.any(|host| !host.is_root())
         }
-        Err(e) if matches!(e.kind(), ResolveErrorKind::NoRecordsFound { .. }) => {
+        Err(NetError::Dns(_)) => {
             let (a, aaaa) = tokio::join!(
-                resolver.ipv4_lookup(name.as_str()),
-                resolver.ipv6_lookup(name.as_str())
+                lookup(&resolver, attempts, &name, RecordType::A),
+                lookup(&resolver, attempts, &name, RecordType::AAAA)
             );
-            !(a.as_ref().is_err_and(nx_domain) && aaaa.as_ref().is_err_and(nx_domain))
+            !(a.is_err_and(|e| e.is_nx_domain()) && aaaa.is_err_and(|e| e.is_nx_domain()))
         }
         Err(_) => true,
     }
+}
+
+// Repeat only a query that got no usable response. The resolver's own attempts
+// also repeat one that a name server answered with an error code.
+async fn lookup(
+    resolver: &TokioResolver,
+    attempts: usize,
+    name: &str,
+    kind: RecordType,
+) -> Result<Lookup, NetError> {
+    for _ in 0..attempts {
+        match resolver.lookup(name, kind).await {
+            Err(
+                NetError::Timeout
+                | NetError::Io(_)
+                | NetError::Proto(_)
+                | NetError::ConnectionClosed,
+            ) => {}
+            answer => return answer,
+        }
+    }
+    resolver.lookup(name, kind).await
 }
 
 fn config(key: &str) -> String {
@@ -523,5 +564,254 @@ mod tests {
             to
         ));
         assert!(!accepted(&json!({}), to));
+    }
+
+    // Answers of a stand-in DNS server, written by hand so that they do not
+    // depend on the library under test.
+    #[derive(Clone, Copy)]
+    enum Reply {
+        Code(u8),
+        Mx(&'static [&'static str]),
+        AliasMx(&'static str),
+        Address,
+        Truncated,
+        Counts,
+        Silent,
+    }
+    use Reply::*;
+    const NODATA: Reply = Code(0);
+    const SERVFAIL: Reply = Code(2);
+    const NXDOMAIN: Reply = Code(3);
+    const REFUSED: Reply = Code(5);
+
+    fn wire_name(name: &str) -> Vec<u8> {
+        let mut wire = Vec::new();
+        for label in name.split('.').filter(|label| !label.is_empty()) {
+            wire.push(label.len() as u8);
+            wire.extend(label.as_bytes());
+        }
+        wire.push(0);
+        wire
+    }
+
+    fn record(name: &[u8], kind: u16, data: &[u8]) -> Vec<u8> {
+        let mut wire = name.to_vec();
+        wire.extend(kind.to_be_bytes());
+        wire.extend([0, 1, 0, 0, 0, 60]);
+        wire.extend((data.len() as u16).to_be_bytes());
+        wire.extend(data);
+        wire
+    }
+
+    fn respond(query: &[u8], reply: Reply) -> Vec<u8> {
+        let end = 12 + query[12..].iter().position(|b| *b == 0).unwrap() + 5;
+        let mx = |host: &&str| [vec![0, 10], wire_name(host)].concat();
+        let (mut flags, mut code) = (0x80, 0);
+        let records = match reply {
+            Code(value) => {
+                code = value;
+                vec![]
+            }
+            Mx(hosts) => hosts
+                .iter()
+                .map(|h| record(&[0xc0, 12], 15, &mx(h)))
+                .collect(),
+            AliasMx(host) => {
+                let alias = wire_name("alias.site.test");
+                vec![
+                    record(&[0xc0, 12], 5, &alias),
+                    record(&alias, 15, &mx(&host)),
+                ]
+            }
+            Address => vec![record(&[0xc0, 12], 1, &[192, 0, 2, 1])],
+            Truncated => {
+                flags |= 2;
+                vec![]
+            }
+            Counts | Silent => vec![],
+        };
+        let count = if matches!(reply, Counts) {
+            u16::MAX
+        } else {
+            records.len() as u16
+        };
+        let mut wire = query[..2].to_vec();
+        wire.extend([flags | 1, 0x80 | code, 0, 1]);
+        wire.extend(count.to_be_bytes());
+        wire.extend([0; 4]);
+        wire.extend(&query[12..end]);
+        wire.extend(records.concat());
+        wire
+    }
+
+    type Queries = std::sync::Arc<std::sync::Mutex<Vec<(&'static str, u16)>>>;
+
+    fn note(seen: &Queries, transport: &'static str, query: &[u8]) -> u16 {
+        let word = |at: usize| u16::from_be_bytes([query[at], query[at + 1]]);
+        let kind = word(12 + query[12..].iter().position(|b| *b == 0).unwrap() + 1);
+        assert_eq!(
+            word(10),
+            0,
+            "a query without EDNS has no additional records"
+        );
+        seen.lock().unwrap().push((transport, kind));
+        kind
+    }
+
+    // Replies for MX, A and AAAA over UDP, then for any query over TCP.
+    async fn stand_in([mx, a, aaaa, tcp]: [Reply; 4]) -> (u16, Queries) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let udp = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+        let address = udp.local_addr().unwrap();
+        let listener = tokio::net::TcpListener::bind(address).await.unwrap();
+        let seen = Queries::default();
+        let log = seen.clone();
+        tokio::spawn(async move {
+            let mut query = [0; 512];
+            while let Ok((len, from)) = udp.recv_from(&mut query).await {
+                let reply = match note(&log, "udp", &query[..len]) {
+                    15 => mx,
+                    1 => a,
+                    _ => aaaa,
+                };
+                if !matches!(reply, Silent) {
+                    udp.send_to(&respond(&query[..len], reply), from)
+                        .await
+                        .unwrap();
+                }
+            }
+        });
+        let log = seen.clone();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut query = vec![0; stream.read_u16().await.unwrap().into()];
+                stream.read_exact(&mut query).await.unwrap();
+                note(&log, "tcp", &query);
+                let wire = respond(&query, tcp);
+                stream.write_u16(wire.len() as u16).await.unwrap();
+                stream.write_all(&wire).await.unwrap();
+            }
+        });
+        (address.port(), seen)
+    }
+
+    async fn check(ports: &[u16]) -> bool {
+        use hickory_resolver::config::NameServerConfig;
+        let servers = ports.iter().map(|port| {
+            let mut server = NameServerConfig::udp_and_tcp([127, 0, 0, 1].into());
+            for connection in &mut server.connections {
+                connection.port = *port;
+            }
+            server
+        });
+        let config = ResolverConfig::from_name_servers(servers.collect());
+        let mut options = ResolverOpts::default();
+        options.timeout = Duration::from_millis(200);
+        accepts_mail(config, options, "site.test").await
+    }
+
+    #[tokio::test]
+    async fn mail_domains_follow_the_answers_of_the_name_server() {
+        const REAL: Reply = Mx(&["mail.site.test"]);
+        const NULL: Reply = Mx(&["."]);
+        // The transport and record type of each expected query. MX is 15, A 1, AAAA 28.
+        const MX: &[(&str, u16)] = &[("udp", 15)];
+        const ALL: &[(&str, u16)] = &[("udp", 1), ("udp", 15), ("udp", 28)];
+        const TCP: &[(&str, u16)] = &[("tcp", 15), ("udp", 15)];
+        const REPEATED: &[(&str, u16)] = &[("udp", 15); 3];
+        for (label, replies, accepted, queries) in [
+            ("mail host", [REAL, NXDOMAIN, NXDOMAIN, Silent], true, MX),
+            ("null MX", [NULL, Address, NODATA, Silent], false, MX),
+            (
+                "null and real MX",
+                [Mx(&[".", "mail.site.test"]), NODATA, NODATA, Silent],
+                true,
+                MX,
+            ),
+            (
+                "alias of a mail host",
+                [AliasMx("mail.site.test"), NODATA, NODATA, Silent],
+                true,
+                MX,
+            ),
+            (
+                "alias of a null MX",
+                [AliasMx("."), NODATA, NODATA, Silent],
+                false,
+                MX,
+            ),
+            ("address only", [NODATA, Address, NODATA, Silent], true, ALL),
+            ("no records", [NODATA, NODATA, NODATA, Silent], true, ALL),
+            (
+                "missing domain",
+                [NXDOMAIN, NXDOMAIN, NXDOMAIN, Silent],
+                false,
+                ALL,
+            ),
+            (
+                "missing for one type",
+                [NXDOMAIN, NXDOMAIN, NODATA, Silent],
+                true,
+                ALL,
+            ),
+            (
+                "server failure",
+                [SERVFAIL, SERVFAIL, SERVFAIL, Silent],
+                true,
+                ALL,
+            ),
+            (
+                "failure, then missing",
+                [SERVFAIL, NXDOMAIN, NXDOMAIN, Silent],
+                false,
+                ALL,
+            ),
+            (
+                "refused, then missing",
+                [REFUSED, NXDOMAIN, NXDOMAIN, Silent],
+                false,
+                ALL,
+            ),
+            (
+                "null MX over TCP",
+                [Truncated, NODATA, NODATA, NULL],
+                false,
+                TCP,
+            ),
+            (
+                "mail host over TCP",
+                [Truncated, NODATA, NODATA, REAL],
+                true,
+                TCP,
+            ),
+            (
+                "false record counts",
+                [Counts, NXDOMAIN, NXDOMAIN, Silent],
+                true,
+                REPEATED,
+            ),
+            (
+                "no response",
+                [Silent, NXDOMAIN, NXDOMAIN, Silent],
+                true,
+                REPEATED,
+            ),
+        ] {
+            let (port, seen) = stand_in(replies).await;
+            assert_eq!(check(&[port]).await, accepted, "{label}");
+            let mut seen = seen.lock().unwrap().clone();
+            seen.sort();
+            assert_eq!(seen, queries, "{label}");
+        }
+    }
+
+    #[tokio::test]
+    async fn one_name_server_cannot_reject_what_another_accepts() {
+        for one in [NXDOMAIN, SERVFAIL, Silent] {
+            let (one, _) = stand_in([one, NXDOMAIN, NXDOMAIN, Silent]).await;
+            let (two, _) = stand_in([Mx(&["mail.site.test"]), NXDOMAIN, NXDOMAIN, Silent]).await;
+            assert!(check(&[one, two]).await);
+            assert!(check(&[two, one]).await);
+        }
     }
 }
