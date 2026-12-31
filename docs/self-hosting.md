@@ -35,14 +35,15 @@ Edit the existing keys in `.env` before starting the public listener.
 ```dotenv
 KAMILLE_PUBLIC_ORIGIN=https://journal.example.org
 KAMILLE_LOCAL_HTTP=0
-KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1
+# Only if your proxy replaces X-Forwarded-For. See "Behind a TLS proxy" below.
+# KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1
 KAMILLE_REGISTRATION=closed
 EMAIL_DELIVERY=off
 ```
 
-`KAMILLE_WEB_TRUSTED_PROXIES` tells Kamille which proxy to ask for
-[each visitor's address](#behind-a-tls-proxy). Add it to a file that an
-earlier version created.
+`KAMILLE_WEB_TRUSTED_PROXIES` tells Kamille which proxy to ask for each
+visitor's address. **Set it only after the proxy
+[replaces the header](#behind-a-tls-proxy)** that visitors can also send.
 
 Use your own domain. A closed installation accepts accounts created by the
 [operator CLI](cli.md). To allow self-signup, set up [Cloudflare delivery](origins.md#email-and-privacy-contacts),
@@ -61,10 +62,15 @@ Kamille counts sign-ins and other limited requests per address and shows
 the address in new-device emails. Your TLS proxy has to pass the visitor's
 address on, and Kamille has to know which proxy to believe.
 
-1. Have the proxy send the address it sees in `X-Forwarded-For`. Caddy does
-   this by default. For nginx, add
-   `proxy_set_header X-Forwarded-For $remote_addr;`. List a proxy in step 2
-   only when it sets this header itself.
+1. Have the proxy replace `X-Forwarded-For` with the address it sees.
+   Visitors can send this header themselves, and nginx passes it on unchanged
+   unless you add its line.
+
+   | Proxy | Setting |
+   | --- | --- |
+   | nginx, next to `proxy_pass` | `proxy_set_header X-Forwarded-For $remote_addr;` |
+   | Caddy, inside `reverse_proxy` | `header_up X-Forwarded-For {remote_host}` |
+
 2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
    web container sees it. A proxy on the same host arrives from
    `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
@@ -91,8 +97,9 @@ The API accepts visitor addresses only from the web container. For this,
 Compose gives that container the fixed address `172.16.83.2` in a small
 network named `front`. If `172.16.83.0/28` is in use on your host, set the
 first three numbers of another private network, for example
-`KAMILLE_WEB_NETWORK=10.83.16`. The proxy on the host then arrives from
-`10.83.16.1`. A proxy that runs in its own container can join `front` with a
+`KAMILLE_WEB_NETWORK=10.83.16`. Run `docker compose down` before you change
+it, because some Compose versions keep an existing network as it is. The
+proxy on the host then arrives from `10.83.16.1`. A proxy that runs in its own container can join `front` with a
 fixed address from 3 to 7 and forward to `web:80`.
 
 ### HTTPS only in browsers
@@ -100,7 +107,8 @@ fixed address from 3 to 7 and forward to `web:80`.
 Pages tell browsers to use only HTTPS for your host for one year, with the
 `Strict-Transport-Security` header. The default is `max-age=31536000` and
 leaves your other subdomains alone. If every subdomain of the host uses
-HTTPS, you can include them in `.env`.
+HTTPS, you can include them in `.env`. The web container does not start with
+a value in another form.
 
 ```dotenv
 KAMILLE_HSTS=max-age=31536000; includeSubDomains
@@ -117,7 +125,8 @@ Docker restarts the API when it uses more than 1 GiB and the web container
 when it uses more than 512 MiB, which leaves the rest of the host to the
 database. The defaults are meant for a small installation, with room for
 picture uploads and imports. Change them in `.env`, for example on a host
-with little memory or for many users.
+with little memory or for many users. If the host has swap, a container can
+use the same amount again there before it is stopped.
 
 ```dotenv
 KAMILLE_API_MEMORY=2g
@@ -165,3 +174,26 @@ The generated credentials are for a new installation. Changing a password
 in a file alone cannot rotate an initialized database owner's password.
 Preserve the signing and integration keys. A lost encryption key can require
 users to reconnect providers.
+
+### Updating to the `front` network
+
+Earlier versions had one network for all services. The web container is now
+only on the [`front` network](#behind-a-tls-proxy). Check two things.
+
+- **A proxy in its own container** no longer reaches `web:80` over the
+  project's default network. Connect it to `front` with an address from 3 to
+  7, for example in `compose.override.yaml`. Use that address for
+  `KAMILLE_WEB_TRUSTED_PROXIES`. A proxy on the host needs no change.
+
+  ```yaml
+  services:
+    proxy:
+      networks:
+        front:
+          ipv4_address: 172.16.83.3
+  ```
+
+- **`KAMILLE_API_TRUSTED_PROXIES` in `.env.integrations`** still takes
+  precedence. A value that names the previous network does not include the
+  web container's new address, so all visitors would share one address and
+  its limits. Remove the line. Compose then sets the right value.

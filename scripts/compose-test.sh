@@ -76,6 +76,7 @@ transport() {
   curl --noproxy '*' --silent --show-error --fail --head http://localhost:8080/privacy |
     tr -d '\r' | grep -ix "strict-transport-security: $1"
 }
+# The gateway of the front network. Docker Desktop can show another address.
 signed_in_from 172.16.83.1
 transport 'max-age=31536000'
 setting KAMILLE_WEB_TRUSTED_PROXIES 172.16.83.1
