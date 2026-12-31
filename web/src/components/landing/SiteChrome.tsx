@@ -1,10 +1,33 @@
 import { Link } from "@tanstack/react-router";
-import { LoginModal, SignUpModal } from "@/components/auth/auth-modals";
-import { UserMenu } from "@/components/auth/user-menu";
-import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { lazy, Suspense } from "react";
+import { ThemeButton } from "@/components/theme/theme-button";
 import { Button } from "@/components/ui/button";
+import { LoadOnPress } from "@/components/ui/load-on-press";
 import { useAuth } from "@/lib/auth/use-auth";
 import { cn } from "@/lib/utils";
+
+// Most visitors read the page without opening any of these.
+const loadAuthModals = () =>
+  import("@/components/auth/auth-modals").then((file) => file.AuthModals);
+const loadThemeMenu = () =>
+  import("@/components/theme/theme-toggle").then((file) => file.ThemeToggle);
+const UserMenu = lazy(() =>
+  import("@/components/auth/user-menu").then((file) => ({
+    default: file.UserMenu,
+  }))
+);
+
+/** Emails about an account link to an open sign-in dialog. */
+const addressOpensDialog = () =>
+  new URLSearchParams(window.location.search).has("auth");
+
+/** What the trigger of a closed menu or dialog says about itself. */
+const closed = (opens: "menu" | "dialog") => ({
+  "aria-expanded": false,
+  "aria-haspopup": opens,
+  "data-state": "closed",
+  type: "button" as const,
+});
 
 /** Sign in and sign up when signed out; the app link when signed in. */
 export function AccountActions({ header = false }: { header?: boolean }) {
@@ -23,15 +46,21 @@ export function AccountActions({ header = false }: { header?: boolean }) {
         <Button asChild>
           <Link to="/dashboard">Open App</Link>
         </Button>
-        {header && <UserMenu />}
+        {header && (
+          <Suspense fallback={<span aria-hidden className="size-10" />}>
+            <UserMenu />
+          </Suspense>
+        )}
       </>
     );
   }
   return (
-    <>
-      <LoginModal />
-      <SignUpModal />
-    </>
+    <LoadOnPress load={loadAuthModals} now={addressOpensDialog} opens="dialog">
+      <Button {...closed("dialog")} variant="ghost">
+        Sign In
+      </Button>
+      <Button {...closed("dialog")}>Sign Up</Button>
+    </LoadOnPress>
   );
 }
 
@@ -67,7 +96,9 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         Kamille
       </Link>
       <div className="flex items-center justify-end gap-1 md:gap-2 max-sm:[&_button:not([data-app-chrome])]:px-2">
-        <ThemeToggle />
+        <LoadOnPress load={loadThemeMenu} opens="menu">
+          <ThemeButton {...closed("menu")} />
+        </LoadOnPress>
         <AccountActions header />
       </div>
     </header>

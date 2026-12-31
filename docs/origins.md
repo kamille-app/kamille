@@ -116,6 +116,9 @@ sender, token, account ID and optional allowlist in `.env.integrations`.
 Recreate the API service after changing settings. Verify account links on
 your own domain with an allowlisted inbox before enabling live delivery.
 
+Mail is sent only by a process that checked these settings when it started.
+The API then logs `outgoing mail: on` or `outgoing mail: off`.
+
 Only `https://kamille.app` uses the hosted privacy mailbox. On other
 origins, the [About response](api-v1/settings.md#about) returns a null
 `contactEmail` and deletion confirmations refer to the server administrator.

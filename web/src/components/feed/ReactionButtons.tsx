@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Heart, MessageCircle } from "lucide-react";
 import { m } from "motion/react";
+import { MotionProvider } from "@/components/motion/MotionProvider";
 
 type ReactionButtonsProps = {
   liked: boolean;
@@ -37,27 +38,29 @@ export function ReactionButtons({
 }: ReactionButtonsProps) {
   return (
     <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-x-1 gap-y-2">
-      <Button
-        // Not `disabled` while it saves: that would drop keyboard focus.
-        aria-disabled={likePending || undefined}
-        aria-pressed={liked}
-        asChild
-        disabled={!canInteract}
-        size="sm"
-        title={canInteract ? undefined : `Sign in to like ${noun}`}
-        variant="ghost"
-      >
-        <m.button
-          onClick={likePending ? undefined : onLike}
-          whileTap={{ scale: 0.96 }}
+      <MotionProvider>
+        <Button
+          // Not `disabled` while it saves: that would drop keyboard focus.
+          aria-disabled={likePending || undefined}
+          aria-pressed={liked}
+          asChild
+          disabled={!canInteract}
+          size="sm"
+          title={canInteract ? undefined : `Sign in to like ${noun}`}
+          variant="ghost"
         >
-          <Heart
-            className={`h-4 w-4 ${liked ? "fill-red-500 text-red-500" : ""}`}
-          />
-          <span className="metric">{likesCount}</span>
-          <span className="sr-only">likes</span>
-        </m.button>
-      </Button>
+          <m.button
+            onClick={likePending ? undefined : onLike}
+            whileTap={{ scale: 0.96 }}
+          >
+            <Heart
+              className={`h-4 w-4 ${liked ? "fill-red-500 text-red-500" : ""}`}
+            />
+            <span className="metric">{likesCount}</span>
+            <span className="sr-only">likes</span>
+          </m.button>
+        </Button>
+      </MotionProvider>
       <Button
         aria-expanded={commentsOpen}
         disabled={!canInteract}

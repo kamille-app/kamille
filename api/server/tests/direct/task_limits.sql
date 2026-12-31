@@ -8,6 +8,8 @@ SELECT 'auth-room','auth-room','auth-room','credential',password,now(),now()
 FROM public.account WHERE id='auth-parity';
 INSERT INTO public.task_projects(id,user_id,name,is_inbox,created_at,updated_at)
 VALUES ('10000000-0000-4000-8000-000000000071','auth-room','Inbox',true,now(),now());
+INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
+VALUES ('auth-room','hevy','connected',now(),now());
 BEGIN;
 SET LOCAL session_replication_role=replica;
 INSERT INTO public.tasks(user_id,project_id,content,description,child_order,checked,completed_at,deleted_at,created_at,updated_at)

@@ -469,7 +469,7 @@ pub(super) async fn write<const KEY: bool, const BODY: bool>(
         } else if handoff && native {
             return Err(photos::app::declined(&reader, &user.id, &input.fields, action).await);
         } else if handoff {
-            return Ok(effects::app(pool, &user.id, action, json!(params), input).await);
+            return Err(paused());
         } else {
             reply
         };
@@ -563,14 +563,8 @@ pub(super) async fn write<const KEY: bool, const BODY: bool>(
                         .into_response()
                     };
                     if !native && found.status() == StatusCode::NO_CONTENT {
-                        effects::app(
-                            pool,
-                            &user.id,
-                            "nutrition.recipe",
-                            json!({"id":recipe_id}),
-                            input,
-                        )
-                        .await
+                        // The change is saved, but cannot be shown without the workers.
+                        paused()
                     } else {
                         found
                     }
@@ -594,7 +588,7 @@ pub(super) async fn write<const KEY: bool, const BODY: bool>(
         }
         return Err(invalid(true, "", "Invalid nutrition request."));
     }
-    Ok(effects::app(pool, &user.id, action, json!(params), input).await)
+    Err(paused())
 }
 
 async fn dispatch(
