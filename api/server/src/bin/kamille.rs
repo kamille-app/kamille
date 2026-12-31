@@ -321,7 +321,7 @@ mod tests {
                 "features",
                 "disable",
                 "test@example.test",
-                "bowel_movement_tracking",
+                "another_feature",
                 "--connected",
             ],
         ] {
