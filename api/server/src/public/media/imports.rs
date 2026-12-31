@@ -1,5 +1,7 @@
 mod csv;
 mod letterboxd;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 pub(in crate::public) mod staged;
 use super::*;
 
