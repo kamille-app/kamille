@@ -42,6 +42,8 @@ mod limits;
 mod network;
 pub(crate) mod notifications;
 mod nutrition_routes;
+#[cfg(test)]
+mod path_rules;
 pub(crate) use nutrition_routes::food_picture_work;
 mod preferences;
 mod readiness;
