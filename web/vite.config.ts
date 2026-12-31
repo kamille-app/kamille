@@ -52,7 +52,8 @@ const noServerFunctions: Plugin = {
 
 // Keep the browser on one origin, including OAuth redirects and MCP
 // discovery. /oauth/consent is a page. Vite matches the query string too.
-const rust = "http://127.0.0.1:8080";
+// scripts/dev.sh starts Rust on a free port and names it here.
+const rust = process.env.KAMILLE_DEV_API ?? "http://127.0.0.1:8080";
 const proxy = {
   "^/(?:api|mcp|\\.well-known|healthz|readyz)(?:/|\\?|$)": rust,
   "^/oauth/(?:authorize|register|revoke|token)(?:/|\\?|$)": rust,

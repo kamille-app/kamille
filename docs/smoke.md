@@ -11,6 +11,7 @@ local API's rate limit. The harness configures synthetic Spotify and Todoist
 clients to exercise optional pages and leaves WHOOP unconfigured.
 
 The runner requires macOS for network isolation and refuses to run in CI.
+To work on the app, on macOS or Linux, use [scripts/dev.sh](development.md).
 For a browser check with synthetic HTTP responses, see the
 [SPA build guide](spa-build.md).
 
