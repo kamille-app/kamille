@@ -2,15 +2,23 @@
 //! Invalid origins must fail before opening a connection or echoing a URL.
 use std::process::Command;
 
-fn startup(settings: &[(&str, &str)]) -> String {
+const MAIL_OFF: &str = "outgoing mail: off";
+
+/// The log and the error of a server that stops for lack of a database.
+fn run(settings: &[(&str, &str)]) -> [String; 2] {
     let output = Command::new(env!("CARGO_BIN_EXE_kamille-api"))
         .env_clear()
         .envs(settings.iter().copied())
         .output()
         .unwrap();
     assert!(!output.status.success());
-    assert!(output.stdout.is_empty());
-    String::from_utf8(output.stderr).unwrap()
+    [output.stdout, output.stderr].map(|text| String::from_utf8(text).unwrap())
+}
+
+fn startup(settings: &[(&str, &str)]) -> String {
+    let [log, error] = run(settings);
+    assert!(log.lines().all(|line| line.ends_with(MAIL_OFF)));
+    error
 }
 
 #[test]
@@ -93,7 +101,9 @@ fn outbound_mail_requires_own_origin_and_sender() {
     settings.push(("KAMILLE_PUBLIC_ORIGIN", "https://home.example"));
     for mode in ["off", ""] {
         settings.push(("EMAIL_DELIVERY", mode));
-        assert!(startup(&settings).contains("missing DATABASE_URL"));
+        let [log, error] = run(&settings);
+        assert!(error.contains("missing DATABASE_URL"));
+        assert!(log.contains(MAIL_OFF));
         settings.pop();
     }
     for mode in ["live", "allowlist"] {
@@ -108,6 +118,9 @@ fn outbound_mail_requires_own_origin_and_sender() {
         assert!(!error.contains("do-not-print"));
         settings.pop();
         settings.push(("EMAIL_FROM", "Home <admin@example.test>"));
-        assert!(startup(&settings).contains("missing DATABASE_URL"));
+        // Without this line the server would run but send no mail at all.
+        let [log, error] = run(&settings);
+        assert!(error.contains("missing DATABASE_URL"));
+        assert!(log.contains("outgoing mail: on"));
     }
 }

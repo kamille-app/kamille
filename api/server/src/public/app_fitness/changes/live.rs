@@ -3,6 +3,7 @@
 use super::*;
 use crate::{
     database::PREPARE,
+    json::rows,
     live_workout::web_document,
     public::fitness::live::{completed, merge, related},
 };
@@ -271,7 +272,6 @@ fn differences(sent: &Value, stored: &Value) -> Vec<Value> {
             "exercises",
         ],
     );
-    let rows = crate::public::music::rows;
     for e in rows(&sent["exercises"]) {
         if let Some(other) = rows(&stored["exercises"])
             .iter()
