@@ -1,13 +1,17 @@
 //! Asks for every GET route of the website and the phone app once, as an
 //! account that has some of everything. `reads.txt` lists what each answers.
-use super::{LOGIN, ORIGIN, URL, check, client, database, start};
+use super::{LOGIN, ORIGIN, URL, check, client, database, start_behind};
 use reqwest::header;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
+    net::{IpAddr, UdpSocket},
     path::Path,
+    process::Command,
+    sync::{Arc, Mutex},
 };
+use tokio::{io::AsyncReadExt, net::TcpListener};
 
 /// The segments of a route or address. A parameter is `None`.
 fn segments(route: &str) -> Vec<Option<&str>> {
@@ -84,13 +88,82 @@ fn examples(routes: &[String]) -> BTreeMap<&str, BTreeSet<String>> {
     found
 }
 
+/// The other ends of a process's sockets that are not on this machine. An idle
+/// connection to a provider stays open longer than this test takes.
+fn elsewhere(process: u32) -> Vec<String> {
+    let list = Command::new("lsof")
+        .args(["-nP", "-a", "-i", "-F", "n", "-p", &process.to_string()])
+        .output()
+        .expect("this test needs lsof");
+    let list = String::from_utf8(list.stdout).unwrap();
+    assert!(!list.is_empty(), "lsof shows no socket of {process}");
+    let ends = list.lines().filter_map(|line| line.split_once("->"));
+    ends.map(|(_, end)| end)
+        .filter(|end| {
+            let host = end.rsplit_once(':').unwrap().0;
+            let host: IpAddr = host.trim_matches(['[', ']']).parse().unwrap();
+            !host.is_loopback()
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
+/// A proxy that passes nothing on. It notes what it was asked for and hangs up.
+async fn trap() -> (String, Arc<Mutex<Vec<String>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let asked = Arc::new(Mutex::new(vec![]));
+    let notes = asked.clone();
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let mut start = [0; 200];
+            let length = socket.read(&mut start).await.unwrap_or(0);
+            let start = String::from_utf8_lossy(&start[..length]);
+            let line = start.lines().next().unwrap_or_default();
+            notes.lock().unwrap().push(line.to_owned());
+        }
+    });
+    (address, asked)
+}
+
+/// An exception names one status and why. A route that needs one of the refused
+/// ones is a finding.
+fn exception(text: &str) -> Result<u16, &'static str> {
+    let (status, reason) = text.split_once(' ').unwrap_or((text, ""));
+    match status.parse() {
+        _ if reason.trim().is_empty() => Err("needs a reason"),
+        Ok(200) => Err("is no exception"),
+        Ok(401 | 429 | 500..) => Err("can not be an exception"),
+        Ok(status @ 100..500) => Ok(status),
+        _ => Err("needs one exact status"),
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn every_get_route_answers() {
+    assert_eq!(exception("404 Not set up"), Ok(404));
+    for text in [
+        "404",
+        "404 ",
+        "4xx Any",
+        "20 Short",
+        "200 Fine",
+        "401 Signed out",
+        "429 Too many",
+        "500 Broken",
+        "503 Busy",
+    ] {
+        assert!(exception(text).is_err(), "{text}");
+    }
     let routes = inventory();
     let examples = examples(&routes);
     let client = client();
-    let _server = start(&client, &database("auth", "AUTH_PARITY_DB_PASSWORD"), false).await;
+    // Nothing may ask an outside service. Most clients use this proxy, which
+    // passes nothing on. The last check finds a connection that went past it.
+    let (proxy, asked_outside) = trap().await;
+    let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
+    let server = start_behind(&client, &auth, false, Some(&proxy)).await;
     let login = || {
         client
             .post(format!("{URL}{LOGIN}"))
@@ -115,6 +188,13 @@ async fn every_get_route_answers() {
         if !asked.insert(route) {
             wrong.push(format!("{route} is listed twice"));
         }
+        // The one client on these routes that uses no proxy. It asks for two
+        // letters or more.
+        let searched = address.split_once("q=").map_or("", |(_, q)| q);
+        if route.ends_with("/places") && searched.len() > 1 {
+            wrong.push(format!("{address} would ask the place search"));
+            continue;
+        }
         let request = client.get(format!("{URL}{address}"));
         let request = if route.starts_with("/api/v1/") {
             request.bearer_auth(token)
@@ -122,10 +202,15 @@ async fn every_get_route_answers() {
             request.header("cookie", cookie)
         };
         let response = request.send().await.unwrap();
+        for asked in asked_outside.lock().unwrap().drain(..) {
+            wrong.push(format!("{address} asks an outside service: {asked}"));
+        }
         let status = response.status().as_u16();
-        if let Some(expected) = answer.strip_prefix("! ") {
-            if !expected.starts_with(&format!("{status} ")) {
-                wrong.push(format!("{address} answers {status}, not {expected}"));
+        if let Some(text) = answer.strip_prefix("! ") {
+            match exception(text) {
+                Ok(expected) if expected == status => {}
+                Ok(_) => wrong.push(format!("{address} answers {status}, not {text}")),
+                Err(why) => wrong.push(format!("{address}: the exception `{text}` {why}")),
             }
             continue;
         }
@@ -152,6 +237,15 @@ async fn every_get_route_answers() {
             wrong.push(format!("{address} has {fields:?}, not {expected:?}"));
         }
     }
+    wrong.extend(
+        elsewhere(server.0.id())
+            .into_iter()
+            .map(|end| format!("The server has a connection to {end}")),
+    );
+    // Show that such a connection is seen. This one sends nothing.
+    let socket = UdpSocket::bind("0.0.0.0:0").unwrap();
+    socket.connect("192.0.2.1:9").unwrap();
+    assert_eq!(elsewhere(std::process::id()), ["192.0.2.1:9"]);
     let missing = routes.iter().filter(|r| !asked.contains(r.as_str()));
     wrong.extend(missing.map(|r| format!("{r} is not in api/server/tests/direct/reads.txt")));
     assert!(wrong.is_empty(), "{wrong:#?}");

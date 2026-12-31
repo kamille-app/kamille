@@ -149,6 +149,16 @@ fn client() -> Client {
 }
 
 async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
+    start_behind(client, auth_url, paused, None).await
+}
+
+/// Start the server. With a `proxy`, its requests to other hosts go there.
+async fn start_behind(
+    client: &Client,
+    auth_url: &str,
+    paused: bool,
+    proxy: Option<&str>,
+) -> Server {
     // The sign-in windows are in the database, so a restart alone does not end
     // them. They count per address, and every group here has the same one.
     let mut auth = sqlx::PgConnection::connect(auth_url).await.unwrap();
@@ -163,6 +173,9 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
         .unwrap_or_else(|| env!("CARGO_BIN_EXE_kamille-api").into());
     let mut command = Command::new(executable);
     command.env_clear().env("EMAIL_DELIVERY", "off");
+    if let Some(proxy) = proxy {
+        command.env("HTTP_PROXY", proxy).env("HTTPS_PROXY", proxy);
+    }
     if !paused {
         command
             .env("REDIS_URL", redis_url())
