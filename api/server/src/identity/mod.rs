@@ -17,7 +17,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDateTime;
-use password::{hash_password, verify_password};
+use password::{Caller, HASH_SLOTS, HashSlots};
 use rand::{RngCore, rngs::OsRng};
 use sea_orm::{DatabaseConnection, DbBackend, FromQueryResult, SqlxPostgresConnector, Statement};
 use serde_json::{Value, json};
@@ -95,6 +95,7 @@ pub struct Identity {
     allow_registration: bool,
     secret: Vec<u8>,
     client: reqwest::Client,
+    hash_slots: &'static HashSlots,
 }
 impl Identity {
     pub fn origin(&self) -> &str {
@@ -127,6 +128,7 @@ impl Identity {
                 .timeout(std::time::Duration::from_secs(10))
                 .build()
                 .map_err(|_| "HTTP client unavailable")?,
+            hash_slots: &HASH_SLOTS,
         })
     }
 

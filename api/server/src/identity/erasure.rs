@@ -120,11 +120,12 @@ impl Identity {
                 if password.is_empty() {
                     return Ok(ErasureOutcome::PasswordRequired);
                 }
+                let mut slot = self.hash_slot(Caller::Known).await?;
                 let wait = self.user_try(uid).await?;
                 if wait > 0 {
                     return Ok(ErasureOutcome::RateLimited(wait));
                 }
-                if !verify_password(password, hash).await? {
+                if !slot.verify(password, hash).await? {
                     return Ok(ErasureOutcome::WrongPassword);
                 }
                 Some(hash)

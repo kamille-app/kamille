@@ -561,7 +561,9 @@ pub(super) async fn finish_signup(
     }
     // Do expensive work without occupying a DB connection, then consume the
     // proof exactly once. A username conflict rolls the deletion back.
-    let hash = hash_password(signup.password).await?;
+    let mut slot = auth.hash_slot(Caller::Known).await?;
+    let hash = slot.hash(signup.password).await?;
+    drop(slot);
     let mut tx = auth.pool.begin().await?;
     // Registration might have closed during hashing. Keep the shared row
     // lock until commit so no registration can finish after a close.

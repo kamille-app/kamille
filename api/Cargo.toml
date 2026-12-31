@@ -27,3 +27,11 @@ uuid = { version = "1", features = ["serde", "v4", "v5"] }
 
 [profile.dev]
 debug = 0
+
+# Checking a password is one scrypt hash, and two run at a time. Unoptimized
+# it takes seconds. Neither its cost parameters nor the result depend on this.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.release.package.scrypt]
+opt-level = 3

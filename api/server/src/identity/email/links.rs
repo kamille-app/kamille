@@ -144,15 +144,17 @@ pub(super) async fn reset(
     let Some((user, previous)) = row else {
         return Ok(invalid());
     };
+    let mut slot = auth.hash_slot(Caller::Known).await?;
     if let Some(hash) = previous.as_deref().filter(|s| !s.is_empty())
-        && verify_password(password, hash).await?
+        && slot.verify(password, hash).await?
     {
         return Ok(bad(
             "PASSWORD_REUSED",
             "Choose a password you haven't used before.",
         ));
     }
-    let hash = hash_password(password).await?;
+    let hash = slot.hash(password).await?;
+    drop(slot);
     let mut tx = auth.pool.begin().await?;
     let Some(email) = sqlx::query_scalar::<_, String>(
         "SELECT email FROM public.\"user\" WHERE id=$1 AND disabled_at IS NULL FOR UPDATE",
