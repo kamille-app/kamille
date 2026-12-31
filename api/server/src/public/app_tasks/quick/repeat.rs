@@ -98,7 +98,9 @@ impl Selector {
         }
     }
     fn matches(&self, date: Day) -> bool {
-        self.around(date) == Some(date)
+        // Most days of a year are in another month, which is quick to see.
+        let other = matches!(self, Self::Nth { month: Some(m), .. } if *m != date.month());
+        !other && self.around(date) == Some(date)
     }
 }
 
@@ -427,7 +429,9 @@ impl Repeat {
                 }
             )
         });
-        for i in 0..=400 {
+        // A fifth Monday in February can take 40 years, across a century without
+        // a leap day. A rule without a match by then never has one.
+        for i in 0..=40 {
             if i > 0 || !skip {
                 let days = self.selectors.iter().filter_map(|s| s.around(start));
                 if let Some(day) = days.filter(|day| *day > d).min() {

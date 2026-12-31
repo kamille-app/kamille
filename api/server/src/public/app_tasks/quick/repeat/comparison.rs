@@ -194,6 +194,25 @@ fn selectors_match_the_same_days() {
 }
 
 #[test]
+fn rare_rules_wait_for_their_next_date() {
+    // From every year of a calendar cycle, for the rules that skip years.
+    let rules = WEEKLY.map(|day| format!("fifth {day} feb"));
+    for text in rules.iter().map(String::as_str).chain(["feb 29"]) {
+        let selector = Selector::parse(text).unwrap();
+        for (prefix, step) in [("every", 1), ("every other", 2)] {
+            let rule = Repeat::saved(&format!("{prefix} {text}"), day("2000-01-01")).unwrap();
+            for year in 2000..2400 {
+                let from = Day::from_ymd_opt(year, 1, 1).unwrap();
+                let expected = (year..year + 400)
+                    .step_by(step)
+                    .find_map(|year| selector.around(Day::from_ymd_opt(year, 1, 1)?));
+                assert_eq!(rule.selected(from), expected, "{prefix} {text} {from}");
+            }
+        }
+    }
+}
+
+#[test]
 fn overdue_rules_reach_the_same_next_date() {
     let mut random = Sequence(0x9E37_79B9_7F4A_7C15);
     let mut dates = 0;
