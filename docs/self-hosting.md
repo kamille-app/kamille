@@ -52,6 +52,8 @@ set registration to `open`, recreate the API and check
 
 Store optional API settings in a private `.env.integrations` file next to
 `compose.yaml`. Keep it outside source control and restrict it to the owner.
+The [settings reference](configuration.md) says which file each setting belongs
+in. In the wrong one it has no effect.
 Run `docker compose up -d --build` after changes. Shell variables take
 precedence over Compose's .env file. Use a clean shell without unrelated
 service credentials.

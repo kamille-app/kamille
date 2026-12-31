@@ -148,9 +148,11 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/parity/account-erasure.sql
 "${owner[@]}" -f api/parity/direct-media.sql
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
+"${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
+"${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -211,6 +213,7 @@ require_test() {
     { echo "Missing fixture test: $2" >&2; exit 1; }
 }
 require_test "$public_test" without_gateway
+require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
@@ -254,11 +257,12 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
+# One at a time: each of these tests starts the listener on the same port.
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored
+  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
 touch "$scratch/done"
 wait "$runner"
 runner=
@@ -274,6 +278,7 @@ INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,created_
 SQL
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
   "$library_test" --ignored erasure_survives_disconnect
+"${owner[@]}" -f api/server/tests/direct/erased.sql
 
 "${owner[@]}" <<'SQL'
 DO $native$
@@ -550,19 +555,20 @@ done
 for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_effect_pulse|kamille-api' \
   'kamille_auth.registration|kamille-auth'; do
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
-  "${psql_ci[@]}" -d "$owner_url?application_name=holder" -c BEGIN \
-    -c "LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE" -c 'SELECT pg_sleep(30)' >/dev/null 2>&1 &
-  holder=$!
-  until [[ $("${owner[@]}" -Atc "SELECT count(*) FROM pg_stat_activity
-    WHERE application_name='holder' AND wait_event='PgSleep'") == 1 ]]; do sleep .1; done
-  actual=$("${clean[@]}" curl -q -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
-  [[ $actual == 503 ]] || { echo "A hanging check on ${held%|*} returned $actual" >&2; exit 1; }
-  sleep .2
-  open=$("${owner[@]}" -Atc "SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
-    FROM pg_stat_activity WHERE application_name='${held#*|}'")
-  [[ $open == [1-9]*' 0' ]] || { echo "Connections of ${held#*|} after a hanging check: $open" >&2; exit 1; }
-  "${owner[@]}" -Atc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='holder'" >/dev/null
-  wait "$holder" || true
+  # One session holds the lock, asks and counts. A new one could wait for the lock:
+  # after autovacuum has been at a system catalog, PostgreSQL opens the catalogs
+  # to set up the next connection. Since 16.12 and 17.8 pg_extension is one of them.
+  seen=$("${owner[@]}" -qAt <<SQL
+BEGIN;
+LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE;
+\! curl -q -sS --max-time 5 -o /dev/null -w '%{http_code} ' '$base/readyz?fresh'; sleep .2
+SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
+  FROM pg_stat_activity WHERE application_name='${held#*|}';
+ROLLBACK;
+SQL
+)
+  # The status, then all connections of that login and the busy ones.
+  [[ $seen == '503 '[1-9]*' 0' ]] || { echo "A hanging check on ${held%|*} returned $seen" >&2; exit 1; }
   assert_ready 200
 done
 echo "Verified that a hanging readiness check frees its connection"

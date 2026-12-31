@@ -50,10 +50,12 @@ and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-ap
      jobs it starts, but all eight connections are hidden, Hevy included.
 3. **Put provider settings in `.env.integrations`** next to `compose.yaml`, one
    `NAME=value` per line, without spaces around the value. Only the API reads
-   this file. Compose does not pass these names on from `.env`.
+   this file. Compose does not pass these names on from `.env`. Start from the
+   example, in which every setting is switched off. The
+   [settings reference](configuration.md) lists all of them.
 
    ```sh
-   touch .env.integrations
+   cp -n .env.integrations.example .env.integrations
    chmod 600 .env.integrations
    ```
 

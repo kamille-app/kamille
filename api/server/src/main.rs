@@ -136,13 +136,15 @@ pub(crate) use kamille_shared::{
     auth::User,
     dates::{calendar_date, iso, time_filter, web_date, zone_shape},
     ids::{mobile_key, parse_uuid},
+    json,
     text::{js_trim, picture_id, query_number},
     write_auth,
 };
 mod pagination {
     pub(crate) use kamille_platform::reply::invalid;
     pub(crate) use kamille_shared::pagination::{
-        decode_cursor, decode_text_cursor, encode_cursor, is_timestamp, page_value, param,
+        cursor_issue, decode_cursor, decode_text_cursor, encode_cursor, is_timestamp, limit,
+        page_value, param,
     };
 }
 
@@ -230,7 +232,10 @@ async fn main() -> Result<(), &'static str> {
         .init();
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
+    // Nothing can send mail before this. Keep it ahead of the routes and workers.
     kamille_api::identity::validate_mail()?;
+    let mail = kamille_api::identity::mail_enabled();
+    tracing::info!("outgoing mail: {}", if mail { "on" } else { "off" });
     let port: u16 = env::var("PORT")
         .unwrap_or_else(|_| "8080".into())
         .parse()
