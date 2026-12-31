@@ -74,6 +74,54 @@ OAuth codes and grants, connector tokens and outstanding password reset
 links. Enabling an account does not restore revoked access. Resetting a
 disabled account's password leaves it disabled.
 
+## Administrators
+
+```sh
+docker compose run --rm cli admins add alex@example.test
+docker compose run --rm cli admins list
+docker compose run --rm cli admins remove alex@example.test
+```
+
+An installation starts without an administrator and works without one. In this
+repository the role does two things:
+
+- Administrators with a confirmed address receive the emails about failed
+  background jobs, if [those are switched on](rust-jobs.md#storage-and-administration).
+- The only administrator cannot delete their own account.
+
+There are no administration pages in the web app. Accounts, registration and
+features are managed with these commands. Reports that people send about posts
+and comments are stored in the database, but no page shows them.
+
+Removing the last administrator whose account is enabled needs `--last` after
+the address. The change applies at once and signs nobody out.
+
+## Features of one account
+
+Some features are off until an operator switches them on for an account.
+
+```sh
+docker compose run --rm cli features list
+docker compose run --rm cli features enable alex@example.test google_calendar
+docker compose run --rm cli features list alex@example.test
+docker compose run --rm cli features disable alex@example.test google_calendar
+```
+
+| Feature | What it switches on |
+| --- | --- |
+| `google_calendar` | The Google Calendar connection. It also needs [an OAuth client](integrations.md). |
+| `bowel_movement_tracking` | The bowel movement tools of connected assistants, and a count on the person's own dashboard. |
+
+`features list` without an address shows the names that this version knows.
+Other names are refused. The person may have to reload the page.
+
+Switching a feature off hides it and deletes nothing. Ask the person to
+disconnect Google Calendar before you switch it off. Afterwards they no longer
+can, and Kamille keeps the stored calendar and its access.
+
+The commands print what they changed. Kamille keeps no history of operator
+commands.
+
 ## Fill an account with demo data
 
 `demo-seed` puts four months of invented data into one account: sleep and

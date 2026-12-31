@@ -148,6 +148,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/parity/account-erasure.sql
 "${owner[@]}" -f api/parity/direct-media.sql
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
+"${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
@@ -290,6 +291,7 @@ INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,created_
 SQL
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
   "$library_test" --ignored erasure_survives_disconnect
+"${owner[@]}" -f api/server/tests/direct/erased.sql
 
 "${owner[@]}" <<'SQL'
 DO $native$

@@ -1,27 +1,17 @@
 //! Accounts for `kamille demo-seed`. No route and no server process uses this.
-use super::email;
+use super::{email, operator};
 use serde_json::json;
 use sqlx::{Postgres, Transaction};
 
 const FAILED: &str = "Database operation failed. Check the migration login and schema.";
 
-/// Find one account and take the same lock as sign-in and account deletion.
+/// Find and lock one account.
 pub(crate) async fn find(
     tx: &mut Transaction<'_, Postgres>,
     email: &str,
 ) -> Result<Option<String>, &'static str> {
     let email = email::address(email).ok_or("Invalid email address.")?;
-    let mut users = sqlx::query_scalar::<_, String>(
-        r#"SELECT id FROM public."user" WHERE lower(email)=$1 LIMIT 2 FOR UPDATE"#,
-    )
-    .bind(&email)
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(|_| FAILED)?;
-    if users.len() > 1 {
-        return Err("More than one account has this email address.");
-    }
-    Ok(users.pop())
+    operator::find(tx, &email).await
 }
 
 /// Create an invented friend as a sign-up does, with a private profile. Nobody

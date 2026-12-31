@@ -16,7 +16,7 @@ There are three kinds of integration.
 | --- | --- | --- |
 | [Hevy](#hevy) | Strength workouts and measurements, both ways | Nothing |
 | [GitHub](#github) | Daily counts of commits, pull requests, reviews, comments and issues | A GitHub App |
-| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, with [a limit](#google-calendar) |
+| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, and a switch for [each account](#google-calendar) |
 | [Hardcover](#hardcover) | Their book shelf, both ways, and book search | An OAuth app |
 | [Spotify](#spotify) | Recent listens, top tracks and artists, playlists | An app |
 | [Strava](#strava) | Runs, rides and other activities with photos | An app, optionally a webhook |
@@ -50,10 +50,12 @@ and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-ap
      jobs it starts, but all eight connections are hidden, Hevy included.
 3. **Put provider settings in `.env.integrations`** next to `compose.yaml`, one
    `NAME=value` per line, without spaces around the value. Only the API reads
-   this file. Compose does not pass these names on from `.env`.
+   this file. Compose does not pass these names on from `.env`. Start from the
+   example, in which every setting is switched off. The
+   [settings reference](configuration.md) lists all of them.
 
    ```sh
-   touch .env.integrations
+   cp -n .env.integrations.example .env.integrations
    chmod 600 .env.integrations
    ```
 
@@ -168,11 +170,8 @@ person removes it at GitHub.
 Events of the calendars a person chooses, from 14 days back to 56 days ahead.
 Kamille never changes a calendar.
 
-**Today there is no supported way to switch Google Calendar on for an account,
-because Kamille hides it unless the account has the `google_calendar` feature,
-and neither the web app nor the [account commands](cli.md) can set that.**
-
-The settings below take effect only for accounts that have the feature.
+Kamille shows it only to accounts that have the `google_calendar` feature. An
+operator [switches it on](cli.md#features-of-one-account) for each account.
 
 - **App.** An OAuth client for a web application in a Google Cloud project.
   Turn on the Google Calendar API in the same project. Google can limit an app

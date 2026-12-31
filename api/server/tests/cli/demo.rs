@@ -296,8 +296,8 @@ async fn demo_data_follows_the_rules_of_a_real_account() {
             "public.task_completions c JOIN public.tasks t ON t.id=c.task_id WHERE c.completed_at<t.created_at",
         ),
         (
-            "a task without a repeat is done if it has a completion, and only then",
-            "public.tasks t WHERE repeat_rule IS NULL AND (completed_at IS NULL)=EXISTS (SELECT FROM public.task_completions WHERE task_id=t.id)",
+            "a task that does not repeat is done if it has a completion, and only then",
+            "public.tasks t WHERE due_repeat IS NULL AND (completed_at IS NULL)=EXISTS (SELECT FROM public.task_completions WHERE task_id=t.id)",
         ),
         (
             "a workout is over when it is logged",

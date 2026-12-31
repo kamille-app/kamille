@@ -116,7 +116,7 @@ services:
       KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
       KAMILLE_API_BIND: 127.0.0.1
       # For demo-seed. The same values as the API has.
-      INTEGRATIONS_KMS_KEY: ${INTEGRATIONS_KMS_KEY:-}
+      INTEGRATIONS_KMS_KEY: ${INTEGRATIONS_KMS_KEY:?}
       EMAIL_DELIVERY: ${EMAIL_DELIVERY:-off}
 
   api:
@@ -192,7 +192,8 @@ services:
       # Addresses of the TLS proxies in front, separated by spaces.
       KAMILLE_WEB_TRUSTED_PROXIES: ${KAMILLE_WEB_TRUSTED_PROXIES:-}
       KAMILLE_HSTS: ${KAMILLE_HSTS:-max-age=31536000}
-    ports: ["127.0.0.1:8080:80"]
+    # Another port works only behind HTTPS. See docs/configuration.md.
+    ports: ["127.0.0.1:${KAMILLE_WEB_PORT:-8080}:80"]
     volumes: [chunks:/data]
     # On this network only, so the API always sees the same address.
     networks:

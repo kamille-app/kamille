@@ -1,7 +1,7 @@
 //! Local account management. Run in a short-lived process with the migration login.
 use kamille_api::identity::{
     CookieName, Identity,
-    operator::{self, Change},
+    operator::{self, Change, FEATURES},
 };
 use sqlx::{
     ConnectOptions, PgPool,
@@ -20,11 +20,18 @@ const HELP: &str = "Usage
   kamille users disable EMAIL
   kamille users enable EMAIL
   kamille users reset-password EMAIL
+  kamille admins list
+  kamille admins add EMAIL
+  kamille admins remove EMAIL [--last]
+  kamille features list [EMAIL]
+  kamille features enable EMAIL FEATURE
+  kamille features disable EMAIL FEATURE
   kamille registrations open|close|status
   kamille demo-seed EMAIL [OPTIONS]
 
 For create and reset-password, pipe one password line to stdin.
-Use a non-interactive pipe or file. Never pass a password as an argument.";
+Use a non-interactive pipe or file. Never pass a password as an argument.
+Add --last to remove the only administrator whose account is enabled.";
 const DATABASE_ERROR: &str = "Database operation failed. Check the migration login and schema.";
 type Result<T> = std::result::Result<T, &'static str>;
 
@@ -34,6 +41,11 @@ enum Command<'a> {
     Disable(&'a str),
     Enable(&'a str),
     Reset(&'a str),
+    Admins,
+    AddAdmin(&'a str),
+    RemoveAdmin(&'a str, bool),
+    Features(Option<&'a str>),
+    Feature(&'a str, &'a str, bool),
     Registration(Option<bool>),
 }
 
@@ -46,6 +58,14 @@ fn parse<'a>(args: &[&'a str]) -> Result<Command<'a>> {
         ["users", "disable", email] => Ok(Command::Disable(email)),
         ["users", "enable", email] => Ok(Command::Enable(email)),
         ["users", "reset-password", email] => Ok(Command::Reset(email)),
+        ["admins", "list"] => Ok(Command::Admins),
+        ["admins", "add", email] => Ok(Command::AddAdmin(email)),
+        ["admins", "remove", email] => Ok(Command::RemoveAdmin(email, false)),
+        ["admins", "remove", email, "--last"] => Ok(Command::RemoveAdmin(email, true)),
+        ["features", "list"] => Ok(Command::Features(None)),
+        ["features", "list", email] => Ok(Command::Features(Some(email))),
+        ["features", "enable", email, name] => Ok(Command::Feature(email, name, true)),
+        ["features", "disable", email, name] => Ok(Command::Feature(email, name, false)),
         ["registrations", "open"] => Ok(Command::Registration(Some(true))),
         ["registrations", "close"] => Ok(Command::Registration(Some(false))),
         ["registrations", "status"] => Ok(Command::Registration(None)),
@@ -132,6 +152,53 @@ async fn registrations(pool: &PgPool, change: Option<bool>) -> Result<()> {
     Ok(())
 }
 
+async fn users(pool: &PgPool, admins: bool) -> Result<()> {
+    let rows = sqlx::query_as::<_, (String, Option<String>, bool)>(
+        r#"SELECT email,username,disabled_at IS NULL FROM public."user"
+           WHERE NOT $1 OR account_type='admin' ORDER BY email"#,
+    )
+    .bind(admins)
+    .fetch_all(pool)
+    .await
+    .map_err(|_| DATABASE_ERROR)?;
+    println!("EMAIL\tUSERNAME\tSTATUS");
+    for (email, username, enabled) in rows {
+        println!(
+            "{}\t{}\t{}",
+            email.escape_debug(),
+            username.unwrap_or_default().escape_debug(),
+            if enabled { "enabled" } else { "disabled" }
+        );
+    }
+    Ok(())
+}
+
+async fn features(auth: &Identity, email: Option<&str>) -> Result<()> {
+    let Some(email) = email else {
+        println!("FEATURE\tDESCRIPTION");
+        for (name, about) in FEATURES {
+            println!("{name}\t{about}");
+        }
+        return Ok(());
+    };
+    let on = operator::features(auth, email).await?;
+    println!("FEATURE\tSTATUS\tDESCRIPTION");
+    for (name, about) in FEATURES {
+        let status = if on.iter().any(|flag| flag == name) {
+            "on"
+        } else {
+            "off"
+        };
+        println!("{name}\t{status}\t{about}");
+    }
+    for name in &on {
+        if !FEATURES.iter().any(|(known, _)| known == name) {
+            println!("{}\ton\tNot used by this version", name.escape_debug());
+        }
+    }
+    Ok(())
+}
+
 async fn run() -> Result<()> {
     let args = env::args_os().skip(1).collect::<Vec<_>>();
     let args = args
@@ -153,21 +220,38 @@ async fn run() -> Result<()> {
     let auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::Secure)?;
     match command {
         Command::Registration(change) => registrations(&pool, change).await?,
-        Command::List => {
-            let rows = sqlx::query_as::<_, (String, Option<String>, bool)>(
-                r#"SELECT email,username,disabled_at IS NULL FROM public."user" ORDER BY email"#,
-            )
-            .fetch_all(&pool)
-            .await
-            .map_err(|_| DATABASE_ERROR)?;
-            println!("EMAIL\tUSERNAME\tSTATUS");
-            for (email, username, enabled) in rows {
-                println!(
-                    "{}\t{}\t{}",
-                    email.escape_debug(),
-                    username.unwrap_or_default().escape_debug(),
-                    if enabled { "enabled" } else { "disabled" }
-                );
+        Command::List => users(&pool, false).await?,
+        Command::Admins => users(&pool, true).await?,
+        Command::AddAdmin(email) => {
+            let changed = operator::add_admin(&auth, email).await?;
+            println!(
+                "{}",
+                if changed {
+                    "Account is now an administrator."
+                } else {
+                    "Account was already an administrator. Nothing changed."
+                }
+            );
+        }
+        Command::RemoveAdmin(email, last) => {
+            let changed = operator::remove_admin(&auth, email, last).await?;
+            println!(
+                "{}",
+                if changed {
+                    "Account is no longer an administrator."
+                } else {
+                    "Account was not an administrator. Nothing changed."
+                }
+            );
+        }
+        Command::Features(email) => features(&auth, email).await?,
+        Command::Feature(email, name, on) => {
+            let changed = operator::set_feature(&auth, email, name, on).await?;
+            let state = if on { "on" } else { "off" };
+            if changed {
+                println!("Feature {name} is now {state} for this account.");
+            } else {
+                println!("Feature {name} was already {state} for this account. Nothing changed.");
             }
         }
         Command::Create(email, username, first, last) => {
@@ -224,6 +308,8 @@ mod tests {
                 "secret-value",
             ],
             &["registrations", "open", "secret-value"],
+            &["admins", "remove", "test@example.test", "secret-value"],
+            &["features", "enable", "test@example.test"],
         ] {
             assert_eq!(parse(args).err(), Some(HELP));
             assert!(!HELP.contains("secret-value"));
