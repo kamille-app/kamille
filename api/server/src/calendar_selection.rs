@@ -1,5 +1,5 @@
 //! Change the calendar selection under the same account lock as sync. Only
-//! a committed, checked receipt can ask the gateway to start a provider run.
+//! a committed, checked receipt lets the caller start a provider run.
 use crate::parse_uuid;
 use serde::Deserialize;
 

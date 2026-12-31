@@ -49,26 +49,11 @@ struct Grant {
     last_used_at: Option<NaiveDateTime>,
 }
 
-// Registrations can predate the name sanitizer. Only return names known to
-// pass oauth/app-name.ts unchanged. Bun normalizes all other names.
-pub(crate) fn clean_name(name: &str) -> bool {
-    (1..=60).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b == b' ' || (b.is_ascii_graphic() && b != b'"'))
-        && name.trim() == name
-        && !name.contains("  ")
-        && !name
-            .as_bytes()
-            .windows(2)
-            .any(|pair| pair.iter().all(|b| matches!(b, b'\'' | b'`')))
-}
-
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
-pub(crate) async fn ai_apps<const DIRECT: bool>(
+pub(crate) async fn ai_apps(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -83,20 +68,11 @@ pub(crate) async fn ai_apps<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    // The reference has no secondary sort for simultaneous sign-ins.
-    if !DIRECT
-        && (grants
-            .windows(2)
-            .any(|pair| pair[0].created_at == pair[1].created_at)
-            || grants.iter().any(|grant| !clean_name(&grant.name)))
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let items: Vec<_> = grants
         .into_iter()
         .map(|grant| {
             json!({
-                "id": grant.id, "name": if DIRECT {crate::account_links::app_name(&grant.name)} else {grant.name}, "canWrite": grant.can_write,
+                "id": grant.id, "name": crate::account_links::app_name(&grant.name), "canWrite": grant.can_write,
                 "connectedAt": iso(grant.created_at), "lastUsedAt": grant.last_used_at.map(iso)
             })
         })
@@ -113,19 +89,8 @@ struct Token {
     revoked_at: Option<NaiveDateTime>,
 }
 
-// Preserve the reference's tie order and let the gateway persist idle
-// revocations before returning its list. The reader cannot revoke.
-fn needs_gateway(rows: &[Token]) -> bool {
-    let cutoff = chrono::Utc::now().naive_utc() - chrono::Duration::days(90);
-    rows.windows(2)
-        .any(|pair| pair[0].created_at == pair[1].created_at)
-        || rows.iter().any(|row| {
-            row.revoked_at.is_none() && row.last_used_at.unwrap_or(row.created_at) < cutoff
-        })
-}
-
 // The app lists only tokens that still work, without a field for the others.
-pub(crate) async fn connector_tokens<const DIRECT: bool>(
+pub(crate) async fn connector_tokens(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -138,9 +103,6 @@ pub(crate) async fn connector_tokens<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    if !DIRECT && needs_gateway(&rows) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let items: Vec<_> = rows
         .into_iter()
         .map(|row| {
@@ -155,7 +117,7 @@ pub(crate) async fn connector_tokens<const DIRECT: bool>(
     Ok(Json(json!({"items":items, "nextCursor":null})).into_response())
 }
 
-pub(crate) async fn tokens<const DIRECT: bool>(
+pub(crate) async fn tokens(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -168,9 +130,6 @@ pub(crate) async fn tokens<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(|e| ApiError::database(e, "Could not list tokens"))?;
-    if !DIRECT && needs_gateway(&rows) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let tokens:Vec<_>=rows.into_iter().map(|row|{
         let expires=if row.revoked_at.is_some(){None}else{row.last_used_at.unwrap_or(row.created_at).checked_add_signed(chrono::Duration::days(90)).map(iso)};
         json!({"id":row.id,"label":row.label,"createdAt":iso(row.created_at),
@@ -207,25 +166,5 @@ mod tests {
             metadata("https://kamille.app").unwrap()["contactEmail"],
             "privacy@kamille.app"
         );
-    }
-
-    #[test]
-    fn legacy_client_names_stay_with_the_reference_sanitizer() {
-        assert!(clean_name("Sam's app"));
-        assert!(clean_name(&"a".repeat(60)));
-        assert!(!clean_name(&"a".repeat(61)));
-        for name in [
-            "",
-            " A",
-            "B ",
-            "A  B",
-            "a\nb",
-            "a\u{202e}b",
-            "x\"y",
-            "x'`y",
-            "x``y",
-        ] {
-            assert!(!clean_name(name));
-        }
     }
 }

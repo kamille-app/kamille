@@ -57,7 +57,7 @@ SELECT p.display_name, p.enabled, s.settings_state, s.settings_problem, a.status
   LEFT JOIN integration_providers p ON p.slug='github' AND p.deleted_at IS NULL
 "#;
 
-pub(crate) async fn read<const DIRECT: bool>(
+pub(crate) async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -90,27 +90,20 @@ pub(crate) async fn read<const DIRECT: bool>(
     };
     let account = sqlx::query_as::<_, Account>(ACCOUNT)
         .bind(&user.id)
-        .bind(DIRECT && mobile)
+        .bind(mobile)
         .persistent(*PREPARE)
         .fetch_one(&pool)
         .await
         .map_err(failed)?;
-    if DIRECT && mobile && account.enabled.is_none() {
+    if mobile && account.enabled.is_none() {
         return Ok(crate::not_found("There is no such connection."));
-    }
-    if (account.needs_bun && !DIRECT) || (mobile && account.enabled.is_none()) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let connected = account.status.as_deref() == Some("connected");
     let connection = if mobile {
         let state = if account.enabled == Some(false) {
             "unavailable"
-        } else if DIRECT {
-            account.settings_state.as_deref().unwrap_or("not_connected")
-        } else if connected {
-            "connected"
         } else {
-            "not_connected"
+            account.settings_state.as_deref().unwrap_or("not_connected")
         };
         let linked = !matches!(state, "not_connected" | "unavailable");
         let problem = crate::mobile_settings::service_message(
@@ -135,7 +128,7 @@ pub(crate) async fn read<const DIRECT: bool>(
 
     let Some(today) = account
         .today
-        .or_else(|| (DIRECT && mobile).then(|| chrono::Utc::now().date_naive()))
+        .or_else(|| mobile.then(|| chrono::Utc::now().date_naive()))
     else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
@@ -156,10 +149,9 @@ pub(crate) async fn read<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(failed)?;
-    let Some(mut summary) =
-        summarize::<DIRECT>(rows, today, week, calendar, &account.restricted, mobile)
+    let Some(mut summary) = summarize(rows, today, week, calendar, &account.restricted, mobile)
     else {
-        if DIRECT && mobile {
+        if mobile {
             return Err(ApiError::Mobile);
         }
         return Ok(StatusCode::NO_CONTENT.into_response());
@@ -173,10 +165,6 @@ pub(crate) async fn read<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(failed)?;
-    // Bun has no secondary sort key, including at the ten-row boundary.
-    if !DIRECT && pulls.windows(2).any(|p| p[0].opened_at == p[1].opened_at) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let pulls: Vec<_> = pulls
         .into_iter()
         .take(10)
@@ -278,7 +266,7 @@ struct Repo {
     counts: Counts,
 }
 
-fn summarize<const DIRECT: bool>(
+fn summarize(
     rows: Vec<Activity>,
     today: NaiveDate,
     week_start: NaiveDate,
@@ -336,19 +324,8 @@ fn summarize<const DIRECT: bool>(
         uncounted = uncounted.checked_add(missing.max(0))?;
     }
     let mut repos: Vec<_> = repos.into_iter().filter(|(_, r)| r.total > 0).collect();
-    if !DIRECT {
-        repos.sort_by_key(|(_, r)| std::cmp::Reverse(r.total));
-    }
-    // GitHub repo paths use ASCII. Keep the private parity handoff for ties.
-    if DIRECT {
-        repos.sort_by_key(|(name, r)| (std::cmp::Reverse(r.total), name.to_ascii_lowercase()));
-    } else if repos
-        .windows(2)
-        .take(12)
-        .any(|pair| pair[0].1.total == pair[1].1.total)
-    {
-        return None;
-    }
+    // GitHub repo paths use ASCII.
+    repos.sort_by_key(|(name, r)| (std::cmp::Reverse(r.total), name.to_ascii_lowercase()));
     let repos: Vec<_> = repos
         .into_iter()
         .take(12)
@@ -414,7 +391,7 @@ mod tests {
             is_private: Some(true),
             n,
         };
-        let summary = summarize::<false>(
+        let summary = summarize(
             vec![
                 row(monday, "commit", 8),
                 row(today, "comment", 2),

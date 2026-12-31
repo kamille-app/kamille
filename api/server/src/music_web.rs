@@ -1,4 +1,4 @@
-//! Read only live Spotify cache metadata. The web gateway verifies the same
+//! Read only live Spotify cache metadata. The caller verifies the same
 //! connection before resolving encrypted details. No provider requests.
 use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, Json, extract::State};

@@ -1,4 +1,4 @@
-//! Open-Meteo's public geocoder. The gateway authenticates and charges the
+//! Open-Meteo's public geocoder. The caller authenticates and charges the
 //! shared search limit first. Never forward a user's headers or raw URL.
 use crate::{js_trim, pagination::param};
 use axum::{
@@ -29,7 +29,7 @@ fn normalize(input: &str) -> Option<String> {
     if units.len() < 2 {
         return None;
     }
-    // The browser and gateway slice in UTF-16 units before encoding the URL.
+    // The browser slices in UTF-16 units before encoding the URL.
     let value = String::from_utf16_lossy(&units);
     let value = js_trim(&value);
     (value.encode_utf16().count() >= 2).then(|| value.to_owned())
@@ -131,8 +131,8 @@ fn mobile_list(mut body: Value) -> Value {
 }
 
 pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) -> Response {
-    // The gateway requires q and charges the shared limit before this. Bun
-    // sends a zero byte to the provider as it is, so leave that one to it.
+    // The caller requires q and charges the shared limit before this. A zero
+    // byte is not sent to the provider.
     let text = match param(&query, "q") {
         Some(text) if !text.contains('\0') => text,
         _ => return StatusCode::NO_CONTENT.into_response(),
@@ -145,8 +145,8 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
     {
         return Json(mobile_list(body)).into_response();
     }
-    // A second try in Bun would wait for the same provider past the time that
-    // the public connection stays open. Answer as Bun does.
+    // A second try would wait for the same provider past the time that the
+    // public connection stays open.
     (
         StatusCode::SERVICE_UNAVAILABLE,
         Json(json!({"error":{

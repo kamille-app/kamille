@@ -195,15 +195,12 @@ fn web_error(form: &[&str], fields: Value) -> Response {
     (StatusCode::BAD_REQUEST, Json(body)).into_response()
 }
 
-pub(crate) async fn web_list<const DIRECT: bool>(
+pub(crate) async fn web_list(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
     let failed = |err| ApiError::database(err, "Failed to list exercises");
-    if !DIRECT && needs_linking(&pool, &user.id).await.map_err(failed)? {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let text = param(&params, "q").unwrap_or_default().replace('\0', "");
     let q = js_trim(&text);
     if q.encode_utf16().count() > 120 {
@@ -247,17 +244,6 @@ pub(crate) async fn web_list<const DIRECT: bool>(
         items.push((last, name.to_ascii_lowercase(), item));
     }
     items.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    // Bun's localeCompare tie-breaker has locale-specific punctuation,
-    // accent and case rules. Defer those ties rather than misorder them.
-    let simple = |name: &str| name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' ');
-    if !DIRECT
-        && items.windows(2).any(|pair| {
-            let [a, b] = pair else { unreachable!() };
-            a.0 == b.0 && (!simple(&a.1) || !simple(&b.1) || a.1 == b.1)
-        })
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let exercises: Vec<_> = items.into_iter().map(|(_, _, item)| item).collect();
     Ok(Json(json!({"exercises":exercises})).into_response())
 }
@@ -395,7 +381,7 @@ async fn search(
     Ok((total, rows))
 }
 
-pub(crate) async fn web_search<const DIRECT: bool>(
+pub(crate) async fn web_search(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
@@ -418,9 +404,6 @@ pub(crate) async fn web_search<const DIRECT: bool>(
         return Ok(web_error(&[], errors));
     }
     let failed = |err| ApiError::database(err, "Failed to search exercises");
-    if !DIRECT && needs_linking(&pool, &user.id).await.map_err(failed)? {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let query = Search {
         text,
         muscle,

@@ -218,13 +218,12 @@ pub(crate) async fn load_list(
     Ok(Some(Json(json!({ "tasks": tasks }))))
 }
 
-pub(crate) async fn overview<const DIRECT: bool>(
+pub(crate) async fn overview(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let (day, zone) = match mobile_day::<DIRECT>(&pool, &user.id, param(&params, "timeZone")).await
-    {
+    let (day, zone) = match mobile_day(&pool, &user.id, param(&params, "timeZone")).await {
         Ok(day) => day,
         Err(response) => return Ok(response),
     };

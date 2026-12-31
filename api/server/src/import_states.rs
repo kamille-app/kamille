@@ -21,12 +21,12 @@ use crate::{
 };
 
 pub(crate) async fn current<const BOOKS: bool>(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     route: MatchedPath,
 ) -> Result<Response, ApiError> {
-    let w = direct.and_then(|w| w.0.0).filter(|_| {
+    let w = writer.0.filter(|_| {
         route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
     });
     poll::<BOOKS>(
@@ -48,7 +48,7 @@ fn missing(mobile: bool) -> Response {
 }
 
 pub(crate) async fn detail<const BOOKS: bool>(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     route: MatchedPath,
@@ -62,7 +62,7 @@ pub(crate) async fn detail<const BOOKS: bool>(
     if !BOOKS && !mobile && param(&params, "view") == Some("films") {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let w = direct.and_then(|w| w.0.0).filter(|_| {
+    let w = writer.0.filter(|_| {
         route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
     });
     poll::<BOOKS>(&pool, &user.id, Some(id), mobile, w.as_ref()).await

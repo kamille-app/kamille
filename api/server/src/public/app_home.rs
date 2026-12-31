@@ -1,5 +1,5 @@
 //! App-only dashboard, provider and listening endpoints. Configuration comes
-//! from this service, never from a caller-supplied gateway header.
+//! from this service, never from a header that the client supplied.
 use super::{Contract, Writer, effects::AppInput, integrations, music};
 use crate::{ApiError, User, github_reads, home_media, mobile_home, music_connection};
 use axum::{
@@ -46,7 +46,7 @@ async fn home(
     query: Query<Params>,
     _: Read,
 ) -> Result<Response, ApiError> {
-    mobile_home::home::<true>(state, user, query).await
+    mobile_home::home(state, user, query).await
 }
 
 async fn media(
@@ -55,7 +55,7 @@ async fn media(
     Extension(writer): Extension<Writer>,
     _input: Read,
 ) -> Response {
-    home_media::home(Some(Extension(writer)), state, user)
+    home_media::home(Extension(writer), state, user)
         .await
         .into_response()
 }
@@ -70,7 +70,7 @@ async fn github(state: State<PgPool>, user: Extension<User>, uri: Uri, _: Read) 
             .parse()
             .unwrap(),
     );
-    github_reads::read::<true>(state, user, uri, headers)
+    github_reads::read(state, user, uri, headers)
         .await
         .into_response()
 }
