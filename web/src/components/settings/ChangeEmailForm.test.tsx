@@ -40,7 +40,9 @@ async function reachCodes(onChanged = vi.fn()) {
 it("says beforehand that assistant apps are disconnected", () => {
   render(<ChangeEmailForm currentEmail={CURRENT} onChanged={vi.fn()} />);
   expect(
-    screen.getByText(/disconnects assistant apps.*and connector tokens/)
+    screen.getByText(
+      /disconnects assistant apps.*and connector tokens.*under AI connectors\./
+    )
   ).toBeInTheDocument();
 });
 

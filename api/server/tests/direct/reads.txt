@@ -50,8 +50,8 @@
 /api/integrations/spotify/insights = days mostPlaylists othersPlaylists
 /api/integrations/spotify/playlist-search?q= = matches
 /api/integrations/spotify/playlists/ReadsList = needsLibraryAccess next offset playlist refreshing state stored total tracks
-/api/integrations/strava/callback ! 404 Not set up on the test server
-/api/integrations/strava/connect ! 404 Not set up on the test server
+/api/integrations/strava/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/strava/connect ! 302 Goes to the sign-in page of the provider
 /api/integrations/strava/stored = activities deleted photos
 /api/integrations/strava/webhook/callback?hub.mode=subscribe&hub.challenge=abc&hub.verify_token=synthetic-verify = hub.challenge
 /api/integrations/sync-history = nextCursor runs services
