@@ -1,6 +1,6 @@
 # Books, films and TV in Kamille
 
-Web search can use the shared catalogue as soon as the migrations and web build are deployed. **Background enrichment starts off.** The existing shelf syncs, import jobs, search-hit caching and daily TMDB maintenance continue independently.
+Film and TV search needs a [TMDB key](integrations.md#films-and-tv-tmdb). Book search needs a connected [Hardcover account](integrations.md#hardcover) or the [shared token](integrations.md#shared-book-search). Without them, search finds only titles that are already stored, and a new installation has none. **Background enrichment starts off.** The existing shelf syncs, import jobs, search-hit caching and daily TMDB maintenance continue independently.
 
 ## What people see
 
@@ -9,7 +9,7 @@ The website checks access as before. A verified ISBN can answer a search locally
 - **Search Hardcover** and **Search TMDB** widen a local result. The website sends `source=provider` to the same signed-in search endpoint. Empty and weak local results widen automatically. The existing rate limits and short-lived Hardcover result cache still apply.
 - The response identifies `local`, `provider` or `fallback`. If the provider fails and there are usable matches, the page keeps them and offers a retry. A fresh local result starts no provider search or TMDB configuration request. An image load in the browser can still contact an image host.
 - TMDB names count toward a local answer for 150 days, which is when the worker fetches the title again. Opening a title still refreshes details after a day for airing series or 30 days otherwise. Older results can help during an outage until the 180-day cutoff. Cleared rows stay hidden until TMDB returns the title again on a new search.
-- App clients, imports and Muse keep their existing search order. The Goodreads and Letterboxd review screens explicitly request the provider. Letterboxd manual search includes both films and shows so a miniseries can be matched by hand. The same provider keys, title IDs and book rows are used throughout. Searching or warming the catalogue never adds a title to a person's library.
+- App clients, imports and [AI assistants](assistants.md) keep their existing search order. The Goodreads and Letterboxd review screens explicitly request the provider. Letterboxd manual search includes both films and shows so a miniseries can be matched by hand. The same provider keys, title IDs and book rows are used throughout. Searching or warming the catalogue never adds a title to a person's library.
 
 ## Movie credits and filmographies
 
@@ -37,12 +37,12 @@ Confirm the [TMDB terms, commercial licence where applicable and attribution](ht
 
 ## Enable and stop the worker
 
-Set only the desired limits on the **worker** and restart it. Each accepts whole numbers 1–720. Zero, unset or invalid values disable that stream. All disabled means no media worker queue is opened. The shared catalogue can still answer web searches.
+The worker runs inside the API. Set only the desired limits in `.env.integrations` and run `docker compose up -d --force-recreate api`. Each accepts whole numbers 1–720. Zero, unset or invalid values disable that stream. All disabled means no media worker queue is opened. The shared catalogue can still answer web searches.
 
 | Setting                         | Example starting cap per UTC day | Unit and prerequisites                                                                                                                                                                                                                                                                   |
 | ------------------------------- | -------------------------------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MEDIA_CATALOG_HARDCOVER_DAILY` |                              480 | One GraphQL query for up to ten IDs or ISBNs. Needs Kamille's `HARDCOVER_CATALOG_TOKEN` with `read:catalog`. Personal access granted by a connected reader is never used for this job.                                                                                                   |
-| `MEDIA_CATALOG_TMDB_DAILY`      |                              480 | One film or show detail call with credits and external IDs. Needs `TMDB_API_READ_ACCESS_TOKEN`. A show saves season summaries without fetching individual episodes.                                                                                                                      |
+| `MEDIA_CATALOG_TMDB_DAILY`      |                              480 | One film or show detail call with credits and external IDs. Needs `TMDB_API_READ_ACCESS_TOKEN`; `TMDB_API_KEY` is not enough. A show saves season summaries without fetching individual episodes.                                                                                                                      |
 | `MEDIA_CATALOG_COVERS_DAILY`    |                                0 | One image-copy attempt from `https://assets.hardcover.app`. Requires configured file storage. Enable separately, for example at 12 per day. Copies use the existing size and type checks, pinned fetch and public file registry. Redirects are refused. Variants can add storage writes. |
 
 These are suggested ceilings. The defaults are zero. At 480 per stream each can run at most once every three minutes. That permits up to 4,800 book lookups and 480 film or TV lookups combined per day. Updates, empty matches, provider issues, missing work and queue delays can lower the yield. Check actual traffic, quotas, storage and licensing before enabling.
@@ -73,7 +73,7 @@ Kamille reads the [daily quota headers](https://github.com/hardcoverapp/hardcove
 - With no reading yet, the first eligible batch supplies the sample. Missing or unusable headers slow the next attempt to at most one per 30 minutes. A stricter limit, previously observed reserve or longer provider cooldown still wins.
 - [TMDB](https://developer.themoviedb.org/docs/rate-limiting) uses one fixed ceiling across films and shows and observes provider throttling independently. There is no assumed daily provider balance. Raising either stream to 720 permits at most one attempt every two minutes.
 
-To stop requests, set the corresponding limits to `0` on all workers and restart. An in-flight request may finish. Existing catalogue results, checkpoints and provider fallback remain available.
+To stop requests, set the corresponding limits to `0` and recreate the API. An in-flight request may finish. Existing catalogue results, checkpoints and provider fallback remain available.
 
 ## Check progress
 

@@ -40,7 +40,9 @@ unusable.
 ## Guides
 
 - [Manage accounts and registration](docs/cli.md)
-- [Connect providers](docs/integrations.md) and [configure background jobs](docs/rust-jobs.md)
+- [Connect services such as Strava, Todoist or TMDB](docs/integrations.md)
+- [Connect AI assistants](docs/assistants.md)
+- [Configure background jobs](docs/rust-jobs.md)
 - [Develop the SPA](docs/spa-build.md) and [run the Rust API](api/README.md)
 - [Use the mobile API](docs/api-v1.md)
 - [Contribute](CONTRIBUTING.md), [run browser tests](docs/smoke.md) or [report a security problem](SECURITY.md)
