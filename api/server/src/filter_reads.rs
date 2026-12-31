@@ -1,5 +1,4 @@
-//! Saved filters only inspect the signed-in owner's live tasks. The private
-//! adapter can still decline a request for compatibility with older clients.
+//! Saved filters only inspect the signed-in owner's live tasks.
 mod direct;
 mod turns;
 use std::collections::{HashMap, HashSet};
@@ -14,7 +13,7 @@ use chrono::{Days, NaiveDate};
 use memchr::memmem::Finder;
 use serde::Serialize;
 use serde_json::{Value, value::RawValue};
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
@@ -27,7 +26,7 @@ use crate::{
     parse_uuid,
 };
 
-pub(crate) async fn web<const DIRECT: bool>(
+pub(crate) async fn web(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(id): Path<String>,
@@ -39,10 +38,10 @@ pub(crate) async fn web<const DIRECT: bool>(
     let Some(today) = param(&params, "today").and_then(calendar_date) else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
-    view::<DIRECT>(pool, user.id, id, today, None).await
+    view(pool, user.id, id, today, None).await
 }
 
-pub(crate) async fn mobile<const DIRECT: bool>(
+pub(crate) async fn mobile(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(id): Path<String>,
@@ -51,19 +50,11 @@ pub(crate) async fn mobile<const DIRECT: bool>(
     let Some(id) = parse_uuid(&id) else {
         return Ok(not_found("Filter not found."));
     };
-    let (today, zone) =
-        match mobile_day::<DIRECT>(&pool, &user.id, param(&params, "timeZone")).await {
-            Ok(day) => day,
-            Err(response) => return Ok(response),
-        };
-    view::<DIRECT>(pool, user.id, id, today, Some(zone)).await
-}
-
-#[derive(FromRow)]
-struct Item {
-    #[sqlx(flatten)]
-    task: Match,
-    position: i64,
+    let (today, zone) = match mobile_day(&pool, &user.id, param(&params, "timeZone")).await {
+        Ok(day) => day,
+        Err(response) => return Ok(response),
+    };
+    view(pool, user.id, id, today, Some(zone)).await
 }
 
 /// The names that a query can look for, prepared once for all of its terms.
@@ -204,7 +195,7 @@ fn failed(mobile: bool) -> ApiError {
     }
 }
 
-async fn view<const DIRECT: bool>(
+async fn view(
     pool: PgPool,
     owner: String,
     id: Uuid,
@@ -217,7 +208,7 @@ async fn view<const DIRECT: bool>(
     };
     // A query goes on in the database after its client has gone. In a task of
     // its own the view keeps its turn until it is really over.
-    let work = async move { load::<DIRECT>(&pool, &owner, id, today, zone, turn).await };
+    let work = async move { load(&pool, &owner, id, today, zone, turn).await };
     tokio::spawn(work)
         .await
         .unwrap_or_else(|_| Err(failed(mobile)))
@@ -233,7 +224,7 @@ async fn aside<T: Send + 'static>(
         .map_err(|_| failed(mobile))
 }
 
-async fn load<const DIRECT: bool>(
+async fn load(
     pool: &PgPool,
     owner: &str,
     id: Uuid,
@@ -307,15 +298,10 @@ async fn load<const DIRECT: bool>(
     }
     let compiled = aside(mobile, move || {
         let names = Names::new(projects, sections);
-        if DIRECT {
-            return direct::compile(&query, today, &names).map(Some);
-        }
-        Ok(compile(&query, today, &names)
-            .map(|groups| groups.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()))
+        direct::compile(&query, today, &names)
     });
-    let groups: direct::Groups = match compiled.await? {
-        Ok(Some(groups)) => groups,
-        Ok(None) => return Ok(StatusCode::NO_CONTENT.into_response()),
+    let groups = match compiled.await? {
+        Ok(groups) => groups,
         Err(message) => return Ok(turn.reply(head.refuse(&message))),
     };
     let size = format!(
@@ -339,8 +325,6 @@ async fn load<const DIRECT: bool>(
             "Filters can't be shown while your open tasks have more than 8 MB of descriptions. Shorten or complete some first.",
         )));
     }
-    // JS sorts stably but Bun reads tasks without an initial ORDER BY. When
-    // two matching tasks tie even at millisecond precision, defer that view.
     let sql = format!(
         "SELECT {TASK_COLUMNS}, p.name AS project_name, p.is_inbox, {COMMENT_COUNT} AS comment_count,
             dense_rank() OVER (ORDER BY t.priority DESC, t.due_date NULLS LAST,
@@ -351,38 +335,27 @@ async fn load<const DIRECT: bool>(
           WHERE {LIVE}
           ORDER BY position,t.id LIMIT $2"
     );
-    let items = sqlx::query_as::<_, Item>(&sql)
+    let items = sqlx::query_as::<_, Match>(&sql)
         .bind(owner)
         .bind(OPEN_TASKS)
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
         .map_err(error)?;
-    let body = aside(mobile, move || show::<DIRECT>(&head, &groups, items)).await?;
-    Ok(match body {
-        Some(body) => turn.reply(body),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
+    let body = aside(mobile, move || show(&head, &groups, items)).await?;
+    Ok(turn.reply(body))
 }
 
 /// The answer with the tasks of each group.
-fn show<const DIRECT: bool>(
-    head: &Head,
-    groups: &direct::Groups,
-    items: Vec<Item>,
-) -> Option<Vec<u8>> {
+fn show(head: &Head, groups: &direct::Groups, items: Vec<Match>) -> Vec<u8> {
     let mut lists = vec![Vec::new(); groups.len()];
-    let mut last = vec![None; groups.len()];
     let mut tasks = Vec::new();
     let mut total = 0;
-    for item in items {
-        let task = Candidate::from(item.task);
+    for task in items {
+        let task = Candidate::from(task);
         let mut times = 0;
         for (index, (_, matches)) in groups.iter().enumerate() {
             if matches(&task) {
-                if !DIRECT && last[index].replace(item.position) == Some(item.position) {
-                    return None;
-                }
                 lists[index].push(tasks.len());
                 times += 1;
             }
@@ -398,7 +371,7 @@ fn show<const DIRECT: bool>(
             total += (data.get().len() + 1) * times;
             if total > PAGE {
                 let message = "It matches too many tasks to show together. Make it narrower.";
-                return Some(head.refuse(message));
+                return head.refuse(message);
             }
             tasks.push(data);
         }
@@ -411,7 +384,7 @@ fn show<const DIRECT: bool>(
             title,
         })
         .collect();
-    Some(head.write(&groups, None, false))
+    head.write(&groups, None, false)
 }
 
 /// A task with the names that terms look for, prepared once for all of them.
@@ -447,71 +420,6 @@ pub(crate) fn validate(query: &str) -> Result<(), String> {
         &Names::default(),
     )
     .map(|_| ())
-}
-
-fn compile<'a>(
-    query: &'a str,
-    today: NaiveDate,
-    names: &Names,
-) -> Option<Vec<(&'a str, Predicate)>> {
-    // Keep compilation and result expansion bounded. Escapes, malformed
-    // expressions and localized dates use the reference parser.
-    if query.len() > 2048 || query.contains(['\\', '\n', '\r']) || query.matches(',').count() >= 16
-    {
-        return None;
-    }
-    query
-        .split(',')
-        .map(|raw| {
-            let title = js_trim(raw);
-            Some((title, expression(title, today, names, 0)?))
-        })
-        .collect()
-}
-
-// Split on the lowest-precedence top-level operator. Parentheses and unary
-// negation are processed only after OR and AND, matching filter-query.ts.
-fn expression(raw: &str, today: NaiveDate, names: &Names, depth: u8) -> Option<Predicate> {
-    let text = js_trim(raw);
-    if depth > 32 || text.is_empty() {
-        return None;
-    }
-    let mut level = 0u16;
-    let mut and = None;
-    let mut or = None;
-    for (i, c) in text.char_indices() {
-        match c {
-            '(' => level += 1,
-            ')' => level = level.checked_sub(1)?,
-            '|' if level == 0 => or = Some(i),
-            '&' if level == 0 => and = Some(i),
-            _ => {}
-        }
-    }
-    if level != 0 {
-        return None;
-    }
-    let nested = |part: &str| expression(part, today, names, depth + 1);
-    if let Some(i) = or.or(and) {
-        let left = nested(&text[..i])?;
-        let right = nested(&text[i + 1..])?;
-        return Some(if or.is_some() {
-            Box::new(move |t| left(t) || right(t))
-        } else {
-            Box::new(move |t| left(t) && right(t))
-        });
-    }
-    if let Some(rest) = text.strip_prefix('!') {
-        let inner = nested(rest)?;
-        return Some(Box::new(move |t| !inner(t)));
-    }
-    if let Some(body) = text.strip_prefix('(') {
-        return nested(body.strip_suffix(')')?);
-    }
-    if text.contains(['(', ')']) {
-        return None;
-    }
-    term::<false>(text, today, names)
 }
 
 fn normal(s: &str) -> String {
@@ -568,7 +476,7 @@ impl Wildcard {
     }
 }
 
-fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Option<Predicate> {
+fn term(raw: &str, today: NaiveDate, names: &Names) -> Option<Predicate> {
     let lower = normal(raw);
     if let Some(pattern) = lower.strip_prefix('#') {
         let children = pattern.starts_with('#');
@@ -616,7 +524,7 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
         "recurring" => Box::new(|t| t.due_date.is_some() && t.due_is_recurring),
         "no deadline" => Box::new(|t| t.deadline_date.is_none()),
         "subtask" | "subtasks" => Box::new(|t| t.parent_task_id.is_some()),
-        _ => return date_term::<DIRECT>(raw, today),
+        _ => return date_term(raw, today),
     })
 }
 
@@ -625,7 +533,7 @@ fn calendar_date(raw: &str) -> Option<NaiveDate> {
     (raw.len() == 10 && raw >= "0100-01-01" && day.to_string() == raw).then_some(day)
 }
 
-fn date_term<const DIRECT: bool>(raw: &str, today: NaiveDate) -> Option<Predicate> {
+fn date_term(raw: &str, today: NaiveDate) -> Option<Predicate> {
     let (field, relation, value) = if let Some((key, value)) = raw.split_once(':') {
         let key = key.to_ascii_lowercase();
         let (field, relation) = key.split_once(' ').unwrap_or((&key, "on"));
@@ -669,21 +577,20 @@ fn date_term<const DIRECT: bool>(raw: &str, today: NaiveDate) -> Option<Predicat
         }
     }
     let word = normal(&value);
-    if DIRECT && matches!(word.as_str(), "no date" | "no due date") {
+    if matches!(word.as_str(), "no date" | "no due date") {
         return Some(Box::new(move |t| relation == "on" && field(t).is_none()));
     }
     let day = match word.as_str() {
         "today" => today,
         "tomorrow" | "tom" => today.succ_opt()?,
         "yesterday" => today.pred_opt()?,
-        _ if DIRECT => {
+        _ => {
             direct::date(&word, NaiveDate::from_ymd_opt(2026, 1, 1)?)?;
             let Some(d) = direct::date(&word, today) else {
                 return Some(Box::new(|_| false));
             };
             d
         }
-        _ => calendar_date(&value)?,
     };
     if day.to_string().len() != 10 {
         return None;
@@ -707,31 +614,6 @@ mod tests {
         assert!(!wildcard("rock*k", "Rock"));
         assert!(!wildcard("a*b", "aba"));
         assert!(wildcard("**", ""));
-    }
-    #[test]
-    fn uncertain_queries_defer_as_a_whole() {
-        let names = Names::default();
-        let day = calendar_date("2026-01-01").unwrap();
-        for query in [
-            "all,",
-            "today |",
-            "p1 & (p2",
-            "p1(p2)",
-            "workspace: Acme",
-            "due: someday",
-            "p1,unknown",
-            "#A \\& B",
-        ] {
-            assert!(compile(query, day, &names).is_none(), "{query}");
-        }
-        assert!(
-            compile(
-                "p1 | !(@x & overdue), ##project, created before: 2026-01-31",
-                day,
-                &names
-            )
-            .is_some()
-        );
     }
     #[test]
     fn deeply_nested_projects_are_found_in_little_time() {

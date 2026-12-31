@@ -1,4 +1,4 @@
-//! Website file authorization. Only the storage gateway can read keys and sign URLs.
+//! Website file authorization. Only the caller can read keys and sign URLs.
 use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, Json, extract::State};
 use serde_json::{Value, json};

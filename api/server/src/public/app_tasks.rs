@@ -1,5 +1,5 @@
-//! Token clients get their own task projections and keyed commands. Private
-//! receipts, operation IDs and "ask the gateway" sentinels never go on the wire.
+//! Token clients get their own task projections and keyed commands. Internal
+//! receipts, operation IDs and handoff markers never go on the wire.
 pub(super) mod quick;
 mod writes;
 use super::{
@@ -21,14 +21,11 @@ use sqlx::PgPool;
 use std::collections::HashMap;
 
 pub(super) fn routes() -> Router<PgPool> {
-    // Only the pure v1 read routers are merged. Shared modules also expose
-    // cookie routes in private mode, so choose their v1 functions explicitly.
+    // Only the pure v1 read routers are merged. Shared modules also have
+    // website functions, so choose their v1 functions explicitly.
     Router::new()
-        .route("/api/v1/tasks/today", get(crate::due_tasks::today::<true>))
-        .route(
-            "/api/v1/tasks/upcoming",
-            get(crate::due_tasks::upcoming::<true>),
-        )
+        .route("/api/v1/tasks/today", get(crate::due_tasks::today))
+        .route("/api/v1/tasks/upcoming", get(crate::due_tasks::upcoming))
         .merge(crate::task_details::routes())
         .route("/api/v1/tasks/quick-add", get(quick::get))
         .route("/api/v1/tasks/sync", get(sync))
@@ -45,11 +42,11 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/v1/tasks/completed", get(crate::task_lists::completed))
         .route(
             "/api/v1/tasks/filters/{id}",
-            get(crate::filter_reads::mobile::<true>),
+            get(crate::filter_reads::mobile),
         )
         .route(
             "/api/v1/tasks/statistics",
-            get(crate::activity_stats::stats::<false, true>),
+            get(crate::activity_stats::stats::<false>),
         )
         .route("/api/v1/tasks/productivity", get(task_routes::karma::get))
         .route("/api/v1/tasks/view-options", get(view_options))
@@ -151,7 +148,7 @@ async fn overview(
     Extension(writer): Extension<Writer>,
     q: Query<QueryPairs>,
 ) -> Response {
-    let response = crate::task_index::overview::<true>(pool.clone(), user.clone(), q.clone())
+    let response = crate::task_index::overview(pool.clone(), user.clone(), q.clone())
         .await
         .into_response();
     if response.status() != StatusCode::NO_CONTENT {
@@ -160,7 +157,7 @@ async fn overview(
     if task_reads::ensure_inbox(writer, &user).await.is_err() {
         return unavailable();
     }
-    crate::task_index::overview::<true>(pool, user, q)
+    crate::task_index::overview(pool, user, q)
         .await
         .into_response()
 }

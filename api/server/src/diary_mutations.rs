@@ -1,5 +1,5 @@
-//! Watch diary edits and soft deletes. Bun sends stored half-star units and
-//! presents the log after commit. SQL returns only a log ID or mobile receipt.
+//! The app's watch diary edits and soft deletes. The caller sends stored
+//! half-star units and presents the log after commit. SQL returns only a receipt.
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -13,17 +13,11 @@ use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Web {
-    data: Fields,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Mobile {
+struct Envelope {
     data: Fields,
     key: String,
     hash: String,
@@ -62,8 +56,8 @@ struct Command {
     id: Uuid,
     patch: Value,
     expected_version: Option<i32>,
-    key: Option<Uuid>,
-    hash: Option<String>,
+    key: Uuid,
+    hash: String,
 }
 
 fn normalized(value: &Value, limit: usize) -> bool {
@@ -93,26 +87,18 @@ pub(crate) fn valid_field(name: &str, value: &Value) -> bool {
 }
 
 fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Read the signed path without percent-decoding or rewriting the UUID.
-    let (target, mobile) = match uri.path().strip_prefix("/api/v1/watching/diary/") {
-        Some(id) => (id, true),
-        None => (uri.path().strip_prefix("/api/watching/logs/")?, false),
-    };
-    let id = parse_uuid(target)?;
-    // Serde also accepts positional arrays for the envelope structs.
+    // Read the path without percent-decoding or rewriting the UUID.
+    let id = parse_uuid(uri.path().strip_prefix("/api/v1/watching/diary/")?)?;
+    // Serde also accepts positional arrays for the envelope struct.
     if !body.trim_ascii_start().starts_with(b"{") {
         return None;
     }
-    let (Fields(mut fields), key, hash) = if mobile {
-        let Mobile { data, key, hash } = serde_json::from_slice(body).ok()?;
-        if hash.len() != 64 || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
-            return None;
-        }
-        (data, Some(parse_uuid(&key)?), Some(hash))
-    } else {
-        let Web { data } = serde_json::from_slice(body).ok()?;
-        (data, None, None)
-    };
+    let Envelope {
+        data: Fields(mut fields),
+        key,
+        hash,
+    } = serde_json::from_slice(body).ok()?;
+    let key = mobile_key(&key, &hash)?;
     let expected_version = match fields.remove("expectedVersion") {
         Some(value) => Some(i32::try_from(value.as_u64()?).ok().filter(|v| *v > 0)?),
         None => None,
@@ -138,10 +124,10 @@ fn unexecuted() -> Response {
     (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response()
 }
 
-fn failure(code: Option<&str>, mobile: bool) -> Response {
+fn failure(code: Option<&str>) -> Response {
     let (status, reason) = match code {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
-        Some("K0002") if mobile => (StatusCode::CONFLICT, "idempotency_key_reused"),
+        Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
         _ => {
@@ -159,17 +145,13 @@ fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
     if value == json!({"code":"unexecuted"}) {
         return Some(unexecuted());
     }
-    if cmd.key.is_some() {
-        let replayed = value["replayed"].as_bool()?;
-        let status = match cmd.action {
-            "update" => 200,
-            "delete" => 204,
-            _ => return None,
-        };
-        if value != json!({"status":status,"result":null,"replayed":replayed}) {
-            return None;
-        }
-    } else if value != json!({"id":cmd.id}) {
+    let replayed = value["replayed"].as_bool()?;
+    let status = match cmd.action {
+        "update" => 200,
+        "delete" => 204,
+        _ => return None,
+    };
+    if value != json!({"status":status,"result":null,"replayed":replayed}) {
         return None;
     }
     Some(Json(value).into_response())
@@ -183,11 +165,10 @@ pub(crate) async fn write(
     body: Bytes,
 ) -> Response {
     let Some(cmd) = command(&method, &uri, &body) else {
-        return failure(Some("22023"), false);
+        return failure(Some("22023"));
     };
-    let mobile = cmd.key.is_some();
     let Ok(mut tx) = pool.begin().await else {
-        return failure(None, mobile);
+        return failure(None);
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_watch_log($1,$2,$3,$4,$5,$6,$7,$8)",
@@ -199,28 +180,28 @@ pub(crate) async fn write(
     .bind(&cmd.patch)
     .bind(cmd.expected_version)
     .bind(cmd.key)
-    .bind(cmd.hash.as_deref())
+    .bind(&cmd.hash)
     .persistent(*PREPARE)
     .fetch_one(&mut *tx)
     .await;
 
-    // Both clients retain the claim on handoff. Only a confirmed commit permits it.
+    // A handoff retains the claim. Only a confirmed commit permits it.
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
             let code = error.as_database_error().and_then(|e| e.code());
             if tx.rollback().await.is_err() {
-                return failure(None, mobile);
+                return failure(None);
             }
-            return failure(code.as_deref(), mobile);
+            return failure(code.as_deref());
         }
     };
     let Some(reply) = reply else {
         let _ = tx.rollback().await;
-        return failure(None, mobile);
+        return failure(None);
     };
     if tx.commit().await.is_err() {
-        return failure(None, mobile);
+        return failure(None);
     }
     reply
 }
@@ -235,8 +216,6 @@ mod tests {
         };
 
         Router::new()
-            .route("/api/watching/logs/{id}", patch(write))
-            .route("/api/watching/logs/{id}", delete(write))
             .route("/api/v1/watching/diary/{id}", patch(write))
             .route("/api/v1/watching/diary/{id}", delete(write))
             .layer(DefaultBodyLimit::max(8192))
@@ -252,174 +231,148 @@ mod tests {
     const ID: &str = "7B99E94A-E9FD-5412-A882-9719E66841CE";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
 
-    fn path(mobile: bool) -> Uri {
-        let prefix = if mobile {
-            "/api/v1/watching/diary"
-        } else {
-            "/api/watching/logs"
-        };
-        format!("{prefix}/{ID}?version=99").parse().unwrap()
+    fn path() -> Uri {
+        format!("/api/v1/watching/diary/{ID}?version=99")
+            .parse()
+            .unwrap()
     }
 
-    fn envelope(mobile: bool, data: Value) -> Value {
-        if mobile {
-            json!({"data":data,"key":KEY,"hash":"a9".repeat(32)})
-        } else {
-            json!({"data":data})
-        }
+    fn envelope(data: Value) -> Value {
+        json!({"data":data,"key":KEY,"hash":"a9".repeat(32)})
     }
 
-    fn parse(mobile: bool, method: Method, data: Value) -> Option<Command> {
-        command(
-            &method,
-            &path(mobile),
-            envelope(mobile, data).to_string().as_bytes(),
-        )
+    fn parse(method: Method, data: Value) -> Option<Command> {
+        command(&method, &path(), envelope(data).to_string().as_bytes())
     }
 
     #[test]
     fn preserves_partial_changes_clears_and_ordered_duplicate_tags() {
-        for mobile in [false, true] {
-            for patch in [
-                json!({"watchedOn":null}),
-                json!({"rating":null}),
-                json!({"review":null}),
-                json!({"rewatch":false}),
-                json!({"tags":[]}),
-                json!({"watchedOn":"1900-01-01","rating":1}),
-                json!({"watchedOn":"2100-12-31","rating":10}),
-                json!({"watchedOn":"2000-02-29","rating":7,"review":"A\nB","rewatch":true,
-                       "tags":["z","a","z"]}),
-                json!({"tags":vec!["💡".repeat(20);20],"review":"\u{85}film"}),
-            ] {
-                let cmd = parse(mobile, Method::PATCH, patch.clone()).unwrap();
-                assert_eq!(cmd.action, "update");
-                assert_eq!(cmd.id.to_string(), ID.to_lowercase());
-                assert_eq!(cmd.key, mobile.then(|| parse_uuid(KEY).unwrap()));
-                assert_eq!(cmd.hash, mobile.then(|| "a9".repeat(32)));
-                assert_eq!(cmd.expected_version, None);
-                assert_eq!(cmd.patch, patch);
-                assert!(parse(mobile, Method::DELETE, patch).is_none());
-            }
+        for patch in [
+            json!({"watchedOn":null}),
+            json!({"rating":null}),
+            json!({"review":null}),
+            json!({"rewatch":false}),
+            json!({"tags":[]}),
+            json!({"watchedOn":"1900-01-01","rating":1}),
+            json!({"watchedOn":"2100-12-31","rating":10}),
+            json!({"watchedOn":"2000-02-29","rating":7,"review":"A\nB","rewatch":true,
+                   "tags":["z","a","z"]}),
+            json!({"tags":vec!["💡".repeat(20);20],"review":"\u{85}film"}),
+        ] {
+            let cmd = parse(Method::PATCH, patch.clone()).unwrap();
+            assert_eq!(cmd.action, "update");
+            assert_eq!(cmd.id.to_string(), ID.to_lowercase());
+            assert_eq!(cmd.key, parse_uuid(KEY).unwrap());
+            assert_eq!(cmd.hash, "a9".repeat(32));
+            assert_eq!(cmd.expected_version, None);
+            assert_eq!(cmd.patch, patch);
+            assert!(parse(Method::DELETE, patch).is_none());
         }
     }
 
     #[test]
     fn separates_optional_versions_and_restricts_changes_by_method() {
-        for mobile in [false, true] {
-            for data in [
-                json!({}),
-                json!({"expectedVersion":1}),
-                json!({"expectedVersion":i32::MAX}),
-            ] {
-                let delete = parse(mobile, Method::DELETE, data.clone()).unwrap();
-                assert_eq!(delete.action, "delete");
-                assert_eq!(delete.patch, json!({}));
-                assert_eq!(
-                    delete.expected_version.map(i64::from),
-                    data["expectedVersion"].as_i64()
-                );
-                assert!(parse(mobile, Method::PATCH, data.clone()).is_none());
-                let mut edit = data;
-                edit["review"] = Value::Null;
-                let update = parse(mobile, Method::PATCH, edit.clone()).unwrap();
-                assert_eq!(update.expected_version, delete.expected_version);
-                assert_eq!(update.patch, json!({"review":null}));
-                assert!(parse(mobile, Method::DELETE, edit).is_none());
-            }
-            for v in [
-                Value::Null,
-                json!(0),
-                json!(-1),
-                json!("1"),
-                json!(true),
-                json!(1.5),
-                json!(2147483648_i64),
-            ] {
-                assert!(parse(mobile, Method::DELETE, json!({"expectedVersion":v})).is_none());
-                assert!(
-                    parse(
-                        mobile,
-                        Method::PATCH,
-                        json!({"expectedVersion":v,"review":null})
-                    )
-                    .is_none()
-                );
-            }
-            for field in [
-                "id",
-                "userId",
-                "entryId",
-                "target",
-                "logTarget",
-                "seasonNumber",
-                "isRewatch",
-                "version",
-                "loggedAt",
-            ] {
-                assert!(
-                    parse(mobile, Method::PATCH, json!({"review":null,(field):null})).is_none()
-                );
-            }
+        for data in [
+            json!({}),
+            json!({"expectedVersion":1}),
+            json!({"expectedVersion":i32::MAX}),
+        ] {
+            let delete = parse(Method::DELETE, data.clone()).unwrap();
+            assert_eq!(delete.action, "delete");
+            assert_eq!(delete.patch, json!({}));
+            assert_eq!(
+                delete.expected_version.map(i64::from),
+                data["expectedVersion"].as_i64()
+            );
+            assert!(parse(Method::PATCH, data.clone()).is_none());
+            let mut edit = data;
+            edit["review"] = Value::Null;
+            let update = parse(Method::PATCH, edit.clone()).unwrap();
+            assert_eq!(update.expected_version, delete.expected_version);
+            assert_eq!(update.patch, json!({"review":null}));
+            assert!(parse(Method::DELETE, edit).is_none());
+        }
+        for v in [
+            Value::Null,
+            json!(0),
+            json!(-1),
+            json!("1"),
+            json!(true),
+            json!(1.5),
+            json!(2147483648_i64),
+        ] {
+            assert!(parse(Method::DELETE, json!({"expectedVersion":v})).is_none());
+            assert!(parse(Method::PATCH, json!({"expectedVersion":v,"review":null})).is_none());
+        }
+        for field in [
+            "id",
+            "userId",
+            "entryId",
+            "target",
+            "logTarget",
+            "seasonNumber",
+            "isRewatch",
+            "version",
+            "loggedAt",
+        ] {
+            assert!(parse(Method::PATCH, json!({"review":null,(field):null})).is_none());
         }
     }
 
     #[test]
     fn requires_canonical_dates_stored_ratings_and_trimmed_utf16_text() {
-        for mobile in [false, true] {
-            let reject = |field: &str, value: Value| {
-                assert!(
-                    parse(mobile, Method::PATCH, json!({(field):value})).is_none(),
-                    "{field}"
-                );
-            };
-            for day in [
-                "",
-                "1899-12-31",
-                "2101-01-01",
-                "1900-02-29",
-                "2100-02-29",
-                "2026-04-31",
-                "2026-1-01",
-                "2026-01-01T00:00:00Z",
-            ] {
-                reject("watchedOn", json!(day));
-            }
-            reject("watchedOn", json!(123));
-            for rating in [
-                json!(0),
-                json!(-1),
-                json!(11),
-                json!("1"),
-                json!(1.5),
-                json!(true),
-            ] {
-                reject("rating", rating);
-            }
-            for bad in [Value::Null, json!(0), json!("false")] {
-                reject("rewatch", bad);
-            }
-            for bad in [
-                Value::Null,
-                json!("tag"),
-                json!([null]),
-                json!(vec!["x"; 21]),
-                json!(["💡".repeat(20) + "x"]),
-            ] {
-                reject("tags", bad);
-            }
-            for bad in [
-                json!(""),
-                json!(" x"),
-                json!("x\u{a0}"),
-                json!("\u{feff}x"),
-                json!("a\0b"),
-                json!(false),
-                json!(["a"]),
-            ] {
-                reject("review", bad.clone());
-                reject("tags", json!(["first", bad]));
-            }
+        let reject = |field: &str, value: Value| {
+            assert!(
+                parse(Method::PATCH, json!({(field):value})).is_none(),
+                "{field}"
+            );
+        };
+        for day in [
+            "",
+            "1899-12-31",
+            "2101-01-01",
+            "1900-02-29",
+            "2100-02-29",
+            "2026-04-31",
+            "2026-1-01",
+            "2026-01-01T00:00:00Z",
+        ] {
+            reject("watchedOn", json!(day));
+        }
+        reject("watchedOn", json!(123));
+        for rating in [
+            json!(0),
+            json!(-1),
+            json!(11),
+            json!("1"),
+            json!(1.5),
+            json!(true),
+        ] {
+            reject("rating", rating);
+        }
+        for bad in [Value::Null, json!(0), json!("false")] {
+            reject("rewatch", bad);
+        }
+        for bad in [
+            Value::Null,
+            json!("tag"),
+            json!([null]),
+            json!(vec!["x"; 21]),
+            json!(["💡".repeat(20) + "x"]),
+        ] {
+            reject("tags", bad);
+        }
+        for bad in [
+            json!(""),
+            json!(" x"),
+            json!("x\u{a0}"),
+            json!("\u{feff}x"),
+            json!("a\0b"),
+            json!(false),
+            json!(["a"]),
+        ] {
+            reject("review", bad.clone());
+            reject("tags", json!(["first", bad]));
         }
         // The byte limit normally applies before this domain limit.
         let max = "💡".repeat(10_000);
@@ -431,31 +384,32 @@ mod tests {
     fn rejects_ambiguous_objects_and_wrong_client_credentials() {
         for raw in [
             r#"{}"#,
-            r#"{"data":null}"#,
-            r#"{"data":[1,null,null,false,null,[]]}"#,
+            r#"{"data":null,KEYS}"#,
+            r#"{"data":[1,null,null,false,null,[]],KEYS}"#,
             r#"[{"rating":1}]"#,
             r#"{"data":{"rating":1},"key":null}"#,
             r#"{"data":{"rating":1},"hash":null}"#,
-            r#"{"data":{},"data":{"rating":1}}"#,
-            r#"{"data":{"rating":null,"rat\u0069ng":7}}"#,
-            r#"{"data":{"expectedVersion":1,"expectedVersion":2,"rating":1}}"#,
-            r#"{"data":{"review":"\ud800"}}"#,
-            r#"{"data":{"tags":["\udfff"]}}"#,
+            r#"{"data":{},"data":{"rating":1},KEYS}"#,
+            r#"{"data":{"rating":null,"rat\u0069ng":7},KEYS}"#,
+            r#"{"data":{"expectedVersion":1,"expectedVersion":2,"rating":1},KEYS}"#,
+            r#"{"data":{"review":"\ud800"},KEYS}"#,
+            r#"{"data":{"tags":["\udfff"]},KEYS}"#,
         ] {
+            let keys = format!(r#""key":"{KEY}","hash":"{}""#, "a9".repeat(32));
+            let raw = raw.replace("KEYS", &keys);
             assert!(
-                command(&Method::PATCH, &path(false), raw.as_bytes()).is_none(),
+                command(&Method::PATCH, &path(), raw.as_bytes()).is_none(),
                 "{raw}"
             );
         }
-        for mobile in [false, true] {
-            let mut body = envelope(mobile, json!({"rating":7}));
-            assert!(command(&Method::PATCH, &path(!mobile), body.to_string().as_bytes()).is_none());
-            body["userId"] = json!("other");
-            assert!(command(&Method::PATCH, &path(mobile), body.to_string().as_bytes()).is_none());
-        }
-        let valid = envelope(true, json!({"rating":7}));
+        let web = format!("/api/watching/logs/{ID}").parse().unwrap();
+        let mut body = envelope(json!({"rating":7}));
+        assert!(command(&Method::PATCH, &web, body.to_string().as_bytes()).is_none());
+        body["userId"] = json!("other");
+        assert!(command(&Method::PATCH, &path(), body.to_string().as_bytes()).is_none());
+        let valid = envelope(json!({"rating":7}));
         let reject =
-            |body: String| assert!(command(&Method::PATCH, &path(true), body.as_bytes()).is_none());
+            |body: String| assert!(command(&Method::PATCH, &path(), body.as_bytes()).is_none());
         reject(json!([valid["data"], KEY, valid["hash"]]).to_string());
         for field in ["data", "key", "hash"] {
             let mut missing = valid.clone();
@@ -498,10 +452,8 @@ mod tests {
             (Method::PATCH, json!({"review":null}), 200, 204),
             (Method::DELETE, json!({}), 204, 200),
         ] {
-            let web = parse(false, method.clone(), data.clone()).unwrap();
-            let mobile = parse(true, method, data).unwrap();
+            let mobile = parse(method, data).unwrap();
             let log = json!({"id":ID.to_lowercase()});
-            expect_json(checked_reply(&web, log.clone()).unwrap(), 200, log.clone()).await;
             assert!(checked_reply(&mobile, log).is_none());
             for bad in [
                 json!({"id":ID}),
@@ -512,7 +464,6 @@ mod tests {
                 json!({}),
                 Value::Null,
             ] {
-                assert!(checked_reply(&web, bad.clone()).is_none());
                 assert!(checked_reply(&mobile, bad).is_none());
             }
             for replayed in [false, true] {
@@ -523,7 +474,6 @@ mod tests {
                     receipt.clone(),
                 )
                 .await;
-                assert!(checked_reply(&web, receipt.clone()).is_none());
                 for field in ["result", "replayed", "status"] {
                     let mut missing = receipt.clone();
                     missing.as_object_mut().unwrap().remove(field);
@@ -551,40 +501,25 @@ mod tests {
             (Method::PATCH, json!({"rating":1})),
             (Method::DELETE, json!({})),
         ] {
-            let web = parse(false, method.clone(), data.clone()).unwrap();
-            let mobile = parse(true, method, data).unwrap();
-            for reply in [
-                checked_reply(&web, marker.clone()).unwrap(),
-                checked_reply(&mobile, marker.clone()).unwrap(),
-            ] {
-                assert_eq!(reply.status(), 204);
-                assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
-                assert!(to_bytes(reply.into_body(), 0).await.unwrap().is_empty());
-            }
+            let mobile = parse(method, data).unwrap();
+            let reply = checked_reply(&mobile, marker.clone()).unwrap();
+            assert_eq!(reply.status(), 204);
+            assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
+            assert!(to_bytes(reply.into_body(), 0).await.unwrap().is_empty());
         }
-        for mobile in [false, true] {
-            for (sql, status, code) in [
-                (Some("K0001"), 409, "replay"),
-                (Some("K0004"), 404, "not_found"),
-                (Some("22023"), 400, "bad_request"),
-                (Some("K0003"), 500, "internal_error"),
-                (Some("K0007"), 500, "internal_error"),
-                (Some("57014"), 500, "internal_error"),
-                (None, 500, "internal_error"),
-            ] {
-                expect_json(failure(sql, mobile), status, json!({"code":code})).await;
-            }
-        }
-        for state in ["K0007", "K0002"] {
-            expect_json(
-                failure(Some(state), false),
-                500,
-                json!({"code":"internal_error"}),
-            )
-            .await;
+        for (sql, status, code) in [
+            (Some("K0001"), 409, "replay"),
+            (Some("K0004"), 404, "not_found"),
+            (Some("22023"), 400, "bad_request"),
+            (Some("K0003"), 500, "internal_error"),
+            (Some("K0007"), 500, "internal_error"),
+            (Some("57014"), 500, "internal_error"),
+            (None, 500, "internal_error"),
+        ] {
+            expect_json(failure(sql), status, json!({"code":code})).await;
         }
         expect_json(
-            failure(Some("K0002"), true),
+            failure(Some("K0002")),
             409,
             json!({"code":"idempotency_key_reused"}),
         )
@@ -599,27 +534,25 @@ mod tests {
             user_id: "fixture".into(),
             operation_id: parse_uuid(KEY).unwrap(),
         }));
-        for mobile in [false, true] {
-            for (method, data) in [("PATCH", json!({"review":"💡"})), ("DELETE", json!({}))] {
-                let body = envelope(mobile, data).to_string();
-                let room = 8192 - body.len();
-                for (verb, id, padding, status) in [
-                    ("POST", ID.to_owned(), 0, 405),
-                    (method, ID.replace('-', ""), 0, 400),
-                    (method, ID.replacen('7', "%37", 1), 0, 400),
-                    (method, ID.to_owned(), room + 1, 413),
-                    (method, ID.to_owned(), room, 500),
-                    (method, ID.to_lowercase(), 0, 500),
-                ] {
-                    let req = Request::builder()
-                        .method(verb)
-                        .uri(path(mobile).to_string().replace(ID, &id))
-                        .body(Body::from(format!("{body}{}", " ".repeat(padding))))
-                        .unwrap();
-                    let reply = app.clone().oneshot(req).await.unwrap();
-                    assert_eq!(reply.status(), status);
-                    assert!(!reply.headers().contains_key("x-kamille-write"));
-                }
+        for (method, data) in [("PATCH", json!({"review":"💡"})), ("DELETE", json!({}))] {
+            let body = envelope(data).to_string();
+            let room = 8192 - body.len();
+            for (verb, id, padding, status) in [
+                ("POST", ID.to_owned(), 0, 405),
+                (method, ID.replace('-', ""), 0, 400),
+                (method, ID.replacen('7', "%37", 1), 0, 400),
+                (method, ID.to_owned(), room + 1, 413),
+                (method, ID.to_owned(), room, 500),
+                (method, ID.to_lowercase(), 0, 500),
+            ] {
+                let req = Request::builder()
+                    .method(verb)
+                    .uri(path().to_string().replace(ID, &id))
+                    .body(Body::from(format!("{body}{}", " ".repeat(padding))))
+                    .unwrap();
+                let reply = app.clone().oneshot(req).await.unwrap();
+                assert_eq!(reply.status(), status);
+                assert!(!reply.headers().contains_key("x-kamille-write"));
             }
         }
     }

@@ -9,23 +9,14 @@ use axum::{
 use chrono::{Duration, Utc};
 use limits::wait_response;
 use serde::Deserialize;
-use subtle::ConstantTimeEq;
 
 type Answer = Result<Response, CheckError>;
 impl Identity {
-    pub fn router(self, gateway_key: &str) -> Router {
-        assert!(gateway_key.len() >= 32);
-        let key: Arc<[u8]> = gateway_key.as_bytes().into();
-        Arc::new(self)
-            .auth_routes()
-            .layer(middleware::from_fn_with_state(key, require_gateway))
-    }
-
     pub fn direct_auth_routes(self: Arc<Self>) -> Router {
         self.auth_routes().layer(middleware::from_fn(peer_address))
     }
 
-    fn auth_routes(self: Arc<Self>) -> Router {
+    pub(super) fn auth_routes(self: Arc<Self>) -> Router {
         Router::new()
             .route("/api/auth/sign-in/email", post(sign_in))
             .route("/api/auth/get-session", get(get_session))
@@ -80,7 +71,7 @@ pub(super) fn browser(h: &HeaderMap) -> bool {
     .iter()
     .any(|v| h.contains_key(*v))
 }
-// Do not accept a client-supplied network identity on the direct listener.
+// Do not accept a network identity that the client supplied.
 async fn peer_address(
     axum::Extension(peer): axum::Extension<std::net::IpAddr>,
     mut req: Request,
@@ -89,21 +80,6 @@ async fn peer_address(
     req.headers_mut()
         .insert("x-kamille-client-ip", peer.to_string().parse().unwrap());
     next.run(req).await
-}
-
-async fn require_gateway(
-    State(expected): State<Arc<[u8]>>,
-    mut req: Request,
-    next: Next,
-) -> Answer {
-    let key = req
-        .headers_mut()
-        .remove("x-kamille-auth-key")
-        .ok_or(CheckError::Unauthorized)?;
-    if !bool::from(expected.as_ref().ct_eq(key.as_bytes())) {
-        return Err(CheckError::Unauthorized);
-    }
-    Ok(next.run(req).await)
 }
 
 async fn guard(State(auth): State<Arc<Identity>>, req: Request, next: Next) -> Answer {
@@ -445,7 +421,6 @@ mod origin_tests {
         const HTTPS: &str = "https://home.example:8443";
         const LOCAL: &str = "http://localhost:8080";
         const IP: &str = "http://127.0.0.1:8080";
-        const KEY: &str = "isolated-synthetic-gateway-key-12345";
         let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
         pool.close().await;
         for (canonical, supplied, allowed) in [
@@ -458,12 +433,11 @@ mod origin_tests {
         ] {
             let identity = Identity::with_origin(pool.clone(), &[1; 32], canonical).unwrap();
             let req = Request::post("/api/auth/sign-out")
-                .header("x-kamille-auth-key", KEY)
                 .header("origin", supplied)
                 .header("x-forwarded-host", "untrusted.example")
                 .body(Body::empty())
                 .unwrap();
-            let response = identity.router(KEY).oneshot(req).await.unwrap();
+            let response = Arc::new(identity).auth_routes().oneshot(req).await.unwrap();
             if !allowed {
                 assert_eq!(response.status(), StatusCode::FORBIDDEN);
                 assert!(!response.headers().contains_key(header::SET_COOKIE));

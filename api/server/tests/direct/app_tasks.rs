@@ -1,4 +1,4 @@
-// Real bearer HTTP, restricted reader/writer and no gateway.
+// Real bearer HTTP, restricted reader/writer.
 use super::{URL, check};
 use reqwest::{Client, Method, RequestBuilder};
 use serde_json::{Value, json};

@@ -1,5 +1,4 @@
-//! Mobile task sync. Both transports share cursor and row projections.
-//! The direct API also handles initial copies and linked provider threads.
+//! Mobile task sync, including initial copies and linked provider threads.
 use axum::{
     Json,
     response::{IntoResponse, Response},
@@ -12,7 +11,7 @@ use sqlx::{FromRow, PgPool, Row};
 use crate::{
     ApiError,
     database::PREPARE,
-    mobile_tasks::{CHILD_COUNTS, Match, TASK_COLUMNS},
+    mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
     pagination::{invalid, param},
     parse_uuid,
 };
@@ -173,7 +172,6 @@ fn present(
     now: Point,
     changes: Vec<Change>,
     more: bool,
-    direct: bool,
 ) -> Option<Value> {
     let has_more = more || cursor.round.is_some();
     let next = cursor.advance(now, more, changes.last());
@@ -186,14 +184,11 @@ fn present(
     });
     // The query deduplicates by (kind, key). A live project must never
     // suppress a deleted label with the same client-generated UUID.
-    // Bun does not order live rows, so defer ambiguous lists.
     for change in &changes {
         if let Some(item) = &change.item {
-            let list = body[format!("{}s", change.kind)].as_array_mut()?;
-            if !direct && !list.is_empty() {
-                return None;
-            }
-            list.push(item.clone());
+            body[format!("{}s", change.kind)]
+                .as_array_mut()?
+                .push(item.clone());
         } else {
             body["deleted"][format!("{}Ids", change.kind)]
                 .as_array_mut()?
@@ -216,12 +211,7 @@ fn invalid_limit() -> Response {
     ])
 }
 
-fn projection(prefix: &str, direct: bool) -> String {
-    let count = if direct {
-        crate::mobile_tasks::COMMENT_COUNT
-    } else {
-        "0::bigint"
-    };
+fn projection(prefix: &str) -> String {
     format!(
         r#"{prefix}
         SELECT e.at_ms, e.snapshot, r.kind, r.key,
@@ -250,7 +240,7 @@ fn projection(prefix: &str, direct: bool) -> String {
                     SELECT FROM task_projects parent WHERE parent.user_id = $1 AND parent.id = p.parent_project_id))
                OR (s.id IS NOT NULL AND NOT EXISTS (
                     SELECT FROM task_projects project WHERE project.user_id = $1 AND project.id = s.project_id))
-               OR (NOT {direct} AND r.kind = 'task' AND t.id IS NULL)
+               OR (NOT true AND r.kind = 'task' AND t.id IS NULL)
                OR (t.id IS NOT NULL AND t.deleted_at IS NULL AND (
                    tp.id IS NULL OR (t.section_id IS NOT NULL AND NOT EXISTS (
                        SELECT FROM task_sections ts WHERE ts.user_id = $1 AND ts.id = t.section_id))
@@ -258,7 +248,7 @@ fn projection(prefix: &str, direct: bool) -> String {
                        SELECT FROM tasks parent WHERE parent.user_id = $1 AND parent.id = t.parent_task_id))
                )) AS unsupported,
                t.id IS NOT NULL AND t.deleted_at IS NULL AS live_task,
-               {TASK_COLUMNS}, tp.name AS project_name, tp.is_inbox, {count} AS comment_count
+               {TASK_COLUMNS}, tp.name AS project_name, tp.is_inbox, {COMMENT_COUNT} AS comment_count
           FROM eligible e
           LEFT JOIN page r ON true
           LEFT JOIN task_projects p ON r.kind = 'project' AND p.user_id = $1 AND p.id = r.key::uuid AND p.deleted_at IS NULL
@@ -279,7 +269,7 @@ fn assemble(
     now: Point,
     rows: &[sqlx::postgres::PgRow],
     limit: usize,
-    comments: Option<&Value>,
+    comments: &Value,
 ) -> Result<Option<Value>, sqlx::Error> {
     let mut changes = Vec::new();
     for (index, row) in rows.iter().take(limit).enumerate() {
@@ -292,11 +282,8 @@ fn assemble(
             return Ok(None);
         }
         let item = if kind == "comment" {
-            comments.and_then(|items| {
-                items[index]["comment"]
-                    .as_object()
-                    .map(|_| items[index]["comment"].clone())
-            })
+            let comment = &comments[index]["comment"];
+            comment.is_object().then(|| comment.clone())
         } else if row.try_get("live_task")? {
             Some(Match::from_row(row)?.mobile_item())
         } else {
@@ -308,14 +295,7 @@ fn assemble(
             item,
         });
     }
-    Ok(present(
-        user,
-        cursor,
-        now,
-        changes,
-        rows.len() > limit,
-        comments.is_some(),
-    ))
+    Ok(present(user, cursor, now, changes, rows.len() > limit))
 }
 
 pub(crate) async fn direct(
@@ -367,7 +347,6 @@ pub(crate) async fn direct(
     let sql = projection(
         "WITH eligible AS (SELECT 0::bigint AS at_ms,''::text AS snapshot),
         page AS (SELECT kind,key FROM jsonb_to_recordset($2::jsonb) AS x(kind text,key text))",
-        true,
     );
     let rows = sqlx::query(&sql)
         .bind(user)
@@ -376,7 +355,7 @@ pub(crate) async fn direct(
         .fetch_all(pool)
         .await
         .map_err(ApiError::mobile)?;
-    let mut body = assemble(user, cursor, now, &rows, limit, Some(refs))
+    let mut body = assemble(user, cursor, now, &rows, limit, refs)
         .map_err(ApiError::mobile)?
         .ok_or(ApiError::Mobile)?;
     body["reset"] = json!(reset);
@@ -428,7 +407,7 @@ mod tests {
 
     #[test]
     fn unchanged_polls_refresh_at_one_day_and_changes_advance_immediately() {
-        let empty = |at| present(USER, poll(), now(at), vec![], false, false).unwrap();
+        let empty = |at| present(USER, poll(), now(at), vec![], false).unwrap();
         assert_eq!(empty(DAY + 6)["cursor"], POLL);
         let refreshed = empty(DAY + 7);
         let updated = Cursor::decode(USER, refreshed["cursor"].as_str().unwrap()).unwrap();
@@ -439,7 +418,7 @@ mod tests {
             id: "removed".into(),
             item: None,
         };
-        let changed = present(USER, poll(), now(8), vec![change], false, false).unwrap();
+        let changed = present(USER, poll(), now(8), vec![change], false).unwrap();
         assert_eq!(changed["deleted"]["labelIds"], json!(["removed"]));
         assert_eq!(
             Cursor::decode(USER, changed["cursor"].as_str().unwrap())
@@ -456,12 +435,12 @@ mod tests {
             id: "96e0df30-e107-45f8-9356-13ee103abc88".into(),
             item: None,
         };
-        let first = present(USER, poll(), now(10), vec![change], true, false).unwrap();
+        let first = present(USER, poll(), now(10), vec![change], true).unwrap();
         assert_eq!(first["hasMore"], true);
         let cursor = Cursor::decode(USER, first["cursor"].as_str().unwrap()).unwrap();
         assert_eq!(cursor.since, poll().since);
         assert_eq!(cursor.round.as_ref().unwrap().next, now(10));
-        let last = present(USER, cursor, now(20), vec![], false, false).unwrap();
+        let last = present(USER, cursor, now(20), vec![], false).unwrap();
         assert_eq!(last["hasMore"], true);
         let cursor = Cursor::decode(USER, last["cursor"].as_str().unwrap()).unwrap();
         assert_eq!(cursor.since, Some(now(10)));

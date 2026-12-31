@@ -1,9 +1,7 @@
 //! The web dashboard and mobile week share a local seven-day window.
-//! Bun retains the web-only private counter and all dashboard mutations.
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::{Datelike, Days, NaiveDate, NaiveDateTime};
@@ -20,55 +18,18 @@ use crate::{
 
 type Params = Vec<(String, String)>;
 
-pub(crate) async fn mobile<const DIRECT: bool>(
+pub(crate) async fn mobile(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
-    let date = calendar_date(&params).filter(|d| (1900..=2100).contains(&d.year()));
-    let zone = param(&params, "timeZone");
-    if DIRECT {
-        return Ok(match direct_week(&pool, &user.id, &params, true).await {
-            Ok((_, week)) => Json(week).into_response(),
-            Err(r) => r,
-        });
-    }
-    // Leave combined validation errors to Bun for the precise issue list.
-    if date.is_none() && param(&params, "date").is_some() {
-        if zone.is_some_and(|z| !z.eq_ignore_ascii_case("UTC")) {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        }
-        return Ok(invalid(vec![
-            json!({"path":"date","message":"date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31"}),
-        ]));
-    }
-    mobile_week(&pool, &user.id, date, zone)
-        .await
-        .map(week_response)
-        .map_err(ApiError::mobile)
-}
-
-fn week_response(week: Option<(NaiveDate, Value)>) -> Response {
-    match week {
-        Some((_, body)) => Json(body).into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    }
+    Ok(match direct_week(&pool, &user.id, &params, true).await {
+        Ok((_, week)) => Json(week).into_response(),
+        Err(r) => r,
+    })
 }
 
 // Home uses the same local day for overdue tasks, even across midnight.
-pub(crate) async fn mobile_week(
-    pool: &PgPool,
-    owner: &str,
-    date: Option<NaiveDate>,
-    zone: Option<&str>,
-) -> Result<Option<(NaiveDate, Value)>, sqlx::Error> {
-    // Intl validates the original, untrimmed zone. Defer uncertain names.
-    if zone.is_some_and(|z| !zone_shape(z)) {
-        return Ok(None);
-    }
-    load::<false>(pool, owner, date, zone, true).await
-}
-
 pub(crate) async fn direct_week(
     pool: &PgPool,
     owner: &str,
@@ -94,7 +55,7 @@ pub(crate) async fn direct_week(
     if !issues.is_empty() {
         return Err(invalid(issues));
     }
-    load::<true>(pool, owner, date, zone, true)
+    load(pool, owner, date, zone, true)
         .await
         .map_err(db_error)?
         .ok_or_else(|| ApiError::Mobile.into_response())
@@ -136,13 +97,14 @@ struct Viewer {
     goal_ml: f64,
 }
 
-async fn viewer<const DIRECT: bool>(
+async fn viewer(
     pool: &PgPool,
     owner: &str,
     requested: Option<&str>,
+    mobile: bool,
 ) -> Result<Option<Viewer>, sqlx::Error> {
-    // Preserve the supplied spelling in the response. For aliases, offsets
-    // and unknown zones let Intl choose between rejection and web fallback.
+    // Preserve the supplied spelling in the response. The app also accepts
+    // zone names outside the regions listed below and falls back to UTC.
     let server = std::env::var("TZ").ok().filter(|z| !z.is_empty());
     sqlx::query_as(
         "WITH prefs AS (
@@ -172,7 +134,7 @@ async fn viewer<const DIRECT: bool>(
           FROM valid LEFT JOIN prefs ON true
           LEFT JOIN nutrition_programs p ON p.user_id=$1 AND p.is_active
          LIMIT 1"
-    ).bind(owner).bind(requested).bind(server).bind(DIRECT)
+    ).bind(owner).bind(requested).bind(server).bind(mobile)
         .persistent(*PREPARE).fetch_optional(pool).await
 }
 
@@ -402,7 +364,7 @@ impl Summary {
     }
 }
 
-fn present<const DIRECT: bool>(
+fn present(
     v: &Viewer,
     w: &Window,
     rows: Vec<Day>,
@@ -412,7 +374,7 @@ fn present<const DIRECT: bool>(
     let mut summary = Summary::default();
     let mut days = Vec::with_capacity(7);
     for day in rows {
-        if (!DIRECT && day.tied)
+        if (!mobile && day.tied)
             || !day.calories.is_finite()
             || !day.protein.is_finite()
             || (mobile && !day.total.is_finite())
@@ -423,10 +385,10 @@ fn present<const DIRECT: bool>(
         let mut lifting = Vec::new();
         let mut last = None;
         for a in workouts.iter().filter(|a| a.day == day.day) {
-            // Bun sorts by whole seconds and retains the database order on
-            // ties. Avoid inventing an order within either lane.
+            // The website sorts by whole seconds. Avoid inventing an order
+            // for ties within either lane.
             let key = (a.started, a.lifting);
-            if !DIRECT && last == Some(key) {
+            if !mobile && last == Some(key) {
                 return None;
             }
             last = Some(key);
@@ -484,14 +446,14 @@ fn present<const DIRECT: bool>(
     Some(result)
 }
 
-pub(crate) async fn load<const DIRECT: bool>(
+pub(crate) async fn load(
     pool: &PgPool,
     owner: &str,
     date: Option<NaiveDate>,
     zone: Option<&str>,
     mobile: bool,
 ) -> Result<Option<(NaiveDate, Value)>, sqlx::Error> {
-    let Some(mut v) = viewer::<DIRECT>(pool, owner, zone).await? else {
+    let Some(mut v) = viewer(pool, owner, zone, mobile).await? else {
         return Ok(None);
     };
     if !v.configured {
@@ -501,7 +463,7 @@ pub(crate) async fn load<const DIRECT: bool>(
     let w = window(v.today, date);
     let sessions = workouts(pool, owner, w.start, &v.zone).await?;
     let rows = days(pool, owner, w.start, &v, mobile).await?;
-    Ok(present::<DIRECT>(&v, &w, rows, sessions, mobile).map(|body| (v.today, body)))
+    Ok(present(&v, &w, rows, sessions, mobile).map(|body| (v.today, body)))
 }
 
 #[cfg(test)]
