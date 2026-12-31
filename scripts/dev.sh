@@ -2,32 +2,120 @@
 # Run the API and the web app on this machine against a throwaway database.
 # See docs/development.md.
 set -euo pipefail
-cd "$(dirname "$0")/.."
 umask 077
+# With an exported CDPATH, `cd` can land in another folder.
+unset CDPATH
+script=${BASH_SOURCE[0]}
+[[ $script == /* ]] || script=$PWD/$script
+cd -P -- "${script%/*}/.." >/dev/null
+root=$PWD
 
 usage() {
   cat <<'TEXT'
 usage: bash scripts/dev.sh [--reset] [--online] [--check]
+       bash scripts/dev.sh --self-test
 
   --reset   delete the data of earlier runs first
   --online  let the API reach public services, for example for food searches
   --check   stop again as soon as everything runs, exit 0 if it did
+  --self-test  test how the script recognizes its processes and its folder
 TEXT
 }
 fail() { echo "$1" >&2; exit 1; }
 
-reset='' online='' check=''
+reset='' online='' check='' self_test=''
 for arg in "$@"; do
   case $arg in
     --reset) reset=1 ;;
     --online) online=1 ;;
     --check) check=1 ;;
+    --self-test) self_test=1 ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 done
 
-state=$PWD/.dev
+[[ $root/scripts/dev.sh -ef $script ]] || fail "Run scripts/dev.sh from its place in the repository."
+state=$root/.dev
+marker='Made by scripts/dev.sh. Safe to delete while the script is not running.'
+
+# Delete the named entries of .dev/, and only there.
+is_ours() {
+  [[ $1 == /* && $1 == "$root/.dev" && -d $1 && ! -L $1 && -f $1/README && $(<"$1/README") == "$marker" ]]
+}
+wipe() {
+  local name
+  is_ours "$state" || fail "$state was not made by this script. Nothing was deleted."
+  for name in "$@"; do rm -rf -- "$state/${name:?}"; done
+}
+
+# When a process started, from a source that a corrected clock does not change.
+# With it, a number that another process got later is not mistaken for ours.
+# Linux: `ps` works this out from the current time, so it can move. The kernel's
+# clock ticks since boot cannot, and the boot ID tells one boot from the next.
+# macOS: the kernel stores the date once, when the process starts, and `ps`
+# prints that. A fixed time zone and language keep the text the same.
+ticks() {
+  # The name in parentheses can itself hold spaces and parentheses. After the
+  # last one come the state, which is field 3, and the start, field 22.
+  local fields
+  read -r -a fields <<<"${1##*)}"
+  [[ ${fields[0]:-Z} == Z ]] || echo "${fields[19]:-}"
+}
+started() {
+  local line start
+  if [[ $(uname) == Linux ]]; then
+    line=$(cat "/proc/$1/stat" 2>/dev/null) || return 0
+    start=$(ticks "$line")
+    [[ -z $start ]] || echo "$start $(</proc/sys/kernel/random/boot_id)"
+  else
+    LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null || true
+  fi
+}
+
+if [[ -n $self_test ]]; then
+  expect() { [[ $2 == "$3" ]] || fail "$1: expected '$2', got '$3'"; }
+  rest='1 1 0 -1 4194560 100 0 0 0 5 6 0 0 20 0 1 0 987654 1000 50 18446744073709551615'
+  expect 'plain name' 987654 "$(ticks "42 (redis-server) S 1 $rest")"
+  expect 'name with parentheses' 987654 "$(ticks "42 (a) S 1 (b) 7 c)) R 1 $rest")"
+  expect 'name with a line break' 987654 "$(ticks "42 (a
+b) S 1 $rest")"
+  expect 'ended process' '' "$(ticks "42 (bun) Z 1 $rest")"
+
+  folder=$(mktemp -d "${TMPDIR:-/tmp}/dev-self-test.XXXXXXXX")
+  trap 'kill "${first:-}" "${second:-}" 2>/dev/null || true; rm -rf -- "$folder"' EXIT
+  # A real process with such a name. A script keeps the name of its file on Linux.
+  odd="$folder/a) S 1 (b"
+  printf '#!/bin/sh\nsleep 30 & trap "kill $!" TERM; wait\n' >"$odd"
+  chmod 700 "$odd"
+  "$odd" & first=$!
+  sleep .2
+  before=$(started "$first")
+  sleep 1.2
+  "$odd" & second=$!
+  sleep .2
+  [[ -n $before ]] || fail 'No start for a running process'
+  expect 'second read of a running process' "$before" "$(started "$first")"
+  [[ $(started "$second") != "$before" ]] || fail 'Two processes look the same'
+  kill "$first"
+  wait "$first" 2>/dev/null || true
+  expect 'process that has ended' '' "$(started "$first")"
+
+  root=$folder
+  mkdir "$root/.dev" "$root/other"
+  ! is_ours "$root/.dev" || fail 'Accepted a folder without the marker'
+  echo "$marker" | tee "$root/.dev/README" >"$root/other/README"
+  is_ours "$root/.dev" || fail 'Refused its own folder'
+  for path in '' / .dev "$root" "$root/" "$root/other" "$root/.dev/" "$root/other/../.dev"; do
+    ! is_ours "$path" || fail "Accepted '$path'"
+  done
+  mv "$root/.dev" "$root/moved"
+  ln -s moved "$root/.dev"
+  ! is_ours "$root/.dev" || fail 'Accepted a link'
+  echo 'Recognizes its processes and its folder'
+  exit 0
+fi
+
 # The API accepts sign-ins only from this browser address, so it is fixed.
 web_port=58081
 address=http://127.0.0.1:$web_port
@@ -72,9 +160,7 @@ answers() {
 
 # -- One run at a time, and an end to everything it started -------------------
 
-# Each file in run/ names a process of this script and when it started. The time
-# tells it from an unrelated process that got the same number later.
-started() { LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null || true; }
+# Each file in run/ names a process of this script and when it started.
 record() { echo "$2 $(started "$2")" >"$state/run/$1"; }
 running() {
   local pid since now
@@ -106,11 +192,19 @@ finish_all() {
 }
 own() { (set -C; echo "$$ $(started $$)" >"$state/run/owner") 2>/dev/null; }
 cleanup() {
+  local pid
   trap '' INT TERM HUP
   finish_all
+  # Whatever this shell started itself is certainly ours.
+  for pid in $(jobs -pr); do kill "$pid" 2>/dev/null || true; done
   rm -f "$state/run/owner"
 }
 
+mkdir -p "$state"
+if [[ -z $(ls -A "$state") ]]; then echo "$marker" >"$state/README"; fi
+is_ours "$state" || fail "$state was not made by this script. Move it away first."
+# Passwords are in here, so nobody else may look inside.
+chmod 700 "$state"
 mkdir -p "$state/run" "$state/logs"
 if ! own; then
   if pid=$(running owner); then
@@ -128,7 +222,8 @@ trap 'exit 143' TERM HUP
 port_is_free "$web_port" ||
   fail "Port $web_port is in use, maybe by this script in another checkout. Stop that first."
 if [[ -n $reset ]]; then
-  rm -rf -- "$state/postgres" "$state/redis" "$state/release" "$state/settings" "$state/ready"
+  wipe ready settings psql.env postgres redis release logs
+  mkdir "$state/logs"
 fi
 
 # -- Build --------------------------------------------------------------------
@@ -160,7 +255,7 @@ export LC_ALL=C TZ=UTC NO_COLOR=1
 # A first run that was interrupted leaves no `ready` file. Start over then.
 if [[ ! -f $state/ready ]]; then
   echo "Creating a new database in .dev/"
-  rm -rf -- "$state/postgres" "$state/redis"
+  wipe settings postgres redis
   script 'const hex = () => Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("hex");
     for (const name of ["owner", "reader", "writer", "auth", "jobs", "push", "redis"]) console.log(`${name}_password=${hex()}`);
     console.log(`signing_secret=${hex()}`);
@@ -192,6 +287,11 @@ if [[ ! -f $state/ready ]]; then
 \getenv auth auth_password
 \getenv jobs jobs_password
 \getenv push push_password
+-- Keep the passwords out of the server log and of error messages.
+\set VERBOSITY terse
+SET log_statement = none;
+SET log_min_error_statement = panic;
+SET log_min_duration_statement = -1;
 CREATE ROLE km_reader LOGIN PASSWORD :'reader';
 ALTER ROLE km_reader SET default_transaction_read_only = on;
 CREATE ROLE km_writer LOGIN PASSWORD :'writer';
@@ -207,7 +307,7 @@ fi
 echo "Applying the migrations, the exercise catalogue and the grants"
 release=$state/release
 catalogue=web/src/lib/fitness/catalog
-rm -rf -- "$release"
+wipe release
 mkdir -p "$release/api/grants" "$release/$catalogue"
 cp -R api/migrations "$release/api/"
 cp api/grants/{auth,jobs}.sql "$release/api/grants/"
@@ -286,6 +386,10 @@ wait_for web answers "$address/readyz"
 wait_for web answers "$address/"
 
 if [[ -n $check ]]; then
+  sleep 1
+  for name in owner postgres redis api web; do
+    running "$name" >/dev/null || fail "$name is not recognized on a second look."
+  done
   echo "The API and the web app answer at $address"
   exit 0
 fi

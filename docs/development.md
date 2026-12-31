@@ -42,7 +42,7 @@ grep -o '[0-9]* is your Kamille code' .dev/logs/api.log | tail -n 1
 
 1. It installs the web dependencies and builds the API.
 2. It creates a PostgreSQL cluster and a Redis folder in `.dev/`, with random
-   passwords that stay there. Git ignores `.dev/`.
+   passwords that stay there. Only you can read the folder, and Git ignores it.
 3. It applies the migrations, the exercise catalogue and the grants with
    `kamille-migrate deploy`. This happens on every start.
 4. It starts Redis, the API with its background jobs, and Vite. Everything
@@ -95,7 +95,7 @@ afterwards. The times are from CI, without building the dependencies.
 | Job | What it covers | Time |
 | --- | --- | --- |
 | Web | Types, unit tests, the build and the browser check | 3.5 min |
-| Rust, HTTP parity and queues | All Rust and database suites above, the dependency notices and `scripts/dev.sh --check` | 9 min |
+| Rust, HTTP parity and queues | All Rust and database suites above, the dependency notices and `scripts/dev.sh --check` | 10 min |
 | Compose rehearsal | Both images and a complete installation in Docker | 6 min |
 
 The [release checks](releasing.md#check-a-change-locally) list every command.
