@@ -1,6 +1,6 @@
 mod calendar;
 mod oauth;
-use super::{Writer, crypto::Key, input::Input};
+use super::{Writer, crypto::Key, input::Input, lane};
 use crate::{ApiError, User, database::PREPARE, github_reads, integration_directory, sync_history};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
@@ -188,15 +188,27 @@ async fn queue(writer: &Writer, id: &str, provider: &str, setup: bool) -> Result
         StatusCode::SERVICE_UNAVAILABLE,
         "Sync unavailable",
     ))?;
-    sqlx::query_scalar("SELECT public.kamille_api_queue_sync($1,$2,$3,$4)")
-        .bind(id)
-        .bind(Uuid::new_v4())
-        .bind(provider)
-        .bind(setup)
-        .persistent(*PREPARE)
-        .fetch_one(db)
-        .await
-        .map_err(|e| ApiError::database(e, "Could not request sync"))
+    let request = async move |db: &PgPool, id: &str, provider: &str| {
+        sqlx::query_scalar("SELECT public.kamille_api_queue_sync($1,$2,$3,$4)")
+            .bind(id)
+            .bind(Uuid::new_v4())
+            .bind(provider)
+            .bind(setup)
+            .persistent(*PREPARE)
+            .fetch_one(db)
+            .await
+    };
+    // Task changes keep hold of the connection to Todoist, so this waits for
+    // them with the others.
+    let result = if provider == "todoist" {
+        let (db, owner) = (db.clone(), id.to_owned());
+        lane::run(id, async move { request(&db, &owner, "todoist").await })
+            .await
+            .map_err(|_| ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Sync unavailable"))?
+    } else {
+        request(db, id, provider).await
+    };
+    result.map_err(|e| ApiError::database(e, "Could not request sync"))
 }
 async fn setup(Extension(writer): Extension<Writer>, Extension(user): Extension<User>) -> Response {
     if github_slug().is_some() {

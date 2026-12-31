@@ -16,6 +16,7 @@ pub(super) enum Bucket {
     HealthBatch(String),
     Revocation(String),
     Calendar(String),
+    Copies(String),
     Read(String),
     Write(String),
     /// The digest of a session token that this server signed, where the
@@ -215,7 +216,7 @@ impl Limits {
             Bucket::Read(_) | Bucket::Session(_) | Bucket::SessionToken(_) => 300,
             Bucket::Hook(_) | Bucket::Write(_) | Bucket::Complete(_) => 120,
             Bucket::Places(_) => 30,
-            Bucket::Hevy(_) | Bucket::Calendar(_) => 10,
+            Bucket::Hevy(_) | Bucket::Calendar(_) | Bucket::Copies(_) => 10,
             Bucket::Active(_) => 1,
             Bucket::Erasure(_) => 5,
             Bucket::SignedOut(_)

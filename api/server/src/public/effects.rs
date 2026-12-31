@@ -4,6 +4,7 @@ use super::{
     AppSession, Contract,
     crypto::Key,
     input::{invalid, storable},
+    lane::{self, Turn},
 };
 use axum::{
     body::to_bytes,
@@ -26,6 +27,7 @@ pub(super) struct AppInput<const KEY: bool, const BODY: bool> {
     target: String,
     raw: String,
     session: AppSession,
+    _turn: Option<Turn>,
 }
 
 impl<S: Send + Sync, const KEY: bool, const BODY: bool> FromRequest<S> for AppInput<KEY, BODY> {
@@ -109,6 +111,10 @@ impl<S: Send + Sync, const KEY: bool, const BODY: bool> FromRequest<S> for AppIn
                 hex::encode(Sha256::digest(format!("{} {target}\n{text}", parts.method))),
             )
         });
+        let _turn = match key {
+            Some(key) => lane::key(parts.extensions.get(), key).await?,
+            None => None,
+        };
         Ok(Self {
             fields,
             receipt,
@@ -117,6 +123,7 @@ impl<S: Send + Sync, const KEY: bool, const BODY: bool> FromRequest<S> for AppIn
             method: parts.method,
             raw: text.to_owned(),
             session,
+            _turn,
         })
     }
 }
