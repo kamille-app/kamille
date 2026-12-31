@@ -136,3 +136,60 @@ pub async fn sharing(pool: &PgPool, user: &str) -> sqlx::Result<Option<(bool, Op
         .await
         .map_err(failure)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sea_orm::{DbBackend, QueryTrait};
+
+    fn sql(select: &impl QueryTrait) -> String {
+        let text = select.build(DbBackend::Postgres).to_string();
+        // Each column is written with its table.
+        text.replace("\"kamille_api_music_plays\".", "")
+            .replace("\"kamille_api_music_playlists\".", "")
+    }
+
+    #[test]
+    fn a_page_of_plays_starts_after_the_last_one() {
+        let at = |day| format!("2026-01-{day}T00:00:00Z").parse().unwrap();
+        let page = |before| sql(&select_plays("me", "b", at("01"), before, 3));
+        let query = |more: &str| {
+            format!(
+                r#"SELECT "played_at", "track_id", "expires_at" FROM "public"."kamille_api_music_plays" WHERE "user_id" = 'me' AND "binding" = 'b' AND "played_at" > '2026-01-01 00:00:00.000000 +00:00'{more} ORDER BY "played_at" DESC, "track_id" DESC LIMIT 3"#
+            )
+        };
+        let moment = "'2026-01-09 00:00:00.000000 +00:00'";
+        assert_eq!(page(None), query(""));
+        assert_eq!(
+            page(Some((at("09"), None))),
+            query(&format!(r#" AND "played_at" < {moment}"#))
+        );
+        assert_eq!(
+            page(Some((at("09"), Some("t")))),
+            query(&format!(
+                r#" AND ("played_at" < {moment} OR ("played_at" = {moment} AND "track_id" < 't'))"#
+            ))
+        );
+    }
+
+    #[test]
+    fn liked_songs_come_first() {
+        let query = sql(&select_playlists("me", "b"));
+        let order = r#" WHERE "user_id" = 'me' AND "binding" = 'b' ORDER BY "position" ASC NULLS FIRST, "playlist_id" ASC"#;
+        assert!(query.ends_with(order), "{query}");
+    }
+
+    #[test]
+    fn errors_keep_what_callers_tell_apart() {
+        use sea_orm::ConnAcquireErr::Timeout;
+        assert!(matches!(
+            failure(DbErr::ConnectionAcquire(Timeout)),
+            sqlx::Error::PoolTimedOut
+        ));
+        let inner = RuntimeErr::SqlxError(sqlx::Error::WorkerCrashed);
+        assert!(matches!(
+            failure(DbErr::Query(inner)),
+            sqlx::Error::WorkerCrashed
+        ));
+    }
+}

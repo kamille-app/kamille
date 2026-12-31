@@ -176,7 +176,17 @@ fn insights(user: &str) -> sea_query::WithQuery {
     let col = |name: &str| Expr::col(Alias::new(name));
     let name = Alias::new;
     let own = Query::select()
-        .columns(["binding", "playlist_id", "counted", "song_id", "added_at", "expires_at"].map(name))
+        .columns(
+            [
+                "binding",
+                "playlist_id",
+                "counted",
+                "song_id",
+                "added_at",
+                "expires_at",
+            ]
+            .map(name),
+        )
         .from((name("public"), name("kamille_api_music_owned")))
         .and_where(col("user_id").eq(user))
         .to_owned();
@@ -189,7 +199,10 @@ fn insights(user: &str) -> sea_query::WithQuery {
         .from(name("own"))
         .and_where(col("song_id").is_not_null())
         .group_by_col(name("song_id"))
-        .and_having(sea_query::ExprTrait::gt(col("playlist_id").count_distinct(), 1))
+        .and_having(sea_query::ExprTrait::gt(
+            col("playlist_id").count_distinct(),
+            1,
+        ))
         .order_by(name("n"), Order::Desc)
         .order_by_with_nulls(name("last_added"), Order::Desc, NullOrdering::Last)
         .order_by(name("song_id"), Order::Asc)
@@ -210,20 +223,25 @@ fn insights(user: &str) -> sea_query::WithQuery {
         .from(name("ranked"))
         .to_owned();
     let query = Query::select()
-        .expr(Func::cust(name("jsonb_build_object")).args([
-            Expr::val("binding").into(),
-            sea_query::SimpleExpr::SubQuery(None, Box::new(binding.into_sub_query_statement())),
-            Expr::val("ownPlaylists").into(),
-            col("playlist_id").count_distinct(),
-            Expr::val("countedPlaylists").into(),
-            Expr::cust("count(DISTINCT playlist_id) FILTER(WHERE counted)"),
-            Expr::val("songs").into(),
-            Func::coalesce([
-                sea_query::SimpleExpr::SubQuery(None, Box::new(songs.into_sub_query_statement())),
-                Expr::cust("'[]'::jsonb"),
-            ])
-            .into(),
-        ]))
+        .expr(
+            Func::cust(name("jsonb_build_object")).args([
+                Expr::val("binding").into(),
+                sea_query::SimpleExpr::SubQuery(None, Box::new(binding.into_sub_query_statement())),
+                Expr::val("ownPlaylists").into(),
+                col("playlist_id").count_distinct(),
+                Expr::val("countedPlaylists").into(),
+                Expr::cust("count(DISTINCT playlist_id) FILTER(WHERE counted)"),
+                Expr::val("songs").into(),
+                Func::coalesce([
+                    sea_query::SimpleExpr::SubQuery(
+                        None,
+                        Box::new(songs.into_sub_query_statement()),
+                    ),
+                    Expr::cust("'[]'::jsonb"),
+                ])
+                .into(),
+            ]),
+        )
         .from(name("own"))
         .to_owned();
     let mut with = WithClause::new();
@@ -280,10 +298,19 @@ async fn same_answers() {
         let hand = playlists_by_hand(&pool, user, &binding).await;
         let mut port = reads::playlists(&pool, user, &binding).await.unwrap();
         for (_, state) in &mut port {
-            assert!(state.as_object_mut().unwrap().remove("refreshing").is_some());
+            assert!(
+                state
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("refreshing")
+                    .is_some()
+            );
         }
         assert_eq!(port, hand);
-        assert_eq!(insights_built(&pool, user).await, insights_by_hand(&pool, user).await);
+        assert_eq!(
+            insights_built(&pool, user).await,
+            insights_by_hand(&pool, user).await
+        );
         let sharing: Option<(bool, Option<bool>)> = sqlx::query_as(
             "SELECT shares_playlists, liked_enabled FROM public.kamille_api_music_connection
               WHERE user_id = $1 AND status = 'connected'",
@@ -293,7 +320,10 @@ async fn same_answers() {
         .await
         .unwrap();
         assert_eq!(reads::sharing(&pool, user).await.unwrap(), sharing);
-        println!("{user}: {pages} pages, {} playlists and the insights are equal", hand.len());
+        println!(
+            "{user}: {pages} pages, {} playlists and the insights are equal",
+            hand.len()
+        );
     }
 }
 
@@ -329,7 +359,10 @@ async fn a_pools_and_g_errors() {
     }
     let started = Instant::now();
     let error = text(&db, "SELECT 'x'").await.unwrap_err();
-    println!("no free connection after {:?}: {error:?}", started.elapsed());
+    println!(
+        "no free connection after {:?}: {error:?}",
+        started.elapsed()
+    );
     assert!(started.elapsed() >= Duration::from_secs(2));
     assert!(matches!(failure(error), sqlx::Error::PoolTimedOut));
     drop(held);
@@ -338,10 +371,14 @@ async fn a_pools_and_g_errors() {
     let error = text(&db, "SELECT pg_sleep(9)::text").await.unwrap_err();
     println!("too slow after {:?}: {error}", started.elapsed());
     assert_eq!(code(&failure(error)), "57014");
-    let error = text(&db, "SELECT public.spike_busy()::text").await.unwrap_err();
+    let error = text(&db, "SELECT public.spike_busy()::text")
+        .await
+        .unwrap_err();
     assert!(error.sql_err().is_none());
     assert_eq!(code(&failure(error)), "K0007");
-    let error = text(&db, "SELECT 'private words'::integer::text").await.unwrap_err();
+    let error = text(&db, "SELECT 'private words'::integer::text")
+        .await
+        .unwrap_err();
     println!("the text of an error: {error}");
     pool.close().await;
     let error = text(&db, "SELECT 'x'").await.unwrap_err();
@@ -380,11 +417,22 @@ async fn b_columns() {
     println!("find(): {}", all.build(DbBackend::Postgres).sql);
     println!("  {}", all.clone().all(&db).await.unwrap_err());
     println!("count(): {}", all.clone().count(&db).await.unwrap_err());
-    let some = all.clone().into_partial_model::<File>().all(&db).await.unwrap();
+    let some = all
+        .clone()
+        .into_partial_model::<File>()
+        .all(&db)
+        .await
+        .unwrap();
     println!("partial model: {some:?}");
-    assert_eq!((some[0].folder.as_str(), some[0].size_bytes), ("f", Some(3)));
+    assert_eq!(
+        (some[0].folder.as_str(), some[0].size_bytes),
+        ("f", Some(3))
+    );
     let narrow = all.clone().select_only().column(files::Column::Id);
-    println!("select_only().count(): {}", narrow.count(&db).await.unwrap());
+    println!(
+        "select_only().count(): {}",
+        narrow.count(&db).await.unwrap()
+    );
     let filtered = files::Entity::find()
         .filter(files::Column::Key.eq("k"))
         .into_partial_model::<File>();
@@ -403,17 +451,29 @@ async fn statements(pool: &PgPool) -> i64 {
 #[ignore = "scripts/seaorm-spike.sh"]
 async fn c_prepared_statements() {
     let one = |options: PgConnectOptions| async {
-        reader().1.max_connections(1).connect_with(options).await.unwrap()
+        reader()
+            .1
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .unwrap()
     };
     let since = Utc::now() - Days::days(1);
     let port = |pool: PgPool| async move {
-        reads::plays(&pool, "big", "x", since, None, 5).await.map(|_| ())
+        reads::plays(&pool, "big", "x", since, None, 5)
+            .await
+            .map(|_| ())
     };
     let pool = one(reader().0).await;
     for _ in 0..5 {
-        plays_mixed(&pool, "big", "x", since, None, 5, false).await.unwrap();
+        plays_mixed(&pool, "big", "x", since, None, 5, false)
+            .await
+            .unwrap();
     }
-    println!("kept on the server after five unprepared runs through SQLx: {}", statements(&pool).await);
+    println!(
+        "kept on the server after five unprepared runs through SQLx: {}",
+        statements(&pool).await
+    );
     assert_eq!(statements(&pool).await, 0);
     for _ in 0..5 {
         port(pool.clone()).await.unwrap();
@@ -425,14 +485,22 @@ async fn c_prepared_statements() {
     for _ in 0..50 {
         port(pool.clone()).await.unwrap();
     }
-    println!("with statement_cache_capacity(0), after fifty: {}", statements(&pool).await);
+    println!(
+        "with statement_cache_capacity(0), after fifty: {}",
+        statements(&pool).await
+    );
     assert_eq!(statements(&pool).await, 50);
 
     // A transaction pooler hands one server connection to several clients. SQLx
     // numbers its statements from one in each client, so their names meet.
     let pool = one(reader().0).await;
-    sqlx::raw_sql("PREPARE sqlx_s_1 AS SELECT 1").execute(&pool).await.unwrap();
-    plays_mixed(&pool, "big", "x", since, None, 5, false).await.unwrap();
+    sqlx::raw_sql("PREPARE sqlx_s_1 AS SELECT 1")
+        .execute(&pool)
+        .await
+        .unwrap();
+    plays_mixed(&pool, "big", "x", since, None, 5, false)
+        .await
+        .unwrap();
     let error = port(pool.clone()).await.unwrap_err();
     println!("the statement of another client is there: {error}");
     assert_eq!(code(&error), "42P05");
@@ -453,12 +521,16 @@ fn shape(plan: &Value, depth: usize, out: &mut Vec<String>) {
 }
 async fn explain(pool: &PgPool, sql: &str, values: SqlxValues) -> (Vec<String>, f64, i64) {
     let sql = format!("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) {sql}");
-    let row = sqlx::query_with(&sql, values).fetch_one(pool).await.unwrap();
+    let row = sqlx::query_with(&sql, values)
+        .fetch_one(pool)
+        .await
+        .unwrap();
     let plan: Value = row.get(0);
     let plan = &plan[0]["Plan"];
     let mut lines = Vec::new();
     shape(plan, 0, &mut lines);
-    let pages = plan["Shared Hit Blocks"].as_i64().unwrap() + plan["Shared Read Blocks"].as_i64().unwrap();
+    let pages =
+        plan["Shared Hit Blocks"].as_i64().unwrap() + plan["Shared Read Blocks"].as_i64().unwrap();
     (lines, plan["Total Cost"].as_f64().unwrap(), pages)
 }
 
@@ -489,23 +561,65 @@ async fn d_plans() {
         ("plays, after a song", Some((*at, Some(id.as_str())))),
     ] {
         let built = reads::select_plays(user, &binding, since, before, 101);
-        cases.push((name, PLAYS, hand(before), built.into_query().build_sqlx(builder())));
+        cases.push((
+            name,
+            PLAYS,
+            hand(before),
+            built.into_query().build_sqlx(builder()),
+        ));
     }
     let partial = {
-        // What into_partial_model asks for.
         use outbound::entities::playlists::Column as C;
+        // What into_partial_model asks for.
         reads::select_playlists(user, &binding)
             .select_only()
-            .columns([C::PlaylistId, C::ListedUntil, C::ReadUntil, C::ItemCount, C::Refused, C::Complete, C::Refreshing, C::Stored])
+            .columns([
+                C::PlaylistId,
+                C::ListedUntil,
+                C::ReadUntil,
+                C::ItemCount,
+                C::Refused,
+                C::Complete,
+                C::Refreshing,
+                C::Stored,
+            ])
     };
-    let values = |list: &[&str]| SqlxValues(sea_query::Values(list.iter().map(|v| (*v).into()).collect()));
-    cases.push(("playlists", PLAYLISTS, values(&[user, &binding]), partial.into_query().build_sqlx(builder())));
-    cases.push(("insights", INSIGHTS, values(&[user]), insights(user).build_sqlx(builder())));
+    // The count of stored songs, asked for or not.
+    use outbound::entities::playlists::Column as C;
+    let ids = reads::select_playlists(user, &binding)
+        .select_only()
+        .column(C::PlaylistId);
+    let whole = reads::select_playlists(user, &binding);
+    for (name, select) in [("playlist ids only", ids), ("find(), every column", whole)] {
+        let (sql, args) = select.into_query().build_sqlx(builder());
+        let (lines, cost, pages) = explain(&pool, &sql, args).await;
+        let counts = lines.iter().any(|line| line.contains("Aggregate"));
+        println!("{name}: cost {cost}, {pages} pages, counts songs: {counts}");
+    }
+    let values = |list: &[&str]| {
+        SqlxValues(sea_query::Values(
+            list.iter().map(|v| (*v).into()).collect(),
+        ))
+    };
+    cases.push((
+        "playlists",
+        PLAYLISTS,
+        values(&[user, &binding]),
+        partial.into_query().build_sqlx(builder()),
+    ));
+    cases.push((
+        "insights",
+        INSIGHTS,
+        values(&[user]),
+        insights(user).build_sqlx(builder()),
+    ));
     for (name, sql, bound, (built, args)) in cases {
         let (old, old_cost, old_pages) = explain(&pool, sql, bound).await;
         let (new, new_cost, new_pages) = explain(&pool, &built, args).await;
         println!("\n## {name}\n{built}");
-        println!("by hand: cost {old_cost}, {old_pages} pages. SeaORM: cost {new_cost}, {new_pages} pages");
+        println!(
+            "by hand: cost {old_cost}, {old_pages} pages. SeaORM: cost {new_cost}, {new_pages} pages"
+        );
         if old == new {
             println!("the same plan:\n{}", new.join("\n"));
         } else {
@@ -560,7 +674,10 @@ async fn e_types() {
     let found = types::Entity::find()
         .filter(C::Kind.eq(Kind::Connected))
         .filter(C::Local.lt(Utc::now().naive_utc()))
-        .filter(C::Id.is_in([uuid::Uuid::from_u128(1), uuid::Uuid::from_u128(0x4000_8000_0000_0000_0001)]))
+        .filter(C::Id.is_in([
+            uuid::Uuid::from_u128(1),
+            uuid::Uuid::from_u128(0x4000_8000_0000_0000_0001),
+        ]))
         .all(&db)
         .await
         .unwrap();
@@ -569,17 +686,29 @@ async fn e_types() {
     assert_eq!((found[0].amount, found[0].total), (12345678.9, None));
     println!("{}", types::Entity::find().build(DbBackend::Postgres).sql);
     let one = |column: C| types::Entity::find().select_only().column(column);
-    let error = one(C::Kind).into_tuple::<Narrow>().all(&db).await.unwrap_err();
+    let error = one(C::Kind)
+        .into_tuple::<Narrow>()
+        .all(&db)
+        .await
+        .unwrap_err();
     println!("a value the enum does not know: {error:?}");
     println!("known: {:?}", Narrow::Error.to_value());
-    let error = one(C::Local).into_tuple::<DateTime<Utc>>().all(&db).await.unwrap_err();
+    let error = one(C::Local)
+        .into_tuple::<DateTime<Utc>>()
+        .all(&db)
+        .await
+        .unwrap_err();
     println!("a column without a zone read as UTC: {error}");
     let raw = types::Entity::find()
         .select_only()
         .column_as(sea_query::Expr::col(C::Amount), "amount");
     let error = raw.into_tuple::<f64>().all(&db).await.unwrap_err();
     println!("numeric without a cast: {error}");
-    let error = one(C::Total).into_tuple::<i64>().all(&db).await.unwrap_err();
+    let error = one(C::Total)
+        .into_tuple::<i64>()
+        .all(&db)
+        .await
+        .unwrap_err();
     println!("null into a plain number: {error}");
     let error = one(C::Total).into_tuple::<Option<i32>>().all(&db).await;
     println!("bigint into i32, when it is null: {error:?}");
@@ -592,7 +721,10 @@ fn report(name: &str, times: &mut [u128], calls: u64, bytes: u64) {
     let runs = times.len() as u64;
     println!(
         "{name:<34} {runs:>5} runs  p50 {:>8.1}  p95 {:>8.1}  mean {mean:>8.1} µs  {:>6} allocations  {:>8} bytes",
-        at(0.5), at(0.95), calls / runs, bytes / runs,
+        at(0.5),
+        at(0.95),
+        calls / runs,
+        bytes / runs,
     );
 }
 
@@ -652,17 +784,35 @@ async fn timings() {
     );
 }
 
-type Own = (String, bool, Option<String>, Option<DateTime<Utc>>, Option<DateTime<Utc>>);
+type Own = (
+    String,
+    bool,
+    Option<String>,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+);
 /// The simple alternative: read the rows, and count them here.
 async fn own_rows(pool: &PgPool, user: &str) -> usize {
     use sea_query::Alias;
     let query = sea_query::Query::select()
-        .columns(["playlist_id", "counted", "song_id", "added_at", "expires_at"].map(Alias::new))
+        .columns(
+            [
+                "playlist_id",
+                "counted",
+                "song_id",
+                "added_at",
+                "expires_at",
+            ]
+            .map(Alias::new),
+        )
         .from((Alias::new("public"), Alias::new("kamille_api_music_owned")))
         .and_where(sea_query::Expr::col(Alias::new("user_id")).eq(user))
         .to_owned();
     let (sql, values) = query.build_sqlx(sea_query::PostgresQueryBuilder);
-    let rows: Vec<Own> = sqlx::query_as_with(&sql, values).fetch_all(pool).await.unwrap();
+    let rows: Vec<Own> = sqlx::query_as_with(&sql, values)
+        .fetch_all(pool)
+        .await
+        .unwrap();
     let mut held = std::collections::HashMap::<&str, std::collections::BTreeSet<&str>>::new();
     for (list, _, song, _, _) in &rows {
         if let Some(song) = song {
