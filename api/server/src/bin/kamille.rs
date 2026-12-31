@@ -25,12 +25,13 @@ const HELP: &str = "Usage
   kamille admins remove EMAIL [--last]
   kamille features list [EMAIL]
   kamille features enable EMAIL FEATURE
-  kamille features disable EMAIL FEATURE
+  kamille features disable EMAIL FEATURE [--connected]
   kamille registrations open|close|status
 
 For create and reset-password, pipe one password line to stdin.
 Use a non-interactive pipe or file. Never pass a password as an argument.
-Add --last to remove the only administrator whose account is enabled.";
+Add --last to remove the only administrator whose account is enabled.
+Add --connected to switch google_calendar off while a calendar is connected.";
 const DATABASE_ERROR: &str = "Database operation failed. Check the migration login and schema.";
 type Result<T> = std::result::Result<T, &'static str>;
 
@@ -44,7 +45,8 @@ enum Command<'a> {
     AddAdmin(&'a str),
     RemoveAdmin(&'a str, bool),
     Features(Option<&'a str>),
-    Feature(&'a str, &'a str, bool),
+    Enabled(&'a str, &'a str),
+    Disabled(&'a str, &'a str, bool),
     Registration(Option<bool>),
 }
 
@@ -63,8 +65,15 @@ fn parse<'a>(args: &[&'a str]) -> Result<Command<'a>> {
         ["admins", "remove", email, "--last"] => Ok(Command::RemoveAdmin(email, true)),
         ["features", "list"] => Ok(Command::Features(None)),
         ["features", "list", email] => Ok(Command::Features(Some(email))),
-        ["features", "enable", email, name] => Ok(Command::Feature(email, name, true)),
-        ["features", "disable", email, name] => Ok(Command::Feature(email, name, false)),
+        ["features", "enable", email, name] => Ok(Command::Enabled(email, name)),
+        ["features", "disable", email, name] => Ok(Command::Disabled(email, name, false)),
+        [
+            "features",
+            "disable",
+            email,
+            name @ "google_calendar",
+            "--connected",
+        ] => Ok(Command::Disabled(email, name, true)),
         ["registrations", "open"] => Ok(Command::Registration(Some(true))),
         ["registrations", "close"] => Ok(Command::Registration(Some(false))),
         ["registrations", "status"] => Ok(Command::Registration(None)),
@@ -217,13 +226,15 @@ async fn run() -> Result<()> {
         Command::List => users(&pool, false).await?,
         Command::Admins => users(&pool, true).await?,
         Command::AddAdmin(email) => {
-            let changed = operator::add_admin(&auth, email).await?;
+            let (changed, name, email) = operator::add_admin(&auth, email).await?;
             println!(
-                "{}",
+                "{} <{}> {}",
+                name.escape_debug(),
+                email.escape_debug(),
                 if changed {
-                    "Account is now an administrator."
+                    "is now an administrator."
                 } else {
-                    "Account was already an administrator. Nothing changed."
+                    "was already an administrator. Nothing changed."
                 }
             );
         }
@@ -239,8 +250,10 @@ async fn run() -> Result<()> {
             );
         }
         Command::Features(email) => features(&auth, email).await?,
-        Command::Feature(email, name, on) => {
-            let changed = operator::set_feature(&auth, email, name, on).await?;
+        Command::Enabled(email, name) | Command::Disabled(email, name, _) => {
+            let on = matches!(command, Command::Enabled(..));
+            let connected = matches!(command, Command::Disabled(.., true));
+            let changed = operator::set_feature(&auth, email, name, on, connected).await?;
             let state = if on { "on" } else { "off" };
             if changed {
                 println!("Feature {name} is now {state} for this account.");
@@ -304,6 +317,13 @@ mod tests {
             &["registrations", "open", "secret-value"],
             &["admins", "remove", "test@example.test", "secret-value"],
             &["features", "enable", "test@example.test"],
+            &[
+                "features",
+                "disable",
+                "test@example.test",
+                "bowel_movement_tracking",
+                "--connected",
+            ],
         ] {
             assert_eq!(parse(args).err(), Some(HELP));
             assert!(!HELP.contains("secret-value"));
