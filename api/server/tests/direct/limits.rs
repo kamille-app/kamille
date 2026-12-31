@@ -82,4 +82,62 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
         assert_eq!(response.status(), 400);
     }
     assert!(limited.is_some());
+    sign_in_routes(client).await;
+}
+
+/// The rule for these looks at the middle and the end of a path. A code route
+/// that it does not know would only have the wide limit of the others.
+async fn sign_in_routes(client: &Client) {
+    let listed: Value = serde_json::from_str(include_str!("../../../routes.json")).unwrap();
+    let mut groups = [vec![], vec![], vec![]];
+    for route in listed.as_object().unwrap().values().flat_map(|v| {
+        v.as_object()
+            .unwrap()
+            .keys()
+            .filter_map(|r| r.strip_prefix("POST /api/auth/"))
+    }) {
+        let mut answered = 0;
+        while answered < 6 {
+            let request = client
+                .post(format!("{URL}/api/auth/{route}"))
+                .header("origin", ORIGIN)
+                .json(&json!({}));
+            if request.send().await.unwrap().status() == 429 {
+                break;
+            }
+            answered += 1;
+        }
+        // Others in this test may have signed in just now.
+        groups[match answered {
+            ..=3 => 0,
+            5 => 1,
+            _ => 2,
+        }]
+        .push(route);
+    }
+    assert_eq!(
+        groups,
+        [
+            vec![
+                "request-password-reset",
+                "reset-password",
+                "send-verification-email",
+                "sign-in/email",
+            ],
+            vec![
+                "change-email/code/confirm",
+                "change-email/code/send",
+                "change-password",
+                "sign-up/code/finish",
+                "sign-up/code/send",
+                "sign-up/code/verify",
+            ],
+            vec![
+                "change-email",
+                "revoke-other-sessions",
+                "sign-out",
+                "sign-up/email",
+            ],
+        ]
+    );
 }
