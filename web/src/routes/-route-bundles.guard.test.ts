@@ -6,11 +6,12 @@
  * always in the shared part.
  *
  * It reads the source, so it knows a component by its name: a capital first
- * and a small letter somewhere. It does not follow imports. Page code that the
- * root, the app shell or a loader imports still reaches every page, and only
- * the size of a build shows that.
+ * and a small letter somewhere. It follows imports only from the root and the
+ * landing page. Page code that a loader imports still reaches every page, and
+ * only the size of a build shows that: `scripts/spa/smoke.ts` has the limits.
  */
-import { globSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
 
 const files = globSync("src/routes/**/*.{ts,tsx}").filter(
@@ -77,4 +78,62 @@ it("loads no validation library to read an address", () => {
     );
   });
   expect(heavy).toEqual([]);
+});
+
+/** What a file imports as it loads, without types and `import()`. */
+function importsOf(source: string): string[] {
+  return [
+    ...source.matchAll(
+      /^(?:import|export)\s+(?!type\b)(?:[\w*{][^;]*?\sfrom\s+)?"([^"]+)"/gm
+    ),
+  ].map(([, name]) => name!);
+}
+
+/** The packages behind some files, each with the way that leads to it. */
+function packagesBehind(entries: string[]): Map<string, string> {
+  const packages = new Map<string, string>();
+  const seen = new Map(entries.map((file) => [file, file]));
+  for (const [file, way] of seen) {
+    for (const name of importsOf(readFileSync(file, "utf8"))) {
+      if (!/^(?:@\/|\.)/.test(name)) {
+        if (!packages.has(name)) packages.set(name, way);
+        continue;
+      }
+      const base = name.startsWith("@/")
+        ? join("src", name.slice(2))
+        : join(dirname(file), name);
+      const found = ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]
+        .map((end) => base + end)
+        .find((path) => /\.tsx?$/.test(path) && existsSync(path));
+      if (found && !seen.has(found)) seen.set(found, `${way} > ${found}`);
+    }
+  }
+  return packages;
+}
+
+it("follows imports, but not types or what loads later", () => {
+  const source = `import "a";
+import type { B } from "b";
+import { c, type C } from "c";
+import {
+  d,
+} from "d";
+export { e } from "e";
+export type { F } from "f";
+const g = () => import("g");
+`;
+  expect(importsOf(source)).toEqual(["a", "c", "d", "e"]);
+});
+
+it("keeps what a first visit does not need out of the landing page", () => {
+  const packages = packagesBehind([
+    "src/router.tsx",
+    "src/routes/__root.tsx",
+    "src/routes/index.tsx",
+  ]);
+  // The way through the files works at all.
+  expect([...packages.keys()]).toContain("@radix-ui/react-slot");
+  const late =
+    /^(?:arktype|cmdk|motion|sonner|date-fns|react-markdown|maplibre-gl|@tanstack\/charts|@dnd-kit|@radix-ui\/react-(?!slot$))/;
+  expect([...packages].filter(([name]) => late.test(name))).toEqual([]);
 });

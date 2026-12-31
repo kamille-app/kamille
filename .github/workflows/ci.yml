@@ -89,6 +89,8 @@ jobs:
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
           cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored
       - run: bun test ./api/writer-grants.test.ts
+      - name: Start the development script on new and on existing data
+        run: bash scripts/dev.sh --self-test && bash scripts/dev.sh --check && bash scripts/dev.sh --check
       - run: bash api/parity/ci.sh --local
       - run: bash scripts/queue-maintenance.sh
       - run: bash scripts/migrate-deploy-test.sh

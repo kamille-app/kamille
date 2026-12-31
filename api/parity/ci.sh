@@ -151,6 +151,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/music.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
+"${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -211,6 +212,7 @@ require_test() {
     { echo "Missing fixture test: $2" >&2; exit 1; }
 }
 require_test "$public_test" without_gateway
+require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
@@ -254,11 +256,12 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
+# One at a time: each of these tests starts the listener on the same port.
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored
+  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
 touch "$scratch/done"
 wait "$runner"
 runner=

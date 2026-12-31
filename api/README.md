@@ -108,6 +108,10 @@ a 3.5-second statement timeout. Check pool waits under load.
 
 ## Running the listener
 
+For development, [scripts/dev.sh](../docs/development.md) creates a local
+database and starts the API and the web app. The rest of this section is for
+running the API yourself.
+
 Use an isolated local database with the reader, identity login and an
 independent `BETTER_AUTH_SECRET` of at least 32 bytes in the API environment.
 For a local browser session start a debug build from the repository root,
