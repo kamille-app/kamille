@@ -6,13 +6,14 @@ import sys
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
 
-origin = "http://localhost:8080"
+origin = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080"
 email = "reader@example.invalid"
 session = SimpleCookie()
 
 
 def request(method, path, data=None, expected=200, mime="application/json"):
-    headers = {"Origin": origin}
+    # A TLS proxy adds the address it saw after anything the request came with.
+    headers = {"Origin": origin, "X-Forwarded-For": "192.0.2.1, 198.51.100.7"}
     if session:
         headers["Cookie"] = "; ".join(f"{key}={v.value}" for key, v in session.items())
     if data is not None:

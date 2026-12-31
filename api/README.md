@@ -59,10 +59,15 @@ Run from the repository root. Supply the schema owner's connection in
 cargo run --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 ```
 
-The migrator serializes deployments with an advisory lock. It applies
+The migrator serializes deployments with an advisory lock and gives up after
+`KAMILLE_MIGRATION_LOCK_SECONDS`, 60 by default. It applies
 consecutive transactional [SQLx migrations](migrations) from 0001 and records
 checksums in `public._sqlx_migrations`. It then synchronizes the
-[exercise catalogue](../web/src/lib/fitness/catalog/exercises.json).
+[exercise catalogue](../web/src/lib/fitness/catalog/exercises.json) and
+writes only the exercises that differ.
+For an installation whose logins exist, the image's
+[migrate-deploy](../docs/self-hosting.md#update-the-database-before-a-deploy)
+command also reapplies the grants below.
 Never edit applied migrations or their recorded checksums.
 
 As owner, review the grant scripts and apply them to the migrated database
@@ -86,9 +91,13 @@ bun --no-env-file api/writer-grants.ts > "$release_dir/writer.sql"
 
 Reconcile grants whenever the manifests or schema change. Review obsolete
 column privileges separately. Avoid monitoring roles, direct table access and
-overlapping memberships even with `NOINHERIT`. Older writers may reject extra
-functions. Drain incompatible replicas before changing permissions and keep
-the previous grant set for rollback. The API never migrates at startup.
+overlapping memberships even with `NOINHERIT`. The writer SQL fails if the
+writer can call any function outside its list. The API check at startup and in
+`/readyz` needs every function that the running version calls, but accepts
+additional `kamille_api_` functions with the same owner, pinned search path and
+grants. A deploy can therefore grant new functions before the previous version
+stops. Versions without this rule reject extra functions, so drain them first.
+Keep the previous grant set for rollback. The API never migrates at startup.
 
 Budget up to three reader connections, two writer connections and five
 identity connections per API process, plus the enabled worker
@@ -124,6 +133,9 @@ setup and OAuth callbacks.
 - Check `GET /readyz` on port 8080. It verifies reader and identity access
   and, when enabled, the writer. Standalone mode also checks worker health.
   A writable non-standalone fixture requires a recent effect heartbeat.
+  All callers share one answer for two seconds, and only one check runs at a
+  time. A check that takes over three seconds in total counts as not ready.
+  PostgreSQL stops its statement shortly before, which frees the connection.
   Readiness alone cannot confirm job completion or provider delivery.
 - Keep the existing signing secret across releases to preserve sessions and
   OAuth refresh grants. Sign-in uses email. Test verification, recovery,
@@ -141,7 +153,10 @@ reuse must fail. Reconcile ambiguous results before resubmitting a mutation.
 
 Rust handles `/mcp`, discovery under `/.well-known/`, OAuth authorization,
 registration, exchange and revocation. The browser renders `/oauth/consent`
-and calls `/api/oauth/consent`. Machine callbacks verify their own credentials.
+and calls `/api/oauth/consent`. An authorization request that repeats a
+parameter is refused. The `request` in the GET answer is the request as Rust
+checked it, and the page posts it back with the decision. Machine callbacks
+verify their own credentials.
 Keep the original path, query, method, body, authorization, origin, cookies,
 streaming responses, redirects and cache headers intact at ingress.
 

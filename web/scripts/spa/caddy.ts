@@ -23,15 +23,17 @@ const headers = release.headers
   .slice(1)
   .map((line) => {
     const colon = line.indexOf(":");
-    // One image serves many hosts, so Caddy reads this setting when it starts.
-    const value = line
-      .slice(colon + 1)
-      .trim()
-      .replace(
-        /connect-src [^;]+/,
-        `connect-src 'self' ${MAP_TILES} {$KAMILLE_STORAGE_ORIGIN:https:}`
-      );
-    return `header ${line.slice(0, colon).trim()} "${value}"`;
+    const name = line.slice(0, colon).trim();
+    let value = line.slice(colon + 1).trim();
+    // One image serves many hosts, so Caddy reads these settings when it
+    // starts. start.sh checks them first.
+    if (name === "Strict-Transport-Security")
+      value = `{$KAMILLE_HSTS:${value}}`;
+    value = value.replace(
+      /connect-src [^;]+/,
+      `connect-src 'self' ${MAP_TILES} {$KAMILLE_STORAGE_ORIGIN:https:}`
+    );
+    return `header ${name} "${value}"`;
   });
 
 // Match the original escaped URI. Exercise names may contain an encoded

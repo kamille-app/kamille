@@ -34,13 +34,42 @@ cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- 
 bun test ./api/writer-grants.test.ts
 bash api/parity/ci.sh --local
 bash scripts/queue-maintenance.sh
+bash scripts/migrate-deploy-test.sh
 bash scripts/compose-test.sh
 ```
 
 The web job tests the built SPA in Chromium. The Rust job also checks grants,
-HTTP behavior and queue interoperability with disposable PostgreSQL 16 and
-Redis instances. Keep the web dependencies installed for the queue test.
+HTTP behavior, repeated deploy migrations and queue interoperability with
+disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
+
+## Dependencies and base images
+
+Base images are pinned by digest next to their tag. The digests name the
+multi-platform index, so AMD64 and ARM64 builds use the same line. Actions
+are pinned by commit. Nothing updates them automatically, so security updates
+of the base images arrive only when someone refreshes the digests. The weekly
+advisory check below reads the lockfiles, not the images. To find the current
+digest of a tag, run
+
+```sh
+docker buildx imagetools inspect debian:bookworm-slim
+```
+
+and copy the first `Digest`. Include the images in `compose.yaml`, and keep
+PostgreSQL on its major version so that it can read the existing data.
+
+The [advisory check](../.github/workflows/advisories.yml) compares
+`api/Cargo.lock` and `web/bun.lock` with the public [OSV](https://osv.dev)
+data every week and lists the result in the summary of the run. Start it by
+hand from the Actions tab. Neither run fails, because GitHub lists them under
+the newest commit on `main`. A pull request that changes a lockfile fails
+only if it adds an advisory. To run the same lookup locally with
+[osv-scanner](https://github.com/google/osv-scanner/releases) and `jq`, use
+
+```sh
+bash scripts/advisories.sh /path/to/osv-scanner
+```
 
 ## Publish a rolling release
 
@@ -121,7 +150,11 @@ the two images are separate operations, so a failed run can leave a partial
 pair. Hold the release until publication succeeds for both images.
 
 Keep deployment credentials, infrastructure configuration, approvals and
-rollout steps private. Review migration and grant compatibility before
-switching to the pinned pair. Retain the previous pair of digests and a
-database recovery plan. Rolling back images alone cannot reverse schema
-changes. This repository's workflows never contact production.
+rollout steps private. Run `migrate-deploy` from the new API image as the
+pre-deploy command. It [updates the schema, catalog and grants](self-hosting.md#update-the-database-before-a-deploy)
+with the owner login and is safe to repeat. The previous API keeps serving
+meanwhile, so check that it works with the new migrations, `auth.sql` and
+grants before switching to the pinned pair. Retain the previous pair of
+digests and a database recovery plan. Rolling back images alone cannot reverse schema
+changes. Skip the pre-deploy command for a rollback, because an older image refuses a
+database with newer migrations. This repository's workflows never contact production.

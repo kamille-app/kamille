@@ -1,6 +1,6 @@
 # Static files for a site whose API has its own origin. The final image holds
 # only the finished files in /dist, for a static host or script to copy out.
-FROM oven/bun:1.4.4 AS build
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -10,6 +10,7 @@ COPY src ./src
 COPY scripts/spa ./scripts/spa
 ARG VITE_KAMILLE_API_ORIGIN
 ARG VITE_KAMILLE_ADMIN_ORIGIN
+ARG VITE_KAMILLE_HSTS
 ARG VITE_KAMILLE_LEGACY_MCP
 ARG VITE_KAMILLE_REVISION
 ARG VITE_KAMILLE_STORAGE_ORIGIN

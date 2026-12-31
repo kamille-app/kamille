@@ -15,6 +15,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { AuthProvider } from "@/lib/auth/use-auth";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { siteShareMeta } from "@/lib/landing-share";
+import { reloadForMissingChunk } from "@/lib/stale-chunks";
 import { AnimatePresence, m } from "motion/react";
 import "@/styles/app.css";
 
@@ -59,6 +60,10 @@ export const Route = createRootRouteWithContext<{
       <DefaultCatchBoundary {...props} />
     </RootDocument>
   ),
+  // Most pages fail inside the ErrorBoundary below, which does the same.
+  onCatch: (error) => {
+    reloadForMissingChunk(error);
+  },
   notFoundComponent: () => <DefaultNotFound />,
   component: RootComponent,
 });

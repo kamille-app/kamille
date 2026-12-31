@@ -21,6 +21,11 @@ For a single origin, terminate TLS at a proxy that serves the SPA and forwards A
 that same origin. Reject unexpected hostnames at the proxy and keep the API
 port private. Browser writes must send the matching Origin header. Session,
 signup proof and OAuth state cookies are host-only and secure over HTTPS.
+With Compose, also [name your TLS proxy](self-hosting.md#behind-a-tls-proxy)
+so that limits count each visitor separately. Without Compose, set
+`KAMILLE_API_TRUSTED_PROXIES` on the API to the CIDR range of the proxy that
+connects to it, for example `192.0.2.7/32`, and have that proxy replace
+`X-Real-IP` with the visitor's address. Separate several ranges with commas.
 
 Register the exact callback URL with each enabled OAuth provider. For
 example, Google Calendar uses
@@ -60,8 +65,9 @@ redirects and page rules for this setup included.
 Only when the same MCP server is also reachable at the original public
 HTTPS origin, set `KAMILLE_LEGACY_MCP=1` on the API to recognize that
 origin's exact `/mcp` resource and return its issuer during consent.
-The old authorization endpoint must supply the original resource URL even
-when the client omits it. Keep discovery, bearer challenges and token
+The old authorization endpoint must supply the original resource URL when
+the client omits it, and leave it alone when the client sends one, because
+a repeated parameter is refused. Keep discovery, bearer challenges and token
 requests on the matching host. Set `VITE_KAMILLE_LEGACY_MCP=1` when
 building the SPA to show reconnect guidance to existing connector users.
 Remove both settings after retiring the old endpoint.
@@ -79,7 +85,8 @@ setting any HTTPS host is allowed, so nothing changes until you set it.
 - For Compose, set `KAMILLE_STORAGE_ORIGIN` in `.env` and run
   `docker compose up -d`. The bundled storage is served from the public
   origin, so use the value of `KAMILLE_PUBLIC_ORIGIN`. With your own storage
-  service, use the origin of its `S3_ENDPOINT`.
+  service, use the origin of its `S3_ENDPOINT`. The web container does not
+  start with a value in another form, such as one with a path.
 
 Upload a picture afterwards. If the browser console reports a refused
 connection, the setting does not match the storage. Change both together
@@ -133,6 +140,7 @@ for each host and all generated links return to the configured one.
 
 Local HTTP fails startup with edge secrets, trusted proxy ranges, Cloudflare
 proxy ranges or `RAILWAY_ENVIRONMENT_ID`. Leave these variables unset.
+Compose sets the trusted proxy range itself, and only when local HTTP is off.
 The Compose mode does not log mail proofs or reset links. The separate
 [Vite development setup](../api/README.md#running-the-listener) uses a
 debug API on `127.0.0.1` with `KAMILLE_LOCAL_HTTP=1` and no explicit

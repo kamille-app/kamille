@@ -10,13 +10,14 @@ import {
 import { resolve } from "node:path";
 import { dependencyNotices } from "./dependencies.ts";
 import { connectSources } from "../../src/lib/http/content-security-policy.ts";
-import { staticShell } from "./headers.ts";
+import { hsts, staticShell } from "./headers.ts";
 import { pageRoutes } from "./pages.ts";
 import { redirectRules, siteOrigins } from "./redirects.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const output = resolve(root, "dist/spa/client");
 const { api, admin, storage } = siteOrigins(process.env);
+const transport = hsts(process.env.VITE_KAMILLE_HSTS);
 const connect = connectSources(storage, api);
 mkdirSync(resolve(root, "dist/spa"), { recursive: true });
 
@@ -71,7 +72,7 @@ try {
   if (!shell.includes('type="module"') || !shell.includes("__root__")) {
     throw new Error("Missing TanStack Start SPA entry");
   }
-  const { html, rules } = staticShell(shell, connect);
+  const { html, rules } = staticShell(shell, transport, connect);
   writeFileSync(resolve(client, "index.html"), html);
   writeFileSync(resolve(client, "_headers"), rules);
   // A single-origin proxy routes API requests itself.

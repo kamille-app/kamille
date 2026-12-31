@@ -1,5 +1,5 @@
-use sqlx::PgPool;
-use std::{env, sync::LazyLock};
+use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
+use std::{env, sync::LazyLock, time::Instant};
 
 pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
     let value = env::var("DATABASE_PREPARED_STATEMENTS").unwrap_or_default();
@@ -9,9 +9,26 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
     )
 });
 
+/// A transaction for one statement that PostgreSQL stops at `deadline`. Dropping a
+/// query does not stop it, and its connection stays busy until the statement ends.
+pub async fn until(
+    pool: &PgPool,
+    deadline: Instant,
+) -> sqlx::Result<Transaction<'static, Postgres>> {
+    let mut tx = pool.begin().await?;
+    let left = deadline.saturating_duration_since(Instant::now());
+    sqlx::query("SELECT set_config('statement_timeout', $1, true)")
+        // Zero would mean no limit.
+        .bind(left.as_millis().max(1).to_string())
+        .persistent(*PREPARE)
+        .execute(&mut *tx)
+        .await?;
+    Ok(tx)
+}
+
 // Match the provisioning manifest, including every view, without reading
 // personal data. An owner URL, missing migration or missing grant fails closed.
-pub async fn ready(pool: &PgPool) -> bool {
+pub async fn ready(db: impl PgExecutor<'_>) -> bool {
     let check = sqlx::query_scalar::<_, bool>(
         "SELECT pg_has_role(current_user, 'kamille_api_reader', 'USAGE')
           AND current_setting('transaction_read_only') = 'on'
@@ -51,7 +68,7 @@ pub async fn ready(pool: &PgPool) -> bool {
     )
     .bind(include_str!("../../../reader.json"))
     .persistent(false)
-    .fetch_one(pool)
+    .fetch_one(db)
     .await;
     matches!(check, Ok(true))
 }

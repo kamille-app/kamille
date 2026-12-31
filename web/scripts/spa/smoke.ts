@@ -9,6 +9,7 @@ import {
 } from "../../src/lib/http/content-security-policy.ts";
 import { resolve, sep } from "node:path";
 import { directPage } from "./edge/handler.ts";
+import { hsts } from "./headers.ts";
 import { chromium } from "playwright-core";
 import { sourceCodeUrl } from "../../src/lib/source-code-url.ts";
 
@@ -27,6 +28,10 @@ for (const rule of rules) {
   assert.ok(separator > 0);
   headers[rule.slice(0, separator).trim()] = rule.slice(separator + 2);
 }
+assert.equal(
+  headers["Strict-Transport-Security"],
+  hsts(process.env.VITE_KAMILLE_HSTS)
+);
 const policy = headers["Content-Security-Policy"];
 assert.equal(
   policy.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g, ""),
@@ -171,6 +176,57 @@ try {
   await page.getByText(/Ask this server’s administrator/).waitFor();
   assert.equal(await page.locator('a[href^="mailto:"]').count(), 0);
 
+  // A release replaces the files of a page while this tab is open.
+  const opened: string[] = [];
+  page.on("request", (request) => {
+    if (request.isNavigationRequest())
+      opened.push(new URL(request.url()).pathname);
+  });
+  let released = false;
+  const terms = /\/assets\/terms-[\w-]{8}\.js$/;
+  await page.route(terms, (route) =>
+    released && opened.length
+      ? route.fallback()
+      : route.fulfill({ status: 404, body: "" })
+  );
+  const openTerms = async (heading: string, onLine = true) => {
+    await page.goto(origin + "/privacy");
+    await page.evaluate(
+      (value) => Object.defineProperty(navigator, "onLine", { value }),
+      onLine
+    );
+    opened.length = 0;
+    const missed = page.waitForResponse(
+      (response) => terms.test(response.url()) && response.status() === 404
+    );
+    const link = page.getByRole("link", { name: "Terms", exact: true }).first();
+    await link.hover();
+    await missed;
+    // Loading the page early for a link under the pointer must not reload.
+    await page.waitForTimeout(200);
+    assert.deepEqual(opened, []);
+    await link.click();
+    await page.getByRole("heading", { name: heading, exact: true }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/terms");
+  };
+  // Without a connection there is nothing newer to load.
+  await openTerms("Something went wrong", false);
+  await page.waitForTimeout(500);
+  assert.deepEqual(opened, []);
+  released = true;
+  await openTerms("Using this server");
+  assert.deepEqual(opened, ["/terms"]);
+  // The file is still missing after the reload, and again soon after that.
+  released = false;
+  await page.evaluate(() => sessionStorage.clear());
+  await openTerms("Something went wrong");
+  await page.waitForTimeout(500);
+  assert.deepEqual(opened, ["/terms"]);
+  await openTerms("Something went wrong");
+  await page.waitForTimeout(500);
+  assert.deepEqual(opened, []);
+  await page.unroute(terms);
+
   // These are document loads after backend redirects, including the
   // query strings the browser must retain across the static rewrite.
   await page.goto(origin + "/reset-password?token=local-test");
@@ -277,7 +333,7 @@ try {
   );
   assert.ok(blocked, "An unlisted inline script must trigger CSP");
   console.log(
-    "SPA passed CSP, connections, Privacy, password reset, consent, profile redirect, live workouts, Books and logout."
+    "SPA passed CSP, connections, Privacy, missing page files, password reset, consent, profile redirect, live workouts, Books and logout."
   );
 } finally {
   await browser.close();

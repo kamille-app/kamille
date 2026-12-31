@@ -30,6 +30,8 @@ mod direct_music;
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
+#[path = "direct/repeats.rs"]
+mod direct_repeats;
 #[path = "direct/social.rs"]
 mod direct_social;
 #[path = "direct/tasks.rs"]
@@ -515,6 +517,7 @@ async fn without_gateway() {
         check(streak(), 200).await.json::<Value>().await.unwrap()["total"],
         1
     );
+    direct_repeats::run(&client, cookie).await;
     let foods = check(mobile().header("cookie", "bad=1"), 200).await;
     assert_eq!(
         foods.json::<Value>().await.unwrap(),
