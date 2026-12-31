@@ -5,6 +5,8 @@ test that exercises the behavior. Use fictional data and local services.
 Omit personal histories, provider exports, production configuration and real
 credentials from issues, screenshots and test fixtures.
 
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Development
 
 Use Bun for [web](docs/spa-build.md), stable Rust for [api](api/README.md)

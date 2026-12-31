@@ -24,13 +24,15 @@ async fn graph(h: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value
         .unwrap();
     let done = json!({"nodes":[],"pageInfo":{"hasNextPage":false}});
     let now = Utc::now();
+    // One day for every pass, also when the day changes between them.
+    let quarter = super::pages::start(&super::pages::quarter(now)).unwrap();
     let data = match name {
         "KamilleViewer" => {
-            json!({"viewer":{"id":"node","createdAt":super::pages::start(&super::pages::quarter(now)).unwrap()}})
+            json!({"viewer":{"id":"node","createdAt":quarter}})
         }
         "KamilleContributions" => json!({"viewer":{"contributionsCollection":{
             "commitContributionsByRepository":[{"repository":{"id":"public","nameWithOwner":"user/public","isPrivate":false},
-            "contributions":{"nodes":[{"occurredAt":now,"commitCount":2}]}}],
+            "contributions":{"nodes":[{"occurredAt":quarter,"commitCount":2}]}}],
             "pullRequestReviewContributions":done}}}),
         "KamillePullRequests" => json!({"viewer":{"pullRequests":done}}),
         "KamilleIssues" => json!({"viewer":{"issues":done}}),
