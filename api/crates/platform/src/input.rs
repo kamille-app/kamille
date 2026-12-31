@@ -1,7 +1,10 @@
 //! Parse client JSON exactly once. Mobile retries identify the original
 //! method, path including query and body before mapping any public fields.
-use super::{
-    Contract,
+mod app;
+pub use app::AppInput;
+
+use crate::{
+    contract::Contract,
     lane::{self, Turn},
 };
 use axum::{
@@ -11,17 +14,18 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
+use kamille_shared::ids::parse_uuid;
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
-pub(super) struct Input<const APP: bool> {
+pub struct Input<const APP: bool> {
     pub fields: Map<String, Value>,
     pub receipt: Option<(Uuid, String)>,
     pub turn: Option<Turn>,
 }
 
-pub(super) fn invalid(app: bool, path: &str, message: &str) -> Response {
+pub fn invalid(app: bool, path: &str, message: &str) -> Response {
     if app {
         let error = json!({
             "code": "invalid_request",
@@ -42,7 +46,7 @@ pub(super) fn invalid(app: bool, path: &str, message: &str) -> Response {
     }
 }
 
-pub(super) fn storable(v: &Value) -> bool {
+pub fn storable(v: &Value) -> bool {
     match v {
         Value::String(s) => !s.contains('\0'),
         Value::Array(items) => items.iter().all(storable),
@@ -64,7 +68,7 @@ impl<S: Send + Sync, const APP: bool> FromRequest<S> for Input<APP> {
         let key = if APP {
             Some(
                 single("idempotency-key")
-                    .and_then(crate::parse_uuid)
+                    .and_then(parse_uuid)
                     .ok_or_else(|| {
                         invalid(
                             true,

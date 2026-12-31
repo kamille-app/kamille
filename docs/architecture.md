@@ -42,7 +42,7 @@ Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
 | --- | --- |
 | [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, HTTP replies, time zones, the encryption key and the public address. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
 
 Most features are still files in `api/server/src`.
 
@@ -84,14 +84,14 @@ Start with `router` and `boundary` in
 4. **Limits.** [limits.rs](../api/server/src/public/limits.rs) counts reads and
    writes per account in memory, and signed-out requests per network. Some routes
    have a limit of their own.
-5. **Input.** Many writes take `Input` ([input.rs](../api/server/src/public/input.rs))
-   or `AppInput` ([effects.rs](../api/server/src/public/effects.rs)), which check the size
+5. **Input.** Many writes take `Input` ([input.rs](../api/crates/platform/src/input.rs))
+   or `AppInput` ([app.rs](../api/crates/platform/src/input/app.rs)), which check the size
    and the JSON. Older handlers check the body themselves. Changes from the app carry an
    `Idempotency-Key`: the same request again gives the same result without doing the change
    again, and the same key with other content is refused.
 6. **Turn.** One account changes its tasks one request at a time, except for comments and
    goals. With `Input` and `AppInput`, one `Idempotency-Key` also runs once at a time. The
-   others wait up to five seconds in [lane.rs](../api/server/src/public/lane.rs), before they
+   others wait up to five seconds in [lane.rs](../api/crates/platform/src/lane.rs), before they
    take a database connection that all accounts share. After that the answer is 503. A task
    change that waits too long in the database gets the same answer.
 7. **Handler.** It reads through the reader login, or through a function if the reader may
