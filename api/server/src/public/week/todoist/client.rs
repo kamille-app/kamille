@@ -1,10 +1,13 @@
 //! Todoist transport. Sync commands carry a stable UUID across a single
-//! authorization retry. Token exchange is never retried automatically.
+//! authorization retry. Token exchange is never retried automatically, and no
+//! database connection or lock is held while Todoist answers it.
 use crate::{database::PREPARE, public::crypto::Key};
+use kamille_api::todoist_refresh::{Claim, SETTLE, turn};
 use reqwest::{Client, RequestBuilder, StatusCode, redirect::Policy};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use std::{sync::OnceLock, time::Duration};
+use tokio::time::{sleep, timeout};
 use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -73,11 +76,154 @@ async fn response(req: RequestBuilder, refresh: bool) -> Result<Value, Error> {
     serde_json::from_slice(&bytes).map_err(|_| Unreachable)
 }
 
+struct Provider {
+    http: Client,
+    url: String,
+    id: String,
+    secret: String,
+}
+
+impl Provider {
+    fn configured() -> Result<Self, Error> {
+        let env = |name| {
+            std::env::var(name)
+                .ok()
+                .filter(|value| !value.is_empty())
+                .ok_or(Unreachable)
+        };
+        Ok(Self {
+            http: transport()?.clone(),
+            url: "https://api.todoist.com/oauth/access_token".into(),
+            id: env("TODOIST_CLIENT_ID")?,
+            secret: env("TODOIST_CLIENT_SECRET")?,
+        })
+    }
+    async fn exchange(&self, refresh: &str) -> Result<Value, Error> {
+        let form = [
+            ("grant_type", "refresh_token"),
+            ("client_id", &self.id),
+            ("client_secret", &self.secret),
+            ("refresh_token", refresh),
+        ];
+        response(self.http.post(&self.url).form(&form), true).await
+    }
+}
+
+#[derive(Clone)]
 pub(in crate::public) struct Token {
     pub(in crate::public) id: Uuid,
     pub(in crate::public) account: Uuid,
     pub(in crate::public) activity_days: Option<i64>,
     access: String,
+}
+
+/// The credential as the database has it. Its nonce changes with every token.
+struct Stored {
+    token: Token,
+    version: String,
+    valid: bool,
+    data: Value,
+}
+
+async fn credential(
+    db: impl PgExecutor<'_>,
+    user: &str,
+    operation: Uuid,
+) -> sqlx::Result<Option<Value>> {
+    sqlx::query_scalar("SELECT public.kamille_api_todoist_credential($1,$2)")
+        .bind(user)
+        .bind(operation)
+        .persistent(*PREPARE)
+        .fetch_one(db)
+        .await
+}
+
+impl Stored {
+    async fn read(
+        db: impl PgExecutor<'_>,
+        user: &str,
+        key: &Key,
+        old: Option<&Token>,
+    ) -> Result<Self, Error> {
+        let data = credential(db, user, Uuid::new_v4())
+            .await?
+            .ok_or(Reconnect)?;
+        let uuid = |name: &str| {
+            data[name]
+                .as_str()
+                .and_then(crate::parse_uuid)
+                .ok_or(Reconnect)
+        };
+        let (id, account) = (uuid("credential")?, uuid("account")?);
+        if old.is_some_and(|prior| prior.id != id || prior.account != account) {
+            return Err(Reconnect);
+        }
+        let version = data["iv"].as_str().ok_or(Reconnect)?.to_owned();
+        let access = key
+            .open(data["access"].as_str().ok_or(Reconnect)?, &version)
+            .filter(|s| !s.is_empty())
+            .ok_or(Unreachable)?;
+        Ok(Self {
+            token: Token {
+                id,
+                account,
+                access,
+                activity_days: data["activityDays"]
+                    .as_i64()
+                    .filter(|d| *d > 0 && *d <= 36500),
+            },
+            version,
+            valid: data["valid"] == true,
+            data,
+        })
+    }
+    fn refresh(&self, key: &Key) -> Result<String, Error> {
+        key.open(
+            self.data["refresh"].as_str().ok_or(Reconnect)?,
+            self.data["nonce"].as_str().ok_or(Reconnect)?,
+        )
+        .filter(|s| !s.is_empty())
+        .ok_or(Reconnect)
+    }
+    fn usable(&self, old: Option<&Token>) -> bool {
+        self.valid && old.is_none_or(|prior| prior.access != self.token.access)
+    }
+}
+
+/// Claim the refresh of one stored token, so that no other API process sends it
+/// too. The database accepts each claim once. A process claims two slots of time,
+/// which outlast the request, and may try again itself while they last.
+async fn claim(
+    pool: &PgPool,
+    user: &str,
+    held: &mut Claim,
+    stored: &Stored,
+) -> Result<bool, Error> {
+    const SLOT: i64 = 20;
+    let slot = chrono::Utc::now().timestamp() / SLOT;
+    let version = &stored.version;
+    let first = if held.version == *version {
+        slot.max(held.until / SLOT)
+    } else {
+        slot
+    };
+    let mut tx = pool.begin().await?;
+    for n in first..slot + 2 {
+        let name = format!("todoist-refresh:{}:{version}:{n}", stored.token.id);
+        let operation = Uuid::new_v5(&Uuid::NAMESPACE_OID, name.as_bytes());
+        match credential(&mut *tx, user, operation).await {
+            Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("K0001") => {
+                return Ok(false);
+            }
+            result => result?,
+        };
+    }
+    tx.commit().await?;
+    *held = Claim {
+        version: version.clone(),
+        until: (slot + 2) * SLOT,
+    };
+    Ok(true)
 }
 
 impl Token {
@@ -86,86 +232,108 @@ impl Token {
         user: &str,
         old: Option<&Self>,
     ) -> Result<Self, Error> {
+        Self::load_from(pool, user, old, Provider::configured).await
+    }
+    async fn load_from(
+        pool: &PgPool,
+        user: &str,
+        old: Option<&Self>,
+        provider: impl FnOnce() -> Result<Provider, Error>,
+    ) -> Result<Self, Error> {
         let key = Key::load().ok_or(Unreachable)?;
+        let stored = Stored::read(pool, user, &key, old).await?;
+        if stored.usable(old) {
+            return Ok(stored.token);
+        }
+        // A caller that leaves must not lose the token that Todoist sends.
+        let task = Self::refresh(pool.clone(), user.to_owned(), old.cloned(), key, provider());
+        tokio::spawn(task).await.map_err(|_| Unreachable)?
+    }
+    async fn refresh(
+        pool: PgPool,
+        user: String,
+        old: Option<Self>,
+        key: Key,
+        provider: Result<Provider, Error>,
+    ) -> Result<Self, Error> {
+        let old = old.as_ref();
+        let wait = async {
+            let mut held = turn(&user).await;
+            loop {
+                let stored = Stored::read(&pool, &user, &key, old).await?;
+                if stored.usable(old) {
+                    return Ok(Err(stored.token));
+                }
+                let refresh = stored.refresh(&key)?;
+                let provider = provider.as_ref().map_err(|e| *e)?;
+                if claim(&pool, &user, &mut held, &stored).await? {
+                    return Ok::<_, Error>(Ok((held, stored.version, refresh, provider)));
+                }
+                sleep(Duration::from_millis(250)).await;
+            }
+        };
+        // Someone else may have refreshed it while this waited.
+        let (_held, version, refresh, provider) = match timeout(Duration::from_secs(5), wait).await
+        {
+            Ok(Ok(Ok(turn))) => turn,
+            Ok(Ok(Err(token))) => return Ok(token),
+            Ok(Err(error)) => return Err(error),
+            Err(_) => return Err(Unreachable),
+        };
+        let reply = provider.exchange(&refresh).await;
+        if matches!(reply, Err(Reconnect)) {
+            // A sync job in another process may have just used this token.
+            sleep(SETTLE).await;
+            if let Ok(latest) = Stored::read(&pool, &user, &key, old).await
+                && latest.version != version
+                && latest.usable(old)
+            {
+                return Ok(latest.token);
+            }
+        }
+        let (access, save) = rotation(&key, &reply?)?;
+        // The previous token may be spent, so do not give up on a busy database.
+        for _ in 0..12 {
+            match Self::store(&pool, &user, &key, old, &version, &access, &save).await {
+                Err(Unreachable) => sleep(Duration::from_millis(250)).await,
+                result => return result,
+            }
+        }
+        Err(Unreachable)
+    }
+    /// Save the new token only while the one it replaces is still stored.
+    async fn store(
+        pool: &PgPool,
+        user: &str,
+        key: &Key,
+        old: Option<&Self>,
+        version: &str,
+        access: &str,
+        save: &Value,
+    ) -> Result<Self, Error> {
         let mut tx = pool.begin().await?;
-        let data = sqlx::query_scalar::<_, Option<Value>>(
-            "SELECT public.kamille_api_todoist_credential($1,$2)",
-        )
-        .bind(user)
-        .bind(Uuid::new_v4())
-        .persistent(*PREPARE)
-        .fetch_one(&mut *tx)
-        .await?
-        .ok_or(Reconnect)?;
-        let id = data["credential"]
-            .as_str()
-            .and_then(crate::parse_uuid)
-            .ok_or(Reconnect)?;
-        let account = data["account"]
-            .as_str()
-            .and_then(crate::parse_uuid)
-            .ok_or(Reconnect)?;
-        if old.is_some_and(|prior| prior.id != id || prior.account != account) {
+        // This read locks the credential until the commit.
+        let latest = Stored::read(&mut *tx, user, key, old).await?;
+        if latest.version != version {
+            return latest.usable(old).then_some(latest.token).ok_or(Reconnect);
+        }
+        let updated =
+            sqlx::query_scalar::<_, bool>("SELECT public.kamille_api_todoist_refresh($1,$2,$3,$4)")
+                .bind(user)
+                .bind(Uuid::new_v4())
+                .bind(latest.token.id)
+                .bind(save)
+                .persistent(*PREPARE)
+                .fetch_one(&mut *tx)
+                .await?;
+        if !updated {
             return Err(Reconnect);
         }
-        let access = key
-            .open(
-                data["access"].as_str().ok_or(Reconnect)?,
-                data["iv"].as_str().ok_or(Reconnect)?,
-            )
-            .filter(|s| !s.is_empty())
-            .ok_or(Unreachable)?;
-        let mut result = Self {
-            id,
-            account,
-            access,
-            activity_days: data["activityDays"]
-                .as_i64()
-                .filter(|d| *d > 0 && *d <= 36500),
-        };
-        if data["valid"] != true || old.is_some_and(|prior| prior.access == result.access) {
-            let refresh = key
-                .open(
-                    data["refresh"].as_str().ok_or(Reconnect)?,
-                    data["nonce"].as_str().ok_or(Reconnect)?,
-                )
-                .filter(|s| !s.is_empty())
-                .ok_or(Reconnect)?;
-            let client = std::env::var("TODOIST_CLIENT_ID").map_err(|_| Unreachable)?;
-            let secret = std::env::var("TODOIST_CLIENT_SECRET").map_err(|_| Unreachable)?;
-            if client.is_empty() || secret.is_empty() {
-                return Err(Unreachable);
-            }
-            let token = response(
-                transport()?
-                    .post("https://api.todoist.com/oauth/access_token")
-                    .form(&[
-                        ("grant_type", "refresh_token"),
-                        ("client_id", client.as_str()),
-                        ("client_secret", &secret),
-                        ("refresh_token", &refresh),
-                    ]),
-                true,
-            )
-            .await?;
-            let (new, save) = rotation(&key, &token)?;
-            let updated = sqlx::query_scalar::<_, bool>(
-                "SELECT public.kamille_api_todoist_refresh($1,$2,$3,$4)",
-            )
-            .bind(user)
-            .bind(Uuid::new_v4())
-            .bind(id)
-            .bind(save)
-            .persistent(*PREPARE)
-            .fetch_one(&mut *tx)
-            .await?;
-            if !updated {
-                return Err(Reconnect);
-            }
-            result.access = new;
-        }
         tx.commit().await?;
-        Ok(result)
+        Ok(Self {
+            access: access.to_owned(),
+            ..latest.token
+        })
     }
     pub(in crate::public) async fn request(
         &mut self,
@@ -239,6 +407,8 @@ fn rotation(key: &Key, token: &Value) -> Result<(String, Value), Error> {
     ))
 }
 
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 #[cfg(test)]
 mod tests {
     use super::*;

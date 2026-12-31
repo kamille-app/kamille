@@ -1,9 +1,13 @@
 //! A sync always belongs to the credential and external account it started
-//! with. Only token rotation holds database locks during network I/O.
+//! with. No database connection or lock is held during network I/O.
 use super::super::library_connection::{bounded, client, todoist_tokens};
 use super::*;
-use crate::integration_key::Key;
+use crate::{
+    integration_key::Key,
+    todoist_refresh::{SETTLE, turn},
+};
 use reqwest::Client;
+use tokio::time::{sleep, timeout};
 
 pub(super) struct Transport {
     client: Client,
@@ -22,20 +26,33 @@ impl Transport {
     }
 }
 impl Run<'_> {
-    async fn access(&self, denied: Option<&str>) -> Result<(String, String), ()> {
-        let mut tx = self.db.begin().await.map_err(|_| ())?;
-        let c = self.step(&mut tx, "access", json!({})).await?;
+    pub(super) async fn once(&self, op: &str, d: Value) -> Result<Value, ()> {
+        let mut c = self.db.acquire().await.map_err(|_| ())?;
+        self.step(&mut c, op, d).await
+    }
+    pub(super) async fn access(&self, denied: Option<&str>) -> Result<(String, String), ()> {
         let key = Key::load().ok_or(())?;
-        let iv = text(&c["iv"]).ok_or(())?;
-        if denied != Some(iv) && c["renew"] != true {
-            return Ok((
-                key.open(text(&c["access"]).ok_or(())?, iv).ok_or(())?,
-                iv.to_owned(),
-            ));
+        let usable = |c: &Value, denied: Option<&str>| {
+            let iv = text(&c["iv"]).ok_or(())?;
+            if denied == Some(iv) || c["renew"] == true {
+                return Ok(None);
+            }
+            let access = key.open(text(&c["access"]).ok_or(())?, iv).ok_or(())?;
+            Ok(Some((access, iv.to_owned())))
+        };
+        if let Some(found) = usable(&self.once("access", json!({})).await?, denied)? {
+            return Ok(found);
         }
+        let _turn = timeout(Duration::from_secs(18), turn(self.user))
+            .await
+            .map_err(|_| ())?;
+        let c = self.once("access", json!({})).await?;
+        if let Some(found) = usable(&c, denied)? {
+            return Ok(found);
+        }
+        let iv = text(&c["iv"]).ok_or(())?;
         if c["refresh"].is_null() {
-            self.step(&mut tx, "lost", json!({"old":iv})).await?;
-            tx.commit().await.map_err(|_| ())?;
+            self.once("lost", json!({"old":iv})).await?;
             return Err(());
         }
         let refresh = key
@@ -59,8 +76,15 @@ impl Run<'_> {
         let body = bounded(res, 65536).await.ok_or(())?;
         if !status.is_success() {
             if status.as_u16() == 400 && body["error"] == "invalid_grant" {
-                self.step(&mut tx, "lost", json!({"old":iv})).await?;
-                tx.commit().await.map_err(|_| ())?;
+                // A request in another process may have just used this token.
+                sleep(SETTLE).await;
+                let latest = self.once("access", json!({})).await?;
+                if latest["iv"] != c["iv"]
+                    && let Some(found) = usable(&latest, denied)?
+                {
+                    return Ok(found);
+                }
+                self.once("lost", json!({"old":iv})).await?;
             }
             return Err(());
         }
@@ -71,8 +95,16 @@ impl Run<'_> {
         }
         save["old"] = json!(iv);
         let next = text(&save["iv"]).ok_or(())?.to_owned();
-        self.step(&mut tx, "renew", save).await?;
-        tx.commit().await.map_err(|_| ())?;
+        // The previous token may be spent, so do not give up on a busy database.
+        for attempt in 0.. {
+            match self.once("renew", save.clone()).await {
+                Err(()) if attempt < 3 => sleep(SETTLE).await,
+                result => {
+                    result?;
+                    break;
+                }
+            }
+        }
         Ok((text(&body["access_token"]).ok_or(())?.to_owned(), next))
     }
     pub(super) async fn request(&self, form: &[(&str, String)]) -> Result<Value, ()> {
