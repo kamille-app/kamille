@@ -19,6 +19,7 @@ runs without a JavaScript application server.
 (cd web && bun install --frozen-lockfile && bun run --bun typecheck && bun run --bun test:ci)
 cargo fmt --manifest-path api/Cargo.toml --all --check
 python3 scripts/crate-layers.py
+python3 scripts/settings.py
 cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
 cargo test --locked --manifest-path api/Cargo.toml --workspace
 ```
@@ -29,11 +30,14 @@ stack on macOS. Keep tests offline from live accounts and services.
 
 ## Changing contracts
 
+- Read [how Kamille is built](docs/architecture.md) first. It says where a change goes and which checks find a mistake.
 - Keep each Rust crate within its [layers](api/README.md#crates). The check
   needs Python 3.11 or later.
 - Add consecutive transactional SQLx migrations in `api/migrations`. Keep
   published migrations immutable. Update the restricted grants, schema tests
   and upgrade checks together.
+- List a new environment variable in the [settings reference](docs/configuration.md).
+  `scripts/settings.py` fails without it and names what is missing.
 - Preserve session boundaries and existing mobile contracts. Document
   API changes in [the mobile reference](docs/api-v1.md). Test both configured
   and unconfigured integrations.

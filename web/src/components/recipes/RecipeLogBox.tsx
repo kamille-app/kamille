@@ -14,7 +14,11 @@ import { grams, logRecipe, servingsLabel } from "@/components/recipes/api";
 import { Button } from "@/components/ui/button";
 import { saveFailure } from "@/lib/lost-answer";
 import { loggedAmount } from "@/lib/recipes/nutrition";
-import type { RecipeLogUnit, RecipeView } from "@/lib/recipes/types";
+import type {
+  RecipeLogInput,
+  RecipeLogUnit,
+  RecipeView,
+} from "@/lib/recipes/types";
 import { cn } from "@/lib/utils";
 import { plainNumberMessage, readTypedNumber } from "@/lib/typed-number";
 
@@ -180,33 +184,27 @@ export function RecipeLogBox({
   };
 
   const log = useMutation({
-    mutationFn: () => {
-      const [hour, minute] = time.split(":").map(Number);
-      return logRecipe(recipe.id, {
-        unit,
-        amount,
-        localDate: day,
-        loggedHour: hour ?? 12,
-        loggedMinute: minute ?? 0,
+    mutationFn: (meal: RecipeLogInput) => logRecipe(recipe.id, meal),
+    onSuccess: async (_, meal) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["nutrition-day", meal.localDate],
       });
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
       await queryClient.invalidateQueries({ queryKey: ["nutrition-recents"] });
       await queryClient.invalidateQueries({ queryKey: ["nutrition-strategy"] });
-      toast.success(`Logged ${amountText(unit, amount)} of ${recipe.name}`, {
+      const eaten = amountText(meal.unit, meal.amount);
+      toast.success(`Logged ${eaten} of ${recipe.name}`, {
         action: {
           label: "Open day",
           onClick: () =>
             navigate({
               to: "/dashboard/health",
-              search: { tab: "food", date: day },
+              search: { tab: "food", date: meal.localDate },
             }),
         },
       });
       onLogged?.();
     },
-    onError: (error: Error) => {
+    onError: (error: Error, meal) => {
       toast.error(
         saveFailure(
           error,
@@ -214,9 +212,22 @@ export function RecipeLogBox({
           "the day before you log it again"
         )
       );
-      void queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
+      void queryClient.invalidateQueries({
+        queryKey: ["nutrition-day", meal.localDate],
+      });
     },
   });
+  /** With what is shown at the tap: it can be changed while the save waits. */
+  const logMeal = () => {
+    const [hour, minute] = time.split(":").map(Number);
+    log.mutate({
+      unit,
+      amount,
+      localDate: day,
+      loggedHour: hour ?? 12,
+      loggedMinute: minute ?? 0,
+    });
+  };
 
   const valid = result != null && amount > 0;
   const clock = formatClock(time);
@@ -356,7 +367,7 @@ export function RecipeLogBox({
       <Button
         className="w-full"
         disabled={!valid || log.isPending}
-        onClick={() => log.mutate()}
+        onClick={logMeal}
         type="button"
       >
         {log.isPending ? "Logging..." : "Log meal"}
