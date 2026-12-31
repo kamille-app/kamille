@@ -38,6 +38,7 @@ pub(crate) use streak::account_day;
 mod input;
 #[cfg(test)]
 mod inventory;
+mod lane;
 mod limits;
 mod network;
 pub(crate) mod notifications;

@@ -5,15 +5,18 @@ pub(super) mod allowance;
 pub(super) mod comments;
 pub(crate) mod history;
 pub(super) mod karma;
-pub(super) mod lane;
 pub(super) mod local;
 pub(super) mod structure;
-use super::{Contract, Writer, input::Input};
+use super::{
+    Contract, Writer,
+    input::Input,
+    lane::{self, Missed},
+};
 use crate::{
     ApiError, User, completions, filter_reads, js_trim, parse_uuid, productivity, task_activity,
     web_date, write_auth::VerifiedWrite,
 };
-use allowance::Growth;
+use allowance::{Growth, Table};
 use axum::{
     Extension, Json, Router,
     body::{Body, Bytes, to_bytes},
@@ -460,7 +463,9 @@ async fn write(
         None
     };
 
-    // Comments and goals wait for Todoist, and would hold up other changes.
+    // Comments and goals wait for Todoist, and would hold up other changes. The
+    // steps of a comment in the database line up by themselves. Goals lock no
+    // tasks.
     if !matches!(op, Comment | Karma) {
         if op == Bulk && fields.get("action") == Some(&json!("duplicate")) {
             batch(op, &fields)?;
@@ -470,7 +475,9 @@ async fn write(
         }
         let owner = user.id.clone();
         let work = async move { change(&reader, &db, &user.id, op, id, fields, delete).await };
-        return lane::run(&owner, work).await.unwrap_or_else(|| Err(busy()));
+        return lane::run(&owner, work)
+            .await
+            .unwrap_or_else(|why| Err(missed(why)));
     }
     let verified = Extension(VerifiedWrite {
         user_id: user.id.clone(),
@@ -546,7 +553,10 @@ async fn write(
     })
 }
 
-fn busy() -> Response {
+fn missed(why: Missed) -> Response {
+    if why == Missed::Failed {
+        return Contract::Web.error(StatusCode::INTERNAL_SERVER_ERROR);
+    }
     (
         StatusCode::SERVICE_UNAVAILABLE,
         [(header::RETRY_AFTER, lane::WAIT)],
@@ -557,17 +567,30 @@ fn busy() -> Response {
 
 /// What a change of tasks would add, if it can add anything.
 fn growth(op: Op, id: Option<Uuid>, fields: &Fields) -> Option<Growth> {
-    let size = |key| fields.get(key).and_then(Value::as_str).map_or(0, str::len);
+    let text = |key| fields.get(key).and_then(Value::as_str);
+    let size = |key| text(key).map_or(0, str::len);
+    let receipt = text("clientRequestId").map(str::to_owned);
     match (op, id) {
         (Op::Task, None) => Some(Growth::Create {
             text: size("content") + size("description"),
+            receipt,
         }),
         // Without a description, such as when deleting, nothing can get longer.
-        (Op::Task, Some(task)) if size("description") > 0 => Some(Growth::Describe {
-            task,
-            text: size("description"),
+        (Op::Task | Op::Project | Op::Section, id) if size("description") > 0 => {
+            Some(Growth::Describe {
+                table: match op {
+                    Op::Project => Table::Projects,
+                    Op::Section => Table::Sections,
+                    _ => Table::Tasks,
+                },
+                id,
+                text: size("description"),
+            })
+        }
+        (Op::Duplicate, Some(task)) => Some(Growth::Duplicate {
+            tasks: vec![task],
+            receipts: receipt.into_iter().collect(),
         }),
-        (Op::Duplicate, Some(task)) => Some(Growth::Duplicate { tasks: vec![task] }),
         (Op::Bulk, _) => Growth::bulk(fields),
         _ => None,
     }

@@ -200,12 +200,13 @@ at each route. Besides those:
 | 409    | `todoist_not_synced`    | The task has not reached Todoist yet. Try again in a few seconds, with a new key     |
 | 502    | `todoist_unavailable`   | Todoist did not answer or did not accept it. Retry as after a 500, with the same key |
 
-A 503 `unavailable` with `Retry-After` means that the account's change before this one takes
-long. Wait, then send the same again with the same key.
+A 503 `unavailable` with `Retry-After` means that the account's change before this one, or an
+earlier request with the same key, takes long. Wait, then send the same again with the same key.
 
-An account has room for 100,000 tasks with 100 MB of titles and descriptions. Completed and
-deleted tasks count, because they are kept. Beyond that, adding or duplicating a task and
-making a description longer are a 409 `not_allowed`; everything else still works.
+An account has room for 100,000 tasks with 100 MB of text: their titles and descriptions, and
+the descriptions of projects and sections. Completed and deleted ones count, because they are
+kept. Beyond that, adding or duplicating a task and making a description longer are a 409
+`not_allowed`; everything else still works.
 
 `message` is English and written for the person. "Show `message`" marks the codes
 where it says something the code alone does not. More codes can come later; treat one

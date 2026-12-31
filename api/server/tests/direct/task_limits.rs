@@ -19,10 +19,13 @@ impl Account<'_> {
             .json(&sent)
     }
     fn app(&self, method: Method, path: &str, sent: Value) -> RequestBuilder {
+        self.keyed(Uuid::new_v4(), method, &format!("/tasks{path}"), sent)
+    }
+    fn keyed(&self, key: Uuid, method: Method, path: &str, sent: Value) -> RequestBuilder {
         self.client
-            .request(method, format!("{URL}/api/v1/tasks{path}"))
+            .request(method, format!("{URL}/api/v1{path}"))
             .bearer_auth(&self.token)
-            .header("idempotency-key", Uuid::new_v4().to_string())
+            .header("idempotency-key", key.to_string())
             .json(&sent)
     }
 }
@@ -69,7 +72,7 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
 async fn allowance(full: &Account<'_>) {
     let id = |n| format!("70000000-0000-4000-8000-00000000000{n}");
     let path = |n| format!("/{}", id(n));
-    let post = |path: &str, sent| full.web(Method::POST, path, sent);
+    let post = |path: &str, sent: Value| full.web(Method::POST, path, sent);
     let patch = |n, sent| full.web(Method::PATCH, &path(n), sent);
     let refused = async |request| {
         let reply = body(request, 403).await;
@@ -82,11 +85,23 @@ async fn allowance(full: &Account<'_>) {
         assert!(message.contains("100,000 tasks"));
     };
 
-    // One more fits, so a task that is copied with its subtask does not.
+    // Three more fit, so a task that is copied with its three subtasks does not.
     refused(post(&format!("{}/duplicate", path(1)), json!({}))).await;
     let copies = json!({"action":"duplicate","taskIds":[id(1), id(2)]});
     refused(post("/bulk", copies)).await;
-    body(post("", json!({"content":"The last one"})), 201).await;
+    // The last three, each sent again below.
+    let copy = json!({"action":"duplicate","taskIds":[id(4)],"clientRequestId":Uuid::new_v4()});
+    let copied = || post("/bulk", copy.clone());
+    assert_eq!(body(copied(), 200).await["done"], 1);
+    let new = json!({"content":"The last one","clientRequestId":Uuid::new_v4()});
+    let created = || post("", new.clone());
+    let made = body(created(), 201).await;
+    let key = Uuid::new_v4();
+    let from_app = |title: &str| {
+        let sent = json!({"id":key,"title":title});
+        full.keyed(key, Method::POST, "/tasks", sent)
+    };
+    let kept = body(from_app("From the app"), 201).await;
 
     // Now nothing can be added, from the website or from the app.
     refused(post("", json!({"content":"One more"}))).await;
@@ -97,6 +112,16 @@ async fn allowance(full: &Account<'_>) {
     app_refused(full.app(Method::POST, &format!("{}/duplicate", path(3)), copy)).await;
     let copies = json!({"action":"duplicate","taskIds":[id(3)]});
     app_refused(full.app(Method::POST, "/bulk", copies)).await;
+
+    // What was saved is not refused when it is sent again.
+    assert_eq!(body(copied(), 200).await["done"], 1);
+    let again = body(created(), 200).await;
+    assert_eq!(again["task"]["id"], made["task"]["id"]);
+    let again = check(from_app("From the app"), 201).await;
+    assert_eq!(again.headers()["idempotency-replayed"], "true");
+    assert_eq!(again.json::<Value>().await.unwrap()["id"], kept["id"]);
+    let other = body(from_app("Something else"), 409).await;
+    assert_eq!(other["error"]["code"], "idempotency_key_reused");
 
     // Everything else works. Deleting makes no room, because the task is kept.
     body(patch(3, json!({"content":"Renamed","priority":4})), 200).await;
@@ -117,6 +142,15 @@ async fn allowance(full: &Account<'_>) {
         body(patch(3, json!({"description":"Short"})), 200).await["task"]["version"].clone();
     let longer = json!({"version":version,"description":long});
     app_refused(full.app(Method::PATCH, &path(3), longer)).await;
+    // The descriptions of projects and sections count too.
+    let named = json!({"name":"Plain","description":"Short"});
+    let project = body(post("/projects", named), 201).await["project"].clone();
+    let at = format!("/projects/{}", project["id"].as_str().unwrap());
+    refused(full.web(Method::PATCH, &at, json!({"description":long}))).await;
+    let section = json!({"name":"Long","projectId":project["id"],"description":long});
+    refused(post("/sections", section)).await;
+    let new = json!({"id":Uuid::new_v4(),"name":"Long","description":long});
+    app_refused(full.app(Method::POST, "/projects", new)).await;
     body(patch(1, json!({"description":"Shorter"})), 200).await;
     body(patch(3, json!({"description":long})), 200).await;
 }
@@ -135,6 +169,10 @@ async fn selections(usual: &Account<'_>) {
         refused["error"],
         "You can duplicate at most 100 tasks at once."
     );
+    // More than the app takes at once is not counted.
+    let ids: Vec<_> = (0..26).map(|_| Uuid::new_v4()).collect();
+    let sent = json!({"action":"duplicate","taskIds":ids});
+    body(usual.app(Method::POST, "/bulk", sent), 422).await;
     // These name no task of the account, so each is skipped.
     assert_eq!(body(bulk("delete", 500), 200).await["skipped"], 500);
     for _ in 0..10 {
@@ -203,6 +241,52 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
         .count();
     assert!(told >= 1);
     held.rollback().await.unwrap();
+
+    // The same while only the task is held, which comments wait for as well.
+    let mut held = writer.begin().await.unwrap();
+    sqlx::query("SELECT kamille_api_task_thread('auth-parity',$1,$2,NULL,'read','{}',NULL,NULL)")
+        .bind(Uuid::new_v4())
+        .bind(Uuid::parse_str(&path[1..]).unwrap())
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let thread = format!("{path}/comments");
+    let comment = || json!({"content":"In line"});
+    for _ in 0..4 {
+        for request in [
+            usual.web(Method::POST, &thread, comment()),
+            usual.app(Method::POST, &thread, comment()),
+        ] {
+            let left = request.timeout(Duration::from_millis(100));
+            assert!(left.send().await.is_err());
+        }
+    }
+    quick().await;
+    held.rollback().await.unwrap();
+
+    // And while a key is held, for requests that repeat it.
+    let key = Uuid::new_v4();
+    let mut held = writer.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:auth-parity:'||$1)::bigint)")
+        .bind(key.to_string())
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let repeat = || {
+        let sent = json!({"inApp":{"friendRequests":false}});
+        usual.keyed(key, Method::PATCH, "/settings/notifications", sent)
+    };
+    let mut waiting = tokio::task::JoinSet::new();
+    for _ in 0..8 {
+        waiting.spawn(repeat().send());
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    quick().await;
+    held.rollback().await.unwrap();
+    while let Some(reply) = waiting.join_next().await {
+        let reply = reply.unwrap().unwrap();
+        assert_eq!(reply.status(), StatusCode::OK);
+    }
 
     // Changes at the same time are all saved, one after the other.
     let before = body(usual.web(Method::GET, &path, Value::Null), 200).await["task"]["version"]

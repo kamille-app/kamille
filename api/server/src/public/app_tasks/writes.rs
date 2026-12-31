@@ -1,15 +1,9 @@
 use super::*;
 use crate::{js_trim, parse_uuid};
-use axum::{
-    http::header,
-    routing::{delete, patch, post, put},
-};
+use axum::routing::{delete, patch, post, put};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
-use task_routes::{
-    allowance::{self, Growth},
-    lane,
-};
+use task_routes::allowance::{self, Growth, Table};
 use uuid::Uuid;
 mod answer;
 mod lists;
@@ -189,11 +183,15 @@ async fn write<const BODY: bool>(
     {
         return super::super::input::invalid(true, "query", &message);
     }
-    if action == "tasks.bulkTasks"
-        && Growth::bulk(&input.fields).is_some()
-        && let Some(wait) = lane::copies(&user.id)
-    {
-        return Contract::App.limited(wait);
+    if action == "tasks.bulkTasks" && Growth::bulk(&input.fields).is_some() {
+        // The same as when it is read again below, before any other work.
+        let ids = input.fields.get("taskIds");
+        if ids.and_then(|v| target_ids(v, phone::COPIES)).is_none() {
+            return super::super::input::invalid(true, "taskIds", "Invalid task selection");
+        }
+        if let Some(wait) = lane::copies(&user.id) {
+            return Contract::App.limited(wait);
+        }
     }
     let owner = user.id.clone();
     let work = async move {
@@ -201,7 +199,12 @@ async fn write<const BODY: bool>(
         if let Some(growth) = growth(action, id, &input.fields) {
             match allowance::fits(&reader, &user.id, growth).await {
                 Ok(true) => {}
-                Ok(false) => return no_room(),
+                // A repeated request gets the answer of the first.
+                Ok(false) => {
+                    return phone::stored(&reader, &writer, &user, action, &input)
+                        .await
+                        .map_or_else(|e| e, |answer| answer.unwrap_or_else(no_room));
+                }
                 Err(e) => return crate::ApiError::mobile(e).into_response(),
             }
         }
@@ -212,19 +215,11 @@ async fn write<const BODY: bool>(
         }
         .unwrap_or_else(|e| e)
     };
-    // Goals wait for Todoist, like comments, and would hold up other changes.
+    // Goals wait for Todoist and would hold up other changes. They lock no tasks.
     if action == "tasks.editGoals" {
         return work.await;
     }
-    lane::run(&owner, work).await.unwrap_or_else(busy)
-}
-
-fn busy() -> Response {
-    let mut response = unavailable();
-    response
-        .headers_mut()
-        .insert(header::RETRY_AFTER, lane::WAIT.into());
-    response
+    lane::run(&owner, work).await.unwrap_or_else(Missed::app)
 }
 
 fn no_room() -> Response {
@@ -239,13 +234,27 @@ fn growth(action: &str, id: Option<&str>, fields: &Fields) -> Option<Growth> {
     match action {
         "tasks.addTask" => Some(Growth::Create {
             text: size("title") + size("quickAdd") + size("description"),
+            receipt: None,
         }),
-        "tasks.editTask" if size("description") > 0 => Some(Growth::Describe {
-            task: task?,
-            text: size("description"),
+        "tasks.duplicateTask" => Some(Growth::Duplicate {
+            tasks: vec![task?],
+            receipts: Vec::new(),
         }),
-        "tasks.duplicateTask" => Some(Growth::Duplicate { tasks: vec![task?] }),
         "tasks.bulkTasks" => Growth::bulk(fields),
+        "tasks.editTask" | "tasks.addProject" | "tasks.editProject" | "tasks.addSection"
+        | "tasks.editSection"
+            if size("description") > 0 =>
+        {
+            Some(Growth::Describe {
+                table: match action {
+                    "tasks.editTask" => Table::Tasks,
+                    "tasks.addProject" | "tasks.editProject" => Table::Projects,
+                    _ => Table::Sections,
+                },
+                id: if id.is_some() { Some(task?) } else { None },
+                text: size("description"),
+            })
+        }
         _ => None,
     }
 }

@@ -82,6 +82,7 @@ impl Tasks {
                 404 => "Task or project not found.",
                 409 => "This task has changed. Reload it and check the current version.",
                 400 | 422 => "Check the task fields, dates and repeat rule.",
+                503 => "Kamille is busy right now. Try again in a moment.",
                 _ => "Could not process this task.",
             }));
         }
@@ -510,7 +511,7 @@ mod tests {
     use axum::{Json, http::StatusCode, routing::post};
 
     #[tokio::test]
-    async fn an_account_without_room_is_told_so() {
+    async fn an_account_without_room_or_in_line_is_told_so() {
         let room = "Your account can't hold more tasks.";
         let reply = async move || (StatusCode::FORBIDDEN, Json(json!({"error":room})));
         let tasks = Tasks {
@@ -523,5 +524,14 @@ mod tests {
         };
         let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
         assert_eq!(sent.await.unwrap_err(), refused(room));
+
+        let busy = async || StatusCode::SERVICE_UNAVAILABLE;
+        let tasks = Tasks {
+            api: Router::new().route("/api/tasks", post(busy)),
+            ..tasks
+        };
+        let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
+        let told = sent.await.unwrap_err().to_string();
+        assert!(told.contains("Try again in a moment."));
     }
 }
