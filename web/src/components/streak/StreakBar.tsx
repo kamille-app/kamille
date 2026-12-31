@@ -7,11 +7,12 @@ import {
 import { LoadFailure } from "@/components/LoadFailure";
 import { useStreak } from "@/components/streak/api";
 import { StreakFlame } from "@/components/streak/StreakFlame";
-import { StreakSheet } from "@/components/streak/StreakSheet";
+import { streakSheet } from "@/components/streak/streak-sheet";
 import { shortDay, streakLine, weekday } from "@/components/streak/streak-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Streak } from "@/lib/streak/days";
 import { addCalendarDays } from "@/lib/training-week/assemble";
+import { useOnDemand } from "@/hooks/use-on-demand";
 import { cn } from "@/lib/utils";
 
 const ROW = cn(
@@ -23,6 +24,7 @@ const ROW = cn(
 export function StreakBar() {
   const { data, isError, isFetching, refetch } = useStreak();
   const [open, setOpen] = useState(false);
+  const StreakSheet = useOnDemand(streakSheet, open, setOpen);
   if (!data) {
     return isError && !isFetching ? (
       <LoadFailure
@@ -44,6 +46,8 @@ export function StreakBar() {
         className={cn(ROW, PROGRESS_ROW_BUTTON, "grid-cols-[auto_1fr_auto]")}
         data-testid="streak-bar"
         onClick={() => setOpen(true)}
+        onFocus={streakSheet.early}
+        onPointerEnter={streakSheet.early}
         type="button"
       >
         <span className="flex items-center gap-2 whitespace-nowrap @4xl:col-span-2">
@@ -68,7 +72,9 @@ export function StreakBar() {
           className="order-1 size-4 text-muted-foreground"
         />
       </button>
-      <StreakSheet data={data} onOpenChange={setOpen} open={open} />
+      {StreakSheet ? (
+        <StreakSheet data={data} onOpenChange={setOpen} open={open} />
+      ) : null}
     </>
   );
 }
