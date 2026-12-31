@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { forgetDeletedStorage } from "@/lib/auth/account-storage";
 import { isHostedKamille } from "@/lib/legal";
 import { PasswordLink } from "@/components/auth/PasswordLink";
 
@@ -171,6 +172,9 @@ export function DeleteAccountDialog({
         setPending(false);
         return;
       }
+      forgetDeletedStorage(
+        queryClient.getQueryData<{ id: string } | null>(["user"])?.id
+      );
       queryClient.clear();
       window.location.assign(ACCOUNT_DELETED_PATH);
     } catch {
