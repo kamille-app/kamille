@@ -116,6 +116,7 @@ it.each([
   "/dashboard/health/recipes/04d91189-e0e1-416a-a035-abd51a8834bb",
   "/dashboard/health/recipes/04d91189-e0e1-416a-a035-abd51a8834bb/edit",
   "/dashboard/music/playlists/a3c",
+  "/dashboard/travel",
 ])("uses only the pinned shell for %s", async (path) => {
   const { backend, website, handle } = mock();
   const response = await handle(request(path));

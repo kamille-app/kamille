@@ -9,6 +9,7 @@ import {
   Dumbbell,
   HeartPulse,
   ListChecks,
+  MapPinned,
   Music,
   Book,
   Clapperboard,
@@ -63,6 +64,7 @@ export const navSections: NavSection[] = [
         url: "/dashboard/productivity",
         icon: ListChecks,
       },
+      { title: "Travel", url: "/dashboard/travel", icon: MapPinned },
     ],
   },
   {

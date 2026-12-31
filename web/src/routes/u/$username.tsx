@@ -25,7 +25,7 @@ import {
   ProfileFriends,
 } from "@/components/social/ProfileFriends";
 import type { Relationship } from "@/lib/social/friend-client";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLoadedForOtherAccount } from "@/lib/auth/account-switch";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -48,6 +48,11 @@ import {
   type ProfileGithubTotals,
 } from "@/integrations/github/friend-view";
 import { cn } from "@/lib/utils";
+
+/** With the map library, which most profiles don't need. */
+const ProfileTravelMap = lazy(
+  () => import("@/components/travel/ProfileTravelMap")
+);
 
 export const Route = createFileRoute("/u/$username")({
   loader: ({ params }) => loadProfilePage(params),
@@ -164,6 +169,8 @@ type ProfileData = {
     friends: number;
   };
   github?: ProfileGithubTotals;
+  /** There when their friends may see their travel map. */
+  travel?: true;
   viewerState: {
     isOwner: boolean;
     /** Null when signed out. */
@@ -514,6 +521,16 @@ function Profile({ initialData }: { initialData: LoadedProfile }) {
           </CardContent>
         </Card>
       )}
+
+      {profileData.travel ? (
+        <Suspense>
+          <ProfileTravelMap
+            displayName={profileData.user.displayName}
+            key={username}
+            username={username}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Activities */}
       {profileData.viewerState.canViewActivities &&

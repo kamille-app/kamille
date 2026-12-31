@@ -47,7 +47,9 @@ fn coordinate(number: &Value, max: f64) -> Option<f64> {
     Some(if rounded == 0.0 { 0.0 } else { rounded / 10.0 })
 }
 
-fn result(body: &Value) -> Value {
+/// Travel also needs to know which country and state to fill in. The names
+/// alone don't say: `admin1` is a name in English, and its id is GeoNames'.
+fn result(body: &Value, travel: bool) -> Value {
     let places: Vec<_> = body["results"]
         .as_array()
         .into_iter()
@@ -66,13 +68,20 @@ fn result(body: &Value) -> Value {
                 .filter(|s| !s.is_empty() && *s != name)
                 .collect();
             let region = (!parts.is_empty()).then(|| parts.join(", "));
-            Some(json!({"name":name,"region":region,"latitude":lat,"longitude":lon}))
+            let mut place = json!({"name":name,"region":region,"latitude":lat,"longitude":lon});
+            if travel {
+                place["country"] = json!(row["country_code"].as_str().filter(|code| {
+                    code.len() == 2 && code.bytes().all(|b| b.is_ascii_uppercase())
+                }));
+                place["stateGeonamesId"] = json!(row["admin1_id"].as_u64());
+            }
+            Some(place)
         })
         .collect();
     json!({"places":places})
 }
 
-async fn search(client: &Client, endpoint: &str, name: &str) -> Option<Value> {
+async fn search(client: &Client, endpoint: &str, name: &str, travel: bool) -> Option<Value> {
     let mut response = client
         .get(endpoint)
         .query(&[
@@ -95,15 +104,23 @@ async fn search(client: &Client, endpoint: &str, name: &str) -> Option<Value> {
         }
         data.extend_from_slice(&chunk);
     }
-    Some(result(&serde_json::from_slice(&data).ok()?))
+    Some(result(&serde_json::from_slice(&data).ok()?, travel))
 }
 
 pub(crate) async fn places(Query(query): Query<Vec<(String, String)>>) -> Response {
-    let Some(name) = normalize(param(&query, "q").unwrap_or("")) else {
+    web(&query, false).await
+}
+
+pub(crate) async fn travel_places(Query(query): Query<Vec<(String, String)>>) -> Response {
+    web(&query, true).await
+}
+
+async fn web(query: &[(String, String)], travel: bool) -> Response {
+    let Some(name) = normalize(param(query, "q").unwrap_or("")) else {
         return Json(json!({"places":[]})).into_response();
     };
     if let Ok(client) = &*CLIENT
-        && let Some(body) = search(client, ENDPOINT, &name).await
+        && let Some(body) = search(client, ENDPOINT, &name, travel).await
     {
         return Json(body).into_response();
     }
@@ -141,7 +158,7 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
         return Json(json!({"items":[]})).into_response();
     };
     if let Ok(client) = &*CLIENT
-        && let Some(body) = search(client, ENDPOINT, &name).await
+        && let Some(body) = search(client, ENDPOINT, &name, false).await
     {
         return Json(mobile_list(body)).into_response();
     }
@@ -179,10 +196,27 @@ mod tests {
            {"name":"City","latitude":-0.01,"longitude":180}
         ]});
         assert_eq!(
-            result(&raw),
+            result(&raw, false),
             json!({"places":[
                {"name":"Town","region":"Canada","latitude":-1.2,"longitude":12.4},
                {"name":"City","region":null,"latitude":0.0,"longitude":180.0}
+            ]})
+        );
+    }
+    #[test]
+    fn travel_also_learns_the_country_and_the_state() {
+        let raw = json!({"results":[
+           {"name":"Town","admin1":"Vermont","admin1_id":5242283,"country":"United States",
+            "country_code":"US","latitude":44.26,"longitude":-72.58},
+           {"name":"Islet","country_code":"us","latitude":1,"longitude":2}
+        ]});
+        assert_eq!(
+            result(&raw, true),
+            json!({"places":[
+               {"name":"Town","region":"Vermont, United States","latitude":44.3,"longitude":-72.6,
+                "country":"US","stateGeonamesId":5242283},
+               {"name":"Islet","region":null,"latitude":1.0,"longitude":2.0,
+                "country":null,"stateGeonamesId":null}
             ]})
         );
     }
@@ -250,14 +284,19 @@ mod tests {
             .redirect(Policy::none())
             .build()
             .unwrap();
-        let found = search(&client, &format!("http://{addr}/search"), "A&B City")
+        let found = search(&client, &format!("http://{addr}/search"), "A&B City", false)
             .await
             .unwrap();
         assert_eq!(found["places"][0]["latitude"], 4.9);
         assert!(
-            search(&client, &format!("http://{addr}/redirect"), "A&B City")
-                .await
-                .is_none()
+            search(
+                &client,
+                &format!("http://{addr}/redirect"),
+                "A&B City",
+                false
+            )
+            .await
+            .is_none()
         );
         server.abort();
     }

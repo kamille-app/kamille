@@ -3,6 +3,7 @@ import { ChartFailureNote } from "@/components/fitness/ChartFailureNote";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ClientOnly } from "@/lib/analytics/client-only";
 import { decodePolyline, toGeoJsonPositions } from "@/lib/geo/decode-polyline";
+import { loadMapLibre } from "@/lib/geo/load-maplibre";
 
 type RouteMapProps = {
   polyline: string;
@@ -48,13 +49,7 @@ function RouteMapInner({ polyline, className }: RouteMapProps) {
 
       void (async () => {
         try {
-          const { Map, LngLatBounds, setWorkerUrl } =
-            await import("maplibre-gl");
-          const workerUrl = (
-            await import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url")
-          ).default;
-          await import("maplibre-gl/dist/maplibre-gl.css");
-          setWorkerUrl(workerUrl);
+          const { Map, LngLatBounds } = await loadMapLibre();
 
           if (cancelled || !containerRef.current) return;
 

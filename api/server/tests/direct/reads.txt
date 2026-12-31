@@ -99,7 +99,7 @@
 /api/social/friend-requests = incoming outgoing
 /api/social/friends = friends total
 /api/social/friends/reads_friend = friends total
-/api/social/profile/reads_friend = activities counts hasMore settings user viewerState
+/api/social/profile/reads_friend = activities counts hasMore settings travel user viewerState
 /api/social/search?q=reads = people
 /api/streak = current days done ended longest today total
 /api/tasks?view=inbox = tasks
@@ -117,6 +117,9 @@
 /api/tasks/sections = sections
 /api/tasks/view-options = viewOptions
 /api/training-week = canGoNext days isCurrentWeek nextWeek previousWeek summary timeZone today weekEnd weekStart
+/api/travel = marks places visibility
+/api/travel/people/reads_friend = marks places
+/api/travel/search?q=o = places
 /api/watching/diary = logs
 /api/watching/entries = entries
 /api/watching/entries/c5030000-0000-4000-8000-000000000008 = entry

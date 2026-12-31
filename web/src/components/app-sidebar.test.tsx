@@ -102,7 +102,7 @@ describe("AppSidebar logo", () => {
     expect(top.querySelector("[data-sidebar=group-label]")).toBeNull();
     expect(
       Array.from(top.querySelectorAll("a")).map((link) => link.textContent)
-    ).toEqual(["Dashboard", "Feed", "Productivity"]);
+    ).toEqual(["Dashboard", "Feed", "Productivity", "Travel"]);
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 

@@ -115,6 +115,11 @@ INSERT INTO public.weather_locations(user_id,effective_from,name,latitude_tenths
 INSERT INTO public.weather_days(latitude_tenths,longitude_tenths,date,temperature_max_c,temperature_min_c,precipitation_mm,weather_code,final,fetched_at)
  VALUES(599,107,'2025-01-01',3,-2,0,1,true,now());
 
+INSERT INTO public.travel_maps(user_id,visibility) VALUES('reads','private'),('reads-friend','followers');
+INSERT INTO public.travel_marks(user_id,code) VALUES('reads','PT'),('reads-friend','US-VT');
+INSERT INTO public.travel_places(id,user_id,name,country,latitude_tenths,longitude_tenths,year,created_at,updated_at)
+ VALUES('c5070000-0000-4000-8000-000000000001','reads','Oslo','NO',599,107,2025,now(),now());
+
 -- A workout that is still going on, with the document of its editor.
 INSERT INTO public.fitness_live_workouts(id,user_id,title,started_at,activity_id,document,updated_at)
  VALUES('c5040000-0000-4000-8000-000000000009','reads','Lifting now',now(),'c5040000-0000-4000-8000-000000000003','{"exercises":[]}',now());

@@ -16,7 +16,7 @@ static EXCLUDED: LazyLock<RegexSet> = LazyLock::new(|| {
         r"^apple-health$",
         r"^fitness/(connections/.+|preferences)$",
         r"^music/feed-sharing$",
-        r"^(recipes|watching)/sharing$",
+        r"^(recipes|travel|watching)/sharing$",
         r"^tasks/view-options$",
         r"^notifications/",
         r"^(blocked-people/.+|reports|social/(blocks|reports))$",

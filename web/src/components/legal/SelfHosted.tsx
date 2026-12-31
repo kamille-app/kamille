@@ -27,9 +27,9 @@ export function SelfHostedPrivacy() {
           name or barcode from your food log to Open Food Facts.
         </li>
         <li>
-          Weather searches can send place names and rounded coordinates to
-          Open-Meteo. Food, book and film searches can send your search words to
-          outside catalogues.
+          Weather and travel map searches can send place names, and weather also
+          rounded coordinates, to Open-Meteo. Food, book and film searches can
+          send your search words to outside catalogues.
         </li>
         <li>
           When you view a route, your browser can request map tiles from

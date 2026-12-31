@@ -215,6 +215,7 @@ pub(crate) async fn ready(db: impl sqlx::PgExecutor<'_>) -> bool {
              (to_regprocedure('public.kamille_api_notice_subjects(text, uuid[])'), 'jsonb'::regtype, true),
              (to_regprocedure('public.kamille_api_resolved_servings(text, uuid, date, integer, jsonb, text[])'), 'jsonb'::regtype, true),
              (to_regprocedure('public.kamille_api_keep_streak(text, uuid)'), 'jsonb'::regtype, true),
+             (to_regprocedure('public.kamille_api_travel(text, uuid, text, jsonb)'), 'jsonb'::regtype, true),
              (to_regprocedure('public.kamille_api_ensure_inbox(text, uuid)'), 'uuid'::regtype, true)
            ) direct_writers(id, result, exposed)
            WHERE $1 OR has_function_privilege(id, 'EXECUTE')
@@ -436,6 +437,9 @@ pub(crate) async fn ready(db: impl sqlx::PgExecutor<'_>) -> bool {
                  ARRAY['user_id', 'client_request_id'], '(client_request_id IS NOT NULL)'),
                ('public.task_completions'::regclass, 'public.task_completions_pkey', ARRAY['id'], NULL),
                ('public.streak_days'::regclass, 'public.streak_days_pk', ARRAY['user_id','day'], NULL),
+               ('public.travel_maps'::regclass, 'public.travel_maps_pkey', ARRAY['user_id'], NULL),
+               ('public.travel_places'::regclass, 'public.travel_places_pkey', ARRAY['id'], NULL),
+               ('public.travel_marks'::regclass, 'public.travel_marks_pkey', ARRAY['user_id', 'code'], NULL),
                ('public.task_changes'::regclass, 'public.task_changes_pkey', ARRAY['user_id'], NULL),
                ('public.task_sync_log'::regclass, 'public.task_sync_log_pk',
                  ARRAY['user_id', 'xid', 'kind', 'key'], NULL),
@@ -771,6 +775,13 @@ pub(crate) async fn ready(db: impl sqlx::PgExecutor<'_>) -> bool {
                ('task_completions', 'reset_subtask_ids'), ('task_completions', 'source'),
                ('task_completions', 'undone_at'), ('task_completions', 'created_at'),
                ('streak_days', 'user_id'), ('streak_days', 'day'),
+               ('travel_maps', 'user_id'), ('travel_maps', 'visibility'),
+               ('travel_places', 'id'), ('travel_places', 'user_id'), ('travel_places', 'name'),
+               ('travel_places', 'country'), ('travel_places', 'region'),
+               ('travel_places', 'latitude_tenths'), ('travel_places', 'longitude_tenths'),
+               ('travel_places', 'year'), ('travel_places', 'month'),
+               ('travel_places', 'created_at'), ('travel_places', 'updated_at'),
+               ('travel_marks', 'user_id'), ('travel_marks', 'code'),
                ('task_changes', 'user_id'), ('task_changes', 'revision'),
                ('task_sync_log', 'user_id'), ('task_sync_log', 'xid'),
                ('task_sync_log', 'kind'), ('task_sync_log', 'key'), ('task_sync_log', 'changed_at')

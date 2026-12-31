@@ -130,6 +130,7 @@ describe("parentPageFor", () => {
       "/dashboard/music",
       "/dashboard/books",
       "/dashboard/movies",
+      "/dashboard/travel",
       "/dashboard/analytics",
       "/dashboard/integrations",
       "/dashboard/profile",

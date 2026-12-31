@@ -465,7 +465,7 @@ describe("AppSidebar hover to expand", () => {
       };
       renderSidebar(false);
       const rail = placement();
-      const pages = 11;
+      const pages = 12;
       expect(rail.filter(({ name }) => name.startsWith("/"))).toHaveLength(
         pages + 1 // the logo
       );

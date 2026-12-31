@@ -123,6 +123,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/dashboard/music": "Music",
   "/dashboard/books": "Books",
   "/dashboard/movies": "Movies & TV",
+  "/dashboard/travel": "Travel",
   "/dashboard/analytics": "Analytics",
   "/dashboard/productivity": "Productivity",
   // Redirects to Productivity; named in case the bar renders first.

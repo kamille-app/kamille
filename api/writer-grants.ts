@@ -66,6 +66,7 @@ const writers = {
   "public.kamille_api_resolved_servings(text, uuid, date, integer, jsonb, text[])":
     "jsonb",
   "public.kamille_api_keep_streak(text, uuid)": "jsonb",
+  "public.kamille_api_travel(text, uuid, text, jsonb)": "jsonb",
   "public.kamille_api_ensure_inbox(text, uuid)": "uuid",
   "public.kamille_api_mark_notifications_read(text, uuid, boolean, boolean, uuid[])":
     "integer",
@@ -464,6 +465,9 @@ BEGIN
         ARRAY['user_id', 'client_request_id'], '(client_request_id IS NOT NULL)'),
       ('public.task_completions'::regclass, 'public.task_completions_pkey', ARRAY['id'], NULL),
       ('public.streak_days'::regclass, 'public.streak_days_pk', ARRAY['user_id','day'], NULL),
+      ('public.travel_maps'::regclass, 'public.travel_maps_pkey', ARRAY['user_id'], NULL),
+      ('public.travel_places'::regclass, 'public.travel_places_pkey', ARRAY['id'], NULL),
+      ('public.travel_marks'::regclass, 'public.travel_marks_pkey', ARRAY['user_id', 'code'], NULL),
       ('public.task_changes'::regclass, 'public.task_changes_pkey', ARRAY['user_id'], NULL),
       ('public.task_sync_log'::regclass, 'public.task_sync_log_pk',
         ARRAY['user_id', 'xid', 'kind', 'key'], NULL),
