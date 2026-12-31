@@ -2,8 +2,8 @@
 //! Never derive an issuer or a credential-bearing callback from request headers.
 use std::{env, sync::LazyLock};
 
-pub(crate) const DEFAULT: &str = "https://kamille.app";
-pub(crate) const VITE: &str = "http://127.0.0.1:58081";
+pub const DEFAULT: &str = "https://kamille.app";
+pub const VITE: &str = "http://127.0.0.1:58081";
 const LOCAL: [&str; 2] = ["http://localhost:8080", "http://127.0.0.1:8080"];
 const INVALID: &str = "invalid KAMILLE_PUBLIC_ORIGIN";
 const INSECURE: &str = "local HTTP requires explicit loopback configuration without ingress";
@@ -113,6 +113,10 @@ pub fn api() -> &'static str {
 
 pub fn public() -> &'static str {
     validate().expect("public origin must be validated before serving")
+}
+
+pub fn app_origin() -> String {
+    public().to_owned()
 }
 
 // The two loopback names resolve to the same private Compose entrypoint.

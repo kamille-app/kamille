@@ -565,6 +565,14 @@ fn missed(why: Missed) -> Response {
         .into_response()
 }
 
+/// The answer to a change that the database ended.
+fn failed(error: sqlx::Error, message: &'static str) -> Response {
+    match error.into() {
+        Missed::Busy => missed(Missed::Busy),
+        Missed::Failed => ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, message).into_response(),
+    }
+}
+
 /// What a change of tasks would add, if it can add anything.
 fn growth(op: Op, id: Option<Uuid>, fields: &Fields) -> Option<Growth> {
     let text = |key| fields.get(key).and_then(Value::as_str);
@@ -609,7 +617,7 @@ async fn change(
     if let Some(growth) = growth(op, id, &fields)
         && !allowance::fits(reader, user, growth)
             .await
-            .map_err(|e| ApiError::database(e, "Failed to save task").into_response())?
+            .map_err(|e| failed(e, "Failed to save task"))?
     {
         return Err((
             StatusCode::FORBIDDEN,

@@ -2,7 +2,6 @@
 //! same locked operations as web perform the changes, even for offline writes.
 use super::*;
 use crate::{
-    ApiError,
     database::PREPARE,
     mobile_zone,
     public::{
@@ -99,7 +98,7 @@ async fn clock(
         .map(|(_, v)| v);
     let (_, name) = mobile_zone(pool, user, zone.as_deref())
         .await
-        .map_err(|e| ApiError::mobile(e).into_response())?
+        .map_err(|e| Missed::from(e).app())?
         .ok_or_else(|| invalid("timeZone", "timeZone must be a name such as Europe/Oslo"))?;
     let local = sqlx::query_scalar("SELECT $1::timestamptz AT TIME ZONE $2")
         .bind(at.unwrap_or(now))
@@ -107,7 +106,7 @@ async fn clock(
         .persistent(*PREPARE)
         .fetch_one(pool)
         .await
-        .map_err(|e| ApiError::mobile(e).into_response())?;
+        .map_err(|e| Missed::from(e).app())?;
     Ok((local, at))
 }
 
@@ -370,7 +369,7 @@ pub(super) async fn stored<const BODY: bool>(
     .persistent(*PREPARE)
     .fetch_one(writer)
     .await
-    .map_err(|e| ApiError::mobile(e).into_response())?;
+    .map_err(|e| Missed::from(e).app())?;
     if reply["code"] == "idempotency_key_reused" {
         return Err(answer::error(action, &reply));
     }
@@ -411,7 +410,7 @@ pub(super) async fn write<const BODY: bool>(
     if kind == "bulk" {
         data["now"] = json!(local_time.format("%H:%M").to_string());
     }
-    let fail = |e| ApiError::mobile(e).into_response();
+    let fail = |e| Missed::from(e).app();
     let mut tx = writer.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for _ in 0..2 {

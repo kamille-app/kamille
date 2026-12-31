@@ -15,6 +15,8 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, SecondsFormat};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
+pub(crate) use kamille_platform::origin::app_origin;
+
 use crate::{
     ApiError, User, js_trim,
     pagination::{invalid, param},
@@ -30,10 +32,6 @@ pub fn routes() -> Router<PgPool> {
 
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
-}
-
-pub(crate) fn app_origin() -> String {
-    kamille_api::origin::public().to_owned()
 }
 
 // Leave provider seeding and sync error presentation with Bun. The restricted
