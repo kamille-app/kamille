@@ -2,7 +2,6 @@
 //! row on replay. Never return the private receipt as the mobile answer.
 use super::*;
 use crate::{
-    ApiError,
     database::PREPARE,
     mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
     not_found,
@@ -219,7 +218,7 @@ pub(super) async fn load(
 }
 
 fn db_error(e: sqlx::Error) -> Response {
-    ApiError::mobile(e).into_response()
+    Missed::from(e).app()
 }
 
 async fn structure(pool: &PgPool, user: &str, action: &str, id: Uuid) -> Result<Value, Response> {

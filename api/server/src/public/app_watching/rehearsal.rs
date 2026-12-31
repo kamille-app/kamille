@@ -2,7 +2,7 @@
 //! roles as the deployed service. No effect consumer is running.
 use super::*;
 use crate::public::{AppSession, app_books};
-use axum::body::to_bytes;
+use axum::body::{Body, to_bytes};
 use serde_json::Value;
 use sqlx::postgres::PgConnectOptions;
 use tower::ServiceExt;
