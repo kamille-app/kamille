@@ -184,7 +184,17 @@ fn writer_paused(value: Result<String, env::VarError>) -> Result<bool, &'static 
     }
 }
 
-async fn writer_pool(url: &str) -> Result<PgPool, &'static str> {
+fn writer_connections(value: Result<String, env::VarError>) -> Result<u32, &'static str> {
+    match value {
+        // One account's task changes take one of these at a time.
+        Err(env::VarError::NotPresent) => Some(5),
+        Ok(n) => n.parse().ok().filter(|n| (1..=100).contains(n)),
+        _ => None,
+    }
+    .ok_or("KAMILLE_API_WRITER_CONNECTIONS must be a number from 1 to 100")
+}
+
+async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str> {
     let options = PgConnectOptions::from_str(url)
         .map_err(|_| "invalid writer URL")?
         .application_name("kamille-api-writer")
@@ -192,7 +202,7 @@ async fn writer_pool(url: &str) -> Result<PgPool, &'static str> {
         .options([("timezone", "UTC"), ("statement_timeout", "5300")])
         .disable_statement_logging();
     let pool = PgPoolOptions::new()
-        .max_connections(2)
+        .max_connections(connections)
         .acquire_timeout(Duration::from_millis(500))
         .connect_with(options)
         .await
@@ -250,7 +260,10 @@ async fn main() -> Result<(), &'static str> {
         None
     } else {
         match env::var("KAMILLE_API_WRITE_DATABASE_URL") {
-            Ok(url) => Some(writer_pool(&url).await?),
+            Ok(url) => {
+                let connections = writer_connections(env::var("KAMILLE_API_WRITER_CONNECTIONS"))?;
+                Some(writer_pool(&url, connections).await?)
+            }
             Err(env::VarError::NotPresent) => None,
             _ => return Err("invalid writer URL"),
         }
