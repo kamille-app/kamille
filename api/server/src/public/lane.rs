@@ -27,7 +27,7 @@ pub(super) const WAIT: u64 = 5;
 /// Why a change has no result.
 #[derive(Debug, PartialEq)]
 pub(super) enum Missed {
-    /// The ones before it took too long. It has changed nothing.
+    /// The ones before it took too long. The same request can be sent again.
     Busy,
     /// It started and broke off.
     Failed,
@@ -35,7 +35,10 @@ pub(super) enum Missed {
 
 impl From<sqlx::Error> for Missed {
     /// A change can also wait in the database: for a connection, or for a lock
-    /// until PostgreSQL ends its statement. Neither leaves anything behind.
+    /// until PostgreSQL ends the wait (`55P03`) or the statement (`57014`).
+    /// That step saved nothing, but one before it can have been committed, or
+    /// accepted by Todoist. The key of the request then makes a repeat safe. A
+    /// route without a key may only say this while nothing is saved.
     fn from(error: sqlx::Error) -> Self {
         let code = error.as_database_error().and_then(|e| e.code());
         let waited = matches!(error, sqlx::Error::PoolTimedOut)

@@ -66,7 +66,7 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     };
     allowance(&full).await;
     selections(&usual).await;
-    lanes(&usual, &full).await;
+    tokio::join!(lanes(&usual, &full), accepted_sync(&full));
 }
 
 async fn allowance(full: &Account<'_>) {
@@ -187,6 +187,43 @@ async fn selections(usual: &Account<'_>) {
     assert_eq!(body(bulk("delete", 1), 200).await["skipped"], 1);
 }
 
+/// A sync that was accepted goes on when its connection is locked for longer
+/// than a look at its progress waits. No worker runs it here.
+async fn accepted_sync(account: &Account<'_>) {
+    let writer = sqlx::PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    let hold = async {
+        loop {
+            let mut held = writer.begin().await.unwrap();
+            // This locks the connection. Its answer tells of the other request.
+            let state: Value =
+                sqlx::query_scalar("SELECT kamille_api_mobile_sync('auth-room',$1,'hevy',NULL)")
+                    .bind(Uuid::new_v4())
+                    .fetch_one(&mut *held)
+                    .await
+                    .unwrap();
+            let accepted = state["status"] == "cooldown";
+            if accepted {
+                tokio::time::sleep(Duration::from_millis(5500)).await;
+            }
+            held.rollback().await.unwrap();
+            if accepted {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let ask = account
+        .client
+        .post(format!("{URL}/api/v1/connections/hevy/sync"))
+        .bearer_auth(&account.token);
+    let (reply, ()) = tokio::join!(body(ask, 200), hold);
+    assert_eq!(reply["connection"]["isSyncing"], true);
+    assert_eq!(reply["changes"], Value::Null);
+    writer.close().await;
+}
+
 async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
     let made = body(
         usual.web(Method::POST, "", json!({"content":"In line"})),
@@ -204,6 +241,16 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
         let mut held = writer.begin().await.unwrap();
         sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1||':task-tree')::bigint)")
             .bind(user)
+            .execute(&mut *held)
+            .await
+            .unwrap();
+        held
+    };
+    let hold_key = async |user: &str, key: Uuid| {
+        let mut held = writer.begin().await.unwrap();
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||$2)::bigint)")
+            .bind(user)
+            .bind(key.to_string())
             .execute(&mut *held)
             .await
             .unwrap();
@@ -248,6 +295,20 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
     );
     come_back(waiting.0.unwrap());
     come_back(waiting.1.unwrap());
+    // Two waits in one statement, first for the key, are cut off by its time
+    // limit instead of the limit for a lock.
+    let key = Uuid::new_v4();
+    let first = hold_key("auth-room", key).await;
+    let path_of_other = "/tasks/70000000-0000-4000-8000-000000000001";
+    let sent = json!({"version":1,"title":"In line"});
+    let waiting = tokio::join!(
+        other.keyed(key, Method::PATCH, path_of_other, sent).send(),
+        async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            first.rollback().await.unwrap();
+        }
+    );
+    come_back(waiting.0.unwrap());
     also.rollback().await.unwrap();
     held.rollback().await.unwrap();
 
@@ -275,12 +336,7 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
 
     // And while a key is held, for requests that repeat it.
     let key = Uuid::new_v4();
-    let mut held = writer.begin().await.unwrap();
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:auth-parity:'||$1)::bigint)")
-        .bind(key.to_string())
-        .execute(&mut *held)
-        .await
-        .unwrap();
+    let held = hold_key("auth-parity", key).await;
     let repeat = || {
         let sent = json!({"inApp":{"friendRequests":false}});
         usual.keyed(key, Method::PATCH, "/settings/notifications", sent)

@@ -201,8 +201,8 @@ at each route. Besides those:
 | 502    | `todoist_unavailable`   | Todoist did not answer or did not accept it. Retry as after a 500, with the same key |
 
 A 503 `unavailable` with `Retry-After` means that the account's change before this one, or an
-earlier request with the same key, takes long, or that the server is busy. Wait, then send the
-same again with the same key.
+earlier request with the same key, takes long, or that the server is busy. The change may have
+been saved already. Wait, then send the same again with the same key, so that it happens once.
 
 An account has room for 100,000 tasks with 100 MB of text: their titles and descriptions, and
 the descriptions of projects and sections. Completed and deleted ones count, because they are

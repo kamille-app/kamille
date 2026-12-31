@@ -97,10 +97,11 @@ async fn request(
     // Re-read a single accepted request. Never resubmit or cancel on timeout.
     let finished = loop {
         sleep(pause).await;
-        let result = match ticket(&writer, &user.id, op, slug, Some(since)).await {
-            Ok(result) => result,
-            Err(why) => return Ok(why.app()),
-        };
+        // The request is accepted, so a look that fails ends nothing. A client
+        // that asked again would ask for another sync.
+        let result = ticket(&writer, &user.id, op, slug, Some(since))
+            .await
+            .unwrap_or_else(|_| json!({"status":"running"}));
         match result["status"].as_str() {
             Some("done") => break result,
             Some("running" | "waiting") if Instant::now() >= deadline => break Value::Null,
