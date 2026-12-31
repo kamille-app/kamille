@@ -29,10 +29,8 @@ KAMILLE_API_IMAGE=ghcr.io/kamille-app/kamille-api@sha256:<digest>
 KAMILLE_WEB_IMAGE=ghcr.io/kamille-app/kamille-web@sha256:<digest>
 ```
 
-**This pins the version.** Kamille keeps these images until you run the script
-again. To install a certain release, add its full commit,
-`sh scripts/use-release.sh <commit>`. Not every commit on `main` has images.
-The script stops if one is missing.
+**This pins the version.** Kamille keeps these images until you
+[take another release](#take-another-release).
 
 `--build` in the last command only builds a small helper that sets up the
 file storage. If you changed `compose.yaml`, Git may refuse to check out
@@ -196,7 +194,8 @@ and work with the settings above, including
 published images, with the largest allowed upload.
 
 **Caddy** gets and renews the certificate itself. This is the whole
-`Caddyfile`.
+`Caddyfile`. Caddy sends every host name from port 80 to HTTPS, and refuses
+all others there.
 
 <!-- published-test: caddy -->
 ```caddyfile
@@ -209,11 +208,23 @@ kamille.example.org {
 
 **nginx** needs a certificate from another program. The paths are those that
 Certbot uses. Without `client_max_body_size` nginx refuses uploads above 1 MB.
-The first block refuses every other host name. Access logs are off because
-addresses can contain one-time codes and signed links to files.
+Access logs are off because addresses can contain one-time codes and signed
+links to files.
+
+**This needs nginx 1.19.4 or newer.** `nginx -v` shows yours. Older versions do
+not know `ssl_reject_handshake`. The first two blocks refuse every other host
+name. nginx allows only one `default_server` for each port, so remove the
+default site that came with your nginx, or leave out these blocks if one of
+your own sites is the default.
 
 <!-- published-test: nginx -->
 ```nginx
+server {
+    listen 80 default_server;
+    access_log off;
+    return 444;
+}
+
 server {
     listen 443 ssl default_server;
     ssl_reject_handshake on;
@@ -304,9 +315,8 @@ to contact you, how the server handles backups, and which services you enable.
    files and version. Keep the backup encrypted, and
    [try restoring it](backup.md#try-a-restore) before you rely on it. Retain
    the `chunks` volume for tabs still using earlier versions.
-3. Run `sh scripts/use-release.sh` for the newest release, or add the full
-   commit of another one. If you build from source, check out the commit and
-   build both images instead. Run
+3. [Take the new release](#take-another-release). If you build from source,
+   check out the commit and build both images instead. Run
    `docker compose up -d --build`. Check the one-shot jobs, readiness, sign-in,
    a saved entry and a file upload before reopening access.
 4. If an upgrade fails, keep traffic off. Resolve the failure and rerun
@@ -322,6 +332,27 @@ in a file alone cannot rotate an initialized database owner's password.
 Preserve the signing and integration keys. A lost encryption key can require
 users to reconnect providers. To stop Kamille for good, see
 [stop or remove Kamille](backup.md#stop-or-remove-kamille).
+
+### Take another release
+
+Run this in the installation folder. It works for every installation made with
+`git clone`, whatever its version and also if you built the images yourself
+until now.
+
+<!-- published-test: release -->
+```sh
+git fetch --quiet origin main &&
+  git show FETCH_HEAD:scripts/use-release.sh > .git/use-release.sh &&
+  sh .git/use-release.sh
+```
+
+This takes the newest release. For a certain one, add its full commit to the
+last line. Not every commit on `main` has images. The script stops if one is
+missing, and then changes nothing.
+
+Each time, the first two lines get the newest version of the script. They keep
+it inside `.git`, because the script checks out the source of the release, and
+an older release does not contain the script.
 
 ### Updating to the `front` network
 

@@ -3,6 +3,9 @@
 # the newest one. Otherwise take the full commit of a release. Downloads both
 # images, checks out the matching source and names the images in .env by digest.
 # Starts and stops nothing. See docs/self-hosting.md.
+#
+# An older release may not contain this file, so checking one out removes it.
+# To upgrade, the guide runs a copy of the newest version inside .git instead.
 set -eu
 # The checkout can replace this file, so read all of it before running it.
 main() {

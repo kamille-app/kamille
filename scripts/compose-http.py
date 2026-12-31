@@ -9,8 +9,8 @@ from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
 
 origin = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080"
-# With "tls", go through the TLS proxy on this machine instead of around it.
-tls = sys.argv[3:] == ["tls"]
+# With a port, go through the TLS proxy there instead of around it.
+tls = int(sys.argv[3]) if len(sys.argv) > 3 else None
 email = "reader@example.invalid"
 session = SimpleCookie()
 
@@ -29,7 +29,7 @@ def request(method, path, data=None, expected=200, mime="application/json"):
     if tls:
         # The proxy under test has a certificate of its own making.
         headers["Host"] = urlsplit(origin).netloc
-        plain = socket.create_connection(("127.0.0.1", 443), timeout=20)
+        plain = socket.create_connection(("127.0.0.1", tls), timeout=20)
         conn.sock = ssl._create_unverified_context().wrap_socket(plain, server_hostname=headers["Host"])
     try:
         conn.request(method, path, data, headers)

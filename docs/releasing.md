@@ -41,11 +41,15 @@ bash scripts/compose-test.sh
 The web job tests the built SPA in Chromium. The Rust job also checks grants,
 HTTP behavior, repeated deploy migrations and queue interoperability with
 disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
-The Compose rehearsal runs in a separate job. Another job installs the
-published images, upgrades them, puts both documented TLS proxies in front and
-goes back. It runs only for pull requests, so that a broken release cannot
-block the fix. Run it with `bash scripts/published-test.sh` on Linux with ports
-80, 443 and 8080 free.
+The Compose rehearsal runs in a separate job.
+
+The [Published images](../.github/workflows/published.yml) workflow follows
+the guides with the images in the registry. It installs, takes an older
+release, upgrades, puts both documented TLS proxies in front and goes back. It
+runs when a pull request changes these guides or the scripts they use. A failure
+does not stop publishing. It can come from the change, but also from a registry
+outage or from the newest release. The log names the step. Run it with
+`bash scripts/published-test.sh` on Linux with port 8080 free.
 
 ## Dependencies and base images
 

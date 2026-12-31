@@ -11,6 +11,7 @@ You need Git, OpenSSL, Docker with Compose v2.24 or newer and an unused port
 8080. These commands download the newest [published images](docs/self-hosting.md#install-from-published-images)
 for AMD64 or ARM64. Nothing is compiled and no registry account is needed.
 
+<!-- published-test: install -->
 ```sh
 git clone https://github.com/kamille-app/kamille.git
 cd kamille
