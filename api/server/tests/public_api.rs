@@ -11,6 +11,8 @@ use std::{
 
 #[path = "direct/account.rs"]
 mod direct_account;
+#[path = "direct/account_deletion.rs"]
+mod direct_account_deletion;
 #[path = "direct/app_fitness.rs"]
 mod direct_app_fitness;
 #[path = "direct/app_nutrition.rs"]
@@ -19,6 +21,8 @@ mod direct_app_nutrition;
 mod direct_app_smoke;
 #[path = "direct/app_tasks.rs"]
 mod direct_app_tasks;
+#[path = "direct/connector_handshake.rs"]
+mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
 mod direct_connectors;
 #[path = "direct/filters.rs"]
@@ -35,10 +39,14 @@ mod direct_nutrition;
 mod direct_picture_changes;
 #[path = "direct/repeats.rs"]
 mod direct_repeats;
+#[path = "direct/sharing.rs"]
+mod direct_sharing;
 #[path = "direct/social.rs"]
 mod direct_social;
 #[path = "direct/task_limits.rs"]
 mod direct_task_limits;
+#[path = "direct/task_order.rs"]
+mod direct_task_order;
 #[path = "direct/tasks.rs"]
 mod direct_tasks;
 #[path = "direct/uploads.rs"]
@@ -502,6 +510,12 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_filters::run(&client).await;
+    let [owner, other] = direct_sharing::run(&client, &pool).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_account_deletion::run(&pool, &owner, &other).await;
+    direct_task_order::run(&owner, &other).await;
+    direct_connector_handshake::run(&owner, &other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_nutrition::run(&client, cookie, token).await;
