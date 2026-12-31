@@ -216,6 +216,33 @@ pub async fn run(client: &Client, cookie: &str) {
             .starts_with("/oauth/consent?")
     );
     let path = "oauth/consent";
+    for name in [
+        "client_id",
+        "redirect_uri",
+        "scope",
+        "state",
+        "code_challenge",
+    ] {
+        let twice = [(name, input[name].as_str().unwrap())];
+        let page = client
+            .get(format!("{URL}/oauth/authorize"))
+            .query(&input)
+            .query(&twice)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(page.status(), 400, "{name}");
+        assert!(!page.headers().contains_key("location"));
+        let refused = check(get(path).query(&input).query(&twice), 400)
+            .await
+            .json::<Value>()
+            .await
+            .unwrap();
+        assert_eq!(
+            refused,
+            json!({"error":"The app asked in a way Kamille doesn't support: each parameter may appear only once."})
+        );
+    }
     let guest = check(client.get(format!("{URL}/api/{path}")).query(&input), 200)
         .await
         .json::<Value>()
@@ -229,13 +256,14 @@ pub async fn run(client: &Client, cookie: &str) {
         .unwrap();
     assert_eq!(details["client"]["redirectHost"], "client.example.test");
     assert_eq!(details["user"]["email"], "auth-parity@example.test");
+    assert_eq!(details["request"], input);
     assert!(
         details["access"]["read"]
             .as_str()
             .unwrap()
             .contains("bowel movements")
     );
-    let denied = check(post(path).json(&input), 200)
+    let denied = check(post(path).json(&details["request"]), 200)
         .await
         .json::<Value>()
         .await
@@ -304,7 +332,24 @@ pub async fn run(client: &Client, cookie: &str) {
     input["code_challenge"] = json!(URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes())));
     input["redirect_uri"] = json!("cursor://callback");
     input["client_id"] = json!(client_id);
-    let grant = || post(path).json(&input);
+    // With one registered address the client may leave it out. The answer
+    // names it, and is all that the decision needs.
+    let mut short = input.clone();
+    for name in ["redirect_uri", "approve", "grantedScope"] {
+        short.as_object_mut().unwrap().remove(name);
+    }
+    let mut decision = check(get(path).query(&short), 200)
+        .await
+        .json::<Value>()
+        .await
+        .unwrap()["request"]
+        .take();
+    short["redirect_uri"] = json!("cursor://callback");
+    assert_eq!(decision, short);
+    decision["approve"] = json!(true);
+    decision["grantedScope"] = json!("read write");
+    assert_eq!(decision, input);
+    let grant = || post(path).json(&decision);
     let redeem = |code: &str, v: &str| {
         basic().json(&json!({"grant_type":"authorization_code","code":code,"code_verifier":v,"redirect_uri":"cursor://callback"}))
     };

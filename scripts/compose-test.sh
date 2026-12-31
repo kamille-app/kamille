@@ -49,6 +49,8 @@ stack down
 stack up -d
 ready
 cli registrations status | grep '^closed '
+stack run --rm -T --no-deps migrate migrate-deploy | grep '^Catalog added or updated 0 exercises and retired 0$'
+ready
 python3 -I scripts/compose-http.py login <"$scratch/pass"
 cli registrations open | grep '^open '
-echo 'Compose passed signup controls, login, signed upload and download, revocation and restart.'
+echo 'Compose passed signup controls, login, signed upload and download, revocation, restart and a repeated deploy migration.'

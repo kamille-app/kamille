@@ -13,7 +13,7 @@ COPY api/server/src/ server/src/
 COPY api/server/templates/ server/templates/
 RUN touch crates/*/src/lib.rs server/src/lib.rs && cargo build --jobs 4 --release --locked -p kamille-api --bins
 
-FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS grants
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS grants
 WORKDIR /app
 COPY api/reader.json api/grants.ts api/writer-grants.ts ./
 RUN bun --no-env-file grants.ts > reader.sql && bun --no-env-file writer-grants.ts > writer.sql
@@ -27,6 +27,7 @@ COPY api/grants/auth.sql api/grants/jobs.sql api/grants/
 COPY api/migrations/ api/migrations/
 COPY web/src/lib/fitness/catalog/exercises.json web/src/lib/fitness/catalog/
 COPY --chmod=755 scripts/provision.sh /usr/local/bin/provision
+COPY --chmod=755 scripts/migrate-deploy.sh /usr/local/bin/migrate-deploy
 ENV KAMILLE_API_BIND=::
 COPY LICENSE THIRD_PARTY_NOTICES.md api/DEPENDENCY_NOTICES.txt ./
 RUN chmod -R a+rX /app

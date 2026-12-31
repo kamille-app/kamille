@@ -34,12 +34,13 @@ cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- 
 bun test ./api/writer-grants.test.ts
 bash api/parity/ci.sh --local
 bash scripts/queue-maintenance.sh
+bash scripts/migrate-deploy-test.sh
 bash scripts/compose-test.sh
 ```
 
 The web job tests the built SPA in Chromium. The Rust job also checks grants,
-HTTP behavior and queue interoperability with disposable PostgreSQL 16 and
-Redis instances. Keep the web dependencies installed for the queue test.
+HTTP behavior, repeated deploy migrations and queue interoperability with
+disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
 
 ## Dependencies and base images
@@ -149,7 +150,11 @@ the two images are separate operations, so a failed run can leave a partial
 pair. Hold the release until publication succeeds for both images.
 
 Keep deployment credentials, infrastructure configuration, approvals and
-rollout steps private. Review migration and grant compatibility before
-switching to the pinned pair. Retain the previous pair of digests and a
-database recovery plan. Rolling back images alone cannot reverse schema
-changes. This repository's workflows never contact production.
+rollout steps private. Run `migrate-deploy` from the new API image as the
+pre-deploy command. It [updates the schema, catalog and grants](self-hosting.md#update-the-database-before-a-deploy)
+with the owner login and is safe to repeat. The previous API keeps serving
+meanwhile, so check that it works with the new migrations, `auth.sql` and
+grants before switching to the pinned pair. Retain the previous pair of
+digests and a database recovery plan. Rolling back images alone cannot reverse schema
+changes. Skip the pre-deploy command for a rollback, because an older image refuses a
+database with newer migrations. This repository's workflows never contact production.

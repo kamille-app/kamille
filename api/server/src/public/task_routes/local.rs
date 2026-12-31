@@ -401,6 +401,7 @@ pub(super) async fn run(
             .unwrap_or(&due["today"])
             .as_str()
             .and_then(|s| web_date(s).ok())
+            .map(repeat::local_day)
             .ok_or_else(unavailable)?;
         let now = if action == "close" {
             fields.get("now")
