@@ -510,7 +510,16 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_filters::run(&client).await;
-    let [owner, other] = direct_sharing::run(&client, &pool).await;
+    let [owner, friend, other] = direct_sharing::people(&client, &pool).await;
+    let web = direct_sharing::Way::Web;
+    direct_sharing::become_friends(web, &owner, &friend, &other).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    let app = direct_sharing::Way::App;
+    direct_sharing::become_friends(app, &owner, &other, &friend).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_sharing::end(&owner, &friend, &other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_account_deletion::run(&pool, &owner, &other).await;

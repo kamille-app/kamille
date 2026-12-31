@@ -45,6 +45,32 @@ async fn connector(person: &Person<'_>, bearer: &str) -> u16 {
         .as_u16()
 }
 
+/// Something of the person's own in the parts of the app that others never see.
+async fn keep_a_diary(person: &Person<'_>) {
+    let day = "2026-03-02";
+    for (path, sent) in [
+        (
+            "nutrition/entries",
+            json!({"id":Uuid::new_v4(),"date":day,"kind":"quick_add","time":"12:30",
+                "name":format!("Lunch of {}", person.id),"nutrients":{"caloriesKcal":400}}),
+        ),
+        (
+            "nutrition/water",
+            json!({"id":Uuid::new_v4(),"date":day,"time":"13:00","volumeMl":250}),
+        ),
+        (
+            "fitness/body-check-ins",
+            json!({"id":Uuid::new_v4(),"date":day,
+                "measurements":[{"name":"Weight","kind":"weight","unit":"kg","value":70}]}),
+        ),
+    ] {
+        check(person.send(Way::App, Method::POST, path, sent), 201).await;
+    }
+    let film = json!({"titleId":"b0000000-0000-4000-8000-000000000003"});
+    let entries = "watching/entries";
+    check(person.send(Way::Web, Method::POST, entries, film), 201).await;
+}
+
 async fn delete(
     way: Way,
     auth: &PgPool,
@@ -87,9 +113,12 @@ async fn delete(
         format!("posts/workout:{}", leaving.workout(1)),
         format!("posts/{}", leaving.book(1)),
     ] {
-        let comment = json!({"id":Uuid::new_v4(),"body":"Comment of the owner"});
+        let id = Uuid::new_v4();
+        let comment = json!({"id":id,"body":"Comment of the owner"});
         let comments = format!("{path}/comments");
         check(owner.send(Way::App, Method::POST, &comments, comment), 201).await;
+        let like = format!("{comments}/{id}/like");
+        check(leaving.send(Way::App, Method::PUT, &like, Value::Null), 200).await;
     }
     befriend(way, leaving, "ask", other.id, Ok("request_sent")).await;
     assert_eq!(
@@ -105,6 +134,15 @@ async fn delete(
     .await;
     let bearer = minted["token"].as_str().unwrap();
     assert_eq!(connector(leaving, bearer).await, 200);
+    keep_a_diary(leaving).await;
+    // The search after the deletion proves nothing about a table without a row.
+    // A new table with an account in it needs one too, here or in `sharing.sql`.
+    let empty: Vec<String> = sqlx::query_scalar("SELECT * FROM sharing_test.tables_without($1)")
+        .bind(leaving.id)
+        .fetch_all(auth)
+        .await
+        .unwrap();
+    assert_eq!(empty, Vec::<String>::new());
 
     // Nothing happens without the name and the password.
     let password = "Café parity 42";
@@ -162,11 +200,13 @@ async fn delete(
     let gone = json!({
         "app": {
             "profile": 404, "relationship": null, "canViewPosts": null, "posts": [404, []],
-            "feed": [], "single": [404, 404, 404, 404, 404, 404], "comments": [404, 404],
+            "feed": [], "single": [404, 404, 404, 404, 404, 404],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
         },
         "web": {
             "profile": 404, "relationship": null, "canViewPosts": null, "posts": null,
-            "feed": [[], []], "comments": [404, 404],
+            "feed": [[], []],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
         },
         "shared": [false, false, false], "hidden": [false, false, false],
     });

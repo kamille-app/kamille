@@ -87,6 +87,23 @@ impl<'a> Person<'a> {
             self.number
         )
     }
+    /// The comments of every post in the app and on the website, in the order
+    /// of the workouts and then the books.
+    fn threads(&self) -> Vec<[String; 2]> {
+        let workouts = (1..=4).map(|k| self.workout(k)).map(|id| {
+            [
+                format!("posts/workout:{id}/comments"),
+                format!("activities/{id}/comments"),
+            ]
+        });
+        let books = (1..=2).map(|k| self.book(k)).map(|key| {
+            [
+                format!("posts/{key}/comments"),
+                format!("feed/updates/{key}/comments"),
+            ]
+        });
+        workouts.chain(books).collect()
+    }
 }
 
 /// Every group signs in from one address, and that has a limit of its own.
@@ -109,7 +126,7 @@ pub async fn body(request: RequestBuilder, status: u16) -> Value {
 }
 
 /// Everything that one account can find of another, on every route that shows
-/// people, workouts and book updates.
+/// people, their friends, workouts, book updates and the comments on them.
 pub async fn view(viewer: &Person<'_>, owner: &Person<'_>) -> Value {
     let seen = Mutex::new(String::new());
     let read = async |way: Way, path: String| -> (u16, Value) {
@@ -132,6 +149,12 @@ pub async fn view(viewer: &Person<'_>, owner: &Person<'_>) -> Value {
         ids
     };
     let name = owner.id;
+    // The comments have a rule of their own for who can see the post.
+    let threads = owner.threads();
+    let lists_viewer = |list: &Value| {
+        let me = format!("\"{}\"", viewer.id);
+        list.to_string().contains(&me)
+    };
 
     let app = async {
         let (profile, card) = read(Way::App, format!("profiles/{name}")).await;
@@ -147,9 +170,10 @@ pub async fn view(viewer: &Person<'_>, owner: &Person<'_>) -> Value {
             single.push(read(Way::App, path).await.0);
         }
         let mut comments = vec![];
-        for post in [format!("workout:{}", owner.workout(1)), owner.book(1)] {
-            comments.push(read(Way::App, format!("posts/{post}/comments")).await.0);
+        for [path, _] in &threads {
+            comments.push(read(Way::App, path.clone()).await.0);
         }
+        let friends = read(Way::App, format!("profiles/{name}/friends")).await;
         json!({
             "profile": profile,
             "relationship": card["relationship"],
@@ -158,18 +182,17 @@ pub async fn view(viewer: &Person<'_>, owner: &Person<'_>) -> Value {
             "feed": of_owner(&feed["items"], "/author/id"),
             "single": single,
             "comments": comments,
+            "friends": [friends.0, lists_viewer(&friends.1)],
         })
     };
     let web = async {
         let (profile, card) = read(Way::Web, format!("social/profile/{name}")).await;
         let feed = read(Way::Web, "feed?tz=UTC".into()).await.1;
         let mut comments = vec![];
-        for path in [
-            format!("activities/{}/comments", owner.workout(1)),
-            format!("feed/updates/{}/comments", owner.book(1)),
-        ] {
-            comments.push(read(Way::Web, path).await.0);
+        for [_, path] in &threads {
+            comments.push(read(Way::Web, path.clone()).await.0);
         }
+        let friends = read(Way::Web, format!("social/friends/{name}")).await;
         json!({
             "profile": profile,
             "relationship": card["viewerState"]["relationship"],
@@ -177,6 +200,7 @@ pub async fn view(viewer: &Person<'_>, owner: &Person<'_>) -> Value {
             "posts": card.get("activities").map(|rows| of_owner(rows, "/userId")),
             "feed": [of_owner(&feed["items"], "/userId"), of_owner(&feed["updates"], "/userId")],
             "comments": comments,
+            "friends": [friends.0, lists_viewer(&friends.1)],
         })
     };
     let (app, web) = tokio::join!(app, web);
@@ -194,11 +218,12 @@ pub fn nothing(relationship: &str) -> Value {
         "app": {
             "profile": 200, "relationship": relationship, "canViewPosts": false,
             "posts": [403, []], "feed": [], "single": [404, 404, 404, 404, 404, 404],
-            "comments": [404, 404],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
         },
         "web": {
             "profile": 200, "relationship": Way::Web.word(relationship), "canViewPosts": false,
-            "posts": null, "feed": [[], []], "comments": [404, 404],
+            "posts": null, "feed": [[], []],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
         },
         "shared": [false, false, false], "hidden": [false, false, false],
     })
@@ -214,11 +239,12 @@ pub fn shared(owner: &Person<'_>) -> Value {
         "app": {
             "profile": 200, "relationship": "friends", "canViewPosts": true,
             "posts": [200, posts], "feed": feed, "single": [200, 200, 404, 404, 200, 404],
-            "comments": [200, 200],
+            "comments": [200, 200, 404, 404, 200, 404], "friends": [200, true],
         },
         "web": {
             "profile": 200, "relationship": "friends", "canViewPosts": true,
-            "posts": workouts, "feed": [workouts, books], "comments": [200, 200],
+            "posts": workouts, "feed": [workouts, books],
+            "comments": [200, 200, 404, 404, 200, 404], "friends": [200, true],
         },
         "shared": [true, true, false], "hidden": [false, false, false],
     })
@@ -286,21 +312,30 @@ pub async fn listed(person: &Person<'_>, path: &str) -> Vec<String> {
         .collect()
 }
 
-/// The owner and the other are signed in for the groups that follow.
-pub async fn run<'a>(client: &'a Client, auth: &PgPool) -> [Person<'a>; 2] {
-    let owner = Person::sign_in(client, auth, "sharing-owner", 1).await;
-    let other = Person::sign_in(client, auth, "sharing-other", 3).await;
-    let friend = Person::sign_in(client, auth, "sharing-friend", 2).await;
-    become_friends(Way::Web, &owner, &friend, &other).await;
-    become_friends(Way::App, &owner, &other, &friend).await;
-    let left = comments(&owner, &friend, &other).await;
-    part(Way::Web, &owner, &friend).await;
-    comments_of_a_former_friend(&owner, &friend, &left).await;
-    part(Way::App, &other, &owner).await;
-    [owner, other]
+/// The owner, a friend and another friend, for all groups about sharing.
+pub async fn people<'a>(client: &'a Client, auth: &PgPool) -> [Person<'a>; 3] {
+    [
+        Person::sign_in(client, auth, "sharing-owner", 1).await,
+        Person::sign_in(client, auth, "sharing-friend", 2).await,
+        Person::sign_in(client, auth, "sharing-other", 3).await,
+    ]
 }
 
-async fn become_friends(way: Way, owner: &Person<'_>, guest: &Person<'_>, bystander: &Person<'_>) {
+/// What friends write, and what is left when both friendships end.
+pub async fn end(owner: &Person<'_>, friend: &Person<'_>, other: &Person<'_>) {
+    let left = comments(owner, friend, other).await;
+    part(Way::Web, owner, friend).await;
+    comments_of_a_former_friend(owner, friend, &left).await;
+    part(Way::App, other, owner).await;
+}
+
+/// This takes most of the reads that one account has in a minute.
+pub async fn become_friends(
+    way: Way,
+    owner: &Person<'_>,
+    guest: &Person<'_>,
+    bystander: &Person<'_>,
+) {
     let both = async |guest_is: &str, owner_is: &str| {
         assert_eq!(view(guest, owner).await, nothing(guest_is));
         assert_eq!(view(owner, guest).await, nothing(owner_is));
@@ -350,17 +385,12 @@ struct Thread {
 
 impl Thread {
     fn of(owner: &Person<'_>) -> [Self; 2] {
-        let (workout, book) = (owner.workout(1), owner.book(1));
-        [
-            Self {
-                app: format!("posts/workout:{workout}/comments"),
-                web: format!("activities/{workout}/comments"),
-            },
-            Self {
-                app: format!("posts/{book}/comments"),
-                web: format!("feed/updates/{book}/comments"),
-            },
-        ]
+        let threads = owner.threads();
+        // The first workout and the first book.
+        [0, 4].map(|n| {
+            let [app, web] = threads[n].clone();
+            Self { app, web }
+        })
     }
     fn path(&self, way: Way) -> &str {
         match way {

@@ -1,5 +1,7 @@
 -- The accounts that were deleted over HTTP are gone from every table: their id,
--- name, address and text, and the ids of their posts and lists.
+-- name, address and text, and the ids of their posts and lists. Before that they
+-- had a row in every table with an account (`tables_without` in sharing.sql).
+DROP SCHEMA sharing_test CASCADE;
 DO $erased$
 DECLARE
  place record;
@@ -26,5 +28,9 @@ BEGIN
         AND f.deleted_at IS NOT NULL AND e.reason='account_deleted' AND e.keys=ARRAY[f.key])<>2
     OR (SELECT count(*) FROM public.storage_files WHERE key LIKE 'users/leaving-%')<>2 THEN
    RAISE EXCEPTION 'Files of deleted accounts are not all waiting to be erased';
+ END IF;
+ -- A job of its own erases Apple Health data that has no account any more.
+ IF (SELECT count(*) FROM public.apple_health_connections WHERE user_id IS NULL AND connected_at='2026-03-02 08:00+00')<>2 THEN
+   RAISE EXCEPTION 'Apple Health data of deleted accounts is not waiting to be erased';
  END IF;
 END $erased$;
