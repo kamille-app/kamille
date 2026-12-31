@@ -208,13 +208,15 @@ impl Key {
                 return Some(token.clone());
             }
         }
+        let token = self.sign(now)?;
+        *cache = Some((now, token.clone()));
+        Some(token)
+    }
+    fn sign(&self, now: i64) -> Option<String> {
         let mut header = Header::new(Algorithm::ES256);
         header.kid = Some(self.id.clone());
         header.typ = None;
-        let token =
-            jsonwebtoken::encode(&header, &json!({"iss":self.team,"iat":now}), &self.key).ok()?;
-        *cache = Some((now, token.clone()));
-        Some(token)
+        jsonwebtoken::encode(&header, &json!({"iss":self.team,"iat":now}), &self.key).ok()
     }
 }
 struct Client {
@@ -657,5 +659,55 @@ mod tests {
         assert_eq!(answer.status, 410);
         assert_eq!(answer.reason, "Unregistered");
         assert_eq!(answer.gone.unwrap().timestamp_millis(), 123456789);
+    }
+
+    // A P-256 key made only for this test, in the three PKCS#8 forms that occur:
+    // with curve parameters and public key, with public key, and neither.
+    const TEST_KEYS: [&str; 3] = [
+        "MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgohYy2H0oWSr5BVuyjC9uCTpNsbpgWrPw9SnQi0MLrgWgCgYIKoZIzj0DAQehRANCAAS2VcsPt6mekhW12mxbSf9YEp5n9bJB1V/jvhGOBDeNpGJ/c3+7b7iKYU4HPV8BFDKh4k1xwEkuYfQ9vXecqE3n",
+        "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgohYy2H0oWSr5BVuyjC9uCTpNsbpgWrPw9SnQi0MLrgWhRANCAAS2VcsPt6mekhW12mxbSf9YEp5n9bJB1V/jvhGOBDeNpGJ/c3+7b7iKYU4HPV8BFDKh4k1xwEkuYfQ9vXecqE3n",
+        "MEECAQAwEwYHKoZIzj0CAQYIKoZIzj0DAQcEJzAlAgEBBCCiFjLYfShZKvkFW7KML24JOk2xumBas/D1KdCLQwuuBQ==",
+    ];
+    // Made with jsonwebtoken 10.4. ES256 signatures are deterministic here.
+    const TEST_TOKEN: &str = "eyJhbGciOiJFUzI1NiIsImtpZCI6IlRFU1RLRVkifQ.eyJpYXQiOjE3MDAwMDAwMDAsImlzcyI6IlRFU1RURUFNIn0.8n8loREcBZ9n-zF3aBgFZKkaBy9BBujH6G83lFFllZAroQ77VZCWzweAw6_S8XowIev-Mr10SWUfowFoaT0rYg";
+
+    #[test]
+    fn signs_provider_tokens_like_the_previous_library() {
+        use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+        let sign = |der: &[u8]| {
+            Key {
+                id: "TESTKEY".into(),
+                team: "TESTTEAM".into(),
+                key: EncodingKey::from_ec_der(der),
+                cached: Mutex::new(None),
+            }
+            .sign(1_700_000_000)
+        };
+        for key in TEST_KEYS {
+            assert_eq!(
+                sign(&STANDARD.decode(key).unwrap()).as_deref(),
+                Some(TEST_TOKEN)
+            );
+        }
+        assert_eq!(sign(b"not a key"), None);
+
+        // Check the token itself with an independent implementation.
+        let (message, signature) = TEST_TOKEN.rsplit_once('.').unwrap();
+        let der = STANDARD.decode(TEST_KEYS[1]).unwrap();
+        ring::signature::UnparsedPublicKey::new(
+            &ring::signature::ECDSA_P256_SHA256_FIXED,
+            &der[der.len() - 65..],
+        )
+        .verify(
+            message.as_bytes(),
+            &URL_SAFE_NO_PAD.decode(signature).unwrap(),
+        )
+        .unwrap();
+        let (header, claims) = message.split_once('.').unwrap();
+        let read = |part: &str| -> Value {
+            serde_json::from_slice(&URL_SAFE_NO_PAD.decode(part).unwrap()).unwrap()
+        };
+        assert_eq!(read(header), json!({"alg":"ES256","kid":"TESTKEY"}));
+        assert_eq!(read(claims), json!({"iss":"TESTTEAM","iat":1_700_000_000}));
     }
 }
