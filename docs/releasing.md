@@ -137,24 +137,18 @@ licenses of all container layers before redistribution. The API image
 includes its Rust dependency notices in `/app/DEPENDENCY_NOTICES.txt`.
 The SPA serves `/dependencies.txt`, `/notices.txt` and `/license.txt`.
 
-## Private production follow-up
+## Deploy from your own automation
 
-A private release process can watch for a successful **CI** run from a
-`push` to the canonical repository's `main` branch. CI does not cover
-publishing, so a release that uses the images must also wait for the
-**Publish images** run that this CI run started. Verify that the revision is
-still intended for release and that both commit tags for that exact SHA
-resolve to the expected image indexes. A green CI run, a green pull request
-or a single package event is insufficient. Registry updates for
-the two images are separate operations, so a failed run can leave a partial
-pair. Hold the release until publication succeeds for both images.
+The workflows in this repository publish images and never deploy them. If you
+deploy published images from your own automation, note the following.
 
-Keep deployment credentials, infrastructure configuration, approvals and
-rollout steps private. Run `migrate-deploy` from the new API image as the
-pre-deploy command. It [updates the schema, catalog and grants](self-hosting.md#update-the-database-before-a-deploy)
-with the owner login and is safe to repeat. The previous API keeps serving
-meanwhile, so check that it works with the new migrations, `auth.sql` and
-grants before switching to the pinned pair. Retain the previous pair of
-digests and a database recovery plan. Rolling back images alone cannot reverse schema
-changes. Skip the pre-deploy command for a rollback, because an older image refuses a
-database with newer migrations. This repository's workflows never contact production.
+- A green CI run does not mean that the images exist. Wait for the
+  **Publish images** run that this CI run started. Then check that both
+  images have a tag for the full commit SHA.
+- The tags of the two images are separate updates, so a failed run can leave
+  only one of them. Deploy only when both are there, and pin their digests.
+- On a platform without Compose, run `migrate-deploy` from the new API image
+  first. See [Update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy)
+  for what it changes, and when to skip it for a rollback.
+- Keep the previous pair of digests and a database backup. Older images do
+  not undo schema changes.

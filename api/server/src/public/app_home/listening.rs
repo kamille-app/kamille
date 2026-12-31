@@ -1,30 +1,15 @@
 use super::*;
 use crate::{
     database::PREPARE,
-    iso as synced_iso,
-    pagination::{invalid, param},
+    iso,
+    json::{iso_millis, rows},
+    pagination::{cursor_issue, invalid, limit, param},
 };
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
-use music::{cache::Cache, cursor, expiry, iso, now, rows};
+use music::{cache::Cache, cursor, expiry, now};
 use serde_json::Value;
 
-pub(in crate::public) fn limit(params: &Params, issues: &mut Vec<Value>) -> usize {
-    let raw = param(params, "limit").unwrap_or("20");
-    if raw.len() <= 3
-        && raw.bytes().all(|b| b.is_ascii_digit())
-        && let Ok(n @ 1..=100) = raw.parse::<usize>()
-    {
-        return n;
-    }
-    issues.push(json!({"path":"limit","message":"limit must be from 1 to 100"}));
-    0
-}
-
-pub(in crate::public) fn cursor_issue() -> Value {
-    json!({"path":"cursor","message":"cursor must be a nextCursor from this list"})
-}
-
-pub(in crate::public) fn link(item: &Value) -> Value {
+pub(super) fn link(item: &Value) -> Value {
     json!({"name":item["name"],"spotifyUrl":item["url"]})
 }
 
@@ -33,7 +18,7 @@ fn song(item: &Value, until: i64) -> Value {
     json!({
         "title":item["name"],"spotifyUrl":item["url"],"imageUrl":item["album"]["image"],
         "album":link(&item["album"]), "artists":rows(&item["artists"]).iter().map(link).collect::<Vec<_>>(),
-        "expiresAt":iso(until),
+        "expiresAt":iso_millis(until),
     })
 }
 
@@ -127,7 +112,7 @@ fn ranked(kind: &str, item: &Value, position: i64, until: i64) -> Value {
     let mut value = if kind == "track" {
         song(item, until)
     } else {
-        json!({"name":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],"expiresAt":iso(until)})
+        json!({"name":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],"expiresAt":iso_millis(until)})
     };
     value["rank"] = json!(position + 1);
     value
@@ -226,7 +211,7 @@ pub(super) async fn summary(
     present(
         &cache,
         json!({
-            "lastSyncedAt": synced.map(synced_iso),
+            "lastSyncedAt": synced.map(iso),
             "recentPlays": plays,
             "topTracks": tracks,
             "topArtists": artists,

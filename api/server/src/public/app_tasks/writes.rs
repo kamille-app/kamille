@@ -205,7 +205,7 @@ async fn write<const BODY: bool>(
                         .await
                         .map_or_else(|e| e, |answer| answer.unwrap_or_else(no_room));
                 }
-                Err(e) => return crate::ApiError::mobile(e).into_response(),
+                Err(e) => return Missed::from(e).app(),
             }
         }
         if let Some(kind) = phone::kind(action) {
