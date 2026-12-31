@@ -597,13 +597,30 @@ export function PrivacyPolicy() {
         </li>
       </ul>
 
+      <h2 id="downloading-your-data">Downloading your data</h2>
+      <p>
+        In Settings, under Account, choose Download my data. You get a zip file
+        with your account settings, tasks, food log, workouts and measurements,
+        and your meal and progress photos if you want them. Kamille builds the
+        file while you download it and keeps no copy. The link works once, for
+        two minutes, and only while you are signed in to your account.
+      </p>
+      <p>
+        The file does not hold everything yet: books, films, recipes, social
+        posts and most data from connected services are missing. It never holds
+        passwords or keys, or anything that other people wrote. Data from
+        Strava, Spotify, Google Calendar and Apple Health is left out, because
+        you can get it from those services. Ask us for a copy of anything else.
+      </p>
+
       <h2 id="deleting-your-account">Deleting your account</h2>
       <p>
         In Settings, under Account, choose Delete account. You type your
         username and your password. If you have no password and your sign-in is
         no longer recent, use the email link to set a password and sign in
         again. Deleting cannot be undone. The only administrator cannot delete
-        their account until there is another one. There is no data export yet.
+        their account until there is another one. You can{" "}
+        <a href="#downloading-your-data">download your data</a> first.
       </p>
       <p>When you delete your account, Kamille:</p>
       <ul>

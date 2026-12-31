@@ -8,7 +8,7 @@ use sqlx::postgres::PgConnectOptions;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-async fn db(name: &str) -> PgPool {
+pub(in crate::public) async fn db(name: &str) -> PgPool {
     PgPool::connect_with(
         PgConnectOptions::new()
             .host("127.0.0.1")

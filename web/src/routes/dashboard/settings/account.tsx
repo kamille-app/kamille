@@ -19,6 +19,7 @@ import { isHostedKamille, LEGAL_CONTACT_EMAIL } from "@/lib/legal";
 import { ChangeEmailForm } from "@/components/settings/ChangeEmailForm";
 import { DeleteAccountCard } from "@/components/settings/DeleteAccountCard";
 import { SignOutElsewhereCard } from "@/components/settings/SignOutElsewhereCard";
+import { DownloadDataCard } from "@/components/settings/DownloadDataCard";
 import { StorageUsageCard } from "@/components/settings/StorageUsageCard";
 import { useState, useRef, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -815,6 +816,8 @@ function AccountSettingsPage() {
       </Card>
 
       <StorageUsageCard />
+
+      <DownloadDataCard />
 
       <DeleteAccountCard
         email={user?.email}

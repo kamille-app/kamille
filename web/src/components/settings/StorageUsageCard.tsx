@@ -18,7 +18,7 @@ import {
   type StorageGroup,
 } from "@/lib/files/storage-size";
 
-async function fetchOwnStorage(): Promise<AccountStorage> {
+export async function fetchOwnStorage(): Promise<AccountStorage> {
   const response = await fetch("/api/account/storage");
   if (!response.ok) {
     throw new Error(`Request failed (${response.status})`);

@@ -150,7 +150,7 @@ setup and OAuth callbacks.
 
 ## Request boundaries
 
-The [route inventory](routes.json) lists 304 web operations and 264 mobile
+The [route inventory](routes.json) lists 306 web operations and 264 mobile
 operations. Check the handlers and HTTP tests for behavior. Mobile business
 routes use the bearer identity independently of browser cookies. Test a
 mismatched cookie, a cookie alone and a revoked token, including on retries.

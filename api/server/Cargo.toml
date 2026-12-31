@@ -53,6 +53,7 @@ tokio = { workspace = true, features = [
   "net",
   "time",
 ] }
+tokio-stream = { version = "0.1", default-features = false }
 tower = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = "0.3"

@@ -17,6 +17,9 @@ vi.mock("@/lib/auth/use-auth", () => ({
 vi.mock("@/components/settings/DeleteAccountCard", () => ({
   DeleteAccountCard: () => null,
 }));
+vi.mock("@/components/settings/DownloadDataCard", () => ({
+  DownloadDataCard: () => null,
+}));
 vi.mock("@/components/settings/StorageUsageCard", () => ({
   StorageUsageCard: () => null,
 }));

@@ -2,6 +2,8 @@
   "web": [
     "GET /api/account/delete",
     "POST /api/account/delete",
+    "POST /api/account/export",
+    "GET /api/account/export/:link",
     "GET /api/account/storage",
     "GET /api/activities/:id/comments",
     "POST /api/activities/:id/comments",

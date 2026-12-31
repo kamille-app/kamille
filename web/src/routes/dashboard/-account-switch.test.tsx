@@ -47,6 +47,9 @@ const server = vi.hoisted(() => ({
 vi.mock("@/components/layout/AppShell", () => ({
   AppShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
+vi.mock("@/components/settings/DownloadDataCard", () => ({
+  DownloadDataCard: () => null,
+}));
 vi.mock("@/components/settings/StorageUsageCard", () => ({
   StorageUsageCard: () => null,
 }));

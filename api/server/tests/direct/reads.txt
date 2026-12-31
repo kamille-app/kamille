@@ -4,6 +4,7 @@
 #   address = docs         200 with the fields of its example in docs/api-v1
 #   address ! status why   another answer. Nothing here may ask a provider
 /api/account/delete = confirmText lastAdmin proof providers recentSignIn recentSignInUntil username
+/api/account/export/none ! 404 A link works once. account.rs downloads one
 /api/account/storage = storage
 /api/activities/c5040000-0000-4000-8000-000000000002/comments = comments
 /api/analytics/areas?from=2026-05-01&to=2026-05-10&tz=UTC&area=tasks = area hasData kpis series top

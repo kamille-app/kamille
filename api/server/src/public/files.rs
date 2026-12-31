@@ -415,6 +415,24 @@ async fn resolve(
     redirect_to(url, shared, age.min(ttl - now % step - 31))
 }
 
+/// The key and type of a file that the account itself owns. A public file of
+/// someone else is not enough.
+pub(super) async fn own(writer: &Writer, user: &str, id: Uuid) -> Option<(String, String)> {
+    let data =
+        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_api_view_file($1,$2,NULL)")
+            .bind(user)
+            .bind(id)
+            .persistent(*PREPARE)
+            .fetch_one(writer.0.as_ref()?)
+            .await
+            .map_err(ApiError::log_database_error)
+            .ok()??;
+    if data["owner"] != true {
+        return None;
+    }
+    Some((data["key"].as_str()?.into(), data["type"].as_str()?.into()))
+}
+
 pub(super) async fn download(key: &str, max: usize) -> Result<Vec<u8>, ApiError> {
     let mut response = object(reqwest::Method::GET, key).await?;
     if response.status() == StatusCode::NOT_FOUND {
