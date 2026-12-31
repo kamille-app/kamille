@@ -69,7 +69,7 @@ async fn refuse_change() -> Response {
         "Change your email with the codes we send instead.",
     )
 }
-fn browser(h: &HeaderMap) -> bool {
+pub(super) fn browser(h: &HeaderMap) -> bool {
     [
         "cookie",
         "origin",
@@ -214,16 +214,14 @@ async fn sign_in(
         return Ok(invalid());
     }
     auth.remember(&mut tx, &email, ip.as_deref()).await?;
+    let app = !browser(&h);
     let issued = auth
-        .issue(
-            &mut tx,
-            &id,
-            &h,
-            !browser(&h),
-            input.remember_me.unwrap_or(true),
-        )
+        .issue(&mut tx, &id, &h, app, input.remember_me.unwrap_or(true))
         .await?;
     tx.commit().await?;
+    if issued.new_device {
+        auth.announce_device(&id, &email, &h, app);
+    }
     let body = json!({"redirect":false,"token":issued.token,"user":issued.user});
     Ok(issued.respond(body))
 }
@@ -291,6 +289,10 @@ impl Identity {
                 s.expires_at = expires;
             }
         }
+        if profile && !app {
+            self.adopt_device(&mut tx, &s, headers, &mut cookies)
+                .await?;
+        }
         let user = if profile {
             session::user_json(&mut tx, &s.user_id).await?
         } else {
@@ -342,10 +344,11 @@ async fn revoke_other_sessions(State(auth): State<Arc<Identity>>, headers: Heade
     let mut tx = auth.pool.begin().await?;
     lock_current(&mut tx, &s).await?;
     sqlx::query("DELETE FROM public.session WHERE user_id=$1 AND id<>$2")
-        .bind(s.user_id)
+        .bind(&s.user_id)
         .bind(s.session_id)
         .execute(&mut *tx)
         .await?;
+    auth.forget_devices(&mut tx, &s.user_id, &headers).await?;
     tx.commit().await?;
     Ok(Json(json!({"status":true})).into_response())
 }
@@ -398,6 +401,7 @@ async fn change_password(
     sqlx::query("UPDATE public.account SET password=$1,updated_at=timezone('utc',now()) WHERE user_id=$2 AND provider_id='credential'")
        .bind(hash).bind(&s.user_id).execute(&mut *tx).await?;
     auth.revoke_access(&mut tx, &s.user_id, &email).await?;
+    auth.forget_devices(&mut tx, &s.user_id, &headers).await?;
     auth.remember(&mut tx, &email, client_ip(&headers).as_deref())
         .await?;
     let issued = auth

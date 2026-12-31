@@ -1,13 +1,15 @@
 //! Native inbox proofs. Preserve in-flight sign-up and address-change codes,
 //! but never let a caller decide the identity proven by a code or a link.
 pub(super) mod codes;
+mod devices;
 mod links;
 pub(super) mod mail;
 pub(crate) use mail::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
 
 use super::{
-    CheckError, Identity, client_ip, ensure_profile, error, hash_password, random_token,
-    routes::lock_current, verify_password,
+    CheckError, Identity, Session, client_ip, ensure_profile, error, hash_password, random_token,
+    routes::{browser, lock_current},
+    verify_password,
 };
 use axum::{
     Json, Router,

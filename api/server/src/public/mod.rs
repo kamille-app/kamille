@@ -637,6 +637,7 @@ async fn dispatch(
         "sec-fetch-mode",
         "sec-fetch-dest",
         "x-kamille-client",
+        "x-kamille-device",
         "idempotency-key",
         "x-todoist-hmac-sha256",
         "accept",

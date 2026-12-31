@@ -165,8 +165,10 @@ async fn sessions(app: &Router, password: &str) -> HeaderMap {
     let mut headers = HeaderMap::new();
     headers.insert(
         COOKIE,
-        web[SET_COOKIE]
-            .to_str()
+        web.get_all(SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find(|v| v.contains("better-auth.session_token="))
             .unwrap()
             .split(';')
             .next()

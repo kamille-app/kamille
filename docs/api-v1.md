@@ -204,6 +204,12 @@ or 200 without the token.
 - 429 `{ "message": "..." }` with no `code`: too many requests from this network. Wait
   `X-Retry-After` seconds, at most 10.
 
+Send **`X-Kamille-Device`** with the sign-in: a random ID the app makes once per
+installation and keeps in the Keychain, such as a UUID (16 to 128 visible ASCII
+characters). The person gets an email when an account is signed in to from a device
+it has not seen. Without the header, or with a malformed one, every sign-in counts as
+a new device. The ID signs nobody in, and only a hash of it is stored.
+
 A token is for `/api/v1` and the two routes below only. Sent as a cookie it signs
 nobody in, so it can not be used to open the website, and the website's cookie is
 not a token. Tokens start with `app_`. One from before that rule is refused with

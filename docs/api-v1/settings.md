@@ -825,7 +825,7 @@ server administrator when this field is null.
 {
   "termsUrl": "https://kamille.app/terms",
   "privacyUrl": "https://kamille.app/privacy",
-  "legalUpdatedOn": "2026-12-29",
+  "legalUpdatedOn": "2026-12-31",
   "contactEmail": "privacy@kamille.app",
   "website": {
     "accountUrl": "https://kamille.app/dashboard/settings/account",

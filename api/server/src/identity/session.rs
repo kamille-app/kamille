@@ -7,6 +7,7 @@ pub(super) struct Issued {
     pub(super) user: Value,
     pub(super) token: String,
     pub(super) headers: HeaderMap,
+    pub(super) new_device: bool,
 }
 impl Issued {
     pub(super) fn respond(self, body: Value) -> Response {
@@ -83,6 +84,9 @@ impl Identity {
             .bind(id).bind(&token).bind(remember).bind(ip.as_deref()).bind(agent).execute(&mut **tx).await?;
         let user = user_json(tx, id).await?;
         let mut out = HeaderMap::new();
+        let new_device = self
+            .recognize_device(tx, id, headers, app, &mut out)
+            .await?;
         let signed = self.verifier.sign(&token);
         if app {
             out.insert(
@@ -96,6 +100,7 @@ impl Identity {
             token,
             user,
             headers: out,
+            new_device,
         })
     }
 

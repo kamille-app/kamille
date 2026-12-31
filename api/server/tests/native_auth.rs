@@ -274,13 +274,14 @@ async fn exercise_credentials(client: &Client, pool: &sqlx::PgPool, secret: &str
         renewed.json::<Value>().await.unwrap()["session"]["createdAt"],
         data["session"]["createdAt"]
     );
+    // Without its cookie, a signed-in browser is only told which device it is.
+    let again = web().send().await.unwrap();
     assert!(
-        !web()
-            .send()
-            .await
-            .unwrap()
+        again
             .headers()
-            .contains_key(SET_COOKIE)
+            .get_all(SET_COOKIE)
+            .iter()
+            .all(|v| v.as_bytes().starts_with(b"better-auth.known_device="))
     );
     let native = signin().send().await.unwrap();
     assert_eq!(native.status(), 200);
