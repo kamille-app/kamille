@@ -1,7 +1,7 @@
 use super::{ORIGIN, URL, check};
 use reqwest::{Client, Method};
 
-pub async fn run(client: &Client, cookie: &str) {
+pub async fn run(client: &Client, cookie: &str, token: &str) {
     let web = |method: Method, path: &str| {
         client
             .request(method, format!("{URL}/api/{path}"))
@@ -75,7 +75,9 @@ pub async fn run(client: &Client, cookie: &str) {
             .unwrap();
         assert_eq!(reply["error"], web_text);
         let reply: Value = check(
-            web(Method::DELETE, &format!("v1/{path}"))
+            client
+                .delete(format!("{URL}/api/v1/{path}"))
+                .bearer_auth(token)
                 .header("idempotency-key", uuid::Uuid::new_v4().to_string()),
             409,
         )

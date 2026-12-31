@@ -523,7 +523,7 @@ async fn without_gateway() {
     direct_task_limits::run(&client, cookie, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
-    direct_media::run(&client, cookie).await;
+    direct_media::run(&client, cookie, token).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),
