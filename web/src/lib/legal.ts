@@ -8,7 +8,7 @@ export const LEGAL_CONTACT_EMAIL = "privacy@kamille.app";
  * ISO date of the last change to either page. The `about` example in
  * `docs/api-v1/settings.md` repeats it; a guard test compares the two.
  */
-export const LEGAL_LAST_UPDATED = "2026-12-29";
+export const LEGAL_LAST_UPDATED = "2026-12-31";
 
 /** `LEGAL_LAST_UPDATED` as people read it, e.g. "December 16, 2026". */
 export function legalLastUpdatedLabel(): string {

@@ -66,6 +66,12 @@ export function PrivacyPolicy() {
           when you were last active.
         </li>
         <li>
+          Which devices you have signed in on: a code (hash) for each browser,
+          made from a cookie, and for the iPhone app, which is not released yet,
+          made from an ID the app sends. We use it only to email you when a new
+          device signs in.
+        </li>
+        <li>
           If you use the iPhone app, which is not released yet, and allow
           notifications: the address Apple gives your phone for them (a device
           token). It is deleted when that sign-in ends, for example when you
@@ -381,16 +387,18 @@ export function PrivacyPolicy() {
       <h2>Emails</h2>
       <p>
         Kamille emails you to confirm your address, reset your password or
-        change your email, to tell you when your password was reset or your
-        email was changed, and once more to confirm that your account was
-        deleted. If someone tries to sign up with your address, or to change
-        their email to it, we email you that you already have an account.
-        Kamille also emails you notifications, such as a new comment, a friend
-        request or a service that stopped syncing. These are on until you turn
-        them off in Settings, under Notifications. Daily, weekly and monthly
-        summaries are sent only if you turn them on. They can include your
-        workouts, recovery, food, weight, tasks, books and films, and the
-        weather at the place you set. Emails are sent through Cloudflare.
+        change your email, to tell you when your password was reset, your email
+        was changed or a new device signed in, and once more to confirm that
+        your account was deleted. The email about a new device names the kind of
+        browser and device, the time and the IP address. If someone tries to
+        sign up with your address, or to change their email to it, we email you
+        that you already have an account. Kamille also emails you notifications,
+        such as a new comment, a friend request or a service that stopped
+        syncing. These are on until you turn them off in Settings, under
+        Notifications. Daily, weekly and monthly summaries are sent only if you
+        turn them on. They can include your workouts, recovery, food, weight,
+        tasks, books and films, and the weather at the place you set. Emails are
+        sent through Cloudflare.
       </p>
 
       <h2>Services Kamille relies on</h2>
@@ -482,6 +490,11 @@ export function PrivacyPolicy() {
           When you sign up with an email address, a cookie shows that you
           entered the right code. It lasts 15 minutes.
         </li>
+        <li>
+          A cookie marks this browser as one you have signed in on, so that we
+          can email you when a new one is used. It lasts a year, stays when you
+          sign out, and cannot sign anyone in.
+        </li>
         <li>A cookie remembers whether the sidebar is open.</li>
         <li>
           Your browser&apos;s storage keeps your theme, layout and unit choices,
@@ -516,6 +529,13 @@ export function PrivacyPolicy() {
           A sign-in ends after 7 days without use. Its record, with the IP
           address and browser details, is deleted when you sign out. If the
           sign-in ended by itself, the record is deleted a day or two later.
+        </li>
+        <li>
+          A device you signed in on is remembered for about a year after you
+          last used it. When you change or reset your password, change your
+          email or sign out everywhere else, every device but the one you are
+          using is forgotten. That your devices are being remembered at all is
+          noted until your account is deleted.
         </li>
         <li>Notifications are deleted after 90 days.</li>
         <li>

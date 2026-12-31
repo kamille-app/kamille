@@ -1,5 +1,6 @@
 //! Used by the local operator binary. No HTTP routes or privileged service login.
 use super::{Identity, email, hash_password};
+use axum::http::HeaderMap;
 use serde_json::json;
 use std::env;
 
@@ -103,6 +104,9 @@ pub async fn change(auth: &Identity, email: &str, change: Change<'_>) -> Result<
     }
     if !matches!(change, Change::Enable) {
         auth.revoke_access(&mut tx, id, &email)
+            .await
+            .map_err(|_| FAILED)?;
+        auth.forget_devices(&mut tx, id, &HeaderMap::new())
             .await
             .map_err(|_| FAILED)?;
     }

@@ -203,6 +203,11 @@ pub(super) async fn reset(
     auth.revoke_access(&mut tx, &user, &email).await?;
     auth.remember(&mut tx, &email, client_ip(&headers).as_deref())
         .await?;
+    // The inbox vouches for this browser, so its next sign-in is not news.
+    let mut cookies = HeaderMap::new();
+    auth.forget_devices(&mut tx, &user, &headers).await?;
+    auth.recognize_device(&mut tx, &user, &headers, !browser(&headers), &mut cookies)
+        .await?;
     tx.commit().await?;
     tokio::spawn(async move {
         if !mail::send(&auth,&email,"Your Kamille password was reset",
@@ -211,7 +216,7 @@ pub(super) async fn reset(
             tracing::warn!("Password reset notice failed")
         }
     });
-    Ok(Json(json!({"status":true})).into_response())
+    Ok((cookies, Json(json!({"status":true}))).into_response())
 }
 
 pub(super) async fn send_verification(

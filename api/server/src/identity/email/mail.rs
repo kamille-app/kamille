@@ -135,7 +135,11 @@ fn escape(s: &str) -> String {
 }
 
 fn message(note: &str, link: Option<(&str, &str)>) -> (String, String) {
-    let mut html = format!("<main><h2>Kamille</h2><p>{}</p>", escape(note));
+    let mut html = "<main><h2>Kamille</h2>".to_owned();
+    for paragraph in note.split("\n\n") {
+        let lines = escape(paragraph).replace('\n', "<br>");
+        html.push_str(&format!("<p>{lines}</p>"));
+    }
     let mut text = note.to_owned();
     if let Some((label, url)) = link {
         html.push_str(&format!(
@@ -508,6 +512,9 @@ mod tests {
         );
         assert!(html.contains("Use &lt;test&gt; &amp; code"));
         assert!(html.contains("?a=1&amp;b=2"));
+        let (lines, plain) = message("One\n\nTwo\n<three>", None);
+        assert!(lines.contains("<p>One</p><p>Two<br>&lt;three&gt;</p>"));
+        assert_eq!(plain, "One\n\nTwo\n<three>");
         assert!(text.contains("?a=1&b=2"));
         let to = "a@example.com";
         assert!(accepted(&json!({"success":true}), to));

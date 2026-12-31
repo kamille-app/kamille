@@ -294,10 +294,12 @@ async fn without_gateway() {
         .iter()
         .map(|v| v.to_str().unwrap())
         .collect();
-    assert_eq!(cookies.len(), 4);
+    assert_eq!(cookies.len(), 5);
     assert!(cookies[..3].iter().all(|c| c.ends_with("Partitioned")));
-    assert!(cookies[3].contains("HttpOnly; SameSite=Lax; Secure"));
-    let cookie = cookies[3].split(';').next().unwrap();
+    assert!(cookies[3].starts_with("__Secure-better-auth.known_device="));
+    assert!(cookies[3].contains("Path=/api; HttpOnly; SameSite=Strict; Secure; Max-Age="));
+    assert!(cookies[4].contains("HttpOnly; SameSite=Lax; Secure"));
+    let cookie = cookies[4].split(';').next().unwrap();
     let web = |path: &str| get(path).header("cookie", cookie);
     let app = check(login(), 200).await;
     assert!(!app.headers().contains_key(header::SET_COOKIE));

@@ -408,6 +408,7 @@ pub(super) async fn confirm_change(
     }
     auth.revoke_others(&mut tx, user, &from, &session.session_id)
         .await?;
+    auth.forget_devices(&mut tx, user, &headers).await?;
     if let Err(e)=sqlx::query("UPDATE public.\"user\" SET email=$2,email_verified=true,updated_at=timezone('utc',now()) WHERE id=$1")
         .bind(user).bind(&to).execute(&mut *tx).await {
         if e.as_database_error().is_some_and(|e|e.is_unique_violation()) {return Ok(conflict())}
