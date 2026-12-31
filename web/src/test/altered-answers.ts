@@ -11,9 +11,16 @@ const VALUES: unknown[] = [
   ...["2026-05-01T09:30:00Z", "2026-05-01T09:30:00.123456Z", "2026-05-01"],
   ...["2026-02-29T09:30:00Z", "2028-02-29T09:30:00Z", "2026-05-01T24:00:00Z"],
   ...["2026-05-01T09:30:00+02:00", "2026-05-01T09:30:00", "2026-05-01T09:30Z"],
-  ...["run", "manual", "private", "weight_reps", "friends"],
   ...[[], ["text"], [null], {}, { text: "text" }, { text: [] }],
 ];
+
+/** Every word that rules of the validation library name, as in "'a' | 'b'". */
+export function wordsIn(rules: unknown): string[] {
+  if (typeof rules !== "object" || rules === null) return [];
+  return Object.entries(rules).flatMap(([key, value]) =>
+    key === "unit" && typeof value === "string" ? [value] : wordsIn(value)
+  );
+}
 
 type Path = (string | number)[];
 
@@ -37,12 +44,20 @@ function changed(sample: unknown, path: Path, change: (at: any) => void) {
  * `sample`, a complete good answer, and copies of it that differ in one place:
  * each value replaced by each other kind, left out, or with one more field.
  */
-function* alteredAnswers(sample: unknown): Generator<[string, unknown]> {
+function* alteredAnswers(
+  sample: unknown,
+  words: string[]
+): Generator<[string, unknown]> {
   yield ["the sample", sample];
+  // Also each word with a letter less, which neither may take.
+  const values = [
+    ...VALUES,
+    ...new Set(words.flatMap((word) => [word, word.slice(0, -1)])),
+  ];
   for (const path of pathsIn(sample)) {
     const name = `answer.${path.join(".")}`;
     const key = path.at(-1) ?? "answer";
-    for (const value of VALUES) {
+    for (const value of values) {
       const said = JSON.stringify(value).slice(0, 60);
       yield [
         `${name} = ${said}`,
@@ -67,16 +82,22 @@ function* alteredAnswers(sample: unknown): Generator<[string, unknown]> {
  * That a small check says the same as the rules of the validation library for
  * `sample` and a few thousand altered copies. Every field of `sample` has to
  * matter to both, except inside the paths in `free`, which nothing checks.
+ *
+ * The copies have every word that the rules name. `words` are those that the
+ * small check takes, so that it cannot take one that the rules do not.
  */
 export function expectSameAnswers(
   check: (value: unknown) => boolean,
-  rules: { allows: (value: unknown) => boolean },
+  rules: { allows: (value: unknown) => boolean; json: unknown },
   sample: unknown,
-  free: string[] = []
+  { free = [], words = [] }: { free?: string[]; words?: string[] } = {}
 ): void {
   const different: string[] = [];
   const refused = new Set<string>();
-  for (const [name, answer] of alteredAnswers(sample)) {
+  for (const [name, answer] of alteredAnswers(sample, [
+    ...wordsIn(rules.json),
+    ...words,
+  ])) {
     const allowed = rules.allows(structuredClone(answer));
     if (check(answer) !== allowed) different.push(`${name}: ${!allowed}`);
     if (!allowed) refused.add(name.split(" ")[0]!);

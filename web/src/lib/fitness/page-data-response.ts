@@ -104,15 +104,21 @@ const strava = fields({
   ),
 });
 
+export const WORKOUT_WORDS = {
+  source: ["manual", "integration"],
+  sport: ["run", "ride", "walk", "hike", "strength", "other"],
+  visibility: ["public", "followers", "private"],
+} as const;
+
 export const isWorkout = fields({
   activity: fields({
     id: uuid,
-    source: oneOf("manual", "integration"),
+    source: oneOf(...WORKOUT_WORDS.source),
     providerSlug: orNull(text),
-    sport: oneOf("run", "ride", "walk", "hike", "strength", "other"),
+    sport: oneOf(...WORKOUT_WORDS.sport),
     title: orNull(text),
     notes: orNull(text),
-    visibility: oneOf("public", "followers", "private"),
+    visibility: oneOf(...WORKOUT_WORDS.visibility),
     startTime: orNull(instant),
     startTimeUtc: orNull(instant),
     endTime: orNull(instant),

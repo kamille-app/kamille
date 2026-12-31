@@ -1,9 +1,14 @@
 import { expect, it } from "vitest";
 import { activitySport, isoDateTime, type, uuid } from "@/lib/validation";
-import { expectSameAnswers } from "@/test/altered-answers";
+import { expectSameAnswers, wordsIn } from "@/test/altered-answers";
 import { EXERCISE_TRACKING_TYPES } from "./exercise-vocabulary";
 import { isLiveWorkout, isNoLiveWorkout } from "./live-workout-response";
-import { isExercise, isRoutine, isWorkout } from "./page-data-response";
+import {
+  isExercise,
+  isRoutine,
+  isWorkout,
+  WORKOUT_WORDS,
+} from "./page-data-response";
 
 // The rules that the checks in the two files stand in for, as they were
 // written for the validation library.
@@ -192,6 +197,20 @@ const set = {
   distanceM: 20,
 };
 
+it("tries every word that the rules name", () => {
+  expect(wordsIn(workout.json)).toEqual(
+    expect.arrayContaining([
+      ...["manual", "integration", "run", "ride", "walk", "hike", "strength"],
+      ...["other", "public", "followers", "private"],
+      ...EXERCISE_TRACKING_TYPES,
+    ])
+  );
+  expect(wordsIn(routine.json)).toEqual(
+    expect.arrayContaining([...EXERCISE_TRACKING_TYPES])
+  );
+  expect(wordsIn(noLiveWorkout.json)).toEqual(["Workout not found"]);
+});
+
 it("reads an exercise as the validation library would", () => {
   expectSameAnswers(isExercise, exercise, {
     name: "Bench press",
@@ -236,80 +255,86 @@ it("reads a routine as the validation library would", () => {
 });
 
 it("reads a workout as the validation library would", () => {
-  expectSameAnswers(isWorkout, workout, {
-    activity: {
-      id,
-      source: "manual",
-      providerSlug: "strava",
-      sport: "run",
-      title: "Morning run",
-      notes: "Warm",
-      visibility: "private",
-      startTime: at,
-      startTimeUtc: at,
-      endTime: at,
-      createdAt: at,
-      durationSec: 1800,
-      distanceM: 5000,
-      elevationGainM: 40,
-      caloriesKcal: 300,
-      avgHr: 140,
-      maxHr: 165,
-      routePolyline: "abc",
-      routeMapPolyline: "abc",
-      elevationProfile: {
-        hasDistance: true,
-        samples: [{ distanceM: 0, elevationM: 12 }],
+  expectSameAnswers(
+    isWorkout,
+    workout,
+    {
+      activity: {
+        id,
+        source: "manual",
+        providerSlug: "strava",
+        sport: "run",
+        title: "Morning run",
+        notes: "Warm",
+        visibility: "private",
+        startTime: at,
+        startTimeUtc: at,
+        endTime: at,
+        createdAt: at,
+        durationSec: 1800,
+        distanceM: 5000,
+        elevationGainM: 40,
+        caloriesKcal: 300,
+        avgHr: 140,
+        maxHr: 165,
+        routePolyline: "abc",
+        routeMapPolyline: "abc",
+        elevationProfile: {
+          hasDistance: true,
+          samples: [{ distanceM: 0, elevationM: 12 }],
+        },
       },
-    },
-    sets: [
-      {
-        ...set,
-        exerciseId: id,
-        exerciseName: "Bench press",
-        trackingType: "weight_reps",
-        notes: "Slowly",
-        orderIndex: 0,
-      },
-    ],
-    setsCount: 1,
-    volumeKg: 600,
-    strava: {
-      providerActivityId: "1",
-      photos: [
+      sets: [
         {
-          id: "1",
-          url: "https://example.com/photo.jpg",
-          width: 800,
-          height: 600,
-          isPrimary: true,
+          ...set,
+          exerciseId: id,
+          exerciseName: "Bench press",
+          trackingType: "weight_reps",
+          notes: "Slowly",
           orderIndex: 0,
         },
       ],
-      comments: [
-        {
-          id: "1",
-          text: "Nice",
-          authorId: "2",
-          authorName: "Ada",
-          createdAt: at,
-        },
-      ],
-      kudos: [{ id: "1", athleteId: "2", athleteName: "Ada" }],
+      setsCount: 1,
+      volumeKg: 600,
+      strava: {
+        providerActivityId: "1",
+        photos: [
+          {
+            id: "1",
+            url: "https://example.com/photo.jpg",
+            width: 800,
+            height: 600,
+            isPrimary: true,
+            orderIndex: 0,
+          },
+        ],
+        comments: [
+          {
+            id: "1",
+            text: "Nice",
+            authorId: "2",
+            authorName: "Ada",
+            createdAt: at,
+          },
+        ],
+        kudos: [{ id: "1", athleteId: "2", athleteName: "Ada" }],
+      },
+      whoop: { recoveryScore: 70, strain: 12.5 },
+      hevy: {
+        state: "sent",
+        headline: "Sent to Hevy",
+        reason: "Done",
+        hevyCopy: false,
+        retry: false,
+      },
     },
-    whoop: { recoveryScore: 70, strain: 12.5 },
-    hevy: {
-      state: "sent",
-      headline: "Sent to Hevy",
-      reason: "Done",
-      hevyCopy: false,
-      retry: false,
-    },
-  });
+    { words: Object.values(WORKOUT_WORDS).flat() }
+  );
 });
 
 it("reads a live workout as the validation library would", () => {
   const rules = {
+    json: liveWorkout.json,
     // The page refused lists for these two on top of the rules.
     allows: (body: unknown) =>
       liveWorkout.allows(body) &&
@@ -335,7 +360,7 @@ it("reads a live workout as the validation library would", () => {
       previous: { press: [set] },
       bests: { press: { estimatedOneRepMaxKg: 80, heaviestWeightKg: 60 } },
     },
-    ["document.exercises.", "document.rest."]
+    { free: ["document.exercises.", "document.rest."] }
   );
 });
 
