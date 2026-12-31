@@ -1,6 +1,5 @@
 use super::*;
 use crate::{
-    ApiError,
     database::PREPARE,
     public::{
         input::invalid,
@@ -192,7 +191,7 @@ pub(super) async fn write<const BODY: bool>(
         .persistent(*PREPARE)
         .fetch_one(writer)
         .await
-        .map_err(|e| ApiError::mobile(e).into_response())?;
+        .map_err(|e| Missed::from(e).app())?;
         let Some(account) = answer
             .get("send")
             .and_then(Value::as_str)

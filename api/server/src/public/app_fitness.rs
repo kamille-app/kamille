@@ -1,15 +1,11 @@
 //! App fitness, health and training. Reads use the same scoped queries as
 //! the website. Resolve explicit handoffs (e.g. signed progress photos) here.
-use super::{
-    Contract, Writer,
-    effects::{self, AppInput},
-    input::invalid,
-};
+use super::{Contract, Writer, effects::AppInput, input::invalid};
 use crate::{User, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
     Extension, Json, Router,
-    body::{Body, to_bytes},
-    extract::{FromRequest, MatchedPath, Path, Request, State},
+    body::to_bytes,
+    extract::{MatchedPath, Path, Request, State},
     http::{HeaderValue, Method, StatusCode, Uri},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -103,60 +99,45 @@ fn failed() -> Response {
     Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR)
 }
 
-fn read_action(path: &str) -> Option<&'static str> {
-    Some(match path {
-        "/api/v1/training-week" => "fitness.week",
-        "/api/v1/health/days" => "fitness.days",
-        "/api/v1/health/days/{date}" => "fitness.day",
-        "/api/v1/health/statistics" => "fitness.healthStats",
-        "/api/v1/fitness/body-check-ins" => "fitness.checks",
-        "/api/v1/fitness/body-check-ins/{id}" => "fitness.check",
-        "/api/v1/fitness/exercises" => "fitness.exercises",
-        "/api/v1/fitness/exercises/{id}" => "fitness.exercise",
-        "/api/v1/fitness/live-workout" => "fitness.live",
-        "/api/v1/fitness/records" => "fitness.records",
-        _ => return None,
-    })
+/// The reads that can answer 204 or need `NativeFitness`.
+fn completes(path: &str) -> bool {
+    matches!(
+        path,
+        "/api/v1/training-week"
+            | "/api/v1/health/days"
+            | "/api/v1/health/days/{date}"
+            | "/api/v1/health/statistics"
+            | "/api/v1/fitness/body-check-ins"
+            | "/api/v1/fitness/body-check-ins/{id}"
+            | "/api/v1/fitness/exercises"
+            | "/api/v1/fitness/exercises/{id}"
+            | "/api/v1/fitness/live-workout"
+            | "/api/v1/fitness/records"
+    )
 }
 
 async fn complete_read(
     Extension(writer): Extension<Writer>,
-    Extension(user): Extension<User>,
     route: MatchedPath,
-    Path(params): Path<HashMap<String, String>>,
-    req: Request,
+    mut req: Request,
     next: Next,
 ) -> Response {
-    let Some(action) = read_action(route.as_str()) else {
+    if !completes(route.as_str()) {
         return next.run(req).await;
-    };
+    }
     if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
         let Some(db) = writer.0 else {
             return unavailable();
         };
-        let mut req = req;
         req.extensions_mut()
             .insert(crate::exercise_reads::NativeFitness(db));
         return next.run(req).await;
     }
-    let (parts, body) = req.into_parts();
-    let response = next.run(Request::from_parts(parts.clone(), body)).await;
-    if response.status() != StatusCode::NO_CONTENT {
-        return response;
-    }
-    let Some(pool) = writer.0 else {
+    let response = next.run(req).await;
+    if response.status() == StatusCode::NO_CONTENT {
         return unavailable();
-    };
-    let input = match AppInput::<false, false>::from_request(
-        Request::from_parts(parts, Body::empty()),
-        &(),
-    )
-    .await
-    {
-        Ok(v) => v,
-        Err(e) => return e.into_response(),
-    };
-    effects::app(&pool, &user.id, action, json!(params), input).await
+    }
+    response
 }
 
 async fn history(

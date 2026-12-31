@@ -11,6 +11,8 @@ use std::{
 
 #[path = "direct/account.rs"]
 mod direct_account;
+#[path = "direct/account_deletion.rs"]
+mod direct_account_deletion;
 #[path = "direct/app_fitness.rs"]
 mod direct_app_fitness;
 #[path = "direct/app_nutrition.rs"]
@@ -19,6 +21,8 @@ mod direct_app_nutrition;
 mod direct_app_smoke;
 #[path = "direct/app_tasks.rs"]
 mod direct_app_tasks;
+#[path = "direct/connector_handshake.rs"]
+mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
 mod direct_connectors;
 #[path = "direct/filters.rs"]
@@ -33,12 +37,18 @@ mod direct_music;
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
+#[path = "direct/reads.rs"]
+mod direct_reads;
 #[path = "direct/repeats.rs"]
 mod direct_repeats;
+#[path = "direct/sharing.rs"]
+mod direct_sharing;
 #[path = "direct/social.rs"]
 mod direct_social;
 #[path = "direct/task_limits.rs"]
 mod direct_task_limits;
+#[path = "direct/task_order.rs"]
+mod direct_task_order;
 #[path = "direct/tasks.rs"]
 mod direct_tasks;
 #[path = "direct/uploads.rs"]
@@ -137,7 +147,26 @@ async fn check_worker_metrics() {
     assert!(metrics["version"].is_null());
 }
 
+fn client() -> Client {
+    Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .timeout(Duration::from_secs(25))
+        .build()
+        .unwrap()
+}
+
 async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
+    start_behind(client, auth_url, paused, None).await
+}
+
+/// Start the server. With a `proxy`, its requests to other hosts go there.
+async fn start_behind(
+    client: &Client,
+    auth_url: &str,
+    paused: bool,
+    proxy: Option<&str>,
+) -> Server {
     // The sign-in windows are in the database, so a restart alone does not end
     // them. They count per address, and every group here has the same one.
     let mut auth = sqlx::PgConnection::connect(auth_url).await.unwrap();
@@ -152,6 +181,9 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
         .unwrap_or_else(|| env!("CARGO_BIN_EXE_kamille-api").into());
     let mut command = Command::new(executable);
     command.env_clear().env("EMAIL_DELIVERY", "off");
+    if let Some(proxy) = proxy {
+        command.env("HTTP_PROXY", proxy).env("HTTPS_PROXY", proxy);
+    }
     if !paused {
         command
             .env("REDIS_URL", redis_url())
@@ -240,12 +272,7 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn without_gateway() {
     let auth_url = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let client = Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .timeout(Duration::from_secs(25))
-        .build()
-        .unwrap();
+    let client = client();
     let get = |path: &str| client.get(format!("{URL}{path}"));
     let post = |path: &str| client.post(format!("{URL}{path}"));
     let server = start(&client, &auth_url, false).await;
@@ -502,6 +529,19 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_filters::run(&client).await;
+    let [owner, friend, other] = direct_sharing::people(&client, &pool).await;
+    direct_sharing::become_friends(direct_sharing::Way::Web, &owner, &friend, &other).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_sharing::become_friends(direct_sharing::Way::App, &owner, &other, &friend).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_sharing::end(&owner, &friend, &other).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_account_deletion::run(&pool, &owner, &other).await;
+    direct_task_order::run(&owner, &other).await;
+    direct_connector_handshake::run(&owner, &other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_nutrition::run(&client, cookie, token).await;

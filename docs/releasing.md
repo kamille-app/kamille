@@ -24,10 +24,12 @@ Use a disposable environment with no production configuration.
   bunx playwright-core install chromium
   bun run --bun test:spa
 )
+python3 scripts/doc-links.py
 cargo fetch --locked --manifest-path api/Cargo.toml
 python3 scripts/rust-notices.py --check --strict
 cargo fmt --manifest-path api/Cargo.toml --all --check
 python3 scripts/crate-layers.py
+python3 scripts/settings.py
 cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
 cargo test --locked --manifest-path api/Cargo.toml --workspace
 cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored
@@ -42,6 +44,14 @@ The web job tests the built SPA in Chromium. The Rust job also checks grants,
 HTTP behavior, repeated deploy migrations and queue interoperability with
 disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
+
+The [Published images](../.github/workflows/published.yml) workflow follows
+the guides with the images in the registry. It installs, takes an older
+release, upgrades, puts both documented TLS proxies in front and goes back. It
+runs when a pull request changes these guides or the scripts they use. A failure
+does not stop publishing. It can come from the change, but also from a registry
+outage or from the newest release. The log names the step. Run it with
+`bash scripts/published-test.sh` on Linux with port 8080 free.
 
 ## Dependencies and base images
 
@@ -118,9 +128,10 @@ installation.
 
 ## Run a published revision
 
-Check out the same source revision as the two images. Set the two keys
-below in the generated `.env`, replacing each placeholder with the
-corresponding digest. Run `docker compose up -d --build`. The small
+[`scripts/use-release.sh`](self-hosting.md#install-from-published-images) does
+the following for an installation. It checks out the source revision of the
+two images and sets the two keys below in `.env` to their digests. You can
+also do this by hand. Then run `docker compose up -d --build`. The small
 storage initializer builds locally from the two upstream images in
 `compose.yaml`. Skip the source build command for prebuilt application images.
 
@@ -137,24 +148,18 @@ licenses of all container layers before redistribution. The API image
 includes its Rust dependency notices in `/app/DEPENDENCY_NOTICES.txt`.
 The SPA serves `/dependencies.txt`, `/notices.txt` and `/license.txt`.
 
-## Private production follow-up
+## Deploy from your own automation
 
-A private release process can watch for a successful **CI** run from a
-`push` to the canonical repository's `main` branch. CI does not cover
-publishing, so a release that uses the images must also wait for the
-**Publish images** run that this CI run started. Verify that the revision is
-still intended for release and that both commit tags for that exact SHA
-resolve to the expected image indexes. A green CI run, a green pull request
-or a single package event is insufficient. Registry updates for
-the two images are separate operations, so a failed run can leave a partial
-pair. Hold the release until publication succeeds for both images.
+The workflows in this repository publish images and never deploy them. If you
+deploy published images from your own automation, note the following.
 
-Keep deployment credentials, infrastructure configuration, approvals and
-rollout steps private. Run `migrate-deploy` from the new API image as the
-pre-deploy command. It [updates the schema, catalog and grants](self-hosting.md#update-the-database-before-a-deploy)
-with the owner login and is safe to repeat. The previous API keeps serving
-meanwhile, so check that it works with the new migrations, `auth.sql` and
-grants before switching to the pinned pair. Retain the previous pair of
-digests and a database recovery plan. Rolling back images alone cannot reverse schema
-changes. Skip the pre-deploy command for a rollback, because an older image refuses a
-database with newer migrations. This repository's workflows never contact production.
+- A green CI run does not mean that the images exist. Wait for the
+  **Publish images** run that this CI run started. Then check that both
+  images have a tag for the full commit SHA.
+- The tags of the two images are separate updates, so a failed run can leave
+  only one of them. Deploy only when both are there, and pin their digests.
+- On a platform without Compose, run `migrate-deploy` from the new API image
+  first. See [Update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy)
+  for what it changes, and when to skip it for a rollback.
+- Keep the previous pair of digests and a database backup. Older images do
+  not undo schema changes.

@@ -447,7 +447,7 @@ fn missing_detail() -> Response {
 }
 
 /// With `DIRECT` off, a workout in an older shape is a 204,
-/// so that the worker of an installation without `KAMILLE_RUST_JOBS` answers.
+/// which an installation without `KAMILLE_RUST_JOBS` answers with a 503.
 async fn read<const DIRECT: bool>(
     pool: &PgPool,
     user: &str,

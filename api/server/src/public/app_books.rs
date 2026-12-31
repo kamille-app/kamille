@@ -1,14 +1,10 @@
 //! Token-client shelf, reading history, Hardcover and Goodreads imports.
 mod shelf;
-use super::{
-    Contract, Writer,
-    effects::{self, AppInput},
-};
+use super::{Contract, Writer, effects::AppInput};
 use crate::{User, import_states};
 use axum::{
     Extension, Router,
-    body::Body,
-    extract::{FromRequest, MatchedPath, Path, Request},
+    extract::{MatchedPath, Path, Request},
     http::StatusCode,
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -100,44 +96,19 @@ fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
-// Remaining handoffs cover provider access,
-// sync error presentation or import maintenance. Never retry an actual error.
-async fn complete_read(
-    Extension(Writer(writer)): Extension<Writer>,
-    Extension(user): Extension<User>,
-    route: MatchedPath,
-    Path(params): Path<Params>,
-    mut req: Request,
-    next: Next,
-) -> Response {
-    let action = match route.as_str() {
-        "/api/v1/books/connection" => "books.connection",
-        "/api/v1/books/search" => "books.search",
-        "/api/v1/books/imports/current" => "books.currentImport",
-        "/api/v1/books/imports/{id}" => "books.import",
-        "/api/v1/books/imports/{id}/rows" => "books.rows",
-        _ => return unavailable(),
-    };
-    if matches!(action, "books.connection" | "books.search") {
+// A read answers 204 when it cannot finish without provider access.
+async fn complete_read(route: MatchedPath, mut req: Request, next: Next) -> Response {
+    if matches!(
+        route.as_str(),
+        "/api/v1/books/connection" | "/api/v1/books/search"
+    ) {
         req.extensions_mut().insert(super::media::context());
     }
-    let (parts, body) = req.into_parts();
-    let response = next.run(Request::from_parts(parts.clone(), body)).await;
-    if response.status() != StatusCode::NO_CONTENT {
-        return response;
-    }
-    if super::media::imports::enabled(true) {
+    let response = next.run(req).await;
+    if response.status() == StatusCode::NO_CONTENT {
         return unavailable();
     }
-    let Some(writer) = writer else {
-        return unavailable();
-    };
-    match AppInput::<false, false>::from_request(Request::from_parts(parts, Body::empty()), &())
-        .await
-    {
-        Ok(input) => effects::app(&writer, &user.id, action, json!(params), input).await,
-        Err(error) => error.into_response(),
-    }
+    response
 }
 
 // The local path commits each change, its receipt and its Hardcover dispatch together.
@@ -175,7 +146,7 @@ fn change<const KEY: bool, const BODY: bool>(
                     .await
                     .unwrap_or_else(|r| r);
             }
-            effects::app(&writer, &user.id, action, json!(params), input).await
+            unavailable()
         },
     )
 }
@@ -184,7 +155,7 @@ fn change<const KEY: bool, const BODY: bool>(
 mod tests {
     use super::*;
     use crate::public::AppSession;
-    use axum::body::to_bytes;
+    use axum::body::{Body, to_bytes};
     use serde_json::Value;
     use tower::ServiceExt;
 

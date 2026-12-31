@@ -1,6 +1,6 @@
 // Exercise only the published directory, without Vite or a backend.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
   MAP_TILES,
@@ -77,6 +77,60 @@ try {
     (text) => `'sha256-${createHash("sha256").update(text).digest("base64")}'`
   );
   assert.deepEqual(policy.match(/'sha256-[^']+'/g), [...new Set(expected)]);
+
+  // The JavaScript of a first visit, before compression, with a little room.
+  // When one of these fails, look for a new import in the root layout or the
+  // page. Raise a limit only for something each visitor to that page needs.
+  const limits: [path: string, ready: string, limit: number][] = [
+    ["/", "Bring your apps along.", 540_000],
+    ["/privacy", "Privacy on this server", 575_000],
+    ["/oauth/consent?state=test", "Not found", 575_000],
+    ["/dashboard", "Complete Your Profile", 960_000],
+  ];
+  const chunkRule = readFileSync(
+    resolve(import.meta.dirname, "../../Caddyfile"),
+    "utf8"
+  ).match(/@chunk \{[^}]*path_regexp (\S+)/)?.[1];
+  assert.ok(chunkRule, "The Caddyfile names the files it caches for a year");
+  for (const file of readdirSync(resolve(client, "assets"))) {
+    if (/\.(?:js|css|wasm)$/.test(file))
+      assert.match("/assets/" + file, new RegExp(chunkRule));
+  }
+  await Promise.all(
+    limits.map(async ([path, ready, limit]) => {
+      const visitor = await browser.newContext({ serviceWorkers: "block" });
+      const tab = await visitor.newPage();
+      let size = 0;
+      await tab.route("**/*", (route) => {
+        const { pathname } = new URL(route.request().url());
+        if (route.request().isNavigationRequest())
+          return route.fulfill({
+            body: shell,
+            contentType: "text/html; charset=utf-8",
+            headers,
+          });
+        if (pathname === "/api/dashboard/bootstrap" && path === "/dashboard")
+          return route.fulfill({
+            json: { user: { id: "spa-test", name: "Test", email: "" } },
+          });
+        if (pathname.startsWith("/api/"))
+          return route.fulfill({
+            status: pathname === "/api/dashboard/bootstrap" ? 401 : 404,
+            json: { error: "Not found" },
+          });
+        const file = resolve(client, "." + pathname);
+        assert.ok(file.startsWith(client + sep) && existsSync(file), pathname);
+        if (file.endsWith(".js")) size += statSync(file).size;
+        return route.fulfill({ path: file, headers });
+      });
+      await tab.goto(origin + path);
+      await tab.getByText(ready).first().waitFor({ timeout: 8000 });
+      await tab.waitForLoadState("networkidle");
+      console.log(`${path} loads ${size} of at most ${limit} bytes of script`);
+      assert.ok(size > 0 && size < limit, `${path} loads ${size} bytes`);
+      await visitor.close();
+    })
+  );
 
   let signedIn = false;
   let missingWorkout = false;
@@ -227,6 +281,49 @@ try {
   assert.deepEqual(opened, []);
   await page.unroute(terms);
 
+  // The code of the sign-in dialogs and the theme menu comes with the first
+  // press, which still has to open them.
+  await page.goto(origin + "/");
+  const themes = page.getByRole("button", { name: "Toggle theme" });
+  await themes.focus();
+  await page.keyboard.press("Enter");
+  const light = page.getByRole("menuitemcheckbox", { name: "Light" });
+  await light.and(page.locator(":focus")).waitFor();
+  await page.keyboard.press("Escape");
+  await themes.and(page.locator(":focus")).waitFor();
+  await themes.click();
+  await light.click();
+  await page.locator("html:not(.dark)").waitFor();
+  await page.goto(origin + "/");
+  await page.getByRole("button", { name: "Sign Up" }).first().click();
+  await page.getByRole("dialog", { name: "Create Account" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Sign In" }).last().click();
+  await page.getByRole("dialog", { name: "Sign In" }).waitFor();
+  await page.goto(origin + "/?auth=reset-password");
+  // The header and the end of the page both open it, one above the other.
+  await page
+    .locator('[role="dialog"]', { hasText: "Reset password" })
+    .first()
+    .waitFor();
+
+  // A tab from before a release reloads for a missing dialog, then opens it.
+  await page.goto(origin + "/");
+  await page.evaluate(() => sessionStorage.clear());
+  opened.length = 0;
+  const dialogs = /\/assets\/auth-modals-[\w-]{8}\.js$/;
+  await page.route(dialogs, (route) =>
+    opened.length ? route.fallback() : route.fulfill({ status: 404, body: "" })
+  );
+  const signIn = page.getByRole("button", { name: "Sign In" }).first();
+  const reloaded = page.waitForEvent("load");
+  await signIn.click();
+  await reloaded;
+  assert.deepEqual(opened, ["/"]);
+  await signIn.click();
+  await page.getByRole("dialog", { name: "Sign In" }).waitFor();
+  await page.unroute(dialogs);
+
   // These are document loads after backend redirects, including the
   // query strings the browser must retain across the static rewrite.
   await page.goto(origin + "/reset-password?token=local-test");
@@ -333,7 +430,7 @@ try {
   );
   assert.ok(blocked, "An unlisted inline script must trigger CSP");
   console.log(
-    "SPA passed CSP, connections, Privacy, missing page files, password reset, consent, profile redirect, live workouts, Books and logout."
+    "SPA passed CSP, connections, Privacy, script sizes, missing page files, sign-in dialogs, password reset, consent, profile redirect, live workouts, Books and logout."
   );
 } finally {
   await browser.close();
