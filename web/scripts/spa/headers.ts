@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../src/lib/http/content-security-policy.ts";
+import { enforcedContentSecurityPolicy } from "../../src/lib/http/content-security-policy.ts";
 
 /** Covers only the site's own host unless the operator asks for more. */
 export function hsts(value = "") {
@@ -25,7 +25,11 @@ export const securityHeaders = {
 };
 
 // The published shell needs hashes for its inline theme and hydration scripts.
-export function staticShell(rendered: string, transport?: string) {
+export function staticShell(
+  rendered: string,
+  transport?: string,
+  connect?: readonly string[]
+) {
   const html = new HTMLRewriter()
     .on("[nonce]", {
       element(element) {
@@ -59,7 +63,8 @@ export function staticShell(rendered: string, transport?: string) {
     })
     .transform(html);
 
-  const policy = ENFORCED_CONTENT_SECURITY_POLICY.split("; ")
+  const policy = enforcedContentSecurityPolicy(undefined, connect)
+    .split("; ")
     .map((directive) =>
       directive.startsWith("script-src ")
         ? [directive, ...hashes].join(" ")

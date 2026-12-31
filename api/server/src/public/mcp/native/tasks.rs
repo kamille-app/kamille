@@ -75,6 +75,7 @@ impl Tasks {
                 404 => "Task or project not found.",
                 409 => "This task has changed. Reload it and check the current version.",
                 400 | 422 => "Check the task fields, dates and repeat rule.",
+                429 => "Too many requests at once. Try again in a moment.",
                 _ => "Could not process this task.",
             }));
         }
@@ -191,8 +192,13 @@ impl Tasks {
             let data = self
                 .get(&format!("/filters/{filter}/tasks?today={}", self.today))
                 .await?;
-            if data["error"].is_string() {
-                return Err(refused("This saved filter cannot be run."));
+            if let Some(error) = data["error"].as_str() {
+                // About the account, so it never quotes the query.
+                return Err(refused(if data["accountLimit"] == true {
+                    error
+                } else {
+                    "This saved filter cannot be run."
+                }));
             }
             let mut seen = std::collections::HashSet::new();
             let mut groups = vec![];

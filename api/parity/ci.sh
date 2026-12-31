@@ -149,6 +149,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/parity/direct-media.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
+"${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -213,6 +214,13 @@ require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced
+require_test "$library_test" identity::password::integration::sign_ins_wait_for_a_slot
+require_test "$library_test" identity::password::integration::only_checked_passwords_count
+require_test "$library_test" identity::password::integration::a_try_counts_before_its_hash_starts
+require_test "$library_test" identity::password::integration::sessions_and_proofs_use_the_kept_slot
+require_test "$library_test" identity::password::integration::a_link_or_proof_allows_a_few_passwords
+require_test "$library_test" identity::password::integration::ipv6_sites_have_their_own_window
+require_test "$library_test" identity::password::integration::known_sign_ins_share_the_kept_slot
 "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
@@ -305,6 +313,7 @@ SQL
 auth_secret=$("${clean[@]}" openssl rand -hex 32)
 auth_test=("${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" AUTH_PARITY_SECRET="$auth_secret")
 "${auth_test[@]}" "$library_test" --ignored identity::email::integration
+"${auth_test[@]}" "$library_test" --ignored identity::password::integration
 "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then

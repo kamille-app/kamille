@@ -264,7 +264,9 @@ pub(super) async fn get(
     Query(params): Query<Vec<(String, String)>>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    if let Some(wait) = access.limits.hit(Bucket::SignedOut(ip)) {
+    if let Some(wait) = access.limits.hit_visitor(Bucket::SignedOut(ip), || {
+        access.identity.signed_token(&headers)
+    }) {
         return Ok(Contract::Web.limited(wait));
     }
     let data = single(params).map_err(invalid)?;
