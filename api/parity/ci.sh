@@ -305,6 +305,17 @@ SQL
 auth_secret=$("${clean[@]}" openssl rand -hex 32)
 auth_test=("${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" AUTH_PARITY_SECRET="$auth_secret")
 "${auth_test[@]}" "$library_test" --ignored identity::email::integration
+# One transaction creates the account and its profile row.
+profiles=$("${owner[@]}" -At <<'SQL'
+SELECT count(*) > 0 AND bool_and(s.created_at = u.created_at AND s.updated_at = u.created_at)
+FROM public."user" u JOIN public.user_social_settings s ON s.user_id = u.id
+WHERE u.email LIKE 'auth-email-parity+%';
+SQL
+)
+if [[ $profiles != t ]]; then
+  echo "Unexpected profile timestamps." >&2
+  exit 1
+fi
 "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then

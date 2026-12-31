@@ -50,7 +50,7 @@ GRANT SELECT(id,user_id,provider_id,account_id,password,refresh_token),
  UPDATE(password,access_token,access_token_expires_at,id_token,refresh_token,refresh_token_expires_at,updated_at)
  ON public.account TO kamille_auth_service;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.verification TO kamille_auth_service;
-GRANT INSERT(user_id,profile_visibility),SELECT(user_id,profile_visibility)
+GRANT INSERT(user_id,profile_visibility,created_at,updated_at),SELECT(user_id,profile_visibility)
  ON public.user_social_settings TO kamille_auth_service;
 GRANT SELECT(user_id,used_at), UPDATE(used_at) ON public.oauth_authorization_codes TO kamille_auth_service;
 GRANT SELECT(user_id,revoked_at), UPDATE(revoked_at) ON public.oauth_grants,public.muse_connector_tokens TO kamille_auth_service;
