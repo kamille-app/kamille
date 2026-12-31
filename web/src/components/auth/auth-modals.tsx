@@ -22,6 +22,16 @@ import { Label } from "@/components/ui/label";
 import { isHostedKamille } from "@/lib/legal";
 import { toast } from "sonner";
 
+/** Both buttons with their dialogs. */
+export function AuthModals() {
+  return (
+    <>
+      <LoginModal />
+      <SignUpModal />
+    </>
+  );
+}
+
 export function LoginModal() {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
