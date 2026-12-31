@@ -7,6 +7,7 @@ import {
 } from "@/components/auth/email-sign-up";
 import { signInReturnPath, useAuth } from "@/lib/auth/use-auth";
 import authClient from "@/lib/auth/auth-client";
+import { dialogInAddress } from "@/lib/auth/dialog-address";
 import { error as logError } from "@/lib/analytics/logger";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,17 +23,31 @@ import { Label } from "@/components/ui/label";
 import { isHostedKamille } from "@/lib/legal";
 import { toast } from "sonner";
 
-/** Both buttons with their dialogs. */
+/** Both buttons with their dialogs, for a page that has them elsewhere too. */
 export function AuthModals() {
+  return <AuthButtons />;
+}
+
+/** The same for the header, which also opens the dialog in the address. */
+export function HeaderAuthModals() {
+  return <AuthButtons followAddress />;
+}
+
+function AuthButtons({ followAddress }: { followAddress?: boolean }) {
   return (
     <>
-      <LoginModal />
+      <LoginModal followAddress={followAddress} />
       <SignUpModal />
     </>
   );
 }
 
-export function LoginModal() {
+export function LoginModal({
+  followAddress = false,
+}: {
+  /** Open what `?auth=` names. Only one on a page, or two dialogs open. */
+  followAddress?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -41,14 +56,13 @@ export function LoginModal() {
   const [isLoading, setIsLoading] = useState(false);
   const { signIn } = useAuth();
 
-  // Links in the "you already have an account" email open this dialog.
   useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("auth");
-    if (wanted === "sign-in" || wanted === "reset-password") {
+    const wanted = followAddress && dialogInAddress();
+    if (wanted) {
       setOpen(true);
       setForgotOpen(wanted === "reset-password");
     }
-  }, []);
+  }, [followAddress]);
 
   // The fields are off while signing in, which drops focus: after a refusal,
   // go back to the password to type it again.
