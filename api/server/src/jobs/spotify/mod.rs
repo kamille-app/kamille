@@ -1,6 +1,7 @@
 //! Spotify access is scoped to the current link ticket or the exact sync
 //! run. Keep provider bodies and identifying URLs out of errors and logs.
 use crate::integration_key::Key;
+use kamille_platform::settings;
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -71,9 +72,7 @@ async fn read(mut r: Response, refresh: bool) -> Result<Value> {
 }
 impl Provider {
     fn configured() -> Result<Option<Self>> {
-        let env = |n| std::env::var(n).ok().filter(|s| !s.is_empty());
-        let (Some(id), Some(secret)) = (env("SPOTIFY_CLIENT_ID"), env("SPOTIFY_CLIENT_SECRET"))
-        else {
+        let Some((id, secret)) = settings::credentials("spotify") else {
             return Ok(None);
         };
         Ok(Some(Self {
@@ -222,7 +221,7 @@ struct Run<'a> {
     account: Uuid,
     grant: Value,
     manual: bool,
-    days: i64,
+    days: i32,
     deadline: Option<tokio::time::Instant>,
     pause: Option<tokio::time::Instant>,
     access: Option<String>,
@@ -385,18 +384,14 @@ async fn execute(
                 .is_some_and(|x| x > now() - 86_400_000)
         })
     }
-    let days = std::env::var("SPOTIFY_RETENTION_DAYS")
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .filter(|d| (1..=183).contains(d))
-        .unwrap_or(30);
+    let days = settings::spotify_retention_days();
     let mut run = Run {
         api,
         db,
         account,
         grant,
         manual,
-        days,
+        days: days.unwrap_or(30),
         deadline: None,
         pause: None,
         access: None,
@@ -408,9 +403,7 @@ async fn execute(
         incomplete: BTreeSet::new(),
         retry: i64::MAX,
     };
-    let out = if std::env::var("SPOTIFY_RETENTION_DAYS")
-        .is_ok_and(|s| !s.parse::<i64>().is_ok_and(|n| (1..=183).contains(&n)))
-    {
+    let out = if days.is_err() {
         Err(Error::Unavailable)
     } else {
         run.sync().await
@@ -446,13 +439,7 @@ pub(super) async fn poll(db: &PgPool) -> std::result::Result<Value, ()> {
     run(db, &api).await.map_err(|_| ())
 }
 pub(super) async fn drain(db: &PgPool) -> std::result::Result<bool, ()> {
-    if std::env::var("SPOTIFY_CLIENT_ID")
-        .unwrap_or_default()
-        .is_empty()
-        || std::env::var("SPOTIFY_CLIENT_SECRET")
-            .unwrap_or_default()
-            .is_empty()
-    {
+    if settings::credentials("spotify").is_none() {
         return Ok(false);
     }
     let Some(t) =

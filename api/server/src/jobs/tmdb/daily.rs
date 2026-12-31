@@ -1,6 +1,7 @@
 use super::{date, fetch, id, num, path, text};
 use bullmq::Queue;
 use chrono::NaiveDateTime;
+use kamille_platform::settings::{self, Tmdb};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{collections::BTreeMap, time::Duration};
@@ -33,12 +34,12 @@ pub(super) fn parse_season(raw: &Value, expected: i32) -> Option<Value> {
         "episodes":episodes.into_values().collect::<Vec<_>>()
     }))
 }
-async fn images(db: &PgPool, token: &str) -> Result<(), ()> {
+async fn images(db: &PgPool, access: &Tmdb) -> Result<(), ()> {
     let stamp = sqlx::query_scalar::<_, NaiveDateTime>("SELECT timezone('utc',clock_timestamp())")
         .fetch_one(db)
         .await
         .map_err(|_| ())?;
-    let (Some(raw), _, _) = super::get("configuration", token).await? else {
+    let (Some(raw), _, _) = super::get("configuration", access).await? else {
         return Err(());
     };
     let images = &raw["images"];
@@ -81,19 +82,19 @@ struct Changes {
 async fn refresh(
     db: &PgPool,
     ticket: &Value,
-    key: &str,
+    access: Option<&Tmdb>,
     counts: &mut Changes,
     until: Instant,
 ) -> Result<(), ()> {
     let title: Uuid = ticket["id"].as_str().ok_or(())?.parse().map_err(|_| ())?;
     let stamp: NaiveDateTime = serde_json::from_value(ticket["stamp"].clone()).map_err(|_| ())?;
     let mut changed = false;
-    if ticket["detail"] == true || key.is_empty() {
-        let (data, outcome, _) = if key.is_empty() {
-            (None, "failed", 0)
-        } else {
+    if ticket["detail"] == true || access.is_none() {
+        let (data, outcome, _) = if let Some(access) = access {
             sleep(Duration::from_millis(250)).await;
-            fetch(ticket, key).await.unwrap_or((None, "failed", 300))
+            fetch(ticket, access).await.unwrap_or((None, "failed", 300))
+        } else {
+            (None, "failed", 0)
         };
         counts.paused = outcome == "refusal";
         let result =
@@ -108,7 +109,7 @@ async fn refresh(
             counts.blanked += 1;
             return Ok(());
         }
-        if key.is_empty() {
+        if access.is_none() {
             return Ok(());
         }
         if outcome != "ok" {
@@ -118,7 +119,9 @@ async fn refresh(
         changed = result == 1;
     }
     let mut failed = false;
-    if ticket["kind"] == "tv" {
+    if let Some(access) = access
+        && ticket["kind"] == "tv"
+    {
         let series = id(&ticket["tmdb"]).ok_or(())?;
         let statement = if ticket["follow"] == true {
             "SELECT public.kamille_worker_follow_seasons($1,$2)"
@@ -137,7 +140,7 @@ async fn refresh(
             }
             sleep(Duration::from_millis(250)).await;
             let (body, status, _) =
-                super::get(&format!("tv/{series}/season/{n}?language=en-US"), key)
+                super::get(&format!("tv/{series}/season/{n}?language=en-US"), access)
                     .await
                     .unwrap_or((None, "failed", 300));
             let details = body.as_ref().and_then(|b| parse_season(b, n));
@@ -186,18 +189,20 @@ pub(in crate::jobs) async fn watchlist(db: &PgPool) -> Result<bool, ()> {
     let job: Uuid = serde_json::from_value(claim["job"].clone()).map_err(|_| ())?;
     let lease: Uuid = serde_json::from_value(claim["lease"].clone()).map_err(|_| ())?;
     let ticket = &claim["ticket"];
-    let token = std::env::var("TMDB_API_READ_ACCESS_TOKEN").unwrap_or_default();
-    let key = token.trim();
+    let access = settings::tmdb();
     if ticket["images"] == true {
-        if !key.is_empty() {
-            images(db, key).await?;
+        if let Some(access) = &access {
+            images(db, access).await?;
         }
     } else if !ticket.is_null() {
         let until = Instant::now() + Duration::from_secs(90);
         let mut counts = Changes::default();
-        tokio::time::timeout_at(until, refresh(db, ticket, key, &mut counts, until))
-            .await
-            .map_err(|_| ())??;
+        tokio::time::timeout_at(
+            until,
+            refresh(db, ticket, access.as_ref(), &mut counts, until),
+        )
+        .await
+        .map_err(|_| ())??;
         if counts.paused {
             return Err(());
         }
@@ -233,19 +238,24 @@ pub(in crate::jobs) async fn run(db: &PgPool, push: &Queue, send: bool) -> Resul
         .fetch_one(db)
         .await
         .map_err(|_| ())?;
-    let token = std::env::var("TMDB_API_READ_ACCESS_TOKEN").unwrap_or_default();
-    let key = token.trim();
+    let access = settings::tmdb();
     let mut counts = Changes::default();
     let until = Instant::now() + Duration::from_secs(180);
     for ticket in batch["titles"].as_array().ok_or(())? {
         if counts.paused || Instant::now() >= until {
             break;
         }
-        if refresh(db, ticket, key, &mut counts, until).await.is_err() {
+        if refresh(db, ticket, access.as_ref(), &mut counts, until)
+            .await
+            .is_err()
+        {
             counts.failed += 1
         }
     }
-    if !counts.paused && !key.is_empty() && images(db, key).await.is_err() {
+    if !counts.paused
+        && let Some(access) = &access
+        && images(db, access).await.is_err()
+    {
         tracing::warn!("TMDB image configuration unavailable")
     }
     Ok(
