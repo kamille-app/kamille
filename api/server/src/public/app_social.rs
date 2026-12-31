@@ -1,4 +1,4 @@
-//! Bearer-only social routes. Complete a deferred read for the same viewer.
+//! Bearer-only social routes.
 //! Private feed selections and mutation receipts are never API responses.
 mod comments;
 mod pictures;
@@ -6,7 +6,7 @@ mod posts;
 mod relationships;
 use super::{
     Contract, Writer,
-    effects::{self, AppInput},
+    effects::AppInput,
     social::{self, Kind},
 };
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
 use axum::{
     Extension, Json, Router,
     body::Body,
-    extract::{FromRequest, Path, Request, State},
+    extract::{Path, Request, State},
     handler::Handler,
     http::{Method, StatusCode, header},
     middleware::{self, Next},
@@ -171,7 +171,7 @@ fn operation<const KEY: bool, const BODY: bool>(
                 )
                 .await
             } else {
-                effects::app(&writer, &user.id, action, json!(params), input).await
+                unavailable()
             };
             if let Some(charge) = charge {
                 charge.settle(&user.id, &response);
@@ -182,12 +182,11 @@ fn operation<const KEY: bool, const BODY: bool>(
 }
 
 // The shared queries return 204 for a page requiring picture signing, a
-// provider lookup or an update comment. Only those pages need a job.
+// provider lookup or an update comment. Only the workers can show those.
 fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> MethodRouter<PgPool> {
     get(read).route_layer(middleware::from_fn(
         move |Extension(writer): Extension<Writer>,
               Extension(user): Extension<User>,
-              Path(params): Path<Params>,
               mut req: Request,
               next: Next| async move {
             if action == "social.people"
@@ -200,29 +199,16 @@ fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> Meth
             if native {
                 req.extensions_mut().insert(social_reads::Direct);
             }
-            let (parts, body) = req.into_parts();
-            let response = next.run(Request::from_parts(parts.clone(), body)).await;
+            let response = next.run(req).await;
             if native && response.status() == StatusCode::OK {
                 return pictures::resolve(&writer, &user.id, response)
                     .await
                     .unwrap_or_else(|_| unavailable());
             }
-            if response.status() != StatusCode::NO_CONTENT {
-                return response;
-            }
-            let Some(writer) = writer.0 else {
+            if response.status() == StatusCode::NO_CONTENT {
                 return unavailable();
-            };
-            let input = match AppInput::<false, false>::from_request(
-                Request::from_parts(parts, Body::empty()),
-                &(),
-            )
-            .await
-            {
-                Ok(input) => input,
-                Err(error) => return error.into_response(),
-            };
-            effects::app(&writer, &user.id, action, json!(params), input).await
+            }
+            response
         },
     ))
 }
@@ -327,7 +313,7 @@ async fn like(
     Extension(user): Extension<User>,
     method: Method,
     Path(params): Path<Params>,
-    input: AppInput<false, false>,
+    _: AppInput<false, false>,
 ) -> Response {
     let Some(writer) = writer.0 else {
         return unavailable();
@@ -349,13 +335,7 @@ async fn like(
             .await
             .unwrap_or_else(|r| r);
         }
-        let action = match (comment.is_some(), liked) {
-            (false, true) => "social.likePost",
-            (false, false) => "social.unlikePost",
-            (true, true) => "social.likeComment",
-            (true, false) => "social.unlikeComment",
-        };
-        return effects::app(&writer, &user.id, action, json!(params), input).await;
+        return unavailable();
     };
     // The website's comment URL has no parent. Here the SQL call must
     // require the comment to belong to the workout in the URL as well.
@@ -394,7 +374,7 @@ async fn delete_comment(
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
     Path(params): Path<Params>,
-    input: AppInput<false, false>,
+    _: AppInput<false, false>,
 ) -> Response {
     let Some(writer) = writer.0 else {
         return unavailable();
@@ -441,14 +421,7 @@ async fn delete_comment(
             }
         }
     }
-    effects::app(
-        &writer,
-        &user.id,
-        "social.deleteComment",
-        json!(params),
-        input,
-    )
-    .await
+    unavailable()
 }
 
 #[cfg(test)]

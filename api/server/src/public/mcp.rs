@@ -1,7 +1,7 @@
 //! Stateless MCP. Authenticate before reading even a chunked body. Only the
-//! token digest and SDK inputs may enter encrypted worker operations.
+//! token digest and SDK inputs go on to the tools.
 mod native;
-use super::{Writer, effects};
+use super::Writer;
 use axum::{
     Extension, Json, Router,
     body::to_bytes,
@@ -22,7 +22,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-const PRINCIPAL: &str = "mcp-service";
 const MAX_BYTES: usize = 256 * 1024;
 
 pub(super) fn routes() -> Router<PgPool> {
@@ -216,44 +215,18 @@ async fn handle(
     let Some(writer) = writer else {
         return internal();
     };
-    let invalid = || {
+    // The tools run in this process, next to the workers.
+    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
+        return internal();
+    }
+    let response = native::serve(reader.as_deref(), &writer, &limits, req, &hash)
+        .await
+        .unwrap_or_else(|r| r);
+    if response.status() == StatusCode::UNAUTHORIZED {
         limits.lock().unwrap().invalid(ip, &hash, Instant::now());
-        unauthorized(true)
-    };
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        let response = native::serve(reader.as_deref(), &writer, &limits, req, &hash)
-            .await
-            .unwrap_or_else(|r| r);
-        return if response.status() == StatusCode::UNAUTHORIZED {
-            invalid()
-        } else {
-            response
-        };
+        return unauthorized(true);
     }
-    let post = req.method() == Method::POST;
-    let check = effects::run(
-        &writer,
-        PRINCIPAL,
-        "mcp.check",
-        json!({"tokenHash":hash,"post":post}),
-    )
-    .await;
-    match check.status() {
-        StatusCode::UNAUTHORIZED => return invalid(),
-        StatusCode::METHOD_NOT_ALLOWED | StatusCode::TOO_MANY_REQUESTS => return check,
-        StatusCode::NO_CONTENT if post => {}
-        _ => return internal(),
-    }
-    let data = match dispatch_data(req, &hash).await {
-        Ok(data) => data,
-        Err(response) => return response,
-    };
-    let result = effects::run(&writer, PRINCIPAL, "mcp.dispatch", data).await;
-    match result.status() {
-        StatusCode::UNAUTHORIZED => invalid(),
-        status if status.is_server_error() => internal(),
-        _ => result,
-    }
+    response
 }
 
 #[cfg(test)]
