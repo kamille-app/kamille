@@ -47,6 +47,7 @@ needs [the values marked Fixed](#without-compose).
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
+| `KAMILLE_WEB_PORT` | `.env` | No | `8080` | Port on this machine that your TLS proxy forwards to. Change it if 8080 is taken. With `KAMILLE_LOCAL_HTTP=1` it must stay 8080, or people cannot sign in. Docker reports a port that is in use |
 | `KAMILLE_WEB_TRUSTED_PROXIES` | `.env` | No | Empty | Addresses or CIDR ranges of [your TLS proxy](self-hosting.md#behind-a-tls-proxy), separated by spaces. The web container does not start with anything else, such as commas. If it is missing behind a proxy, all visitors share one address and its limits |
 | `KAMILLE_HSTS` | `.env` | No | `max-age=31536000` | [HTTPS rule for browsers](self-hosting.md#https-only-in-browsers). The web container does not start with another form |
 | `KAMILLE_STORAGE_ORIGIN` | `.env` | No | `https:` | [Where browsers may upload](origins.md#storage-origin). The web container does not start with another form. With the wrong address, uploads fail |
