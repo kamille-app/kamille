@@ -4,7 +4,9 @@ pub(super) mod codes;
 mod devices;
 mod links;
 pub(super) mod mail;
-pub(crate) use mail::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
+pub(crate) use mail::{
+    Delivery, check_in_email, notification_email, summary_email, sync_failed_email, worker_alert,
+};
 
 use super::{
     CheckError, Identity, Session, client_ip, ensure_profile, error, hash_password, random_token,

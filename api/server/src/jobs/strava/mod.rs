@@ -10,7 +10,7 @@ use chrono::{DateTime, Utc};
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }
-use crate::{identity::notification_email, integration_key::Key};
+use crate::{identity::sync_failed_email, integration_key::Key};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -149,14 +149,7 @@ impl<S: Store> Run<'_, S> {
         };
         let result = self.step("error", json!({"code":code})).await?;
         if let Some(to) = text(&result["to"]) {
-            let _ = notification_email(
-                to,
-                "Strava sync failed",
-                "Kamille could not sync Strava. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            sync_failed_email(to, "Strava").await;
         }
         Ok(())
     }

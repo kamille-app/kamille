@@ -635,14 +635,7 @@ pub(super) async fn execute(
     };
     let answer=run.step(state,json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated})).await?;
     if let Some(to) = answer["to"].as_str() {
-        let _ = crate::identity::notification_email(
-            to,
-            "GitHub sync failed",
-            "Kamille could not sync GitHub. Check the connection and try again.",
-            "View connections",
-            &format!("{}/dashboard/integrations", crate::origin::public()),
-        )
-        .await;
+        crate::identity::sync_failed_email(to, "GitHub").await;
     }
     if let Some(delay) = retry {
         super::submit(

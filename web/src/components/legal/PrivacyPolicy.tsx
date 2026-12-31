@@ -387,8 +387,8 @@ export function PrivacyPolicy() {
       <h2>Emails</h2>
       <p>
         Kamille emails you to confirm your address, reset your password or
-        change your email, to tell you when your password was reset, your email
-        was changed or a new device signed in, and once more to confirm that
+        change your email, to tell you when your password was reset or changed, your
+        email was changed or a new device signed in, and once more to confirm that
         your account was deleted. The email about a new device names the kind of
         browser and device, the time and the IP address. If someone tries to
         sign up with your address, or to change their email to it, we email you

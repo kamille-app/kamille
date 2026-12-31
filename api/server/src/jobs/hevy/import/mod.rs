@@ -257,14 +257,7 @@ async fn sync(db: &PgPool, grant: Value, manual: bool) -> Result<()> {
                 .await
             && let Some(to) = out["to"].as_str()
         {
-            let _ = crate::identity::notification_email(
-                to,
-                "Hevy sync failed",
-                "Kamille could not sync Hevy. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            crate::identity::sync_failed_email(to, "Hevy").await;
         }
         return Err(e);
     }

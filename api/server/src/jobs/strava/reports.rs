@@ -1,7 +1,7 @@
 //! An unsigned report alone must never trigger erasure. Check the credential
 //! directly and condition any write on the exact report and token generation.
 use super::*;
-use crate::identity::Delivery;
+use crate::identity::{Delivery, notification_email};
 async fn report(db: &PgPool, id: Uuid, op: &str, v: &Value) -> Result<Option<Value>> {
     Ok(
         sqlx::query_scalar("SELECT public.kamille_worker_strava_report($1,$2,$3)")

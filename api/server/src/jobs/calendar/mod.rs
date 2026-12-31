@@ -6,7 +6,7 @@ mod parse;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 
-use crate::{identity::notification_email, integration_key::Key};
+use crate::{identity::sync_failed_email, integration_key::Key};
 use chrono::{NaiveDate, Utc};
 use client::Google;
 use serde_json::{Value, json};
@@ -182,14 +182,7 @@ impl Run<'_> {
         };
         let answer = self.step("error", json!({"code":code})).await?;
         if let Some(to) = answer["to"].as_str() {
-            let _ = notification_email(
-                to,
-                "Google Calendar sync failed",
-                "Kamille could not sync Google Calendar. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            sync_failed_email(to, "Google Calendar").await;
         }
         Ok(())
     }

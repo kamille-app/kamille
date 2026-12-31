@@ -205,6 +205,17 @@ fn accepted(result: &Value, to: &str) -> bool {
             })
 }
 
+/// Sends in the background, so that a slow email never holds up the change.
+pub(in crate::identity) fn password_changed(auth: Arc<Identity>, to: String) {
+    tokio::spawn(async move {
+        if !send(&auth,&to,"Your Kamille password was changed",
+            "The password of your Kamille account was changed. If you didn't do this, reset your password immediately from the sign-in page.",
+            Some(("Sign in",&auth.origin))).await {
+            tracing::warn!("Password change notice failed")
+        }
+    });
+}
+
 pub(super) async fn existing(auth: &Identity, to: &str) -> bool {
     send(auth,to,"You already have a Kamille account",
         "This email is already linked to a Kamille account. Sign in or request a password reset. If you didn't ask for this, ignore this email.",
@@ -245,6 +256,26 @@ pub(crate) async fn check_in_email(recipient: &str) -> Delivery {
     .await
 }
 
+/// At most one email a day per account and provider, also when the person starts
+/// each sync. The notification in Kamille still shows every failure.
+pub(crate) async fn sync_failed_email(recipient: &str, provider: &str) {
+    let key = format!("{provider}\0{recipient}");
+    if hit("sync-failed", &key, 1, DAY).is_some() {
+        return;
+    }
+    let sent = notification_email(
+        recipient,
+        &format!("{provider} sync failed"),
+        &format!("Kamille could not sync {provider}. Check the connection and try again."),
+        "View connections",
+        &format!("{}/dashboard/integrations", crate::origin::public()),
+    )
+    .await;
+    if sent == Delivery::NotSent {
+        refund("sync-failed", &key);
+    }
+}
+
 pub(crate) async fn notification_email(
     recipient: &str,
     subject: &str,
@@ -262,6 +293,8 @@ pub(crate) async fn notification_email(
         return Delivery::NotSent;
     };
     let (html, text) = message(note, Some((label, url)));
+    #[cfg(test)]
+    super::integration::record(&to, subject, &text);
     // Unlike identity proofs, this job has no user initiating a local test.
     if !matches!(
         config("EMAIL_DELIVERY").to_ascii_lowercase().as_str(),
@@ -803,6 +836,31 @@ mod tests {
             seen.sort();
             assert_eq!(seen, queries, "{label}");
         }
+    }
+
+    #[tokio::test]
+    async fn a_failing_sync_sends_one_email_a_day_for_each_service() {
+        let (one, two) = (
+            "auth-email-parity+sync-1@example.com",
+            "auth-email-parity+sync-2@example.com",
+        );
+        for (to, provider) in [
+            (one, "Hevy"),
+            (one, "Hevy"),
+            (one, "Strava"),
+            (two, "Hevy"),
+            (one, "Hevy"),
+            (one, "Strava"),
+        ] {
+            sync_failed_email(to, provider).await;
+        }
+        let subjects = |to| super::super::integration::subjects(to);
+        assert_eq!(subjects(one), ["Hevy sync failed", "Strava sync failed"]);
+        assert_eq!(subjects(two), ["Hevy sync failed"]);
+        // An email that could not be sent does not use up the day.
+        refund("sync-failed", &format!("Hevy\0{one}"));
+        sync_failed_email(one, "Hevy").await;
+        assert_eq!(subjects(one).len(), 3);
     }
 
     #[tokio::test]
