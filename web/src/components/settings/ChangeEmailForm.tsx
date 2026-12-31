@@ -195,7 +195,7 @@ export function ChangeEmailForm({
           We'll send a code to your current email and one to the new email.
           Changing it signs you out on every other device, the phone app too. It
           also disconnects assistant apps, such as Claude, and connector tokens.
-          You can set them up again afterwards under Connectors.
+          You can set them up again afterwards under AI connectors.
         </p>
       </form>
     );

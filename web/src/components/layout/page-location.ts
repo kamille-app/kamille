@@ -134,7 +134,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/dashboard/settings/fitness": "Fitness settings",
   "/dashboard/settings/weather": "Weather settings",
   "/dashboard/settings/social": "Social settings",
-  "/dashboard/settings/connectors": "Connectors",
+  "/dashboard/settings/connectors": "AI connectors",
 };
 
 /** The page's name in the phone bar. */

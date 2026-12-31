@@ -54,6 +54,10 @@ describe("the consent page", () => {
     await screen.findByRole("button", { name: "Approve" });
     expect(fact(/an app on this device/)).toBe("evil-app://claude.ai");
     expect(fact(/not checked by Kamille/)).toBe("\u201cClaude\u201d");
+    // The name the page has in the settings menu.
+    expect(screen.getByText(/disconnect it any time/).textContent).toContain(
+      "Settings, AI connectors."
+    );
   });
 
   it("names a website by its host", async () => {

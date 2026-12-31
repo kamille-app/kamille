@@ -18,3 +18,8 @@ SELECT ('42000000-0000-4000-8000-00000000000'||i)::uuid,1914531121+i,'Reading '|
  ('41000000-0000-4000-8000-00000000000'||i)::uuid,now(),now() FROM generate_series(1,2)i;
 INSERT INTO public.reading_entries(user_id,book_id,status,added_at,created_at,updated_at)
 SELECT 'auth-parity',id,'currently_reading',now(),now(),now() FROM public.books WHERE hardcover_book_id IN (1914531122,1914531123);
+
+-- A film import that is finished, one that runs, and one that failed.
+INSERT INTO public.watching_imports(id,user_id,status,counts,progressed_at,created_at,updated_at)
+SELECT ('20170000-0000-4000-b000-00000000000'||n)::uuid,'auth-parity',state,'{}',now(),now(),now()
+FROM (VALUES(5,'done'),(6,'running'),(7,'failed')) v(n,state);
