@@ -1,6 +1,12 @@
 //! Token clients can inspect and revoke existing access. No route here issues
 //! credentials. All writes are keyless in v1, including Apple Health batches.
-use super::{Contract, Writer, effects::AppInput, integrations, lane, media};
+use super::{
+    Contract, Writer,
+    effects::AppInput,
+    integrations,
+    lane::{self, Missed},
+    media,
+};
 use crate::{
     ApiError, User, about, connection_reads::mobile_apple_health, database::PREPARE,
     mobile_settings, not_found, parse_uuid, removal_mutations, sync_history,

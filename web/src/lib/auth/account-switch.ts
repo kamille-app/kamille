@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { forgetUnsaved } from "@/lib/unsaved-changes";
+import { forgetUnsaved } from "@/lib/unsaved-shown";
 import { watchAccount } from "./account-channel";
 import { forgetAccountMutations } from "./account-mutations";
 import { forgetSignedOutStorage } from "./account-storage";

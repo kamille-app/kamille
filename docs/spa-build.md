@@ -6,8 +6,11 @@ signing keys and provider credentials out of the frontend environment and files.
 
 ## Local development
 
-From the repository root, install the locked frontend dependencies and start
-[Vite](../web/vite.config.ts).
+Run `bash scripts/dev.sh` from the repository root. It starts
+[Vite](../web/vite.config.ts), the API and a local database. See the
+[development guide](development.md).
+
+To start only Vite, with an API that you run yourself:
 
 ```sh
 cd web
@@ -15,14 +18,14 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-For signed-in flows, run the debug API on `127.0.0.1:8080`
-with `KAMILLE_LOCAL_HTTP=1` and synthetic accounts. Keep this listener on
-loopback. Leave the local HTTP flag unset for deployed services.
+Vite expects a debug API on `127.0.0.1:8080` with `KAMILLE_LOCAL_HTTP=1`. Set
+`KAMILLE_DEV_API`, for example to `http://127.0.0.1:8090`, if it listens on
+another port. Keep this listener on loopback. Leave the local HTTP flag unset
+for deployed services.
 
 Open **http://127.0.0.1:58081**. Vite and the API use that exact browser
 origin for local writes. Vite proxies API and protocol routes to Rust.
-Use `/readyz` to check backend readiness. On macOS the [browser smoke
-suite](smoke.md) can start both halves and their dependencies for you.
+Use `/readyz` to check backend readiness.
 
 ## Build and test
 
@@ -52,6 +55,12 @@ and synthetic HTTP responses for public pages, missing page files, password
 reset, consent, profile lookup, logout, Books and live Fitness. Unexpected
 traffic and CSP violations fail the check. This check cannot verify a deployed
 site or live provider login.
+
+It also limits the JavaScript that a first visit to the landing page, the
+privacy page, the consent page and the dashboard downloads, and prints each
+size. When a limit fails, look for a new import in the root layout or the page
+and load it on demand. Raise the limit only for code that every visitor to
+that page needs.
 
 ## Static security headers
 
@@ -127,7 +136,9 @@ is unavailable or when it already reloaded for this reason in the last five
 minutes. API errors never cause a reload. Neither do files that load after
 the page, such as the map or the upload code, so that a reload cannot discard
 what someone is typing. Those features fail until the person reloads the page.
-Keeping the chunks of earlier builds avoids both cases.
+The sign-in dialogs and the theme menu of public pages are an exception. They
+load with the first press, when no form is open yet, so a missing file reloads
+the page. Keeping the chunks of earlier builds avoids both cases.
 
 The reload needs a 404 for a missing chunk and a shell that is not cached.
 It is part of the bundled scripts and needs no change to the content security

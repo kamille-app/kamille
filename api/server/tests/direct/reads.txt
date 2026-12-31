@@ -1,0 +1,244 @@
+# Every GET route of the website and the phone app in api/routes.json, with an
+# address that the account in reads.sql can read. reads.rs asks for each one.
+#   address = fields       200 with these top-level fields, or [] for a list
+#   address = docs         200 with the fields of its example in docs/api-v1
+#   address ! status why   another answer. Nothing here may ask a provider
+/api/account/delete = confirmText lastAdmin proof providers recentSignIn recentSignInUntil username
+/api/account/storage = storage
+/api/activities/c5040000-0000-4000-8000-000000000002/comments = comments
+/api/analytics/areas?from=2026-05-01&to=2026-05-10&tz=UTC&area=tasks = area hasData kpis series top
+/api/analytics/fitness/overview?from=2026-05-01&to=2026-05-10&tz=UTC = avg_workout_duration_min last_workout_at total_sets total_volume_kg total_workouts
+/api/analytics/fitness/timeseries?from=2026-05-01&to=2026-05-10&tz=UTC = []
+/api/analytics/fitness/tops?from=2026-05-01&to=2026-05-10&tz=UTC = sets_per_workout top_exercises_by_sets top_exercises_by_volume
+/api/calendar/events?from=2026-05-01&to=2026-05-10 = calendars events from lastSyncedAt timeZone to
+/api/dashboard/bootstrap = availableProviders storedTimeZone user
+/api/dashboard/media = books hardcover music syncedAt watching
+/api/feed = hasMore items nextCursor updates
+/api/feed/updates/watch-log:c5030000-0000-4000-8000-000000000010/comments = comments
+/api/files/c5010000-0000-4000-8000-000000000001/view ! 302 The signed link of the file
+/api/fitness/exercises = exercises
+/api/fitness/exercises/Test%20Press = bestSetVolume estimatedOneRepMax heaviestWeight name volumeSeries workouts
+/api/fitness/exercises/search?q=press = exercises total
+/api/fitness/live = activityId bests document id notes previous routineId startedAt title version
+/api/fitness/live/c5040000-0000-4000-8000-000000000009 = activityId bests document id notes previous routineId startedAt title version
+/api/fitness/page-data/exercise?name=Test%20Press = bestSetVolume estimatedOneRepMax heaviestWeight name volumeSeries workouts
+/api/fitness/page-data/routine?id=c5040000-0000-4000-8000-000000000004 = exercises id name notes providerSlug readOnly
+/api/fitness/preferences = fitnessWeightUnit fitnessDistanceUnit fitnessElevationUnit saved fitnessRestSeconds
+/api/fitness/progress = items pagination
+/api/fitness/routines = items pagination
+/api/fitness/summary = items lastSyncedAt pagination
+/api/fitness/workouts/c5040000-0000-4000-8000-000000000002 = activity hevy sets setsCount strava volumeKg whoop
+/api/health/whoop = connected cycles lastError lastSyncedAt status
+/api/integrations/accounts = accounts
+/api/integrations/apple-health = isConnected lastBatchAt sampleCount
+/api/integrations/github/activity = configured connected days installUrl lastSyncedAt login recentPullRequests repos restrictedCount shareTotals status sync today totals weekStart years
+/api/integrations/github/available = available
+/api/integrations/github/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/github/connect ! 302 Goes to the sign-in page of the provider
+/api/integrations/github/setup ! 302 Back to the page for GitHub
+/api/integrations/github/sharing = connected shareTotals
+/api/integrations/google-calendar/calendars = calendars
+/api/integrations/google-calendar/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/google-calendar/connect ! 302 Goes to the sign-in page of the provider
+/api/integrations/hardcover/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/hardcover/connect ! 302 Goes to the sign-in page of the provider
+/api/integrations/providers = fitness health media reading tasks
+/api/integrations/spotify/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/spotify/connect ! 302 Goes to the sign-in page of the provider
+/api/integrations/spotify/data = days insights likedSongs lists next plays
+/api/integrations/spotify/feed = connected enabled likedSongs
+/api/integrations/spotify/insights = days mostPlaylists othersPlaylists
+/api/integrations/spotify/playlist-search?q= = matches
+/api/integrations/spotify/playlists/ReadsList = needsLibraryAccess next offset playlist refreshing state stored total tracks
+/api/integrations/strava/callback ! 404 Not set up on the test server
+/api/integrations/strava/connect ! 404 Not set up on the test server
+/api/integrations/strava/stored = activities deleted photos
+/api/integrations/strava/webhook/callback?hub.mode=subscribe&hub.challenge=abc&hub.verify_token=synthetic-verify = hub.challenge
+/api/integrations/sync-history = nextCursor runs services
+/api/integrations/todoist/callback ! 404 Not set up on the test server
+/api/integrations/todoist/connect ! 404 Not set up on the test server
+/api/integrations/whoop/callback ! 302 Back to the settings, as the provider sent no code
+/api/integrations/whoop/connect ! 302 Goes to the sign-in page of the provider
+/api/muse/token = tokens
+/api/notifications = items nextCursor unreadCount
+/api/notifications/fixture ! 404 The API never serves these examples
+/api/notifications/unread-count = unreadCount
+/api/nutrition/day?date=2026-05-10 = date entries fluid foodPictures goal notes photos profile program status totals weighInKg weightUnit
+/api/nutrition/entries?date=2026-05-10 = entries
+/api/nutrition/entries/c5050000-0000-4000-8000-000000000002 = food
+/api/nutrition/food-pictures/search?q=o ! 404 Asks Open Food Facts
+/api/nutrition/foods/barcode/4006381333931 = food
+/api/nutrition/foods/custom = foods
+/api/nutrition/foods/recents = items
+/api/nutrition/foods/recipes = foods
+/api/nutrition/foods/search?q=o ! 400 Asks USDA and Open Food Facts
+/api/nutrition/foods/usual?date=2026-05-10&hour=8 = items
+/api/nutrition/profile = profile goal program prefill
+/api/nutrition/strategy?today=2026-05-10 = checkIn expenditure goal goalProgress history nextCheckInOn pastGoals profile program referenceWeightKg weightUnit weights
+/api/nutrition/water?date=2026-05-10 = fluid
+/api/nutrition/week?start=2026-05-04 = days start
+/api/oauth/consent?client_id=direct-fixture&redirect_uri=http%3A%2F%2F127.0.0.1%2Freturn&scope=read&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&resource=https%3A%2F%2Fkamille.app%2Fmcp = access client request scopes signInAgain user
+/api/oauth/grants = grants
+/api/profile/address?id=reads = username
+/api/profile/get-accounts = accounts
+/api/profile/get-picture = picture
+/api/reading/catalog = available
+/api/reading/entries = entries
+/api/reading/entries/c5030000-0000-4000-8000-000000000002 = entry
+/api/reading/imports = import
+/api/reading/imports/c5030000-0000-4000-8000-000000000003 = id isMatching preview progress status summary
+/api/reading/search?q=garden ! 409 Asks Hardcover
+/api/recipes = recipes
+/api/recipes/c5050000-0000-4000-8000-000000000003 = recipe
+/api/recipes/c5050000-0000-4000-8000-000000000003/photo ! 302 The signed link of the photo
+/api/recipes/sharing = sharing
+/api/settings/notifications = account checkInReady comments follows inApp likes summaries summary summaryTrouble syncFailures
+/api/settings/social = settings
+/api/settings/weather = location temperatureUnit
+/api/social/blocks = nextCursor people
+/api/social/friend-requests = incoming outgoing
+/api/social/friends = friends total
+/api/social/friends/reads_friend = friends total
+/api/social/profile/reads_friend = activities counts hasMore settings user viewerState
+/api/social/search?q=reads = people
+/api/streak = current days done ended longest today total
+/api/tasks?view=inbox = tasks
+/api/tasks/c5020000-0000-4000-8000-000000000006 = task
+/api/tasks/c5020000-0000-4000-8000-000000000006/comments = comments notice todoist
+/api/tasks/changes = revision
+/api/tasks/completions = completions
+/api/tasks/filters = filters
+/api/tasks/filters/c5020000-0000-4000-8000-000000000005/tasks?today=2026-05-10 = error filter groups
+/api/tasks/history = entries historyDays nextCursor notice source supports
+/api/tasks/karma = connected
+/api/tasks/labels = labels
+/api/tasks/projects = projects
+/api/tasks/search?q=beans = results
+/api/tasks/sections = sections
+/api/tasks/view-options = viewOptions
+/api/training-week = canGoNext days isCurrentWeek nextWeek previousWeek summary timeZone today weekEnd weekStart
+/api/watching/diary = logs
+/api/watching/entries = entries
+/api/watching/entries/c5030000-0000-4000-8000-000000000008 = entry
+/api/watching/entries/c5030000-0000-4000-8000-000000000009/episodes = seasons
+/api/watching/imports = import
+/api/watching/imports/c5030000-0000-4000-8000-000000000011 = counts fileBytes fileName films id matched needsMatch progress status summary
+/api/watching/movies/c5030000-0000-4000-8000-000000000004/credits = actors complete directors
+/api/watching/movies/c5030000-0000-4000-8000-000000000004/credits/1934531124 = complete movies name
+/api/watching/search?q=test = results source
+/api/watching/sharing = sharing
+/api/watching/stats = averageRating distribution filmsWatched hoursWatched minutesWatched ratingCount statusCounts year
+/api/watching/titles/c5030000-0000-4000-8000-000000000004 = title
+/api/weather?start=2025-01-01&end=2025-01-01 = days location temperatureUnit
+/api/weather/places?q=o = places
+/api/weekly-goals = goals lastWeek paused week
+/api/v1/about = docs
+/api/v1/ai-apps = docs
+/api/v1/apple-health = docs
+/api/v1/blocked-people = docs
+/api/v1/books = docs
+/api/v1/books/1934531121 = addedAt audioSeconds authors coverId coverUrl currentPage currentSeconds hardcoverUrl id isOwned isSyncedWithHardcover isbn13 lastFinishedOn lastFinishedOnPrecision pageCount privateNotes progressPercent rating reads review reviewHasSpoilers series status subtitle title version visibility year
+/api/v1/books/connection = docs
+/api/v1/books/counts = docs
+/api/v1/books/imports/c5030000-0000-4000-8000-000000000003 = addsToHardcoverCount addsWatchCount contents counts createdAt id problem progress result source status
+/api/v1/books/imports/c5030000-0000-4000-8000-000000000003/rows = items nextCursor
+/api/v1/books/imports/current = import
+/api/v1/books/search?q=garden ! 409 Asks Hardcover
+/api/v1/books/statistics = docs
+/api/v1/books/stats = docs
+/api/v1/books/syncs = items nextCursor
+/api/v1/connections = docs
+/api/v1/connections/syncs = docs
+/api/v1/connector-tokens = docs
+/api/v1/feed = docs
+/api/v1/fitness/body-check-ins = docs
+/api/v1/fitness/body-check-ins/c5040000-0000-4000-8000-000000000006 = date id measurements notes photos source
+/api/v1/fitness/body-weight = docs
+/api/v1/fitness/connections = docs
+/api/v1/fitness/connections/whoop/syncs = docs
+/api/v1/fitness/exercise-history?name=Test%20Press = docs
+/api/v1/fitness/exercises = docs
+/api/v1/fitness/exercises/c5040000-0000-4000-8000-000000000001 = docs
+/api/v1/fitness/live-workout = docs
+/api/v1/fitness/preferences = docs
+/api/v1/fitness/records = docs
+/api/v1/fitness/routines = docs
+/api/v1/fitness/routines/c5040000-0000-4000-8000-000000000004 = docs
+/api/v1/fitness/statistics = docs
+/api/v1/fitness/workouts = docs
+/api/v1/fitness/workouts/c5040000-0000-4000-8000-000000000002 = docs
+/api/v1/friend-requests = docs
+/api/v1/friends = docs
+/api/v1/github/activity = docs
+/api/v1/health/days = docs
+/api/v1/health/days/2026-05-10 = docs
+/api/v1/health/statistics = docs
+/api/v1/home = docs
+/api/v1/home/media = docs
+/api/v1/me = docs
+/api/v1/music/connection = docs
+/api/v1/music/feed-sharing = docs
+/api/v1/music/playlists = docs
+/api/v1/music/playlists/ReadsList = docs
+/api/v1/music/plays = docs
+/api/v1/music/summary = docs
+/api/v1/music/top = docs
+/api/v1/notifications = docs
+/api/v1/notifications/unread-count = docs
+/api/v1/nutrition/check-ins = docs
+/api/v1/nutrition/custom-foods = docs
+/api/v1/nutrition/days/2026-05-10 = docs
+/api/v1/nutrition/entries/c5050000-0000-4000-8000-000000000002/picture-candidates ! 422 Asks Open Food Facts
+/api/v1/nutrition/expenditure = docs
+/api/v1/nutrition/foods?q=o ! 422 Asks USDA and Open Food Facts
+/api/v1/nutrition/foods/c5050000-0000-4000-8000-000000000001 = id source name brand barcode recipeId nutrientsPer100Grams fluidMlPer100Grams servings
+/api/v1/nutrition/foods/barcode/4006381333931 = id source name brand barcode recipeId nutrientsPer100Grams fluidMlPer100Grams servings
+/api/v1/nutrition/foods/recent = docs
+/api/v1/nutrition/photo-uploads = docs
+/api/v1/nutrition/plan = docs
+/api/v1/nutrition/recipes = docs
+/api/v1/nutrition/recipes/c5050000-0000-4000-8000-000000000003 = docs
+/api/v1/nutrition/statistics = docs
+/api/v1/people?q=reads = docs
+/api/v1/posts/workout:c5040000-0000-4000-8000-000000000002 = docs
+/api/v1/posts/workout:c5040000-0000-4000-8000-000000000002/comments = docs
+/api/v1/profiles/reads_friend = docs
+/api/v1/profiles/reads_friend/friends = docs
+/api/v1/profiles/reads_friend/posts = docs
+/api/v1/push/device = docs
+/api/v1/settings = docs
+/api/v1/settings/account-deletion = docs
+/api/v1/settings/weather/places?q=o = docs
+/api/v1/tasks/c5020000-0000-4000-8000-000000000006 = docs
+/api/v1/tasks/c5020000-0000-4000-8000-000000000006/comments = docs
+/api/v1/tasks/changes = docs
+/api/v1/tasks/completed = docs
+/api/v1/tasks/completions = docs
+/api/v1/tasks/filters/c5020000-0000-4000-8000-000000000005 = docs
+/api/v1/tasks/history = docs
+/api/v1/tasks/inbox = project sections tasks
+/api/v1/tasks/labels/c5020000-0000-4000-8000-000000000004 = docs
+/api/v1/tasks/overview = docs
+/api/v1/tasks/productivity = docs
+/api/v1/tasks/projects/c5020000-0000-4000-8000-000000000002 = docs
+/api/v1/tasks/quick-add?text=Water%20tomorrow = docs
+/api/v1/tasks/search?q=beans = docs
+/api/v1/tasks/statistics = docs
+/api/v1/tasks/sync = docs
+/api/v1/tasks/today = docs
+/api/v1/tasks/upcoming = docs
+/api/v1/tasks/view-options = docs
+/api/v1/training-week = docs
+/api/v1/watching/counts = docs
+/api/v1/watching/diary = docs
+/api/v1/watching/diary/c5030000-0000-4000-8000-000000000010 = docs
+/api/v1/watching/imports/c5030000-0000-4000-8000-000000000011 = addsToHardcoverCount addsWatchCount contents counts createdAt id problem progress result source status
+/api/v1/watching/imports/c5030000-0000-4000-8000-000000000011/rows = items nextCursor
+/api/v1/watching/imports/current = import
+/api/v1/watching/search?q=test = docs
+/api/v1/watching/statistics = docs
+/api/v1/watching/stats = docs
+/api/v1/watching/titles = docs
+/api/v1/watching/titles/c5030000-0000-4000-8000-000000000004 = docs
+/api/v1/watching/titles/c5030000-0000-4000-8000-000000000005/seasons/1 = docs
+/api/v1/watching/top-picks = docs

@@ -3,6 +3,7 @@
 pub mod auth;
 pub mod dates;
 pub mod ids;
+pub mod json;
 pub mod pagination;
 pub mod text;
 pub mod write_auth;
