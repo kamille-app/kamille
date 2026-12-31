@@ -1,4 +1,7 @@
 \ir ../grants/auth.sql
+-- Account creation has to work without these defaults.
+ALTER TABLE public.user_social_settings
+  ALTER COLUMN created_at DROP DEFAULT, ALTER COLUMN updated_at DROP DEFAULT;
 CREATE ROLE kamille_parity_auth LOGIN PASSWORD :'password' IN ROLE kamille_auth_service;
 
 INSERT INTO public."user"(id, name, email, email_verified, created_at, updated_at)

@@ -18,8 +18,14 @@ impl Issued {
 }
 
 pub(super) async fn ensure_profile(tx: &mut Tx<'_>, id: &str) -> Result<(), CheckError> {
-    sqlx::query("INSERT INTO public.user_social_settings(user_id,profile_visibility) VALUES ($1,'private') ON CONFLICT DO NOTHING")
-        .bind(id).execute(&mut **tx).await?;
+    // A restored or adopted database may lack the defaults of both timestamps.
+    sqlx::query(
+        "INSERT INTO public.user_social_settings(user_id,profile_visibility,created_at,updated_at)
+            VALUES ($1,'private',now(),now()) ON CONFLICT DO NOTHING",
+    )
+    .bind(id)
+    .execute(&mut **tx)
+    .await?;
     Ok(())
 }
 
