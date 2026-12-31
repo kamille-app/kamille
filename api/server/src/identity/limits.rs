@@ -51,6 +51,15 @@ pub(super) fn wait_response(seconds: i64) -> Response {
         .into_response()
 }
 
+fn too_many() -> Response {
+    (
+        StatusCode::TOO_MANY_REQUESTS,
+        [("x-retry-after", "10")],
+        Json(json!({"message":"Too many requests. Please try again in 10 seconds."})),
+    )
+        .into_response()
+}
+
 // One IPv6 site usually has a whole /48, and client_ip only joins a /64.
 fn site(ip: &str) -> Option<String> {
     let ip: std::net::Ipv6Addr = ip.parse().ok()?;
@@ -80,8 +89,7 @@ impl Identity {
              WHERE u.email=$3 AND s.ip_address=$1 AND s.expires_at>timezone('utc',now())))"#)
            .bind(ip).bind(self.network_key("known",email,ip)).bind(email).fetch_one(db).await?)
     }
-    // Which slots a sign-in may use, and a wait that is already running, so
-    // that neither needs a slot. Changes nothing: only password_try counts.
+    // Which slots a sign-in may use, and a wait that is already running.
     pub(super) async fn sign_in_standing(
         &self,
         email: &str,
@@ -93,26 +101,30 @@ impl Identity {
         if !known {
             keys.push(self.try_key("email", email));
         }
-        let counts: Vec<(String, String)> = sqlx::query_as(
-            "SELECT id,value FROM public.verification
-             WHERE id=ANY($1) AND expires_at>timezone('utc',now())",
-        )
-        .bind(&keys)
-        .fetch_all(&self.pool)
-        .await?;
-        let now = chrono::Utc::now().timestamp_millis();
-        let wait = keys
-            .iter()
-            .filter_map(|key| counts.iter().find(|(id, _)| id == key))
-            .filter_map(|(_, value)| serde_json::from_str::<Value>(value).ok()?["until"].as_i64())
-            .find(|until| *until > now)
-            .map_or(0, |until| (until - now + 999) / 1000);
         let caller = if known {
             Caller::Known
         } else {
             Caller::Stranger
         };
-        Ok((caller, wait))
+        Ok((caller, self.running_wait(&keys).await?))
+    }
+    // The first of these waits that is still running. This needs no hash slot
+    // and changes nothing: only password_try and user_try count.
+    async fn running_wait(&self, keys: &[String]) -> Result<i64, CheckError> {
+        let counts: Vec<(String, String)> = sqlx::query_as(
+            "SELECT id,value FROM public.verification
+             WHERE id=ANY($1) AND expires_at>timezone('utc',now())",
+        )
+        .bind(keys)
+        .fetch_all(&self.pool)
+        .await?;
+        let now = chrono::Utc::now().timestamp_millis();
+        Ok(keys
+            .iter()
+            .filter_map(|key| counts.iter().find(|(id, _)| id == key))
+            .filter_map(|(_, value)| serde_json::from_str::<Value>(value).ok()?["until"].as_i64())
+            .find(|until| *until > now)
+            .map_or(0, |until| (until - now + 999) / 1000))
     }
     pub(super) async fn password_try(
         &self,
@@ -136,6 +148,9 @@ impl Identity {
             tx.commit().await?;
         }
         Ok(wait)
+    }
+    pub(super) async fn user_wait(&self, id: &str) -> Result<i64, CheckError> {
+        self.running_wait(&[self.try_key("user", id)]).await
     }
     pub(super) async fn user_try(&self, id: &str) -> Result<i64, CheckError> {
         let mut tx = self.pool.begin().await?;
@@ -178,36 +193,64 @@ impl Identity {
             p if p.contains("/code/") || p.ends_with("/change-password") => (path, 5),
             _ => ("auth", 100),
         };
-        let mut allowed = self.window(bucket, ip, max).await?;
-        if allowed
-            && path == "/api/auth/sign-in/email"
-            && let Some(site) = site(ip)
-        {
-            allowed = self.window(bucket, &site, 30).await?;
+        if !self.window(bucket, ip, max, 10).await? {
+            return Ok(Some(too_many()));
         }
-        Ok((!allowed).then(|| {
-            (
-                StatusCode::TOO_MANY_REQUESTS,
-                [("x-retry-after", "10")],
-                Json(json!({"message":"Too many requests. Please try again in 10 seconds."})),
-            )
-                .into_response()
-        }))
+        // Sign-in counts its site once it knows whether the network is known.
+        if matches!(
+            path,
+            "/api/auth/reset-password" | "/api/auth/sign-up/code/finish"
+        ) {
+            return self.site_limit(path, ip).await;
+        }
+        Ok(None)
     }
 
-    // Counts one request in a fixed window of 10 seconds, up to a maximum.
-    async fn window(&self, bucket: &str, network: &str, max: i32) -> Result<bool, CheckError> {
+    // A second window for all networks of one IPv6 site together.
+    pub(super) async fn site_limit(
+        &self,
+        path: &str,
+        ip: &str,
+    ) -> Result<Option<Response>, CheckError> {
+        let Some(site) = site(ip) else {
+            return Ok(None);
+        };
+        Ok((!self.window(path, &site, 30, 10).await?).then(too_many))
+    }
+
+    // One reset link or sign-up proof allows a few passwords. Past that it is
+    // spent, and its owner asks for a new one.
+    pub(super) async fn proof_try(&self, identifier: &str) -> Result<bool, CheckError> {
+        // No link or proof lives longer than an hour.
+        if self.window("proof", identifier, 5, 3600).await? {
+            return Ok(true);
+        }
+        sqlx::query("DELETE FROM public.verification WHERE identifier=$1")
+            .bind(identifier)
+            .execute(&self.pool)
+            .await?;
+        Ok(false)
+    }
+
+    // Counts one request in a fixed window, up to a maximum.
+    async fn window(
+        &self,
+        bucket: &str,
+        network: &str,
+        max: i32,
+        seconds: i32,
+    ) -> Result<bool, CheckError> {
         let id = format!(
             "auth-ip:{}",
             count_key(&self.secret, "ip", &[bucket, network])
         );
         let ok:Option<i32>=sqlx::query_scalar("INSERT INTO public.verification AS v(id,identifier,value,created_at,updated_at,expires_at)
-           VALUES($1,'auth-ip','1',timezone('utc',now()),timezone('utc',now()),timezone('utc',now())+interval '10 seconds')
+           VALUES($1,'auth-ip','1',timezone('utc',now()),timezone('utc',now()),timezone('utc',now())+$3::integer*interval '1 second')
            ON CONFLICT (id) DO UPDATE SET updated_at=excluded.updated_at,
            expires_at=CASE WHEN v.expires_at<=excluded.updated_at THEN excluded.expires_at ELSE v.expires_at END,
            value=CASE WHEN v.expires_at<=excluded.updated_at THEN '1' ELSE (v.value::int+1)::text END
            WHERE v.expires_at<=excluded.updated_at OR v.value::int<$2 RETURNING 1")
-           .bind(id).bind(max).fetch_optional(&self.pool).await?;
+           .bind(id).bind(max).bind(seconds).fetch_optional(&self.pool).await?;
         Ok(ok.is_some())
     }
 }

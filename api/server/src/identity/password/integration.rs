@@ -4,18 +4,26 @@ use super::*;
 use crate::identity::{CookieName, Router, operator, random_token};
 use axum::{
     body::{Body, to_bytes},
-    http::Request,
+    http::{HeaderMap, Request, header},
 };
 use serde_json::{Value, json};
-use std::time::Instant;
+use sha2::{Digest, Sha256};
+use sqlx::PgPool;
+use std::{sync::atomic::Ordering::SeqCst, time::Instant};
 use tower::ServiceExt;
 
 const KEY: &str = "queue-parity-private-gateway-key-for-local-tests";
+const ORIGIN: &str = "http://127.0.0.1:58081";
 const PASSWORD: &str = "SyntheticPassword883";
+const SIGN_IN: &str = "sign-in/email";
 
+#[derive(Clone)]
 struct Service {
+    auth: Arc<Identity>,
     app: Router,
     slots: &'static HashSlots,
+    pool: PgPool,
+    name: String,
     email: String,
 }
 
@@ -31,37 +39,113 @@ impl Service {
             .await
             .unwrap();
         let secret = std::env::var("AUTH_PARITY_SECRET").unwrap();
-        let mut auth = Identity::new(pool, secret.as_bytes(), CookieName::LocalHttp).unwrap();
         let slots: &'static HashSlots = Box::leak(Box::new(HashSlots::new()));
-        auth.hash_slots = slots;
+        let identity = || {
+            let mut auth =
+                Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
+            auth.hash_slots = slots;
+            auth
+        };
+        let auth = Arc::new(identity());
         let name = format!("queue-{}", &random_token()[..12]);
         let email = format!("{name}@example.test");
         operator::create(&auth, &email, &name, "Queue", "Parity", PASSWORD)
             .await
             .unwrap();
         Self {
-            app: auth.router(KEY),
+            auth,
+            app: identity().router(KEY),
             slots,
+            pool,
+            name,
             email,
         }
     }
 
-    async fn post(&self, ip: &str, body: Value) -> (u16, Value) {
-        let request = Request::post("/api/auth/sign-in/email")
+    async fn send(
+        &self,
+        path: &str,
+        ip: &str,
+        cookie: &str,
+        body: Value,
+    ) -> (u16, HeaderMap, Value) {
+        let mut request = Request::post(format!("/api/auth/{path}"))
             .header("x-kamille-auth-key", KEY)
             .header("x-kamille-client-ip", ip)
-            .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
+            .header("content-type", "application/json");
+        if !cookie.is_empty() {
+            request = request.header("cookie", cookie).header("origin", ORIGIN);
+        }
+        let request = request.body(Body::from(body.to_string())).unwrap();
         let response = self.app.clone().oneshot(request).await.unwrap();
-        let status = response.status().as_u16();
-        let bytes = to_bytes(response.into_body(), 65536).await.unwrap();
-        (status, serde_json::from_slice(&bytes).unwrap())
+        let (parts, body) = response.into_parts();
+        let bytes = to_bytes(body, 65536).await.unwrap();
+        let body = serde_json::from_slice(&bytes).unwrap();
+        (parts.status.as_u16(), parts.headers, body)
+    }
+    async fn post(&self, path: &str, ip: &str, body: Value) -> (u16, Value) {
+        let (status, _, body) = self.send(path, ip, "", body).await;
+        (status, body)
     }
 
     async fn sign_in(&self, ip: &str, password: &str) -> (u16, Value) {
-        self.post(ip, json!({"email":self.email,"password":password}))
+        self.post(SIGN_IN, ip, json!({"email":self.email,"password":password}))
             .await
+    }
+
+    /// The cookie of a new browser session.
+    async fn session(&self, ip: &str) -> String {
+        let body = json!({"email":self.email,"password":PASSWORD});
+        let (status, headers, _) = self.send(SIGN_IN, ip, "unrelated=1", body).await;
+        assert_eq!(status, 200);
+        headers
+            .get_all(header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok()?.split(';').next())
+            .rfind(|v| v.starts_with("better-auth.session_token="))
+            .unwrap()
+            .to_owned()
+    }
+
+    /// Stores a link or proof as the mail flows do, and returns its token.
+    async fn proof(&self, prefix: &str, value: &str) -> String {
+        let token = random_token();
+        sqlx::query(
+            "INSERT INTO public.verification(id,identifier,value,expires_at,created_at,updated_at)
+             VALUES($1,$2,$3,timezone('utc',now())+interval '10 minutes',
+                    timezone('utc',now()),timezone('utc',now()))",
+        )
+        .bind(random_token())
+        .bind(format!("{prefix}{}", hex::encode(Sha256::digest(&token))))
+        .bind(value)
+        .execute(&self.pool)
+        .await
+        .unwrap();
+        token
+    }
+    async fn reset_link(&self) -> String {
+        let user: String = sqlx::query_scalar("SELECT id FROM public.\"user\" WHERE email=$1")
+            .bind(&self.email)
+            .fetch_one(&self.pool)
+            .await
+            .unwrap();
+        self.proof("reset-password:sha256:", &user).await
+    }
+    async fn reset(&self, token: &str, password: &str) -> (u16, Value) {
+        let body = json!({"token":token,"newPassword":password});
+        self.post("reset-password", &network(), body).await
+    }
+    async fn finish(&self, proof: &str, username: &str) -> (u16, Value) {
+        let cookie = format!("better-auth.sign_up_proof={proof}");
+        let body = json!({"firstName":"Queue","lastName":"Parity",
+            "username":username,"password":PASSWORD});
+        let (status, _, body) = self
+            .send("sign-up/code/finish", &network(), &cookie, body)
+            .await;
+        (status, body)
+    }
+    fn hashes(&self) -> usize {
+        self.slots.hashes.load(SeqCst)
     }
 }
 
@@ -89,11 +173,11 @@ async fn sign_ins_wait_for_a_slot() {
     assert_eq!(service.sign_in(&ips[0], PASSWORD).await.0, 200);
     assert!(start.elapsed() < LONGEST_WAIT);
     let elsewhere = [network(), network()];
-    let missing = json!({"email":"nobody@example.test","password":PASSWORD});
+    let missing = json!({"email":format!("no-{}", service.email),"password":PASSWORD});
     let start = Instant::now();
     let (existing, missing) = tokio::join!(
         service.sign_in(&elsewhere[0], PASSWORD),
-        service.post(&elsewhere[1], missing),
+        service.post(SIGN_IN, &elsewhere[1], missing),
     );
     assert!(start.elapsed() >= LONGEST_WAIT);
     assert_eq!(existing.0, 503);
@@ -109,19 +193,13 @@ async fn only_checked_passwords_count() {
     let service = Service::start().await;
     let taken = service.slots.take(Caller::Stranger).await.unwrap();
     // More than the tries an account has before its first wait.
-    let ips: Vec<_> = (0..10).map(|_| network()).collect();
     let mut refused = tokio::task::JoinSet::new();
-    for ip in ips {
-        let (app, email) = (service.app.clone(), service.email.clone());
-        let slots = service.slots;
-        refused.spawn(async move {
-            let service = Service { app, slots, email };
-            service.sign_in(&ip, PASSWORD).await.0
-        });
+    for _ in 0..10 {
+        let service = service.clone();
+        refused.spawn(async move { service.sign_in(&network(), PASSWORD).await.0 });
     }
     assert_eq!(refused.join_all().await, [503; 10]);
     drop(taken);
-    // Each checked password still counts, before the hash starts.
     let ips = [network(), network(), network()];
     for ip in [0, 0, 0, 1, 1].map(|i: usize| &ips[i]) {
         let (status, _) = service.sign_in(ip, "not the password").await;
@@ -139,18 +217,160 @@ async fn only_checked_passwords_count() {
 
 #[tokio::test]
 #[ignore = "requires api/parity/ci.sh disposable database"]
+async fn a_try_counts_before_its_hash_starts() {
+    let service = Service::start().await;
+    assert_eq!(service.sign_in(&network(), "wrong").await.0, 401);
+    let before = service.hashes();
+    // Hold the count of this account, and wait until a sign-in needs it.
+    let mut held = service.pool.begin().await.unwrap();
+    let pid: i32 = sqlx::query_scalar(
+        "SELECT pg_backend_pid() FROM public.verification WHERE id=$1 FOR UPDATE",
+    )
+    .bind(service.auth.try_key("email", &service.email))
+    .fetch_one(&mut *held)
+    .await
+    .unwrap();
+    let request = tokio::spawn({
+        let service = service.clone();
+        async move { service.sign_in(&network(), "wrong").await.0 }
+    });
+    tokio::time::timeout(Duration::from_secs(10), async {
+        while !sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid)))",
+        )
+        .bind(pid)
+        .fetch_one(&service.pool)
+        .await
+        .unwrap()
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the sign-in waits for the count");
+    assert_eq!(service.hashes(), before);
+    held.rollback().await.unwrap();
+    assert_eq!(request.await.unwrap(), 401);
+    assert_eq!(service.hashes(), before + 1);
+}
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
+async fn sessions_and_proofs_use_the_kept_slot() {
+    let service = Service::start().await;
+    let home = network();
+    let session = service.session(&home).await;
+    let link = service.reset_link().await;
+    let email = json!({"email":format!("new-{}", service.email)}).to_string();
+    let proof = service.proof("sign-up-proof:", &email).await;
+    let _open = service.slots.take(Caller::Stranger).await.unwrap();
+
+    // Deletion: a wrong password shows that it was checked.
+    let headers = HeaderMap::from_iter([(header::COOKIE, session.parse().unwrap())]);
+    let current = service.auth.web_session(&headers).await.unwrap().unwrap();
+    let before = service.hashes();
+    let outcome = service
+        .auth
+        .erase_self(
+            headers,
+            &current.user_id,
+            &current.session_id,
+            &service.name,
+            "wrong",
+        )
+        .await
+        .unwrap();
+    assert_eq!(outcome.status(), 403);
+    assert_eq!(service.hashes(), before + 1);
+
+    let changed = "ChangedPassword884";
+    let body = json!({"currentPassword":PASSWORD,"newPassword":changed});
+    let (status, _, _) = service.send("change-password", &home, &session, body).await;
+    assert_eq!(status, 200);
+    // That ended the first link, like any other password change.
+    assert_eq!(service.reset(&link, PASSWORD).await.0, 400);
+    let link = service.reset_link().await;
+    assert_eq!(service.reset(&link, PASSWORD).await.0, 200);
+    let name = format!("new-{}", service.name);
+    assert_eq!(service.finish(&proof, &name).await.0, 200);
+}
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
+async fn a_link_or_proof_allows_a_few_passwords() {
+    let service = Service::start().await;
+    let link = service.reset_link().await;
+    for _ in 0..5 {
+        let (status, body) = service.reset(&link, PASSWORD).await;
+        assert_eq!((status, &body["code"]), (400, &json!("PASSWORD_REUSED")));
+    }
+    let before = service.hashes();
+    for _ in 0..2 {
+        let (status, body) = service.reset(&link, "AnotherPassword885").await;
+        assert_eq!((status, &body["code"]), (400, &json!("INVALID_TOKEN")));
+    }
+    // Another link still works.
+    let next = service.reset_link().await;
+    assert_eq!(service.hashes(), before);
+    assert_eq!(service.reset(&next, "AnotherPassword885").await.0, 200);
+
+    // A username that is taken needs no hash and leaves the proof as it is.
+    let email = json!({"email":format!("new-{}", service.email)}).to_string();
+    let proof = service.proof("sign-up-proof:", &email).await;
+    let before = service.hashes();
+    for _ in 0..6 {
+        let (status, body) = service.finish(&proof, &service.name).await;
+        assert_eq!((status, &body["code"]), (400, &json!("USERNAME_TAKEN")));
+    }
+    assert_eq!(service.hashes(), before);
+    let key = format!("sign-up-proof:{}", hex::encode(Sha256::digest(&proof)));
+    for _ in 0..5 {
+        assert!(service.auth.proof_try(&key).await.unwrap());
+    }
+    let name = format!("new-{}", service.name);
+    let (status, body) = service.finish(&proof, &name).await;
+    assert_eq!((status, &body["code"]), (403, &json!("NOT_CONFIRMED")));
+    assert_eq!(service.hashes(), before);
+}
+
+#[tokio::test]
+#[ignore = "requires api/parity/ci.sh disposable database"]
 async fn ipv6_sites_have_their_own_window() {
     let service = Service::start().await;
     let [a, b] = rand::random::<[u16; 2]>();
-    let from = |site: u16, network: u16| {
-        // The window counts requests, so a malformed one will do.
-        let ip = format!("2001:db8:{site:x}:{network:x}::1");
+    let b = b ^ u16::from(a == b);
+    let v6 = |site: u16, network: u16| format!("2001:db8:{site:x}:{network:x}::1");
+    // A request without a valid link counts too.
+    let reset = |ip: String| {
         let service = &service;
-        async move { service.post(&ip, json!({})).await.0 }
+        async move { service.post("reset-password", &ip, json!({})).await.0 }
     };
     for network in 0..30 {
-        assert_eq!(from(a, network).await, 400);
+        assert_eq!(reset(v6(a, network)).await, 400);
     }
-    assert_eq!(from(a, 30).await, 429);
-    assert_eq!(from(b ^ u16::from(a == b), 30).await, 400);
+    assert_eq!(reset(v6(a, 30)).await, 429);
+    assert_eq!(reset(v6(b, 30)).await, 400);
+    // IPv4 networks are counted one by one only.
+    let [c, d] = rand::random::<[u8; 2]>();
+    for host in 0..40 {
+        assert_eq!(reset(format!("10.{c}.{d}.{host}")).await, 400);
+    }
+
+    // Sign-in has its own window. A network that the address already signed
+    // in from is not held up by its neighbours.
+    let home = v6(a, 0xffff);
+    assert_eq!(service.sign_in(&home, PASSWORD).await.0, 200);
+    let stranger = |network| {
+        let body = json!({"email":format!("no-{}", service.email),"password":"x"});
+        service.post(SIGN_IN, Box::leak(v6(a, network).into_boxed_str()), body)
+    };
+    for network in 0..29 {
+        assert_ne!(stranger(network).await.1["message"], TOO_MANY);
+    }
+    let (status, body) = stranger(29).await;
+    assert_eq!((status, &body["message"]), (429, &json!(TOO_MANY)));
+    assert_eq!(service.sign_in(&home, PASSWORD).await.0, 200);
+    assert_eq!(service.sign_in(&v6(a, 30), PASSWORD).await.0, 429);
+    assert_eq!(service.sign_in(&v6(b, 30), PASSWORD).await.0, 200);
 }
+const TOO_MANY: &str = "Too many requests. Please try again in 10 seconds.";

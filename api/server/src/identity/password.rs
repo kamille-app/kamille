@@ -16,6 +16,8 @@ pub(super) struct HashSlots {
     kept: Semaphore,
     strangers: Semaphore,
     known: Semaphore,
+    #[cfg(test)]
+    hashes: std::sync::atomic::AtomicUsize,
 }
 
 pub(super) static HASH_SLOTS: HashSlots = HashSlots::new();
@@ -34,6 +36,8 @@ pub(super) enum Caller {
 /// while holding a database connection.
 pub(super) struct HashSlot {
     permit: Arc<SemaphorePermit<'static>>,
+    #[cfg(test)]
+    slots: &'static HashSlots,
 }
 
 impl HashSlots {
@@ -43,6 +47,8 @@ impl HashSlots {
             kept: Semaphore::const_new(1),
             strangers: Semaphore::const_new(LONGEST_LINE),
             known: Semaphore::const_new(LONGEST_LINE),
+            #[cfg(test)]
+            hashes: std::sync::atomic::AtomicUsize::new(0),
         }
     }
 
@@ -69,6 +75,8 @@ impl HashSlots {
             .map_err(|_| CheckError::Unavailable)?;
         Ok(HashSlot {
             permit: Arc::new(permit),
+            #[cfg(test)]
+            slots: self,
         })
     }
 }
@@ -113,6 +121,10 @@ impl HashSlot {
         // Keep the slot inside the blocking task too, so cancellation of its
         // caller cannot free it prematurely.
         let permit = self.permit.clone();
+        #[cfg(test)]
+        self.slots
+            .hashes
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let password = password.to_owned();
         tokio::task::spawn_blocking(move || {
             let _permit = permit;

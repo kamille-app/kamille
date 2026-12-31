@@ -195,6 +195,14 @@ async fn sign_in(
     }
     let ip = client_ip(&h);
     let (caller, wait) = auth.sign_in_standing(&email, ip.as_deref()).await?;
+    // Neighbours do not use up the site's window for a network that this
+    // address already signed in from.
+    if matches!(caller, Caller::Stranger)
+        && let Some(ip) = ip.as_deref()
+        && let Some(response) = auth.site_limit("/api/auth/sign-in/email", ip).await?
+    {
+        return Ok(response);
+    }
     if wait > 0 {
         return Ok(wait_response(wait));
     }
@@ -381,6 +389,10 @@ async fn change_password(
         || input.current_password.encode_utf16().count() > 128
     {
         return Ok(bad("PASSWORD_TOO_LONG", "Use at most 128 characters."));
+    }
+    let wait = auth.user_wait(&s.user_id).await?;
+    if wait > 0 {
+        return Ok(wait_response(wait));
     }
     let mut slot = auth.hash_slot(Caller::Known).await?;
     let wait = auth.user_try(&s.user_id).await?;

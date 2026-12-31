@@ -215,6 +215,9 @@ require_test "$library_test" identity::email::integration::inbox_proofs_and_reco
 require_test "$library_test" identity::email::integration::new_devices_are_announced
 require_test "$library_test" identity::password::integration::sign_ins_wait_for_a_slot
 require_test "$library_test" identity::password::integration::only_checked_passwords_count
+require_test "$library_test" identity::password::integration::a_try_counts_before_its_hash_starts
+require_test "$library_test" identity::password::integration::sessions_and_proofs_use_the_kept_slot
+require_test "$library_test" identity::password::integration::a_link_or_proof_allows_a_few_passwords
 require_test "$library_test" identity::password::integration::ipv6_sites_have_their_own_window
 "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts

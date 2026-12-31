@@ -145,6 +145,9 @@ pub(super) async fn reset(
         return Ok(invalid());
     };
     let mut slot = auth.hash_slot(Caller::Known).await?;
+    if !auth.proof_try(&key).await? {
+        return Ok(invalid());
+    }
     if let Some(hash) = previous.as_deref().filter(|s| !s.is_empty())
         && slot.verify(password, hash).await?
     {
