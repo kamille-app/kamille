@@ -3,6 +3,7 @@ import { lazy, Suspense } from "react";
 import { ThemeButton } from "@/components/theme/theme-button";
 import { Button } from "@/components/ui/button";
 import { LoadOnPress } from "@/components/ui/load-on-press";
+import { dialogInAddress } from "@/lib/auth/dialog-address";
 import { useAuth } from "@/lib/auth/use-auth";
 import { onDemand } from "@/lib/on-demand";
 import { reloadForMissingChunk } from "@/lib/stale-chunks";
@@ -11,6 +12,9 @@ import { cn } from "@/lib/utils";
 // Most visitors read the page without opening any of these.
 const authModals = onDemand(() =>
   import("@/components/auth/auth-modals").then((file) => file.AuthModals)
+);
+const headerAuthModals = onDemand(() =>
+  import("@/components/auth/auth-modals").then((file) => file.HeaderAuthModals)
 );
 const themeMenu = onDemand(() =>
   import("@/components/theme/theme-toggle").then((file) => file.ThemeToggle)
@@ -26,9 +30,7 @@ const UserMenu = lazy(() =>
   )
 );
 
-/** Emails about an account link to an open sign-in dialog. */
-const addressOpensDialog = () =>
-  new URLSearchParams(window.location.search).has("auth");
+const addressOpensDialog = () => dialogInAddress() !== undefined;
 
 /** What the trigger of a closed menu or dialog says about itself. */
 const closed = (opens: "menu" | "dialog") => ({
@@ -64,7 +66,11 @@ export function AccountActions({ header = false }: { header?: boolean }) {
     );
   }
   return (
-    <LoadOnPress load={authModals} now={addressOpensDialog} opens="dialog">
+    <LoadOnPress
+      load={header ? headerAuthModals : authModals}
+      now={header ? addressOpensDialog : undefined}
+      opens="dialog"
+    >
       <Button {...closed("dialog")} variant="ghost">
         Sign In
       </Button>
