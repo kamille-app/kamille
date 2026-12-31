@@ -43,6 +43,34 @@ HTTP behavior, repeated deploy migrations and queue interoperability with
 disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
 
+## Dependencies and base images
+
+Base images are pinned by digest next to their tag. The digests name the
+multi-platform index, so AMD64 and ARM64 builds use the same line. Actions
+are pinned by commit. Nothing updates them automatically, so security updates
+of the base images arrive only when someone refreshes the digests. The weekly
+advisory check below reads the lockfiles, not the images. To find the current
+digest of a tag, run
+
+```sh
+docker buildx imagetools inspect debian:bookworm-slim
+```
+
+and copy the first `Digest`. Include the images in `compose.yaml`, and keep
+PostgreSQL on its major version so that it can read the existing data.
+
+The [advisory check](../.github/workflows/advisories.yml) compares
+`api/Cargo.lock` and `web/bun.lock` with the public [OSV](https://osv.dev)
+data every week and lists the result in the summary of the run. Start it by
+hand from the Actions tab. Neither run fails, because GitHub lists them under
+the newest commit on `main`. A pull request that changes a lockfile fails
+only if it adds an advisory. To run the same lookup locally with
+[osv-scanner](https://github.com/google/osv-scanner/releases) and `jq`, use
+
+```sh
+bash scripts/advisories.sh /path/to/osv-scanner
+```
+
 ## Publish a rolling release
 
 The publisher uses the run's built-in GitHub token with `packages: write`.
