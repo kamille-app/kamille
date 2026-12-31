@@ -71,14 +71,23 @@ async fn account(tx: &mut Tx<'_>, email: &str) -> Result<String, &'static str> {
     }
 }
 
-/// Make an account an administrator. Returns whether that changed anything.
-pub async fn add_admin(auth: &Identity, email: &str) -> Result<bool, &'static str> {
+/// Make an account an administrator. Returns whether that changed anything, and
+/// the account's name and address, so that a mistyped address is noticed.
+pub async fn add_admin(
+    auth: &Identity,
+    email: &str,
+) -> Result<(bool, String, String), &'static str> {
     let email = email::address(email).ok_or("Invalid email address.")?;
     let mut tx = auth.pool.begin().await.map_err(|_| FAILED)?;
     let id = account(&mut tx, &email).await?;
     let changed = set_role(&mut tx, &id, "admin").await?;
+    let (name, email) = sqlx::query_as(r#"SELECT name,email FROM public."user" WHERE id=$1"#)
+        .bind(&id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|_| FAILED)?;
     tx.commit().await.map_err(|_| FAILED)?;
-    Ok(changed)
+    Ok((changed, name, email))
 }
 
 /// Make an administrator a regular account again. Returns whether that changed
@@ -126,11 +135,14 @@ async fn set_role(tx: &mut Tx<'_>, id: &str, role: &str) -> Result<bool, &'stati
 }
 
 /// Switch a feature on or off for an account. Returns whether that changed anything.
+/// Google Calendar stays on while it is connected, unless `connected` allows
+/// otherwise: the person can disconnect it only while they see it.
 pub async fn set_feature(
     auth: &Identity,
     email: &str,
     feature: &str,
     on: bool,
+    connected: bool,
 ) -> Result<bool, &'static str> {
     if !FEATURES.iter().any(|(name, _)| *name == feature) {
         return Err("Unknown feature. See `kamille features list`. Nothing changed.");
@@ -138,6 +150,31 @@ pub async fn set_feature(
     let email = email::address(email).ok_or("Invalid email address.")?;
     let mut tx = auth.pool.begin().await.map_err(|_| FAILED)?;
     let id = account(&mut tx, &email).await?;
+    if !on && !connected && feature == "google_calendar" {
+        // Connecting takes a share lock on the same row.
+        let on = sqlx::query(
+            "SELECT FROM public.account_feature_flags WHERE user_id=$1 AND flag=$2 FOR UPDATE",
+        )
+        .bind(&id)
+        .bind(feature)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(|_| FAILED)?;
+        let calendar = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT FROM public.integration_accounts
+               WHERE user_id=$1 AND provider_slug='google-calendar'
+                 AND deleted_at IS NULL AND status IN ('connected','error'))",
+        )
+        .bind(&id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|_| FAILED)?;
+        if on.is_some() && calendar {
+            return Err(
+                "Google Calendar is still connected. Ask the person to disconnect it first, or add --connected to switch it off anyway. Nothing changed.",
+            );
+        }
+    }
     let changed = sqlx::query(if on {
         "INSERT INTO public.account_feature_flags(user_id,flag,enabled_at)
          VALUES($1,$2,now()) ON CONFLICT DO NOTHING"

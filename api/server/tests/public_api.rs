@@ -29,6 +29,8 @@ mod direct_connectors;
 mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
+#[path = "direct/limits.rs"]
+mod direct_limits;
 #[path = "direct/media.rs"]
 mod direct_media;
 #[path = "direct/music.rs"]
@@ -805,6 +807,7 @@ async fn without_gateway() {
     assert_eq!(refused.json::<Value>().await.unwrap()["code"], "last_admin");
     check(get(LABELS).header("cookie", admin_cookie), 200).await;
     check(get(LABELS).header("cookie", &linked_cookie), 200).await;
+    direct_limits::run(&client, &linked_cookie, linked_token).await;
 
     // Pausing the command pool preserves session access and fails writes closed.
     drop(server);
