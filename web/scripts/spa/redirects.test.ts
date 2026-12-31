@@ -7,6 +7,7 @@ import { redirectRules, siteOrigins } from "./redirects.ts";
 
 const api = "https://api.example.com";
 const admin = "https://admin.example.com";
+const storage = "https://storage.example.com";
 const expected = readFileSync(
   new URL("./fixtures/split-origin.redirects", import.meta.url),
   "utf8"
@@ -80,13 +81,14 @@ it("covers a new page without a second list", () => {
 it("accepts only bare HTTPS origins and leaves blank settings unset", () => {
   expect(
     siteOrigins({ VITE_KAMILLE_API_ORIGIN: "", VITE_KAMILLE_ADMIN_ORIGIN: "" })
-  ).toEqual({ api: "", admin: "" });
+  ).toEqual({ api: "", admin: "", storage: "" });
   expect(
     siteOrigins({
       VITE_KAMILLE_API_ORIGIN: api,
       VITE_KAMILLE_ADMIN_ORIGIN: admin,
+      VITE_KAMILLE_STORAGE_ORIGIN: storage,
     })
-  ).toEqual({ api, admin });
+  ).toEqual({ api, admin, storage });
   for (const invalid of [
     "http://site.example.com",
     "https://site.example.com/",
@@ -106,6 +108,9 @@ it("accepts only bare HTTPS origins and leaves blank settings unset", () => {
         VITE_KAMILLE_ADMIN_ORIGIN: invalid,
       })
     ).toThrow("VITE_KAMILLE_ADMIN_ORIGIN must be an HTTPS origin");
+    expect(() => siteOrigins({ VITE_KAMILLE_STORAGE_ORIGIN: invalid })).toThrow(
+      "VITE_KAMILLE_STORAGE_ORIGIN must be an HTTPS origin"
+    );
   }
   expect(() => siteOrigins({ VITE_KAMILLE_ADMIN_ORIGIN: admin })).toThrow(
     "requires VITE_KAMILLE_API_ORIGIN"

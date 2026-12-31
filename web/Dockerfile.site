@@ -12,6 +12,7 @@ ARG VITE_KAMILLE_API_ORIGIN
 ARG VITE_KAMILLE_ADMIN_ORIGIN
 ARG VITE_KAMILLE_LEGACY_MCP
 ARG VITE_KAMILLE_REVISION
+ARG VITE_KAMILLE_STORAGE_ORIGIN
 # Without the API origin there are no redirects and the site cannot work.
 RUN : "${VITE_KAMILLE_API_ORIGIN:?is required}" && bun run build:spa
 

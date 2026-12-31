@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../src/lib/http/content-security-policy.ts";
+import {
+  MAP_TILES,
+  connectSources,
+  enforcedContentSecurityPolicy,
+} from "../../src/lib/http/content-security-policy.ts";
 import { resolve, sep } from "node:path";
 import { directPage } from "./edge/handler.ts";
 import { chromium } from "playwright-core";
@@ -11,6 +15,7 @@ import { sourceCodeUrl } from "../../src/lib/source-code-url.ts";
 const client = resolve(import.meta.dirname, "../../dist/spa/client");
 const origin = "https://spa.invalid";
 const api = process.env.VITE_KAMILLE_API_ORIGIN || origin;
+const storage = process.env.VITE_KAMILLE_STORAGE_ORIGIN;
 const shell = readFileSync(resolve(client, "index.html"), "utf8");
 const [pattern, ...rules] = readFileSync(resolve(client, "_headers"), "utf8")
   .trim()
@@ -25,7 +30,10 @@ for (const rule of rules) {
 const policy = headers["Content-Security-Policy"];
 assert.equal(
   policy.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g, ""),
-  ENFORCED_CONTENT_SECURITY_POLICY
+  enforcedContentSecurityPolicy(
+    undefined,
+    connectSources(storage, process.env.VITE_KAMILLE_API_ORIGIN)
+  )
 );
 assert.doesNotMatch(shell, /\bnonce=|csp-nonce/i);
 const browser = await chromium.launch({
@@ -220,6 +228,33 @@ try {
   assert.equal(await page.getByText("No books on this shelf yet.").count(), 0);
   await other.close();
   assert.deepEqual(failures, []);
+  // The page reaches the hosts it needs. Once storage is named, it reaches
+  // no others. Without that setting every HTTPS host stays allowed.
+  await page.route(
+    (url) => url.pathname === "/connection",
+    (route) =>
+      route.fulfill({ headers: { "Access-Control-Allow-Origin": "*" } })
+  );
+  const connect = (url: string) =>
+    page.evaluate(
+      (address) =>
+        new Promise<string>((resolve) => {
+          document.addEventListener(
+            "securitypolicyviolation",
+            (event) => resolve(event.effectiveDirective),
+            { once: true }
+          );
+          fetch(address).then(
+            () => resolve("allowed"),
+            () => setTimeout(() => resolve("failed"), 1000)
+          );
+        }),
+      url
+    );
+  for (const host of [api, MAP_TILES, storage || "https://storage.invalid"])
+    assert.equal(await connect(host + "/connection"), "allowed", host);
+  const refused = storage ? "https://other.invalid/connection" : "data:,";
+  assert.equal(await connect(refused), "connect-src", refused);
   // A control confirms Chromium actually enforces the response policy.
   const blocked = await page.evaluate(
     () =>
@@ -242,7 +277,7 @@ try {
   );
   assert.ok(blocked, "An unlisted inline script must trigger CSP");
   console.log(
-    "SPA passed CSP, Privacy, password reset, consent, profile redirect, live workouts, Books and logout."
+    "SPA passed CSP, connections, Privacy, password reset, consent, profile redirect, live workouts, Books and logout."
   );
 } finally {
   await browser.close();

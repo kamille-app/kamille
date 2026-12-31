@@ -63,6 +63,15 @@ injecting scripts or changing inline script text after hashing can break
 startup. Apply the generated rules as response headers on every shell URL.
 Serving `_headers` as text has no effect.
 
+The policy can also name every host that the page connects to. The builder
+knows the API and the [map tiles](../web/src/components/fitness/RouteMap.tsx),
+but uploads go straight to the object storage in the API's `S3_ENDPOINT`. The
+page learns that address only when a file is sent, so `connect-src` allows
+any HTTPS host until you [name the storage origin](origins.md#storage-origin).
+`img-src` always allows HTTPS, because artwork, activity photos and older
+account pictures can come from any host that a provider names. Everything
+else is limited to the site itself.
+
 ## Static site for a separate API
 
 A static host that supports `_headers` and `_redirects` files can serve the
@@ -91,9 +100,10 @@ docker build -f web/Dockerfile.site \
 | `VITE_KAMILLE_ADMIN_ORIGIN` | Optional. Origin of a separate admin site that receives `/dashboard/admin` links |
 | `VITE_KAMILLE_LEGACY_MCP` | Optional. Set to `1` for [MCP reconnect guidance](origins.md#migrating-an-existing-mcp-endpoint) |
 | `VITE_KAMILLE_REVISION` | Optional. Full Git commit for the **Source code** link |
+| `VITE_KAMILLE_STORAGE_ORIGIN` | Optional. [Storage origin](origins.md#storage-origin). Limits connections to the hosts the page needs |
 
-Both origins must use HTTPS without a path, trailing slash or credentials. An
-invalid value fails the build.
+All origins must use HTTPS without a path, trailing slash or credentials. An
+invalid value fails the build. Set the same variables for `bun run test:spa`.
 
 - `_headers` sets the [security headers](#static-security-headers) on every
   response.

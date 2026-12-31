@@ -66,6 +66,25 @@ requests on the matching host. Set `VITE_KAMILLE_LEGACY_MCP=1` when
 building the SPA to show reconnect guidance to existing connector users.
 Remove both settings after retiring the old endpoint.
 
+## Storage origin
+
+Browsers send uploads directly to object storage. Name its origin, and the
+[content security policy](spa-build.md#static-security-headers) lets pages
+connect only to the site, the API, the map tiles and that origin. Without the
+setting any HTTPS host is allowed, so nothing changes until you set it.
+
+- For a static site, set `VITE_KAMILLE_STORAGE_ORIGIN` when building. Use the
+  origin of the API's `S3_ENDPOINT`, for example
+  `https://storage.example.org`.
+- For Compose, set `KAMILLE_STORAGE_ORIGIN` in `.env` and run
+  `docker compose up -d`. The bundled storage is served from the public
+  origin, so use the value of `KAMILLE_PUBLIC_ORIGIN`. With your own storage
+  service, use the origin of its `S3_ENDPOINT`.
+
+Upload a picture afterwards. If the browser console reports a refused
+connection, the setting does not match the storage. Change both together
+when you move to another storage host.
+
 ## Email and privacy contacts
 
 Leave `EMAIL_DELIVERY=off` for local use. It disables all external email,

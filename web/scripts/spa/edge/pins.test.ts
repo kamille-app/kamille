@@ -86,6 +86,22 @@ it("emits one deterministic WebsiteRelease with only public fingerprints", () =>
   });
 });
 
+it("accepts the connections that the build named, but no other source", () => {
+  const named = headers.replace(
+    "connect-src 'self' https:",
+    "connect-src 'self' https://storage.example"
+  );
+  writeFileSync(join(site, "_headers"), named);
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  expect((JSON.parse(result.stdout) as WebsiteRelease).headers).toBe(named);
+  writeFileSync(
+    join(site, "_headers"),
+    headers.replace("connect-src 'self' https:", "connect-src 'self' *")
+  );
+  expect(run().stderr).toContain("connect-src");
+});
+
 it.each([
   "https://app.invalid",
   "https://user@site.example",
