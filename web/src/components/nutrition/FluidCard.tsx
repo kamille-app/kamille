@@ -48,30 +48,32 @@ export function FluidBar({ fluid }: { fluid: FluidDay }) {
   );
 }
 
+type WaterLog = {
+  localDate: string;
+  loggedHour: number;
+  loggedMinute: number;
+  volumeMl: number;
+  clientRequestId: string;
+};
+
 /** Logs plain water on a day, and takes a log back. */
 export function useWater(date: string) {
   const queryClient = useQueryClient();
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: ["nutrition-day", date] });
+  const refresh = async (day: string) => {
+    await queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
     await queryClient.invalidateQueries({
-      queryKey: ["nutrition-fluid", date],
+      queryKey: ["nutrition-fluid", day],
     });
   };
   const addWater = useMutation({
-    mutationFn: (volumeMl: number) =>
+    mutationFn: (log: WaterLog) =>
       nutritionFetch<{ water: { id: string } }>("/api/nutrition/water", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          localDate: date,
-          loggedHour: new Date().getHours(),
-          loggedMinute: new Date().getMinutes(),
-          volumeMl,
-          clientRequestId: crypto.randomUUID(),
-        }),
+        body: JSON.stringify(log),
       }),
-    onSuccess: refresh,
-    onError: (error: Error) => {
+    onSuccess: (_, { localDate }) => refresh(localDate),
+    onError: (error: Error, { localDate }) => {
       toast.error(
         saveFailure(
           error,
@@ -79,16 +81,36 @@ export function useWater(date: string) {
           "the total before you add it again"
         )
       );
-      void refresh();
+      void refresh(localDate);
     },
   });
+  /**
+   * The day and time are read here, at the tap. `mutationFn` runs once there
+   * is a connection, which can be hours later.
+   */
+  const logWater = (
+    volumeMl: number,
+    options?: Parameters<typeof addWater.mutate>[1]
+  ) => {
+    const now = new Date();
+    addWater.mutate(
+      {
+        localDate: date,
+        loggedHour: now.getHours(),
+        loggedMinute: now.getMinutes(),
+        volumeMl,
+        clientRequestId: crypto.randomUUID(),
+      },
+      options
+    );
+  };
   const undo = useMutation({
     mutationFn: (id: string) =>
       nutritionFetch(`/api/nutrition/water/${id}`, { method: "DELETE" }),
-    onSuccess: refresh,
+    onSuccess: () => refresh(date),
     onError: (error: Error) => toast.error(error.message),
   });
-  return { addWater, undo };
+  return { addWater, logWater, undo };
 }
 
 export function presetLabel(ml: number, unit: FluidDay["unit"]): string {
@@ -117,7 +139,7 @@ export function FluidCard({
   const queryClient = useQueryClient();
   const [editingGoal, setEditingGoal] = useState(false);
   const [goal, setGoal] = useState("");
-  const { addWater, undo } = useWater(date);
+  const { addWater, logWater, undo } = useWater(date);
   const last = fluid.water.at(-1);
   const saveGoal = useMutation({
     mutationFn: (goalMl: number) =>
@@ -213,7 +235,7 @@ export function FluidCard({
             className="h-8 px-2.5"
             disabled={busy}
             key={ml}
-            onClick={() => addWater.mutate(ml)}
+            onClick={() => logWater(ml)}
             size="sm"
             type="button"
             variant="outline"

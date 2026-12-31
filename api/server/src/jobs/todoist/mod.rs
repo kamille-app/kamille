@@ -214,6 +214,7 @@ pub(super) async fn run(db: &PgPool, q: &Queue, job: &Job) -> bullmq::Result<Val
 
 /// One refresh by a sync job, for rehearsals beside requests of the API.
 #[cfg(feature = "queue-rehearsal")]
+#[expect(clippy::result_unit_err)]
 pub async fn rehearse_refresh(
     db: &PgPool,
     writer: Option<PgPool>,

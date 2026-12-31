@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
  */
 export function FluidLine({ date, fluid }: { date: string; fluid: FluidDay }) {
   const [open, setOpen] = useState(false);
-  const { addWater, undo } = useWater(date);
+  const { addWater, logWater, undo } = useWater(date);
   if (open) {
     return (
       <FluidCard date={date} fluid={fluid} onCollapse={() => setOpen(false)} />
@@ -28,7 +28,7 @@ export function FluidLine({ date, fluid }: { date: string; fluid: FluidDay }) {
   const total = formatFluid(fluid.totalMl, unit);
   const goal = formatFluid(fluid.goalMl, unit);
   const log = (ml: number) =>
-    addWater.mutate(ml, {
+    logWater(ml, {
       onSuccess: ({ water: saved }) =>
         toast.success(`${formatFluid(ml, unit)} of water logged`, {
           action: { label: "Undo", onClick: () => undo.mutate(saved.id) },

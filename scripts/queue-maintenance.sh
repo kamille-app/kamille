@@ -195,10 +195,10 @@ VALUES ('19750000-0000-4000-8000-000000000001',0,'1 cup rice','rice','private ma
 SQL
   env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
     KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
-    cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api app_media_without_worker -- --ignored
+    scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
   env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
-    cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api whoop_days_everywhere -- --ignored
+    scripts/fixture-test.sh kamille-api whoop_days_everywhere --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN
@@ -208,6 +208,39 @@ BEGIN
 END;
 $$;
 SQL
+)
+# A whole import, from the file to the shelf, with the maintenance worker and a
+# Redis of its own. https requests would go to a closed port.
+createdb -T postgres km_imports
+(
+  export PGDATABASE=km_imports
+  bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1
+  password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+  psql -X -v ON_ERROR_STOP=1 <<SQL
+CREATE ROLE km_imports_reader LOGIN PASSWORD '$password' IN ROLE kamille_api_reader;
+CREATE ROLE km_imports_writer LOGIN PASSWORD '$password' IN ROLE kamille_api_writer;
+CREATE ROLE km_imports_jobs LOGIN PASSWORD '$password' IN ROLE km_test_worker;
+SQL
+  psql -X -v ON_ERROR_STOP=1 -f api/parity/imports.sql
+  redis_port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
+  printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
+  redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
+  redis=$!
+  trap 'kill "$redis" 2>/dev/null || true' EXIT
+  for _ in {1..50}; do
+    [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]] && break
+    sleep .1
+  done
+  test=public::media::imports::rehearsal::imports_from_start_to_finish
+  env -i PATH="$PATH" HOME="$HOME" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
+    KM_IMPORTS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_imports" \
+    KM_IMPORTS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
+    S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+    HTTPS_PROXY=http://127.0.0.1:1 HARDCOVER_CATALOG_TOKEN=fixture \
+    KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
+    cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
+  # A renamed test would select nothing and still pass.
+  grep -Fqx "test $test ... ok" "$dir/imports"
 )
 psql -X -v ON_ERROR_STOP=1 -f api/parity/health-batch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/mobile-sync.sql
@@ -226,7 +259,7 @@ UPDATE public.integration_credentials SET access_token_enc='vEwOaMN0Yssxzxs1VyZT
 INSERT INTO public.task_projects(user_id,name,created_at,updated_at) VALUES('td-sync','Local',now(),now());
 SQL
 INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib todoist_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api todoist_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_todoist <<'SQL'
 DO $verify$
 BEGIN
@@ -241,12 +274,14 @@ END $verify$;
 SQL
 createdb -T postgres km_refresh
 psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
-for target in --lib '--bin kamille-api'; do
- # shellcheck disable=SC2086
+# One test in the library, and the whole module of the API, whatever its tests are called.
+refresh() {
  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= TODOIST_CLIENT_ID=fixture TODOIST_CLIENT_SECRET=fixture \
   PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
-  cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal $target todoist_refresh -- --ignored
-done
+  scripts/fixture-test.sh kamille-api "$1" --features queue-rehearsal "${@:2}"
+}
+refresh todoist_refresh_by_a_sync_job --lib
+refresh public::week::todoist::client::rehearsal:: --bin kamille-api
 createdb -T postgres km_shelf
 sed -n '/^INSERT INTO public."user"/,/^INSERT INTO public.books/p' api/parity/shelf.sql | psql -X -v ON_ERROR_STOP=1 -d km_shelf
 psql -X -v ON_ERROR_STOP=1 -d km_shelf <<'SQL'
@@ -258,7 +293,7 @@ INSERT INTO public.reading_entries(user_id,book_id,status,visibility,added_at,cr
  SELECT 'shelf',id,'read','private','2026-01-02',now(),now() FROM public.books WHERE hardcover_book_id=99;
 SQL
 INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib shelf_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api shelf_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_shelf <<'SQL'
 DO $verify$
 BEGIN
@@ -281,7 +316,7 @@ INSERT INTO public.integration_credentials(account_id,kind,access_token_iv,refre
  SELECT id,'oauth','old','AAAAAAAAAAAAAAAA','qM44STgSDkN1K6Oh34D1SLEZyPcJIQxveQ0EPf4EsA==',now(),now() FROM a;
 SQL
 SPOTIFY_INSIGHTS=on PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib spotify_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api spotify_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_spotify <<'SQL'
 DO $verify$
 BEGIN
@@ -306,7 +341,7 @@ INSERT INTO public.integration_credentials(account_id,kind,access_token_iv,refre
  SELECT id,'oauth','old','AAAAAAAAAAAAAAAA','qM44STgSDkN1K6Oh34D1SLEZyPcJIQxveQ0EPf4EsA==',now(),now() FROM a;
 SQL
 PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib strava_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api strava_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'
 DO $verify$
 BEGIN
@@ -330,7 +365,7 @@ INSERT INTO public.integration_credentials(account_id,kind,access_token_iv,refre
  SELECT id,'oauth','old','AAAAAAAAAAAAAAAA','qM44STgSDkN1K6Oh34D1SLEZyPcJIQxveQ0EPf4EsA==',now(),now() FROM a;
 SQL
 PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib whoop_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api whoop_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_whoop <<'SQL'
 DO $verify$
 BEGIN
@@ -345,7 +380,7 @@ createdb -T postgres km_hevy
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-export.sql
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-import.sql
 PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib hevy_export_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api hevy_export_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_hevy <<'SQL'
 INSERT INTO public.kamille_api_sync_jobs(account_id,generation,reason)
  SELECT id,gen_random_uuid(),'manual' FROM public.integration_accounts WHERE user_id='h';
@@ -356,7 +391,7 @@ WITH entry AS (
  SELECT id,name,kind,v,unit,now() FROM entry CROSS JOIN (VALUES('Chest','length',90,'cm'),('Custom','custom',123,'test')) m(name,kind,v,unit);
 SQL
 PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib hevy_import_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api hevy_import_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_hevy <<'SQL'
 DO $verify$
 BEGIN
@@ -371,7 +406,7 @@ createdb -T postgres km_calendar
 psql -X -v ON_ERROR_STOP=1 -d km_calendar -f api/parity/calendar-roundtrip.sql
 INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
  PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib calendar_round_trip -- --ignored
+ scripts/fixture-test.sh kamille-api calendar_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_calendar <<'SQL'
 DO $verify$
 BEGIN

@@ -16,10 +16,13 @@ coverage
 .react-email/
 
 /api/target/
+# Data of scripts/dev.sh
+/.dev/
 
 # Local configuration and generated credentials
 .env.*
 !.env.example
+!.env.integrations.example
 *.pem
 *.p8
 *.key

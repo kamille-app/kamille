@@ -28,10 +28,12 @@ connects to it, for example `192.0.2.7/32`, and have that proxy replace
 `X-Real-IP` with the visitor's address. Separate several ranges with commas.
 
 Register the exact callback URL with each enabled OAuth provider. For
-example, Google Calendar uses
-`https://journal.example.org/api/integrations/google-calendar/callback`.
-Use `https://journal.example.org/mcp` for MCP clients. Check the issuer and
-resource in the two discovery responses after changing hosts.
+example, Spotify uses
+`https://journal.example.org/api/integrations/spotify/callback`. The
+[integration guide](integrations.md) lists the callback, scopes and webhook of
+every service. [AI assistants](assistants.md) connect to
+`https://journal.example.org/mcp`. Check the issuer and resource in the two
+discovery responses after changing hosts.
 
 ```sh
 curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-authorization-server"
@@ -41,7 +43,8 @@ curl -fsS "$KAMILLE_PUBLIC_ORIGIN/.well-known/oauth-protected-resource/mcp"
 ## Static site with a separate API
 
 Keep the public origin on the SPA, for example `https://journal.example.org`.
-Set `KAMILLE_API_ORIGIN=https://api.example.org` on the API and
+Set `KAMILLE_API_ORIGIN=https://api.example.org` on the API (with Compose, in
+`.env.integrations`) and
 `VITE_KAMILLE_API_ORIGIN=https://api.example.org` when building and testing
 the SPA. Use HTTPS hosts on the same site, without trailing slashes. Leave
 both settings unset for a single origin.
@@ -63,7 +66,8 @@ redirects and page rules for this setup included.
 ### Migrating an existing MCP endpoint
 
 Only when the same MCP server is also reachable at the original public
-HTTPS origin, set `KAMILLE_LEGACY_MCP=1` on the API to recognize that
+HTTPS origin, set `KAMILLE_LEGACY_MCP=1` on the API (with Compose, in
+`.env.integrations`) to recognize that
 origin's exact `/mcp` resource and return its issuer during consent.
 The old authorization endpoint must supply the original resource URL when
 the client omits it, and leave it alone when the client sends one, because
@@ -111,6 +115,9 @@ email. Set the delivery mode and origin in the main Compose `.env` and the
 sender, token, account ID and optional allowlist in `.env.integrations`.
 Recreate the API service after changing settings. Verify account links on
 your own domain with an allowlisted inbox before enabling live delivery.
+
+Mail is sent only by a process that checked these settings when it started.
+The API then logs `outgoing mail: on` or `outgoing mail: off`.
 
 Only `https://kamille.app` uses the hosted privacy mailbox. On other
 origins, the [About response](api-v1/settings.md#about) returns a null

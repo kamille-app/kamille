@@ -16,7 +16,8 @@ The API runs the scheduler, Redis consumers and database work queues.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
-  or the database, such as pool checks, HTTP replies and time zone lookups.
+  or the database, such as pool checks, HTTP replies and time zone lookups. It
+  also has the site's origins and the encryption of stored provider tokens.
 
 A feature gets its own crate under `crates/`. Its `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client or
@@ -106,6 +107,10 @@ connections, from 1 to 100. The reader uses read-only transactions, a two-second
 a 3.5-second statement timeout. Check pool waits under load.
 
 ## Running the listener
+
+For development, [scripts/dev.sh](../docs/development.md) creates a local
+database and starts the API and the web app. The rest of this section is for
+running the API yourself.
 
 Use an isolated local database with the reader, identity login and an
 independent `BETTER_AUTH_SECRET` of at least 32 bytes in the API environment.
