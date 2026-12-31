@@ -426,6 +426,54 @@ check_writer_rejected
 "${owner[@]}" -c 'REVOKE pg_read_all_stats FROM kamille_parity_writer'
 check_writer_ready
 
+# A deploy grants the next version's functions while this version still serves.
+# Provisioning by this version keeps the exact set, readiness accepts the extra.
+next='public.kamille_api_parity_next(text,uuid)'
+create_next() {
+  "${owner[@]}" -c "CREATE FUNCTION $next RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+      SET search_path=pg_catalog,pg_temp AS 'SELECT NULL::jsonb'" \
+    -c "REVOKE ALL ON FUNCTION $next FROM PUBLIC" -c "GRANT EXECUTE ON FUNCTION $next TO kamille_api_writer"
+}
+create_next
+if "${clean[@]}" bun --no-env-file api/writer-grants.ts | "${owner[@]}" >"$scratch/extra" 2>&1; then
+  echo "Writer provisioning accepted an unknown function." >&2
+  exit 1
+fi
+grep -q 'Unexpected writer function privileges' "$scratch/extra"
+assert_ready 200
+# An extra function must have the owner, search path and ACL of a writer function.
+for unsafe in "GRANT EXECUTE ON FUNCTION $next TO PUBLIC" \
+  "GRANT EXECUTE ON FUNCTION $next TO kamille_api_reader" \
+  "GRANT EXECUTE ON FUNCTION $next TO kamille_parity_writer" \
+  "GRANT EXECUTE ON FUNCTION $next TO kamille_api_writer WITH GRANT OPTION" \
+  "ALTER FUNCTION $next SECURITY INVOKER" \
+  "ALTER FUNCTION $next RESET search_path" \
+  "ALTER FUNCTION $next OWNER TO kamille_parity_fixture" \
+  "ALTER FUNCTION $next RENAME TO parity_next"; do
+  "${owner[@]}" -c "$unsafe"
+  assert_ready 503
+  "${owner[@]}" -c "DROP FUNCTION IF EXISTS $next, public.parity_next(text,uuid)"
+  assert_ready 200
+  create_next
+  assert_ready 200
+done
+"${owner[@]}" -c "DROP FUNCTION $next"
+# Extra functions never replace a missing one, even as an overload or with
+# the right arguments and another result.
+inbox='public.kamille_api_ensure_inbox(text,uuid)'
+"${owner[@]}" -c "ALTER FUNCTION $inbox RENAME TO kamille_api_parity_next"
+assert_ready 503
+for replacement in 'public.kamille_api_ensure_inbox(text,uuid,text)' "$inbox"; do
+  "${owner[@]}" -c "CREATE FUNCTION $replacement RETURNS jsonb LANGUAGE sql SECURITY DEFINER
+      SET search_path=pg_catalog,pg_temp AS 'SELECT NULL::jsonb'" \
+    -c "REVOKE ALL ON FUNCTION $replacement FROM PUBLIC" \
+    -c "GRANT EXECUTE ON FUNCTION $replacement TO kamille_api_writer"
+  assert_ready 503
+  "${owner[@]}" -c "DROP FUNCTION $replacement"
+done
+"${owner[@]}" -c "ALTER FUNCTION $next RENAME TO kamille_api_ensure_inbox"
+check_writer_ready
+
 # A same-name nonunique index cannot provide ON CONFLICT arbitration.
 "${owner[@]}" -c 'DROP INDEX public.nutrition_water_logs_request_unique; CREATE INDEX nutrition_water_logs_request_unique ON public.nutrition_water_logs(user_id, client_request_id) WHERE client_request_id IS NOT NULL'
 check_writer_rejected

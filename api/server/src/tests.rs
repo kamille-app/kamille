@@ -26,3 +26,12 @@ fn pause_is_explicit_and_rejects_typos() {
     assert_eq!(writer_paused(Ok("1".into())), Ok(true));
     assert!(writer_paused(Ok("true".into())).is_err());
 }
+
+#[test]
+fn the_html_parser_logs_only_errors() {
+    let logged = logged();
+    assert!(logged.would_enable("kamille_api::public", &tracing::Level::INFO));
+    assert!(logged.would_enable("sqlx::query", &tracing::Level::WARN));
+    assert!(!logged.would_enable("html5ever::tree_builder", &tracing::Level::WARN));
+    assert!(logged.would_enable("html5ever::tree_builder", &tracing::Level::ERROR));
+}
