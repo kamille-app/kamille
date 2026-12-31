@@ -22,6 +22,7 @@ use std::collections::{HashMap, HashSet};
 
 pub(super) mod cache;
 mod insights;
+pub(crate) mod outbound;
 pub(super) mod playlists;
 use cache::{Cache, Resources};
 
@@ -105,21 +106,11 @@ async fn data(
     let Some(cache) = Cache::load(writer, &user.id).await? else {
         return Ok(Json(Value::Null).into_response());
     };
-    let recent = sqlx::query_as::<_, (DateTime<Utc>, String, DateTime<Utc>)>(
-        "SELECT played_at,track_id,expires_at FROM public.kamille_api_music_plays
-           WHERE user_id=$1 AND binding=$2 AND played_at>$3
-             AND ($4::timestamptz IS NULL OR played_at<$4 OR (played_at=$4 AND track_id<$5))
-           ORDER BY played_at DESC,track_id DESC LIMIT 101",
-    )
-    .bind(&user.id)
-    .bind(&cache.binding)
-    .bind(Utc::now() - chrono::Duration::days(cache.days.into()))
-    .bind(before)
-    .bind(track)
-    .persistent(*PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(db)?;
+    let since = Utc::now() - chrono::Duration::days(cache.days.into());
+    let before = before.map(|at| (at, track));
+    let recent = outbound::reads::plays(&pool, &user.id, &cache.binding, since, before, 101)
+        .await
+        .map_err(db)?;
     let entries = cache.fetch("lists", None, None, 0).await?;
     let read = cache.read(&pool, LIKED).await?;
     let assets = cache
@@ -208,17 +199,10 @@ async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Result<Va
     let Some(cache) = Cache::load(writer, user).await? else {
         return Ok(Value::Null);
     };
-    let recent = sqlx::query_as::<_, (DateTime<Utc>, String, DateTime<Utc>)>(
-        "SELECT played_at,track_id,expires_at FROM public.kamille_api_music_plays
-           WHERE user_id=$1 AND binding=$2 AND played_at>$3 ORDER BY played_at DESC LIMIT 12",
-    )
-    .bind(user)
-    .bind(&cache.binding)
-    .bind(Utc::now() - chrono::Duration::days(cache.days.into()))
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await
-    .map_err(db)?;
+    let since = Utc::now() - chrono::Duration::days(cache.days.into());
+    let recent = outbound::reads::plays(pool, user, &cache.binding, since, None, 12)
+        .await
+        .map_err(db)?;
     let entries = cache.fetch("lists", None, None, 0).await?;
     let top = |kind: &str| {
         rows(&entries)

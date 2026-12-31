@@ -1,4 +1,4 @@
-use crate::{ApiError, User, database::PREPARE};
+use crate::{ApiError, User};
 use axum::{Extension, extract::State, response::Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -9,15 +9,9 @@ pub(crate) async fn spotify_feed(
 ) -> Result<Response, ApiError> {
     // readPlaylistFeed only checks whether the account is connected. A
     // background sync problem does not turn off a connected user's switches.
-    let settings = sqlx::query_as::<_, (bool, Option<bool>)>(
-        "SELECT shares_playlists, liked_enabled FROM public.kamille_api_music_connection
-          WHERE user_id = $1 AND status = 'connected'",
-    )
-    .bind(&user.id)
-    .persistent(*PREPARE)
-    .fetch_optional(&pool)
-    .await
-    .map_err(|error| ApiError::database(error, "Spotify request failed."))?;
+    let settings = crate::public::music::outbound::reads::sharing(&pool, &user.id)
+        .await
+        .map_err(|error| ApiError::database(error, "Spotify request failed."))?;
     Ok(crate::web_json(feed_body(settings)))
 }
 

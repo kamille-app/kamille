@@ -25,7 +25,7 @@ mod fitness;
 pub(crate) mod integrations;
 mod mcp;
 mod media;
-mod music;
+pub(crate) mod music;
 mod oauth;
 mod picture_changes;
 mod pictures;

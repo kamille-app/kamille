@@ -5,8 +5,12 @@ use crate::{
     json::{iso_millis, rows},
     pagination::{cursor_issue, invalid, limit, param},
 };
-use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
-use music::{cache::Cache, cursor, expiry, now};
+use chrono::{NaiveDateTime, SecondsFormat, Utc};
+use music::{
+    cache::Cache,
+    cursor, expiry, now,
+    outbound::reads::{self, Position},
+};
 use serde_json::Value;
 
 pub(super) fn link(item: &Value) -> Value {
@@ -22,8 +26,6 @@ fn song(item: &Value, until: i64) -> Value {
     })
 }
 
-type Position<'a> = (DateTime<Utc>, Option<&'a str>);
-
 async fn recent(
     pool: &PgPool,
     user: &str,
@@ -31,20 +33,15 @@ async fn recent(
     limit: usize,
     before: Option<Position<'_>>,
 ) -> Result<(Vec<Value>, Option<String>), ApiError> {
-    let plays = sqlx::query_as::<_, (DateTime<Utc>, String, DateTime<Utc>)>(
-        "SELECT played_at,track_id,expires_at FROM public.kamille_api_music_plays
-           WHERE user_id=$1 AND binding=$2 AND played_at>$3
-             AND ($4::timestamptz IS NULL OR played_at<$4 OR (played_at=$4 AND track_id<$5))
-           ORDER BY played_at DESC,track_id DESC LIMIT $6",
+    let since = Utc::now() - chrono::Duration::days(cache.days.into());
+    let plays = reads::plays(
+        pool,
+        user,
+        &cache.binding,
+        since,
+        before,
+        (limit + 1) as u64,
     )
-    .bind(user)
-    .bind(&cache.binding)
-    .bind(Utc::now() - chrono::Duration::days(cache.days.into()))
-    .bind(before.map(|p| p.0))
-    .bind(before.and_then(|p| p.1))
-    .bind((limit + 1) as i64)
-    .persistent(*PREPARE)
-    .fetch_all(pool)
     .await
     .map_err(ApiError::mobile)?;
     // A missing song still occupies a place on this page.
