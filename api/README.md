@@ -141,7 +141,10 @@ reuse must fail. Reconcile ambiguous results before resubmitting a mutation.
 
 Rust handles `/mcp`, discovery under `/.well-known/`, OAuth authorization,
 registration, exchange and revocation. The browser renders `/oauth/consent`
-and calls `/api/oauth/consent`. Machine callbacks verify their own credentials.
+and calls `/api/oauth/consent`. An authorization request that repeats a
+parameter is refused. The `request` in the GET answer is the request as Rust
+checked it, and the page posts it back with the decision. Machine callbacks
+verify their own credentials.
 Keep the original path, query, method, body, authorization, origin, cookies,
 streaming responses, redirects and cache headers intact at ingress.
 

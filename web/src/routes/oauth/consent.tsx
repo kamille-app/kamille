@@ -14,6 +14,11 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  type AuthorizationRequest,
+  decisionBody,
+  parseRequest,
+} from "@/lib/oauth/consent-request";
 
 export const Route = createFileRoute("/oauth/consent")({
   component: ConsentPage,
@@ -28,6 +33,8 @@ type ConsentInfo = {
     returnsToDevice: boolean;
   };
   scopes: Array<"read" | "write">;
+  /** The request as the server checked it. The decision is about this one. */
+  request: AuthorizationRequest;
   user: { name: string; email: string } | null;
   /** Signed in, but too long ago to approve an app. */
   signInAgain: { email: string } | null;
@@ -37,27 +44,26 @@ type ConsentInfo = {
 
 type ConsentError = { error?: string; code?: string; redirectTo?: string };
 
-/** The authorization request, exactly as /oauth/authorize passed it on. */
-function currentQuery(): URLSearchParams {
-  return new URLSearchParams(
-    typeof window === "undefined" ? "" : window.location.search
-  );
-}
+const INVALID_LINK = "This sign-in link isn't valid.";
 
 function ConsentPage() {
   const queryClient = useQueryClient();
-  const query = currentQuery();
+  // The authorization request, exactly as /oauth/authorize passed it on.
+  const request = parseRequest(
+    typeof window === "undefined" ? "" : window.location.search
+  );
+  const query = request && new URLSearchParams(request).toString();
   const [allowWrite, setAllowWrite] = useState(true);
 
   const info = useQuery({
-    queryKey: ["oauth-consent", query.toString()],
-    enabled: typeof window !== "undefined",
+    queryKey: ["oauth-consent", query],
+    enabled: typeof window !== "undefined" && query !== null,
     retry: false,
     queryFn: async () => {
-      const response = await fetch(`/api/oauth/consent?${query.toString()}`);
+      const response = await fetch(`/api/oauth/consent?${query}`);
       const body = (await response.json()) as ConsentInfo & ConsentError;
       if (!response.ok) {
-        throw new Error(body.error ?? "This sign-in link isn't valid.");
+        throw new Error(body.error ?? INVALID_LINK);
       }
       return body as ConsentInfo;
     },
@@ -65,15 +71,13 @@ function ConsentPage() {
 
   const decide = useMutation({
     mutationFn: async (approve: boolean) => {
-      const params = Object.fromEntries(query);
-      const grantedScope =
-        allowWrite && info.data?.scopes.includes("write")
-          ? "read write"
-          : "read";
+      if (!info.data) {
+        throw new Error(INVALID_LINK);
+      }
       const response = await fetch("/api/oauth/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...params, approve, grantedScope }),
+        body: JSON.stringify(decisionBody(info.data, approve, allowWrite)),
       });
       const body = (await response.json()) as ConsentError;
       if (!body.redirectTo) {
@@ -90,7 +94,8 @@ function ConsentPage() {
     },
   });
 
-  const title = info.isError
+  const problem = request ? info.error : new Error(INVALID_LINK);
+  const title = problem
     ? "Can't connect to Kamille"
     : info.data && !info.data.user
       ? "Sign in to Kamille"
@@ -108,13 +113,13 @@ function ConsentPage() {
           </CardContent>
         ) : null}
 
-        {info.isError ? (
+        {problem ? (
           <>
             <CardHeader>
               <CardTitle aria-level={1} role="heading">
                 Can't connect to Kamille
               </CardTitle>
-              <CardDescription>{info.error.message}</CardDescription>
+              <CardDescription>{problem.message}</CardDescription>
             </CardHeader>
           </>
         ) : null}
