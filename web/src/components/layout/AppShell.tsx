@@ -71,6 +71,7 @@ export function AppShell({
   notifications = true,
   streak = true,
   tabBar = false,
+  adminUrl,
   extras,
   children,
 }: {
@@ -84,6 +85,8 @@ export function AppShell({
   notifications?: boolean;
   streak?: boolean;
   tabBar?: boolean;
+  /** Where the admin pages are, for an administrator. */
+  adminUrl?: string;
   /** Fixed-position extras, such as the install prompt. */
   extras?: ReactNode;
   children: ReactNode;
@@ -102,7 +105,7 @@ export function AppShell({
       <a className="app-skip-link" href={`#${APP_CONTENT_ID}`}>
         Skip to content
       </a>
-      <AppSidebar collapsible="icon" variant="inset" />
+      <AppSidebar adminUrl={adminUrl} collapsible="icon" variant="inset" />
       <SidebarInset className="lg:peer-data-[variant=inset]:m-0 lg:peer-data-[variant=inset]:shadow-none">
         <header
           className="app-chrome sticky top-0 z-30 mx-2 mt-[max(0.5rem,env(safe-area-inset-top))] flex min-h-14 shrink-0 items-center gap-2 rounded-[1.25rem] px-3 py-2 max-lg:glass-chrome sm:px-4"

@@ -23,6 +23,7 @@ import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardSpotifyRouteImport } from './routes/dashboard/spotify'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
+import { Route as PreviewAdminRouteImport } from './routes/preview/admin'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
 import { Route as PreviewNotificationsRouteImport } from './routes/preview/notifications'
@@ -45,6 +46,10 @@ import { Route as DashboardSettingsNotificationsRouteImport } from './routes/das
 import { Route as DashboardSettingsSocialRouteImport } from './routes/dashboard/settings/social'
 import { Route as DashboardSettingsWeatherRouteImport } from './routes/dashboard/settings/weather'
 import { Route as DashboardTasksIndexRouteImport } from './routes/dashboard/tasks/index'
+import { Route as PreviewAdminIndexRouteImport } from './routes/preview/admin/index'
+import { Route as PreviewAdminJobsRouteImport } from './routes/preview/admin/jobs'
+import { Route as PreviewAdminReportsRouteImport } from './routes/preview/admin/reports'
+import { Route as PreviewAdminSystemRouteImport } from './routes/preview/admin/system'
 import { Route as UIdIdRouteImport } from './routes/u/id/$id'
 import { Route as DashboardFitnessExercisesNameRouteImport } from './routes/dashboard/fitness/exercises/$name'
 import { Route as DashboardFitnessLogIndexRouteImport } from './routes/dashboard/fitness/log/index'
@@ -55,6 +60,8 @@ import { Route as DashboardFitnessWorkoutsIdRouteImport } from './routes/dashboa
 import { Route as DashboardHealthRecipesImportRouteImport } from './routes/dashboard/health/recipes/import'
 import { Route as DashboardHealthRecipesNewRouteImport } from './routes/dashboard/health/recipes/new'
 import { Route as DashboardMusicPlaylistsIdRouteImport } from './routes/dashboard/music/playlists/$id'
+import { Route as PreviewAdminAccountsIndexRouteImport } from './routes/preview/admin/accounts/index'
+import { Route as PreviewAdminAccountsIdRouteImport } from './routes/preview/admin/accounts/$id'
 import { Route as DashboardHealthRecipesIdIndexRouteImport } from './routes/dashboard/health/recipes/$id/index'
 import { Route as DashboardHealthRecipesIdEditRouteImport } from './routes/dashboard/health/recipes/$id/edit'
 
@@ -126,6 +133,11 @@ const DashboardSpotifyRoute = DashboardSpotifyRouteImport.update({
 const OauthConsentRoute = OauthConsentRouteImport.update({
   id: '/oauth/consent',
   path: '/oauth/consent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewAdminRoute = PreviewAdminRouteImport.update({
+  id: '/preview/admin',
+  path: '/preview/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewDashboardRoute = PreviewDashboardRouteImport.update({
@@ -245,6 +257,26 @@ const DashboardTasksIndexRoute = DashboardTasksIndexRouteImport.update({
   path: '/tasks/',
   getParentRoute: () => DashboardRoute,
 } as any)
+const PreviewAdminIndexRoute = PreviewAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PreviewAdminRoute,
+} as any)
+const PreviewAdminJobsRoute = PreviewAdminJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => PreviewAdminRoute,
+} as any)
+const PreviewAdminReportsRoute = PreviewAdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => PreviewAdminRoute,
+} as any)
+const PreviewAdminSystemRoute = PreviewAdminSystemRouteImport.update({
+  id: '/system',
+  path: '/system',
+  getParentRoute: () => PreviewAdminRoute,
+} as any)
 const UIdIdRoute = UIdIdRouteImport.update({
   id: '/u/id/$id',
   path: '/u/id/$id',
@@ -303,6 +335,17 @@ const DashboardMusicPlaylistsIdRoute =
     path: '/music/playlists/$id',
     getParentRoute: () => DashboardRoute,
   } as any)
+const PreviewAdminAccountsIndexRoute =
+  PreviewAdminAccountsIndexRouteImport.update({
+    id: '/accounts/',
+    path: '/accounts/',
+    getParentRoute: () => PreviewAdminRoute,
+  } as any)
+const PreviewAdminAccountsIdRoute = PreviewAdminAccountsIdRouteImport.update({
+  id: '/accounts/$id',
+  path: '/accounts/$id',
+  getParentRoute: () => PreviewAdminRoute,
+} as any)
 const DashboardHealthRecipesIdIndexRoute =
   DashboardHealthRecipesIdIndexRouteImport.update({
     id: '/health/recipes/$id/',
@@ -330,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/preview/admin': typeof PreviewAdminRouteWithChildren
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
@@ -344,6 +388,9 @@ export interface FileRoutesByFullPath {
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
   '/dashboard/settings/social': typeof DashboardSettingsSocialRoute
   '/dashboard/settings/weather': typeof DashboardSettingsWeatherRoute
+  '/preview/admin/jobs': typeof PreviewAdminJobsRoute
+  '/preview/admin/reports': typeof PreviewAdminReportsRoute
+  '/preview/admin/system': typeof PreviewAdminSystemRoute
   '/u/id/$id': typeof UIdIdRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/fitness/': typeof DashboardFitnessIndexRoute
@@ -354,6 +401,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/productivity/': typeof DashboardProductivityIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/tasks/': typeof DashboardTasksIndexRoute
+  '/preview/admin/': typeof PreviewAdminIndexRoute
   '/dashboard/fitness/exercises/$name': typeof DashboardFitnessExercisesNameRoute
   '/dashboard/fitness/log/$id': typeof DashboardFitnessLogIdRoute
   '/dashboard/fitness/routines/$id': typeof DashboardFitnessRoutinesIdRoute
@@ -361,8 +409,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/health/recipes/import': typeof DashboardHealthRecipesImportRoute
   '/dashboard/health/recipes/new': typeof DashboardHealthRecipesNewRoute
   '/dashboard/music/playlists/$id': typeof DashboardMusicPlaylistsIdRoute
+  '/preview/admin/accounts/$id': typeof PreviewAdminAccountsIdRoute
   '/dashboard/fitness/log/': typeof DashboardFitnessLogIndexRoute
   '/dashboard/fitness/routines/': typeof DashboardFitnessRoutinesIndexRoute
+  '/preview/admin/accounts/': typeof PreviewAdminAccountsIndexRoute
   '/dashboard/health/recipes/$id/edit': typeof DashboardHealthRecipesIdEditRoute
   '/dashboard/health/recipes/$id/': typeof DashboardHealthRecipesIdIndexRoute
 }
@@ -392,6 +442,9 @@ export interface FileRoutesByTo {
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
   '/dashboard/settings/social': typeof DashboardSettingsSocialRoute
   '/dashboard/settings/weather': typeof DashboardSettingsWeatherRoute
+  '/preview/admin/jobs': typeof PreviewAdminJobsRoute
+  '/preview/admin/reports': typeof PreviewAdminReportsRoute
+  '/preview/admin/system': typeof PreviewAdminSystemRoute
   '/u/id/$id': typeof UIdIdRoute
   '/dashboard/analytics': typeof DashboardAnalyticsIndexRoute
   '/dashboard/fitness': typeof DashboardFitnessIndexRoute
@@ -402,6 +455,7 @@ export interface FileRoutesByTo {
   '/dashboard/productivity': typeof DashboardProductivityIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
   '/dashboard/tasks': typeof DashboardTasksIndexRoute
+  '/preview/admin': typeof PreviewAdminIndexRoute
   '/dashboard/fitness/exercises/$name': typeof DashboardFitnessExercisesNameRoute
   '/dashboard/fitness/log/$id': typeof DashboardFitnessLogIdRoute
   '/dashboard/fitness/routines/$id': typeof DashboardFitnessRoutinesIdRoute
@@ -409,8 +463,10 @@ export interface FileRoutesByTo {
   '/dashboard/health/recipes/import': typeof DashboardHealthRecipesImportRoute
   '/dashboard/health/recipes/new': typeof DashboardHealthRecipesNewRoute
   '/dashboard/music/playlists/$id': typeof DashboardMusicPlaylistsIdRoute
+  '/preview/admin/accounts/$id': typeof PreviewAdminAccountsIdRoute
   '/dashboard/fitness/log': typeof DashboardFitnessLogIndexRoute
   '/dashboard/fitness/routines': typeof DashboardFitnessRoutinesIndexRoute
+  '/preview/admin/accounts': typeof PreviewAdminAccountsIndexRoute
   '/dashboard/health/recipes/$id/edit': typeof DashboardHealthRecipesIdEditRoute
   '/dashboard/health/recipes/$id': typeof DashboardHealthRecipesIdIndexRoute
 }
@@ -429,6 +485,7 @@ export interface FileRoutesById {
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
+  '/preview/admin': typeof PreviewAdminRouteWithChildren
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
@@ -443,6 +500,9 @@ export interface FileRoutesById {
   '/dashboard/settings/notifications': typeof DashboardSettingsNotificationsRoute
   '/dashboard/settings/social': typeof DashboardSettingsSocialRoute
   '/dashboard/settings/weather': typeof DashboardSettingsWeatherRoute
+  '/preview/admin/jobs': typeof PreviewAdminJobsRoute
+  '/preview/admin/reports': typeof PreviewAdminReportsRoute
+  '/preview/admin/system': typeof PreviewAdminSystemRoute
   '/u/id/$id': typeof UIdIdRoute
   '/dashboard/analytics/': typeof DashboardAnalyticsIndexRoute
   '/dashboard/fitness/': typeof DashboardFitnessIndexRoute
@@ -453,6 +513,7 @@ export interface FileRoutesById {
   '/dashboard/productivity/': typeof DashboardProductivityIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
   '/dashboard/tasks/': typeof DashboardTasksIndexRoute
+  '/preview/admin/': typeof PreviewAdminIndexRoute
   '/dashboard/fitness/exercises/$name': typeof DashboardFitnessExercisesNameRoute
   '/dashboard/fitness/log/$id': typeof DashboardFitnessLogIdRoute
   '/dashboard/fitness/routines/$id': typeof DashboardFitnessRoutinesIdRoute
@@ -460,8 +521,10 @@ export interface FileRoutesById {
   '/dashboard/health/recipes/import': typeof DashboardHealthRecipesImportRoute
   '/dashboard/health/recipes/new': typeof DashboardHealthRecipesNewRoute
   '/dashboard/music/playlists/$id': typeof DashboardMusicPlaylistsIdRoute
+  '/preview/admin/accounts/$id': typeof PreviewAdminAccountsIdRoute
   '/dashboard/fitness/log/': typeof DashboardFitnessLogIndexRoute
   '/dashboard/fitness/routines/': typeof DashboardFitnessRoutinesIndexRoute
+  '/preview/admin/accounts/': typeof PreviewAdminAccountsIndexRoute
   '/dashboard/health/recipes/$id/edit': typeof DashboardHealthRecipesIdEditRoute
   '/dashboard/health/recipes/$id/': typeof DashboardHealthRecipesIdIndexRoute
 }
@@ -481,6 +544,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/spotify'
     | '/oauth/consent'
+    | '/preview/admin'
     | '/preview/dashboard'
     | '/preview/movies'
     | '/preview/notifications'
@@ -495,6 +559,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/notifications'
     | '/dashboard/settings/social'
     | '/dashboard/settings/weather'
+    | '/preview/admin/jobs'
+    | '/preview/admin/reports'
+    | '/preview/admin/system'
     | '/u/id/$id'
     | '/dashboard/analytics/'
     | '/dashboard/fitness/'
@@ -505,6 +572,7 @@ export interface FileRouteTypes {
     | '/dashboard/productivity/'
     | '/dashboard/settings/'
     | '/dashboard/tasks/'
+    | '/preview/admin/'
     | '/dashboard/fitness/exercises/$name'
     | '/dashboard/fitness/log/$id'
     | '/dashboard/fitness/routines/$id'
@@ -512,8 +580,10 @@ export interface FileRouteTypes {
     | '/dashboard/health/recipes/import'
     | '/dashboard/health/recipes/new'
     | '/dashboard/music/playlists/$id'
+    | '/preview/admin/accounts/$id'
     | '/dashboard/fitness/log/'
     | '/dashboard/fitness/routines/'
+    | '/preview/admin/accounts/'
     | '/dashboard/health/recipes/$id/edit'
     | '/dashboard/health/recipes/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -543,6 +613,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/notifications'
     | '/dashboard/settings/social'
     | '/dashboard/settings/weather'
+    | '/preview/admin/jobs'
+    | '/preview/admin/reports'
+    | '/preview/admin/system'
     | '/u/id/$id'
     | '/dashboard/analytics'
     | '/dashboard/fitness'
@@ -553,6 +626,7 @@ export interface FileRouteTypes {
     | '/dashboard/productivity'
     | '/dashboard/settings'
     | '/dashboard/tasks'
+    | '/preview/admin'
     | '/dashboard/fitness/exercises/$name'
     | '/dashboard/fitness/log/$id'
     | '/dashboard/fitness/routines/$id'
@@ -560,8 +634,10 @@ export interface FileRouteTypes {
     | '/dashboard/health/recipes/import'
     | '/dashboard/health/recipes/new'
     | '/dashboard/music/playlists/$id'
+    | '/preview/admin/accounts/$id'
     | '/dashboard/fitness/log'
     | '/dashboard/fitness/routines'
+    | '/preview/admin/accounts'
     | '/dashboard/health/recipes/$id/edit'
     | '/dashboard/health/recipes/$id'
   id:
@@ -579,6 +655,7 @@ export interface FileRouteTypes {
     | '/dashboard/settings'
     | '/dashboard/spotify'
     | '/oauth/consent'
+    | '/preview/admin'
     | '/preview/dashboard'
     | '/preview/movies'
     | '/preview/notifications'
@@ -593,6 +670,9 @@ export interface FileRouteTypes {
     | '/dashboard/settings/notifications'
     | '/dashboard/settings/social'
     | '/dashboard/settings/weather'
+    | '/preview/admin/jobs'
+    | '/preview/admin/reports'
+    | '/preview/admin/system'
     | '/u/id/$id'
     | '/dashboard/analytics/'
     | '/dashboard/fitness/'
@@ -603,6 +683,7 @@ export interface FileRouteTypes {
     | '/dashboard/productivity/'
     | '/dashboard/settings/'
     | '/dashboard/tasks/'
+    | '/preview/admin/'
     | '/dashboard/fitness/exercises/$name'
     | '/dashboard/fitness/log/$id'
     | '/dashboard/fitness/routines/$id'
@@ -610,8 +691,10 @@ export interface FileRouteTypes {
     | '/dashboard/health/recipes/import'
     | '/dashboard/health/recipes/new'
     | '/dashboard/music/playlists/$id'
+    | '/preview/admin/accounts/$id'
     | '/dashboard/fitness/log/'
     | '/dashboard/fitness/routines/'
+    | '/preview/admin/accounts/'
     | '/dashboard/health/recipes/$id/edit'
     | '/dashboard/health/recipes/$id/'
   fileRoutesById: FileRoutesById
@@ -624,6 +707,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   OauthConsentRoute: typeof OauthConsentRoute
+  PreviewAdminRoute: typeof PreviewAdminRouteWithChildren
   PreviewDashboardRoute: typeof PreviewDashboardRoute
   PreviewMoviesRoute: typeof PreviewMoviesRoute
   PreviewNotificationsRoute: typeof PreviewNotificationsRoute
@@ -729,6 +813,13 @@ declare module '@tanstack/react-router' {
       path: '/oauth/consent'
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof OauthConsentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/admin': {
+      id: '/preview/admin'
+      path: '/preview/admin'
+      fullPath: '/preview/admin'
+      preLoaderRoute: typeof PreviewAdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview/dashboard': {
@@ -885,6 +976,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DashboardTasksIndexRouteImport
       parentRoute: typeof DashboardRoute
     }
+    '/preview/admin/': {
+      id: '/preview/admin/'
+      path: '/'
+      fullPath: '/preview/admin/'
+      preLoaderRoute: typeof PreviewAdminIndexRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
+    '/preview/admin/jobs': {
+      id: '/preview/admin/jobs'
+      path: '/jobs'
+      fullPath: '/preview/admin/jobs'
+      preLoaderRoute: typeof PreviewAdminJobsRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
+    '/preview/admin/reports': {
+      id: '/preview/admin/reports'
+      path: '/reports'
+      fullPath: '/preview/admin/reports'
+      preLoaderRoute: typeof PreviewAdminReportsRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
+    '/preview/admin/system': {
+      id: '/preview/admin/system'
+      path: '/system'
+      fullPath: '/preview/admin/system'
+      preLoaderRoute: typeof PreviewAdminSystemRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
     '/u/id/$id': {
       id: '/u/id/$id'
       path: '/u/id/$id'
@@ -954,6 +1073,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/dashboard/music/playlists/$id'
       preLoaderRoute: typeof DashboardMusicPlaylistsIdRouteImport
       parentRoute: typeof DashboardRoute
+    }
+    '/preview/admin/accounts/': {
+      id: '/preview/admin/accounts/'
+      path: '/accounts'
+      fullPath: '/preview/admin/accounts/'
+      preLoaderRoute: typeof PreviewAdminAccountsIndexRouteImport
+      parentRoute: typeof PreviewAdminRoute
+    }
+    '/preview/admin/accounts/$id': {
+      id: '/preview/admin/accounts/$id'
+      path: '/accounts/$id'
+      fullPath: '/preview/admin/accounts/$id'
+      preLoaderRoute: typeof PreviewAdminAccountsIdRouteImport
+      parentRoute: typeof PreviewAdminRoute
     }
     '/dashboard/health/recipes/$id/': {
       id: '/dashboard/health/recipes/$id/'
@@ -1063,6 +1196,28 @@ const DashboardRouteWithChildren = DashboardRoute._addFileChildren(
   DashboardRouteChildren,
 )
 
+interface PreviewAdminRouteChildren {
+  PreviewAdminJobsRoute: typeof PreviewAdminJobsRoute
+  PreviewAdminReportsRoute: typeof PreviewAdminReportsRoute
+  PreviewAdminSystemRoute: typeof PreviewAdminSystemRoute
+  PreviewAdminIndexRoute: typeof PreviewAdminIndexRoute
+  PreviewAdminAccountsIdRoute: typeof PreviewAdminAccountsIdRoute
+  PreviewAdminAccountsIndexRoute: typeof PreviewAdminAccountsIndexRoute
+}
+
+const PreviewAdminRouteChildren: PreviewAdminRouteChildren = {
+  PreviewAdminJobsRoute: PreviewAdminJobsRoute,
+  PreviewAdminReportsRoute: PreviewAdminReportsRoute,
+  PreviewAdminSystemRoute: PreviewAdminSystemRoute,
+  PreviewAdminIndexRoute: PreviewAdminIndexRoute,
+  PreviewAdminAccountsIdRoute: PreviewAdminAccountsIdRoute,
+  PreviewAdminAccountsIndexRoute: PreviewAdminAccountsIndexRoute,
+}
+
+const PreviewAdminRouteWithChildren = PreviewAdminRoute._addFileChildren(
+  PreviewAdminRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DashboardRoute: DashboardRouteWithChildren,
@@ -1071,6 +1226,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   OauthConsentRoute: OauthConsentRoute,
+  PreviewAdminRoute: PreviewAdminRouteWithChildren,
   PreviewDashboardRoute: PreviewDashboardRoute,
   PreviewMoviesRoute: PreviewMoviesRoute,
   PreviewNotificationsRoute: PreviewNotificationsRoute,
