@@ -46,8 +46,10 @@ The Compose rehearsal runs in a separate job.
 
 Base images are pinned by digest next to their tag. The digests name the
 multi-platform index, so AMD64 and ARM64 builds use the same line. Actions
-are pinned by commit. Refresh both by hand. To find the current digest of a
-tag, run
+are pinned by commit. Nothing updates them automatically, so security updates
+of the base images arrive only when someone refreshes the digests. The weekly
+advisory check below reads the lockfiles, not the images. To find the current
+digest of a tag, run
 
 ```sh
 docker buildx imagetools inspect debian:bookworm-slim
