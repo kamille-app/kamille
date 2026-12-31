@@ -255,10 +255,7 @@ mod tests {
             .layer(Extension(User {
                 id: "example".into(),
             }))
-            .layer(Extension(AppSession {
-                id: "example-session".into(),
-                signed_in_at: 0,
-            }));
+            .layer(Extension(AppSession::for_tests()));
         for (method, suffix, field) in [
             ("GET", "top?period=short_term", "period"),
             ("GET", "plays?limit=101", "limit"),

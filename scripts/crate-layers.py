@@ -4,6 +4,7 @@
 kamille-shared stays pure, kamille-platform builds only on it, and in a feature
 crate src/core knows no framework and no kamille-platform, whose types come from
 one, and src/outbound does not know src/inbound.
+Only the sign-in check may say that a request comes from a signed-in session.
 Exceptions live in api/layers.toml. An exception that nothing needs is an error.
 Run --self-test to check the rules themselves.
 """
@@ -21,6 +22,10 @@ SHARED, PLATFORM = "kamille-shared", "kamille-platform"
 OUTSIDE = r"(?:axum|hyper|sqlx|sea[-_]orm|reqwest|redis|aws)(?:[-_]\w+)*"
 IMPURE = re.compile(rf"{OUTSIDE}|tower(?:-\w+)*")
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
+# Where kamille-platform defines the call, and the sign-in check that makes it.
+SIGNED_IN = "after_sign_in"
+SIGN_IN_CHECK = {"api/crates/platform/src/request.rs", "api/server/src/public/mod.rs"}
+TEST_SESSIONS = "test-sessions"
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
@@ -65,12 +70,21 @@ def layer_files(crate, layer):
 def check(root):
     api = root / "api"
     common = tomllib.loads((api / "Cargo.toml").read_text())["workspace"].get("dependencies", {})
-    crates = {}
+    crates, errors = {}, []
     for path in [api / "server/Cargo.toml", *sorted(api.glob("crates/*/Cargo.toml"))]:
         manifest = tomllib.loads(path.read_text())
-        crates[manifest["package"]["name"]] = (path.parent, [*dependencies(manifest, common)])
+        name = manifest["package"]["name"]
+        crates[name] = (path.parent, [*dependencies(manifest, common)])
+        # Tests alone may build a session, so nothing else may ask for the helper.
+        if TEST_SESSIONS in str({**manifest, "dev-dependencies": {}}) and name != PLATFORM:
+            errors.append(f"{name} may turn on {TEST_SESSIONS} only in [dev-dependencies]")
+        for file in path.parent.glob("src/**/*.rs"):
+            source = file.relative_to(root).as_posix()
+            code = COMMENT_OR_TEXT.sub(" ", file.read_text())
+            if source not in SIGN_IN_CHECK and re.search(rf"\b{SIGNED_IN}\b", code):
+                errors.append(f"{source} must not call {SIGNED_IN}. Only the sign-in check may")
 
-    errors = [f"Missing crate {name}" for name in (SHARED, PLATFORM) if name not in crates]
+    errors += [f"Missing crate {name}" for name in (SHARED, PLATFORM) if name not in crates]
     found = {}  # (from, to) pairs that an exception may allow
     for name, (folder, needs) in crates.items():
         if folder.parent != api / "crates":
@@ -127,7 +141,9 @@ def self_test():
         "api/crates/music/src/inbound/mod.rs": "use crate::{core::play, outbound::read};",
     }
     shared, platform, music = (f"api/crates/{c}/Cargo.toml" for c in ("shared", "platform", "music"))
-    core, outbound = (f"api/crates/music/src/{layer}/mod.rs" for layer in ("core", "outbound"))
+    core, outbound, inbound = (
+        f"api/crates/music/src/{layer}/mod.rs" for layer in ("core", "outbound", "inbound")
+    )
     stale = '\n[[allow]]\nfrom = "kamille-music"\nto = "kamille-social"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
         (None, "", None),
@@ -143,6 +159,10 @@ def self_test():
         (core, "\nuse crate::{core::{a, b}, outbound::read};", f"{core} -> outbound"),
         (core, "\nuse super::super::inbound::page;", f"{core} -> inbound"),
         (outbound, "\nuse crate::inbound::page;", f"{outbound} -> inbound"),
+        (inbound, "\nfn a() { AppSession::after_sign_in(id, 0); }", f"{inbound} must not call"),
+        (inbound, "\n// after_sign_in is not for this file", None),
+        (music, 'kamille-shared = { features = ["test-sessions"] }', "only in [dev-dependencies]"),
+        (music, '[dev-dependencies]\nkamille-platform = { features = ["test-sessions"] }', None),
         ("api/layers.toml", stale, "no longer needed"),
         ("api/layers.toml", stale.replace("Old", ""), "needs a reason"),
     ]

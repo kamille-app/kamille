@@ -5,6 +5,11 @@ version = "0.1.0"
 publish = false
 license = "AGPL-3.0-only"
 
+[features]
+# Lets a test build the session of a request without a sign-in. Only the
+# [dev-dependencies] of a crate may turn it on.
+test-sessions = []
+
 [dependencies]
 kamille-shared = { workspace = true }
 axum = { workspace = true }
