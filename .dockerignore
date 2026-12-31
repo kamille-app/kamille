@@ -11,6 +11,10 @@ api/*
 !api/migrations/
 api/migrations/*
 !api/migrations/[0-9][0-9][0-9][0-9]_*.sql
+!api/crates/
+api/crates/*/*
+!api/crates/*/Cargo.toml
+!api/crates/*/src/
 !api/server/
 api/server/*
 !api/server/Cargo.toml

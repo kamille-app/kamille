@@ -3,12 +3,15 @@ FROM rust:1-bookworm AS build
 WORKDIR /app/api
 ENV CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 COPY api/Cargo.toml api/Cargo.lock ./
+COPY api/crates/platform/Cargo.toml crates/platform/
+COPY api/crates/shared/Cargo.toml crates/shared/
 COPY api/server/Cargo.toml server/
-RUN mkdir -p server/src/bin && touch server/src/lib.rs && echo 'fn main() {}' >server/src/main.rs && cp server/src/main.rs server/src/bin/kamille.rs && cargo build --jobs 4 --release --locked -p kamille-api --lib && rm -rf server/src
+RUN mkdir -p server/src/bin && for crate in crates/* server; do mkdir -p "$crate/src" && touch "$crate/src/lib.rs" || exit 1; done && echo 'fn main() {}' >server/src/main.rs && cp server/src/main.rs server/src/bin/kamille.rs && cargo build --jobs 4 --release --locked -p kamille-api --lib && rm -rf crates/*/src server/src
 COPY api/reader.json ./
+COPY api/crates/ crates/
 COPY api/server/src/ server/src/
 COPY api/server/templates/ server/templates/
-RUN touch server/src/lib.rs && cargo build --jobs 4 --release --locked -p kamille-api --bins
+RUN touch crates/*/src/lib.rs server/src/lib.rs && cargo build --jobs 4 --release --locked -p kamille-api --bins
 
 FROM oven/bun:1.4.4 AS grants
 WORKDIR /app
