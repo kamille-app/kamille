@@ -30,18 +30,15 @@ preserve the original Host, path, query, request body and content headers,
 and disable caching of API and signed file responses. Support streaming and
 uploads up to 10 MiB. Do not publish the API, data services or storage console.
 
-By default the API sees the internal web proxy as the client. IP-based
-rate limits can therefore be shared across users. For a shared deployment,
-apply per-client limits at your TLS proxy as well. Never trust forwarded
-addresses from an unverified client.
-
-Edit the existing keys in `.env` before starting the public listener.
+Edit the existing keys in `.env` before starting the public listener. Add the
+last one so that Kamille knows [each visitor's address](#behind-a-tls-proxy).
 
 ```dotenv
 KAMILLE_PUBLIC_ORIGIN=https://journal.example.org
 KAMILLE_LOCAL_HTTP=0
 KAMILLE_REGISTRATION=closed
 EMAIL_DELIVERY=off
+KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1
 ```
 
 Use your own domain. A closed installation accepts accounts created by the
@@ -54,6 +51,77 @@ Store optional API settings in a private `.env.integrations` file next to
 Run `docker compose up -d --build` after changes. Shell variables take
 precedence over Compose's .env file. Use a clean shell without unrelated
 service credentials.
+
+### Behind a TLS proxy
+
+Kamille counts sign-ins and other limited requests per address and shows
+the address in new-device emails. Your TLS proxy has to pass the visitor's
+address on, and Kamille has to know which proxy to believe.
+
+1. Have the proxy send the address it sees in `X-Forwarded-For`. Caddy does
+   this by default. For nginx, add
+   `proxy_set_header X-Forwarded-For $remote_addr;`.
+2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
+   web container sees it. A proxy on the same host arrives from
+   `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
+   CDN sits in front of your proxy and the proxy extends the header, list the
+   CDN's ranges too.
+3. Run `docker compose up -d`, sign in through your public address and check
+   the address of the newest session.
+
+```sh
+docker compose exec db psql -U postgres -d kamille -Atc \
+  'SELECT ip_address FROM public.session ORDER BY created_at DESC LIMIT 1'
+```
+
+This should be your own address. IPv6 addresses are shortened to their /64
+network. If it is the proxy's address, use that value in step 2. Some
+Docker setups, such as rootless Docker, use a different one.
+
+The setting is empty by default. The web container then ignores
+`X-Forwarded-For` and passes on the address that connected to it. Without a
+proxy that is the visitor, and with one it is the proxy. List only proxies
+you run or rely on. Local HTTP on `localhost` needs no setting.
+
+The API accepts visitor addresses only from the web container. For this,
+Compose gives that container the fixed address `172.16.83.2` in a small
+network named `front`. If `172.16.83.0/28` is in use on your host, set the
+first three numbers of another private network, for example
+`KAMILLE_WEB_NETWORK=10.83.16`. The proxy on the host then arrives from
+`10.83.16.1`. A proxy that runs in its own container can join `front` with a
+fixed address from 3 to 7 and forward to `web:80`.
+
+### HTTPS only in browsers
+
+Pages tell browsers to use only HTTPS for your host for one year, with the
+`Strict-Transport-Security` header. The default is `max-age=31536000` and
+leaves your other subdomains alone. If every subdomain of the host uses
+HTTPS, you can include them in `.env`.
+
+```dotenv
+KAMILLE_HSTS=max-age=31536000; includeSubDomains
+```
+
+Add `; preload` only if you want browsers to ship with this rule for your
+domain. Leaving their list takes months. A
+[separately hosted site](spa-build.md#static-site-for-a-separate-api) uses a
+build variable for the same choice.
+
+### Memory limits
+
+Docker restarts the API when it uses more than 1 GiB and the web container
+when it uses more than 512 MiB, which leaves the rest of the host to the
+database. Both are well above what a small installation needs. Change them in
+`.env`, for example on a host with little memory or for many users.
+
+```dotenv
+KAMILLE_API_MEMORY=2g
+KAMILLE_WEB_MEMORY=512m
+```
+
+PostgreSQL, Redis and the file storage have no limit, because stopping them
+in the middle of a write is worse than using more memory. If you want one,
+add `mem_limit` to the service in a `compose.override.yaml` file.
 
 ## External requests
 

@@ -1,8 +1,20 @@
 import { createHash } from "node:crypto";
 import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../src/lib/http/content-security-policy.ts";
 
+/** Covers only the site's own host unless the operator asks for more. */
+export function hsts(value = "") {
+  if (
+    value &&
+    !/^max-age=\d{1,10}(?:; includeSubDomains(?:; preload)?)?$/.test(value)
+  )
+    throw new Error(
+      'VITE_KAMILLE_HSTS must look like "max-age=31536000; includeSubDomains"'
+    );
+  return value || "max-age=31536000";
+}
+
 export const securityHeaders = {
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  "Strict-Transport-Security": hsts(),
   "Cross-Origin-Opener-Policy": "same-origin",
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
@@ -13,7 +25,7 @@ export const securityHeaders = {
 };
 
 // The published shell needs hashes for its inline theme and hydration scripts.
-export function staticShell(rendered: string) {
+export function staticShell(rendered: string, transport?: string) {
   const html = new HTMLRewriter()
     .on("[nonce]", {
       element(element) {
@@ -64,6 +76,7 @@ export function staticShell(rendered: string) {
 
   const headers = {
     ...securityHeaders,
+    "Strict-Transport-Security": hsts(transport),
     "Content-Security-Policy": policy,
   };
   // Cover every URL that can be rewritten to the same shell.

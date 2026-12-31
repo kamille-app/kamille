@@ -51,4 +51,30 @@ ready
 cli registrations status | grep '^closed '
 python3 -I scripts/compose-http.py login <"$scratch/pass"
 cli registrations open | grep '^open '
-echo 'Compose passed signup controls, login, signed upload and download, revocation and restart.'
+# Behind HTTPS, the API records the address that the web container saw. Once
+# the TLS proxy is listed, it records the address that this proxy added.
+site=https://journal.example.org
+sed "s|^KAMILLE_PUBLIC_ORIGIN=.*|KAMILLE_PUBLIC_ORIGIN=$site|; s|^KAMILLE_LOCAL_HTTP=.*|KAMILLE_LOCAL_HTTP=0|" \
+  "$scratch/test.env" >"$scratch/https.env"
+mv "$scratch/https.env" "$scratch/test.env"
+signed_in_from() {
+  stack up -d
+  ready
+  python3 -I scripts/compose-http.py login "$site" <"$scratch/pass"
+  address=$(stack exec -T db psql -U postgres -d kamille -Atc \
+    'SELECT ip_address FROM public.session ORDER BY created_at DESC LIMIT 1')
+  if [[ "$address" != "$1" ]]; then
+    echo "The API recorded $address, expected $1" >&2
+    return 1
+  fi
+}
+transport() {
+  curl --noproxy '*' --silent --show-error --fail --head http://localhost:8080/privacy |
+    tr -d '\r' | grep -ix "strict-transport-security: $1"
+}
+signed_in_from 172.16.83.1
+transport 'max-age=31536000'
+printf 'KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1\nKAMILLE_HSTS=max-age=600; includeSubDomains\n' >>"$scratch/test.env"
+signed_in_from 198.51.100.7
+transport 'max-age=600; includeSubDomains'
+echo 'Compose passed signup controls, login, signed upload and download, revocation, restart and visitor addresses.'

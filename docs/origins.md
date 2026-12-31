@@ -21,6 +21,11 @@ For a single origin, terminate TLS at a proxy that serves the SPA and forwards A
 that same origin. Reject unexpected hostnames at the proxy and keep the API
 port private. Browser writes must send the matching Origin header. Session,
 signup proof and OAuth state cookies are host-only and secure over HTTPS.
+With Compose, also [name your TLS proxy](self-hosting.md#behind-a-tls-proxy)
+so that limits count each visitor separately. Without Compose, set
+`KAMILLE_API_TRUSTED_PROXIES` on the API to the CIDR range of the proxy that
+connects to it, for example `192.0.2.7/32`, and have that proxy replace
+`X-Real-IP` with the visitor's address. Separate several ranges with commas.
 
 Register the exact callback URL with each enabled OAuth provider. For
 example, Google Calendar uses
@@ -114,6 +119,7 @@ for each host and all generated links return to the configured one.
 
 Local HTTP fails startup with edge secrets, trusted proxy ranges, Cloudflare
 proxy ranges or `RAILWAY_ENVIRONMENT_ID`. Leave these variables unset.
+Compose sets the trusted proxy range itself, and only when local HTTP is off.
 The Compose mode does not log mail proofs or reset links. The separate
 [Vite development setup](../api/README.md#running-the-listener) uses a
 debug API on `127.0.0.1` with `KAMILLE_LOCAL_HTTP=1` and no explicit

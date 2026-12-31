@@ -86,6 +86,22 @@ it("emits one deterministic WebsiteRelease with only public fingerprints", () =>
   });
 });
 
+it("accepts the HTTPS rule that the build chose, but no unknown value", () => {
+  const chosen = headers.replace(
+    "max-age=31536000",
+    "max-age=600; includeSubDomains"
+  );
+  writeFileSync(join(site, "_headers"), chosen);
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  expect((JSON.parse(result.stdout) as WebsiteRelease).headers).toBe(chosen);
+  writeFileSync(
+    join(site, "_headers"),
+    headers.replace("max-age=31536000", "max-age=600; other")
+  );
+  expect(run().stderr).toContain("VITE_KAMILLE_HSTS");
+});
+
 it.each([
   "https://app.invalid",
   "https://user@site.example",
