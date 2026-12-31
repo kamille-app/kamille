@@ -42,7 +42,7 @@ Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
 | --- | --- |
 | [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, HTTP replies and time zones. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, HTTP replies, time zones, the encryption key and the public address. |
 
 Most features are still files in `api/server/src`.
 
@@ -165,7 +165,8 @@ Each client is next to the code that uses it. There is no common client yet.
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
 
 [public/integrations.rs](../api/server/src/public/integrations.rs) starts and ends
-connections. Provider tokens are stored encrypted, see `integration_key.rs`.
+connections. Provider tokens are stored encrypted
+([integration_key.rs](../api/crates/platform/src/integration_key.rs)).
 [Optional integrations](integrations.md) explains what each service needs.
 
 ### Assistant connector
@@ -241,11 +242,11 @@ Each gets the same three folders, for example in `api/crates/music/src/`.
   crates would depend on each other.
 - **A move changes no behavior.** Routes, answers and settings stay the same.
 
-These pull requests are the first steps. Some are still open.
+These pull requests are the first steps:
 
-- [#39](https://github.com/kamille-app/kamille/pull/39) moves the encryption key and the origin helpers to `platform`.
-- [#41](https://github.com/kamille-app/kamille/pull/41) makes mail depend on a check at startup.
-- [#42](https://github.com/kamille-app/kamille/pull/42) moves small JSON and paging helpers from music to `shared`.
+- [#39](https://github.com/kamille-app/kamille/pull/39) moved the encryption key and the origin helpers to `platform`.
+- [#41](https://github.com/kamille-app/kamille/pull/41) made mail depend on a check at startup.
+- [#42](https://github.com/kamille-app/kamille/pull/42) moved small JSON and paging helpers from music to `shared`.
 - [#45](https://github.com/kamille-app/kamille/pull/45) removes calls to a worker that no longer exists.
 
 Until a feature has its crate, put new code next to the existing code. Do keep
