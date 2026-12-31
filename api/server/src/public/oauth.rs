@@ -136,7 +136,7 @@ fn error_page(status: StatusCode, message: &str) -> Response {
     (status, [(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
-const AUTHORIZE_FIELDS: [&str; 8] = [
+pub(super) const AUTHORIZE_FIELDS: [&str; 8] = [
     "response_type",
     "client_id",
     "redirect_uri",
@@ -147,18 +147,14 @@ const AUTHORIZE_FIELDS: [&str; 8] = [
     "resource",
 ];
 
-fn authorize_params(uri: &Uri) -> Map<String, Value> {
-    let mut params = Map::new();
-    for (name, value) in form_urlencoded::parse(uri.query().unwrap_or("").as_bytes()) {
-        if AUTHORIZE_FIELDS.contains(&name.as_ref()) {
-            params
-                .entry(name.into_owned())
-                .or_insert_with(|| Value::String(value.into_owned()));
-        }
-    }
-    // URLSearchParams.get takes the first occurrence, even if it is too long.
-    params.retain(|_, v| v.as_str().is_some_and(|s| s.encode_utf16().count() <= 2000));
-    params
+fn authorize_params(uri: &Uri) -> Result<Map<String, Value>, &'static str> {
+    let query = uri.query().unwrap_or("").as_bytes();
+    let mut params = consent::single(form_urlencoded::parse(query).into_owned())?;
+    params.retain(|k, v| {
+        AUTHORIZE_FIELDS.contains(&k.as_str())
+            && v.as_str().is_some_and(|s| s.encode_utf16().count() <= 2000)
+    });
+    Ok(params)
 }
 
 async fn authorize(
@@ -173,7 +169,10 @@ async fn authorize(
             "Too many sign-in attempts from here. Wait a minute, then try again.",
         );
     }
-    let params = authorize_params(&uri);
+    let params = match authorize_params(&uri) {
+        Ok(params) => params,
+        Err(message) => return error_page(StatusCode::BAD_REQUEST, message),
+    };
     if params
         .get("client_id")
         .and_then(Value::as_str)
@@ -351,12 +350,18 @@ fn form(raw: &[u8], is_json: bool, revoke: bool) -> Option<Map<String, Value>> {
         fields.retain(|key, value| allowed(key) && value.is_string());
         return Some(fields);
     }
-    Some(
-        form_urlencoded::parse(raw.strip_prefix(b"?").unwrap_or(raw))
-            .filter(|(key, _)| allowed(key))
-            .map(|(key, value)| (key.into_owned(), Value::String(value.into_owned())))
-            .collect(),
-    )
+    let mut fields = Map::new();
+    for (key, value) in form_urlencoded::parse(raw.strip_prefix(b"?").unwrap_or(raw)) {
+        // RFC 6749, section 3.2: a parameter may appear only once here too.
+        if allowed(&key)
+            && fields
+                .insert(key.into_owned(), Value::String(value.into_owned()))
+                .is_some()
+        {
+            return None;
+        }
+    }
+    Some(fields)
 }
 
 async fn credentials<const REVOKE: bool>(
@@ -532,8 +537,8 @@ mod tests {
 
     #[tokio::test]
     async fn authorization_never_redirects_to_the_supplied_destination() {
-        let uri = "/oauth/authorize?state=a%26b&client_id=first&client_id=second&redirect_uri=https%3A%2F%2Fexample.com&approve=true&client_secret=x".parse().unwrap();
-        let response = consent_redirect(&authorize_params(&uri));
+        let uri = "/oauth/authorize?state=a%26b&client_id=first&redirect_uri=https%3A%2F%2Fexample.com&approve=true&client_secret=x".parse().unwrap();
+        let response = consent_redirect(&authorize_params(&uri).unwrap());
         assert_eq!(response.status(), StatusCode::FOUND);
         assert_eq!(
             response.headers()[header::LOCATION],
@@ -545,10 +550,36 @@ mod tests {
         assert!(body(denied).await.contains("&lt;script&gt;&amp;"));
     }
 
+    #[tokio::test]
+    async fn authorization_refuses_a_repeated_parameter_on_its_own_page() {
+        // Without a database, a request that is read successfully gets 503.
+        let send = |query: String| {
+            authorize(
+                Extension(Writer(None)),
+                Extension("192.0.2.4".parse().unwrap()),
+                Extension(Arc::new(Limits::default())),
+                format!("/oauth/authorize?{query}").parse().unwrap(),
+            )
+        };
+        let query = format!(
+            "client_id=app&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&response_type=code&scope=read&state=a&code_challenge={}&code_challenge_method=S256",
+            "b".repeat(43)
+        );
+        let once = send(query.clone()).await;
+        assert_eq!(once.status(), StatusCode::SERVICE_UNAVAILABLE);
+        for name in AUTHORIZE_FIELDS.into_iter().chain(["other"]) {
+            let refused = send(format!("{query}&{name}=x&{name}=y")).await;
+            assert_eq!(refused.status(), StatusCode::BAD_REQUEST, "{name}");
+            assert!(!refused.headers().contains_key(header::LOCATION));
+            assert_eq!(refused.headers()[header::CACHE_CONTROL], "no-store");
+            assert!(body(refused).await.contains("may appear only once"));
+        }
+    }
+
     #[test]
     fn credentials_are_endpoint_specific_and_basic_cannot_come_from_a_form() {
         let fields = form(
-            b"client_id=one&client_id=two&basic=spoof&code=a%2Bb&token=other",
+            b"client_id=two&basic=spoof&code=a%2Bb&token=other&token=ignored",
             false,
             false,
         )
@@ -557,6 +588,9 @@ mod tests {
             Value::Object(fields),
             json!({"client_id":"two","code":"a+b"})
         );
+        for revoke in [false, true] {
+            assert!(form(b"client_id=one&client_id=two", false, revoke).is_none());
+        }
         let fields = form(
             br#"{"basic":"spoof","client_id":7,"scope":"read","token":"secret"}"#,
             true,
