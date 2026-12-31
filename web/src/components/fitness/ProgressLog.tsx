@@ -57,6 +57,13 @@ type DraftPhoto = {
   previewUrl: string;
 };
 
+type DraftEntry = {
+  recordedAt: string;
+  notes: string;
+  photos: DraftPhoto[];
+  measurements: DraftMeasurement[];
+};
+
 type ProgressPhoto = {
   id: string;
   url: string | null;
@@ -237,7 +244,9 @@ export function ProgressLog() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async () => {
+    // The entry comes with the tap: the form can be changed while it waits.
+    mutationFn: async (entry: DraftEntry) => {
+      const { recordedAt, notes, photos, measurements } = entry;
       const message = draftError(measurements, photos.length);
       if (message) {
         throw new Error(message);
@@ -267,14 +276,17 @@ export function ProgressLog() {
         );
       }
     },
-    onSuccess: () => {
-      for (const photo of photos) {
+    onSuccess: (_, saved) => {
+      for (const photo of saved.photos) {
         URL.revokeObjectURL(photo.previewUrl);
       }
-      setPhotos([]);
-      setMeasurements([]);
-      setNotes("");
-      setRecordedAt(today);
+      // What was added or changed since belongs to the next entry.
+      setPhotos((now) => now.filter((photo) => !saved.photos.includes(photo)));
+      setMeasurements((now) =>
+        now.filter((row) => !saved.measurements.includes(row))
+      );
+      setNotes((now) => (now === saved.notes ? "" : now));
+      setRecordedAt((now) => (now === saved.recordedAt ? today : now));
       setPage(1);
       void refreshBodyWeight(queryClient);
       toast.success("Progress entry saved");
@@ -432,7 +444,7 @@ export function ProgressLog() {
         className="space-y-4 rounded-md border p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          createMutation.mutate();
+          createMutation.mutate({ recordedAt, notes, photos, measurements });
         }}
       >
         <div className="space-y-2">

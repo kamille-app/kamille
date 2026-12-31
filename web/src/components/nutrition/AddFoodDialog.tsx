@@ -64,6 +64,12 @@ type SearchedSource = {
   status: "answered" | "no_answer" | "not_asked";
 };
 
+/** With the day and hour of the tap: they can be changed while it waits. */
+type FoodLog = {
+  readBody: () => Record<string, unknown>;
+  at: { date: string; hour: number };
+};
+
 type Tab = "recent" | "recipes" | "foods" | "quick";
 const TABS: Array<[Tab, string]> = [
   ["recent", "Recent"],
@@ -217,22 +223,22 @@ function AddFoodPanel({
     // Reads what was typed here, so that a number it cannot read shows as an
     // error like any other. A batch of one, as only a batch takes the entry's
     // id from here: sent twice, it is logged once.
-    mutationFn: async (readBody: () => Record<string, unknown>) => {
+    mutationFn: async ({ readBody, at }: FoodLog) => {
       const entry = readBody();
       return outbox.submit<{ entries: LogEntry[] }>({
         kind: "food",
         url: "/api/nutrition/entries/batch",
         body: {
-          localDate: when.date,
-          loggedHour: when.hour,
+          localDate: at.date,
+          loggedHour: at.hour,
           entries: [{ ...entry, id: crypto.randomUUID() }],
         },
         title: opened ? itemName(opened) : String(entry.name || "Quick add"),
-        note: shortHour(when.hour),
-        day: when.date,
+        note: shortHour(at.hour),
+        day: at.date,
       });
     },
-    onSuccess: async (result) => {
+    onSuccess: async (result, { at }) => {
       const pendingPhoto = photoRef.current;
       if (result.state === "waiting") {
         onClose();
@@ -250,12 +256,12 @@ function AddFoodPanel({
         // closes and a failure only says so.
         void uploadPhotoForNewEntry(pendingPhoto, saved.id, () =>
           queryClient.invalidateQueries({
-            queryKey: ["nutrition-day", when.date],
+            queryKey: ["nutrition-day", at.date],
           })
         );
       }
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { at }) => {
       sending.current = false;
       toast.error(
         saveFailure(
@@ -265,14 +271,14 @@ function AddFoodPanel({
         )
       );
       void queryClient.invalidateQueries({
-        queryKey: ["nutrition-day", when.date],
+        queryKey: ["nutrition-day", at.date],
       });
     },
   });
   const send = (readBody: () => Record<string, unknown>) => {
     if (!sending.current) {
       sending.current = true;
-      log.mutate(readBody);
+      log.mutate({ readBody, at: when });
     }
   };
 

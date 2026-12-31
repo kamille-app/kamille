@@ -327,14 +327,25 @@ export async function refreshTasks(queryClient: QueryClient): Promise<void> {
   void queryClient.refetchQueries({ queryKey: taskKeys.all, type: "inactive" });
 }
 
-/** Any write refreshes every task query. */
-export function useTaskMutation<TInput, TResult = unknown>(
+type TaskSave<TInput, TResult> = {
+  send: (input: TInput) => Promise<TResult>;
+  input: TInput;
+};
+
+/**
+ * Any write refreshes every task query.
+ *
+ * What is sent is what the page showed at the tap. Without a connection the
+ * request waits, and TanStack would then call the `mutationFn` of the latest
+ * draw, with the tasks, the day and the text of that moment.
+ */
+export function useTaskMutation<TInput = void, TResult = unknown>(
   mutationFn: (input: TInput) => Promise<TResult>,
   options: { success?: string } = {}
 ) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
+  const save = useMutation({
+    mutationFn: ({ send, input }: TaskSave<TInput, TResult>) => send(input),
     onSuccess: async () => {
       await refreshTasks(queryClient);
       if (options.success) {
@@ -343,6 +354,14 @@ export function useTaskMutation<TInput, TResult = unknown>(
     },
     onError: (error: Error) => toast.error(error.message),
   });
+  type Options = Parameters<typeof save.mutate>[1];
+  return {
+    isPending: save.isPending,
+    mutate: (input: TInput, then?: Options) =>
+      save.mutate({ send: mutationFn, input }, then),
+    mutateAsync: (input: TInput, then?: Options) =>
+      save.mutateAsync({ send: mutationFn, input }, then),
+  };
 }
 
 export type TaskPatch = Record<string, unknown>;

@@ -250,12 +250,12 @@ export function QuickAdd({
       { body: typedTask(), project: name },
       {
         onSuccess: ({ state }) => {
-          // Text typed since is the next task, not the one that was saved.
-          if (input.current && input.current.value !== content) {
-            return;
-          }
           if (onAdded) {
             onAdded(name, state === "waiting");
+            return;
+          }
+          // Text typed since is the next task, not the one that was saved.
+          if (input.current && input.current.value !== content) {
             return;
           }
           // Ready for the next one, in the same place, like Todoist.
