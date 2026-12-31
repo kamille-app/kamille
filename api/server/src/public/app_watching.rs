@@ -3,13 +3,10 @@ pub(super) mod catalogue;
 mod changes;
 mod diary;
 #[cfg(all(test, feature = "queue-rehearsal"))]
-mod rehearsal;
+pub(super) mod rehearsal;
 use kamille_api::jobs::catalogue::Catalogue;
 
-use super::{
-    Contract, Writer,
-    effects::{self, AppInput},
-};
+use super::{Contract, Writer, effects::AppInput};
 use crate::{
     User,
     import_states::{current, detail},
@@ -17,8 +14,7 @@ use crate::{
 };
 use axum::{
     Extension, Router,
-    body::Body,
-    extract::{FromRequest, Path, Request, State},
+    extract::{Path, Request, State},
     handler::Handler,
     http::{StatusCode, Uri},
     middleware::{self, Next},
@@ -46,12 +42,12 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/watching/titles",
-            stored(screen_titles::titles, "watching.titles")
+            stored(screen_titles::titles)
                 .merge(operation::<true, true>(M::POST, "watching.addTitle")),
         )
         .route(
             "/api/v1/watching/titles/{id}",
-            stored(catalogue::detail, "watching.title")
+            stored(catalogue::detail)
                 .merge(operation::<true, true>(M::PATCH, "watching.editTitle"))
                 .merge(operation::<true, false>(M::DELETE, "watching.deleteTitle")),
         )
@@ -65,7 +61,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/watching/titles/{id}/seasons/{seasonNumber}",
-            stored(catalogue::season, "watching.season"),
+            stored(catalogue::season),
         )
         .route(
             "/api/v1/watching/titles/{id}/seasons/{seasonNumber}/rating",
@@ -82,7 +78,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/watching/top-picks",
-            stored(crate::top_picks::picks, "watching.picks"),
+            stored(crate::top_picks::picks),
         )
         .route(
             "/api/v1/watching/top-picks/{kind}",
@@ -96,18 +92,15 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/v1/watching/imports",
             operation::<true, true>(M::POST, "watching.createImport"),
         )
-        .route(
-            "/api/v1/watching/imports/current",
-            stored(current::<false>, "watching.currentImport"),
-        )
+        .route("/api/v1/watching/imports/current", stored(current::<false>))
         .route(
             "/api/v1/watching/imports/{id}",
-            stored(detail::<false>, "watching.readImport")
+            stored(detail::<false>)
                 .merge(operation::<true, false>(M::DELETE, "watching.removeImport")),
         )
         .route(
             "/api/v1/watching/imports/{id}/rows",
-            stored(crate::import_rows::rows::<false>, "watching.rows"),
+            stored(crate::import_rows::rows::<false>),
         )
         .route(
             "/api/v1/watching/imports/{id}/rows/{rowId}",
@@ -122,18 +115,12 @@ pub(super) fn routes() -> Router<PgPool> {
 
 // Only these GETs can request a catalogue refresh or import maintenance.
 // Keep the layer on the GET itself: a DELETE's 204 is a final answer.
-fn stored<T: 'static>(
-    reader: impl Handler<T, PgPool>,
-    action: &'static str,
-) -> MethodRouter<PgPool> {
-    get(reader).route_layer(middleware::from_fn_with_state(action, finish_read))
+fn stored<T: 'static>(reader: impl Handler<T, PgPool>) -> MethodRouter<PgPool> {
+    get(reader).route_layer(middleware::from_fn(finish_read))
 }
 
 async fn finish_read(
-    State(action): State<&'static str>,
     Extension(writer): Extension<Writer>,
-    Extension(user): Extension<User>,
-    Path(params): Path<Params>,
     mut req: Request,
     next: Next,
 ) -> Response {
@@ -143,22 +130,11 @@ async fn finish_read(
         req.extensions_mut()
             .insert(crate::web_watching::Direct(db.clone()));
     }
-    let (parts, body) = req.into_parts();
-    let response = next.run(Request::from_parts(parts.clone(), body)).await;
-    if response.status() != StatusCode::NO_CONTENT {
-        return response;
-    }
-    if super::media::imports::enabled(false) {
+    let response = next.run(req).await;
+    if response.status() == StatusCode::NO_CONTENT {
         return catalogue::unavailable();
     }
-    let Some(pool) = writer.0 else {
-        return Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
-    };
-    let req = Request::from_parts(parts, Body::empty());
-    match AppInput::<false, false>::from_request(req, &()).await {
-        Ok(input) => effects::app(&pool, &user.id, action, json!(params), input).await,
-        Err(error) => error.into_response(),
-    }
+    response
 }
 
 // The matched method fixes the operation and its key and body requirements.
@@ -209,7 +185,7 @@ fn operation<const KEY: bool, const BODY: bool>(
             {
                 return answer;
             }
-            effects::app(&pool, &user.id, action, json!(params), input).await
+            catalogue::unavailable()
         },
     )
 }
@@ -218,7 +194,7 @@ fn operation<const KEY: bool, const BODY: bool>(
 mod tests {
     use super::*;
     use crate::public::AppSession;
-    use axum::body::to_bytes;
+    use axum::body::{Body, to_bytes};
     use serde_json::Value;
     use tower::ServiceExt;
 
@@ -291,7 +267,7 @@ mod tests {
         let app = Router::new()
             .route(
                 "/test",
-                stored(|| async { StatusCode::NO_CONTENT }, "watching.title")
+                stored(|| async { StatusCode::NO_CONTENT })
                     .delete(|| async { StatusCode::NO_CONTENT }),
             )
             .layer(Extension(Writer(None)))

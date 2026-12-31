@@ -1,3 +1,5 @@
+import { parseBootstrap } from "./dashboard-schema";
+
 export type { DashboardUser } from "./dashboard-schema";
 
 export async function fetchDashboardBootstrap(
@@ -19,15 +21,11 @@ export async function fetchDashboardBootstrap(
     return null;
   }
   if (response.ok) {
-    // Anonymous landing pages do not need the validation runtime.
-    const [{ parseBootstrap }, data] = await Promise.all([
-      import("./dashboard-schema"),
-      response.json().catch(() => null),
-    ]);
+    const data = await response.json().catch(() => null);
     signal.throwIfAborted();
-    const result = parseBootstrap(data);
-    if (result.success) {
-      const { user, storedTimeZone, availableProviders } = result.data;
+    const account = parseBootstrap(data);
+    if (account) {
+      const { user, storedTimeZone, availableProviders } = account;
       // Fitness preferences and the account switch code read ["user"].id.
       return { ...user, storedTimeZone, availableProviders };
     }
