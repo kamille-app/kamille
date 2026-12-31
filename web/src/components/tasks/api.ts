@@ -464,6 +464,16 @@ export const taskApi = {
 };
 
 /**
+ * The task and the time at the tap. Without a connection the request waits, and
+ * by then the day can be over or the task changed.
+ */
+type Tap = Pick<TaskItem, "id" | "version" | "checked"> & {
+  today: string;
+  now: string;
+  forever: boolean | undefined;
+};
+
+/**
  * Ticks a task's circle: completes it (a repeating task moves to its next
  * date) or reopens it. A completion shows a toast with Undo, like Todoist.
  */
@@ -472,15 +482,15 @@ export function useToggleTask(task: TaskItem, today: string) {
     (completionId: string) => taskApi.undoCompletion(completionId),
     { success: "Undone" }
   );
-  return useTaskMutation(async (options: { forever?: boolean } = {}) => {
-    if (task.checked) {
-      return taskApi.reopenTask(task.id, { expectedVersion: task.version });
+  const toggle = useTaskMutation(async (tap: Tap) => {
+    if (tap.checked) {
+      return taskApi.reopenTask(tap.id, { expectedVersion: tap.version });
     }
-    const result = await taskApi.closeTask(task.id, {
-      today,
-      now: localClock(),
-      expectedVersion: task.version,
-      ...(options.forever ? { forever: true } : {}),
+    const result = await taskApi.closeTask(tap.id, {
+      today: tap.today,
+      now: tap.now,
+      expectedVersion: tap.version,
+      ...(tap.forever ? { forever: true } : {}),
     });
     const completion = result.completion;
     if (completion) {
@@ -488,7 +498,7 @@ export function useToggleTask(task: TaskItem, today: string) {
         waitsForTodoist(completion)
           ? "Done. Todoist will set the next date."
           : completion.nextDue
-            ? `Done. Next: ${formatDue(completion.nextDue, today)}`
+            ? `Done. Next: ${formatDue(completion.nextDue, tap.today)}`
             : "Task completed",
         {
           action: {
@@ -500,6 +510,19 @@ export function useToggleTask(task: TaskItem, today: string) {
     }
     return result;
   });
+  return {
+    isPending: toggle.isPending,
+    mutate: (
+      { forever }: { forever?: boolean } = {},
+      options?: Parameters<typeof toggle.mutate>[1]
+    ) => {
+      const { id, version, checked } = task;
+      toggle.mutate(
+        { id, version, checked, forever, today, now: localClock() },
+        options
+      );
+    },
+  };
 }
 
 /**
