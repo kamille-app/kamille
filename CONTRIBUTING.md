@@ -9,6 +9,8 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Development
 
+The [development guide](docs/development.md) covers how to run the app and each test suite.
+
 Use Bun for [web](docs/spa-build.md), stable Rust for [api](api/README.md)
 and PostgreSQL 16 and Redis for integration tests. The standalone application
 runs without a JavaScript application server.
