@@ -1,6 +1,6 @@
 //! Token clients can inspect and revoke existing access. No route here issues
 //! credentials. All writes are keyless in v1, including Apple Health batches.
-use super::{Contract, Writer, effects::AppInput, integrations, media};
+use super::{Contract, Writer, effects::AppInput, integrations, lane, media};
 use crate::{
     ApiError, User, about, connection_reads::mobile_apple_health, database::PREPARE,
     mobile_settings, not_found, parse_uuid, removal_mutations, sync_history,
@@ -40,8 +40,8 @@ fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
-// The private reader normally gets three setup flags from the gateway. Derive
-// them here, ignoring client headers. Calendar is never visible in the app.
+// The shared reader takes three setup flags in a header. Derive them here,
+// ignoring client headers. Calendar is never visible in the app.
 pub(super) fn provider_headers() -> HeaderMap {
     let mut headers = HeaderMap::new();
     let bits = match (
@@ -69,7 +69,7 @@ async fn list(
     _: AppInput<false, false>,
 ) -> Result<Response, ApiError> {
     match path.as_str() {
-        "/api/v1/ai-apps" => about::ai_apps::<true>(state, user).await,
+        "/api/v1/ai-apps" => about::ai_apps(state, user).await,
         "/api/v1/connector-tokens" => {
             let Some(writer) = writer else {
                 return Ok(unavailable());
@@ -82,7 +82,7 @@ async fn list(
                 .fetch_one(&writer)
                 .await
                 .map_err(ApiError::mobile)?;
-            about::connector_tokens::<true>(state, user).await
+            about::connector_tokens(state, user).await
         }
         "/api/v1/connections" => {
             let Some(writer) = writer else {
@@ -106,7 +106,7 @@ async fn list(
                     "Invalid sync history query",
                 ));
             }
-            let response = sync_history::history::<true, true>(state, user, query).await?;
+            let response = sync_history::history::<true>(state, user, query).await?;
             Ok(if response.status() == StatusCode::NO_CONTENT {
                 unavailable()
             } else {

@@ -1,5 +1,5 @@
 //! A synthetic app session exercises the same router and restricted database
-//! roles as the deployed service. No gateway or effect consumer is running.
+//! roles as the deployed service. No effect consumer is running.
 use super::*;
 use crate::public::{AppSession, app_books};
 use axum::body::to_bytes;

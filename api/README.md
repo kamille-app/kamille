@@ -99,9 +99,10 @@ grants. A deploy can therefore grant new functions before the previous version
 stops. Versions without this rule reject extra functions, so drain them first.
 Keep the previous grant set for rollback. The API never migrates at startup.
 
-Budget up to three reader connections, two writer connections and five
+Budget up to three reader connections, five writer connections and five
 identity connections per API process, plus the enabled worker
-pools. The reader uses read-only transactions, a two-second pool wait and
+pools. `KAMILLE_API_WRITER_CONNECTIONS` changes the number of writer
+connections, from 1 to 100. The reader uses read-only transactions, a two-second pool wait and
 a 3.5-second statement timeout. Check pool waits under load.
 
 ## Running the listener

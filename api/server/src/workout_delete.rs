@@ -1,5 +1,5 @@
-//! Discard live drafts or soft-delete saved workouts. Bun handles imported
-//! activities and cancellation of any pending Hevy export.
+//! The app discards live drafts or soft-deletes saved workouts. The worker
+//! handles imported activities and cancellation of any pending Hevy export.
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -12,15 +12,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Web {}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Mobile {
+struct Envelope {
     key: String,
     hash: String,
 }
@@ -28,18 +24,16 @@ struct Mobile {
 struct Command {
     kind: &'static str,
     id: Uuid,
-    key: Option<Uuid>,
-    hash: Option<String>,
+    key: Uuid,
+    hash: String,
 }
 
 fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Read the signed path directly, without percent-decoding the target.
+    // Read the path directly, without percent-decoding the target.
     let (prefix, target) = uri.path().rsplit_once('/')?;
-    let (kind, mobile) = match prefix {
-        "/api/fitness/live" => ("live", false),
-        "/api/fitness/workouts" => ("saved", false),
-        "/api/v1/fitness/live-workout" => ("live", true),
-        "/api/v1/fitness/workouts" => ("saved", true),
+    let kind = match prefix {
+        "/api/v1/fitness/live-workout" => "live",
+        "/api/v1/fitness/workouts" => "saved",
         _ => return None,
     };
     let id = parse_uuid(target)?;
@@ -52,16 +46,8 @@ fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
     if !body.trim_ascii_start().starts_with(b"{") {
         return None;
     }
-    let (key, hash) = if mobile {
-        let Mobile { key, hash } = serde_json::from_slice(body).ok()?;
-        if hash.len() != 64 || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
-            return None;
-        }
-        (Some(parse_uuid(&key)?), Some(hash))
-    } else {
-        serde_json::from_slice::<Web>(body).ok()?;
-        (None, None)
-    };
+    let Envelope { key, hash } = serde_json::from_slice(body).ok()?;
+    let key = mobile_key(&key, &hash)?;
     Some(Command {
         kind,
         id,
@@ -70,10 +56,10 @@ fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
     })
 }
 
-fn failure(code: Option<&str>, mobile: bool) -> Response {
+fn failure(code: Option<&str>) -> Response {
     let (status, reason) = match code {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
-        Some("K0002") if mobile => (StatusCode::CONFLICT, "idempotency_key_reused"),
+        Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
         _ => {
@@ -87,17 +73,13 @@ fn failure(code: Option<&str>, mobile: bool) -> Response {
     (status, Json(json!({"code":reason}))).into_response()
 }
 
-fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
+fn checked_reply(value: Value) -> Option<Response> {
     if value == json!({"code":"unexecuted"}) {
         return Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response());
     }
-    let expected = if cmd.key.is_some() {
-        let replayed = value["replayed"].as_bool()?;
-        json!({"status":204,"result":null,"replayed":replayed})
-    } else {
-        json!({"id":cmd.id})
-    };
-    (value == expected).then(|| Json(value).into_response())
+    let replayed = value["replayed"].as_bool()?;
+    (value == json!({"status":204,"result":null,"replayed":replayed}))
+        .then(|| Json(value).into_response())
 }
 
 pub(crate) async fn write(
@@ -107,11 +89,10 @@ pub(crate) async fn write(
     body: Bytes,
 ) -> Response {
     let Some(cmd) = command(&uri, &body) else {
-        return failure(Some("22023"), false);
+        return failure(Some("22023"));
     };
-    let mobile = cmd.key.is_some();
     let Ok(mut tx) = pool.begin().await else {
-        return failure(None, mobile);
+        return failure(None);
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_delete_workout($1,$2,$3,$4,$5,$6)",
@@ -121,29 +102,29 @@ pub(crate) async fn write(
     .bind(cmd.kind)
     .bind(cmd.id)
     .bind(cmd.key)
-    .bind(cmd.hash.as_deref())
+    .bind(&cmd.hash)
     .persistent(*PREPARE)
     .fetch_one(&mut *tx)
     .await;
 
     let reply = match result {
-        Ok(value) => checked_reply(&cmd, value),
+        Ok(value) => checked_reply(value),
         Err(error) => {
             let code = error.as_database_error().and_then(|e| e.code());
             if tx.rollback().await.is_err() {
-                return failure(None, mobile);
+                return failure(None);
             }
-            return failure(code.as_deref(), mobile);
+            return failure(code.as_deref());
         }
     };
     let Some(reply) = reply else {
         let _ = tx.rollback().await;
-        return failure(None, mobile);
+        return failure(None);
     };
     // A handoff retains the operation claim too. Never let Bun continue
     // when the outcome of the commit is unknown.
     if tx.commit().await.is_err() {
-        return failure(None, mobile);
+        return failure(None);
     }
     reply
 }
@@ -160,30 +141,22 @@ mod tests {
 
     const ID: &str = "7B99E94A-E9FD-5412-A882-9719E66841CE";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
-    const ROUTES: [(&str, &str, bool); 4] = [
-        ("/api/fitness/live/{id}", "live", false),
-        ("/api/fitness/workouts/{id}", "saved", false),
-        ("/api/v1/fitness/live-workout/{id}", "live", true),
-        ("/api/v1/fitness/workouts/{id}", "saved", true),
+    const ROUTES: [(&str, &str); 2] = [
+        ("/api/v1/fitness/live-workout/{id}", "live"),
+        ("/api/v1/fitness/workouts/{id}", "saved"),
     ];
 
     fn routes() -> axum::Router<PgPool> {
         use axum::{Router, extract::DefaultBodyLimit, routing::delete};
 
         Router::new()
-            .route("/api/fitness/live/{id}", delete(write))
-            .route("/api/fitness/workouts/{id}", delete(write))
             .route("/api/v1/fitness/live-workout/{id}", delete(write))
             .route("/api/v1/fitness/workouts/{id}", delete(write))
             .layer(DefaultBodyLimit::max(8192))
     }
 
-    fn envelope(mobile: bool) -> Value {
-        if mobile {
-            json!({"key":KEY,"hash":"a9".repeat(32)})
-        } else {
-            json!({})
-        }
+    fn envelope() -> Value {
+        json!({"key":KEY,"hash":"a9".repeat(32)})
     }
 
     fn parse(route: &str, id: &str, raw: &str) -> Option<Command> {
@@ -193,33 +166,31 @@ mod tests {
     }
 
     #[test]
-    fn signed_path_selects_the_target_kind_and_client() {
-        for (route, kind, mobile) in ROUTES {
-            let raw = envelope(mobile).to_string();
+    fn signed_path_selects_the_target_and_kind() {
+        for (route, kind) in ROUTES {
+            let raw = envelope().to_string();
             let cmd = parse(route, ID, &raw).unwrap();
             assert_eq!(cmd.kind, kind);
             assert_eq!(cmd.id.to_string(), ID.to_lowercase());
-            assert_eq!(cmd.key, mobile.then(|| parse_uuid(KEY).unwrap()));
-            assert_eq!(cmd.hash, mobile.then(|| "a9".repeat(32)));
-            assert!(parse(route, ID, &envelope(!mobile).to_string()).is_none());
+            assert_eq!(cmd.key, parse_uuid(KEY).unwrap());
+            assert_eq!(cmd.hash, "a9".repeat(32));
+            assert!(parse(route, ID, "{}").is_none());
 
             for id in [Uuid::nil(), Uuid::max()] {
                 assert_eq!(
                     parse(route, &id.to_string(), &raw).is_some(),
                     kind == "saved"
                 );
-                if mobile {
-                    let mut body = envelope(true);
-                    body["key"] = json!(id);
-                    assert_eq!(parse(route, ID, &body.to_string()).unwrap().key, Some(id));
-                }
+                let mut body = envelope();
+                body["key"] = json!(id);
+                assert_eq!(parse(route, ID, &body.to_string()).unwrap().key, id);
             }
         }
     }
 
     #[test]
     fn requires_exact_objects_and_valid_mobile_credentials() {
-        for (route, _, mobile) in ROUTES {
+        for (route, _) in ROUTES {
             let reject = |raw: &str| assert!(parse(route, ID, raw).is_none(), "{raw}");
             for raw in [
                 "",
@@ -232,39 +203,35 @@ mod tests {
                 reject(raw);
             }
             for field in ["userId", "id", "workoutId", "kind", "version", "data"] {
-                let mut body = envelope(mobile);
+                let mut body = envelope();
                 body[field] = json!(ID);
                 reject(&body.to_string());
             }
             for field in ["key", "hash"] {
-                let mut body = envelope(mobile);
+                let mut body = envelope();
                 body[field] = Value::Null;
                 reject(&body.to_string());
-                if mobile {
-                    body.as_object_mut().unwrap().remove(field);
-                    reject(&body.to_string());
-                    let valid = envelope(true);
-                    reject(&format!(
-                        r#"{{"{field}":{},{}"#,
-                        valid[field],
-                        &valid.to_string()[1..]
-                    ));
-                }
+                body.as_object_mut().unwrap().remove(field);
+                reject(&body.to_string());
+                let valid = envelope();
+                reject(&format!(
+                    r#"{{"{field}":{},{}"#,
+                    valid[field],
+                    &valid.to_string()[1..]
+                ));
             }
-            if mobile {
-                for (field, bad) in [
-                    ("key", KEY.replace('-', "")),
-                    ("key", KEY.replace("509C", "909C")),
-                    ("key", KEY.replace("B385", "C385")),
-                    ("hash", "a".repeat(63)),
-                    ("hash", "a".repeat(65)),
-                    ("hash", "A".repeat(64)),
-                    ("hash", "g".repeat(64)),
-                ] {
-                    let mut body = envelope(true);
-                    body[field] = json!(bad);
-                    reject(&body.to_string());
-                }
+            for (field, bad) in [
+                ("key", KEY.replace('-', "")),
+                ("key", KEY.replace("509C", "909C")),
+                ("key", KEY.replace("B385", "C385")),
+                ("hash", "a".repeat(63)),
+                ("hash", "a".repeat(65)),
+                ("hash", "A".repeat(64)),
+                ("hash", "g".repeat(64)),
+            ] {
+                let mut body = envelope();
+                body[field] = json!(bad);
+                reject(&body.to_string());
             }
         }
     }
@@ -279,88 +246,63 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn success_requires_the_canonical_target_or_exact_mobile_receipt() {
-        for (route, _, mobile) in ROUTES {
-            let cmd = parse(route, ID, &envelope(mobile).to_string()).unwrap();
-            for replayed in [false, true] {
-                let web = json!({"id":ID.to_lowercase()});
-                let receipt = json!({"status":204,"result":null,"replayed":replayed});
-                let (valid, other) = if mobile {
-                    (receipt, web)
-                } else {
-                    (web, receipt)
-                };
-                expect_json(
-                    checked_reply(&cmd, valid.clone()).unwrap(),
-                    200,
-                    valid.clone(),
-                )
-                .await;
-                assert!(checked_reply(&cmd, other).is_none());
-                for field in valid.as_object().unwrap().keys() {
-                    let mut missing = valid.clone();
-                    missing.as_object_mut().unwrap().remove(field);
-                    assert!(checked_reply(&cmd, missing).is_none());
-                }
-                for (field, bad) in [
-                    ("id", json!(ID)),
-                    ("id", json!(KEY.to_lowercase())),
-                    ("status", json!(200)),
-                    ("status", json!("204")),
-                    ("result", json!({"id":ID.to_lowercase()})),
-                    ("replayed", json!(1)),
-                    ("extra", Value::Null),
-                    ("code", json!("unexecuted")),
-                ] {
-                    let mut invalid = valid.clone();
-                    invalid[field] = bad;
-                    assert!(checked_reply(&cmd, invalid).is_none());
-                }
+    async fn success_requires_the_exact_receipt() {
+        for replayed in [false, true] {
+            let valid = json!({"status":204,"result":null,"replayed":replayed});
+            expect_json(checked_reply(valid.clone()).unwrap(), 200, valid.clone()).await;
+            assert!(checked_reply(json!({"id":ID.to_lowercase()})).is_none());
+            for field in valid.as_object().unwrap().keys() {
+                let mut missing = valid.clone();
+                missing.as_object_mut().unwrap().remove(field);
+                assert!(checked_reply(missing).is_none());
+            }
+            for (field, bad) in [
+                ("id", json!(ID)),
+                ("id", json!(KEY.to_lowercase())),
+                ("status", json!(200)),
+                ("status", json!("204")),
+                ("result", json!({"id":ID.to_lowercase()})),
+                ("replayed", json!(1)),
+                ("extra", Value::Null),
+                ("code", json!("unexecuted")),
+            ] {
+                let mut invalid = valid.clone();
+                invalid[field] = bad;
+                assert!(checked_reply(invalid).is_none());
             }
         }
     }
 
     #[tokio::test]
     async fn only_the_exact_handoff_marker_allows_bun_to_continue() {
-        for (route, _, mobile) in ROUTES {
-            let cmd = parse(route, ID, &envelope(mobile).to_string()).unwrap();
-            for bad in [
-                Value::Null,
-                json!({}),
-                json!({"code":"unexecuted","extra":null}),
-                json!({"code":"not_found"}),
-                json!({"unexecuted":true}),
-            ] {
-                assert!(checked_reply(&cmd, bad).is_none());
-            }
-            let reply = checked_reply(&cmd, json!({"code":"unexecuted"})).unwrap();
-            assert_eq!(reply.status(), 204);
-            assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
-            assert!(to_bytes(reply.into_body(), 0).await.unwrap().is_empty());
+        for bad in [
+            Value::Null,
+            json!({}),
+            json!({"code":"unexecuted","extra":null}),
+            json!({"code":"not_found"}),
+            json!({"unexecuted":true}),
+        ] {
+            assert!(checked_reply(bad).is_none());
         }
-        for mobile in [false, true] {
-            for (state, status, code) in [
-                (Some("K0001"), 409, "replay"),
-                (Some("K0004"), 404, "not_found"),
-                (Some("22023"), 400, "bad_request"),
-                (Some("K0003"), 500, "internal_error"),
-                (Some("K0007"), 500, "internal_error"),
-                (Some("57014"), 500, "internal_error"),
-                (None, 500, "internal_error"),
-            ] {
-                expect_json(failure(state, mobile), status, json!({"code":code})).await;
-            }
+        let reply = checked_reply(json!({"code":"unexecuted"})).unwrap();
+        assert_eq!(reply.status(), 204);
+        assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
+        assert!(to_bytes(reply.into_body(), 0).await.unwrap().is_empty());
+        for (state, status, code) in [
+            (Some("K0001"), 409, "replay"),
+            (Some("K0004"), 404, "not_found"),
+            (Some("22023"), 400, "bad_request"),
+            (Some("K0003"), 500, "internal_error"),
+            (Some("K0007"), 500, "internal_error"),
+            (Some("57014"), 500, "internal_error"),
+            (None, 500, "internal_error"),
+        ] {
+            expect_json(failure(state), status, json!({"code":code})).await;
         }
         expect_json(
-            failure(Some("K0002"), true),
+            failure(Some("K0002")),
             409,
             json!({"code":"idempotency_key_reused"}),
-        )
-        .await;
-        expect_json(
-            failure(Some("K0002"), false),
-            500,
-            json!({"code":"internal_error"}),
         )
         .await;
     }
@@ -376,8 +318,8 @@ mod tests {
                 operation_id: parse_uuid("d4f20b38-a1c8-403f-acf2-71c69afd019e").unwrap(),
             }))
             .layer(middleware::from_fn(crate::tests::matched_route));
-        for (route, _, mobile) in ROUTES {
-            let body = envelope(mobile).to_string();
+        for (route, _) in ROUTES {
+            let body = envelope().to_string();
             let room = 8192 - body.len();
             for (method, id, padding, status) in [
                 (Method::POST, ID.to_owned(), 0, 405),

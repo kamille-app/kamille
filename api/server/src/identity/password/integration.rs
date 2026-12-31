@@ -12,7 +12,6 @@ use sqlx::PgPool;
 use std::{sync::atomic::Ordering::SeqCst, time::Instant};
 use tower::ServiceExt;
 
-const KEY: &str = "queue-parity-private-gateway-key-for-local-tests";
 const ORIGIN: &str = "http://127.0.0.1:58081";
 const PASSWORD: &str = "SyntheticPassword883";
 const SIGN_IN: &str = "sign-in/email";
@@ -54,7 +53,8 @@ impl Service {
             .unwrap();
         Self {
             auth,
-            app: identity().router(KEY),
+            // Without the peer address layer, so a request can name its own address.
+            app: Arc::new(identity()).auth_routes(),
             slots,
             pool,
             name,
@@ -70,7 +70,6 @@ impl Service {
         body: Value,
     ) -> (u16, HeaderMap, Value) {
         let mut request = Request::post(format!("/api/auth/{path}"))
-            .header("x-kamille-auth-key", KEY)
             .header("x-kamille-client-ip", ip)
             .header("content-type", "application/json");
         if !cookie.is_empty() {

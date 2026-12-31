@@ -1,4 +1,4 @@
-//! The private handlers delegate first use to Bun. Direct reads create an
+//! The shared reads return a 204 on first use. These routes then create an
 //! Inbox through the writer only when the reader found none.
 use super::Writer;
 use crate::{ApiError, User, task_index, task_views};

@@ -1,5 +1,5 @@
-//! Macro-only quick adds. Bun signs integer hundredths and builds the web
-//! entry or reloads the mobile entry after a confirmed commit or replay.
+//! The app's macro-only quick adds, in integer hundredths. The caller reloads
+//! the entry after a confirmed commit or replay.
 use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -13,15 +13,15 @@ use crate::{database::PREPARE, js_trim, parse_uuid, write_auth::VerifiedWrite};
 #[serde(deny_unknown_fields)]
 struct Envelope {
     data: QuickAdd,
-    key: Option<String>,
-    hash: Option<String>,
+    key: String,
+    hash: String,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct QuickAdd {
     kind: String,
-    id: Option<String>,
+    id: String,
     local_date: String,
     logged_hour: i32,
     logged_minute: i32,
@@ -35,10 +35,10 @@ struct QuickAdd {
 
 struct Command {
     data: QuickAdd,
-    id: Option<Uuid>,
+    id: Uuid,
     date: NaiveDate,
-    key: Option<Uuid>,
-    hash: Option<String>,
+    key: Uuid,
+    hash: String,
 }
 
 fn entry_id(raw: &str) -> Option<Uuid> {
@@ -46,33 +46,17 @@ fn entry_id(raw: &str) -> Option<Uuid> {
     (id.get_version() == Some(Version::Random) && id.to_string() == raw).then_some(id)
 }
 
-fn command(body: &[u8], mobile: bool) -> Option<Command> {
+fn command(body: &[u8]) -> Option<Command> {
     // Structs also accept positional arrays and conflate absent and null.
     // Check object shape, then decode the original bytes to catch duplicates.
     let raw: Value = serde_json::from_slice(body).ok()?;
-    if raw.get("data")?.as_object()?.contains_key("id") != mobile
-        || raw.get("key").is_some() != mobile
-        || raw.get("hash").is_some() != mobile
-    {
+    raw.get("data")?.as_object()?;
+    let Envelope { data, key, hash } = serde_json::from_slice(body).ok()?;
+    if hash.len() != 64 || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
         return None;
     }
-    let Envelope { data, key, hash } = serde_json::from_slice(body).ok()?;
-    let (id, key) = if mobile {
-        let digest = hash.as_deref()?;
-        if digest.len() != 64
-            || !digest
-                .bytes()
-                .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        {
-            return None;
-        }
-        (
-            Some(entry_id(data.id.as_deref()?)?),
-            Some(parse_uuid(key.as_deref()?)?),
-        )
-    } else {
-        (None, None)
-    };
+    let id = entry_id(&data.id)?;
+    let key = parse_uuid(&key)?;
     let date = data.local_date.parse::<NaiveDate>().ok()?;
     if data.kind != "quick_add"
         || date.to_string() != data.local_date
@@ -123,28 +107,22 @@ fn failure(state: Option<&str>) -> Failure {
     (status, Json(json!({"code":code})))
 }
 
-fn response(value: Value, requested_id: Option<Uuid>) -> Reply {
-    let valid = match requested_id {
-        Some(id) => value["replayed"].as_bool().is_some_and(|replayed| {
-            value == json!({"status":201,"result":{"id":id},"replayed":replayed})
-        }),
-        None => value["id"]
-            .as_str()
-            .and_then(entry_id)
-            .is_some_and(|id| value == json!({"id":id})),
-    };
+fn response(value: Value, id: Uuid) -> Reply {
+    let valid = value["replayed"].as_bool().is_some_and(|replayed| {
+        value == json!({"status":201,"result":{"id":id},"replayed":replayed})
+    });
     if !valid {
         return Err(failure(None));
     }
     Ok(Json(value))
 }
 
-pub(crate) async fn write<const MOBILE: bool>(
+pub(crate) async fn write(
     State(pool): State<PgPool>,
     Extension(verified): Extension<VerifiedWrite>,
     body: Bytes,
 ) -> Reply {
-    let cmd = command(&body, MOBILE).ok_or_else(|| failure(Some("22023")))?;
+    let cmd = command(&body).ok_or_else(|| failure(Some("22023")))?;
     let mut tx = pool.begin().await.map_err(|_| failure(None))?;
     let value = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_quick_add(
@@ -187,105 +165,84 @@ mod tests {
         use axum::{Router, extract::DefaultBodyLimit, routing::post};
 
         Router::new()
-            .route("/api/nutrition/entries", post(write::<false>))
-            .route("/api/v1/nutrition/entries", post(write::<true>))
+            .route("/api/v1/nutrition/entries", post(write))
             .layer(DefaultBodyLimit::max(8192))
     }
 
-    fn envelope(mobile: bool) -> Value {
-        let mut data = json!({
-            "kind":"quick_add", "localDate":"2000-02-29", "loggedHour":23,
+    fn envelope() -> Value {
+        let data = json!({
+            "kind":"quick_add", "id":ID, "localDate":"2000-02-29", "loggedHour":23,
             "loggedMinute":59, "name":"Quick add", "caloriesKcal100":1_000_000,
             "proteinG100":100_000, "carbsG100":125, "fatG100":1, "fiberG100":0
         });
-        if mobile {
-            data["id"] = json!(ID);
-            json!({"data":data, "key":KEY, "hash":"a9".repeat(32)})
-        } else {
-            json!({"data":data})
-        }
+        json!({"data":data, "key":KEY, "hash":"a9".repeat(32)})
     }
 
-    fn parse(body: &Value, mobile: bool) -> Option<Command> {
-        command(&serde_json::to_vec(body).unwrap(), mobile)
+    fn parse(body: &Value) -> Option<Command> {
+        command(&serde_json::to_vec(body).unwrap())
     }
 
     #[test]
     fn binds_the_client_and_preserves_integer_hundredths() {
-        for mobile in [false, true] {
-            let body = envelope(mobile);
-            let cmd = parse(&body, mobile).unwrap();
-            assert_eq!(cmd.id, mobile.then(|| parse_uuid(ID).unwrap()));
-            assert_eq!(cmd.key, mobile.then(|| parse_uuid(KEY).unwrap()));
-            assert_eq!(cmd.hash, mobile.then(|| "a9".repeat(32)));
-            assert_eq!(cmd.date.to_string(), "2000-02-29");
-            assert_eq!(cmd.data.carbs_g100, 125);
-            assert_eq!(cmd.data.fat_g100, 1);
-            assert!(parse(&body, !mobile).is_none());
-            for date in ["1900-01-01", "2100-12-31"] {
-                let mut valid = body.clone();
-                valid["data"]["localDate"] = json!(date);
-                valid["data"]["loggedHour"] = json!(0);
-                valid["data"]["loggedMinute"] = json!(0);
-                valid["data"]["name"] = json!("🍊".repeat(60));
-                assert!(parse(&valid, mobile).is_some());
-            }
+        let body = envelope();
+        let cmd = parse(&body).unwrap();
+        assert_eq!(cmd.id, parse_uuid(ID).unwrap());
+        assert_eq!(cmd.key, parse_uuid(KEY).unwrap());
+        assert_eq!(cmd.hash, "a9".repeat(32));
+        assert_eq!(cmd.date.to_string(), "2000-02-29");
+        assert_eq!(cmd.data.carbs_g100, 125);
+        assert_eq!(cmd.data.fat_g100, 1);
+        for date in ["1900-01-01", "2100-12-31"] {
+            let mut valid = body.clone();
+            valid["data"]["localDate"] = json!(date);
+            valid["data"]["loggedHour"] = json!(0);
+            valid["data"]["loggedMinute"] = json!(0);
+            valid["data"]["name"] = json!("🍊".repeat(60));
+            assert!(parse(&valid).is_some());
         }
     }
 
     #[test]
     fn rejects_missing_null_duplicate_extra_and_positional_fields() {
-        for mobile in [false, true] {
-            let body = envelope(mobile);
-            let raw = body.to_string();
-            for path in ["", "/data"] {
-                for (field, value) in body.pointer(path).unwrap().as_object().unwrap() {
-                    let mut bad = body.clone();
-                    bad.pointer_mut(path)
-                        .unwrap()
-                        .as_object_mut()
-                        .unwrap()
-                        .remove(field);
-                    assert!(parse(&bad, mobile).is_none(), "{field}");
-                    bad.pointer_mut(path).unwrap()[field] = Value::Null;
-                    assert!(parse(&bad, mobile).is_none(), "{field}");
-                    let key = format!(r#""{field}":"#);
-                    let duplicate = raw.replacen(&key, &format!("{key}{value},{key}"), 1);
-                    assert!(command(duplicate.as_bytes(), mobile).is_none(), "{field}");
-                }
-            }
-            for field in [
-                "volumeMl",
-                "foodId",
-                "external",
-                "servingLabel",
-                "servingQuantity",
-                "userId",
-            ] {
+        let body = envelope();
+        let raw = body.to_string();
+        for path in ["", "/data"] {
+            for (field, value) in body.pointer(path).unwrap().as_object().unwrap() {
                 let mut bad = body.clone();
-                bad["data"][field] = Value::Null;
-                assert!(parse(&bad, mobile).is_none());
+                bad.pointer_mut(path)
+                    .unwrap()
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(field);
+                assert!(parse(&bad).is_none(), "{field}");
+                bad.pointer_mut(path).unwrap()[field] = Value::Null;
+                assert!(parse(&bad).is_none(), "{field}");
+                let key = format!(r#""{field}":"#);
+                let duplicate = raw.replacen(&key, &format!("{key}{value},{key}"), 1);
+                assert!(command(duplicate.as_bytes()).is_none(), "{field}");
             }
-            let mut extra = body;
-            extra["userId"] = json!("other");
-            assert!(parse(&extra, mobile).is_none());
-            assert!(command(raw.replace("Quick add", r"\ud800").as_bytes(), mobile).is_none());
         }
-        for field in ["key", "hash"] {
-            let mut web = envelope(false);
-            web[field] = Value::Null;
-            assert!(parse(&web, false).is_none());
+        for field in [
+            "volumeMl",
+            "foodId",
+            "external",
+            "servingLabel",
+            "servingQuantity",
+            "userId",
+        ] {
+            let mut bad = body.clone();
+            bad["data"][field] = Value::Null;
+            assert!(parse(&bad).is_none());
         }
-        for id in [Value::Null, json!(ID)] {
-            let mut web = envelope(false);
-            web["data"]["id"] = id;
-            assert!(parse(&web, false).is_none());
-        }
-        let data = envelope(true)["data"].clone();
-        assert!(parse(&json!([data, KEY, "a9".repeat(32)]), true).is_none());
-        let mut mobile = envelope(true);
+        let mut extra = body;
+        extra["userId"] = json!("other");
+        assert!(parse(&extra).is_none());
+        assert!(command(raw.replace("Quick add", r"\ud800").as_bytes()).is_none());
+        let data = envelope()["data"].clone();
+        assert!(parse(&json!([data, KEY, "a9".repeat(32)])).is_none());
+        let mut mobile = envelope();
         mobile["data"] = json!(["quick_add", ID, "2000-02-29", 23, 59, "Tea", 1, 2, 3, 4, 5]);
-        assert!(parse(&mobile, true).is_none());
+        assert!(parse(&mobile).is_none());
     }
 
     #[test]
@@ -302,9 +259,9 @@ mod tests {
             ("name", json!("Tea\0")),
             ("name", json!(format!("{}a", "🍊".repeat(60)))),
         ] {
-            let mut body = envelope(false);
+            let mut body = envelope();
             body["data"][field] = bad;
-            assert!(parse(&body, false).is_none(), "{field}");
+            assert!(parse(&body).is_none(), "{field}");
         }
         for (field, max) in [
             ("loggedHour", 23),
@@ -315,10 +272,10 @@ mod tests {
             ("fatG100", 100_000),
             ("fiberG100", 100_000),
         ] {
-            let mut body = envelope(true);
+            let mut body = envelope();
             for n in [0, max] {
                 body["data"][field] = json!(n);
-                assert!(parse(&body, true).is_some(), "{field}");
+                assert!(parse(&body).is_some(), "{field}");
             }
             for bad in [
                 json!(-1),
@@ -329,7 +286,7 @@ mod tests {
                 json!(true),
             ] {
                 body["data"][field] = bad;
-                assert!(parse(&body, true).is_none(), "{field}");
+                assert!(parse(&body).is_none(), "{field}");
             }
         }
     }
@@ -342,10 +299,9 @@ mod tests {
             KEY.into(),
             ID.replace("-a882", "-0882"),
         ] {
-            let mut body = envelope(true);
+            let mut body = envelope();
             body["data"]["id"] = json!(bad);
-            assert!(parse(&body, true).is_none());
-            assert!(response(json!({"id":bad}), None).is_err());
+            assert!(parse(&body).is_none());
         }
         for (field, bad) in [
             ("key", KEY.replace('-', "")),
@@ -355,22 +311,20 @@ mod tests {
             ("hash", "A".repeat(64)),
             ("hash", "g".repeat(64)),
         ] {
-            let mut body = envelope(true);
+            let mut body = envelope();
             body[field] = json!(bad);
-            assert!(parse(&body, true).is_none());
+            assert!(parse(&body).is_none());
         }
     }
 
     #[test]
-    fn accepts_only_the_generated_web_id_or_matching_mobile_receipt() {
-        let id = parse_uuid(ID);
+    fn accepts_only_the_matching_mobile_receipt() {
+        let id = parse_uuid(ID).unwrap();
         let web = json!({"id":ID});
-        assert_eq!(response(web.clone(), None).unwrap().0, web);
         assert!(response(web, id).is_err());
         for replayed in [false, true] {
             let receipt = json!({"status":201,"result":{"id":ID},"replayed":replayed});
             assert_eq!(response(receipt.clone(), id).unwrap().0, receipt);
-            assert!(response(receipt, None).is_err());
         }
         for bad in [
             json!({"id":ID,"name":"Tea"}),
@@ -383,12 +337,10 @@ mod tests {
             json!({"code":"unexecuted"}),
             Value::Null,
         ] {
-            for expected in [None, id] {
-                assert_eq!(
-                    response(bad.clone(), expected).unwrap_err().0,
-                    StatusCode::INTERNAL_SERVER_ERROR
-                );
-            }
+            assert_eq!(
+                response(bad.clone(), id).unwrap_err().0,
+                StatusCode::INTERNAL_SERVER_ERROR
+            );
         }
     }
 
@@ -425,27 +377,23 @@ mod tests {
                 operation_id: parse_uuid(ID).unwrap(),
             }))
             .layer(middleware::from_fn(crate::tests::matched_route));
-        for (mobile, path) in [
-            (false, "/api/nutrition/entries"),
-            (true, "/api/v1/nutrition/entries"),
+        let path = "/api/v1/nutrition/entries";
+        let body = envelope().to_string();
+        for (verb, data, status) in [
+            ("POST", body.clone(), 500),
+            ("POST", json!({"data":envelope()["data"]}).to_string(), 400),
+            ("POST", format!("{body}{}", " ".repeat(8192)), 413),
+            ("PUT", body, 405),
         ] {
-            let body = envelope(mobile).to_string();
-            for (verb, data, status) in [
-                ("POST", body.clone(), 500),
-                ("POST", envelope(!mobile).to_string(), 400),
-                ("POST", format!("{body}{}", " ".repeat(8192)), 413),
-                ("PUT", body, 405),
-            ] {
-                let request = Request::builder()
-                    .method(verb)
-                    .uri(path)
-                    .body(Body::from(data))
-                    .unwrap();
-                let reply = app.clone().oneshot(request).await.unwrap();
-                assert_eq!(reply.status().as_u16(), status);
-                assert_eq!(reply.headers()["x-kamille-route"], path);
-                assert!(!reply.headers().contains_key("x-kamille-write"));
-            }
+            let request = Request::builder()
+                .method(verb)
+                .uri(path)
+                .body(Body::from(data))
+                .unwrap();
+            let reply = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(reply.status().as_u16(), status);
+            assert_eq!(reply.headers()["x-kamille-route"], path);
+            assert!(!reply.headers().contains_key("x-kamille-write"));
         }
     }
 }

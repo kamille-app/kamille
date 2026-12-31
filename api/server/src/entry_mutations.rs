@@ -1,5 +1,5 @@
 //! Single-entry soft delete and restore. SQL claims the operation and returns
-//! the web snapshot or a mobile receipt. Bun reloads mobile entries and photos.
+//! the web snapshot or a mobile receipt. The caller reloads mobile entries and photos.
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -36,7 +36,7 @@ struct Command {
 }
 
 fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Use the signed path verbatim, without percent-decoding the UUID.
+    // Use the path verbatim, without percent-decoding the UUID.
     let (target, mobile) = match uri.path().strip_prefix("/api/v1/nutrition/entries/") {
         Some(target) => (target, true),
         None => (uri.path().strip_prefix("/api/nutrition/entries/")?, false),

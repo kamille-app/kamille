@@ -95,12 +95,12 @@ pub(crate) async fn overdue_preview(
     Ok(json!({"count": count, "items": items}))
 }
 
-pub(crate) async fn today<const DIRECT: bool>(
+pub(crate) async fn today(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, Response> {
-    let (day, zone) = mobile_day::<DIRECT>(&pool, &user.id, param(&params, "timeZone")).await?;
+    let (day, zone) = mobile_day(&pool, &user.id, param(&params, "timeZone")).await?;
     let mut overdue = Vec::new();
     let mut tasks = Vec::new();
     for task in due(&pool, &user.id, None, day).await? {
@@ -131,12 +131,12 @@ fn first_day(value: &str) -> Option<NaiveDate> {
         .filter(|date| ("0100-01-01".."9999-01-01").contains(&value) && date.to_string() == value)
 }
 
-pub(crate) async fn upcoming<const DIRECT: bool>(
+pub(crate) async fn upcoming(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, Response> {
-    let (day, zone) = mobile_day::<DIRECT>(&pool, &user.id, param(&params, "timeZone")).await?;
+    let (day, zone) = mobile_day(&pool, &user.id, param(&params, "timeZone")).await?;
     let mut issues = Vec::new();
     let count = page_size(param(&params, "days").unwrap_or("14"));
     if count.is_none() {

@@ -1,4 +1,4 @@
-//! Bun normalizes custom exercises before signing. PostgreSQL claims the
+//! The caller normalizes custom exercises. PostgreSQL claims the
 //! operation, checks ownership and saves or replays a mobile receipt atomically.
 use axum::{
     Extension, Json,
@@ -87,7 +87,7 @@ fn valid_fields(data: &Fields) -> bool {
     {
         return false;
     }
-    // The gateway deduplicates both lists, keeping shared entries in primary.
+    // The caller deduplicates both lists, keeping shared entries in primary.
     let mut seen = HashSet::new();
     for muscles in [&data.primary_muscles, &data.secondary_muscles]
         .into_iter()
