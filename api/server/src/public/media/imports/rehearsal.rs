@@ -190,6 +190,7 @@ async fn imports_from_start_to_finish() {
         false,
         crate::public::FileStore,
         NoPlans,
+        db("km_imports_reader").await,
     )
     .await
     .unwrap();

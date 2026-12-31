@@ -618,8 +618,9 @@ export function PrivacyPolicy() {
           so Kamille only deletes its copy of their keys. A service that does
           not answer within a few seconds is skipped so your deletion is not
           held up; Kamille&apos;s copy of its keys is deleted anyway. Google is
-          not asked in the cases named under Google Calendar above, or when that
-          connection was switched off for your account.
+          not asked in the cases named under Google Calendar above, when that
+          connection was switched off for your account, or when another change to
+          it was still waiting to be carried out.
         </li>
         <li>
           Erases your profile, sign-ins (you are signed out everywhere),
