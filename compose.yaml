@@ -50,6 +50,7 @@ services:
       MINIO_BROWSER: "off"
     command: ["server", "/data"]
     volumes: [objects:/data]
+    networks: [default, front]
     restart: unless-stopped
 
   storage-init:
@@ -117,6 +118,16 @@ services:
 
   api:
     image: *api-image
+    # Over HTTPS, accept the visitor's address from the web container only.
+    # The API does not start with a trusted proxy and local HTTP together.
+    command:
+      - sh
+      - -ec
+      - |
+        if [ "$$KAMILLE_LOCAL_HTTP" != 1 ] && [ -z "$${KAMILLE_EDGE_SECRET+set}" ]; then
+          export KAMILLE_API_TRUSTED_PROXIES="$${KAMILLE_API_TRUSTED_PROXIES:-$$KAMILLE_WEB_ADDRESS/32}"
+        fi
+        exec kamille-api
     depends_on:
       migrate: {condition: service_completed_successfully}
       storage-init: {condition: service_completed_successfully}
@@ -131,6 +142,7 @@ services:
       KAMILLE_API_MODE: public
       KAMILLE_PUBLIC_ORIGIN: ${KAMILLE_PUBLIC_ORIGIN:?}
       KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
+      KAMILLE_WEB_ADDRESS: ${KAMILLE_WEB_NETWORK:-172.16.83}.2
       KAMILLE_REGISTRATION: ${KAMILLE_REGISTRATION-open}
       DATABASE_URL: postgresql://km_reader:${DB_READER_PASSWORD:?}@db/kamille
       KAMILLE_API_WRITE_DATABASE_URL: postgresql://km_writer:${DB_WRITER_PASSWORD:?}@db/kamille
@@ -162,15 +174,37 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    networks: [default, front]
+    # Docker stops and restarts the API above this, instead of the database.
+    mem_limit: ${KAMILLE_API_MEMORY:-1g}
     restart: unless-stopped
 
   web:
     image: ${KAMILLE_WEB_IMAGE:-kamille-local-web:dev}
     depends_on:
       api: {condition: service_healthy}
+    environment:
+      # Addresses of the TLS proxies in front, separated by spaces.
+      KAMILLE_WEB_TRUSTED_PROXIES: ${KAMILLE_WEB_TRUSTED_PROXIES:-}
+      KAMILLE_HSTS: ${KAMILLE_HSTS:-max-age=31536000}
     ports: ["127.0.0.1:8080:80"]
     volumes: [chunks:/data]
+    # On this network only, so the API always sees the same address.
+    networks:
+      front:
+        ipv4_address: ${KAMILLE_WEB_NETWORK:-172.16.83}.2
+    mem_limit: ${KAMILLE_WEB_MEMORY:-512m}
     restart: unless-stopped
+
+networks:
+  # The web container and the services it forwards to. A proxy on the host
+  # reaches it from address 1. The other services get addresses from 8 up.
+  front:
+    ipam:
+      config:
+        - subnet: ${KAMILLE_WEB_NETWORK:-172.16.83}.0/28
+          ip_range: ${KAMILLE_WEB_NETWORK:-172.16.83}.8/29
+          gateway: ${KAMILLE_WEB_NETWORK:-172.16.83}.1
 
 volumes:
   pgdata:

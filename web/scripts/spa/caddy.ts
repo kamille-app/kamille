@@ -22,7 +22,12 @@ const headers = release.headers
   .slice(1)
   .map((line) => {
     const colon = line.indexOf(":");
-    return `header ${line.slice(0, colon).trim()} "${line.slice(colon + 1).trim()}"`;
+    const name = line.slice(0, colon).trim();
+    let value = line.slice(colon + 1).trim();
+    // One image serves many hosts, so Caddy reads this setting when it starts.
+    if (name === "Strict-Transport-Security")
+      value = `{$KAMILLE_HSTS:${value}}`;
+    return `header ${name} "${value}"`;
   });
 
 // Match the original escaped URI. Exercise names may contain an encoded

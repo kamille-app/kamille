@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../src/lib/http/content-security-policy.ts";
 import { resolve, sep } from "node:path";
 import { directPage } from "./edge/handler.ts";
+import { hsts } from "./headers.ts";
 import { chromium } from "playwright-core";
 import { sourceCodeUrl } from "../../src/lib/source-code-url.ts";
 
@@ -22,6 +23,10 @@ for (const rule of rules) {
   assert.ok(separator > 0);
   headers[rule.slice(0, separator).trim()] = rule.slice(separator + 2);
 }
+assert.equal(
+  headers["Strict-Transport-Security"],
+  hsts(process.env.VITE_KAMILLE_HSTS)
+);
 const policy = headers["Content-Security-Policy"];
 assert.equal(
   policy.replace(/ 'sha256-[A-Za-z0-9+/=]+'/g, ""),

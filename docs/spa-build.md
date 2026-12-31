@@ -89,11 +89,12 @@ docker build -f web/Dockerfile.site \
 | --- | --- |
 | `VITE_KAMILLE_API_ORIGIN` | API origin. Required for `_redirects` and `Dockerfile.site` |
 | `VITE_KAMILLE_ADMIN_ORIGIN` | Optional. Origin of a separate admin site that receives `/dashboard/admin` links |
+| `VITE_KAMILLE_HSTS` | Optional. `Strict-Transport-Security` value. The default `max-age=31536000` covers only the site's own host. To cover all subdomains and allow browser preload lists, use `max-age=31536000; includeSubDomains; preload` |
 | `VITE_KAMILLE_LEGACY_MCP` | Optional. Set to `1` for [MCP reconnect guidance](origins.md#migrating-an-existing-mcp-endpoint) |
 | `VITE_KAMILLE_REVISION` | Optional. Full Git commit for the **Source code** link |
 
 Both origins must use HTTPS without a path, trailing slash or credentials. An
-invalid value fails the build.
+invalid value fails the build. Set the same variables for `bun run test:spa`.
 
 - `_headers` sets the [security headers](#static-security-headers) on every
   response.

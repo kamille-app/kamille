@@ -35,7 +35,9 @@ export function pinWebsite(origin: string): WebsiteRelease {
   const index = read("/index.html");
   const html = index.toString("utf8");
   const headers = read("/_headers").toString("utf8");
-  const checked = staticShell(html);
+  // The build can choose this value. Everything else has to match exactly.
+  const transport = /^ {2}Strict-Transport-Security: (.+)$/m.exec(headers)?.[1];
+  const checked = staticShell(html, transport);
   if (checked.html !== html || checked.rules !== headers)
     throw new Error(
       "Publish the anonymous shell and matching headers from one build"

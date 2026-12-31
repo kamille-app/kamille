@@ -10,6 +10,7 @@ COPY src ./src
 COPY scripts/spa ./scripts/spa
 ARG VITE_KAMILLE_API_ORIGIN
 ARG VITE_KAMILLE_ADMIN_ORIGIN
+ARG VITE_KAMILLE_HSTS
 ARG VITE_KAMILLE_LEGACY_MCP
 ARG VITE_KAMILLE_REVISION
 # Without the API origin there are no redirects and the site cannot work.
