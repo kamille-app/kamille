@@ -165,8 +165,7 @@ Each client is next to the code that uses it. There is no common client yet.
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
 
 [public/integrations.rs](../api/server/src/public/integrations.rs) starts and ends
-connections. Provider tokens are stored encrypted
-([integration_key.rs](../api/server/src/integration_key.rs)).
+connections. Provider tokens are stored encrypted, see `integration_key.rs`.
 [Optional integrations](integrations.md) explains what each service needs.
 
 ### Assistant connector
@@ -242,7 +241,7 @@ Each gets the same three folders, for example in `api/crates/music/src/`.
   crates would depend on each other.
 - **A move changes no behavior.** Routes, answers and settings stay the same.
 
-These pull requests are the first steps:
+These pull requests are the first steps. Some are still open.
 
 - [#39](https://github.com/kamille-app/kamille/pull/39) moves the encryption key and the origin helpers to `platform`.
 - [#41](https://github.com/kamille-app/kamille/pull/41) makes mail depend on a check at startup.
