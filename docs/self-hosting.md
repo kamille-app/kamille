@@ -29,9 +29,10 @@ KAMILLE_API_IMAGE=ghcr.io/kamille-app/kamille-api@sha256:<digest>
 KAMILLE_WEB_IMAGE=ghcr.io/kamille-app/kamille-web@sha256:<digest>
 ```
 
-**This pins the version.** Kamille keeps these images until you run the script again. To install a certain release, add its
-full commit, `sh scripts/use-release.sh <commit>`. Not every commit on `main`
-has images. The script says so if one is missing.
+**This pins the version.** Kamille keeps these images until you run the script
+again. To install a certain release, add its full commit,
+`sh scripts/use-release.sh <commit>`. Not every commit on `main` has images.
+The script stops if one is missing.
 
 `--build` in the last command only builds a small helper that sets up the
 file storage. If you changed `compose.yaml`, Git may refuse to check out
@@ -52,12 +53,16 @@ Then open `http://localhost:8080` in your browser.
 
 - **Processor:** AMD64 or ARM64.
 - **Disk:** about 1 GB for the images of one release, and about 100 MB for an
-  empty installation. An upgrade needs another 300 MB until you remove the old
+  empty installation. An upgrade needs up to 300 MB more until you remove the old
   images. Your entries and pictures come on top.
 - **Memory:** right after the start, with one account, all containers together
   used about 280 MiB. **How much a busy installation needs is not measured.**
   Pictures and imports need far more for a moment, which is why the API may
   use up to 1 GiB. See [memory limits](#memory-limits).
+
+- **Building from source** instead took about 4 minutes on 4 processors, needed
+  about 2.6 GiB of free memory and left 2 GB of build cache. A small server
+  should use the published images.
 
 These numbers come from CI on an AMD64 machine with 16 GB of memory.
 
@@ -113,6 +118,12 @@ Use your own domain. A closed installation accepts accounts created by the
 set registration to `open`, recreate the API and check
 `docker compose run --rm cli registrations status`. There is no SMTP fallback.
 
+Store optional API settings in a private `.env.integrations` file next to
+`compose.yaml`. Keep it outside source control and restrict it to the owner.
+Run `docker compose up -d --build` after changes. Shell variables take
+precedence over Compose's .env file. Use a clean shell without unrelated
+service credentials.
+
 ### Running without email
 
 Kamille works with `EMAIL_DELIVERY=off`. Then nobody gets codes, links or
@@ -125,12 +136,6 @@ notices, which has these effects.
 - **Email address.** People cannot change it.
 - **Notices.** Nobody hears about a sign-in from a new device, and there are
   no summary or reminder emails.
-
-Store optional API settings in a private `.env.integrations` file next to
-`compose.yaml`. Keep it outside source control and restrict it to the owner.
-Run `docker compose up -d --build` after changes. Shell variables take
-precedence over Compose's .env file. Use a clean shell without unrelated
-service credentials.
 
 ### Behind a TLS proxy
 
