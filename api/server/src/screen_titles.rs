@@ -22,11 +22,6 @@ use crate::{
     parse_uuid, picture_id,
 };
 
-/// What the gateway found with TMDB, best match first. Only a signed read of
-/// the search can carry it.
-#[derive(Clone, Deserialize)]
-pub struct FoundTitles(pub(crate) Vec<Uuid>);
-
 #[derive(FromRow)]
 pub(crate) struct Images {
     secure_base_url: String,
@@ -617,17 +612,14 @@ pub(crate) async fn schedule(
     Ok(true)
 }
 
-/// Adds what is stored about each title, and the caller's own entry, to a
-/// search that the gateway made. TMDB and the stored results of it stay there.
+/// Adds what is stored about each title, and the caller's own entry, to what a
+/// TMDB search found, best match first.
 pub(crate) async fn search(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    found: Option<Extension<FoundTitles>>,
-    direct: Option<Extension<crate::web_watching::Direct>>,
+    pool: &PgPool,
+    user: &User,
+    found: Vec<Uuid>,
+    direct: crate::web_watching::Direct,
 ) -> Result<Response, ApiError> {
-    let Some(Extension(FoundTitles(found))) = found else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
     let sql = format!(
         "{FIELDS} AS fields, ARRAY[]::text[] AS keys {JOINS}
          WHERE t.id = ANY($2) ORDER BY array_position($2::uuid[], t.id)"
@@ -636,17 +628,17 @@ pub(crate) async fn search(
         .bind(&user.id)
         .bind(&found)
         .persistent(*crate::database::PREPARE)
-        .fetch_all(&pool)
+        .fetch_all(pool)
         .await
         .map_err(ApiError::mobile)?;
-    let images = Images::load(&pool).await?;
+    let images = Images::load(pool).await?;
     let added = |row: &Title| !row.fields["entry"].is_null();
     let shows: Vec<_> = rows
         .iter()
         .filter(|row| row.kind == "tv" && added(row))
         .map(|row| row.id)
         .collect();
-    let mut grouped = seasons(&pool, &user.id, &shows).await?;
+    let mut grouped = seasons(pool, &user.id, &shows).await?;
     let now = Utc::now().naive_utc();
     let mut items = Vec::new();
     let mut renew = Vec::new();
@@ -658,16 +650,13 @@ pub(crate) async fn search(
         }
         items.push(row.present(&images, seasons, View::List, now.date()));
     }
-    if !schedule(
-        direct,
+    schedule(
+        Some(Extension(direct)),
         &user.id,
         !images.fresh && items.iter().any(|v| !v["entry"].is_null()),
         renew,
     )
-    .await?
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    .await?;
     Ok(Json(json!({"items":items,"nextCursor":null})).into_response())
 }
 

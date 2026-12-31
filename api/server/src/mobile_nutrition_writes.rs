@@ -1,12 +1,7 @@
-//! The app's nutrition changes that store their receipt with the change:
-//! photo uploads and removals, one part of the plan and check-in answers.
-//! SQL hands back everything that only the gateway can answer or calculate.
+//! The app's meal and food photo changes, which store their receipt with the
+//! change.
 use crate::{
-    database::PREPARE,
-    mobile_key,
-    nutri_mutations::{self, Fields},
-    nutrition_photos, parse_uuid,
-    staged_photo::Photo,
+    database::PREPARE, mobile_key, nutrition_photos, parse_uuid, staged_photo::Photo,
     write_auth::VerifiedWrite,
 };
 use axum::{
@@ -16,9 +11,8 @@ use axum::{
     http::{Method, StatusCode, Uri},
     response::{IntoResponse, Response},
 };
-use chrono::NaiveDate;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use serde_json::{Map, Number, Value, json};
+use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -54,43 +48,10 @@ struct Removal {
 #[serde(deny_unknown_fields)]
 struct Nothing {}
 
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Plan {
-    today: String,
-    kind: String,
-    data: Fields,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Shown {
-    scheduled_for: String,
-    calories_kcal: Number,
-    protein_g: Number,
-    carbs_g: Number,
-    fat_g: Number,
-    fiber_g: Number,
-}
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Decision {
-    today: String,
-    decision: String,
-    shown: Shown,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Action {
-    /// "meal", "food", "discard" or "delete".
-    Photo(&'static str),
-    /// "goals", "profile", "program" or "decision", and the person's day.
-    Plan(&'static str, NaiveDate),
-}
-
 struct Command {
-    action: Action,
-    /// A new upload, or what the address names. The plan has neither.
+    /// "meal", "food", "discard" or "delete".
+    action: &'static str,
+    /// A new upload, or what the address names.
     id: Option<Uuid>,
     data: Value,
     key: Uuid,
@@ -114,21 +75,14 @@ fn exact<T: DeserializeOwned + Serialize>(
 }
 
 fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Match the signed path verbatim, without decoding or consulting the query.
+    // Match the path verbatim, without decoding or consulting the query.
     let path = uri.path().strip_prefix("/api/v1/nutrition/")?;
     let (action, id, data, key, hash) = if path == "photo-uploads" && method == Method::POST {
         let (_, data, key, hash) = exact::<nutrition_photos::Reservation>(body)?;
         let (id, _, _) = nutrition_photos::reservation(&serde_json::to_vec(&data).ok()?)?;
         let mut data = data;
         data.remove("id");
-        (Action::Photo("meal"), Some(id), data, key, hash)
-    } else if path == "plan" && method == Method::PATCH {
-        let (plan, _, key, hash) = exact::<Plan>(body)?;
-        let (kind, today, data) = nutri_mutations::part(&plan.kind, &plan.today, plan.data)?;
-        let Value::Object(data) = data else {
-            return None;
-        };
-        (Action::Plan(kind, today), None, data, key, hash)
+        ("meal", Some(id), data, key, hash)
     } else if let Some(entry) = path
         .strip_prefix("entries/")
         .and_then(|rest| rest.strip_suffix("/picture-uploads"))
@@ -151,33 +105,13 @@ fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
         .checked()?;
         data.remove("id");
         data.insert("entryId".into(), json!(entry));
-        (
-            Action::Photo("food"),
-            Some(parse_uuid(&upload.id)?),
-            data,
-            key,
-            hash,
-        )
-    } else if let Some(id) = path
-        .strip_prefix("check-ins/")
-        .and_then(|rest| rest.strip_suffix("/decision"))
-        && method == Method::POST
-    {
-        let id = parse_uuid(id)?;
-        let (sent, mut data, key, hash) = exact::<Decision>(body)?;
-        if !matches!(sent.decision.as_str(), "accepted" | "kept" | "skipped") {
-            return None;
-        }
-        nutri_mutations::day(&sent.shown.scheduled_for)?;
-        let today = nutri_mutations::day(&sent.today)?;
-        data.remove("today");
-        (Action::Plan("decision", today), Some(id), data, key, hash)
+        ("food", Some(parse_uuid(&upload.id)?), data, key, hash)
     } else if let Some(id) = path.strip_prefix("photo-uploads/")
         && method == Method::DELETE
     {
         let id = parse_uuid(id)?;
         let (_, data, key, hash) = exact::<Nothing>(body)?;
-        (Action::Photo("discard"), Some(id), data, key, hash)
+        ("discard", Some(id), data, key, hash)
     } else if let Some(id) = path.strip_prefix("photos/")
         && method == Method::DELETE
     {
@@ -189,7 +123,7 @@ fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
             parse_uuid(entry)?;
         }
         Photo::Delete { now: removal.now }.checked()?;
-        (Action::Photo("delete"), Some(id), data, key, hash)
+        ("delete", Some(id), data, key, hash)
     } else {
         return None;
     };
@@ -220,13 +154,13 @@ fn failure(code: Option<&str>) -> Response {
 }
 
 fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
-    // A photo is removed or not there. Only the others can need the gateway.
-    if value == json!({"code":"unexecuted"}) && cmd.action != Action::Photo("delete") {
+    // A photo is removed or not there. Only the others can be handed off.
+    if value == json!({"code":"unexecuted"}) && cmd.action != "delete" {
         return Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response());
     }
     let replayed = value["replayed"].as_bool()?;
     let expected = match cmd.action {
-        Action::Photo("meal" | "food") => {
+        "meal" | "food" => {
             // A repeat names the upload that the first attempt made.
             let id = parse_uuid(value["result"]["id"].as_str()?)?;
             if !replayed && Some(id) != cmd.id {
@@ -234,7 +168,7 @@ fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
             }
             json!({"status":201,"result":{"id":id},"replayed":replayed})
         }
-        Action::Photo("delete") => {
+        "delete" => {
             let file = match &value["fileId"] {
                 Value::Null => None,
                 file if !replayed => Some(parse_uuid(file.as_str()?)?),
@@ -246,10 +180,7 @@ fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
             }
             json!({"status":204,"result":null,"replayed":replayed,"fileId":file})
         }
-        Action::Photo(_) => json!({"status":204,"result":null,"replayed":replayed}),
-        Action::Plan(..) => {
-            json!({"status":200,"result":cmd.id.map(|id| json!({"id":id})),"replayed":replayed})
-        }
+        _ => json!({"status":204,"result":null,"replayed":replayed}),
     };
     (value == expected).then(|| Json(value).into_response())
 }
@@ -267,31 +198,19 @@ pub(crate) async fn write(
     let Ok(mut tx) = pool.begin().await else {
         return failure(None);
     };
-    let query = match cmd.action {
-        Action::Photo(action) => sqlx::query_scalar::<_, Value>(
-            "SELECT public.kamille_api_mobile_photo($1,$2,$3,$4,$5,$6,$7)",
-        )
-        .bind(verified.user_id)
-        .bind(verified.operation_id)
-        .bind(action)
-        .bind(cmd.id)
-        .bind(&cmd.data),
-        Action::Plan(kind, today) => sqlx::query_scalar::<_, Value>(
-            "SELECT public.kamille_api_mobile_plan($1,$2,$3,$4,$5,$6,$7,$8)",
-        )
-        .bind(verified.user_id)
-        .bind(verified.operation_id)
-        .bind(kind)
-        .bind(cmd.id)
-        .bind(today)
-        .bind(&cmd.data),
-    };
-    let result = query
-        .bind(cmd.key)
-        .bind(&cmd.hash)
-        .persistent(*PREPARE)
-        .fetch_one(&mut *tx)
-        .await;
+    let result = sqlx::query_scalar::<_, Value>(
+        "SELECT public.kamille_api_mobile_photo($1,$2,$3,$4,$5,$6,$7)",
+    )
+    .bind(verified.user_id)
+    .bind(verified.operation_id)
+    .bind(cmd.action)
+    .bind(cmd.id)
+    .bind(&cmd.data)
+    .bind(cmd.key)
+    .bind(&cmd.hash)
+    .persistent(*PREPARE)
+    .fetch_one(&mut *tx)
+    .await;
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
@@ -337,40 +256,21 @@ mod tests {
         data.as_object_mut().unwrap().remove("entryIds");
         data
     }
-    fn decision() -> Value {
-        json!({"today":"2026-12-28","decision":"kept","shown":{"scheduledFor":"2026-12-27",
-            "caloriesKcal":2000,"proteinG":120.5,"carbsG":-0.0,"fatG":1e300,"fiberG":3}})
-    }
 
     #[test]
     fn each_address_takes_only_its_own_method_and_command() {
         let uploads = format!("entries/{ID}/picture-uploads");
         let upload = format!("photo-uploads/{ID}");
         let photo = format!("photos/{ID}");
-        let answer = format!("check-ins/{ID}/decision");
-        let goal = json!({"today":"2026-12-28","kind":"goals",
-            "data":{"goalType":"gain","rateMilliPct":125,"weightCentiKg":null}});
         let cases = [
-            (Method::POST, "photo-uploads", meal(), Action::Photo("meal")),
-            (Method::POST, &uploads, food(), Action::Photo("food")),
-            (Method::DELETE, &upload, json!({}), Action::Photo("discard")),
+            (Method::POST, "photo-uploads", meal(), "meal"),
+            (Method::POST, &uploads, food(), "food"),
+            (Method::DELETE, &upload, json!({}), "discard"),
             (
                 Method::DELETE,
                 &photo,
                 json!({"now":NOW,"entryId":null}),
-                Action::Photo("delete"),
-            ),
-            (
-                Method::PATCH,
-                "plan",
-                goal,
-                Action::Plan("goals", NaiveDate::from_ymd_opt(2026, 12, 28).unwrap()),
-            ),
-            (
-                Method::POST,
-                &answer,
-                decision(),
-                Action::Plan("decision", NaiveDate::from_ymd_opt(2026, 12, 28).unwrap()),
+                "delete",
             ),
         ];
         for (i, (method, path, data, action)) in cases.iter().enumerate() {
@@ -442,23 +342,6 @@ mod tests {
     }
 
     #[test]
-    fn answers_say_what_was_shown() {
-        let path = format!("check-ins/{ID}/decision");
-        for (pointer, bad) in [
-            ("/decision", json!("pending")),
-            ("/today", json!("2026-02-30")),
-            ("/shown/scheduledFor", json!("27-12-2026")),
-            ("/shown/fatG", json!("1")),
-            ("/shown/fatG", Value::Null),
-            ("/shown", json!({})),
-        ] {
-            let mut data = decision();
-            *data.pointer_mut(pointer).unwrap() = bad;
-            assert!(parse(Method::POST, &path, data).is_none(), "{pointer}");
-        }
-    }
-
-    #[test]
     fn receipts_match_the_request_or_are_a_failure() {
         let ok = |cmd: &Command, value: Value| checked_reply(cmd, value).is_some();
         let made =
@@ -484,15 +367,5 @@ mod tests {
             &one,
             json!({"status":204,"result":null,"replayed":false})
         ));
-
-        let answer = format!("check-ins/{ID}/decision");
-        let cmd = parse(Method::POST, &answer, decision()).unwrap();
-        let done = |id: &str| json!({"status":200,"result":{"id":id},"replayed":false});
-        assert!(ok(&cmd, done(&first)));
-        assert!(!ok(&cmd, done(OTHER)));
-        let handoff = checked_reply(&cmd, json!({"code":"unexecuted"})).unwrap();
-        assert_eq!(handoff.status(), StatusCode::NO_CONTENT);
-        assert_eq!(handoff.headers()["x-kamille-write"], "unexecuted");
-        assert!(!ok(&cmd, json!({"code":"unexecuted","id":first})));
     }
 }

@@ -1,5 +1,5 @@
-//! Direct HTTP transport. Only mount handlers whose input and output already
-//! match the client contract. Never merge the private command router here.
+//! The HTTP routes of the API. Only mount handlers whose input and output
+//! match the client contract.
 mod account;
 pub(crate) mod app_account;
 mod app_books;
@@ -489,7 +489,8 @@ impl Contract {
         }
     }
     fn business_response(self, method: Method, response: Response) -> Response {
-        // A private 204 asks Bun to finish the read. Never publish it as success.
+        // A 204 from a read means that this service could not finish it. Never
+        // publish it as success.
         if method == Method::GET && response.status() == StatusCode::NO_CONTENT {
             self.error(StatusCode::SERVICE_UNAVAILABLE)
         } else {
@@ -658,7 +659,7 @@ async fn dispatch(
         return contract.error(StatusCode::BAD_REQUEST);
     };
     parts.extensions.insert(client);
-    // Discard all forwarding and gateway headers before authentication.
+    // Discard all forwarding and internal headers before authentication.
     let mut allowed = HeaderMap::new();
     for name in [
         "origin",
@@ -740,7 +741,7 @@ async fn dispatch(
 }
 
 // Match legacy-partitioned-cookies.ts. Older browsers must see the new
-// cookie last. Remove after 2027-03-01 together with the gateway version.
+// cookie last. Remove after 2027-03-01.
 fn expire_partitioned(headers: &mut HeaderMap) {
     if !headers.get_all(header::SET_COOKIE).iter().any(|v| {
         v.as_bytes()

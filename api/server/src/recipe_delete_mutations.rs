@@ -35,7 +35,7 @@ struct Command {
 }
 
 fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Match the signed path verbatim, without decoding or consulting the query.
+    // Match the path verbatim, without decoding or consulting the query.
     let (target, mobile) = match uri.path().strip_prefix("/api/v1/nutrition/recipes/") {
         Some(id) => (id, true),
         None => (uri.path().strip_prefix("/api/recipes/")?, false),

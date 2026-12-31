@@ -1,5 +1,5 @@
 #![cfg(feature = "queue-rehearsal")]
-//! Start the standalone executable with isolated workers and no gateway keys.
+//! Start the standalone executable with isolated workers.
 use reqwest::{Client, RequestBuilder, Response, header};
 use serde_json::{Value, json};
 use sqlx::Connection;

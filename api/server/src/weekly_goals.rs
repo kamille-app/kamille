@@ -187,7 +187,7 @@ fn boundary(raw: Option<&str>, end: bool) -> Result<Option<NaiveDateTime>, ()> {
     })
 }
 
-pub(crate) async fn summary<const DIRECT: bool>(
+pub(crate) async fn summary(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
@@ -223,10 +223,7 @@ pub(crate) async fn summary<const DIRECT: bool>(
         boundary(param(&params, "from"), false),
         boundary(param(&params, "to"), true),
     ) else {
-        if DIRECT {
-            return Err(ApiError::Web(StatusCode::BAD_REQUEST, "Invalid date range"));
-        }
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        return Err(ApiError::Web(StatusCode::BAD_REQUEST, "Invalid date range"));
     };
     let stored = sqlx::query_scalar::<_, Option<String>>(
         "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
@@ -242,15 +239,14 @@ pub(crate) async fn summary<const DIRECT: bool>(
         .map_err(failed)?;
     let zone = match zone {
         Some(zone) => zone,
-        None if DIRECT => viewer_zone(&pool, None, stored.as_deref())
+        None => viewer_zone(&pool, None, stored.as_deref())
             .await
             .map_err(failed)?
             .unwrap_or_else(|| "UTC".into()),
-        None => return Ok(StatusCode::NO_CONTENT.into_response()),
     };
     // postgres.js leaves int8 counts and numeric volume as strings. Count
     // the filtered rows even on an empty page, then enrich just that page.
-    let (total, sync, defer, items) = sqlx::query_as::<_, (i64, Value, bool, Value)>(
+    let (total, sync, _, items) = sqlx::query_as::<_, (i64, Value, bool, Value)>(
         r#"WITH filtered AS NOT MATERIALIZED (
             SELECT id, user_id, provider_slug, source, sport, title, notes, start_time, end_time,
                    duration_sec, distance_m, elevation_gain_m, calories_kcal, avg_hr, max_hr,
@@ -302,9 +298,6 @@ pub(crate) async fn summary<const DIRECT: bool>(
     .bind((!q.is_empty()).then(||format!("%{q}%")))
     .bind(limit).bind((page-1)*limit).bind(zone)
     .persistent(*PREPARE).fetch_one(&pool).await.map_err(failed)?;
-    if !DIRECT && defer {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let pages = (total + limit - 1) / limit;
     Ok(Json(json!({"items":items,"lastSyncedAt":sync,"pagination":{
         "page":page,"limit":limit,"totalCount":total.to_string(),"totalPages":pages,"hasMore":page<pages

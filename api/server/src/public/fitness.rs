@@ -41,16 +41,16 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/fitness/workouts/{id}/routine", post(routines::copy))
         .route(
             "/api/fitness/progress",
-            get(crate::body_checks::progress::<true>).post(progress::create),
+            get(crate::body_checks::progress).post(progress::create),
         )
         .route("/api/fitness/progress/{id}", delete(progress::remove))
         .route(
             "/api/fitness/live",
-            get(crate::live_workout::current::<true>).post(live::start),
+            get(crate::live_workout::current).post(live::start),
         )
         .route(
             "/api/fitness/live/{id}",
-            get(crate::live_workout::detail::<true>)
+            get(crate::live_workout::detail)
                 .patch(live::save)
                 .delete(workouts::remove),
         )
