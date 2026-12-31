@@ -337,7 +337,6 @@ server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
 }
 "${owner[@]}" -c "INSERT INTO kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()) ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at"
-if command -v ss >/dev/null; then echo "Temporary: $(ss -Htan state time-wait src 127.0.0.1 | wc -l) closed loopback connections, local ports even/odd: $(ss -Htan state time-wait src 127.0.0.1 | awk '{sub(/.*:/,"",$3); if ($3>=32768 && $3<61000 && $3!=55432 && $3!=58085) n[$3%2]++} END {print n[0]+0 "/" n[1]+0}')"; fi
 "${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
   KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 \
