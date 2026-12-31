@@ -68,3 +68,66 @@ async fn todoist_round_trip() {
     assert_eq!(log.lock().unwrap().len(), 2);
     service.abort()
 }
+
+#[tokio::test]
+#[ignore = "temporary test database and local provider only"]
+async fn todoist_refresh_by_a_sync_job() {
+    let port = std::env::var("PROBE_PG_PORT").unwrap();
+    let password = std::env::var("PROBE_PG_PASSWORD").unwrap();
+    let db = PgPool::connect(&format!(
+        "postgres://km_test_worker:{password}@127.0.0.1:{port}/km_refresh"
+    ))
+    .await
+    .unwrap();
+    let calls = Arc::new(Mutex::new(0));
+    let seen = calls.clone();
+    let app = Router::new().route(
+        "/oauth/access_token",
+        post(move || {
+            let n = {
+                let mut calls = seen.lock().unwrap();
+                *calls += 1;
+                *calls
+            };
+            async move {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                if n == 1 {
+                    let token =
+                        json!({"access_token":"new","refresh_token":"next","expires_in":3600});
+                    (StatusCode::OK, Json(token))
+                } else {
+                    (
+                        StatusCode::BAD_REQUEST,
+                        Json(json!({"error":"invalid_grant"})),
+                    )
+                }
+            }
+        }),
+    );
+    let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let service = tokio::spawn(async move { axum::serve(socket, app).await.unwrap() });
+    let grant = start(&db, "job", "scheduled").await.unwrap().unwrap();
+    let mut run = Run::new(&db, "job", grant).unwrap();
+    run.http.fixture(url);
+
+    // Two refreshes send one request. The account stays unlocked meanwhile.
+    let other = async {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let step = run.once("views", json!({}));
+        let step = tokio::time::timeout(Duration::from_millis(400), step);
+        step.await.expect("the account is locked").unwrap();
+    };
+    let (one, two, ()) = tokio::join!(run.access(None), run.access(None), other);
+    let (token, iv) = one.unwrap();
+    assert_eq!(token, "new");
+    assert_eq!(two.unwrap(), (token.clone(), iv.clone()));
+    assert_eq!(run.access(None).await.unwrap(), (token, iv.clone()));
+    assert_eq!(*calls.lock().unwrap(), 1);
+
+    // A refusal still ends the run and asks for a new connection.
+    assert!(run.access(Some(&iv)).await.is_err());
+    assert_eq!(*calls.lock().unwrap(), 2);
+    assert!(start(&db, "job", "scheduled").await.unwrap().is_none());
+    service.abort()
+}
