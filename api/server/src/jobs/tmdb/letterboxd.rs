@@ -6,6 +6,7 @@ use bullmq::{
     types::{BackoffStrategy, RemoveOnFinish},
 };
 use chrono::{Datelike, NaiveDateTime};
+use kamille_platform::settings::{self, Tmdb};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{collections::HashSet, time::Duration};
@@ -61,7 +62,7 @@ pub(super) fn hits(body: &Value, kind: Option<&str>) -> Result<Vec<Value>, ()> {
                 "poster":path(&r["poster_path"]),"backdrop":path(&r["backdrop_path"])}))
     }).collect())
 }
-async fn search(f: &Value, token: &str) -> Result<Vec<Value>, ()> {
+async fn search(f: &Value, access: &Tmdb) -> Result<Vec<Value>, ()> {
     let name = cut(f["title"].as_str().unwrap_or("").trim(), 200);
     if name.is_empty() {
         return Ok(Vec::new());
@@ -72,7 +73,7 @@ async fn search(f: &Value, token: &str) -> Result<Vec<Value>, ()> {
     let request = |kind: &'static str, year: String| {
         let endpoint = format!("search/{kind}?{q}&include_adult=false&language=en-US&page=1{year}");
         async move {
-            let v = get(&endpoint, token).await?.0.ok_or(())?;
+            let v = get(&endpoint, access).await?.0.ok_or(())?;
             hits(&v, (kind != "multi").then_some(kind))
         }
     };
@@ -127,7 +128,7 @@ struct Import<'a> {
 }
 impl Import<'_> {
     async fn match_batch(&self) -> Result<Option<&'static str>, ()> {
-        let token = std::env::var("TMDB_API_READ_ACCESS_TOKEN").unwrap_or_default();
+        let access = settings::tmdb();
         let start = tokio::time::Instant::now();
         let mut calls = 0;
         let mut failures = 0;
@@ -146,17 +147,17 @@ impl Import<'_> {
             let result = if let Some(key) = known(&f) {
                 json!({"decision":"matched","picks":[{"id":key}]})
             } else {
-                if token.trim().is_empty() {
+                let Some(access) = &access else {
                     return Ok(Some("TMDB is not configured."));
-                }
+                };
                 calls += 1;
-                let mut answer = search(&f, &token).await;
+                let mut answer = search(&f, access).await;
                 let outage = answer.is_err();
                 if outage {
                     failures += 1;
                     if failures * 2 <= calls && rows(&f["cached"]).is_empty() {
                         tokio::time::sleep(Duration::from_secs(5)).await;
-                        answer = search(&f, &token).await;
+                        answer = search(&f, access).await;
                     }
                 }
                 let failed = answer.is_err() && rows(&f["cached"]).is_empty();

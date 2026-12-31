@@ -1,5 +1,6 @@
 use super::{Error, Result, parse};
 use chrono::{Days, NaiveDate};
+use kamille_platform::settings;
 use reqwest::{Client, RequestBuilder};
 use serde_json::Value;
 use std::{collections::BTreeMap, time::Duration};
@@ -116,18 +117,7 @@ impl Google {
         client
     }
     pub(super) fn configured() -> Result<Option<Self>> {
-        let Some((id, secret)) = ["GOOGLE_CALENDAR", "GOOGLE"]
-            .into_iter()
-            .find_map(|prefix| {
-                let get = |suffix: &str| {
-                    std::env::var(format!("{prefix}_CLIENT_{suffix}"))
-                        .ok()
-                        .map(|s| s.trim().to_owned())
-                        .filter(|s| !s.is_empty())
-                };
-                Some((get("ID")?, get("SECRET")?))
-            })
-        else {
+        let Some((id, secret)) = settings::credentials("google-calendar") else {
             return Ok(None);
         };
         Self::new(id, secret).map(Some)

@@ -11,6 +11,7 @@ use axum::{
     routing::get,
 };
 use chrono::{DateTime, SecondsFormat, Utc};
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
@@ -52,12 +53,7 @@ fn enabled() -> bool {
     std::env::var("SPOTIFY_INSIGHTS").as_deref() != Ok("off")
 }
 pub(super) fn days() -> Result<i32, ApiError> {
-    let value = std::env::var("SPOTIFY_RETENTION_DAYS").unwrap_or_else(|_| "30".into());
-    let n = crate::query_number(&value);
-    if !(1.0..=183.0).contains(&n) || n.fract() != 0.0 {
-        return Err(failed());
-    }
-    Ok(n as i32)
+    settings::spotify_retention_days().map_err(|_| failed())
 }
 pub(super) fn now() -> i64 {
     Utc::now().timestamp_millis()

@@ -10,6 +10,7 @@ use axum::{
     routing::{get, post},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+use kamille_platform::settings;
 use ring::hmac;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -34,12 +35,6 @@ pub(super) fn routes() -> Router<PgPool> {
             get(|| async { Contract::Web.error(StatusCode::NOT_FOUND) }),
         )
 }
-fn secret(key: &str) -> Option<String> {
-    std::env::var(key)
-        .ok()
-        .map(|v| v.trim().to_owned())
-        .filter(|v| !v.is_empty())
-}
 fn unavailable() -> ApiError {
     ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Temporarily unavailable.")
 }
@@ -62,7 +57,7 @@ async fn body(req: Request) -> Result<axum::body::Bytes, ApiError> {
 }
 
 async fn challenge(Query(query): Query<Vec<(String, String)>>) -> Result<Json<Value>, ApiError> {
-    let Some(token) = secret("STRAVA_WEBHOOK_VERIFY_TOKEN") else {
+    let Some(token) = settings::read("STRAVA_WEBHOOK_VERIFY_TOKEN") else {
         return Ok(disabled());
     };
     let value = |key: &str| {
@@ -87,10 +82,10 @@ async fn event(
     Extension(limits): Extension<Arc<Limits>>,
     req: Request,
 ) -> Result<Response, ApiError> {
-    let subscription = secret("STRAVA_WEBHOOK_SUBSCRIPTION_ID")
+    let subscription = settings::read("STRAVA_WEBHOOK_SUBSCRIPTION_ID")
         .and_then(|s| s.parse::<i64>().ok())
         .filter(|v| *v > 0);
-    let (Some(id), Some(_)) = (subscription, secret("STRAVA_WEBHOOK_VERIFY_TOKEN")) else {
+    let (Some(id), Some(_)) = (subscription, settings::read("STRAVA_WEBHOOK_VERIFY_TOKEN")) else {
         return Ok(disabled().into_response());
     };
     if let Some(wait) = limits.hit(Bucket::Hook(peer)) {
@@ -131,7 +126,7 @@ async fn todoist(
     Extension(writer): Extension<Writer>,
     req: Request,
 ) -> Result<Json<Value>, ApiError> {
-    let secret = secret("TODOIST_CLIENT_SECRET").ok_or(ApiError::Web(
+    let secret = settings::read("TODOIST_CLIENT_SECRET").ok_or(ApiError::Web(
         StatusCode::SERVICE_UNAVAILABLE,
         "Todoist is not configured",
     ))?;
@@ -183,7 +178,7 @@ async fn schedule(
     Extension(writer): Extension<Writer>,
     req: Request,
 ) -> Result<Response, ApiError> {
-    let token = secret("SUMMARY_EMAIL_CRON_SECRET").ok_or(ApiError::Web(
+    let token = settings::read("SUMMARY_EMAIL_CRON_SECRET").ok_or(ApiError::Web(
         StatusCode::SERVICE_UNAVAILABLE,
         "Summary email cron is not configured",
     ))?;

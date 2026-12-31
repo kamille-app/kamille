@@ -231,6 +231,7 @@ async fn main() -> Result<(), &'static str> {
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
     kamille_api::identity::validate_mail()?;
+    kamille_platform::settings::spotify_retention_days()?;
     let port: u16 = env::var("PORT")
         .unwrap_or_else(|_| "8080".into())
         .parse()

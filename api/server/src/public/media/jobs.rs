@@ -161,7 +161,7 @@ pub(super) async fn handoff(
         .cloned();
     let uri = req.uri().clone();
     req.headers_mut().remove("x-kamille-tmdb");
-    if configured("TMDB_API_READ_ACCESS_TOKEN") || configured("TMDB_API_KEY") {
+    if settings::tmdb().is_some() {
         req.headers_mut()
             .insert("x-kamille-tmdb", "1".parse().unwrap());
     }

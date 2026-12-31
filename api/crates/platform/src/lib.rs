@@ -2,5 +2,6 @@
 //! replies, and the request parts that need both.
 pub mod database;
 pub mod reply;
+pub mod settings;
 pub mod stats_period;
 pub mod zones;
