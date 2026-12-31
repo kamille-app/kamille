@@ -50,7 +50,8 @@ above. Then add four months of invented data to it from a second terminal:
 
 Reload the page to see it. Add `--refresh` when the days have become old, or
 `--remove` to take the data away. [Managing accounts](cli.md#fill-an-account-with-demo-data)
-describes what it adds and what it refuses. `.dev/cli.env` holds the settings of
+describes what it adds and what it refuses. The Music page stays hidden,
+because the script sets up no Spotify. `.dev/cli.env` holds the settings of
 the running database, and other commands of the account tool work the same way.
 
 ### What the script does

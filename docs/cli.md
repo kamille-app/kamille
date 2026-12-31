@@ -155,15 +155,17 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
 - Demo books and films are in the catalog that all accounts share, so others
   can find them in a search.
 
-**Whoop and Spotify look connected** on the Integrations, Health, Fitness, Music
-and dashboard pages, because the app shows recovery and music only then. They
-are not: the command stores no keys, asks no service, and the app never syncs
-these two connections. The pages show no time of a last sync. The command says
-the same when it is done.
+**Whoop and Spotify look connected.** The dashboard, Fitness and Health show
+recovery, and Music shows plays, only for a connected account. These two
+connections are not real: the command stores no keys and asks no service, and
+the app never syncs them. No page shows a time of a last sync, and the command
+says the same when it is done.
 
-Music needs `INTEGRATIONS_KMS_KEY`, the same as the API uses. The Music page and
-the Whoop tab also need the [Spotify and Whoop settings](integrations.md). The app
-shows plays of the last 30 days, so refresh the data within that time.
+Recovery on the dashboard needs no further settings. The Whoop tab, the Music
+page and the two rows on the Integrations page appear only on a server with the
+[Whoop and Spotify settings](integrations.md). Music also needs the
+`INTEGRATIONS_KMS_KEY` of the API. The app shows plays of the last 30 days, so
+refresh the data within that time.
 
 ## Test locally
 
