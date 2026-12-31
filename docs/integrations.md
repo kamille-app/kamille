@@ -16,7 +16,7 @@ There are three kinds of integration.
 | --- | --- | --- |
 | [Hevy](#hevy) | Strength workouts and measurements, both ways | Nothing |
 | [GitHub](#github) | Daily counts of commits, pull requests, reviews, comments and issues | A GitHub App |
-| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, with [a limit](#google-calendar) |
+| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, and a switch for [each account](#google-calendar) |
 | [Hardcover](#hardcover) | Their book shelf, both ways, and book search | An OAuth app |
 | [Spotify](#spotify) | Recent listens, top tracks and artists, playlists | An app |
 | [Strava](#strava) | Runs, rides and other activities with photos | An app, optionally a webhook |
@@ -170,11 +170,8 @@ person removes it at GitHub.
 Events of the calendars a person chooses, from 14 days back to 56 days ahead.
 Kamille never changes a calendar.
 
-**Today there is no supported way to switch Google Calendar on for an account,
-because Kamille hides it unless the account has the `google_calendar` feature,
-and neither the web app nor the [account commands](cli.md) can set that.**
-
-The settings below take effect only for accounts that have the feature.
+Kamille shows it only to accounts that have the `google_calendar` feature. An
+operator [switches it on](cli.md#features-of-one-account) for each account.
 
 - **App.** An OAuth client for a web application in a Google Cloud project.
   Turn on the Google Calendar API in the same project. Google can limit an app
