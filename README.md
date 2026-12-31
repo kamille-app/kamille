@@ -39,6 +39,7 @@ unusable.
 
 ## Guides
 
+- [Back up, restore and remove an installation](docs/backup.md)
 - [Manage accounts and registration](docs/cli.md)
 - [Connect providers](docs/integrations.md) and [configure background jobs](docs/rust-jobs.md)
 - [Develop the SPA](docs/spa-build.md) and [run the Rust API](api/README.md)
