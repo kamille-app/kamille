@@ -125,7 +125,7 @@ Keep deployment credentials, infrastructure configuration, approvals and
 rollout steps private. Run `migrate-deploy` from the new API image as the
 pre-deploy command. It [updates the schema, catalog and grants](self-hosting.md#update-the-database-before-a-deploy)
 with the owner login and is safe to repeat. The previous API keeps serving
-meanwhile, so check that migrations are additive and that it accepts the new
+meanwhile, so check that it works with the new migrations, `auth.sql` and
 grants before switching to the pinned pair. Retain the previous pair of
 digests and a database recovery plan. Rolling back images alone cannot reverse schema
 changes. This repository's workflows never contact production.

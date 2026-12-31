@@ -52,13 +52,13 @@ deploy() {
 fail() { echo "$1" >&2; cat "$dir/out" >&2; exit 1; }
 succeeds() {
   deploy "$@" || fail "Deploy failed on $1"
-  grep -qx 'The schema, exercise catalog and grants match this release' "$dir/out" || fail "Missing summary"
+  grep -qx 'Applied the migrations, exercise catalog and grants of this release' "$dir/out" || fail "Missing summary"
 }
 # The first argument is the expected message. A failure never reports success.
 rejects() {
   if deploy "${@:2}"; then fail "Expected a failure: $1"; fi
   grep -qF "$1" "$dir/out" || fail "Expected: $1"
-  if grep -q 'match this release' "$dir/out"; then fail "Reported success"; fi
+  if grep -q 'grants of this release' "$dir/out"; then fail "Reported success"; fi
 }
 # Every definition and privilege, all logins and the physical catalog rows.
 schema() {
@@ -107,8 +107,22 @@ succeeds fresh
 unchanged fresh 'second deploy'
 echo "Verified an empty database"
 
-# Only catalog rows that differ are written.
+# Only catalog rows that differ are written, whichever column differs.
+content() {
+  sql installed -c "SELECT external_id, name, aliases, tracking_type, equipment, primary_muscles,
+    secondary_muscles, instructions, deleted_at FROM public.exercises WHERE external_id<>'former' ORDER BY 1"
+}
+content >"$dir/content"
 sql installed <<'SQL'
+CREATE FUNCTION pg_temp.nth(n int) RETURNS text LANGUAGE sql AS
+ $$SELECT external_id FROM public.exercises WHERE external_id<>'3_4_Sit-Up' ORDER BY external_id OFFSET n LIMIT 1$$;
+UPDATE public.exercises SET aliases='{Earlier}' WHERE external_id=pg_temp.nth(10);
+UPDATE public.exercises SET equipment=CASE equipment WHEN 'other' THEN 'none' ELSE 'other' END WHERE external_id=pg_temp.nth(11);
+UPDATE public.exercises SET primary_muscles='{neck,other}' WHERE external_id=pg_temp.nth(12);
+UPDATE public.exercises SET secondary_muscles='{neck,other}' WHERE external_id=pg_temp.nth(13);
+UPDATE public.exercises SET instructions='Earlier' WHERE external_id=pg_temp.nth(14);
+UPDATE public.exercises SET tracking_type=CASE tracking_type WHEN 'reps_only' THEN 'weight_reps' ELSE 'reps_only' END
+ WHERE external_id=pg_temp.nth(15);
 UPDATE public.exercises SET name='Earlier name' WHERE external_id='3_4_Sit-Up';
 UPDATE public.exercises SET deleted_at=now() WHERE external_id=(SELECT max(external_id) FROM public.exercises);
 INSERT INTO public.exercises(source,external_id,name,tracking_type,created_at,updated_at)
@@ -116,9 +130,10 @@ INSERT INTO public.exercises(source,external_id,name,tracking_type,created_at,up
 CREATE TABLE public.kept AS SELECT id, xmin::text AS version, updated_at FROM public.exercises;
 SQL
 succeeds installed
-grep -qx 'Catalog added or updated 2 exercises and retired 1' "$dir/out" || fail "Unexpected catalog changes"
+grep -qx 'Catalog added or updated 8 exercises and retired 1' "$dir/out" || fail "Unexpected catalog changes"
 [[ $(sql installed -c 'SELECT count(*) FROM public.exercises e JOIN public.kept k USING(id)
-  WHERE e.xmin::text<>k.version OR e.updated_at<>k.updated_at') == 3 ]]
+  WHERE e.xmin::text<>k.version OR e.updated_at<>k.updated_at') == 9 ]]
+content | cmp "$dir/content" -
 sql installed -c 'DROP TABLE public.kept'
 state installed >"$dir/before"
 succeeds installed
@@ -168,8 +183,52 @@ grep -qx 'The migrations are applied but the grants are incomplete' "$dir/out" |
 [[ $(sql installed -c "SELECT to_regclass('public.release_probe') IS NOT NULL") == t ]]
 sql installed -c 'REVOKE SELECT ON public.tasks FROM km_writer'
 succeeds installed
-# A login that the workers would refuse is rejected before its grants change.
-state installed >"$dir/before"
-rejects 'Role km_writer is not a plain login without memberships' installed KAMILLE_JOBS_ROLE=km_writer
-unchanged installed 'unsafe jobs role'
+
+# The deploy holds the migration lock until its last grant. Another session
+# that keeps a table of auth.sql in use makes that file fail after the limit.
+"${clean[@]}" "${connection[@]}" "PATH=$PATH" PGDATABASE=installed PGAPPNAME=reader \
+  psql -XAtwc 'BEGIN; LOCK TABLE kamille_auth.erasures IN ACCESS SHARE MODE; SELECT pg_sleep(60)' >/dev/null 2>&1 &
+holder=$!
+until [[ $(sql installed -c "SELECT count(*) FROM pg_locks WHERE relation='kamille_auth.erasures'::regclass AND granted") == 1 ]]; do sleep .1; done
+rejects 'Failed auth.sql SQLSTATE 55P03' installed &
+deploying=$!
+blocked=
+for _ in {1..100}; do
+  blocked=$(sql installed -c "SELECT count(*) FROM pg_locks held JOIN pg_locks waiting USING(pid)
+    WHERE held.locktype='advisory' AND held.granted
+      AND waiting.relation='kamille_auth.erasures'::regclass AND NOT waiting.granted")
+  [[ $blocked == 0 ]] || break
+  sleep .1
+done
+[[ $blocked == 1 ]] || { echo "The migration lock was not held during the grants" >&2; exit 1; }
+wait "$deploying"
+sql installed -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='reader'" >/dev/null
+wait "$holder" || true
+succeeds installed
+
+# A failure in the last file is not a success either.
+sql installed -c 'ALTER FUNCTION public.kamille_worker_prune(text) RENAME TO parity_prune'
+rejects 'Failed jobs.sql SQLSTATE 42883' installed
+sql installed -c 'ALTER FUNCTION public.parity_prune(text) RENAME TO kamille_worker_prune'
+succeeds installed
 echo "Verified failed and repeated grants"
+
+# Logins that the workers would refuse are rejected before their grants change.
+sql installed -c 'CREATE ROLE new_worker LOGIN'
+state installed >"$dir/before"
+refuses() {
+  rejects "$@"
+  unchanged installed "$1"
+}
+refuses 'Role km_writer is not a plain login without memberships' installed KAMILLE_JOBS_ROLE=km_writer
+mixed='can already run functions of the other worker login. Are the two names swapped?'
+refuses "Role km_push $mixed" installed KAMILLE_JOBS_ROLE=km_push KAMILLE_PUSH_ROLE=km_jobs
+refuses "Role km_push $mixed" installed KAMILLE_JOBS_ROLE=km_push KAMILLE_PUSH_ROLE=new_worker
+refuses "Role km_jobs $mixed" installed KAMILLE_JOBS_ROLE=new_worker KAMILLE_PUSH_ROLE=km_jobs
+sql installed -c 'GRANT CREATE ON SCHEMA public TO new_worker'
+state installed >"$dir/before"
+refuses 'Role new_worker can create objects in the public schema' installed KAMILLE_JOBS_ROLE=new_worker
+sql installed -c 'REVOKE CREATE ON SCHEMA public FROM new_worker' -c 'GRANT SELECT (id) ON public.tasks TO new_worker'
+state installed >"$dir/before"
+refuses 'Role new_worker has direct access to tables' installed KAMILLE_PUSH_ROLE=new_worker
+echo "Verified unsafe worker logins"

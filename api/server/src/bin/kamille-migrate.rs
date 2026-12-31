@@ -29,7 +29,13 @@ async fn releases() -> Result<sqlx::migrate::Migrator, &'static str> {
 /// The grant SQL in the order that provisioning uses.
 struct Grants {
     files: Vec<(&'static str, String)>,
-    logins: [String; 2],
+    workers: [Worker; 2],
+}
+
+struct Worker {
+    login: String,
+    /// Functions that jobs.sql grants only to the other worker login.
+    foreign: Vec<String>,
 }
 
 impl Grants {
@@ -52,32 +58,57 @@ impl Grants {
                 .map_err(|_| "missing grant SQL in api/grants")?;
             files.push((name, sql));
         }
+        let [jobs, push] = exclusive(&files[3].1)?;
         files[3].1 = worker_grants(&files[3].1, &logins)?;
-        Ok(Self { files, logins })
+        let [jobs_login, push_login] = logins;
+        let workers = [
+            Worker {
+                login: jobs_login,
+                foreign: push,
+            },
+            Worker {
+                login: push_login,
+                foreign: jobs,
+            },
+        ];
+        Ok(Self { files, workers })
     }
 
     /// Check the logins before any change. The API refuses to start its workers
-    /// with a login that has other memberships or administrative attributes.
+    /// with any of these. No grant below takes a right away again.
     async fn check(&self, db: &mut PgConnection) -> Result<(), &'static str> {
-        for name in &self.logins {
-            let usable: Option<bool> = sqlx::query_scalar(
-                "SELECT rolcanlogin AND NOT (rolsuper OR rolcreaterole OR rolcreatedb
-                    OR rolbypassrls OR rolreplication)
-                  AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid)
-                 FROM pg_roles r WHERE rolname = $1",
-            )
-            .bind(name)
+        for Worker { login, foreign } in &self.workers {
+            let problem: Option<Option<String>> = sqlx::query_scalar(concat!(
+                "SELECT CASE
+                   WHEN NOT rolcanlogin OR rolsuper OR rolcreaterole OR rolcreatedb
+                     OR rolbypassrls OR rolreplication
+                     OR EXISTS (SELECT FROM pg_auth_members WHERE member = r.oid)
+                   THEN 'is not a plain login without memberships'
+                   WHEN has_schema_privilege(r.oid, 'public', 'CREATE')
+                   THEN 'can create objects in the public schema'
+                   -- An older schema may not have every function yet.
+                   WHEN EXISTS (SELECT FROM unnest($2::text[]) AS f(signature)
+                     WHERE has_function_privilege(r.oid, to_regprocedure(signature), 'EXECUTE'))
+                   THEN 'can already run functions of the other worker login. Are the two names swapped?'
+                   WHEN EXISTS (SELECT FROM pg_catalog.pg_class c
+                     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','p','v','m')
+                     AND (", include_str!("../restricted_tables.sql"), "))
+                   THEN 'has direct access to tables'
+                 END FROM pg_roles r WHERE rolname = $1"
+            ))
+            .bind(login)
+            .bind(foreign)
             .fetch_optional(&mut *db)
             .await
             .map_err(|_| "cannot check the database roles")?;
-            match usable {
-                Some(true) => {}
-                Some(false) => {
-                    eprintln!("Role {name} is not a plain login without memberships");
+            match problem {
+                Some(None) => {}
+                Some(Some(problem)) => {
+                    eprintln!("Role {login} {problem}");
                     return Err("unsafe jobs or push role");
                 }
                 None => {
-                    eprintln!("Role {name} does not exist. Create the login first.");
+                    eprintln!("Role {login} does not exist. Create the login first.");
                     return Err("missing jobs or push role");
                 }
             }
@@ -104,14 +135,43 @@ impl Grants {
     }
 }
 
-/// jobs.sql is written for psql. Fill in its two role names, and stop on any
-/// psql syntax other than the lines that always hold when both are given.
+/// The functions that jobs.sql grants only to the jobs login, and only to push.
+fn exclusive(sql: &str) -> Result<[Vec<String>; 2], &'static str> {
+    let granted = |variable: &str| {
+        let (before, _) = sql.split_once(&format!("\nTO :\"{variable}\";"))?;
+        let (_, list) = before.rsplit_once("GRANT EXECUTE ON FUNCTION\n")?;
+        Some(list.lines().map(|l| l.trim().trim_end_matches(',')))
+    };
+    let only = |variable, other| {
+        let other: Vec<_> = granted(other)?.collect();
+        let own = granted(variable)?.filter(|f| !other.contains(f));
+        Some(own.map(str::to_owned).collect::<Vec<_>>()).filter(|own| !own.is_empty())
+    };
+    match (
+        only("jobs_role", "push_role"),
+        only("push_role", "jobs_role"),
+    ) {
+        (Some(jobs), Some(push)) => Ok([jobs, push]),
+        _ => Err("unexpected function lists in jobs.sql"),
+    }
+}
+
+/// jobs.sql is written for psql. Fill in its two role names and drop the lines
+/// that always hold when both are given. Refuse every other backslash and every
+/// other colon outside a cast, which covers all other psql syntax.
 fn worker_grants(sql: &str, [jobs, push]: &[String; 2]) -> Result<String, &'static str> {
     const DIRECTIVES: [&str; 3] = [r"\set ON_ERROR_STOP on", r"\if :{?push_role}", r"\endif"];
+    let plain = |text: &str| {
+        if text.replace("::", "").contains(['\\', ':']) {
+            return Err("unexpected psql syntax in jobs.sql");
+        }
+        Ok(())
+    };
     let mut out = String::new();
     for line in sql.lines().filter(|l| !DIRECTIVES.contains(l)) {
         let mut rest = line;
         while let Some((before, after)) = rest.split_once(":\"") {
+            plain(before)?;
             let (role, tail) = after.split_once('"').ok_or("unexpected jobs.sql")?;
             let role = match role {
                 "jobs_role" => jobs,
@@ -121,9 +181,7 @@ fn worker_grants(sql: &str, [jobs, push]: &[String; 2]) -> Result<String, &'stat
             out += &format!("{before}\"{}\"", role.replace('"', "\"\""));
             rest = tail;
         }
-        if line.contains('\\') || line.contains(":'") || line.contains(":{") {
-            return Err("unexpected psql syntax in jobs.sql");
-        }
+        plain(rest)?;
         out += rest;
         out.push('\n');
     }
@@ -245,7 +303,7 @@ async fn run() -> Result<(), &'static str> {
         .map_err(|_| "exercise catalog failed")?;
     if let Some(grants) = &grants {
         grants.apply(&mut db).await?;
-        println!("The schema, exercise catalog and grants match this release");
+        println!("Applied the migrations, exercise catalog and grants of this release");
     }
     db.close().await.map_err(|_| "database close failed")
 }
@@ -276,9 +334,38 @@ mod tests {
             "\\include other.sql",
             "TO :\"other\";",
             "SELECT :'jobs_role';",
+            "GRANT USAGE ON SCHEMA public TO :jobs_role;",
+            "\\if :{?other}",
+            "SELECT 1::\"char\";",
         ] {
             assert!(worker_grants(unknown, &roles).is_err(), "{unknown}");
         }
+        assert_eq!(
+            worker_grants("SELECT '1'::int;", &roles).unwrap(),
+            "SELECT '1'::int;\n"
+        );
+    }
+
+    // The workers check most of these at startup. Keep both lists in step.
+    #[test]
+    fn exclusive_functions_match_the_startup_check() {
+        let [jobs, push] = exclusive(include_str!("../../../grants/jobs.sql")).unwrap();
+        assert_eq!(push.len(), 4);
+        assert!(jobs.contains(&"public.kamille_worker_prune(text)".to_owned()));
+        let startup = include_str!("../jobs/mod.rs");
+        for (list, comparison) in [(&jobs, "<> $1"), (&push, "= $1")] {
+            let mut checked = 0;
+            for line in startup.lines().filter(|l| l.ends_with(comparison)) {
+                let Some((_, rest)) = line.split_once("has_function_privilege('") else {
+                    continue;
+                };
+                let signature = rest.split('\'').next().unwrap().to_owned();
+                assert!(list.contains(&signature), "{signature}");
+                checked += 1;
+            }
+            assert!(checked >= 4, "{comparison}");
+        }
+        assert!(exclusive("GRANT SELECT ON x TO :\"jobs_role\";").is_err());
     }
 
     #[test]

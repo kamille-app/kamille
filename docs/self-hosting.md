@@ -88,6 +88,11 @@ to contact you, how the server handles backups, and which services you enable.
    If rollback requires older data, restore the matching volumes, configuration
    and release together. Rolling back containers alone does not undo SQL changes.
 
+The generated credentials are for a new installation. Changing a password
+in a file alone cannot rotate an initialized database owner's password.
+Preserve the signing and integration keys. A lost encryption key can require
+users to reconnect providers.
+
 ### Update the database before a deploy
 
 A hosting platform that runs one command before it replaces the API can use
@@ -107,14 +112,28 @@ catalog as they are.
 | `KAMILLE_PUSH_ROLE` | `km_push` | Existing login of the push worker |
 | `KAMILLE_MIGRATION_LOCK_SECONDS` | `60` | Longest wait for another migration to finish |
 
+Both logins must already be separate. Before any change the command refuses a
+login with other memberships, administrative attributes, `CREATE` on the
+`public` schema, direct table access, or a function meant only for the other
+worker.
+
 The previous API version keeps serving during this step and until the new one
-is ready. Migrations must therefore only add to the schema. Remove or rename
-something only in a later release, once no running version uses it.
+is ready. Everything the step changes must therefore work for both versions.
+
+- Migrations must only add to the schema. Remove or rename a table or column
+  only in a later release, once no running version uses it.
+- A writer function (`public.kamille_api_*`) cannot yet be removed in a release
+  deployed this way. Its arguments and result cannot change, and it cannot be
+  dropped and created again. The serving version is ready only while every
+  function it was granted exists unchanged, and `writer.sql` fails if the writer
+  can run a function outside its list. Add new functions under new names and
+  keep the old ones granted. Removal needs an intermediate release that accepts
+  a retired function without requiring it. The project has no such step yet.
+- `auth.sql` replaces sign-in functions and a view at once, outside the
+  migration history. They must keep working for the previous version. It also
+  locks the view exclusively for a moment. This step waits up to 5 seconds for
+  that lock, but sign-in gives up after 2.5 seconds, so sign-ins can fail if
+  something else keeps the view in use.
 
 Rolling back the API does not undo schema changes. An older image also refuses
 a database with newer migrations, so skip this command for a rollback.
-
-The generated credentials are for a new installation. Changing a password
-in a file alone cannot rotate an initialized database owner's password.
-Preserve the signing and integration keys. A lost encryption key can require
-users to reconnect providers.
