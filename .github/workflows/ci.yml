@@ -9,6 +9,48 @@ permissions:
   contents: read
 
 jobs:
+  probe:
+    name: Temporary port probe
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          cat > probe.py <<'PY'
+          # Can a listener with SO_REUSEADDR take a port that a client connection has, or had?
+          import socket,sys,platform
+          PORT=int(sys.argv[1]) if len(sys.argv)>1 else 58080
+          print(platform.system(),platform.release())
+          def listen():
+              s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+              try: s.bind(("127.0.0.1",PORT)); s.listen(); return "binds"
+              except OSError as e: return f"fails: {e}"
+              finally: s.close()
+          srv=socket.socket(); srv.bind(("127.0.0.1",0)); srv.listen()
+          print("free:",listen())
+          c=socket.socket(); c.connect(srv.getsockname()); a,_=srv.accept(); PORT=c.getsockname()[1]
+          print("client connected from it:",listen())
+          c.close(); a.recv(1); a.close()
+          print("client closed, TIME_WAIT:",listen())
+          if platform.system()=="Linux":
+              odd=even=0; keep=[]
+              for _ in range(400):
+                  c=socket.socket(); c.connect(srv.getsockname()); a,_=srv.accept(); p=c.getsockname()[1]
+                  odd+=p%2; even+=1-p%2; c.close(); a.close()
+              print("ports of 400 connections: even",even,"odd",odd, open("/proc/sys/net/ipv4/ip_local_port_range").read().split())
+
+          import subprocess
+          PORT=50002
+          print("before the reservation, outgoing ports among 3000:")
+          def used():
+              seen=set()
+              for _ in range(3000):
+                  c=socket.socket(); c.connect(srv.getsockname()); a,_=srv.accept(); seen.add(c.getsockname()[1]); c.close(); a.close()
+              return seen
+          u=used(); print(len(u),"different,",len([x for x in u if x%2]),"odd")
+          t=min(u); 
+          PORT=t; print("one of them now:",t,listen())
+
+          PY
+          python3 probe.py
   web:
     name: Web
     runs-on: ubuntu-24.04
