@@ -1,0 +1,38 @@
+<svg viewBox="0 56 800 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" fill="none">
+<defs>
+  <radialGradient id="ob-df-spill"><stop stop-color="var(--glow)" stop-opacity=".5"/><stop offset=".5" stop-color="var(--glow)" stop-opacity=".16"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ob-df-screen" x2="0" y2="1"><stop stop-color="#8ea3bd"/><stop offset=".65" stop-color="#dfe6ea"/><stop offset="1" stop-color="#f7f4e6"/></linearGradient>
+  <clipPath id="ob-df-clip"><path d="M150 84H626V356H150Z"/></clipPath>
+</defs>
+<ellipse cx="388" cy="250" rx="560" ry="380" fill="url(#ob-df-spill)"/>
+<path d="M0 548H1440V640H0Z" fill="var(--front)"/>
+<path d="M150 368L20 640H760L626 368Z" fill="var(--glow)" opacity=".13"/>
+<path d="M140 74H636V366H140Z" fill="#080b18"/>
+<!-- An invented still: towers, searchlights and an airship. -->
+<g clip-path="url(#ob-df-clip)">
+  <path d="M150 84H626V356H150Z" fill="url(#ob-df-screen)"/>
+  <path d="M250 356L170 84H236ZM470 356L520 84H596ZM366 356L330 84H400Z" fill="#fff" opacity=".45"/>
+  <path d="M150 356V262H184V226H214V262H232V356ZM548 356V240H574V204H604V240H626V356Z" fill="#8795ab"/>
+  <path d="M226 356V206H246V178H272V206H290V356ZM486 356V196H506V160H532V196H552V356Z" fill="#56647c"/>
+  <path d="M328 356V196H344V150H360V120H376L388 92L400 120H416V150H432V196H448V356Z" fill="#2b364b"/>
+  <path d="M352 212H424M352 232H424M352 252H424M352 272H424M352 292H424M352 312H424" stroke="#e9eef2" stroke-width="6" stroke-dasharray="8 9" opacity=".75"/>
+  <path d="M240 226H276M240 246H276M240 266H276M240 286H276M500 216H540M500 236H540M500 256H540M500 276H540" stroke="#dfe6ea" stroke-width="5" stroke-dasharray="6 8" opacity=".7"/>
+  <path d="M150 316Q388 262 626 316V328Q388 274 150 328Z" fill="#1d2637"/>
+  <g transform="translate(508 128)"><ellipse rx="44" ry="14" fill="#2b364b"/><path d="M-40 0L-58-12V12ZM-10 12H12V19H-10Z" fill="#2b364b"/><path d="M-28-5Q0-12 28-5" stroke="#8795ab" stroke-width="3" stroke-linecap="round"/></g>
+</g>
+<!-- shelf with a plant -->
+<g transform="translate(-36 0)"><path d="M682 420H790V432H682Z" fill="var(--far)"/><path d="M714 376H756L750 420H720Z" fill="#8a4a4a"/><path d="M734 378Q700 350 702 312Q734 322 734 378ZM736 378Q738 328 760 300Q780 340 736 378ZM738 378Q768 352 792 356Q780 382 738 378Z" fill="#2d6a63"/></g>
+<!-- the back of the sofa -->
+<g>
+  <path d="M288 470Q280 394 330 390Q382 394 374 470Z" fill="#0f1c31"/><circle cx="332" cy="384" r="17" fill="#0f1c31"/><path d="M298 432Q300 404 326 402" stroke="#8fb8e4" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+  <path d="M250 520Q256 468 300 460H366Q408 468 414 520Z" fill="#b1503a"/><path d="M262 506Q270 474 300 466" stroke="#ff9d7c" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <!-- and the cat -->
+  <path d="M452 520Q452 474 492 472T534 520Z" fill="#0c1326"/><path d="M466 470L468 436L486 450H500L518 436L520 470Q520 492 493 492T466 470Z" fill="#0c1326"/><path d="M474 452Q470 462 472 472" stroke="#8fb8e4" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+</g>
+<path d="M120 512Q120 488 146 488H630Q656 488 656 512V604H120Z" fill="#33407f"/><path d="M120 512Q120 488 146 488H630Q656 488 656 512V518H120Z" fill="#5a6bb8"/><path d="M388 494V604" stroke="#262f63" stroke-width="5"/>
+<path d="M84 540Q84 516 110 516T136 540V612H84ZM640 540Q640 516 666 516T692 540V612H640Z" fill="#3f4e98"/>
+<path d="M110 612V628M666 612V628" stroke="#080b18" stroke-width="12" stroke-linecap="round"/>
+<path d="M526 500Q528 516 540 520Q556 526 566 506" stroke="#0c1326" stroke-width="11" stroke-linecap="round"/>
+<!-- popcorn -->
+<path d="M178 452H244L236 488H186Z" fill="#f7f4e6"/><path d="M196 452H208L210 488H200ZM222 452H234L228 488H219Z" fill="#cc4a40"/><g fill="#ffedb8"><circle cx="188" cy="448" r="10"/><circle cx="204" cy="442" r="11"/><circle cx="220" cy="441" r="11"/><circle cx="235" cy="448" r="10"/><circle cx="212" cy="432" r="9"/></g>
+</svg>

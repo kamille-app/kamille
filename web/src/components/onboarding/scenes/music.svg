@@ -1,0 +1,20 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" fill="none">
+<defs><radialGradient id="ob-mu-glow"><stop stop-color="var(--light)" stop-opacity=".8"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient></defs>
+<path d="M0 0L210 0L90 218H0Z" fill="var(--light)" opacity=".22"/>
+<path d="M0 214H480V300H0Z" fill="var(--front)"/><path d="M36 200H444V220H36Z" fill="#c9844e"/><path d="M36 200H444V205H36Z" fill="#eab07b"/><path d="M36 220H444V300H36Z" fill="#935a35"/><path d="M60 236H226V300H60ZM254 236H420V300H254Z" fill="#6b3f28"/>
+<!-- records standing below -->
+<path d="M70 244H84V300H70Z" fill="#e4714a"/><path d="M86 248H98V300H86Z" fill="#8f9bea"/><path d="M100 242H116V300H100Z" fill="#ffd98f"/><path d="M118 247H130V300H118Z" fill="#4a9683"/><path d="M132 244H146V300H132Z" fill="#c55a6a"/><path d="M150 250L163 246L178 300H164Z" fill="#f0ddc0"/>
+<path d="M266 262H330V300H266Z" fill="#33407f"/><circle cx="298" cy="284" r="12" fill="#6678c4"/>
+<!-- the record player -->
+<path d="M150 170H334Q340 170 340 176V196H144V176Q144 170 150 170Z" fill="#fff3dc"/><path d="M144 186H340V198H144Z" fill="#e2c49c"/><path d="M160 198V203M324 198V203" stroke="#4b2838" stroke-width="12"/>
+<ellipse cx="226" cy="166" rx="76" ry="19" fill="#1b1f38"/><ellipse cx="226" cy="164" rx="76" ry="19" fill="#2b3156"/><ellipse cx="226" cy="164" rx="56" ry="14" stroke="#59629a" stroke-width="1.5"/><ellipse cx="226" cy="164" rx="40" ry="10" stroke="#59629a" stroke-width="1.5"/><ellipse cx="226" cy="164" rx="25" ry="6.5" fill="#ee7446"/><ellipse cx="226" cy="164" rx="4" ry="1.4" fill="#fff3dc"/>
+<path d="M318 168V146L266 158" stroke="#8a97b8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M272 157L256 161" stroke="#14233f" stroke-width="9" stroke-linecap="round"/><ellipse cx="318" cy="170" rx="12" ry="4" fill="#8a97b8"/>
+<!-- a speaker with headphones over it -->
+<path d="M366 90H430V200H366Z" fill="#33407f"/><path d="M366 90H430V96H366Z" fill="#5a6bb8"/><circle cx="398" cy="166" r="22" fill="#1b2450"/><circle cx="398" cy="166" r="10" fill="#5a6bb8"/><circle cx="398" cy="122" r="12" fill="#1b2450"/><circle cx="398" cy="122" r="5" fill="#5a6bb8"/>
+<path d="M360 116Q358 74 398 72T436 116" stroke="#ee7446" stroke-width="7" stroke-linecap="round"/><path d="M352 108H368V138H352ZM428 108H444V138H428Z" fill="#ee7446"/>
+<!-- plant -->
+<path d="M62 160H104L98 200H68Z" fill="#e4714a"/><path d="M58 154H108V165H58Z" fill="#f38c66"/><path d="M82 156Q42 120 46 74Q80 92 82 156ZM84 156Q86 92 116 58Q134 100 84 156ZM86 156Q112 118 146 116Q134 150 86 156ZM80 156Q50 138 24 142Q36 164 80 156Z" fill="#357c6b"/><path d="M82 154Q62 116 52 86M85 154Q98 106 114 70M88 154Q112 132 136 122" stroke="#6db59f" stroke-width="2.5" stroke-linecap="round"/>
+<!-- a print on the wall, and the music -->
+<path d="M196 30H282V104H196Z" fill="#fff3dc"/><path d="M203 37H275V97H203Z" fill="var(--far)"/><circle cx="252" cy="58" r="10" fill="var(--light)"/><path d="M203 97V80L224 64L240 80L256 68L275 84V97Z" fill="var(--bridge)"/>
+<g fill="var(--bridge)" stroke="var(--bridge)" stroke-width="4"><path d="M166 132V102L184 97V126" fill="none"/><ellipse cx="160" cy="132" rx="6" ry="4.5"/><ellipse cx="178" cy="127" rx="6" ry="4.5"/><path d="M312 118V92" fill="none"/><path d="M312 92Q324 96 322 108" fill="none"/><ellipse cx="306" cy="118" rx="6" ry="4.5"/></g>
+</svg>
