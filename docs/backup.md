@@ -74,12 +74,18 @@ does not undo that. If an upgrade fails and you want the old version back:
 3. Move `.env`, `.env.integrations` and `compose.override.yaml` out of the
    folder.
 4. Restore the backup as described below. Stay in the same folder and run
-   only the `git checkout` line of step 1.
+   only the `git checkout` line of step 1. If the restore stops after it
+   printed `Checks passed`, start again at step 2 of this list.
 
 ## Restore
 
 Restore into an installation without data. The database files need PostgreSQL
 16 and the same processor type (AMD64 or ARM64) as the original machine.
+
+**The old installation must stay stopped.** The backup block stops it, so do
+not start it again. A restored copy continues the background jobs. If both
+run, both send email and sync the connected accounts, and one can disconnect
+the accounts of the other.
 
 1. Get the source at the version of the backup. Start in the folder that
    contains `kamille-backup-1`. Do not run `scripts/configure.sh`, because
@@ -96,8 +102,9 @@ Restore into an installation without data. The database files need PostgreSQL
    git checkout "$(cat ../kamille-backup-1/revision)"
    ```
 
-2. Put the settings and data back. The block stops if there is already an
-   `.env` or a database.
+2. Put the settings and data back. The block first checks the archives, that
+   there is no `.env` here and that the database is empty. Until it prints
+   `Checks passed`, it puts nothing in place.
 
    <!-- compose-test: restore -->
    ```sh
@@ -105,17 +112,24 @@ Restore into an installation without data. The database files need PostgreSQL
      set -eu
      umask 077
      backup=../kamille-backup-1
+     if [ -e .env ]; then echo "Refused: this folder has an .env" >&2; exit 1; fi
      for part in pgdata objects queues; do
        tar -tzf "$backup/$part.tar.gz" > /dev/null
      done
-     if [ -e .env ]; then echo "Move .env away first" >&2; exit 1; fi
+     set -- --env-file "$backup/.env" -f compose.yaml
+     if [ -e "$backup/compose.override.yaml" ]; then
+       set -- "$@" -f "$backup/compose.override.yaml"
+     fi
+     docker compose "$@" run --rm -T --no-deps --entrypoint sh db -ec '
+       if [ -n "$(ls -A /var/lib/postgresql/data)" ]; then
+         echo "Refused: the database is not empty" >&2; exit 1
+       fi'
+     echo "Checks passed"
      for file in .env .env.integrations compose.override.yaml; do
        if [ -e "$backup/$file" ]; then cp "$backup/$file" .; fi
      done
-     docker compose run --rm -T --no-deps --entrypoint sh db -ec '
-       cd /var/lib/postgresql/data
-       if [ -n "$(ls -A)" ]; then echo "The database is not empty" >&2; exit 1; fi
-       tar -xzpf -' < "$backup/pgdata.tar.gz"
+     docker compose run --rm -T --no-deps --entrypoint tar db \
+       -C /var/lib/postgresql/data -xzpf - < "$backup/pgdata.tar.gz"
      docker compose run --rm -T --no-deps --entrypoint tar storage-volume \
        -C /data -xzpf - < "$backup/objects.tar.gz"
      docker compose run --rm -T --no-deps --user 0:0 --entrypoint tar redis \
@@ -124,10 +138,14 @@ Restore into an installation without data. The database files need PostgreSQL
    )
    ```
 
-   If it reports a database that is not empty, find out whose data it is
-   before you delete anything. If it stops later, the volumes hold part of
-   the backup. Run `docker compose down -v` in the new folder, move `.env` away
-   and repeat this step.
+   **If it stops before `Checks passed`,** nothing was restored or changed.
+   `Refused` means that this folder or its volumes belong to an installation
+   that already exists, perhaps the live one. Do not delete anything. Go back
+   to step 1 and use another folder name. If `.env` in the backup sets
+   `COMPOSE_PROJECT_NAME`, use another machine.
+
+   **If it stops after `Checks passed`,** this copy is incomplete. Do not
+   start it. Go back to step 1 and use another folder name.
 
 3. Build the two application images. Skip this if `.env` names
    [published images](releasing.md#run-a-published-revision).
@@ -148,18 +166,40 @@ Restore into an installation without data. The database files need PostgreSQL
 
 ### Try a restore
 
-Test your backup before you need it, on another machine. A restored copy
-continues the background jobs. It can send email and sync connected accounts
-while the original does the same, so keep it off the internet.
+Test your backup before you need it, on another machine. **Never let the copy
+run with internet access.** It would send email and sync connected accounts
+while the original does the same, and could disconnect people's services from
+the original. Docker also starts the copy again by itself when the machine
+restarts. So the trial ends with deleting the copy, before you reconnect.
 
-1. Follow steps 1 to 3 above.
+1. Follow steps 1 and 2 above.
 2. In the restored `.env`, set `KAMILLE_PUBLIC_ORIGIN=http://localhost:8080`
    and `KAMILLE_LOCAL_HTTP=1`, so that you can sign in without your proxy.
    Remove `KAMILLE_API_TRUSTED_PROXIES` from `.env.integrations` if it is there.
-3. Run `docker compose up -d --build storage-init`. It fetches what is still
-   missing and does not start the API.
-4. Disconnect the machine from the internet and run `docker compose up -d`.
-5. Sign in at `http://localhost:8080` and check an entry and a photo.
+3. Get the two application images while you are online. If `.env` names
+   published images, download them. Otherwise build them as in step 3 above.
+
+   ```sh
+   docker compose pull api web
+   ```
+
+4. Get the other images. This does not start the API.
+
+   ```sh
+   docker compose up -d --build storage-init
+   ```
+
+5. Disconnect the machine from the internet and run `docker compose up -d`.
+6. Sign in at `http://localhost:8080` and check an entry and a photo.
+7. **Stay offline and delete the copy.** Run this in the folder of the copy,
+   here `kamille-restored`. It deletes the data of the copy.
+
+   ```sh
+   docker compose down -v --rmi all
+   ```
+
+8. Check that `docker compose ps -a` lists nothing. Then delete the folder of
+   the copy, which still contains the secrets, and reconnect the machine.
 
 ## Stop or remove Kamille
 

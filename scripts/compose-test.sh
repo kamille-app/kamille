@@ -26,6 +26,10 @@ documented() {
 }
 stack() { dc -f "$install/compose.yaml" "$@"; }
 cleanup() {
+  # Compose needs the settings to remove the project.
+  if [[ ! -f "$install/.env" && -f "$scratch/restored.env" ]]; then
+    cp "$scratch/restored.env" "$install/.env"
+  fi
   if [[ -f "$install/.env" ]]; then
     stack down -v --remove-orphans >/dev/null 2>&1 || true
   fi
@@ -113,14 +117,30 @@ documented restore
 grep -qx 'KAMILLE_PUBLIC_ORIGIN=http://localhost:8080' "$install/.env"
 test -f "$install/.env.integrations"
 test "$(cat "$scratch/kamille-backup-1/revision")" = "$(git rev-parse HEAD)"
-# A second restore must not touch the data that is now there.
-mv "$install/.env" "$scratch/restored.env"
-if documented restore 2>"$scratch/refused"; then
-  echo 'The restore did not refuse an existing database' >&2
-  exit 1
-fi
-grep -qx 'The database is not empty' "$scratch/refused"
+# A second restore must be refused, and must leave nothing behind that points
+# at the installation that is now there.
+refused() {
+  if documented restore >"$scratch/refused" 2>&1; then
+    echo 'The restore did not refuse an existing installation' >&2
+    return 1
+  fi
+  if ! grep -qx "Refused: $1" "$scratch/refused" || grep -qx 'Checks passed' "$scratch/refused"; then
+    cat "$scratch/refused" >&2
+    return 1
+  fi
+}
+cp "$install/.env" "$scratch/restored.env"
+refused 'this folder has an .env'
 cmp "$install/.env" "$scratch/restored.env"
+rm "$install/.env" "$install/.env.integrations"
+refused 'the database is not empty'
+test "$(ls -A "$install")" = compose.yaml
+cp "$scratch/restored.env" "$install/.env"
+# The guide downloads published application images before it goes offline. Use
+# two small images that are already here to check the command and its services.
+small=$(sed -n 's/^ *image: \(redis:.*\)$/\1/p' compose.yaml | head -n 1)
+printf 'KAMILLE_API_IMAGE=%s\nKAMILLE_WEB_IMAGE=%s\n' "$small" "$small" >"$scratch/pull.env"
+dc --env-file "$scratch/pull.env" -f "$install/compose.yaml" pull api web
 stack up -d --build storage-init
 stack up -d
 ready
@@ -128,6 +148,7 @@ cli registrations status | grep '^closed '
 stack exec -T redis redis-cli get compose-test:backup | grep -qx kept
 { cat "$scratch/pass"; tail -n 1 "$scratch/session"; } | python3 -I scripts/compose-http.py restored
 documented remove
+test -z "$(stack ps -aq)"
 for kind in 'container ls -a' 'volume ls' 'network ls'; do
   # shellcheck disable=SC2086
   left=$(docker $kind -q --filter "label=com.docker.compose.project=$project")
