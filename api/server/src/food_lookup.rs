@@ -96,7 +96,7 @@ pub(crate) async fn web(
 }
 
 /// With `DIRECT` off, a tie between two foods is a 204,
-/// so that the worker of an installation without `KAMILLE_RUST_JOBS` answers.
+/// which an installation without `KAMILLE_RUST_JOBS` answers with a 503.
 pub(crate) async fn mobile<const DIRECT: bool>(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
