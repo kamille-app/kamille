@@ -1,5 +1,5 @@
-//! Website only. Bun supplies the account from the verified session and
-//! owns first-use inserts and comparisons against a stored mailbox digest.
+//! Website only. The caller supplies the account from the verified session
+//! and owns first-use inserts and comparisons against a stored mailbox digest.
 use serde_json::{Value, json};
 
 pub(crate) fn preferences(stored: &Value) -> Value {

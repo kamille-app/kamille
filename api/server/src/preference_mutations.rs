@@ -1,5 +1,5 @@
-//! Bun signs normalized patches. Hevy account changes, including combined
-//! mobile requests, stay in Bun's transaction.
+//! Fitness and notification preferences. The caller normalizes the patch.
+//! Hevy account changes, including combined app requests, are handed off.
 use axum::{Json, http::StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -36,12 +36,12 @@ pub(crate) fn notification_field(key: &str, value: &Value, mobile: bool) -> bool
     }
 }
 
-pub(crate) fn fitness_field(key: &str, value: &Value, mobile: bool) -> bool {
+pub(crate) fn fitness_field(key: &str, value: &Value) -> bool {
     match key {
         "fitnessRestSeconds" => matches!(value.as_i64(), Some(15..=900)),
-        "fitnessWeightUnit" if !mobile => matches!(value.as_str(), Some("kg" | "lbs")),
-        "fitnessDistanceUnit" if !mobile => matches!(value.as_str(), Some("km" | "mi")),
-        "fitnessElevationUnit" if !mobile => matches!(value.as_str(), Some("m" | "ft")),
+        "fitnessWeightUnit" => matches!(value.as_str(), Some("kg" | "lbs")),
+        "fitnessDistanceUnit" => matches!(value.as_str(), Some("km" | "mi")),
+        "fitnessElevationUnit" => matches!(value.as_str(), Some("m" | "ft")),
         _ => false,
     }
 }
@@ -94,7 +94,7 @@ fn response(
 }
 
 fn fitness_result(value: &Value) -> bool {
-    // Unset choices stay null until Bun builds its saved flags and defaults.
+    // Unset choices stay null until the caller adds its saved flags and defaults.
     let keys = [
         "fitnessWeightUnit",
         "fitnessDistanceUnit",
@@ -105,12 +105,12 @@ fn fitness_result(value: &Value) -> bool {
         && keys.iter().all(|k| {
             value
                 .get(*k)
-                .is_some_and(|v| v.is_null() || fitness_field(k, v, false))
+                .is_some_and(|v| v.is_null() || fitness_field(k, v))
         })
 }
 
 fn notification_result(value: &Value) -> bool {
-    // Only fully normalized public switches can leave the private service.
+    // Accept only fully normalized switches from the database.
     value.as_object().is_some_and(|o| {
         o.len() == EMAIL.len() + 3 && o.iter().all(|(k, v)| notification_field(k, v, false))
     }) && value["inApp"]
@@ -179,36 +179,34 @@ mod tests {
 
     #[test]
     fn fitness_preserves_omissions_and_keeps_hevy_local() {
-        for mobile in [false, true] {
-            for data in [
-                json!({}),
-                json!({"fitnessRestSeconds":15}),
-                json!({"fitnessRestSeconds":900}),
-            ] {
-                assert_eq!(parse(data.clone(), mobile, fitness_field), Some(data));
-            }
-            for invalid in [
-                json!({"fitnessRestSeconds":14}),
-                json!({"fitnessRestSeconds":901}),
-                json!({"fitnessRestSeconds":15.5}),
-                json!({"fitnessRestSeconds":null}),
-                json!({"fitnessRestSeconds":"15"}),
-                json!({"fitnessWeightUnit":"lb"}),
-                json!({"fitnessElevationUnit":null}),
-                json!({"fitnessDistanceUnit":"m"}),
-                json!({"defaultRestSeconds":60}),
-                json!({"sendWorkoutsToHevy":false}),
-                json!({"sendWorkoutsToHevy":true,"fitnessRestSeconds":60}),
-            ] {
-                assert!(parse(invalid, mobile, fitness_field).is_none());
-            }
+        let fitness = |key: &str, value: &Value, _: bool| fitness_field(key, value);
+        for data in [
+            json!({}),
+            json!({"fitnessRestSeconds":15}),
+            json!({"fitnessRestSeconds":900}),
+        ] {
+            assert_eq!(parse(data.clone(), false, fitness), Some(data));
+        }
+        for invalid in [
+            json!({"fitnessRestSeconds":14}),
+            json!({"fitnessRestSeconds":901}),
+            json!({"fitnessRestSeconds":15.5}),
+            json!({"fitnessRestSeconds":null}),
+            json!({"fitnessRestSeconds":"15"}),
+            json!({"fitnessWeightUnit":"lb"}),
+            json!({"fitnessElevationUnit":null}),
+            json!({"fitnessDistanceUnit":"m"}),
+            json!({"defaultRestSeconds":60}),
+            json!({"sendWorkoutsToHevy":false}),
+            json!({"sendWorkoutsToHevy":true,"fitnessRestSeconds":60}),
+        ] {
+            assert!(parse(invalid, false, fitness).is_none());
         }
         for units in [
             json!({"fitnessWeightUnit":"kg","fitnessDistanceUnit":"km","fitnessElevationUnit":"m"}),
             json!({"fitnessWeightUnit":"lbs","fitnessDistanceUnit":"mi","fitnessElevationUnit":"ft"}),
         ] {
-            assert_eq!(parse(units.clone(), false, fitness_field).unwrap(), units);
-            assert!(parse(units, true, fitness_field).is_none());
+            assert_eq!(parse(units.clone(), false, fitness).unwrap(), units);
         }
     }
 

@@ -33,7 +33,7 @@ pub(crate) async fn inbox(
     .await
     .map_err(ApiError::mobile)?;
     let Some(id) = id else {
-        // Only Bun can initialize a missing Inbox and bump the sync counter.
+        // Only the writer can create a missing Inbox and bump the sync counter.
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
     task_details::project(State(pool), Extension(user), Path(id.to_string())).await

@@ -37,7 +37,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/nutrition/week", get(crate::nutrition_stats::week))
         .route(
             "/api/nutrition/profile",
-            get(crate::nutrition_profile::profile::<true>).put(plan::save),
+            get(crate::nutrition_profile::profile).put(plan::save),
         )
         .route("/api/nutrition/strategy", get(plan::strategy))
         .route("/api/nutrition/goals", put(plan::save))
@@ -191,7 +191,6 @@ async fn sharing(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,
-    uri: Uri,
     Input { fields, .. }: Input<false>,
 ) -> Web {
     let apply = match fields.get("applyToExisting") {
@@ -199,7 +198,7 @@ async fn sharing(
         None => false,
     };
     let data = json!({"domain":"recipes","defaultVisibility":fields.get("defaultVisibility"),"applyToExisting":apply});
-    let _ = crate::sharing_mutations::write(writer(pool)?, operation(&user), uri, command(data))
+    let _ = crate::sharing_mutations::write(writer(pool)?, operation(&user), command(data))
         .await
         .map_err(|e| error(e, "Recipe sharing not found"))?;
     let sharing = crate::nutrition::sharing_of(&reader, &user.id)

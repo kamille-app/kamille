@@ -15,10 +15,7 @@ use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use std::collections::HashSet;
 use unicode_normalization::UnicodeNormalization;
 
-pub(crate) async fn catalog(context: Option<Extension<HardcoverContext>>) -> Response {
-    let Some(Extension(ctx)) = context else {
-        return StatusCode::NO_CONTENT.into_response();
-    };
+pub(crate) async fn catalog(Extension(ctx): Extension<HardcoverContext>) -> Response {
     Json(json!({"available":ctx.catalog})).into_response()
 }
 fn space(c: char) -> bool {
@@ -73,21 +70,18 @@ pub(crate) async fn needs_reconnect(pool: &PgPool, user_id: &str) -> sqlx::Resul
     .await
 }
 
-/// The app always wants Hardcover's own order, which only the gateway can ask
-/// for. This answers an account that may not search at all.
+/// The app always wants Hardcover's own order, which only a request to
+/// Hardcover gives. This answers an account that may not search at all.
 pub(crate) async fn mobile_search(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-    context: Option<Extension<HardcoverContext>>,
+    Extension(ctx): Extension<HardcoverContext>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     let fallback = || Ok(StatusCode::NO_CONTENT.into_response());
     let q = js_trim(param(&params, "q").unwrap_or(""));
-    // Bun words what is wrong with the search, and checks that first.
-    if !(1..=200).contains(&q.encode_utf16().count())
-        || q.contains('\0')
-        || context.is_none_or(|Extension(ctx)| ctx.catalog)
-    {
+    // The caller words what is wrong with the search, and checks that first.
+    if !(1..=200).contains(&q.encode_utf16().count()) || q.contains('\0') || ctx.catalog {
         return fallback();
     }
     let (code, message) = match needs_reconnect(&pool, &user.id)
@@ -114,13 +108,10 @@ pub(crate) async fn mobile_search(
 pub(crate) async fn search(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-    context: Option<Extension<HardcoverContext>>,
+    Extension(ctx): Extension<HardcoverContext>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     let fallback = || Ok(StatusCode::NO_CONTENT.into_response());
-    let Some(Extension(ctx)) = context else {
-        return fallback();
-    };
     let raw = param(&params, "q").unwrap_or("").replace('\0', "");
     let q = js_trim(&raw);
     if !(1..=200).contains(&q.encode_utf16().count()) {
@@ -264,7 +255,7 @@ pub(crate) async fn provider_books(
 }
 
 // A local search can use the stored image configuration but must never
-// refresh it or contact TMDB. Let the gateway handle an insufficient cache.
+// refresh it or contact TMDB. Leave an insufficient cache to the caller.
 pub(crate) async fn screens(
     State(pool): State<PgPool>,
     headers: axum::http::HeaderMap,

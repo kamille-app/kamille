@@ -1,5 +1,5 @@
-//! Web task and project reads, plus mobile display preferences. The two
-//! private listProjects callers defer to Bun when the account needs an Inbox.
+//! Web task and project reads, plus mobile display preferences. Both
+//! project lists defer to the caller when the account needs an Inbox.
 use axum::{
     Extension, Json,
     extract::{Path, State},
@@ -86,7 +86,7 @@ pub(crate) async fn view_options(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    // Start with the unique live Inbox. Zero rows means Bun needs to create it.
+    // Start with the unique live Inbox. Zero rows means that it must be created.
     // A left join keeps the Inbox row even when no settings have been saved.
     // Match complete strings, including any colons inside a label's name.
     let rows = sqlx::query_as::<_, (Option<String>, Option<Value>)>(

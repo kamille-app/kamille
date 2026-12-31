@@ -43,7 +43,7 @@ async fn list(
         .fetch_one(writer)
         .await
         .map_err(db)?;
-    crate::about::tokens::<true>(State(pool), Extension(user)).await
+    crate::about::tokens(State(pool), Extension(user)).await
 }
 
 async fn mint(

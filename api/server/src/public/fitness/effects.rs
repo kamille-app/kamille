@@ -69,9 +69,9 @@ pub(super) async fn exercises(
     }
     let state = State(pool);
     if uri.path().ends_with("/search") {
-        crate::exercise_reads::web_search::<true>(state, Extension(user), Query(params)).await
+        crate::exercise_reads::web_search(state, Extension(user), Query(params)).await
     } else {
-        crate::exercise_reads::web_list::<true>(state, Extension(user), Query(params)).await
+        crate::exercise_reads::web_list(state, Extension(user), Query(params)).await
     }
 }
 

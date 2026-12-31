@@ -1,6 +1,5 @@
-//! Owner-only sync history. Bun validates the web request and checks gated
-//! providers. Both views enforce visibility too. Only typed counts cross
-//! the boundary, never provider errors, account identifiers or legacy stats.
+//! Owner-only sync history. Both views enforce visibility too. Only typed
+//! counts leave here, never provider errors, account identifiers or legacy stats.
 use axum::{
     Extension, Json,
     extract::{Query, State},
@@ -56,7 +55,7 @@ pub(crate) fn invalid_mobile_field(params: &[(String, String)]) -> Option<&'stat
 
 fn filters(params: &[(String, String)], mobile: bool) -> Option<Filters<'_>> {
     // Mobile uses URLSearchParams.get (first value) and ignores unknown keys.
-    // Web rejects unknown and repeated keys before the gateway.
+    // Web rejects unknown and repeated keys.
     if !mobile {
         for (i, (key, _)) in params.iter().enumerate() {
             if !matches!(
@@ -116,7 +115,6 @@ struct Run {
     finished_at: Option<NaiveDateTime>,
     status: String,
     changes: Option<Value>,
-    needs_bun: bool,
 }
 
 fn iso(time: NaiveDateTime) -> String {
@@ -246,10 +244,7 @@ pub(crate) fn describe(
 
 impl Run {
     fn present(&self, mobile: bool, now: i64) -> Option<(Value, bool)> {
-        self.project(mobile, now, false)
-    }
-    fn project(&self, mobile: bool, now: i64, direct: bool) -> Option<(Value, bool)> {
-        if (!direct && self.needs_bun) || (mobile && self.provider_slug == CALENDAR) {
+        if mobile && self.provider_slug == CALENDAR {
             return None;
         }
         let provider = name(&self.provider_slug)?;
@@ -257,7 +252,7 @@ impl Run {
             .changes
             .as_ref()
             .and_then(|v| describe(v, provider))
-            .or_else(|| direct.then_some((None, None)))?;
+            .unwrap_or_default();
         let stale = self.status == "running"
             && now - self.started_at.and_utc().timestamp_millis() > 15 * 60_000;
         let status = if stale {
@@ -350,12 +345,12 @@ async fn candidates(
         .await
 }
 
-pub(crate) async fn history<const MOBILE: bool, const DIRECT: bool>(
+pub(crate) async fn history<const MOBILE: bool>(
     state: State<PgPool>,
     user: Extension<User>,
     query: Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    page::<MOBILE, DIRECT>(state, user, query, false).await
+    page::<MOBILE>(state, user, query, false).await
 }
 
 pub(crate) async fn service_history(
@@ -376,27 +371,24 @@ pub(crate) async fn service_history(
             json!({"path":field,"message":msg}),
         ]));
     }
-    let response = page::<true, true>(state, user, Query(params), true).await?;
+    let response = page::<true>(state, user, Query(params), true).await?;
     if response.status() == StatusCode::NO_CONTENT {
         return Err(ApiError::Mobile);
     }
     Ok(response)
 }
 
-async fn page<const MOBILE: bool, const DIRECT: bool>(
+async fn page<const MOBILE: bool>(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
     single_service: bool,
 ) -> Result<Response, ApiError> {
     let Some(filters) = filters(&params, MOBILE) else {
-        if DIRECT {
-            return Err(ApiError::Web(
-                StatusCode::BAD_REQUEST,
-                "Invalid sync history query",
-            ));
-        }
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        return Err(ApiError::Web(
+            StatusCode::BAD_REQUEST,
+            "Invalid sync history query",
+        ));
     };
     let db_error = |e| {
         if MOBILE {
@@ -423,7 +415,7 @@ async fn page<const MOBILE: bool, const DIRECT: bool>(
     for slug in &slugs {
         let Some(label) = name(slug) else {
             // The view masks unknown providers with a sentinel.
-            if DIRECT && MOBILE {
+            if MOBILE {
                 continue;
             }
             return Ok(StatusCode::NO_CONTENT.into_response());
@@ -433,8 +425,7 @@ async fn page<const MOBILE: bool, const DIRECT: bool>(
             providers.push(slug.as_str());
         }
     }
-    if DIRECT
-        && filters.provider == Some(CALENDAR)
+    if filters.provider == Some(CALENDAR)
         && !sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT FROM public.kamille_api_calendar_enabled WHERE user_id=$1)",
         )
@@ -445,10 +436,6 @@ async fn page<const MOBILE: bool, const DIRECT: bool>(
         .map_err(db_error)?
     {
         return Err(ApiError::Web(StatusCode::BAD_REQUEST, "Unknown service"));
-    }
-    if !DIRECT && filters.provider == Some(CALENDAR) && providers.is_empty() {
-        // Only Bun can distinguish a hidden service from one with no runs.
-        return Ok(StatusCode::NO_CONTENT.into_response());
     }
 
     let mut items = Vec::new();
@@ -466,11 +453,7 @@ async fn page<const MOBILE: bool, const DIRECT: bool>(
             .map_err(db_error)?;
         for row in &rows {
             before = Some((row.started_at, row.id));
-            let Some((mut item, noteworthy)) = (if DIRECT {
-                row.project(MOBILE, now, true)
-            } else {
-                row.present(MOBILE, now)
-            }) else {
+            let Some((mut item, noteworthy)) = row.present(MOBILE, now) else {
                 return Ok(StatusCode::NO_CONTENT.into_response());
             };
             if filters.all || noteworthy {
@@ -570,7 +553,7 @@ mod tests {
     }
 
     #[test]
-    fn unsupported_data_and_mobile_calendar_defer_even_on_running_rows() {
+    fn mobile_leaves_out_the_calendar_even_on_running_rows() {
         let mut row = Run {
             provider_slug: CALENDAR.into(),
             id: Uuid::nil(),
@@ -578,7 +561,6 @@ mod tests {
             finished_at: None,
             status: "running".into(),
             changes: Some(json!([])),
-            needs_bun: false,
         };
         assert!(row.present(true, 0).is_none());
         let (live, _) = row.present(false, 900_000).unwrap();
@@ -590,14 +572,8 @@ mod tests {
         assert_eq!(stale["status"], "failed");
         assert_eq!(stale["name"], "GitHub");
         assert!(stale.get("provider").is_none());
-        row.changes = None;
-        assert!(row.present(false, 0).is_none());
-        row.changes = Some(json!([{"kind":"contribution"},{"kind":"contribution"}]));
-        assert!(row.present(false, 0).is_none());
         row.changes = Some(json!([]));
         row.status = "done".into();
         assert!(!row.present(false, 0).unwrap().1);
-        row.needs_bun = true;
-        assert!(row.present(true, 0).is_none());
     }
 }

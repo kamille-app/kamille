@@ -108,7 +108,7 @@ pub(crate) async fn load_weather(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     axum::extract::Query(params): axum::extract::Query<Vec<(String, String)>>,
-    direct: Option<bool>,
+    refreshing: bool,
 ) -> Result<axum::response::Response, ApiError> {
     use crate::{pagination::param, web_date};
     use axum::http::StatusCode;
@@ -156,10 +156,7 @@ pub(crate) async fn load_weather(
          'kind',CASE WHEN final THEN 'observed' ELSE 'forecast' END) ORDER BY date)
          FROM public.kamille_api_weather_range WHERE user_id=$1 AND date BETWEEN $2 AND $3
           AND ($4 OR final OR fetched_at > (statement_timestamp() AT TIME ZONE 'UTC') - interval '1 hour')), '[]'::jsonb)"
-    ).bind(&user.id).bind(start).bind(end).bind(direct.is_some()).persistent(*crate::database::PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to load weather"))?;
-    if direct.is_none() && name.is_some() && days.as_array().map(Vec::len) != Some(count as usize) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    ).bind(&user.id).bind(start).bind(end).bind(true).persistent(*crate::database::PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to load weather"))?;
     let unit = Weather {
         temperature_unit: unit,
         fitness_distance_unit: distance,
@@ -169,7 +166,7 @@ pub(crate) async fn load_weather(
     .temperature_unit;
     let mut result =
         json!({"location":name.map(|name|json!({"name":name})),"temperatureUnit":unit,"days":days});
-    if direct == Some(true) {
+    if refreshing {
         result["refreshing"] = json!(true);
     }
     Ok(Json(result).into_response())
