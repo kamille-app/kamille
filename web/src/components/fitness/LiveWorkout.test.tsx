@@ -1248,10 +1248,7 @@ describe("a number that is refused once it is typed in full", () => {
     type(field, "10");
     await waitFor(() => expect(kept().reps).toBe(10));
     await screen.findByText("Not saved yet");
-    await waitFor(
-      () => expect(screen.queryByText("Not saved yet")).toBeNull(),
-      { timeout: 3000 }
-    );
+    await waitFor(() => expect(screen.queryByText("Not saved yet")).toBeNull());
     const theirs = workoutView(
       [
         {
@@ -1277,7 +1274,7 @@ describe("a number that is refused once it is typed in full", () => {
       JSON.parse(
         localStorage.getItem(`kamille.live-workout.v1:${resumed.id}`) ?? "null"
       ).version;
-    await waitFor(() => expect(version()).toBe(9), { timeout: 3000 });
+    await waitFor(() => expect(version()).toBe(9));
     expect(field).toHaveFocus();
     // Refused: over 1000.
     type(field, "1010");

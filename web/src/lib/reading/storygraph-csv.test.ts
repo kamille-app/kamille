@@ -3,11 +3,13 @@ import {
   GOODREADS_COLUMNS,
   GOODREADS_CSV_MAX_BYTES,
   GOODREADS_CSV_MAX_ROWS,
+  GOODREADS_RAW_TEXT_MAX,
   NOT_AN_EXPORT,
   parseGoodreadsCsv,
 } from "@/lib/reading/goodreads-csv";
 import { planGoodreadsRows } from "@/lib/reading/goodreads-plan";
 import { parseLibraryCsv } from "@/lib/reading/library-csv";
+import { expectLinearTime, SPEED_TEST_TIMEOUT } from "@/test/growth";
 import { STORYGRAPH_HEADER, storygraphCsv } from "@/test/storygraph-export";
 
 const parse = (rows: Record<string, string>[], columns?: readonly string[]) => {
@@ -106,52 +108,66 @@ describe("a StoryGraph export", () => {
     expect(authors(",")).toBe("");
   });
 
-  it("reads long cells in time that grows with their length", () => {
-    // What a pattern that starts again at each character would be slow on.
-    const long = 100_000;
-    const spaces = " ".repeat(long);
-    const cells = [
-      `a${spaces}b`,
-      `a${spaces}`,
-      `2024/01/01${spaces}x`,
-      `-${spaces}x`,
-      `="${'"'.repeat(long)}x`,
-      "-".repeat(long),
-      ",".repeat(long),
-      "9".repeat(long),
-      `<b${spaces}`,
-      `<b ${"a".repeat(long)}${spaces}!>`,
-      "<b ".repeat(long / 3),
-      "\n\nx".repeat(long / 3),
-    ];
-    for (const parse of [
-      (cell: string) =>
-        storygraphCsv([
-          Object.fromEntries(
-            STORYGRAPH_HEADER.split(",").map((name) => [name, cell])
+  it(
+    "reads long cells in time that grows with their length",
+    () => {
+      // What a pattern that starts again at each character would be slow on. The
+      // longest is as long as a review may be before it is refused.
+      const length = GOODREADS_RAW_TEXT_MAX / 16;
+      const spaces = (times: number) => " ".repeat(length * times);
+      const cells: Record<string, (times: number) => string> = {
+        "spaces between": (times) => `a${spaces(times)}b`,
+        "spaces at the end": (times) => `a${spaces(times)}`,
+        "a date and spaces": (times) => `2024/01/01${spaces(times)}x`,
+        "a dash and spaces": (times) => `-${spaces(times)}x`,
+        quotes: (times) => `="${'"'.repeat(length * times)}x`,
+        dashes: (times) => "-".repeat(length * times),
+        commas: (times) => ",".repeat(length * times),
+        digits: (times) => "9".repeat(length * times),
+        "a tag and spaces": (times) => `<b${spaces(times)}`,
+        "a long tag": (times) =>
+          `<b ${"a".repeat((length * times) / 2)}${spaces(times / 2)}!>`,
+        tags: (times) => "<b ".repeat((length * times) / 3),
+        lines: (times) => "\n\nx".repeat((length * times) / 3),
+      };
+      const files: Record<string, (cell: string) => string> = {
+        "each StoryGraph column": (cell) =>
+          storygraphCsv([
+            Object.fromEntries(
+              STORYGRAPH_HEADER.split(",").map((name) => [name, cell])
+            ),
+          ]),
+        "a StoryGraph header": (cell) =>
+          storygraphCsv([{}], [cell, ...STORYGRAPH_HEADER.split(",")]),
+        "each Goodreads column": (cell) =>
+          storygraphCsv(
+            [Object.fromEntries(GOODREADS_COLUMNS.map((name) => [name, cell]))],
+            GOODREADS_COLUMNS
           ),
-        ]),
-      (cell: string) =>
-        storygraphCsv([{}], [cell, ...STORYGRAPH_HEADER.split(",")]),
-      (cell: string) =>
-        storygraphCsv(
-          [Object.fromEntries(GOODREADS_COLUMNS.map((name) => [name, cell]))],
-          GOODREADS_COLUMNS
-        ),
-    ]) {
-      for (const cell of cells) {
-        const text = parse(cell);
-        const started = performance.now();
-        parseLibraryCsv(text);
-        expect(performance.now() - started).toBeLessThan(500);
+      };
+      for (const [place, file] of Object.entries(files)) {
+        for (const [what, cell] of Object.entries(cells)) {
+          expectLinearTime(
+            `${what} in ${place}`,
+            (times) => file(cell(times)),
+            (text) => parseLibraryCsv(text)
+          );
+        }
       }
-    }
 
-    const gap = " ".repeat(400_000);
-    const started = performance.now();
-    expect(one({ Authors: `a${gap}b,c` }).author).toBe(`a${gap}b, c`);
-    expect(performance.now() - started).toBeLessThan(500);
-  });
+      const gap = " ".repeat(400_000);
+      expect(one({ Authors: `a${gap}b,c` }).author).toBe(`a${gap}b, c`);
+      expectLinearTime(
+        "spaces in an author",
+        (times) =>
+          storygraphCsv([
+            { ...book, Authors: `a${" ".repeat(25_000 * times)}b,c` },
+          ]),
+        (text) => parseLibraryCsv(text)
+      );
+    },
+    SPEED_TEST_TIMEOUT
+  );
 
   it("needs only four columns, in any order, and ignores others", () => {
     const [row] = parse(

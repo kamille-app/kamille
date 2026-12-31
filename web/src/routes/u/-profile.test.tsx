@@ -197,7 +197,7 @@ beforeAll(async () => {
     preload?: () => Promise<unknown>;
   };
   await component.preload?.();
-}, 30_000);
+});
 
 beforeEach(() => {
   page.viewer = { id: "friend-id" };

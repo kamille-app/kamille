@@ -1580,9 +1580,9 @@ describe("Books page", () => {
         .filter((call) => call.method === "PATCH")
         .map((call) => call.body?.progressPages);
     fireEvent.change(field, { target: { value: "1" } });
-    await waitFor(() => expect(pages()).toEqual([1]), { timeout: 3000 });
+    await waitFor(() => expect(pages()).toEqual([1]));
     fireEvent.change(field, { target: { value: "1,200" } });
-    await waitFor(() => expect(pages()).toEqual([1, page]), { timeout: 3000 });
+    await waitFor(() => expect(pages()).toEqual([1, page]));
     expect(field).toHaveValue("1,200");
     expect(screen.getByText(/Progress isn't saved/)).toBeTruthy();
   });
@@ -1676,9 +1676,7 @@ describe("Books page", () => {
     expect(screen.queryByText("0 New")).toBeNull();
     expect(
       await screen.findByText(
-        "1 book will also be added to your Hardcover library",
-        undefined,
-        { timeout: 5000 }
+        "1 book will also be added to your Hardcover library"
       )
     ).toBeTruthy();
     // The file goes straight to storage; Kamille gets only the upload id.
@@ -1753,11 +1751,7 @@ describe("Books page", () => {
         files: [new File(["Title,Authors\n"], "export.csv", { type: "" })],
       },
     });
-    expect(
-      await screen.findByText(/^StoryGraph tags, moods/, undefined, {
-        timeout: 5000,
-      })
-    ).toBeTruthy();
+    expect(await screen.findByText(/^StoryGraph tags, moods/)).toBeTruthy();
     expect(screen.queryByText(/Other Goodreads shelves/)).toBeNull();
     expect(puts.map(({ type }) => type)).toEqual(["text/csv"]);
     // The person is not asked which service it is, and nothing says it.
