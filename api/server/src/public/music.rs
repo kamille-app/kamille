@@ -53,7 +53,7 @@ fn enabled() -> bool {
 }
 pub(super) fn days() -> Result<i32, ApiError> {
     let value = std::env::var("SPOTIFY_RETENTION_DAYS").unwrap_or_else(|_| "30".into());
-    let n = crate::watching::query_number(&value);
+    let n = crate::query_number(&value);
     if !(1.0..=183.0).contains(&n) || n.fract() != 0.0 {
         return Err(failed());
     }

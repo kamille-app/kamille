@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     ApiError,
     database::PREPARE,
-    due_tasks::mobile_zone,
+    mobile_zone,
     public::{
         input,
         task_routes::{Op, actions, local},
@@ -131,11 +131,7 @@ async fn prepare(
     if kind == "reschedule-one" {
         let date = fields
             .get("date")
-            .filter(|v| {
-                v.is_null()
-                    || v.as_str()
-                        .is_some_and(|s| crate::training_week::web_date(s).is_ok())
-            })
+            .filter(|v| v.is_null() || v.as_str().is_some_and(|s| crate::web_date(s).is_ok()))
             .ok_or_else(|| invalid("date", "needs a date or null"))?;
         data.insert("date".into(), date.clone());
         return Ok(Value::Object(data));
@@ -352,7 +348,7 @@ pub(super) async fn write<const BODY: bool>(
 ) -> Result<Response, Response> {
     let (key, hash) = input.receipt.as_ref().ok_or_else(unavailable)?;
     let target = id
-        .map(|id| parse_uuid(id).ok_or_else(|| crate::mobile::not_found("Task not found.")))
+        .map(|id| parse_uuid(id).ok_or_else(|| crate::not_found("Task not found.")))
         .transpose()?;
     let complete =
         kind == "close" || kind == "bulk" && input.fields.get("action") == Some(&json!("complete"));

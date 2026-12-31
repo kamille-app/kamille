@@ -1,6 +1,9 @@
 *
 !Cargo.toml
 !Cargo.lock
+!crates/*/Cargo.toml
+!crates/*/src
+!crates/*/src/**
 !server/Cargo.toml
 !server/src
 !server/src/**

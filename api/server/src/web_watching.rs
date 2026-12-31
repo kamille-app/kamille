@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim, pagination::param, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()

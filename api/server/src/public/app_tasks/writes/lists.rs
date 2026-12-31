@@ -224,8 +224,8 @@ pub(super) async fn write<const BODY: bool>(
             }
             "not_connected"=>return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":"todoist_not_connected","message":"Connect Todoist to change goals."}}))).into_response()),
             "reconnect"=>return Err(todoist_error(Error::Reconnect)),
-            "label_not_found"=>return Err(crate::mobile::not_found("Label not found.")),
-            "filter_not_found"=>return Err(crate::mobile::not_found("Filter not found.")),
+            "label_not_found"=>return Err(crate::not_found("Label not found.")),
+            "filter_not_found"=>return Err(crate::not_found("Filter not found.")),
             "idempotency_key_reused"|"name_taken"|"id_taken"|"project_not_found"|"section_not_found"|"bad_request"=>return Err(answer::error(action,&answer)),
             _=>{
                 let response=structure::refused(code,&answer);

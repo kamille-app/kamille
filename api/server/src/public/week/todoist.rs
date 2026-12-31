@@ -3,7 +3,7 @@
 pub(in crate::public) mod client;
 mod fill;
 mod stats;
-use crate::{ApiError, User, database::PREPARE, pagination::param, weekly_goals};
+use crate::{ApiError, User, database::PREPARE, pagination::param};
 use axum::{
     Json,
     http::StatusCode,
@@ -227,7 +227,7 @@ pub(super) async fn linked(
     };
     let mut filling = false;
     if stats["weekLog"]["filled"] != true && !items(&stats["weekLog"]["weeks"]).is_empty() {
-        let zone = weekly_goals::viewer_zone(
+        let zone = crate::viewer_zone(
             reader,
             param(params, "timeZone"),
             prefs["timezone"].as_str(),

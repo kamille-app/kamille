@@ -11,9 +11,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
-    ApiError, User,
-    mobile::not_found,
-    nutrition::js_trim,
+    ApiError, User, js_trim, not_found,
     pagination::{encode_cursor, invalid, is_timestamp, param},
     social_reads::{Person, mobile_page, web_limit},
 };

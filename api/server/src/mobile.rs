@@ -1,23 +1,9 @@
 //! Token-authenticated reads. The v1 fitness and bell contracts differ from the web routes.
-use axum::{
-    Extension, Json,
-    extract::State,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use axum::{Extension, Json, extract::State};
 use serde::Serialize;
-use serde_json::json;
 use sqlx::PgPool;
 
 use crate::{ApiError, User};
-
-pub(crate) fn not_found(message: &str) -> Response {
-    (
-        StatusCode::NOT_FOUND,
-        Json(json!({"error": {"code": "not_found", "message": message}})),
-    )
-        .into_response()
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

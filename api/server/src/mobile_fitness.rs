@@ -14,8 +14,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    nutrition::js_trim,
+    ApiError, User, js_trim,
     pagination::{decode_cursor, encode_cursor, invalid, param},
 };
 

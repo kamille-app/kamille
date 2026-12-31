@@ -59,7 +59,7 @@ async fn week(
 ) -> Web {
     let requested = param(&params, "week")
         .filter(|s| !s.is_empty())
-        .map(training_week::web_date)
+        .map(crate::web_date)
         .transpose()
         .map_err(|s| ApiError::Web(StatusCode::BAD_REQUEST, s))?;
     let Some((today, mut result)) = training_week::load::<false>(
@@ -67,8 +67,8 @@ async fn week(
         &user.id,
         requested,
         param(&params, "timeZone")
-            .map(crate::nutrition::js_trim)
-            .filter(|z| training_week::zone_shape(z)),
+            .map(crate::js_trim)
+            .filter(|z| crate::zone_shape(z)),
         false,
     )
     .await
@@ -230,7 +230,7 @@ async fn save(
     .await
     .map_err(failed)?
     .flatten();
-    let zone = weekly_goals::viewer_zone(reader, param(params, "timeZone"), stored.as_deref())
+    let zone = crate::viewer_zone(reader, param(params, "timeZone"), stored.as_deref())
         .await
         .map_err(failed)?
         .ok_or_else(invalid)?;

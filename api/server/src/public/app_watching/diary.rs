@@ -2,8 +2,8 @@
 //! stay with the full v1 schema, including errors with per-field diagnostics.
 use super::*;
 use crate::{
-    diary_mutations, media_reads, mobile::not_found, mobile_watching_mutations, nutrition::js_trim,
-    parse_uuid, watch_delete, write_auth::VerifiedWrite,
+    diary_mutations, js_trim, media_reads, mobile_watching_mutations, not_found, parse_uuid,
+    watch_delete, write_auth::VerifiedWrite,
 };
 use axum::{
     Json,

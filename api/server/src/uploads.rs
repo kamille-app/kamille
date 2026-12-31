@@ -41,7 +41,7 @@ pub(crate) fn command(path: &str, bytes: &[u8]) -> Option<(Uuid, &'static str, V
         "/api/uploads/presign" => {
             let request: Reservation = serde_json::from_slice(bytes).ok()?;
             if request.day.contains('-')
-                || crate::training_week::web_date(&request.day.replace('/', "-")).is_err()
+                || crate::web_date(&request.day.replace('/', "-")).is_err()
                 || !matches!(
                     request.category.as_str(),
                     "profile" | "progress" | "general" | "integration"

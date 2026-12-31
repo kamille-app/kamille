@@ -10,8 +10,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
-    ApiError, User,
-    nutrition::js_trim,
+    ApiError, User, js_trim,
     pagination::{invalid, param},
 };
 

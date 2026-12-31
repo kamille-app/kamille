@@ -188,7 +188,7 @@ pub(super) async fn save_weather(
     let Some(lon) = coord("longitude", 180.0) else {
         return invalid(true, "longitude", "Expected a longitude from -180 to 180.");
     };
-    let zone = match crate::training_week::app_zone(&reader, &user.id, &params).await {
+    let zone = match crate::app_zone(&reader, &user.id, &params).await {
         Ok(z) => z,
         Err(r) => return r,
     };

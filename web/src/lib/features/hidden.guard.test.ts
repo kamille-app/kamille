@@ -6,7 +6,7 @@ it("keeps private tracking out of unrelated UI and email", () => {
   const paths = globSync([
     "src/**/*.{ts,tsx}",
     "../api/server/templates/**/*.*",
-    "../api/server/src/**/*.{rs,json}",
+    "../api/{server,crates/*}/src/**/*.{rs,json}",
     "public/**/*.{js,html,json,txt}",
   ]);
   const named = paths.filter(

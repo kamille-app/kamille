@@ -9,7 +9,7 @@ mod watch;
 use super::{Writer, files, input::Input};
 use crate::{
     ApiError, User, book_connection::HardcoverContext, catalog_search, database::PREPARE,
-    import_states, nutrition::js_trim, pagination::param, parse_uuid, web_watching,
+    import_states, js_trim, pagination::param, parse_uuid, web_watching,
 };
 use axum::{
     Extension, Json, Router,
@@ -103,7 +103,7 @@ fn deletion(uri: &axum::http::Uri) -> Result<Value, Response> {
         axum::extract::Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
     Ok(
         if let Some(raw) = param(&params, "version").filter(|s| !s.is_empty()) {
-            let n = crate::watching::query_number(raw);
+            let n = crate::query_number(raw);
             if n.fract() != 0. || !(1.0..=i32::MAX as f64).contains(&n) {
                 return Err(version_conflict());
             }

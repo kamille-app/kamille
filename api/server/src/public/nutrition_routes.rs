@@ -10,7 +10,7 @@ use super::{
     Contract, Writer,
     input::{Input, invalid},
 };
-use crate::{ApiError, User, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{ApiError, User, js_trim, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
     Extension, Json, Router,
     body::Bytes,

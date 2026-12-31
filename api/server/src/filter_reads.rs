@@ -17,10 +17,9 @@ use uuid::Uuid;
 use crate::{
     ApiError, User,
     database::PREPARE,
-    due_tasks::mobile_day,
-    mobile::not_found,
+    js_trim, mobile_day,
     mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
-    nutrition::js_trim,
+    not_found,
     pagination::param,
     parse_uuid,
 };

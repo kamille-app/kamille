@@ -44,7 +44,7 @@ impl Command<'_> {
         })?;
         match result["code"].as_str() {
             Some("expired") => Err(expired()),
-            Some("missing") => Err(crate::mobile::not_found(if self.action == "set" {
+            Some("missing") => Err(crate::not_found(if self.action == "set" {
                 "Upload not found."
             } else {
                 "There is no profile picture."

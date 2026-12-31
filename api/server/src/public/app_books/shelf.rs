@@ -1,8 +1,6 @@
 use super::*;
 use crate::{
-    mobile::not_found,
-    nutrition::js_trim,
-    parse_uuid,
+    js_trim, not_found, parse_uuid,
     public::{input, media},
 };
 use axum::{Json, body::to_bytes, extract::State, http::HeaderValue};
@@ -433,7 +431,7 @@ pub(super) async fn search(
  let id=i32::try_from(h["hardcoverId"].as_i64()?).ok()?;
  let cover=h["coverUrl"].as_str().filter(|s|s.starts_with("https://"));
  let status=statuses.get(&id).map(|s|if s=="currently_reading"{"reading"}else{s});
- Some(json!({"id":id.to_string(),"title":h["title"],"authors":h["authors"],"year":h["year"],"pageCount":h["pages"],"coverUrl":cover,"coverId":cover.map(crate::book_details::picture_id),"status":status}))
+ Some(json!({"id":id.to_string(),"title":h["title"],"authors":h["authors"],"year":h["year"],"pageCount":h["pages"],"coverUrl":cover,"coverId":cover.map(crate::picture_id),"status":status}))
  }).collect::<Vec<_>>();
     Ok(Json(json!({"items":items,"nextCursor":null})).into_response())
 }

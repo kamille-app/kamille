@@ -10,7 +10,7 @@ use chrono::NaiveDateTime;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{ApiError, User, activity_stats::iso, database::PREPARE};
+use crate::{ApiError, User, database::PREPARE, iso};
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/health/whoop", get(whoop))

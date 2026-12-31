@@ -13,7 +13,7 @@ use chrono::{Datelike, Utc};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User};
+use crate::{ApiError, User, query_number};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -50,27 +50,6 @@ pub(crate) async fn sharing_of(pool: &PgPool, user: &str) -> Result<Value, sqlx:
     .persistent(*crate::database::PREPARE)
     .fetch_one(pool)
     .await
-}
-
-// Bun calls Number(raw) first. Whitespace alone is zero, and unsigned
-// hexadecimal, octal and binary literals are numbers too.
-pub(crate) fn query_number(raw: &str) -> f64 {
-    let value = raw.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}');
-    if value.is_empty() {
-        return 0.0;
-    }
-    let radix = match value.as_bytes() {
-        [b'0', b'x' | b'X', ..] => 16,
-        [b'0', b'o' | b'O', ..] => 8,
-        [b'0', b'b' | b'B', ..] => 2,
-        _ => return value.parse().unwrap_or(f64::NAN),
-    };
-    if value.len() == 2 {
-        return f64::NAN;
-    }
-    value[2..].chars().fold(0.0, |number, digit| {
-        number * f64::from(radix) + digit.to_digit(radix).map_or(f64::NAN, f64::from)
-    })
 }
 
 fn stats_year(params: &[(String, String)]) -> Result<i32, Vec<&'static str>> {

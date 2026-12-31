@@ -1,5 +1,5 @@
 use super::*;
-use crate::{nutrition::js_trim, parse_uuid};
+use crate::{js_trim, parse_uuid};
 use axum::routing::{delete, patch, post, put};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -135,13 +135,13 @@ async fn write<const BODY: bool>(
         "tasks.addComment" | "tasks.editComment" | "tasks.removeComment"
     ) {
         let Some(task) = params.get("id").and_then(|v| parse_uuid(v)) else {
-            return crate::mobile::not_found("Task not found.");
+            return crate::not_found("Task not found.");
         };
         let comment = if action == "tasks.addComment" {
             None
         } else {
             let Some(id) = params.get("commentId").and_then(|v| parse_uuid(v)) else {
-                return crate::mobile::not_found("Comment not found.");
+                return crate::not_found("Comment not found.");
             };
             Some(id)
         };

@@ -49,7 +49,7 @@ pub async fn ready(pool: &PgPool) -> bool {
          FROM jsonb_each($1::jsonb) AS r
          CROSS JOIN LATERAL jsonb_array_elements_text(r.value) AS columns(col)",
     )
-    .bind(include_str!("../../reader.json"))
+    .bind(include_str!("../../../reader.json"))
     .persistent(false)
     .fetch_one(pool)
     .await;

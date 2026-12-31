@@ -14,8 +14,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    database::PREPARE, entry_mutations::valid_entry, mutations::mobile_key, nutrition::js_trim,
-    parse_uuid, write_auth::VerifiedWrite,
+    database::PREPARE, entry_mutations::valid_entry, js_trim, mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
 };
 
 #[derive(Deserialize)]

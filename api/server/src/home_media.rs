@@ -13,8 +13,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User, book_details::picture_id, database::PREPARE, media_reads::Posters,
-    reading::public_cover_base,
+    ApiError, User, database::PREPARE, media_reads::Posters, picture_id, reading::public_cover_base,
 };
 
 pub(crate) async fn dashboard_with_music(

@@ -139,10 +139,8 @@ async fn profile(
     }
     if let Some(v) = fields.get("timeZone") {
         let z = js_trim(v.as_str().ok_or_else(|| bad("timeZone"))?);
-        out["timeZone"] = json!(
-            crate::training_week::app_zone(reader, user, &vec![("timeZone".into(), z.into())])
-                .await?
-        );
+        out["timeZone"] =
+            json!(crate::app_zone(reader, user, &vec![("timeZone".into(), z.into())]).await?);
     }
     Ok(out)
 }

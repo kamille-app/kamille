@@ -4,7 +4,7 @@ use super::{
     Writer,
     input::{Input, invalid},
 };
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim, pagination::param, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
@@ -104,18 +104,16 @@ async fn timezone(pool: &PgPool, user: &str, requested: Option<&str>) -> Result<
     .await
     .map_err(failed)?
     .flatten();
-    if let Some(zone) = crate::weekly_goals::viewer_zone(pool, requested, stored.as_deref())
+    if let Some(zone) = crate::viewer_zone(pool, requested, stored.as_deref())
         .await
         .map_err(failed)?
     {
         return Ok(zone);
     }
-    Ok(
-        crate::weekly_goals::viewer_zone(pool, None, stored.as_deref())
-            .await
-            .map_err(failed)?
-            .unwrap_or_else(|| "UTC".into()),
-    )
+    Ok(crate::viewer_zone(pool, None, stored.as_deref())
+        .await
+        .map_err(failed)?
+        .unwrap_or_else(|| "UTC".into()))
 }
 
 fn operation(user: &User) -> Extension<crate::write_auth::VerifiedWrite> {

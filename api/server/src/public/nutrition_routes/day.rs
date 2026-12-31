@@ -12,7 +12,7 @@ pub(super) async fn get(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Json<Value>, ApiError> {
-    let date = crate::water::calendar_date(&params).ok_or(ApiError::Web(
+    let date = crate::calendar_date(&params).ok_or(ApiError::Web(
         StatusCode::BAD_REQUEST,
         "date must be YYYY-MM-DD",
     ))?;

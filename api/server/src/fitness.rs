@@ -9,35 +9,13 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, nutrition::js_trim};
+use crate::{ApiError, User, pagination::page_value};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/fitness/routines", get(routines))
         .route("/api/fitness/exercises/{name}", get(exercise))
         .route("/api/fitness/page-data/exercise", get(exercise_page))
-}
-
-// URLSearchParams.get takes the first value. parsePage uses parseInt(raw, 10),
-// including a leading plus and trailing non-digits, before applying its cap.
-pub(crate) fn page_value(params: &[(String, String)], key: &str, fallback: i64, max: i64) -> i64 {
-    let Some((_, raw)) = params.iter().find(|(k, _)| k == key) else {
-        return fallback;
-    };
-    let raw = js_trim(raw);
-    let mut value = 0;
-    for digit in raw
-        .strip_prefix('+')
-        .unwrap_or(raw)
-        .bytes()
-        .take_while(u8::is_ascii_digit)
-    {
-        value = value * 10 + i64::from(digit - b'0');
-        if value >= max {
-            return max;
-        }
-    }
-    if value == 0 { fallback } else { value }
 }
 
 #[derive(FromRow, Serialize)]
@@ -386,18 +364,6 @@ mod tests {
                 serde_json::from_slice::<Value>(&bytes).unwrap(),
                 json!({"error":error})
             );
-        }
-    }
-
-    #[test]
-    fn page_values_match_decimal_prefixes_defaults_and_caps() {
-        let param = |raw: &str| ("limit".to_string(), raw.to_string());
-        let limit = |params: &[_]| page_value(params, "limit", 20, 100);
-        assert_eq!(limit(&[]), 20);
-        assert_eq!(limit(&[param("\u{feff} +003.5"), param("1")]), 3);
-        assert_eq!(limit(&[param("99999999999999999999")]), 100);
-        for raw in ["", "-1", "0x10", "\u{85}1", "+", "bad"] {
-            assert_eq!(limit(&[param(raw)]), 20);
         }
     }
 

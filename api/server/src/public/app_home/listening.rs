@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
-    activity_stats::iso as synced_iso,
     database::PREPARE,
+    iso as synced_iso,
     pagination::{invalid, param},
 };
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};

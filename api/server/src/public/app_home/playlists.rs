@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     database::PREPARE,
-    nutrition::js_trim,
+    js_trim,
     pagination::{invalid, param},
 };
 use axum::extract::Path;
@@ -218,7 +218,7 @@ pub(super) async fn list(
 }
 
 fn missing() -> Response {
-    crate::mobile::not_found("Playlist not found.")
+    crate::not_found("Playlist not found.")
 }
 
 pub(super) async fn detail(

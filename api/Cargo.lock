@@ -1935,6 +1935,8 @@ dependencies = [
  "image",
  "ipnet",
  "jsonwebtoken",
+ "kamille-platform",
+ "kamille-shared",
  "percent-encoding",
  "rand 0.8.8",
  "redis",
@@ -1960,6 +1962,30 @@ dependencies = [
  "uuid",
  "webp",
  "zip",
+]
+
+[[package]]
+name = "kamille-platform"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "chrono",
+ "kamille-shared",
+ "serde_json",
+ "sqlx",
+ "tracing",
+]
+
+[[package]]
+name = "kamille-shared"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "chrono",
+ "regex",
+ "serde_json",
+ "sha2 0.10.9",
+ "uuid",
 ]
 
 [[package]]

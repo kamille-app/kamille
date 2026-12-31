@@ -110,7 +110,7 @@ pub(crate) async fn load_weather(
     axum::extract::Query(params): axum::extract::Query<Vec<(String, String)>>,
     direct: Option<bool>,
 ) -> Result<axum::response::Response, ApiError> {
-    use crate::{pagination::param, training_week::web_date};
+    use crate::{pagination::param, web_date};
     use axum::http::StatusCode;
     use serde_json::json;
     let field = |key: &str| {

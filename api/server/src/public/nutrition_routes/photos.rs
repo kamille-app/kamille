@@ -907,7 +907,7 @@ pub(in crate::public) async fn app_ticket(
             if r.status() == StatusCode::GONE {
                 expired()
             } else {
-                crate::mobile::not_found("Upload not found.")
+                crate::not_found("Upload not found.")
             }
         })?;
     if detail["attached"] == true {

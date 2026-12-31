@@ -15,9 +15,9 @@ use uuid::Uuid;
 use crate::{
     ApiError, User,
     health_reads::app_origin,
-    nutrition::js_trim,
+    js_trim,
     pagination::{invalid, param},
-    watching::query_number,
+    query_number,
 };
 
 fn web_limit(raw: &str) -> usize {

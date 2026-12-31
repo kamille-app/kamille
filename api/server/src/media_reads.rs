@@ -15,11 +15,9 @@ use std::sync::LazyLock;
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    book_details::picture_id,
-    mobile::not_found,
+    ApiError, User, not_found,
     pagination::{invalid, is_timestamp, param},
-    parse_uuid,
+    parse_uuid, picture_id,
 };
 
 pub fn routes() -> Router<PgPool> {

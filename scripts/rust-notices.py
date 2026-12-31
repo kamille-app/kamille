@@ -45,8 +45,11 @@ GRANT = re.compile(
 def graph():
     lock = tomllib.loads((API / "Cargo.lock").read_text())["package"]
     checksums = {}
+    local = set()
     for pkg in lock:
-        if pkg["name"] == "kamille-api" and "source" not in pkg:
+        # Only the crates of this workspace come without a source.
+        if "source" not in pkg:
+            local.add(pkg["name"])
             continue
         if pkg.get("source") != REGISTRY:
             raise ValueError(f"Review unsupported source for {pkg['name']}")
@@ -55,14 +58,17 @@ def graph():
     targets = {}
     for target in TARGETS:
         rows = subprocess.check_output(
-            ["cargo", "tree", "--frozen", "--color", "never",
+            ["cargo", "tree", "--workspace", "--frozen", "--color", "never",
              "--edges", "normal,build", "--target", target, "--prefix", "none", "--format", "{p}"],
             text=True, cwd=API,
         ).splitlines()
-        if len(rows) < 2 or not rows[0].startswith("kamille-api v"):
-            raise ValueError(f"Unexpected dependency tree for {target}")
-        for row in rows[1:]:
-            # Only the root may have a path. Never print raw Cargo output to the file.
+        seen = set()
+        for row in filter(None, rows):
+            # Only this workspace may have paths. Never print raw Cargo output to the file.
+            crate = re.fullmatch(r"([\w-]+) v[\w.+-]+ \((/.+?)\)(?: \(\*\))?", row)
+            if crate and crate[1] in local and API.resolve() in Path(crate[2]).resolve().parents:
+                seen.add(crate[1])
+                continue
             match = re.fullmatch(r"([\w-]+) v([\w.+-]+)(?: \(proc-macro\))?(?: \(\*\))?", row)
             if not match or match.groups() not in checksums:
                 raise ValueError(f"Unrecognized dependency for {target}: {row}")
@@ -72,6 +78,8 @@ def graph():
             if sys.platform == "darwin" and match.groups() == ("core-foundation-sys", "0.8.7"):
                 continue
             targets.setdefault(match.groups(), set()).add(target)
+        if seen != local or not targets:
+            raise ValueError(f"Unexpected dependency tree for {target}")
     return {key: (checksums[key], targets[key]) for key in sorted(targets)}
 
 

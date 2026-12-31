@@ -14,7 +14,7 @@ fn conflict(code: &str) -> Response {
 fn error(e: sqlx::Error) -> Response {
     match e.as_database_error().and_then(|d| d.code()).as_deref() {
         Some("K0002") => conflict("idempotency_key_reused"),
-        Some("K0004") => crate::mobile::not_found("Check-in not found."),
+        Some("K0004") => crate::not_found("Check-in not found."),
         Some("22023") => reject(),
         _ => ApiError::mobile(e).into_response(),
     }
@@ -83,7 +83,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
     let query = url::form_urlencoded::parse(input.query.as_bytes())
         .into_owned()
         .collect::<Vec<_>>();
-    let (date, _) = crate::due_tasks::day_for(reader, user, param(&query, "timeZone"))
+    let (date, _) = crate::day_for(reader, user, param(&query, "timeZone"))
         .await
         .map_err(|r| {
             if r.status() == StatusCode::NO_CONTENT {
@@ -96,7 +96,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
     let mut tx = pool.begin().await.map_err(error)?;
     let replay;
     let mut reply = if let Some(raw) = id {
-        let id = parse_uuid(raw).ok_or_else(|| crate::mobile::not_found("Check-in not found."))?;
+        let id = parse_uuid(raw).ok_or_else(|| crate::not_found("Check-in not found."))?;
         let mut shown = targets(f.get("proposedTargets").ok_or_else(reject)?);
         shown["scheduledFor"] = json!(
             f.get("date")

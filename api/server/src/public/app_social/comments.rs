@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     comment_reads::{Comment, position},
     feed_reactions::update_key,
-    nutrition::js_trim,
+    js_trim,
     pagination::{encode_cursor, invalid},
     public::input,
 };

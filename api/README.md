@@ -9,6 +9,23 @@ value, including the removed `private` mode.
 For a full installation use the [standalone configuration](../docs/rust-jobs.md#standalone-deployment).
 The API runs the scheduler, Redis consumers and database work queues.
 
+## Crates
+
+- [server](server) is the `kamille-api` package: the router, the workers and
+  the features that do not have a crate of their own yet.
+- [crates/shared](crates/shared) holds pure types and helpers that every
+  feature uses, such as IDs, cursors, text and dates.
+- [crates/platform](crates/platform) holds the plumbing that needs a framework
+  or the database, such as pool checks, HTTP replies and time zone lookups.
+
+A feature gets its own crate under `crates/`. Its `src/core` holds types,
+calculations and validation without Axum, SQLx, an HTTP client or
+`kamille-platform`. `src/inbound` holds the handlers and `src/outbound` the SQL
+and provider clients.
+`python3 scripts/crate-layers.py` checks these rules and which crates may depend
+on each other. It reads [layers.toml](layers.toml), where every exception needs
+a reason and goes away once unused.
+
 ## Local verification
 
 From the repository root, use Bun with the locked project dependencies, Cargo,
@@ -17,7 +34,7 @@ server and CLI, Bash and OpenSSL. Run as an unprivileged user. Keep loopback
 ports 55432, 58080 and 58085 free for the HTTP fixture.
 
 ```sh
-cargo test --locked --manifest-path api/Cargo.toml
+cargo test --locked --manifest-path api/Cargo.toml --workspace
 bash api/parity/ci.sh --local
 bash scripts/queue-maintenance.sh
 ```

@@ -1,5 +1,5 @@
 use super::*;
-use crate::{feed_reactions::update_key, nutrition::js_trim, parse_uuid};
+use crate::{feed_reactions::update_key, js_trim, parse_uuid};
 use chrono::{DateTime, SecondsFormat};
 pub(super) fn routes() -> Router<PgPool> {
     let mut router = Router::new().route("/api/activities/create", post(manual));

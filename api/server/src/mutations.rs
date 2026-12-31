@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, nutrition::js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 
 type Failure = (StatusCode, Json<Value>);
 type Reply = Result<Json<Value>, Failure>;
@@ -67,13 +67,6 @@ struct Mobile<T> {
 struct Command {
     key: Option<Uuid>,
     hash: Option<String>,
-}
-
-pub(crate) fn mobile_key(key: &str, hash: &str) -> Option<Uuid> {
-    if hash.len() != 64 || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
-        return None;
-    }
-    parse_uuid(key)
 }
 
 fn command(uri: &Uri, body: &[u8]) -> Option<Command> {

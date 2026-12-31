@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     ApiError,
     database::PREPARE,
-    mobile::not_found,
+    not_found,
     public::{Bucket, Limits, app_account::picture, uploads},
 };
 

@@ -1,10 +1,7 @@
 //! One post, a profile and the posts on it, for the app. Rust decides what
 //! the viewer may see. Bun resolves pictures, GitHub totals and Whoop, and
 //! reads the counts of a post, so none of those are readable here.
-use crate::{
-    ApiError, User, database::PREPARE, health_reads::app_origin, mobile::not_found,
-    nutrition::js_trim,
-};
+use crate::{ApiError, User, database::PREPARE, health_reads::app_origin, js_trim, not_found};
 use axum::{
     Extension, Json,
     extract::{Path, State},

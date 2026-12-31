@@ -1,6 +1,6 @@
 //! Create or replace an owned web routine. The gateway normalizes the editor
 //! fields; the signed command never supplies exercise names or tracking rules.
-use crate::{nutrition::js_trim, parse_uuid};
+use crate::{js_trim, parse_uuid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;

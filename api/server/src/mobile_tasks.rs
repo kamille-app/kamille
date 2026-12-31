@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, nutrition::js_trim};
+use crate::{ApiError, User, js_trim};
 
 // Match normalizeTaskQuery: ECMAScript whitespace, then lowercase, then
 // truncate to 100 UTF-16 code units. A supplementary character counts as two.

@@ -9,13 +9,11 @@ pub(in crate::public) async fn mobile(
     params: Query<Params>,
 ) -> Response {
     if parse_uuid(&path.0).is_none() {
-        return crate::mobile::not_found("Workout not found.");
+        return crate::not_found("Workout not found.");
     }
     match workout(pool, writer, user, path, uri, params).await {
         Ok(resp) => resp,
-        Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => {
-            crate::mobile::not_found("Workout not found.")
-        }
+        Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => crate::not_found("Workout not found."),
         Err(_) => super::super::Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
     }
 }
@@ -32,7 +30,7 @@ pub(super) async fn workout(
     let id = parse_uuid(&raw).ok_or_else(missing)?;
     let app = uri.path().starts_with("/api/v1/");
     let zone = if app {
-        match crate::training_week::app_zone(&pool, &user.id, &params).await {
+        match crate::app_zone(&pool, &user.id, &params).await {
             Ok(z) => z,
             Err(r) => return Ok(r),
         }

@@ -12,10 +12,8 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    fitness::page_value,
-    mobile::not_found,
-    pagination::{decode_cursor, encode_cursor, invalid, param},
+    ApiError, User, not_found,
+    pagination::{decode_cursor, encode_cursor, invalid, page_value, param},
     parse_uuid,
 };
 

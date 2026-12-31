@@ -190,7 +190,7 @@ impl Command<'_> {
         if let Some(code) = reply["code"].as_str() {
             return Err(match code {
                 "not_found" | "workout_not_found" => self.op.missing(),
-                "routine_not_found" => crate::mobile::not_found("Routine not found."),
+                "routine_not_found" => crate::not_found("Routine not found."),
                 "already_in_progress" => problem(
                     StatusCode::CONFLICT,
                     code,

@@ -16,7 +16,7 @@ use crate::{
     ApiError, User,
     exercise_reads::kilograms,
     fitness::{LoggedSet, summarize},
-    nutrition::js_trim,
+    js_trim,
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
 };

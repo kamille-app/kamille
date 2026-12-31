@@ -176,7 +176,7 @@ pub fn router(
             ))
             .route_layer(middleware::from_fn(bootstrap::guard)),
     );
-    let unknown = || async { crate::mobile::not_found("There is nothing at this address.") };
+    let unknown = || async { crate::not_found("There is nothing at this address.") };
     let mobile = Router::new()
         .route("/api/v1", axum::routing::any(unknown))
         .route("/api/v1/", axum::routing::any(unknown))

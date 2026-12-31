@@ -8,21 +8,18 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
-use chrono::{NaiveDate, NaiveDateTime, SecondsFormat, Utc};
+use chrono::{NaiveDate, NaiveDateTime, Utc};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
     ApiError, User,
     database::PREPARE,
-    media_stats::Range,
+    iso,
     pagination::{invalid, param},
-    workout_reads::time_filter,
+    stats_period::Range,
+    time_filter,
 };
-
-pub(crate) fn iso(at: NaiveDateTime) -> String {
-    at.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
-}
 
 struct Period<'a> {
     from: NaiveDateTime,
@@ -83,7 +80,7 @@ pub(crate) async fn stats<const FITNESS: bool, const DIRECT: bool>(
     }
 
     let (wire, zone) = if DIRECT {
-        match crate::due_tasks::mobile_zone(&pool, &user.id, param(&params, "timeZone"))
+        match crate::mobile_zone(&pool, &user.id, param(&params, "timeZone"))
             .await
             .map_err(ApiError::mobile)?
         {

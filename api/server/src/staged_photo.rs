@@ -57,7 +57,7 @@ impl Photo {
                 content_type.as_str(),
                 "image/jpeg" | "image/png" | "image/webp"
             ) && !day.contains('-')
-                && crate::training_week::web_date(&day.replace('/', "-")).is_ok() =>
+                && crate::web_date(&day.replace('/', "-")).is_ok() =>
             {
                 parse_uuid(upload_id)?;
                 ("reserve", now)

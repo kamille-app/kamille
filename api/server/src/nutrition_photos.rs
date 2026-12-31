@@ -38,7 +38,7 @@ pub(crate) fn reservation(bytes: &[u8]) -> Option<(Uuid, Vec<Uuid>, Value)> {
             "image/jpeg" | "image/png" | "image/webp"
         )
         || request.day.contains('-')
-        || crate::training_week::web_date(&request.day.replace('/', "-")).is_err()
+        || crate::web_date(&request.day.replace('/', "-")).is_err()
         || request.entry_ids.is_empty()
     {
         return None;

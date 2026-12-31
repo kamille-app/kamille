@@ -2,17 +2,17 @@
 //! the website. Project the mobile fields before resolving private images.
 use super::*;
 use crate::{
-    book_details::picture_id,
+    app_zone,
     feed_reactions::update_key,
-    nutrition::js_trim,
+    js_trim,
     pagination::{invalid, param},
+    picture_id,
     public::{
         app_home::listening::{cursor_issue, limit, link},
         files,
         music::{iso, rows},
         social::{feed, profiles},
     },
-    training_week::app_zone,
 };
 use chrono::{Days, NaiveDate};
 

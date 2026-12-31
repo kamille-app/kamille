@@ -7,18 +7,15 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::{NaiveDateTime, Timelike};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    mobile::not_found,
-    nutrition::js_trim,
+    ApiError, User, js_trim, not_found,
     pagination::{invalid, is_timestamp, param},
-    parse_uuid,
+    parse_uuid, time_filter,
 };
 
 type Params = Vec<(String, String)>;
@@ -45,15 +42,6 @@ impl Position {
             && value.s.as_deref().is_none_or(is_timestamp))
         .then_some(value)
     }
-}
-
-pub(crate) fn time_filter(raw: &str) -> Option<NaiveDateTime> {
-    if !raw.contains('T') || !raw.ends_with('Z') || !is_timestamp(raw) {
-        return None;
-    }
-    let time = NaiveDateTime::parse_from_str(raw, "%Y-%m-%dT%H:%M:%S%.fZ").ok()?;
-    // Date in the client contract truncates microseconds to milliseconds.
-    time.with_nanosecond(time.nanosecond() / 1_000_000 * 1_000_000)
 }
 
 fn search_pattern(query: &str) -> Option<String> {
@@ -144,7 +132,7 @@ pub(crate) async fn list<const DIRECT: bool>(
     };
 
     let zone = if DIRECT {
-        match crate::training_week::app_zone(&pool, &user.id, &params).await {
+        match crate::app_zone(&pool, &user.id, &params).await {
             Ok(z) => Some(z),
             Err(r) => return Ok(r),
         }
@@ -397,6 +385,7 @@ pub(crate) async fn detail<const DIRECT: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Timelike;
 
     #[test]
     fn position_preserves_nullable_start_and_submillisecond_order() {

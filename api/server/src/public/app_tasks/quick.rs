@@ -1,7 +1,7 @@
 mod calendar;
 pub(in crate::public) mod repeat;
 use super::*;
-use crate::{database::PREPARE, due_tasks::mobile_day, pagination::invalid};
+use crate::{database::PREPARE, mobile_day, pagination::invalid};
 use chrono::NaiveDate;
 use repeat::Repeat;
 use serde_json::Value;

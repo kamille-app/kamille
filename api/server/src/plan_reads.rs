@@ -12,7 +12,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::{JS_SPACE, Profile, Series, estimate, intake, trend_series};
-use crate::{ApiError, User, database::PREPARE, due_tasks::day_for, pagination::param};
+use crate::{ApiError, User, database::PREPARE, day_for, pagination::param};
 
 fn handoff() -> Response {
     StatusCode::NO_CONTENT.into_response()

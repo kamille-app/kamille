@@ -1,5 +1,5 @@
 use super::{Writer, bootstrap::Account, input::Input};
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim};
+use crate::{ApiError, User, database::PREPARE, js_trim};
 use axum::{
     Extension, Json, Router,
     extract::State,

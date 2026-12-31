@@ -1,6 +1,6 @@
 use super::super::fitness::decimal;
 use super::*;
-use crate::nutrition::js_trim;
+use crate::js_trim;
 
 mod checkins;
 mod drafts;
@@ -511,7 +511,7 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
             "Only the account's own exercises can be changed.",
         ),
         "not_found" => op.missing(),
-        "routine_not_found" => crate::mobile::not_found("Routine not found."),
+        "routine_not_found" => crate::not_found("Routine not found."),
         "bad_request" => invalid(true, "", "Invalid fitness data"),
         _ => failed(),
     })
@@ -519,7 +519,7 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
 
 impl Change {
     fn missing(self) -> Response {
-        crate::mobile::not_found(match self {
+        crate::not_found(match self {
             CreateExercise | EditExercise | RemoveExercise => "Exercise not found.",
             PostCheck | PatchCheck | RemoveCheck => "Check-in not found.",
             CreateRoutine | EditRoutine | DeleteRoutine | Duplicate => "Routine not found.",

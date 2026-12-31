@@ -1,6 +1,6 @@
 //! The writer locks one live workout, never a finished activity. Only an
 //! explicit pre-mutation handoff may run a second writer in Bun.
-use crate::{live_workout::canonical_document, nutrition::js_trim};
+use crate::{js_trim, live_workout::canonical_document};
 use serde_json::Value;
 
 fn text(s: &str, max: usize) -> bool {

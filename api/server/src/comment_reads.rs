@@ -14,11 +14,8 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    activity_stats::iso,
-    fitness::page_value,
-    mobile::not_found,
-    pagination::{decode_text_cursor, encode_cursor, invalid},
+    ApiError, User, iso, not_found,
+    pagination::{decode_text_cursor, encode_cursor, invalid, page_value},
     parse_uuid,
     social_reads::mobile_page,
 };

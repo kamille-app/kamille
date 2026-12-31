@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 use sqlx::PgPool;
 
-use crate::{ApiError, User, mobile_books::stats_year, watching};
+use crate::{ApiError, User, stats_period::stats_year, watching};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()

@@ -14,14 +14,13 @@ use chrono::NaiveDate;
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    mobile::not_found,
+    ApiError, User, not_found,
     pagination::{invalid, is_timestamp, param},
+    picture_id,
     reading::{Session, load_sessions, public_cover_base},
 };
 
@@ -78,17 +77,6 @@ const SHELF: &str = r#"SELECT e.id AS entry_id, e.updated_at, e.added_at,
                       WHERE l.user_id = e.user_id AND l.local_id = e.id AND l.kind = 'entry') AS synced
   FROM reading_entries e JOIN public.kamille_api_books b ON b.id = e.book_id
  WHERE e.user_id = $1 AND e.deleted_at IS NULL"#;
-
-pub(crate) fn picture_id(url: &str) -> String {
-    static IMAGE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"/t/p/[A-Za-z0-9_]+/([^/?]+)$").unwrap());
-    static FILE: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"/api/files/([0-9a-f-]{36})/view").unwrap());
-    if let Some(found) = IMAGE.captures(url).or_else(|| FILE.captures(url)) {
-        return found[1].to_owned();
-    }
-    format!("{:x}", Sha256::digest(url.as_bytes()))[..32].to_owned()
-}
 
 fn hardcover_url(slug: &str) -> String {
     if slug.is_empty() {

@@ -15,7 +15,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    database::PREPARE, diary_mutations::valid_field, mutations::mobile_key, parse_uuid,
+    database::PREPARE, diary_mutations::valid_field, mobile_key, parse_uuid,
     write_auth::VerifiedWrite,
 };
 

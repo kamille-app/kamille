@@ -13,9 +13,10 @@ runs without a JavaScript application server.
 
 ```sh
 (cd web && bun install --frozen-lockfile && bun run --bun typecheck && bun run --bun test:ci)
-cargo fmt --manifest-path api/Cargo.toml --check
-cargo clippy --locked --manifest-path api/Cargo.toml --all-targets -- -D warnings
-cargo test --locked --manifest-path api/Cargo.toml
+cargo fmt --manifest-path api/Cargo.toml --all --check
+python3 scripts/crate-layers.py
+cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --locked --manifest-path api/Cargo.toml --workspace
 ```
 
 See the [release checks](docs/releasing.md) for the isolated database, queue,
@@ -24,6 +25,8 @@ stack on macOS. Keep tests offline from live accounts and services.
 
 ## Changing contracts
 
+- Keep each Rust crate within its [layers](api/README.md#crates). The check
+  needs Python 3.11 or later.
 - Add consecutive transactional SQLx migrations in `api/migrations`. Keep
   published migrations immutable. Update the restricted grants, schema tests
   and upgrade checks together.

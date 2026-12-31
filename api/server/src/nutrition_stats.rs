@@ -12,7 +12,7 @@ use chrono::NaiveDate;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, media_stats::Range, pagination::param};
+use crate::{ApiError, User, pagination::param, stats_period::Range};
 
 // The web calendar uses four-digit years, including the cursor one day
 // beyond the last day of the week.

@@ -15,12 +15,12 @@ use sqlx::PgPool;
 
 use crate::{
     ApiError, User,
-    activity_stats::{CARDIO, STRENGTH, TOPS, Workouts, iso},
+    activity_stats::{CARDIO, STRENGTH, TOPS, Workouts},
     database::PREPARE,
-    media_stats::Range,
-    nutrition::js_trim,
+    iso, js_trim,
     pagination::param,
-    workout_reads::time_filter,
+    stats_period::Range,
+    time_filter,
 };
 
 pub fn routes() -> Router<PgPool> {

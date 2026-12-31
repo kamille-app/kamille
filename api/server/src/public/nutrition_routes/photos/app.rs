@@ -14,7 +14,7 @@ fn invalid_photo() -> Response {
     invalid(true, "", "Invalid picture request.")
 }
 fn miss(kind: &str) -> Response {
-    crate::mobile::not_found(match kind {
+    crate::not_found(match kind {
         "recipe" => "Recipe not found.",
         "meal" => "Photo not found.",
         _ => "Entry not found.",
@@ -206,7 +206,7 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
 async fn translate(response: Response) -> Response {
     let status = response.status();
     if status == StatusCode::NOT_FOUND {
-        return crate::mobile::not_found("Upload not found.");
+        return crate::not_found("Upload not found.");
     }
     if status == StatusCode::GONE {
         return (StatusCode::CONFLICT,Json(json!({"error":{"code":"upload_expired","message":"This upload has expired. Start a new one."}}))).into_response();
@@ -253,7 +253,7 @@ pub(in crate::public) async fn declined(
         "nutrition.postPhotoUpload" => {
             if let Err(err) = meal_ids(reader, user, fields).await {
                 return match err.status() {
-                    StatusCode::NOT_FOUND => crate::mobile::not_found("Entry not found."),
+                    StatusCode::NOT_FOUND => crate::not_found("Entry not found."),
                     StatusCode::CONFLICT => {
                         conflict("photo_limit", "An entry already has 4 photos.")
                     }

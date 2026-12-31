@@ -12,10 +12,9 @@ use uuid::Uuid;
 
 use crate::{
     ApiError, User,
-    fitness::{LoggedSet, Record, page_value, strength_sets, summarize},
-    mobile::not_found,
-    nutrition::js_trim,
-    pagination::{invalid, is_timestamp, param},
+    fitness::{LoggedSet, Record, strength_sets, summarize},
+    js_trim, not_found,
+    pagination::{invalid, is_timestamp, page_value, param},
     parse_uuid,
 };
 

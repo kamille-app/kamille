@@ -17,11 +17,9 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    book_details::picture_id,
-    mobile::not_found,
+    ApiError, User, not_found,
     pagination::{invalid, is_timestamp, param},
-    parse_uuid,
+    parse_uuid, picture_id,
 };
 
 /// What the gateway found with TMDB, best match first. Only a signed read of
@@ -181,7 +179,7 @@ fn names(value: &Value) -> Value {
             .into_iter()
             .flatten()
             .filter_map(|v| v["name"].as_str())
-            .map(crate::nutrition::js_trim)
+            .map(crate::js_trim)
             .filter(|s| !s.is_empty())
             .map(Value::from)
             .collect(),

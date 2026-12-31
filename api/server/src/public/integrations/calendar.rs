@@ -1,6 +1,6 @@
 use super::super::{Bucket, Limits};
 use super::*;
-use crate::{pagination::param, weekly_goals};
+use crate::pagination::param;
 use axum::extract::Query;
 use chrono::NaiveDate;
 use std::sync::Arc;
@@ -70,12 +70,12 @@ pub(super) async fn events(
     .await
     .map_err(db)?
     .flatten();
-    let zone = match weekly_goals::viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
+    let zone = match crate::viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
         .await
         .map_err(db)?
     {
         Some(tz) => tz,
-        None => weekly_goals::viewer_zone(&pool, None, stored.as_deref())
+        None => crate::viewer_zone(&pool, None, stored.as_deref())
             .await
             .map_err(db)?
             .unwrap_or_else(|| "UTC".into()),

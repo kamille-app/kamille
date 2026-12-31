@@ -386,7 +386,7 @@ impl UserShelf {
     }
 
     async fn season_rating(&self, id: Uuid, raw: &str, d: &Value) -> Result<Response, Response> {
-        let n = crate::watching::query_number(raw);
+        let n = crate::query_number(raw);
         if n.fract() != 0. || !(0.0..=1000.).contains(&n) {
             return Err(missing("Season not found"));
         }
