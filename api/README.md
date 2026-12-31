@@ -86,9 +86,13 @@ bun --no-env-file api/writer-grants.ts > "$release_dir/writer.sql"
 
 Reconcile grants whenever the manifests or schema change. Review obsolete
 column privileges separately. Avoid monitoring roles, direct table access and
-overlapping memberships even with `NOINHERIT`. Older writers may reject extra
-functions. Drain incompatible replicas before changing permissions and keep
-the previous grant set for rollback. The API never migrates at startup.
+overlapping memberships even with `NOINHERIT`. The writer SQL fails if the
+writer can call any function outside its list. The API check at startup and in
+`/readyz` needs every function that the running version calls, but accepts
+additional `kamille_api_` functions with the same owner, pinned search path and
+grants. A deploy can therefore grant new functions before the previous version
+stops. Versions without this rule reject extra functions, so drain them first.
+Keep the previous grant set for rollback. The API never migrates at startup.
 
 Budget up to three reader connections, two writer connections and five
 identity connections per API process, plus the enabled worker
