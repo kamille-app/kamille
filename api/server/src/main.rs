@@ -236,6 +236,7 @@ async fn main() -> Result<(), &'static str> {
     kamille_api::identity::validate_mail()?;
     let mail = kamille_api::identity::mail_enabled();
     tracing::info!("outgoing mail: {}", if mail { "on" } else { "off" });
+    kamille_platform::settings::spotify_retention_days()?;
     let port: u16 = env::var("PORT")
         .unwrap_or_else(|_| "8080".into())
         .parse()

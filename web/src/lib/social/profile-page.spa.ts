@@ -1,15 +1,23 @@
 import { notFound } from "@tanstack/react-router";
-import { isUsername, safeParse, type, type Type } from "@/lib/validation";
+import {
+  type Check,
+  fields,
+  object,
+  orNull,
+  text,
+  textLike,
+  USERNAME,
+} from "@/lib/http/shape";
 
-const profileAddress = type({ username: "string >= 1 | null" });
-const profile = type({
-  user: { username: "string" },
-  settings: "object",
-  counts: "object",
-  viewerState: "object",
+export const isProfileAddress = fields({ username: orNull(textLike(/./s)) });
+export const isProfile = fields({
+  user: fields({ username: text }),
+  settings: object,
+  counts: object,
+  viewerState: object,
 });
 
-async function fetchProfileJson<T extends Type>(url: string, schema: T) {
+async function fetchProfileJson<T>(url: string, matches: Check<T>) {
   const response = await fetch(url, {
     mode: "same-origin",
     credentials: "same-origin",
@@ -23,25 +31,25 @@ async function fetchProfileJson<T extends Type>(url: string, schema: T) {
     response.status === 200 &&
     response.headers.get("content-type")?.includes("application/json")
   ) {
-    const result = safeParse(schema, await response.json().catch(() => null));
-    if (result.success) {
-      return result.data;
+    const body: unknown = await response.json().catch(() => null);
+    if (matches(body)) {
+      return body;
     }
   }
   throw new Error("Failed to load profile");
 }
 
 export function fetchProfile(username: string) {
-  if (!isUsername(username)) {
+  if (!USERNAME.test(username)) {
     throw notFound();
   }
-  return fetchProfileJson(`/api/social/profile/${username}`, profile);
+  return fetchProfileJson(`/api/social/profile/${username}`, isProfile);
 }
 
 export function fetchProfileAddress(id: string) {
   // Only an explicit null sends the owner to Settings.
   return fetchProfileJson(
     `/api/profile/address?${new URLSearchParams({ id })}`,
-    profileAddress
+    isProfileAddress
   );
 }

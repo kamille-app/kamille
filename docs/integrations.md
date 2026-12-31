@@ -16,7 +16,7 @@ There are three kinds of integration.
 | --- | --- | --- |
 | [Hevy](#hevy) | Strength workouts and measurements, both ways | Nothing |
 | [GitHub](#github) | Daily counts of commits, pull requests, reviews, comments and issues | A GitHub App |
-| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, with [a limit](#google-calendar) |
+| [Google Calendar](#google-calendar) | Calendar events, read only | An OAuth client, and a switch for [each account](#google-calendar) |
 | [Hardcover](#hardcover) | Their book shelf, both ways, and book search | An OAuth app |
 | [Spotify](#spotify) | Recent listens, top tracks and artists, playlists | An app |
 | [Strava](#strava) | Runs, rides and other activities with photos | An app, optionally a webhook |
@@ -50,10 +50,12 @@ and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-ap
      jobs it starts, but all eight connections are hidden, Hevy included.
 3. **Put provider settings in `.env.integrations`** next to `compose.yaml`, one
    `NAME=value` per line, without spaces around the value. Only the API reads
-   this file. Compose does not pass these names on from `.env`.
+   this file. Compose does not pass these names on from `.env`. Start from the
+   example, in which every setting is switched off. The
+   [settings reference](configuration.md) lists all of them.
 
    ```sh
-   touch .env.integrations
+   cp -n .env.integrations.example .env.integrations
    chmod 600 .env.integrations
    ```
 
@@ -168,11 +170,8 @@ person removes it at GitHub.
 Events of the calendars a person chooses, from 14 days back to 56 days ahead.
 Kamille never changes a calendar.
 
-**Today there is no supported way to switch Google Calendar on for an account,
-because Kamille hides it unless the account has the `google_calendar` feature,
-and neither the web app nor the [account commands](cli.md) can set that.**
-
-The settings below take effect only for accounts that have the feature.
+Kamille shows it only to accounts that have the `google_calendar` feature. An
+operator [switches it on](cli.md#features-of-one-account) for each account.
 
 - **App.** An OAuth client for a web application in a Google Cloud project.
   Turn on the Google Calendar API in the same project. Google can limit an app
@@ -243,7 +242,7 @@ person sees them, unless they choose to share songs they add to playlists.
 | --- | --- | --- |
 | `SPOTIFY_CLIENT_ID` | Yes | The app's client ID |
 | `SPOTIFY_CLIENT_SECRET` | Yes | The app's client secret |
-| `SPOTIFY_RETENTION_DAYS` | No | Days to keep Spotify data, a whole number from 1 to 183. The default is 30. **With any other value the music page and every sync fail** |
+| `SPOTIFY_RETENTION_DAYS` | No | Days to keep Spotify data, a whole number from 1 to 183. The default is 30. With any other value the API does not start and its log names the setting |
 | `SPOTIFY_INSIGHTS` | No | `off` hides the listening insights and stops collecting data for them. Anything else leaves them on |
 
 If the ID or secret is missing, Spotify is hidden. Check
@@ -408,12 +407,10 @@ optional background worker.
 
 | Variable | Required | Value |
 | --- | --- | --- |
-| `TMDB_API_READ_ACCESS_TOKEN` | For films and TV | The API Read Access Token of a TMDB account, sent as a bearer token |
-| `TMDB_API_KEY` | No | The older API key. Used for search and opening titles only if the token is missing |
+| `TMDB_API_READ_ACCESS_TOKEN` | This or the key | The API Read Access Token of a TMDB account, sent as a bearer token |
+| `TMDB_API_KEY` | This or the token | The older API key. Used for everything, but only if the token is missing |
 
-Prefer the token. With only `TMDB_API_KEY`, the daily refresh of saved titles
-and the catalogue worker do not run, and a Letterboxd import stops with
-`TMDB is not configured.`
+Set one of the two. Kamille uses the token if both are set.
 
 - **Register.** Create an API key in the settings of a TMDB account. Read
   [TMDB's terms and attribution rules](https://developer.themoviedb.org/docs/faq).
@@ -475,6 +472,7 @@ these services.
 | What you see | Likely cause |
 | --- | --- |
 | The API does not start and its log says `missing integration encryption key` | `INTEGRATIONS_KMS_KEY` is not 32 bytes in base64 |
+| The API does not start and its log names `SPOTIFY_RETENTION_DAYS` | It is not a whole number from 1 to 183 |
 | Every service is missing, also Hevy | An API without background jobs has no valid `INTEGRATIONS_KMS_KEY` |
 | One service is missing | One of its variables is empty, misspelled or in `.env` instead of `.env.integrations`, or the API was not recreated |
 | The provider reports a wrong redirect address | The registered callback differs from `KAMILLE_PUBLIC_ORIGIN`, for example in the host, the port or `http` |

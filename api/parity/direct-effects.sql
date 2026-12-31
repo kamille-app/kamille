@@ -24,8 +24,9 @@ BEGIN
  ASSERT shelf_actor='auth-parity';
  ASSERT public.kamille_worker_shelf_request() IS NULL;
 
+ -- One without the server, and one each on the web's and the app's routes.
+ ASSERT (SELECT count(*)=3 FROM kamille_auth.erasures WHERE outcome='deleted');
  -- An already revoked session must invalidate a queued erasure proof.
- ASSERT (SELECT count(*)=1 FROM kamille_auth.erasures WHERE outcome='deleted');
  INSERT INTO public.session(id,user_id,token,created_at,updated_at,expires_at)
  VALUES ('closing-test','auth-parity','closing-test-token',now(),now(),now()+interval '1 hour');
  INSERT INTO kamille_auth.erasures(id,user_id,session_id,binding)
