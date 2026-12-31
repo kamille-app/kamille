@@ -59,10 +59,15 @@ Run from the repository root. Supply the schema owner's connection in
 cargo run --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 ```
 
-The migrator serializes deployments with an advisory lock. It applies
+The migrator serializes deployments with an advisory lock and gives up after
+`KAMILLE_MIGRATION_LOCK_SECONDS`, 60 by default. It applies
 consecutive transactional [SQLx migrations](migrations) from 0001 and records
 checksums in `public._sqlx_migrations`. It then synchronizes the
-[exercise catalogue](../web/src/lib/fitness/catalog/exercises.json).
+[exercise catalogue](../web/src/lib/fitness/catalog/exercises.json) and
+writes only the exercises that differ.
+For an installation whose logins exist, the image's
+[migrate-deploy](../docs/self-hosting.md#update-the-database-before-a-deploy)
+command also reapplies the grants below.
 Never edit applied migrations or their recorded checksums.
 
 As owner, review the grant scripts and apply them to the migrated database

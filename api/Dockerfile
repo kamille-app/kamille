@@ -27,6 +27,7 @@ COPY api/grants/auth.sql api/grants/jobs.sql api/grants/
 COPY api/migrations/ api/migrations/
 COPY web/src/lib/fitness/catalog/exercises.json web/src/lib/fitness/catalog/
 COPY --chmod=755 scripts/provision.sh /usr/local/bin/provision
+COPY --chmod=755 scripts/migrate-deploy.sh /usr/local/bin/migrate-deploy
 ENV KAMILLE_API_BIND=::
 COPY LICENSE THIRD_PARTY_NOTICES.md api/DEPENDENCY_NOTICES.txt ./
 RUN chmod -R a+rX /app
