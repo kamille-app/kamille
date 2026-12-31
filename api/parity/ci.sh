@@ -547,8 +547,8 @@ for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_eff
   'kamille_auth.registration|kamille-auth'; do
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
   # One session holds the lock, asks and counts. A new one could wait for the lock:
-  # after autovacuum has been at a system catalog, PostgreSQL reads pg_extension
-  # and others to set up the next connection.
+  # after autovacuum has been at a system catalog, PostgreSQL opens the catalogs
+  # to set up the next connection. Since 16.12 and 17.8 pg_extension is one of them.
   seen=$("${owner[@]}" -qAt <<SQL
 BEGIN;
 LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE;
