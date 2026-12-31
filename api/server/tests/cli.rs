@@ -307,3 +307,127 @@ async fn operator_lifecycle() {
     db.cli(&["registrations", "open"], "", false, true);
     assert!(auth.registration_open().await.unwrap());
 }
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL 16 initdb and pg_ctl on PATH"]
+async fn operator_roles_and_features() {
+    let db = Cluster::new();
+    let owner = PgPool::connect(&db.url("postgres")).await.unwrap();
+    let other = "second@example.test";
+    for (email, username) in [(EMAIL, "person"), (other, "second")] {
+        let create = ["users", "create", email, username, "Test", "Person"];
+        db.cli(&create, ORIGINAL, false, true);
+    }
+    let run = |args: &[&str], success| db.cli(args, "", false, success);
+    let roles = async || {
+        sqlx::query_scalar::<_, String>(
+            r#"SELECT username||' '||account_type FROM public."user" ORDER BY username"#,
+        )
+        .fetch_all(&owner)
+        .await
+        .unwrap()
+    };
+    let empty = "EMAIL\tUSERNAME\tSTATUS\n";
+
+    // Administrators. Repeating a command is safe and says so.
+    assert_eq!(run(&["admins", "list"], true), empty);
+    let added = run(&["admins", "add", "Person@Example.test"], true);
+    assert_eq!(added, "Account is now an administrator.\n");
+    let again = run(&["admins", "add", EMAIL], true);
+    assert!(again.ends_with("Nothing changed.\n"));
+    assert_eq!(
+        run(&["admins", "list"], true),
+        format!("{empty}{EMAIL}\tperson\tenabled\n")
+    );
+    let regular = run(&["admins", "remove", other], true);
+    assert!(regular.ends_with("Nothing changed.\n"));
+    assert_eq!(roles().await, ["person admin", "second free"]);
+
+    // The last one stays without the flag, also beside a disabled administrator.
+    assert!(run(&["admins", "remove", EMAIL], false).contains("--last"));
+    run(&["admins", "add", other], true);
+    run(&["users", "disable", other], true);
+    assert!(run(&["admins", "list"], true).contains("second\tdisabled"));
+    assert!(run(&["admins", "remove", EMAIL], false).contains("--last"));
+    assert_eq!(roles().await, ["person admin", "second admin"]);
+    run(&["admins", "remove", other], true);
+    run(&["admins", "remove", EMAIL, "--last"], true);
+    assert_eq!(roles().await, ["person free", "second free"]);
+    assert_eq!(run(&["admins", "list"], true), empty);
+
+    // Features.
+    let status = |email| {
+        run(&["features", "list", email], true)
+            .lines()
+            .skip(1)
+            .map(|line| line.split('\t').take(2).collect::<Vec<_>>().join(" "))
+            .collect::<Vec<_>>()
+    };
+    let off = ["bowel_movement_tracking off", "google_calendar off"];
+    let known = run(&["features", "list"], true);
+    assert!(known.contains("\ngoogle_calendar\t") && known.contains("\nbowel_movement_tracking\t"));
+    assert_eq!(status(EMAIL), off);
+    let on = ["features", "enable", EMAIL, "google_calendar"];
+    assert!(run(&on, true).contains("google_calendar is now on"));
+    assert!(run(&on, true).ends_with("Nothing changed.\n"));
+    assert_eq!(
+        status(EMAIL),
+        ["bowel_movement_tracking off", "google_calendar on"]
+    );
+    assert_eq!(status(other), off);
+    // The API reads it from this view.
+    let enabled = sqlx::query_scalar::<_, String>(
+        r#"SELECT u.username FROM public.kamille_api_calendar_enabled c
+           JOIN public."user" u ON u.id=c.user_id"#,
+    )
+    .fetch_all(&owner)
+    .await
+    .unwrap();
+    assert_eq!(enabled, ["person"]);
+    let disable = ["features", "disable", EMAIL, "google_calendar"];
+    assert!(run(&disable, true).contains("google_calendar is now off"));
+    assert!(run(&disable, true).ends_with("Nothing changed.\n"));
+    assert_eq!(status(EMAIL), off);
+
+    // Refusals change nothing.
+    let missing = "missing@example.test";
+    for (args, message) in [
+        (&["admins", "add", missing][..], "No account"),
+        (&["admins", "remove", missing, "--last"], "No account"),
+        (&["features", "list", missing], "No account"),
+        (
+            &["features", "enable", missing, "google_calendar"],
+            "No account",
+        ),
+        (
+            &["features", "disable", missing, "google_calendar"],
+            "No account",
+        ),
+        (
+            &["features", "enable", EMAIL, "calendar"],
+            "Unknown feature",
+        ),
+        (
+            &["features", "disable", EMAIL, "calendar"],
+            "Unknown feature",
+        ),
+        (&["admins", "add", "nobody"], "Invalid email address"),
+        (&["admins", "remove", EMAIL, "--force"], "Usage"),
+        (&["features", "enable", EMAIL], "Usage"),
+    ] {
+        let output = run(args, false);
+        assert!(output.contains(message), "{args:?}: {output}");
+    }
+    assert_eq!(roles().await, ["person free", "second free"]);
+    assert_eq!(status(EMAIL), off);
+
+    // One that another version left behind is shown.
+    sqlx::query(
+        r#"INSERT INTO public.account_feature_flags(user_id,flag,enabled_at)
+           SELECT id,'earlier',now() FROM public."user" WHERE username='person'"#,
+    )
+    .execute(&owner)
+    .await
+    .unwrap();
+    assert_eq!(status(EMAIL)[2], "earlier on");
+}

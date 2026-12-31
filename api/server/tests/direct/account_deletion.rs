@@ -1,0 +1,250 @@
+use super::{
+    ORIGIN, URL, check,
+    direct_sharing::{Person, Way, befriend, body, listed, shared, sign_in, view},
+};
+use reqwest::{Method, RequestBuilder};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+/// Each deletes a fixture account of its own. What is left of them in the
+/// database is checked by `erased.sql`, once the server has stopped.
+pub async fn run(auth: &PgPool, owner: &Person<'_>, other: &Person<'_>) {
+    let web = Person::sign_in(owner.client, auth, "leaving-web", 4).await;
+    delete(Way::Web, auth, &web, owner, other).await;
+    let app = Person::sign_in(owner.client, auth, "leaving-app", 5).await;
+    delete(Way::App, auth, &app, owner, other).await;
+}
+
+fn erase(way: Way, person: &Person<'_>, name: &str, password: Option<&str>) -> RequestBuilder {
+    let (path, field) = match way {
+        Way::Web => ("account/delete", "confirmUsername"),
+        Way::App => ("settings/account-deletion", "confirmText"),
+    };
+    // Only the session names the account. Anyone else in the request is ignored.
+    let mut sent = json!({"userId":"sharing-owner"});
+    sent[field] = json!(name);
+    if let Some(password) = password {
+        sent["password"] = json!(password);
+    }
+    person.send(way, Method::POST, path, sent)
+}
+
+/// The connector's answer to a list of its tools.
+async fn connector(person: &Person<'_>, bearer: &str) -> u16 {
+    person
+        .client
+        .post(format!("{URL}/mcp"))
+        .header("accept", "application/json, text/event-stream")
+        .bearer_auth(bearer)
+        .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/list"}))
+        .send()
+        .await
+        .unwrap()
+        .status()
+        .as_u16()
+}
+
+/// Something of the person's own in the parts of the app that others never see.
+async fn keep_a_diary(person: &Person<'_>) {
+    let day = "2026-03-02";
+    for (path, sent) in [
+        (
+            "nutrition/entries",
+            json!({"id":Uuid::new_v4(),"date":day,"kind":"quick_add","time":"12:30",
+                "name":format!("Lunch of {}", person.id),"nutrients":{"caloriesKcal":400}}),
+        ),
+        (
+            "nutrition/water",
+            json!({"id":Uuid::new_v4(),"date":day,"time":"13:00","volumeMl":250}),
+        ),
+        (
+            "fitness/body-check-ins",
+            json!({"id":Uuid::new_v4(),"date":day,
+                "measurements":[{"name":"Weight","kind":"weight","unit":"kg","value":70}]}),
+        ),
+    ] {
+        check(person.send(Way::App, Method::POST, path, sent), 201).await;
+    }
+    let film = json!({"titleId":"b0000000-0000-4000-8000-000000000003"});
+    let entries = "watching/entries";
+    check(person.send(Way::Web, Method::POST, entries, film), 201).await;
+}
+
+async fn delete(
+    way: Way,
+    auth: &PgPool,
+    leaving: &Person<'_>,
+    owner: &Person<'_>,
+    other: &Person<'_>,
+) {
+    let workout = format!("posts/workout:{}", owner.workout(1));
+    let book = format!("posts/{}", owner.book(1));
+    let counts = async || {
+        let mut seen = vec![];
+        for path in [&workout, &book] {
+            let post = body(owner.get(Way::App, path), 200).await;
+            let comments = body(owner.get(Way::App, &format!("{path}/comments")), 200).await;
+            seen.push(json!([
+                post["likeCount"],
+                post["commentCount"],
+                comments["items"]
+            ]));
+        }
+        seen
+    };
+    let before = counts().await;
+    let friends = body(owner.get(Way::App, "profiles/me"), 200).await["friendCount"].clone();
+    assert_eq!(view(owner, leaving).await, shared(leaving));
+
+    // Traces with other people: comments and likes both ways, and a request.
+    for path in [&workout, &book] {
+        let comment = json!({"id":Uuid::new_v4(),"body":format!("Comment of {}", leaving.id)});
+        let comments = format!("{path}/comments");
+        check(
+            leaving.send(Way::App, Method::POST, &comments, comment),
+            201,
+        )
+        .await;
+        let like = format!("{path}/like");
+        check(leaving.send(Way::App, Method::PUT, &like, Value::Null), 200).await;
+    }
+    for path in [
+        format!("posts/workout:{}", leaving.workout(1)),
+        format!("posts/{}", leaving.book(1)),
+    ] {
+        let id = Uuid::new_v4();
+        let comment = json!({"id":id,"body":"Comment of the owner"});
+        let comments = format!("{path}/comments");
+        check(owner.send(Way::App, Method::POST, &comments, comment), 201).await;
+        let like = format!("{comments}/{id}/like");
+        check(leaving.send(Way::App, Method::PUT, &like, Value::Null), 200).await;
+    }
+    befriend(way, leaving, "ask", other.id, Ok("request_sent")).await;
+    assert_eq!(
+        listed(other, "friend-requests?direction=received").await,
+        [leaving.id]
+    );
+    assert_ne!(counts().await, before);
+    let label = json!({"label":format!("Connector of {}", leaving.id)});
+    let minted = body(
+        leaving.send(Way::Web, Method::POST, "muse/token", label),
+        201,
+    )
+    .await;
+    let bearer = minted["token"].as_str().unwrap();
+    assert_eq!(connector(leaving, bearer).await, 200);
+    keep_a_diary(leaving).await;
+    // The search after the deletion proves nothing about a table without a row.
+    // A new table with an account in it needs one too, here or in `sharing.sql`.
+    let empty: Vec<String> = sqlx::query_scalar("SELECT * FROM sharing_test.tables_without($1)")
+        .bind(leaving.id)
+        .fetch_all(auth)
+        .await
+        .unwrap();
+    assert_eq!(empty, Vec::<String>::new());
+
+    // Nothing happens without the name and the password.
+    let password = "Café parity 42";
+    let refusals = match way {
+        Way::Web => [
+            (400, "confirm_mismatch"),
+            (400, "password_required"),
+            (403, "wrong_password"),
+        ],
+        Way::App => [
+            (422, "invalid_request"),
+            (422, "invalid_request"),
+            (403, "wrong_password"),
+        ],
+    };
+    for ((status, code), request) in refusals.into_iter().zip([
+        erase(way, leaving, owner.id, Some(password)),
+        erase(way, leaving, leaving.id, None),
+        erase(way, leaving, leaving.id, Some("incorrect")),
+    ]) {
+        let refused = body(request, status).await;
+        let given = match way {
+            Way::Web => &refused["code"],
+            Way::App => &refused["error"]["code"],
+        };
+        assert_eq!(*given, code);
+    }
+    assert_eq!(view(owner, leaving).await, shared(leaving));
+
+    let name = format!(" @{} ", leaving.id.to_uppercase());
+    let request = erase(way, leaving, &name, Some(password));
+    match way {
+        Way::Web => {
+            let done = check(request, 200).await;
+            let cookie = done.headers()["set-cookie"].to_str().unwrap();
+            assert!(cookie.contains("session_token=;") && cookie.contains("Max-Age=0"));
+            assert_eq!(done.json::<Value>().await.unwrap(), json!({"deleted":true}));
+        }
+        Way::App => {
+            let done = check(request, 204).await;
+            assert!(!done.headers().contains_key("set-cookie"));
+        }
+    }
+
+    // Every way in is closed, also the ones that did not ask for it.
+    check(leaving.get(Way::Web, "account/delete"), 401).await;
+    check(leaving.get(Way::App, "settings/account-deletion"), 401).await;
+    check(erase(way, leaving, &name, Some(password)), 401).await;
+    assert_eq!(connector(leaving, bearer).await, 401);
+    for way in [Way::Web, Way::App] {
+        check(sign_in(leaving.client, auth, leaving.id, way).await, 401).await;
+    }
+
+    // To everyone else the account is one that never was.
+    let gone = json!({
+        "app": {
+            "profile": 404, "relationship": null, "canViewPosts": null, "posts": [404, []],
+            "feed": [], "single": [404, 404, 404, 404, 404, 404],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
+        },
+        "web": {
+            "profile": 404, "relationship": null, "canViewPosts": null, "posts": null,
+            "feed": [[], []],
+            "comments": [404, 404, 404, 404, 404, 404], "friends": [404, false],
+        },
+        "shared": [false, false, false], "hidden": [false, false, false],
+    });
+    for person in [owner, other] {
+        assert_eq!(view(person, leaving).await, gone);
+        for way in [Way::Web, Way::App] {
+            befriend(way, person, "ask", leaving.id, Err(404)).await;
+        }
+        let notices = body(person.get(Way::App, "notifications"), 200).await;
+        assert!(!notices.to_string().contains(leaving.id), "{notices}");
+        let found = body(
+            person.get(Way::App, &format!("people?q={}", leaving.id)),
+            200,
+        )
+        .await;
+        assert!(!found.to_string().contains(leaving.id), "{found}");
+    }
+    // What the owner was told stays, without saying who it was.
+    let notices = body(owner.get(Way::App, "notifications"), 200).await;
+    assert!(notices["items"].as_array().unwrap().iter().any(|row| {
+        row["actor"].is_null() && row["title"] == "Someone accepted your friend request"
+    }));
+    assert_eq!(counts().await, before);
+    assert!(
+        !listed(owner, "friends")
+            .await
+            .contains(&leaving.id.to_owned())
+    );
+    assert!(
+        listed(other, "friend-requests?direction=received")
+            .await
+            .is_empty()
+    );
+    let left = body(owner.get(Way::App, "profiles/me"), 200).await["friendCount"].clone();
+    assert_eq!(left.as_i64().unwrap(), friends.as_i64().unwrap() - 1);
+    let guest = owner
+        .client
+        .get(format!("{URL}/api/social/profile/{}", leaving.id))
+        .header("origin", ORIGIN);
+    check(guest, 404).await;
+}
