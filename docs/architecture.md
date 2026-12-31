@@ -356,13 +356,13 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 | --- | --- | --- |
 | Rust unit tests<br>`cargo test --locked --manifest-path api/Cargo.toml --workspace` | Calculations, parsing, limits, turns, that listed routes exist, and that app routes need a token. No database. | 2 min |
 | HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 3 min |
-| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, each job's SQL, each provider's sync against a local stand-in, and the queues | 3 min |
+| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 3 min |
 | Account tool<br>`cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | The `kamille` command with a real database | 5 s after the unit tests |
 | Repeated deploys<br>`bash scripts/migrate-deploy-test.sh` | That `kamille-migrate deploy` can run again on an existing database | 30 s |
 | Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 3 min |
 | Browser check<br>`(cd web && bun run --bun build:spa && bun run --bun test:spa)` | The built web app starts in Chromium with made-up answers and a strict security policy | 15 s |
 | [Browser suite](smoke.md) | People's real paths through the web app, API and database. macOS only, not in CI. | several minutes |
-| Compose rehearsal<br>`bash scripts/compose-test.sh` | A new installation from the images: start, sign-in, upload, backup and restore. Needs Docker. | 7 min |
+| Compose rehearsal<br>`bash scripts/compose-test.sh` | A new installation, with both images built from the source: start, sign-in, upload, backup and restore. Needs Docker. | 7 min |
 
 `api/parity/ci.sh` has two halves. The first runs the HTTP tests in
 [tests/public_api.rs](../api/server/tests/public_api.rs) and the sign-in tests. It also
