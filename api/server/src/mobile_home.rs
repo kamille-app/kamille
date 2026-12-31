@@ -2,7 +2,6 @@
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
@@ -10,8 +9,7 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 use crate::{
-    ApiError, User, database::PREPARE, due_tasks::overdue_preview, pagination::param,
-    training_week::mobile_week,
+    ApiError, User, database::PREPARE, due_tasks::overdue_preview, training_week::direct_week,
 };
 
 #[derive(Serialize)]
@@ -23,27 +21,16 @@ struct Home {
     live_workout: Option<Value>,
 }
 
-pub(crate) async fn home<const DIRECT: bool>(
+pub(crate) async fn home(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     // Only timeZone is a Home parameter. The separate training-week endpoint
-    // also supports a requested date. Keep any handoff whole.
-    let (today, week) = if DIRECT {
-        match crate::training_week::direct_week(&pool, &user.id, &params, false).await {
-            Ok(value) => value,
-            Err(response) => return Ok(response),
-        }
-    } else {
-        let Some((today, week)) = mobile_week(&pool, &user.id, None, param(&params, "timeZone"))
-            .await
-            .map_err(ApiError::mobile)?
-        else {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        };
-
-        (today, week)
+    // also supports a requested date.
+    let (today, week) = match direct_week(&pool, &user.id, &params, false).await {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
     };
     // The mobile view excludes blocked actors and Google Calendar. Home
     // needs the live heading only, never the notes or the workout document.
@@ -70,33 +57,4 @@ pub(crate) async fn home<const DIRECT: bool>(
         live_workout,
     })
     .into_response())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use axum::{body::Body, http::Request};
-    use tower::ServiceExt;
-
-    fn routes() -> axum::Router<PgPool> {
-        use axum::{Router, routing::get};
-
-        Router::new().route("/api/v1/home", get(home::<false>))
-    }
-
-    #[tokio::test]
-    async fn defers_unvalidated_zones_before_reading_any_home_data() {
-        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
-        pool.close().await;
-        let app = routes().with_state(pool).layer(Extension(User {
-            id: "test-user".into(),
-        }));
-        for query in ["timeZone=", "timeZone=%20UTC", "timeZone=%00&timeZone=UTC"] {
-            let request = Request::get(format!("/api/v1/home?{query}"))
-                .body(Body::empty())
-                .unwrap();
-            let reply = app.clone().oneshot(request).await.unwrap();
-            assert_eq!(reply.status(), StatusCode::NO_CONTENT);
-        }
-    }
 }

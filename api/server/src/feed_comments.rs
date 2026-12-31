@@ -50,7 +50,6 @@ macro_rules! visible_update {
 }
 
 pub(crate) async fn list(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -87,7 +86,7 @@ pub(crate) async fn list(
      WHERE c.owner_id=s.user_id AND c.update_key=$5 AND c.user_id NOT IN (SELECT id FROM blocked)
      ORDER BY c.created_at DESC,c.id DESC LIMIT $6 OFFSET $7) visible)
  FROM visible_subject s
- "#)).bind(&user.id).bind(kind).bind(id).bind(event).bind(&key).bind(limit).bind(offset).bind(direct.is_some()).persistent(*PREPARE)
+ "#)).bind(&user.id).bind(kind).bind(id).bind(event).bind(&key).bind(limit).bind(offset).bind(true).persistent(*PREPARE)
  .fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to get comments"))?.ok_or_else(missing)?;
     if result.is_null() {
         return Ok(StatusCode::NO_CONTENT.into_response());

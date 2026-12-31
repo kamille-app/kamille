@@ -239,7 +239,7 @@ pub(in crate::public) async fn find(
     user: User,
     term: &str,
 ) -> Result<(Vec<Value>, Vec<Value>), Response> {
-    let response = foods::<true>(
+    let response = foods(
         State(reader),
         Extension(user.clone()),
         Query(vec![("q".into(), term.to_owned())]),
@@ -361,7 +361,7 @@ async fn scan(
     Path(raw): Path<String>,
 ) -> Web {
     let code: String = raw.chars().filter(char::is_ascii_digit).collect();
-    let stored = web::<true>(
+    let stored = web(
         State(reader.clone()),
         Extension(user.clone()),
         Path(code.clone()),

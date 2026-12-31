@@ -46,7 +46,7 @@ const MATCHES: &str = "
     )
 ";
 
-pub(crate) async fn web<const DIRECT: bool>(
+pub(crate) async fn web(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -84,7 +84,7 @@ pub(crate) async fn web<const DIRECT: bool>(
     .bind(written_forms(&code))
     .bind(&code)
     .bind(None::<&str>)
-    .bind(DIRECT)
+    .bind(true)
     .persistent(*crate::database::PREPARE)
     .fetch_optional(&pool)
     .await
@@ -95,6 +95,8 @@ pub(crate) async fn web<const DIRECT: bool>(
     })
 }
 
+/// With `DIRECT` off, a tie between two foods is a 204,
+/// so that the worker of an installation without `KAMILLE_RUST_JOBS` answers.
 pub(crate) async fn mobile<const DIRECT: bool>(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,

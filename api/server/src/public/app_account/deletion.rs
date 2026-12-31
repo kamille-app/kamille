@@ -44,7 +44,7 @@ pub(super) async fn info(
         return Ok(Contract::App.error(StatusCode::UNAUTHORIZED));
     };
     Ok(
-        match row.body::<true>(expected, me["accountType"] == "admin", until, Utc::now()) {
+        match row.body(expected, me["accountType"] == "admin", until, Utc::now()) {
             Some(body) => Json(body).into_response(),
             None => unavailable(),
         },

@@ -1,5 +1,5 @@
-//! Bun signs normalized patches. Hevy account changes, including combined
-//! mobile requests, stay in Bun's transaction.
+//! Fitness and notification preferences. The caller normalizes the patch.
+//! Hevy account changes, including combined app requests, are handed off.
 use axum::{Json, http::StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -94,7 +94,7 @@ fn response(
 }
 
 fn fitness_result(value: &Value) -> bool {
-    // Unset choices stay null until Bun builds its saved flags and defaults.
+    // Unset choices stay null until the caller adds its saved flags and defaults.
     let keys = [
         "fitnessWeightUnit",
         "fitnessDistanceUnit",
@@ -110,7 +110,7 @@ fn fitness_result(value: &Value) -> bool {
 }
 
 fn notification_result(value: &Value) -> bool {
-    // Only fully normalized public switches can leave the private service.
+    // Accept only fully normalized switches from the database.
     value.as_object().is_some_and(|o| {
         o.len() == EMAIL.len() + 3 && o.iter().all(|(k, v)| notification_field(k, v, false))
     }) && value["inApp"]

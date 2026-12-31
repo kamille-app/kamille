@@ -1,6 +1,6 @@
-//! Bun verifies the public session and validates each operation. The private
-//! assertion covers the exact method, path and bytes. One database statement
-//! claims the assertion and, for mobile, records or replays the app result.
+//! Water logging. The caller verifies the session and validates the input. One
+//! database statement claims the operation and, for mobile, records or replays
+//! the app result.
 use axum::{
     Extension, Json,
     body::Bytes,

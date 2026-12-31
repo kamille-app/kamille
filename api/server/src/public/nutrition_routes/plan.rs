@@ -309,7 +309,7 @@ pub(super) async fn save(
     .await?;
     tx.commit().await.map_err(db)?;
     let body = if setup {
-        let read = crate::nutrition_profile::profile::<true>(State(reader), Extension(user))
+        let read = crate::nutrition_profile::profile(State(reader), Extension(user))
             .await
             .map_err(IntoResponse::into_response)?;
         let mut body = result(read, "Nutrition profile not found").await?;

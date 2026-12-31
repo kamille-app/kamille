@@ -1,5 +1,4 @@
-//! Saved filters only inspect the signed-in owner's live tasks. The private
-//! adapter can still decline a request for compatibility with older clients.
+//! Saved filters only inspect the signed-in owner's live tasks.
 mod direct;
 use std::collections::HashSet;
 
@@ -11,7 +10,7 @@ use axum::{
 };
 use chrono::{Days, NaiveDate};
 use serde_json::{Value, json};
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
@@ -24,7 +23,7 @@ use crate::{
     parse_uuid,
 };
 
-pub(crate) async fn web<const DIRECT: bool>(
+pub(crate) async fn web(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(id): Path<String>,
@@ -36,10 +35,10 @@ pub(crate) async fn web<const DIRECT: bool>(
     let Some(today) = param(&params, "today").and_then(calendar_date) else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
-    load::<DIRECT>(&pool, &user.id, id, today, None).await
+    load(&pool, &user.id, id, today, None).await
 }
 
-pub(crate) async fn mobile<const DIRECT: bool>(
+pub(crate) async fn mobile(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(id): Path<String>,
@@ -48,19 +47,11 @@ pub(crate) async fn mobile<const DIRECT: bool>(
     let Some(id) = parse_uuid(&id) else {
         return Ok(not_found("Filter not found."));
     };
-    let (today, zone) =
-        match mobile_day::<DIRECT>(&pool, &user.id, param(&params, "timeZone")).await {
-            Ok(day) => day,
-            Err(response) => return Ok(response),
-        };
-    load::<DIRECT>(&pool, &user.id, id, today, Some(zone)).await
-}
-
-#[derive(FromRow)]
-struct Item {
-    #[sqlx(flatten)]
-    task: Match,
-    position: i64,
+    let (today, zone) = match mobile_day(&pool, &user.id, param(&params, "timeZone")).await {
+        Ok(day) => day,
+        Err(response) => return Ok(response),
+    };
+    load(&pool, &user.id, id, today, Some(zone)).await
 }
 
 #[derive(Default)]
@@ -69,7 +60,7 @@ struct Names {
     sections: Vec<(Uuid, String)>,
 }
 
-async fn load<const DIRECT: bool>(
+async fn load(
     pool: &PgPool,
     owner: &str,
     id: Uuid,
@@ -127,22 +118,15 @@ async fn load<const DIRECT: bool>(
         .await
         .map_err(error)?;
     }
-    let groups: direct::Groups = if DIRECT {
-        match direct::compile(query,today,&names) {
-            Ok(groups)=>groups,
-            Err(message)=>return Ok(Json(if let Some(zone)=zone {
-                json!({"today":today,"timeZone":zone,"filter":filter,"groups":[],"queryError":message})
-            } else {
-                json!({"filter":filter,"groups":[],"error":message})
-            }).into_response())
-        }
-    } else if let Some(groups) = compile(query, today, &names) {
-        groups.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
-    } else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
+    let groups = match direct::compile(query, today, &names) {
+        Ok(groups) => groups,
+        Err(message) => return Ok(Json(if let Some(zone) = zone {
+            json!({"today":today,"timeZone":zone,"filter":filter,"groups":[],"queryError":message})
+        } else {
+            json!({"filter":filter,"groups":[],"error":message})
+        })
+        .into_response()),
     };
-    // JS sorts stably but Bun reads tasks without an initial ORDER BY. When
-    // two matching tasks tie even at millisecond precision, defer that view.
     let sql = format!(
         "SELECT {TASK_COLUMNS}, p.name AS project_name, p.is_inbox, {COMMENT_COUNT} AS comment_count,
             dense_rank() OVER (ORDER BY t.priority DESC, t.due_date NULLS LAST,
@@ -156,29 +140,25 @@ async fn load<const DIRECT: bool>(
                 SELECT 1 FROM task_sections s WHERE s.id=t.section_id AND s.user_id=$1))
           ORDER BY position,t.id"
     );
-    let items = sqlx::query_as::<_, Item>(&sql)
+    let items = sqlx::query_as::<_, Match>(&sql)
         .bind(owner)
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
         .map_err(error)?;
     let mut lists = vec![Vec::new(); groups.len()];
-    let mut last = vec![None; groups.len()];
-    for item in items {
+    for task in items {
         let mut destinations = Vec::new();
         for (index, (_, matches)) in groups.iter().enumerate() {
-            if matches(&item.task) {
-                if !DIRECT && last[index].replace(item.position) == Some(item.position) {
-                    return Ok(StatusCode::NO_CONTENT.into_response());
-                }
+            if matches(&task) {
                 destinations.push(index);
             }
         }
         if let Some(index) = destinations.pop() {
             let data = if mobile {
-                item.task.mobile_item()
+                task.mobile_item()
             } else {
-                item.task.web_result()["task"].take()
+                task.web_result()["task"].take()
             };
             for other in destinations {
                 lists[other].push(data.clone());
@@ -210,71 +190,6 @@ pub(crate) fn validate(query: &str) -> Result<(), String> {
     .map(|_| ())
 }
 
-fn compile<'a>(
-    query: &'a str,
-    today: NaiveDate,
-    names: &Names,
-) -> Option<Vec<(&'a str, Predicate)>> {
-    // Keep compilation and result expansion bounded. Escapes, malformed
-    // expressions and localized dates use the reference parser.
-    if query.len() > 2048 || query.contains(['\\', '\n', '\r']) || query.matches(',').count() >= 16
-    {
-        return None;
-    }
-    query
-        .split(',')
-        .map(|raw| {
-            let title = js_trim(raw);
-            Some((title, expression(title, today, names, 0)?))
-        })
-        .collect()
-}
-
-// Split on the lowest-precedence top-level operator. Parentheses and unary
-// negation are processed only after OR and AND, matching filter-query.ts.
-fn expression(raw: &str, today: NaiveDate, names: &Names, depth: u8) -> Option<Predicate> {
-    let text = js_trim(raw);
-    if depth > 32 || text.is_empty() {
-        return None;
-    }
-    let mut level = 0u16;
-    let mut and = None;
-    let mut or = None;
-    for (i, c) in text.char_indices() {
-        match c {
-            '(' => level += 1,
-            ')' => level = level.checked_sub(1)?,
-            '|' if level == 0 => or = Some(i),
-            '&' if level == 0 => and = Some(i),
-            _ => {}
-        }
-    }
-    if level != 0 {
-        return None;
-    }
-    let nested = |part: &str| expression(part, today, names, depth + 1);
-    if let Some(i) = or.or(and) {
-        let left = nested(&text[..i])?;
-        let right = nested(&text[i + 1..])?;
-        return Some(if or.is_some() {
-            Box::new(move |t| left(t) || right(t))
-        } else {
-            Box::new(move |t| left(t) && right(t))
-        });
-    }
-    if let Some(rest) = text.strip_prefix('!') {
-        let inner = nested(rest)?;
-        return Some(Box::new(move |t| !inner(t)));
-    }
-    if let Some(body) = text.strip_prefix('(') {
-        return nested(body.strip_suffix(')')?);
-    }
-    if text.contains(['(', ')']) {
-        return None;
-    }
-    term::<false>(text, today, names)
-}
-
 fn normal(s: &str) -> String {
     s.split(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
         .filter(|p| !p.is_empty())
@@ -302,7 +217,7 @@ fn wildcard(pattern: &str, name: &str) -> bool {
     remaining.ends_with(tail)
 }
 
-fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Option<Predicate> {
+fn term(raw: &str, today: NaiveDate, names: &Names) -> Option<Predicate> {
     let lower = normal(raw);
     if let Some(pattern) = lower.strip_prefix('#') {
         let children = pattern.starts_with('#');
@@ -366,7 +281,7 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
         "recurring" => Box::new(|t| t.due_date.is_some() && t.due_is_recurring),
         "no deadline" => Box::new(|t| t.deadline_date.is_none()),
         "subtask" | "subtasks" => Box::new(|t| t.parent_task_id.is_some()),
-        _ => return date_term::<DIRECT>(raw, today),
+        _ => return date_term(raw, today),
     })
 }
 
@@ -375,7 +290,7 @@ fn calendar_date(raw: &str) -> Option<NaiveDate> {
     (raw.len() == 10 && raw >= "0100-01-01" && day.to_string() == raw).then_some(day)
 }
 
-fn date_term<const DIRECT: bool>(raw: &str, today: NaiveDate) -> Option<Predicate> {
+fn date_term(raw: &str, today: NaiveDate) -> Option<Predicate> {
     let (field, relation, value) = if let Some((key, value)) = raw.split_once(':') {
         let key = key.to_ascii_lowercase();
         let (field, relation) = key.split_once(' ').unwrap_or((&key, "on"));
@@ -419,21 +334,20 @@ fn date_term<const DIRECT: bool>(raw: &str, today: NaiveDate) -> Option<Predicat
         }
     }
     let word = normal(&value);
-    if DIRECT && matches!(word.as_str(), "no date" | "no due date") {
+    if matches!(word.as_str(), "no date" | "no due date") {
         return Some(Box::new(move |t| relation == "on" && field(t).is_none()));
     }
     let day = match word.as_str() {
         "today" => today,
         "tomorrow" | "tom" => today.succ_opt()?,
         "yesterday" => today.pred_opt()?,
-        _ if DIRECT => {
+        _ => {
             direct::date(&word, NaiveDate::from_ymd_opt(2026, 1, 1)?)?;
             let Some(d) = direct::date(&word, today) else {
                 return Some(Box::new(|_| false));
             };
             d
         }
-        _ => calendar_date(&value)?,
     };
     if day.to_string().len() != 10 {
         return None;
@@ -457,30 +371,5 @@ mod tests {
         assert!(!wildcard("rock*k", "Rock"));
         assert!(!wildcard("a*b", "aba"));
         assert!(wildcard("**", ""));
-    }
-    #[test]
-    fn uncertain_queries_defer_as_a_whole() {
-        let names = Names::default();
-        let day = calendar_date("2026-01-01").unwrap();
-        for query in [
-            "all,",
-            "today |",
-            "p1 & (p2",
-            "p1(p2)",
-            "workspace: Acme",
-            "due: someday",
-            "p1,unknown",
-            "#A \\& B",
-        ] {
-            assert!(compile(query, day, &names).is_none(), "{query}");
-        }
-        assert!(
-            compile(
-                "p1 | !(@x & overdue), ##project, created before: 2026-01-31",
-                day,
-                &names
-            )
-            .is_some()
-        );
     }
 }

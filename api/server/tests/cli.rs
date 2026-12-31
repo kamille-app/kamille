@@ -7,6 +7,7 @@ use axum::{
         HeaderMap, Request,
         header::{AUTHORIZATION, COOKIE, SET_COOKIE},
     },
+    middleware::{Next, from_fn},
 };
 use kamille_api::identity::{CookieName, Identity};
 use serde_json::json;
@@ -14,8 +15,13 @@ use sqlx::PgPool;
 use std::{
     fs,
     io::Write,
+    net::{IpAddr, Ipv4Addr},
     os::unix::fs::DirBuilderExt,
     process::{Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
 };
 use tower::ServiceExt;
 
@@ -139,13 +145,24 @@ impl Drop for Cluster {
     }
 }
 
+// The sign-in routes of the API. Each request comes from another address, so
+// that the limits per address stay out of these checks.
+fn auth_routes(auth: Identity) -> Router {
+    static PEER: AtomicU32 = AtomicU32::new(0);
+    Arc::new(auth).direct_auth_routes().layer(from_fn(
+        async |mut request: Request<Body>, next: Next| {
+            let peer = Ipv4Addr::from_bits(
+                Ipv4Addr::new(198, 18, 0, 1).to_bits() + PEER.fetch_add(1, Ordering::Relaxed),
+            );
+            request.extensions_mut().insert(IpAddr::from(peer));
+            next.run(request).await
+        },
+    ))
+}
+
 async fn post(app: &Router, path: &str, password: &str, browser: bool, status: u16) -> HeaderMap {
-    let mut request = Request::post(format!("/api/auth/{path}"))
-        .header(
-            "x-kamille-auth-key",
-            "fixture-gateway-key-for-the-identity-router",
-        )
-        .header("content-type", "application/json");
+    let mut request =
+        Request::post(format!("/api/auth/{path}")).header("content-type", "application/json");
     if browser {
         request = request.header("origin", "http://127.0.0.1:58081");
     }
@@ -204,9 +221,9 @@ async fn operator_lifecycle() {
     let restricted = PgPool::connect(&db.url("cli_auth")).await.unwrap();
     let auth = Identity::new(restricted.clone(), SECRET.as_bytes(), CookieName::LocalHttp).unwrap();
     assert!(auth.available().await);
-    let app = Identity::new(restricted.clone(), SECRET.as_bytes(), CookieName::LocalHttp)
-        .unwrap()
-        .router("fixture-gateway-key-for-the-identity-router");
+    let app = auth_routes(
+        Identity::new(restricted.clone(), SECRET.as_bytes(), CookieName::LocalHttp).unwrap(),
+    );
     assert!(
         sqlx::query("UPDATE kamille_auth.registration SET is_open=true")
             .execute(&restricted)

@@ -108,8 +108,9 @@ invalid value fails the build.
 Use [the local smoke adapter](../web/scripts/spa/edge/handler.ts) as a
 reference for the following rules.
 
-- Forward `/api` and descendants, `/mcp`, `/.well-known/*`, `/healthz`,
-  `/readyz` and the OAuth authorize, register, token and revoke paths to Rust.
+- Forward `/api` and descendants, `/mcp`, `/.well-known/*`, `/readyz` and the
+  OAuth authorize, register, token and revoke paths to Rust. `/readyz` is the
+  only health check that the API serves; `/healthz` answers 404.
   Preserve the request method, path, query, body, cookies and authorization,
   and the response status, redirects and cache headers. Never replay a failed
   write automatically.

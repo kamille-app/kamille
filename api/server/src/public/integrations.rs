@@ -36,12 +36,12 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/integrations/accounts",
-            get(integration_directory::accounts::<true>),
+            get(integration_directory::accounts),
         )
         .route("/api/integrations/providers", get(providers))
         .route(
             "/api/integrations/sync-history",
-            get(sync_history::history::<false, true>),
+            get(sync_history::history::<false>),
         )
         .route("/api/integrations/github/activity", get(github_activity))
         .route("/api/integrations/github/available", get(github_available))
@@ -180,7 +180,7 @@ async fn github_activity(
         "x-kamille-github",
         github_slug().as_deref().unwrap_or("-").parse().unwrap(),
     );
-    github_reads::read::<true>(state, user, uri, h).await
+    github_reads::read(state, user, uri, h).await
 }
 
 async fn queue(writer: &Writer, id: &str, provider: &str, setup: bool) -> Result<Value, ApiError> {

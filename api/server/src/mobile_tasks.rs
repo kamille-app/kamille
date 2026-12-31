@@ -1,4 +1,4 @@
-//! Web and iPhone task search. Reads needing Inbox creation defer to Bun.
+//! Web and iPhone task search. Reads needing Inbox creation defer to the caller.
 use axum::{
     Extension, Json,
     extract::{Query, State},

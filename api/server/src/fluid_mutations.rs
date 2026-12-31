@@ -1,4 +1,4 @@
-//! Bun signs the rounded daily target. The database claims the operation,
+//! The caller rounds the daily target. The database claims the operation,
 //! updates preferences and records or replays the mobile receipt atomically.
 use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use serde::Deserialize;

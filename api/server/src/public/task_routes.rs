@@ -563,7 +563,7 @@ async fn write(
                     "karmaDisabled",
                 ],
             ));
-            crate::task_comments::write(pool, verified, method.clone(), uri, encoded(command)).await
+            crate::task_comments::write(pool, verified, encoded(command)).await
         }
     };
     if reply.status() == StatusCode::OK && op == Karma {
@@ -593,7 +593,7 @@ async fn filtered(
     crate::pagination::param(&params, "today")
         .filter(|day| web_date(day).is_ok())
         .ok_or_else(|| invalid("today", "must be a YYYY-MM-DD date"))?;
-    filter_reads::web::<true>(pool, user, path, params)
+    filter_reads::web(pool, user, path, params)
         .await
         .map_err(IntoResponse::into_response)
 }
