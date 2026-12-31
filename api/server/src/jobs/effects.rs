@@ -159,10 +159,10 @@ impl Pump {
             async move { super::summaries::drain(&db).await }
         })
     }
-    pub(super) fn calendar_grants(db: PgPool) -> Self {
+    pub(super) fn calendar_grants(db: PgPool, reader: PgPool) -> Self {
         Self::new("calendar-grants", 500, move || {
-            let db = db.clone();
-            async move { super::calendar::connection::drain(&db).await }
+            let (db, reader) = (db.clone(), reader.clone());
+            async move { super::calendar::connection::drain(&db, &reader).await }
         })
     }
     pub(super) fn calendar(db: PgPool) -> Self {

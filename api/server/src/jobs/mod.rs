@@ -373,6 +373,7 @@ pub struct Runtime {
 pub async fn start(
     plans: Option<impl check_ins::Plans>,
     store: impl storage::Store,
+    reader: PgPool,
 ) -> Result<Option<Runtime>, &'static str> {
     // Validate before launching any worker or changing recurring schedules.
     picture_worker(schedules::standalone(), env::var("KAMILLE_RUST_PICTURES"))?;
@@ -434,6 +435,7 @@ pub async fn start(
             media,
             store,
             plans.ok_or("jobs require writer")?,
+            reader,
         ),
     )
     .await
@@ -610,6 +612,7 @@ pub async fn launch(
     media: bool,
     store: impl storage::Store,
     plans: impl check_ins::Plans,
+    reader: PgPool,
 ) -> Result<Runtime, &'static str> {
     if store.bucket().is_none_or(|s| s.is_empty()) {
         return Err("missing worker storage configuration");
@@ -790,7 +793,7 @@ pub async fn launch(
             effects::Pump::whoop(db.clone(), false),
             effects::Pump::mail(db.clone()),
             effects::Pump::calendar(db.clone()),
-            effects::Pump::calendar_grants(db.clone()),
+            effects::Pump::calendar_grants(db.clone(), reader),
             effects::Pump::github_grants(db.clone()),
         ],
     );

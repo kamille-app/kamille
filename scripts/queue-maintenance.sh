@@ -373,6 +373,22 @@ BEGIN
  ASSERT NOT EXISTS(SELECT FROM public.integration_credentials WHERE access_token_enc='renewed' OR refresh_token_enc='rotated');
 END $verify$;
 SQL
+bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1 -d km_calendar
+psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_calendar -f api/parity/calendar-disconnect.sql
+INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+ PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
+ cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib calendar_disconnect -- --ignored
+psql -X -v ON_ERROR_STOP=1 -d km_calendar <<'SQL'
+DO $verify$
+BEGIN
+ ASSERT (SELECT count(*)=3 AND bool_and(outcome='{"result":"ok"}') FROM public.kamille_api_provider_jobs);
+ ASSERT (SELECT count(*)=3 AND bool_and(status='revoked') FROM public.integration_accounts WHERE user_id LIKE 'gone-%');
+ ASSERT NOT EXISTS(SELECT FROM public.integration_credentials c JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id LIKE 'gone-%');
+ -- Reading the grant leaves no sync behind. Only the one that was running is there.
+ ASSERT (SELECT count(*)=1 AND bool_and(a.user_id='gone-3' AND r.status='error') FROM public.integration_sync_runs r
+   JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id LIKE 'gone-%');
+END $verify$;
+SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
 # Build before starting the 20-second admission clock on manual mail.
 (cd api && cargo build --locked -p kamille-api --example queue_probe &&

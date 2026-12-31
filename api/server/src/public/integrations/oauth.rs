@@ -92,13 +92,26 @@ async fn bind(
 fn provider(uri: &Uri) -> &str {
     uri.path().split('/').nth(3).unwrap_or_default()
 }
+/// A connection starts with a click in Kamille. A link on another website opens
+/// the page with that button instead.
+fn linked_from_elsewhere(headers: &HeaderMap) -> bool {
+    headers
+        .get_all("sec-fetch-site")
+        .iter()
+        .any(|site| site == "cross-site")
+}
 pub(super) async fn start(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Extension(writer): Extension<Writer>,
     uri: Uri,
+    headers: HeaderMap,
 ) -> Result<Response, ApiError> {
     let slug = provider(&uri);
+    if linked_from_elsewhere(&headers) {
+        let page = format!("/dashboard/integrations#{slug}");
+        return Ok((StatusCode::FOUND, [(header::LOCATION, page)]).into_response());
+    }
     visible(&pool, &user.id, slug).await?;
     let (client_id, secret) = credentials(slug).ok_or_else(unavailable)?;
     Key::load().ok_or_else(unavailable)?;

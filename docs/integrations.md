@@ -47,6 +47,9 @@ invalid or absent encryption key hides all eight services. Blank or partial
 OAuth credentials hide the corresponding service. These checks cannot tell
 whether a provider will accept the credentials or grant access to a user.
 
+Links to `/api/integrations/<slug>/connect` work from Kamille's own pages. From
+another website they open the Integrations page, where the person can connect.
+
 Disconnect linked accounts before removing provider credentials. Removing
 environment variables alone does not revoke access or erase imported data.
 

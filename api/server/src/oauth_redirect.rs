@@ -78,6 +78,10 @@ impl Redirect {
                     .append_pair("access_type", "offline")
                     .append_pair("prompt", "consent select_account");
             }
+            if provider == "spotify" {
+                // Otherwise Spotify returns at once after an earlier approval.
+                params.append_pair("show_dialog", "true");
+            }
             if matches!(provider, "google-calendar" | "hardcover") {
                 let challenge = self.challenge.as_ref()?;
                 if challenge.len() != 43
@@ -114,6 +118,9 @@ mod tests {
         assert!(url.contains("client_id=public%26scope%3Dbad"));
         assert!(!url.contains("state="));
         assert!(input.build("google-calendar").is_none());
+        input.redirect_uri = "https://site.test/api/integrations/spotify/callback".into();
+        input.challenge = None;
+        assert!(input.build("spotify").unwrap().contains("show_dialog=true"));
         input.redirect_uri.push_str("?code=denied");
         assert!(input.build("hardcover").is_none());
     }

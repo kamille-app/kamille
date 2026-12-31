@@ -235,10 +235,9 @@ export function PrivacyPolicy() {
           events you declined. Only you can see your calendars and events. They
           are not shared with friends, and AI apps cannot read them. When you
           stop syncing a calendar, Kamille deletes its events. When you
-          disconnect, Kamille deletes its keys, your calendars and all their
-          events. Kamille does not ask Google to remove its access, because that
-          could affect a previous Google sign-in grant. To revoke access, remove
-          Kamille from the third-party connections in your Google Account.
+          disconnect, Kamille asks Google to remove its access and deletes its
+          keys, your calendars and all their events. You can also remove Kamille
+          yourself, in the third-party connections in your Google Account.
         </li>
         <li>
           <strong>Apple Health.</strong> Kamille can store what the iPhone app
@@ -609,14 +608,12 @@ export function PrivacyPolicy() {
       <ul>
         <li>
           Stops every AI connector token and app access at once, and disconnects
-          the services you connected. It asks Strava, Whoop, Todoist, Hardcover
-          and GitHub to remove its access, and Apple to end Sign in with Apple
-          if you used it. Spotify and Hevy have no way to do that, so Kamille
-          only deletes its copy of their keys. For Google Calendar, Kamille also
-          only deletes its keys: asking Google to remove access could affect a
-          previous Google sign-in grant. A service that does not answer within a
-          few seconds is skipped so your deletion is not held up; Kamille&apos;s
-          copy of its keys is deleted anyway.
+          the services you connected. It asks Strava, Whoop, Todoist, Hardcover,
+          GitHub and Google Calendar to remove its access, and Apple to end Sign
+          in with Apple if you used it. Spotify and Hevy have no way to do that,
+          so Kamille only deletes its copy of their keys. A service that does
+          not answer within a few seconds is skipped so your deletion is not
+          held up; Kamille&apos;s copy of its keys is deleted anyway.
         </li>
         <li>
           Erases your profile, sign-ins (you are signed out everywhere),
@@ -658,10 +655,10 @@ export function PrivacyPolicy() {
           <strong>Connected services.</strong> Your data on Strava, Whoop,
           Spotify and the other services is not touched, and anything Kamille
           wrote to Todoist, Hardcover or Hevy stays there. Remove Kamille from
-          Spotify&apos;s list of connected apps, from your installed apps on
-          GitHub and from the third-party connections in your Google Account,
-          and delete the Hevy API key in Hevy yourself. If a service could not
-          be reached during the deletion, remove Kamille in its settings.
+          Spotify&apos;s list of connected apps and from your installed apps on
+          GitHub, and delete the Hevy API key in Hevy yourself. If a service
+          could not be reached during the deletion, remove Kamille in its
+          settings.
         </li>
         <li>
           <strong>Copies outside the database.</strong> Emails already sent, and

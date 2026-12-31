@@ -11,6 +11,7 @@ pub(super) struct Google {
     secret: String,
     api: Url,
     token: Url,
+    revoke: Url,
 }
 fn reasons(body: &Value) -> impl Iterator<Item = &str> {
     let error = &body["error"];
@@ -113,6 +114,7 @@ impl Google {
         let mut client = Self::new("fixture".into(), "fixture".into()).unwrap();
         client.api = Url::parse(&format!("http://{addr}")).unwrap();
         client.token = client.api.join("/token").unwrap();
+        client.revoke = client.api.join("/revoke").unwrap();
         client
     }
     pub(super) fn configured() -> Result<Option<Self>> {
@@ -143,6 +145,7 @@ impl Google {
             secret,
             api: Url::parse("https://www.googleapis.com/calendar/v3").unwrap(),
             token: Url::parse("https://oauth2.googleapis.com/token").unwrap(),
+            revoke: Url::parse("https://oauth2.googleapis.com/revoke").unwrap(),
         })
     }
     pub(super) async fn exchange(&self, code: &str, verifier: &str) -> Result<Value> {
@@ -177,6 +180,18 @@ impl Google {
             true,
         )
         .await
+    }
+    /// Ends all access that this refresh token gave. Tried once.
+    pub(super) async fn revoke(&self, refresh: &str) -> Result<()> {
+        self.http
+            .post(self.revoke.clone())
+            .form(&[("token", refresh)])
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map(|_| ())
+            .map_err(|_| Error::Failed)
     }
     fn endpoint(&self, source: Option<&str>, now: NaiveDate) -> Result<Url> {
         let mut url = self.api.clone();

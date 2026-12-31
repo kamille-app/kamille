@@ -9,19 +9,63 @@ use axum::{
 };
 use std::{collections::HashMap, env};
 
-#[tokio::test]
-#[ignore = "local PostgreSQL and a restricted fixture login only"]
-async fn calendar_round_trip() {
+async fn connect(login: &str) -> PgPool {
     let port = env::var("PROBE_PG_PORT").unwrap().parse::<u16>().unwrap();
     let password = env::var("PROBE_PG_PASSWORD")
         .unwrap()
         .parse::<Uuid>()
         .unwrap();
-    let pool = PgPool::connect(&format!(
-        "postgres://km_test_worker:{password}@127.0.0.1:{port}/km_calendar"
+    PgPool::connect(&format!(
+        "postgres://{login}:{password}@127.0.0.1:{port}/km_calendar"
     ))
     .await
-    .unwrap();
+    .unwrap()
+}
+
+/// The queued disconnections in order: Google accepts the first, refuses the
+/// second, and a sync of the third is still running.
+#[tokio::test]
+#[ignore = "local PostgreSQL and restricted fixture logins only"]
+async fn calendar_disconnect_tells_google() {
+    let (pool, reader) = (
+        connect("km_test_worker").await,
+        connect("km_calendar_reader").await,
+    );
+    let tokens = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+    let seen = tokens.clone();
+    let app = Router::new().route(
+        "/revoke",
+        post(|form: axum::Form<HashMap<String, String>>| async move {
+            let mut seen = seen.lock().unwrap();
+            seen.push(form["token"].clone());
+            if seen.len() == 1 {
+                axum::http::StatusCode::OK
+            } else {
+                axum::http::StatusCode::SERVICE_UNAVAILABLE
+            }
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    for calls in [1, 2, 2] {
+        let google = Some(Google::fixture(address));
+        let done = connection::drain_with(&pool, &reader, google).await;
+        assert_eq!(done, Ok(true));
+        assert_eq!(tokens.lock().unwrap().len(), calls);
+    }
+    assert_eq!(*tokens.lock().unwrap(), ["synthetic-only"; 2]);
+    assert_eq!(
+        connection::drain_with(&pool, &reader, None).await,
+        Ok(false)
+    );
+    server.abort();
+}
+
+#[tokio::test]
+#[ignore = "local PostgreSQL and a restricted fixture login only"]
+async fn calendar_round_trip() {
+    let pool = connect("km_test_worker").await;
     let app=Router::new()
    .route("/token",post(|form:axum::Form<HashMap<String,String>>|async move{
      if form["grant_type"]=="authorization_code" {
