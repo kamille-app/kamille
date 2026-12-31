@@ -33,6 +33,8 @@ mod direct_music;
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
+#[path = "direct/reads.rs"]
+mod direct_reads;
 #[path = "direct/repeats.rs"]
 mod direct_repeats;
 #[path = "direct/social.rs"]
@@ -137,7 +139,26 @@ async fn check_worker_metrics() {
     assert!(metrics["version"].is_null());
 }
 
+fn client() -> Client {
+    Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .timeout(Duration::from_secs(25))
+        .build()
+        .unwrap()
+}
+
 async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
+    start_behind(client, auth_url, paused, None).await
+}
+
+/// Start the server. With a `proxy`, its requests to other hosts go there.
+async fn start_behind(
+    client: &Client,
+    auth_url: &str,
+    paused: bool,
+    proxy: Option<&str>,
+) -> Server {
     // The sign-in windows are in the database, so a restart alone does not end
     // them. They count per address, and every group here has the same one.
     let mut auth = sqlx::PgConnection::connect(auth_url).await.unwrap();
@@ -152,6 +173,9 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
         .unwrap_or_else(|| env!("CARGO_BIN_EXE_kamille-api").into());
     let mut command = Command::new(executable);
     command.env_clear().env("EMAIL_DELIVERY", "off");
+    if let Some(proxy) = proxy {
+        command.env("HTTP_PROXY", proxy).env("HTTPS_PROXY", proxy);
+    }
     if !paused {
         command
             .env("REDIS_URL", redis_url())
@@ -240,12 +264,7 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn without_gateway() {
     let auth_url = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let client = Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .timeout(Duration::from_secs(25))
-        .build()
-        .unwrap();
+    let client = client();
     let get = |path: &str| client.get(format!("{URL}{path}"));
     let post = |path: &str| client.post(format!("{URL}{path}"));
     let server = start(&client, &auth_url, false).await;

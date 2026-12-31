@@ -2051,8 +2051,11 @@ name = "kamille-platform"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "chrono",
  "kamille-shared",
+ "reqwest",
+ "ring",
  "serde_json",
  "sqlx",
  "tracing",

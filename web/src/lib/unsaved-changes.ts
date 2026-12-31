@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
+import { rememberUnsaved, unsavedTurn } from "./unsaved-shown";
 
 type TellUnsaved = (
   title: string,
@@ -8,17 +9,14 @@ type TellUnsaved = (
   retry?: () => void
 ) => void;
 
-const shown = new Set<string>();
-let forgotten = 0;
-
 function teller(): TellUnsaved {
-  const opened = forgotten;
+  const opened = unsavedTurn();
   return (title, reason, retry) => {
-    if (opened !== forgotten) {
+    if (opened !== unsavedTurn()) {
       return;
     }
     const id = `unsaved:${title}`;
-    shown.add(id);
+    rememberUnsaved(id, () => toast.dismiss(id));
     toast.error(`Your changes to ${title} weren't saved`, {
       id,
       description: reason,
@@ -36,13 +34,4 @@ function teller(): TellUnsaved {
  */
 export function useTellUnsaved(): TellUnsaved {
   return useState(teller)[0];
-}
-
-/** The person these messages are for is no longer the one signed in. */
-export function forgetUnsaved(): void {
-  forgotten += 1;
-  for (const id of shown) {
-    toast.dismiss(id);
-  }
-  shown.clear();
 }

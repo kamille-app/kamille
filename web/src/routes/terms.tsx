@@ -5,19 +5,18 @@ import { isHostedKamille } from "@/lib/legal";
 import { legalHead } from "@/lib/legal-head";
 import { TermsOfUse } from "@/components/legal/TermsOfUse";
 
+// Every page loads this part of the file, so the text itself stays out of it.
 function pageInfo() {
   return isHostedKamille()
     ? {
         title: "Terms of Use",
         description:
           "The terms for using Kamille: your account, your content, acceptable use, connected services, and why Kamille is not medical advice.",
-        Content: TermsOfUse,
       }
     : {
         title: "Using this server",
         description:
           "Where to ask about accounts, sharing and the rules for this self-hosted copy of Kamille.",
-        Content: SelfHostedTerms,
       };
 }
 
@@ -30,10 +29,9 @@ export const Route = createFileRoute("/terms")({
 });
 
 function TermsPage() {
-  const { title, Content } = pageInfo();
   return (
-    <LegalPage title={title}>
-      <Content />
+    <LegalPage title={pageInfo().title}>
+      {isHostedKamille() ? <TermsOfUse /> : <SelfHostedTerms />}
     </LegalPage>
   );
 }
