@@ -80,6 +80,23 @@ describe("parseFilterQuery", () => {
     expect(filterQueryError("")).toBe("Write a query, like today | overdue.");
   });
 
+  it("takes at most 32 lists and 100 terms", () => {
+    const lists = (count: number) => Array(count).fill("p4").join(",");
+    const terms = (count: number) => Array(count).fill("p4").join("|");
+    expect(parseFilterQuery(lists(32))).toHaveLength(32);
+    expect(filterQueryError(lists(33))).toBe(
+      "A query can have at most 32 lists."
+    );
+    expect(filterQueryError(`${lists(31)}, @a\\,b`)).toBeNull();
+    expect(filterQueryError(terms(100))).toBeNull();
+    expect(filterQueryError(terms(101))).toBe(
+      "A query can have at most 100 terms."
+    );
+    expect(filterQueryError(`${terms(50)}, ${terms(51)}`)).toBe(
+      "A query can have at most 100 terms."
+    );
+  });
+
   it("reads common Todoist filter queries", () => {
     for (const query of [
       "#Inbox",

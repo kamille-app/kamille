@@ -208,11 +208,14 @@ let filterRows: TaskFilter[] = [p1Filter];
 let viewOptionRows: Record<string, unknown>[] = [];
 /** The saved Display choices answer 503. */
 let viewOptionsDown = false;
+/** Why the filter view is empty. */
+let filterRefusal: { error: string; accountLimit?: boolean } | null = null;
 let calendarStatus: string | null = null;
 let calendarResponse: () => Response = () => json(calendarAnswer([]));
 
 beforeEach(() => {
   viewOptionsDown = false;
+  filterRefusal = null;
   calendarStatus = null;
   calendarResponse = () => json(calendarAnswer([]));
   calls = [];
@@ -265,6 +268,9 @@ beforeEach(() => {
         return json({ filters: filterRows });
       }
       if (url.startsWith(`/api/tasks/filters/${P1_FILTER}/tasks?`)) {
+        if (filterRefusal) {
+          return json({ filter: p1Filter, groups: [], ...filterRefusal });
+        }
         return json({
           filter: p1Filter,
           error: null,
@@ -1514,6 +1520,21 @@ describe("TasksPage", () => {
         )
       )
     ).toBe(true);
+  });
+
+  it("offers to edit a filter only when that can help", async () => {
+    filterRefusal = { error: "It has too many lists." };
+    renderPage({ kind: "filter", filterId: P1_FILTER });
+    await screen.findByText(
+      "Kamille can't run this filter's query yet. It has too many lists."
+    );
+    expect(screen.getByRole("button", { name: "Edit filter" })).toBeTruthy();
+    cleanup();
+
+    filterRefusal = { error: "You have too many tasks.", accountLimit: true };
+    renderPage({ kind: "filter", filterId: P1_FILTER });
+    await screen.findByText("You have too many tasks.");
+    expect(screen.queryByRole("button", { name: "Edit filter" })).toBeNull();
   });
 
   it("checks a new filter's query before saving it", async () => {
