@@ -15,7 +15,7 @@ pub(super) const TIME: Duration = Duration::from_secs(2);
 const MAX_TAGS: usize = 50_000;
 const MAX_BLOCKS: usize = 40;
 const MAX_BLOCK_BYTES: usize = 1_500_000;
-const MAX_BLOCK_VALUES: usize = 100_000;
+const MAX_BLOCK_VALUES: usize = 25_000;
 
 fn values(v: &Value) -> &[Value] {
     v.as_array()

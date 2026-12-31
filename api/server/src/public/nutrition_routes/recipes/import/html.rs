@@ -7,7 +7,7 @@ use html5ever::{
     tendril::StrTendril,
     tokenizer::{
         BufferQueue, CharacterTokens, NullCharacterToken, ParseError, TagToken, Token, TokenSink,
-        TokenSinkResult, Tokenizer,
+        TokenSinkResult, Tokenizer, TokenizerOpts,
     },
     tree_builder::TreeBuilder,
 };
@@ -19,7 +19,7 @@ use std::{
 };
 
 struct Limits {
-    /// Ordinary pages within the limit on tags stay well below this.
+    /// About as many as an ordinary page has at the limit on tags.
     nodes: usize,
     /// One step of the tree builder may look at every element that is still
     /// open, so this bounds the longest time between two looks at the clock.
@@ -27,7 +27,7 @@ struct Limits {
     open: usize,
 }
 const PAGE: Limits = Limits {
-    nodes: 120_000,
+    nodes: 60_000,
     open: 2000,
 };
 /// The same for one text value.
@@ -48,7 +48,8 @@ struct Bounded {
     limits: Limits,
     until: Instant,
     spent: Cell<Option<Error>>,
-    /// Text that the tree does not have yet, at most one chunk.
+    /// Text that the tree does not have yet: from one chunk, or a longer name
+    /// after an ampersand that turned out to be plain text.
     text: RefCell<StrTendril>,
     /// The tree had a null character since the last tag. In HTML it ignores
     /// any more of them, so they need not divide the text.
@@ -202,7 +203,14 @@ fn read(
         #[cfg(test)]
         steps: Cell::new(0),
     };
-    let tokenizer = Tokenizer::new(sink, Default::default());
+    // The tokenizer would drop a byte order mark at the start of every chunk.
+    // Only the one at the start of the page is no text.
+    html = html.strip_prefix('\u{feff}').unwrap_or(html);
+    let options = TokenizerOpts {
+        discard_bom: false,
+        ..Default::default()
+    };
+    let tokenizer = Tokenizer::new(sink, options);
     let input = BufferQueue::default();
     while !html.is_empty() {
         let (chunk, rest) = html.split_at(html.floor_char_boundary(CHUNK));
@@ -315,6 +323,20 @@ mod tests {
             let html = format!("{}{}", "x".repeat(pad), tail.repeat(2));
             let whole = Html::parse_document(&html).html();
             assert_eq!(page(&html, until).unwrap().html(), whole);
+        }
+    }
+    #[test]
+    fn only_a_leading_byte_order_mark_is_dropped() {
+        let until = Instant::now() + Duration::from_secs(60);
+        for before in ["", "\u{feff}", "\u{feff}\u{feff}"] {
+            for pad in CHUNK - 8..=CHUNK {
+                let html = format!("{before}{}\u{feff}text", "x".repeat(pad));
+                let whole = Html::parse_document(&html).html();
+                assert!(whole.contains("x\u{feff}text"));
+                assert_eq!(page(&html, until).unwrap().html(), whole);
+                let part = Html::parse_fragment(&html).html();
+                assert_eq!(super::text(&html, until).unwrap().html(), part);
+            }
         }
     }
 }
