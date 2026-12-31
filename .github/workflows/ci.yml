@@ -97,15 +97,3 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/compose-test.sh
-
-  publish:
-    needs: [web, rust, compose]
-    if: >-
-      github.event_name == 'push' &&
-      github.repository == 'kamille-app/kamille' &&
-      github.ref == 'refs/heads/main' &&
-      !github.event.deleted
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/publish.yml
