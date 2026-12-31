@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ENFORCED_CONTENT_SECURITY_POLICY,
+  connectSources,
   enforcedContentSecurityPolicy,
-  reportOnlyContentSecurityPolicy,
-  storageOrigins,
+  policyConnectSources,
 } from "./content-security-policy";
 
 function directive(policy: string, name: string): string[] {
@@ -47,59 +47,45 @@ describe("enforced policy", () => {
   });
 });
 
-describe("report-only policy", () => {
-  const env = {
-    S3_ENDPOINT: "https://storage.example.test",
-    S3_PUBLIC_BASE_URL: "https://cdn.example.test/bucket/",
-  };
-
-  it("drops unsafe-eval and keeps WebAssembly working", () => {
-    const script = directive(
-      reportOnlyContentSecurityPolicy(env),
-      "script-src"
+describe("connections", () => {
+  const storage = "https://storage.example.test";
+  const api = "https://api.example.test";
+  const sources = (...args: Parameters<typeof connectSources>) =>
+    directive(
+      enforcedContentSecurityPolicy(undefined, connectSources(...args)),
+      "connect-src"
     );
-    expect(script).not.toContain("'unsafe-eval'");
-    expect(script).toContain("'wasm-unsafe-eval'");
+
+  it("names every host once the storage origin is known", () => {
+    const tiles = "https://tiles.openfreemap.org";
+    expect(sources(storage)).toEqual(["'self'", tiles, storage]);
+    expect(sources(storage, api)).toEqual(["'self'", api, tiles, storage]);
+    expect(sources(api, api)).toEqual(["'self'", api, tiles]);
   });
 
-  it("names hosts instead of allowing every https host", () => {
-    const policy = reportOnlyContentSecurityPolicy(env);
-    for (const name of ["img-src", "connect-src"]) {
-      expect(directive(policy, name)).not.toContain("https:");
-      expect(directive(policy, name)).toEqual(
-        expect.arrayContaining([
-          "https://storage.example.test",
-          "https://cdn.example.test",
-        ])
-      );
-    }
-    expect(directive(policy, "connect-src")).toContain(
-      "https://tiles.openfreemap.org"
-    );
+  it("allows any HTTPS host while the storage origin is unknown", () => {
+    for (const unknown of [undefined, ""])
+      expect(sources(unknown, api)).toEqual(["'self'", "https:"]);
   });
 
-  it("leaves out directives browsers ignore in report-only mode", () => {
-    expect(reportOnlyContentSecurityPolicy(env)).not.toContain(
-      "upgrade-insecure-requests"
-    );
-  });
-});
-
-describe("storageOrigins", () => {
-  it("keeps only the origin, once", () => {
+  it("changes nothing but connections", () => {
     expect(
-      storageOrigins({
-        S3_ENDPOINT: "https://storage.example.test/",
-        S3_PUBLIC_BASE_URL: "https://storage.example.test/bucket/public",
-      })
-    ).toEqual(["https://storage.example.test"]);
+      enforcedContentSecurityPolicy(undefined, connectSources(storage)).replace(
+        /connect-src [^;]+/,
+        "connect-src 'self' https:"
+      )
+    ).toBe(ENFORCED_CONTENT_SECURITY_POLICY);
   });
 
-  it("skips unset and unparsable values", () => {
-    expect(storageOrigins({})).toEqual([]);
-    expect(
-      storageOrigins({ S3_ENDPOINT: "not a url", S3_PUBLIC_BASE_URL: " " })
-    ).toEqual([]);
-    expect(storageOrigins({ S3_ENDPOINT: "javascript:alert(1)" })).toEqual([]);
+  it("reads back only sources that a build can write", () => {
+    for (const list of [connectSources(), connectSources(storage, api)])
+      expect(
+        policyConnectSources(enforcedContentSecurityPolicy(undefined, list))
+      ).toEqual(list);
+    for (const list of ["*", "http:", "https: *", "https://a.test/x", "data:"])
+      expect(() =>
+        policyConnectSources(enforcedContentSecurityPolicy(undefined, [list]))
+      ).toThrow("connect-src");
+    expect(() => connectSources("https://a.test;x")).toThrow("connect-src");
   });
 });

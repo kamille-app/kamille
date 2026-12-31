@@ -184,6 +184,8 @@ services:
     depends_on:
       api: {condition: service_healthy}
     environment:
+      # The origin that browsers upload files to. See docs/origins.md.
+      KAMILLE_STORAGE_ORIGIN: ${KAMILLE_STORAGE_ORIGIN:-https:}
       # Addresses of the TLS proxies in front, separated by spaces.
       KAMILLE_WEB_TRUSTED_PROXIES: ${KAMILLE_WEB_TRUSTED_PROXIES:-}
       KAMILLE_HSTS: ${KAMILLE_HSTS:-max-age=31536000}
