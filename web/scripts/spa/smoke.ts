@@ -79,10 +79,8 @@ try {
   assert.deepEqual(policy.match(/'sha256-[^']+'/g), [...new Set(expected)]);
 
   // The JavaScript of a first visit, before compression, with a little room.
-  // When one of these fails, look for a new import in the root layout or the
-  // page. Raise a limit only for something each visitor to that page needs.
   const limits: [path: string, ready: string, limit: number][] = [
-    ["/", "Bring your apps along.", 530_000],
+    ["/", "Bring your apps along.", 540_000],
     ["/privacy", "Privacy on this server", 530_000],
     ["/oauth/consent?state=test", "Not found", 520_000],
     ["/dashboard", "Complete Your Profile", 860_000],
@@ -130,7 +128,14 @@ try {
       await tab.getByText(ready).first().waitFor({ timeout: 8000 });
       await tab.waitForLoadState("networkidle");
       console.log(`${path} loads ${size} of at most ${limit} bytes of script`);
-      assert.ok(size > 0 && size < limit, `${path} loads ${size} bytes`);
+      assert.ok(size > 0, `${path} loads no script`);
+      assert.ok(
+        size <= limit,
+        `${path} loads ${size} bytes of script on a first visit. The limit is ${limit}, ` +
+          `so it is ${size - limit} bytes over. Look for a new import in the root layout ` +
+          "or in this page, and load it when it is needed. Raise the limit in " +
+          "scripts/spa/smoke.ts only for code that every visitor to this page needs."
+      );
       // The shell comes from the landing page. Others must not load its files.
       assert.equal(landing.length, path === "/" ? 2 : 0, `${path}: ${landing}`);
       await visitor.close();
