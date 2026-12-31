@@ -10,6 +10,9 @@ const button = (index = 0) =>
 
 it("asks first, says when it failed, and closes when it worked", async () => {
   render(<SignOutElsewhereCard />);
+  expect(
+    screen.getByText(/disconnect them under AI connectors\./)
+  ).toBeTruthy();
   fireEvent.click(button());
   const dialog = await screen.findByRole("dialog");
   expect(dialog.textContent).toContain("You stay signed in here.");

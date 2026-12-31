@@ -1,7 +1,7 @@
 use super::{ORIGIN, URL, check};
 use reqwest::{Client, Method};
 
-pub async fn run(client: &Client, cookie: &str) {
+pub async fn run(client: &Client, cookie: &str, token: &str) {
     let web = |method: Method, path: &str| {
         client
             .request(method, format!("{URL}/api/{path}"))
@@ -55,6 +55,44 @@ pub async fn run(client: &Client, cookie: &str) {
             json!({"key":"film","undo":true,"skip":true}),
         ),
         400,
+    )
+    .await;
+    // What cannot be removed says why, on the website and in the phone app.
+    for (id, web_text, code) in [
+        (
+            5,
+            "This import is finished, so it can't be removed.",
+            "import_started",
+        ),
+        (6, "An import is still running.", "import_running"),
+    ] {
+        let id = format!("20170000-0000-4000-b000-00000000000{id}");
+        let path = format!("watching/imports/{id}");
+        let reply: Value = check(web(Method::DELETE, &path), 409)
+            .await
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(reply["error"], web_text);
+        let reply: Value = check(
+            client
+                .delete(format!("{URL}/api/v1/{path}"))
+                .bearer_auth(token)
+                .header("idempotency-key", uuid::Uuid::new_v4().to_string()),
+            409,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+        assert_eq!(reply["error"]["code"], code);
+    }
+    check(
+        web(
+            Method::DELETE,
+            "watching/imports/20170000-0000-4000-b000-000000000007",
+        ),
+        200,
     )
     .await;
     check(patch(entry, json!({"rating":3.4})), 400).await;

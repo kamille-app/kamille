@@ -180,7 +180,7 @@ function ConsentPage() {
                 </div>
               ) : null}
               <p className="text-muted-foreground">
-                You can disconnect it any time from Settings, Connectors.
+                You can disconnect it any time from Settings, AI connectors.
               </p>
               {decide.isError ? (
                 <p className="text-destructive" role="alert">
