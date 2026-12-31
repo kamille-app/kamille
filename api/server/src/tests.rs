@@ -27,6 +27,12 @@ fn pause_is_explicit_and_rejects_typos() {
     assert!(writer_paused(Ok("true".into())).is_err());
 }
 
+// The library is not built for tests here, so only the start-up check stops mail.
+#[test]
+fn a_test_process_cannot_send_mail() {
+    assert!(!kamille_api::identity::mail_enabled());
+}
+
 #[test]
 fn the_html_parser_logs_only_errors() {
     let logged = logged();
