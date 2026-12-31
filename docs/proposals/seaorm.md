@@ -68,7 +68,7 @@ If more than one expression needs `Expr::cust`, leave the query in SQL.
 - **A test on the SQL text** for every query with a condition in its construction. It needs no database.
 - **A real database for the rest.** Rights, null values, types and order only show there. The HTTP tests of `api/parity/ci.sh` run with the real logins.
 - **No `MockDatabase`.** It returns the rows it is given, so it shows none of that. Its feature also changes the type of a connection for every crate in the build.
-- **Before a port, a test with enough rows:** at least two pages, two rows with the same time, and null values.
+- **Before a port, a test with enough rows:** at least two pages, two rows with the same time, and null values. With one play in the fixture, a port with the wrong order passed every HTTP test.
 
 ## Checklist for a review
 

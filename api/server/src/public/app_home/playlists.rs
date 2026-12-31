@@ -1,16 +1,16 @@
 use super::*;
 use crate::{
     js_trim,
-    pagination::{invalid, param},
+    json::{iso_millis, rows},
+    pagination::{cursor_issue, invalid, limit, param},
 };
 use axum::extract::Path;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use music::{
     LIKED,
     cache::Cache,
-    expiry, iso, now,
+    expiry, now,
     playlists::{fold, scan, words},
-    rows,
 };
 use serde_json::Value;
 use std::{
@@ -50,11 +50,11 @@ impl Page {
                 json!({"path":"sort","message":"sort must be one of playlist, recently_added"}),
             );
         }
-        let limit = listening::limit(params, &mut issues);
+        let limit = limit(params, &mut issues);
         let cursor = param(params, "cursor");
         let offset = cursor.and_then(|s| decode(list, s));
         if cursor.is_some() && offset.is_none() {
-            issues.push(listening::cursor_issue())
+            issues.push(cursor_issue())
         }
         if !issues.is_empty() {
             return Err(issues);
@@ -105,7 +105,7 @@ fn playlist(item: &Value, read: &Value, library: bool, detail: bool) -> Option<V
     Some(json!({
         "id":item["id"],"kind":if liked {"liked_songs"} else {"playlist"},
         "name":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],
-        "trackCount":count,"tracksState":state,"expiresAt":iso(end),
+        "trackCount":count,"tracksState":state,"expiresAt":iso_millis(end),
     }))
 }
 
@@ -121,7 +121,7 @@ fn track(item: &Value) -> Value {
         "position":item["position"],"kind":kind,"title":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],
         "album":(!item["album"].is_null()).then(||listening::link(&item["album"])),
         "artists":rows(&item["artists"]).iter().map(listening::link).collect::<Vec<_>>(),
-        "podcast":item["show"],"addedAt":item["addedAt"],"expiresAt":iso(expiry(item)),
+        "podcast":item["show"],"addedAt":item["addedAt"],"expiresAt":iso_millis(expiry(item)),
     })
 }
 
