@@ -1,5 +1,4 @@
-//! The public API has to report syntax errors even for filters imported from
-//! Todoist. Keep the old adapter's explicit declines out of this path.
+//! Report syntax errors even for filters imported from Todoist.
 use super::*;
 use chrono::Datelike;
 use regex::Regex;
@@ -178,7 +177,7 @@ impl Parser<'_> {
         if lower == "search:" {
             return Err(format!("\"{text}\" needs words to look for."));
         }
-        term::<true>(text, self.today, self.names).ok_or_else(|| {
+        term(text, self.today, self.names).ok_or_else(|| {
             if let Some((key, val)) = lower.split_once(':')
                 && !js_trim(val).is_empty()
                 && matches!(

@@ -1,11 +1,9 @@
-//! The direct API signs registry covers as the authenticated reader. The
-//! private comparison listener keeps its original unsigned handoff contract.
+//! Registry covers are signed as the authenticated reader.
 use std::{fmt::Write, sync::LazyLock};
 
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -45,7 +43,6 @@ struct Book {
     isbn_13: Option<String>,
     hardcover_slug: Option<String>,
     cover_url: Option<String>,
-    cover_ready: bool,
     status: String,
     rating: Option<f64>,
     review: Option<String>,
@@ -189,14 +186,6 @@ impl Book {
             "version": self.version, "reads": reads
         })
     }
-
-    fn needs_signing(&self) -> bool {
-        self.cover_ready
-            && self
-                .cover_url
-                .as_deref()
-                .is_none_or(|url| url.starts_with("/api/files/"))
-    }
 }
 
 fn catalog_id(raw: &str) -> Option<i32> {
@@ -206,7 +195,7 @@ fn catalog_id(raw: &str) -> Option<i32> {
 }
 
 pub(crate) async fn book(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -228,21 +217,11 @@ pub(crate) async fn book(
     let Some(row) = row else {
         return Ok(not_found("Book not found."));
     };
-    let private = direct.is_none();
-    if private && row.needs_signing() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let sessions = load_sessions(&pool, &user.id, &[row.entry_id])
         .await
         .map_err(ApiError::mobile)?;
-    let item = row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice));
-    let item = if let Some(Extension(writer)) = direct {
-        let mut item = item;
-        crate::public::book_cover(&writer, &user.id, &mut item).await;
-        item
-    } else {
-        item
-    };
+    let mut item = row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice));
+    crate::public::book_cover(&writer, &user.id, &mut item).await;
     Ok(Json(item).into_response())
 }
 
@@ -391,7 +370,7 @@ struct Shelf {
 }
 
 async fn books(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -413,27 +392,17 @@ async fn books(
         .map_err(ApiError::mobile)?;
     let next_cursor = (rows.len() > page.limit).then(|| encode(&rows[page.limit - 1].keys));
     rows.truncate(page.limit);
-    let private = direct.is_none();
-    if private && rows.iter().any(Book::needs_signing) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let ids: Vec<_> = rows.iter().map(|row| row.entry_id).collect();
     let sessions = load_sessions(&pool, &user.id, &ids)
         .await
         .map_err(ApiError::mobile)?;
-    let items: Vec<_> = rows
+    let mut items: Vec<_> = rows
         .iter()
         .map(|row| row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice)))
         .collect();
-    let items = if let Some(Extension(writer)) = direct {
-        let mut items = items;
-        for item in &mut items {
-            crate::public::book_cover(&writer, &user.id, item).await;
-        }
-        items
-    } else {
-        items
-    };
+    for item in &mut items {
+        crate::public::book_cover(&writer, &user.id, item).await;
+    }
     Ok(Json(Shelf { items, next_cursor }).into_response())
 }
 

@@ -1,4 +1,4 @@
-//! The gateway checks the object before claiming it. No object credentials,
+//! The caller checks the object before claiming it. No object credentials,
 //! signed URLs or permission to publish a file cross this boundary.
 use crate::parse_uuid;
 use serde::{Deserialize, Serialize};

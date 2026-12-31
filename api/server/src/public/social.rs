@@ -119,8 +119,8 @@ fn subject(item: &Value) -> Option<&str> {
         .or_else(|| item["user"]["id"].as_str())
 }
 
-// Private routes yield to the gateway on the first picture. This router alone
-// mounts the Direct marker and resolves the selected page after authorization.
+// Resolve the pictures of the selected page after authorization. The reads
+// below return them only because this router mounts the Direct marker.
 async fn pictures(
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,

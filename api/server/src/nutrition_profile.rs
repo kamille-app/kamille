@@ -4,7 +4,6 @@
 use axum::{
     Extension, Json,
     extract::State,
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
@@ -19,14 +18,12 @@ struct NutritionProfile {
     goal: Option<Value>,
     program: Option<Value>,
     prefill: Value,
-    #[serde(skip)]
-    ambiguous: bool,
 }
 
 // btrim defaults to plain space. Match String.trim() on measurement names.
 const JS_SPACE: &str = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
 
-pub(crate) async fn profile<const DIRECT: bool>(
+pub(crate) async fn profile(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -114,12 +111,7 @@ pub(crate) async fn profile<const DIRECT: bool>(
     .await
     .map_err(|error| ApiError::database(error, "Failed to load nutrition profile"))?;
 
-    // Bun keeps the last equally ranked row from an unordered scan. Leave
-    // conflicting ties to that handler instead of selecting another value.
-    // Direct reads use the deterministic minimum from the equally ranked set.
-    if !DIRECT && result.ambiguous {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    // The SQL picks the minimum from an equally ranked set.
     Ok(Json(result).into_response())
 }
 

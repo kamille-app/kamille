@@ -349,14 +349,7 @@ pub(super) async fn comments(
     use crate::pagination::page_value;
     use axum::extract::Path;
     if !provider(&key) {
-        return feed_comments::list(
-            Some(Extension(social_reads::Direct)),
-            State(reader),
-            Extension(user),
-            Path(key),
-            Query(params),
-        )
-        .await;
+        return feed_comments::list(State(reader), Extension(user), Path(key), Query(params)).await;
     }
     let missing = || ApiError::not_found("Update not found");
     let key = crate::feed_reactions::update_key(&key)

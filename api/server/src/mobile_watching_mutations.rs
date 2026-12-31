@@ -1,7 +1,6 @@
-//! The app's changes to films, shows, the diary and a Letterboxd import that
-//! carry an idempotency key. The gateway resolves titles and episodes with
-//! TMDB, signs uploads and presents the answer. One SQL function claims the
-//! operation, checks the key and runs the website's own writer.
+//! The app's new diary entries, which carry an idempotency key. One SQL
+//! function claims the operation, checks the key and runs the website's own
+//! writer.
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -49,44 +48,6 @@ struct Log {
     expected_version: Option<i32>,
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Add {
-    title_id: String,
-    status: String,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Status {
-    status: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    expected_version: Option<i32>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Mark {
-    season_number: u16,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    episode_number: Option<u16>,
-    through: bool,
-    watched: bool,
-    watched_on: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    expected_version: Option<i32>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Choice {
-    title_id: Option<String>,
-}
-
-#[derive(Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-struct Nothing {}
-
 struct Command {
     action: &'static str,
     id: Uuid,
@@ -112,88 +73,25 @@ fn version(value: Option<i32>) -> bool {
     matches!(value, None | Some(1..))
 }
 
-fn status(value: &str) -> bool {
-    matches!(
-        value,
-        "watchlist" | "watched" | "watching" | "finished" | "paused" | "dropped"
-    )
-}
-
 fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Read the signed path without percent-decoding or rewriting the UUID.
-    let path = uri.path().strip_prefix("/api/v1/watching/")?;
-    let parts: Vec<&str> = path.split('/').collect();
-    let (action, id, data, key, hash) = match (method, parts.as_slice()) {
-        (&Method::POST, ["diary"]) => {
-            let (log, mut data, key, hash) = decode::<Log>(body)?;
-            let fields = data.as_object_mut()?;
-            fields.remove("titleId");
-            if parse_uuid(&log.id)?.get_version_num() != 4
-                || !version(log.expected_version)
-                || !matches!(log.season_number, None | Some(0..=1000))
-                || !["watchedOn", "review", "tags", "rating"]
-                    .iter()
-                    .all(|name| fields.get(*name).is_none_or(|v| valid_field(name, v)))
-            {
-                return None;
-            }
-            ("log", parse_uuid(&log.title_id)?, data, key, hash)
-        }
-        (&Method::POST, ["titles"]) => {
-            let (add, _, key, hash) = decode::<Add>(body)?;
-            if !status(&add.status) {
-                return None;
-            }
-            let data = json!({"status":add.status});
-            ("add", parse_uuid(&add.title_id)?, data, key, hash)
-        }
-        (&Method::PUT, ["titles", id, "status"]) => {
-            let (change, data, key, hash) = decode::<Status>(body)?;
-            if !status(&change.status) || !version(change.expected_version) {
-                return None;
-            }
-            ("status", parse_uuid(id)?, data, key, hash)
-        }
-        (&Method::POST, ["titles", id, "episode-marks"]) => {
-            let (mark, data, key, hash) = decode::<Mark>(body)?;
-            if mark.season_number > 1000
-                || !matches!(mark.episode_number, None | Some(1..=10_000))
-                || (mark.through && mark.episode_number.is_none())
-                || (!mark.watched && mark.watched_on.is_some())
-                || !version(mark.expected_version)
-                || !valid_field("watchedOn", &data["watchedOn"])
-            {
-                return None;
-            }
-            ("episodes", parse_uuid(id)?, data, key, hash)
-        }
-        (&Method::POST, ["imports", "uploads"]) => {
-            let (_, data, key, hash) = decode::<Value>(body)?;
-            let mut data = crate::import_upload::upload(&serde_json::to_vec(&data).ok()?)?;
-            let id = data.as_object_mut()?.remove("id")?;
-            ("upload", parse_uuid(id.as_str()?)?, data, key, hash)
-        }
-        (&Method::DELETE, ["imports", id]) => {
-            let (_, data, key, hash) = decode::<Nothing>(body)?;
-            ("remove", parse_uuid(id)?, data, key, hash)
-        }
-        (&Method::PATCH, ["imports", id, "rows", row]) => {
-            let (choice, mut data, key, hash) = decode::<Choice>(body)?;
-            let position = row
-                .parse::<u32>()
-                .ok()
-                .filter(|n| *n <= 1_000_000 && n.to_string() == *row)?;
-            if let Some(title) = choice.title_id {
-                parse_uuid(&title).filter(|id| id.to_string() == title)?;
-            }
-            data["position"] = json!(position);
-            ("choose", parse_uuid(id)?, data, key, hash)
-        }
-        _ => return None,
-    };
+    if method != Method::POST || uri.path() != "/api/v1/watching/diary" {
+        return None;
+    }
+    let (log, mut data, key, hash) = decode::<Log>(body)?;
+    let fields = data.as_object_mut()?;
+    fields.remove("titleId");
+    if parse_uuid(&log.id)?.get_version_num() != 4
+        || !version(log.expected_version)
+        || !matches!(log.season_number, None | Some(0..=1000))
+        || !["watchedOn", "review", "tags", "rating"]
+            .iter()
+            .all(|name| fields.get(*name).is_none_or(|v| valid_field(name, v)))
+    {
+        return None;
+    }
     Some(Command {
-        action,
-        id,
+        action: "log",
+        id: parse_uuid(&log.title_id)?,
         data,
         key,
         hash,
@@ -222,50 +120,21 @@ fn checked_reply(cmd: &Command, value: Value) -> Option<Response> {
             return None;
         }
         let has_version = cmd.data.get("expectedVersion").is_some();
-        let status = match (code, cmd.action) {
-            ("unexecuted", "log" | "add" | "status" | "upload" | "choose") => {
+        let status = match code {
+            "unexecuted" => {
                 return Some(
                     (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response(),
                 );
             }
-            ("idempotency_key_reused", _) => StatusCode::CONFLICT,
-            ("not_found", action) if action != "upload" => StatusCode::NOT_FOUND,
-            ("not_added", "episodes") | ("id_taken", "log") | ("not_aired", "episodes") => {
-                StatusCode::CONFLICT
-            }
-            ("not_added" | "version_conflict", "log" | "status" | "episodes") if has_version => {
-                StatusCode::CONFLICT
-            }
-            ("episode_missing", "episodes") => StatusCode::NOT_FOUND,
-            ("row_not_found" | "film_not_found", "choose") => StatusCode::NOT_FOUND,
-            ("closed", "choose") | ("import_running", "remove") => StatusCode::CONFLICT,
-            ("title_not_found", "choose") if !cmd.data["titleId"].is_null() => {
-                StatusCode::NOT_FOUND
-            }
+            "idempotency_key_reused" | "id_taken" => StatusCode::CONFLICT,
+            "not_found" => StatusCode::NOT_FOUND,
+            "not_added" | "version_conflict" if has_version => StatusCode::CONFLICT,
             _ => return None,
         };
         return Some((status, Json(value)).into_response());
     }
     let replayed = value["replayed"].as_bool()?;
-    let status = value["status"].as_u64()?;
-    let allowed: &[u64] = match cmd.action {
-        "log" | "upload" => &[201],
-        "add" | "status" => &[200, 201],
-        "remove" => &[204],
-        _ => &[200],
-    };
-    let result = match cmd.action {
-        "add" => json!({"id":cmd.id}),
-        // Each attempt reserves an ID of its own. A repeat gets the first one.
-        "upload" if replayed => {
-            json!({"id":parse_uuid(value["result"]["id"].as_str()?)?})
-        }
-        "upload" => json!({"id":cmd.id}),
-        _ => Value::Null,
-    };
-    if !allowed.contains(&status)
-        || value != json!({"status":status,"result":result,"replayed":replayed})
-    {
+    if value != json!({"status":201,"result":null,"replayed":replayed}) {
         return None;
     }
     Some(Json(value).into_response())
@@ -369,79 +238,9 @@ mod tests {
     }
 
     #[test]
-    fn each_path_takes_its_own_method_and_fields() {
-        let title = format!("titles/{ID}");
-        let import = format!("imports/{ID}");
-        let mark = json!({"seasonNumber":1,"through":false,"watched":true,"watchedOn":null});
-        let upload = json!({"id":ID,"sizeBytes":5,"day":"2026/01/02","bucket":"b","region":"r","httpBase":"https://s.example/","cdnBase":null});
-        for (method, path, data, action) in [
-            (
-                Method::POST,
-                "titles".to_owned(),
-                json!({"titleId":ID,"status":"paused"}),
-                "add",
-            ),
-            (
-                Method::PUT,
-                format!("{title}/status"),
-                json!({"status":"paused","expectedVersion":3}),
-                "status",
-            ),
-            (
-                Method::POST,
-                format!("{title}/episode-marks"),
-                mark.clone(),
-                "episodes",
-            ),
-            (Method::POST, "imports/uploads".to_owned(), upload, "upload"),
-            (Method::DELETE, import.clone(), json!({}), "remove"),
-            (
-                Method::PATCH,
-                format!("{import}/rows/0"),
-                json!({"titleId":null}),
-                "choose",
-            ),
-        ] {
-            let cmd = parse(method, &path, data.clone()).unwrap();
-            assert_eq!((cmd.action, cmd.id.to_string()), (action, ID.to_owned()));
-            let mut extra = data;
-            extra["userId"] = json!("other");
-            for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
-                assert!(parse(method, &path, extra.clone()).is_none(), "{path}");
-            }
-        }
-        for row in ["01", "-1", "1000001", "x", ""] {
-            let path = format!("{import}/rows/{row}");
-            assert!(parse(Method::PATCH, &path, json!({"titleId":null})).is_none());
-        }
-        for fields in [
-            json!({"through":true}),
-            json!({"watched":false,"watchedOn":"2024-01-01"}),
-            json!({"episodeNumber":0}),
-        ] {
-            let mut bad = mark.clone();
-            bad.as_object_mut()
-                .unwrap()
-                .extend(fields.as_object().unwrap().clone());
-            assert!(parse(Method::POST, &format!("{title}/episode-marks"), bad).is_none());
-        }
-    }
-
-    #[test]
     fn only_this_commands_receipts_and_refusals_are_accepted() {
         let ok = |cmd: &Command, value: Value| checked_reply(cmd, value).map(|r| r.status());
         let receipt = |status: u16, result: Value, replayed: bool| json!({"status":status,"result":result,"replayed":replayed});
-        let add = parse(
-            Method::POST,
-            "titles",
-            json!({"titleId":ID,"status":"watched"}),
-        )
-        .unwrap();
-        for status in [200, 201] {
-            assert!(ok(&add, receipt(status, json!({"id":ID}), false)).is_some());
-        }
-        assert!(ok(&add, receipt(201, json!({"id":NEW.to_lowercase()}), true)).is_none());
-        assert!(ok(&add, receipt(204, json!({"id":ID}), false)).is_none());
         let mut entry = log(json!({})).unwrap();
         assert!(ok(&entry, receipt(201, Value::Null, true)).is_some());
         assert!(ok(&entry, receipt(200, Value::Null, false)).is_none());

@@ -1,5 +1,5 @@
-//! Bun authenticates and charges the shared search limit before delegation.
-//! A page with a picture is resolved entirely by Bun, on both clients.
+//! The caller authenticates and charges the shared search limit first, and
+//! resolves a page with a picture, for both clients.
 use axum::{
     Extension, Json,
     extract::{Query, State},

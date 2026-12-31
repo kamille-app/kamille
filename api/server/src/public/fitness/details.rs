@@ -37,14 +37,9 @@ pub(super) async fn workout(
     } else {
         timezone(&pool, &user.id, param(&params, "tz")).await?
     };
-    let result = crate::workout_reads::detail::<true>(
-        State(pool.clone()),
-        Extension(user.clone()),
-        Path(raw),
-        uri,
-        Query(params.clone()),
-    )
-    .await?;
+    let result =
+        crate::workout_reads::detail(State(pool.clone()), Extension(user.clone()), Path(raw), uri)
+            .await?;
     if !result.status().is_success() {
         return Ok(result);
     }

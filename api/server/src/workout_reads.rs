@@ -1,9 +1,9 @@
-//! Owner-only workouts. Direct mode resolves WHOOP day boundaries here.
+//! Owner-only workouts. WHOOP day boundaries are resolved here.
 //! Detail enrichment and signing live in public/fitness/details.rs.
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::{StatusCode, Uri},
+    http::Uri,
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -59,30 +59,19 @@ fn search_pattern(query: &str) -> Option<String> {
     Some(out)
 }
 
-// The mobile contract validates zones with Intl. Leave non-UTC names,
-// offsets and invalid forms to that validator rather than accepting aliases
-// that differ between Postgres and Intl.
-fn check_in_bun(params: &Params) -> bool {
-    param(params, "timeZone").is_some_and(|zone| !zone.eq_ignore_ascii_case("UTC"))
-}
-
 #[derive(FromRow)]
 struct PageRow {
     id: Uuid,
     started: Option<String>,
     created: String,
     item: Value,
-    has_whoop: bool,
 }
 
-pub(crate) async fn list<const DIRECT: bool>(
+pub(crate) async fn list(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
-    if !DIRECT && check_in_bun(&params) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let mut issues = Vec::new();
     let raw = param(&params, "limit").unwrap_or("20");
     let limit = raw.parse::<usize>().ok().filter(|n| {
@@ -131,13 +120,9 @@ pub(crate) async fn list<const DIRECT: bool>(
         return Ok(invalid(issues));
     };
 
-    let zone = if DIRECT {
-        match crate::app_zone(&pool, &user.id, &params).await {
-            Ok(z) => Some(z),
-            Err(r) => return Ok(r),
-        }
-    } else {
-        None
+    let zone = match crate::app_zone(&pool, &user.id, &params).await {
+        Ok(z) => z,
+        Err(r) => return Ok(r),
     };
     // Page the activities first. The per-activity aggregate cannot multiply
     // rows, so each non-warm-up set contributes once even without a weight.
@@ -194,14 +179,6 @@ pub(crate) async fn list<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    if !DIRECT
-        && rows
-            .iter()
-            .take(limit)
-            .any(|r| r.has_whoop && r.started.is_some())
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let next = (rows.len() > limit).then(|| {
         let last = &rows[limit - 1];
         Position {
@@ -267,14 +244,12 @@ fn exercises(sets: &[StoredSet]) -> Vec<Value> {
 struct Workout {
     activity: Value,
     rpe: Option<i32>,
-    defer: bool,
 }
-pub(crate) async fn detail<const DIRECT: bool>(
+pub(crate) async fn detail(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
     uri: Uri,
-    Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
     let mobile = uri.path().starts_with("/api/v1/");
     let missing = || {
@@ -294,9 +269,6 @@ pub(crate) async fn detail<const DIRECT: bool>(
     let Some(id) = parse_uuid(&raw) else {
         return Ok(missing());
     };
-    if !DIRECT && mobile && check_in_bun(&params) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let workout = sqlx::query_as::<_, Workout>(
         r#"
        SELECT rpe,
@@ -323,17 +295,9 @@ pub(crate) async fn detail<const DIRECT: bool>(
     .fetch_optional(&pool)
     .await
     .map_err(failed)?;
-    let Some(Workout {
-        activity: a,
-        rpe,
-        defer,
-    }) = workout
-    else {
+    let Some(Workout { activity: a, rpe }) = workout else {
         return Ok(missing());
     };
-    if !DIRECT && defer {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let sets = sqlx::query_as::<_, StoredSet>(
         "SELECT s.exercise_name,e.id AS exercise_id,e.tracking_type,s.set_type,s.reps,
           s.weight_kg::text AS weight_kg,s.duration_sec,s.distance_m,s.notes,s.order_index
@@ -348,14 +312,6 @@ pub(crate) async fn detail<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(failed)?;
-    // The Bun query does not define the order for tied positions.
-    if !DIRECT
-        && sets
-            .windows(2)
-            .any(|pair| pair[0].order_index == pair[1].order_index)
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let working = sets
         .iter()
         .filter(|set| set.set_type.as_deref() != Some("warmup"));

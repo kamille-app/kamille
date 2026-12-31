@@ -1,4 +1,4 @@
-//! The browser gateway validates the public forms. Only isolated profile
+//! The caller validates the public forms. Only isolated profile
 //! edits, local goal changes and complete manual targets cross this boundary.
 use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Deserializer, Serialize, de};

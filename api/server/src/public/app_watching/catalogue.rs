@@ -5,7 +5,7 @@ use crate::{
         input::invalid,
         media::{imports, screens},
     },
-    screen_titles::{FoundTitles, View},
+    screen_titles::View,
     web_watching::Direct,
 };
 use kamille_api::jobs::catalogue::Error;
@@ -63,14 +63,9 @@ pub(super) async fn search(
         .iter()
         .filter_map(|r| parse_uuid(r["id"].as_str()?))
         .collect();
-    screen_titles::search(
-        State(reader),
-        Extension(user),
-        Some(Extension(FoundTitles(ids))),
-        Some(Extension(Direct(writer))),
-    )
-    .await
-    .map_err(IntoResponse::into_response)
+    screen_titles::search(&reader, &user, ids, Direct(writer))
+        .await
+        .map_err(IntoResponse::into_response)
 }
 
 pub(super) async fn detail(

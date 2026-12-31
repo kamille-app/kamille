@@ -339,7 +339,7 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
     }
     let load = || {
         crate::book_details::book(
-            Some(Extension(Writer(Some(writer.clone())))),
+            Extension(Writer(Some(writer.clone()))),
             State(reader.clone()),
             Extension(user.clone()),
             Path(raw.clone()),
@@ -379,7 +379,7 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
 pub(super) async fn search(
     State(reader): State<PgPool>,
     Extension(user): Extension<User>,
-    context: Option<Extension<crate::book_connection::HardcoverContext>>,
+    context: Extension<crate::book_connection::HardcoverContext>,
     catalogue: Option<Extension<Catalogue>>,
     params: axum::extract::Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::ApiError> {

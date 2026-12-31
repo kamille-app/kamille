@@ -203,14 +203,11 @@ pub async fn mobile_zone(
     Ok(None)
 }
 
-pub async fn mobile_day<const DIRECT: bool>(
+pub async fn mobile_day(
     pool: &PgPool,
     user: &str,
     requested: Option<&str>,
 ) -> Result<(NaiveDate, String), Response> {
-    if !DIRECT {
-        return day_for(pool, user, requested).await;
-    }
     let Some((zone, sql_zone)) = mobile_zone(pool, user, requested)
         .await
         .map_err(|e| ApiError::mobile(e).into_response())?

@@ -1,5 +1,5 @@
 //! Lists visible to the signed-in participant. The views expose only outgoing
-//! blocks and pending requests. Bun resolves avatars for the entire page.
+//! blocks and pending requests. The caller resolves avatars for the entire page.
 use axum::{
     Extension, Json,
     extract::{Query, State},
@@ -16,8 +16,8 @@ use crate::{
     pagination::{decode_cursor, encode_cursor, invalid, is_timestamp, param},
 };
 
-// Only the direct web transport supplies this marker and resolves a full
-// page of visible avatars. The gateway and mobile contracts still defer.
+// The web routes supply this marker and resolve a full page of visible
+// avatars. The app routes that go without it defer such a page.
 #[derive(Clone, Copy)]
 pub(crate) struct Direct;
 
@@ -275,7 +275,6 @@ struct Request {
 }
 
 pub(crate) async fn web_requests(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
@@ -304,9 +303,6 @@ pub(crate) async fn web_requests(
     let mut outgoing = Vec::new();
     for row in rows {
         let p = row.person;
-        if direct.is_none() && p.has_picture {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        }
         let list = if row.direction == "received" {
             &mut incoming
         } else {

@@ -55,7 +55,6 @@ tokio = { workspace = true, features = [
   "time",
 ] }
 tower = { version = "0.5", features = ["util"] }
-tower-http = { version = "0.6", features = ["set-header", "timeout"] }
 tracing = { workspace = true }
 tracing-subscriber = "0.3"
 uuid = { workspace = true }
