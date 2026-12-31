@@ -51,11 +51,15 @@ Then open `http://localhost:8080` in your browser.
 ## What you need
 
 - **Processor:** AMD64 or ARM64.
-- **Download:** about 100 MB for the two Kamille images, compressed. The
-  database, queue and storage images come on top.
-- **Memory:** the API may use 1 GiB and the web container 512 MiB, see
-  [memory limits](#memory-limits). PostgreSQL, Redis and the storage need
-  memory beside them.
+- **Disk:** about 1 GB for the images of one release, and about 100 MB for an
+  empty installation. An upgrade needs another 300 MB until you remove the old
+  images. Your entries and pictures come on top.
+- **Memory:** right after the start, with one account, all containers together
+  used about 280 MiB. **How much a busy installation needs is not measured.**
+  Pictures and imports need far more for a moment, which is why the API may
+  use up to 1 GiB. See [memory limits](#memory-limits).
+
+These numbers come from CI on an AMD64 machine with 16 GB of memory.
 
 ## What starts
 

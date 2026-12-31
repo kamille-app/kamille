@@ -37,14 +37,7 @@ mkdir "$install"
 cp compose.yaml "$install/"
 sh scripts/configure.sh "$install/.env"
 printf 'KAMILLE_API_IMAGE=%s-api\nKAMILLE_WEB_IMAGE=%s-web\n' "$project" "$project" >>"$install/.env"
-free -m
-nproc
-( while sleep 2; do awk '/MemAvailable/{print $2}' /proc/meminfo; done ) >"$scratch/mem" & sampler=$!
-SECONDS=0
 dc -f compose.build.yaml build api web
-echo "BUILD seconds $SECONDS, least available MiB $(($(sort -n "$scratch/mem" | head -1) / 1024))"
-kill "$sampler"
-docker system df
 stack up -d --build
 ready() {
   curl --noproxy '*' --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/readyz >/dev/null
