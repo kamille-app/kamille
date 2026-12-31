@@ -82,10 +82,10 @@ try {
   // When one of these fails, look for a new import in the root layout or the
   // page. Raise a limit only for something each visitor to that page needs.
   const limits: [path: string, ready: string, limit: number][] = [
-    ["/", "Bring your apps along.", 540_000],
-    ["/privacy", "Privacy on this server", 575_000],
-    ["/oauth/consent?state=test", "Not found", 575_000],
-    ["/dashboard", "Complete Your Profile", 960_000],
+    ["/", "Bring your apps along.", 530_000],
+    ["/privacy", "Privacy on this server", 530_000],
+    ["/oauth/consent?state=test", "Not found", 520_000],
+    ["/dashboard", "Complete Your Profile", 860_000],
   ];
   const chunkRule = readFileSync(
     resolve(import.meta.dirname, "../../Caddyfile"),
@@ -101,6 +101,7 @@ try {
       const visitor = await browser.newContext({ serviceWorkers: "block" });
       const tab = await visitor.newPage();
       let size = 0;
+      const landing: string[] = [];
       await tab.route("**/*", (route) => {
         const { pathname } = new URL(route.request().url());
         if (route.request().isNavigationRequest())
@@ -121,6 +122,8 @@ try {
         const file = resolve(client, "." + pathname);
         assert.ok(file.startsWith(client + sep) && existsSync(file), pathname);
         if (file.endsWith(".js")) size += statSync(file).size;
+        if (/\/assets\/routes-[\w-]{8}\.(?:js|css)$/.test(pathname))
+          landing.push(pathname);
         return route.fulfill({ path: file, headers });
       });
       await tab.goto(origin + path);
@@ -128,6 +131,8 @@ try {
       await tab.waitForLoadState("networkidle");
       console.log(`${path} loads ${size} of at most ${limit} bytes of script`);
       assert.ok(size > 0 && size < limit, `${path} loads ${size} bytes`);
+      // The shell comes from the landing page. Others must not load its files.
+      assert.equal(landing.length, path === "/" ? 2 : 0, `${path}: ${landing}`);
       await visitor.close();
     })
   );
@@ -301,11 +306,20 @@ try {
   await page.getByRole("button", { name: "Sign In" }).last().click();
   await page.getByRole("dialog", { name: "Sign In" }).waitFor();
   await page.goto(origin + "/?auth=reset-password");
-  // The header and the end of the page both open it, one above the other.
-  await page
-    .locator('[role="dialog"]', { hasText: "Reset password" })
-    .first()
-    .waitFor();
+  await page.getByRole("dialog", { name: "Reset password" }).waitFor();
+  assert.equal(await page.locator('[role="dialog"]').count(), 1);
+
+  // Without a connection a press leaves the page as it is and says why. The
+  // same button works once the connection is back.
+  await page.goto(origin + "/");
+  await page.locator("#integrations").waitFor();
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Sign In" }).first().click();
+  await page.getByRole("alert").getByText("You're offline.").waitFor();
+  assert.ok(await page.locator("#integrations").isVisible());
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Sign In" }).first().click();
+  await page.getByRole("dialog", { name: "Sign In" }).waitFor();
 
   // A tab from before a release reloads for a missing dialog, then opens it.
   await page.goto(origin + "/");
@@ -363,6 +377,18 @@ try {
     .getByText("No books on this shelf yet.", { exact: false })
     .first()
     .waitFor();
+  // The search window loads with its shortcut and keeps what is typed.
+  await context.setOffline(true);
+  await page.keyboard.press("Control+k");
+  await page.locator("[data-sonner-toast]", { hasText: "offline" }).waitFor();
+  assert.equal(await page.getByRole("dialog").count(), 0);
+  await context.setOffline(false);
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("m");
+  await page.getByRole("dialog", { name: "Search and commands" }).waitFor();
+  assert.equal(await page.getByRole("combobox").inputValue(), "m");
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "detached" });
   // A second document announces logout. Only the fresh bootstrap 401
   // authorizes the tab to discard the open account.
   const other = await page.context().newPage();
@@ -430,7 +456,7 @@ try {
   );
   assert.ok(blocked, "An unlisted inline script must trigger CSP");
   console.log(
-    "SPA passed CSP, connections, Privacy, script sizes, missing page files, sign-in dialogs, password reset, consent, profile redirect, live workouts, Books and logout."
+    "SPA passed CSP, connections, Privacy, script sizes, missing page files, sign-in dialogs, no connection, search, password reset, consent, profile redirect, live workouts, Books and logout."
   );
 } finally {
   await browser.close();

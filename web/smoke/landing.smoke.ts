@@ -38,5 +38,5 @@ flow("a visitor can explore the illustrated week on a phone", async () => {
   expect(await opacity()).toBe("1");
 
   expect(initialJs).toBeGreaterThan(0);
-  expect(initialJs).toBeLessThan(540_000);
+  expect(initialJs).toBeLessThan(530_000);
 });

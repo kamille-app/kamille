@@ -41,6 +41,8 @@ bun run test scripts/spa
 The [build script](../web/scripts/spa/build.ts) stages the client sources,
 public files and config in a temporary root to isolate dotenv files. It
 needs loopback for prerendering. Only the anonymous root shell is prerendered.
+It is rendered at `/`, so the build [keeps the landing page's own
+files](../web/scripts/spa/landing-files.ts) from loading on other pages.
 Anything in it, including loader data, is public. The build rejects Start
 RPC imports and removes the temporary build tree. Publish only
 **`web/dist/spa/client`**.
@@ -136,9 +138,10 @@ is unavailable or when it already reloaded for this reason in the last five
 minutes. API errors never cause a reload. Neither do files that load after
 the page, such as the map or the upload code, so that a reload cannot discard
 what someone is typing. Those features fail until the person reloads the page.
+The search window and the goals and streak sheets say so in a short message.
 The sign-in dialogs and the theme menu of public pages are an exception. They
 load with the first press, when no form is open yet, so a missing file reloads
-the page. Keeping the chunks of earlier builds avoids both cases.
+the page. Without a connection a press only says that one is needed. Keeping the chunks of earlier builds avoids both cases.
 
 The reload needs a 404 for a missing chunk and a shell that is not cached.
 It is part of the bundled scripts and needs no change to the content security
