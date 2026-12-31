@@ -61,6 +61,8 @@ which crate may use which.
 - A feature crate may use both, but no other feature.
 - In a feature crate `src/core` knows no framework, no database and no
   `kamille-platform`. `src/outbound` does not know `src/inbound`.
+- Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
+  A test uses `AppSession::for_tests()`.
 
 An exception goes in [layers.toml](../api/layers.toml) with a reason. One that is
 no longer needed fails the check. There is no feature crate yet, so today only the

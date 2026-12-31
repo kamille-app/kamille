@@ -142,7 +142,7 @@ pub(super) async fn summary(
         std::sync::LazyLock::new(kamille_api::jobs::push::configured);
     let row = sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_device_status($1,$2)")
         .bind(&user.id)
-        .bind(hex::encode(Sha256::digest(session.id.as_bytes())))
+        .bind(hex::encode(Sha256::digest(session.id().as_bytes())))
         .persistent(*PREPARE)
         .fetch_one(&writer)
         .await;
@@ -225,7 +225,7 @@ pub(super) async fn device<const BODY: bool>(
     .bind(&user.id)
     .bind(Uuid::new_v4())
     .bind(action)
-    .bind(hex::encode(Sha256::digest(session.id.as_bytes())))
+    .bind(hex::encode(Sha256::digest(session.id().as_bytes())))
     .bind(data)
     .bind(key)
     .bind(hash);

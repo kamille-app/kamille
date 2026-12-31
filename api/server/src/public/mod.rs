@@ -416,16 +416,16 @@ async fn authenticated<const APP: bool>(
         id: principal.session.user_id.clone(),
     });
     if APP {
-        req.extensions_mut().insert(AppSession {
-            id: principal.session.session_id.clone(),
-            signed_in_at: principal.session.created_at.and_utc().timestamp_millis(),
-        });
+        req.extensions_mut().insert(AppSession::after_sign_in(
+            principal.session.session_id.clone(),
+            principal.session.created_at.and_utc().timestamp_millis(),
+        ));
     }
     if !principal.profile.is_null() {
-        req.extensions_mut().insert(SignIn {
-            id: principal.session.session_id.clone(),
-            until: principal.session.created_at.and_utc().timestamp_millis() + 900000,
-        });
+        req.extensions_mut().insert(SignIn::after_sign_in(
+            principal.session.session_id.clone(),
+            principal.session.created_at.and_utc().timestamp_millis() + 900000,
+        ));
         req.extensions_mut()
             .insert(bootstrap::Account(principal.profile));
     }
@@ -714,6 +714,64 @@ pub(crate) fn healthy() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn the_sign_in_check_tells_handlers_about_the_session() {
+        use serde_json::{Value, json};
+        use tower::ServiceExt;
+        async fn seen<const APP: bool>(profile: Value) -> Value {
+            let signed_in = chrono::DateTime::from_timestamp_millis(1_700_000_000_123)
+                .unwrap()
+                .naive_utc();
+            let principal = move || Principal::<APP> {
+                session: Session {
+                    user_id: "sam".into(),
+                    session_id: "session-of-sam".into(),
+                    created_at: signed_in,
+                    // Neither of these may stand in for the time of the sign-in.
+                    expires_at: signed_in + chrono::Duration::days(30),
+                    updated_at: signed_in + chrono::Duration::days(1),
+                },
+                cookies: HeaderMap::new(),
+                profile: profile.clone(),
+            };
+            let handler = |req: Request| async move {
+                let all = req.extensions();
+                axum::Json(json!({
+                    "user": all.get::<User>().map(|u| &u.id),
+                    "app": all.get::<AppSession>().map(|s| (s.id(), s.signed_in_at())),
+                    "web": all.get::<SignIn>().map(|s| (s.id(), s.until())),
+                }))
+            };
+            let check = move |req: Request, next: Next| authenticated(principal(), req, next);
+            let app: Router = Router::new()
+                .route("/", get(handler))
+                .layer(axum::middleware::from_fn(check));
+            let response = app
+                .oneshot(Request::get("/").body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let body = to_bytes(response.into_body(), 4096).await.unwrap();
+            serde_json::from_slice(&body).unwrap()
+        }
+        let app = json!(["session-of-sam", 1_700_000_000_123_i64]);
+        // A sign-in counts as recent for 15 minutes.
+        let web = json!(["session-of-sam", 1_700_000_900_123_i64]);
+        let profile = json!({"id": "sam"});
+        assert_eq!(
+            seen::<true>(profile.clone()).await,
+            json!({"user": "sam", "app": app, "web": web})
+        );
+        assert_eq!(
+            seen::<false>(profile).await,
+            json!({"user": "sam", "app": null, "web": web})
+        );
+        // Only some routes load the profile.
+        assert_eq!(
+            seen::<true>(Value::Null).await,
+            json!({"user": "sam", "app": app, "web": null})
+        );
+    }
 
     #[test]
     fn standalone_requires_registered_and_running_workers() {
