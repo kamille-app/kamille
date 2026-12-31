@@ -5,7 +5,7 @@ use super::{
     Contract,
     limits::{Bucket, Limits},
 };
-use crate::User;
+use crate::{ApiError, User};
 use axum::{
     http::{StatusCode, header},
     response::Response,
@@ -27,10 +27,22 @@ pub(super) const WAIT: u64 = 5;
 /// Why a change has no result.
 #[derive(Debug, PartialEq)]
 pub(super) enum Missed {
-    /// The ones before it took too long. It has not started.
+    /// The ones before it took too long. It has changed nothing.
     Busy,
     /// It started and broke off.
     Failed,
+}
+
+impl From<sqlx::Error> for Missed {
+    /// A change can also wait in the database: for a connection, or for a lock
+    /// until PostgreSQL ends its statement. Neither leaves anything behind.
+    fn from(error: sqlx::Error) -> Self {
+        let code = error.as_database_error().and_then(|e| e.code());
+        let waited = matches!(error, sqlx::Error::PoolTimedOut)
+            || matches!(code.as_deref(), Some("55P03" | "57014"));
+        ApiError::log_database_error(error);
+        if waited { Self::Busy } else { Self::Failed }
+    }
 }
 
 impl Missed {
@@ -161,6 +173,50 @@ mod tests {
             StatusCode::INTERNAL_SERVER_ERROR
         );
         assert_eq!(Missed::Busy.app().headers()[header::RETRY_AFTER], "5");
+    }
+
+    #[derive(Debug)]
+    struct Refusal(&'static str);
+    impl std::fmt::Display for Refusal {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(self.0)
+        }
+    }
+    impl std::error::Error for Refusal {}
+    impl sqlx::error::DatabaseError for Refusal {
+        fn message(&self) -> &str {
+            self.0
+        }
+        fn code(&self) -> Option<std::borrow::Cow<'_, str>> {
+            Some(self.0.into())
+        }
+        fn as_error(&self) -> &(dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn as_error_mut(&mut self) -> &mut (dyn std::error::Error + Send + Sync + 'static) {
+            self
+        }
+        fn into_error(self: Box<Self>) -> Box<dyn std::error::Error + Send + Sync + 'static> {
+            self
+        }
+        fn kind(&self) -> sqlx::error::ErrorKind {
+            sqlx::error::ErrorKind::Other
+        }
+    }
+
+    #[test]
+    fn a_change_that_waited_in_the_database_can_come_back() {
+        let refused = |code| sqlx::Error::Database(Box::new(Refusal(code)));
+        for error in [
+            sqlx::Error::PoolTimedOut,
+            refused("55P03"),
+            refused("57014"),
+        ] {
+            assert_eq!(Missed::from(error), Missed::Busy);
+        }
+        for error in [sqlx::Error::PoolClosed, refused("23505"), refused("40P01")] {
+            assert_eq!(Missed::from(error), Missed::Failed);
+        }
     }
 
     #[tokio::test]

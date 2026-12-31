@@ -39,7 +39,7 @@ async fn ticket(
     op: Uuid,
     slug: &str,
     since: Option<DateTime<Utc>>,
-) -> Result<Value, ApiError> {
+) -> Result<Value, Missed> {
     let request = async move |db: &PgPool, user: &str, slug: &str| {
         sqlx::query_scalar("SELECT public.kamille_api_mobile_sync($1,$2,$3,$4)")
             .bind(user)
@@ -54,13 +54,11 @@ async fn ticket(
     // them with the others.
     let result = if slug == "todoist" {
         let (db, owner) = (writer.clone(), user.to_owned());
-        lane::run(user, async move { request(&db, &owner, "todoist").await })
-            .await
-            .map_err(|_| ApiError::Mobile)?
+        lane::run(user, async move { request(&db, &owner, "todoist").await }).await?
     } else {
         request(writer, user, slug).await
     };
-    result.map_err(ApiError::mobile)
+    result.map_err(Missed::from)
 }
 
 async fn request(
@@ -80,7 +78,10 @@ async fn request(
         return Ok(refusal(surface, slug, "missing", None));
     }
     let op = Uuid::new_v4();
-    let result = ticket(&writer, &user.id, op, slug, None).await?;
+    let result = match ticket(&writer, &user.id, op, slug, None).await {
+        Ok(result) => result,
+        Err(why) => return Ok(why.app()),
+    };
     if result["status"] != "queued" {
         return Ok(refusal(
             surface,
@@ -96,7 +97,10 @@ async fn request(
     // Re-read a single accepted request. Never resubmit or cancel on timeout.
     let finished = loop {
         sleep(pause).await;
-        let result = ticket(&writer, &user.id, op, slug, Some(since)).await?;
+        let result = match ticket(&writer, &user.id, op, slug, Some(since)).await {
+            Ok(result) => result,
+            Err(why) => return Ok(why.app()),
+        };
         match result["status"].as_str() {
             Some("done") => break result,
             Some("running" | "waiting") if Instant::now() >= deadline => break Value::Null,

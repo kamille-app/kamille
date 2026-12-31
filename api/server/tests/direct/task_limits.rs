@@ -1,5 +1,5 @@
 use super::{LOGIN, ORIGIN, URL, check, database};
-use reqwest::{Client, Method, RequestBuilder, StatusCode, header};
+use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 use uuid::Uuid;
@@ -195,14 +195,15 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
     .await;
     let path = format!("/{}", made["task"]["id"].as_str().unwrap());
     let change = |priority: u8| usual.web(Method::PATCH, &path, json!({"priority":priority}));
-    // Stands for a long change of the usual account: the lock that each of its
-    // changes takes in the database.
+    // Stands for a long change of an account: the lock that each of its changes
+    // takes in the database.
     let writer = sqlx::PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
-    let hold = async || {
+    let hold = async |user: &str| {
         let mut held = writer.begin().await.unwrap();
-        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('auth-parity:task-tree')::bigint)")
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1||':task-tree')::bigint)")
+            .bind(user)
             .execute(&mut *held)
             .await
             .unwrap();
@@ -218,28 +219,36 @@ async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
 
     // The clients of these changes go away before the answer. The first change
     // still runs, the others never start, and the other account goes on.
-    let held = hold().await;
+    let held = hold("auth-parity").await;
     for i in 0..8 {
         let left = change(1 + i % 4).timeout(Duration::from_millis(100));
         assert!(left.send().await.is_err());
     }
     quick().await;
-    // Those that keep waiting are told when to come back.
+    // Those that keep waiting are told when to come back. The first in line
+    // gets its turn and gives up on the lock, the other gives up on its turn.
+    let come_back = |reply: Response| {
+        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(reply.headers()[header::RETRY_AFTER], "5");
+    };
     let sent = json!({"version":1,"title":"In line"});
     let waiting = tokio::join!(
         change(3).send(),
-        usual.app(Method::PATCH, &path, sent).send(),
+        usual.app(Method::PATCH, &path, sent.clone()).send(),
         quick()
     );
-    let replies = [waiting.0.unwrap(), waiting.1.unwrap()];
-    for reply in &replies {
-        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
-    }
-    let told = replies
-        .iter()
-        .filter(|reply| reply.headers().contains_key(header::RETRY_AFTER))
-        .count();
-    assert!(told >= 1);
+    come_back(waiting.0.unwrap());
+    come_back(waiting.1.unwrap());
+    // Whoever was first, both ways into the database say so.
+    let also = hold("auth-room").await;
+    let batch = json!({"action":"delete","taskIds":[Uuid::new_v4()]});
+    let waiting = tokio::join!(
+        usual.app(Method::PATCH, &path, sent).send(),
+        other.web(Method::POST, "/bulk", batch).send()
+    );
+    come_back(waiting.0.unwrap());
+    come_back(waiting.1.unwrap());
+    also.rollback().await.unwrap();
     held.rollback().await.unwrap();
 
     // The same while only the task is held, which comments wait for as well.

@@ -1,6 +1,11 @@
 mod calendar;
 mod oauth;
-use super::{Writer, crypto::Key, input::Input, lane};
+use super::{
+    Writer,
+    crypto::Key,
+    input::Input,
+    lane::{self, Missed},
+};
 use crate::{ApiError, User, database::PREPARE, github_reads, integration_directory, sync_history};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
@@ -183,11 +188,7 @@ async fn github_activity(
     github_reads::read(state, user, uri, h).await
 }
 
-async fn queue(writer: &Writer, id: &str, provider: &str, setup: bool) -> Result<Value, ApiError> {
-    let db = writer.0.as_ref().ok_or(ApiError::Web(
-        StatusCode::SERVICE_UNAVAILABLE,
-        "Sync unavailable",
-    ))?;
+async fn queue(db: &PgPool, id: &str, provider: &str, setup: bool) -> Result<Value, Missed> {
     let request = async move |db: &PgPool, id: &str, provider: &str| {
         sqlx::query_scalar("SELECT public.kamille_api_queue_sync($1,$2,$3,$4)")
             .bind(id)
@@ -202,17 +203,17 @@ async fn queue(writer: &Writer, id: &str, provider: &str, setup: bool) -> Result
     // them with the others.
     let result = if provider == "todoist" {
         let (db, owner) = (db.clone(), id.to_owned());
-        lane::run(id, async move { request(&db, &owner, "todoist").await })
-            .await
-            .map_err(|_| ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Sync unavailable"))?
+        lane::run(id, async move { request(&db, &owner, "todoist").await }).await?
     } else {
         request(db, id, provider).await
     };
-    result.map_err(|e| ApiError::database(e, "Could not request sync"))
+    result.map_err(Missed::from)
 }
 async fn setup(Extension(writer): Extension<Writer>, Extension(user): Extension<User>) -> Response {
-    if github_slug().is_some() {
-        let _ = queue(&writer, &user.id, "github", true).await;
+    if github_slug().is_some()
+        && let Some(db) = &writer.0
+    {
+        let _ = queue(db, &user.id, "github", true).await;
     }
     (
         StatusCode::FOUND,
@@ -228,7 +229,21 @@ async fn sync(
 ) -> Result<Response, ApiError> {
     let provider = uri.path().split('/').nth(3).unwrap_or_default();
     visible(&pool, &user.id, provider).await?;
-    let result = queue(&writer, &user.id, provider, false).await?;
+    const UNAVAILABLE: ApiError =
+        ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Sync unavailable");
+    let db = writer.0.as_ref().ok_or(UNAVAILABLE)?;
+    let result = match queue(db, &user.id, provider, false).await {
+        Ok(result) => result,
+        Err(Missed::Busy) => {
+            return Ok(([(header::RETRY_AFTER, lane::WAIT)], UNAVAILABLE).into_response());
+        }
+        Err(Missed::Failed) => {
+            return Err(ApiError::Web(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "Could not request sync",
+            ));
+        }
+    };
     match result["status"].as_str() {
         Some("hidden") => Err(ApiError::Web(StatusCode::NOT_FOUND, "Not found")),
         Some("missing") => Err(ApiError::Web(
@@ -242,10 +257,7 @@ async fn sync(
         Some("queued" | "running") => {
             Ok((StatusCode::ACCEPTED, Json(json!({"runId":result["runId"]}))).into_response())
         }
-        _ => Err(ApiError::Web(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "Sync unavailable",
-        )),
+        _ => Err(UNAVAILABLE),
     }
 }
 
