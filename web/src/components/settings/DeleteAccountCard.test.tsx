@@ -39,6 +39,8 @@ function stubApi(
     vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === "POST") {
         posts.push(JSON.parse(String(init.body)));
+        // The session is gone before the page hears that the deletion worked.
+        if (answer.status === 200) client.setQueryData(["user"], null);
         return Response.json(answer.body, { status: answer.status });
       }
       return Response.json(info);
@@ -47,8 +49,9 @@ function stubApi(
   return posts;
 }
 
+let client: QueryClient;
 async function openDialog() {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   client.setQueryData(["user"], { id: "kim-id" });
