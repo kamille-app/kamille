@@ -72,6 +72,8 @@ END;
 $test$;
 -- No external weather queries. Test the schedule's read and write boundaries
 -- after the peer has stopped, using only synthetic rounded locations.
+-- One transaction, so that every step has the same day.
+BEGIN;
 INSERT INTO public.weather_locations(user_id,effective_from,name,latitude_tenths,longitude_tenths,created_at,updated_at)
  VALUES ('probe',current_date-1,'Old',1,1,now(),now()),('probe',current_date,'Current',20,0,now(),now());
 SET ROLE km_test_worker;
@@ -100,6 +102,7 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND bool_and(final=(date<current_date)) AND max(temperature_max_c)=15 FROM public.weather_days);
 END;
 $test$;
+COMMIT;
 DO $test$
 BEGIN
  ASSERT (SELECT count(*)=1 AND bool_and(key='keep') FROM public.usage_counters);
