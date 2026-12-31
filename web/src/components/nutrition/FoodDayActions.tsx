@@ -221,6 +221,8 @@ function DayStatusItems({
   );
 }
 
+type Unit = "kg" | "lbs";
+
 export function WeightForm({
   date,
   unit,
@@ -228,15 +230,17 @@ export function WeightForm({
   onSaved,
 }: {
   date: string;
-  unit: "kg" | "lbs";
+  unit: Unit;
   weighInKg: number | null;
   onSaved?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [value, setValue] = useState("");
   const save = useMutation({
-    mutationFn: async () => {
-      const amount = requiredTypedNumber(value, "a weight");
+    // The entry comes with the tap. Without a connection this runs later,
+    // when the page can show another day, number or unit.
+    mutationFn: async (entry: { day: string; typed: string; unit: Unit }) => {
+      const amount = requiredTypedNumber(entry.typed, "a weight");
       if (amount <= 0) {
         throw new Error("Enter a weight");
       }
@@ -244,9 +248,14 @@ export function WeightForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recordedAt: date,
+          recordedAt: entry.day,
           measurements: [
-            { name: "Weight", kind: "weight", value: amount, unit },
+            {
+              name: "Weight",
+              kind: "weight",
+              value: amount,
+              unit: entry.unit,
+            },
           ],
         }),
       });
@@ -254,17 +263,17 @@ export function WeightForm({
         throw new Error("Weight could not be saved");
       }
     },
-    onSuccess: async () => {
-      setValue("");
+    onSuccess: async (_, { day, typed }) => {
+      setValue((now) => (now === typed ? "" : now));
       await queryClient.invalidateQueries({
-        queryKey: ["nutrition-day", date],
+        queryKey: ["nutrition-day", day],
       });
       await queryClient.invalidateQueries({ queryKey: ["fitness-progress"] });
       await queryClient.invalidateQueries({ queryKey: ["nutrition-strategy"] });
       toast.success("Weight logged");
       onSaved?.();
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { day }) => {
       toast.error(
         saveFailure(
           error,
@@ -272,7 +281,7 @@ export function WeightForm({
           "the day before you log it again"
         )
       );
-      void queryClient.invalidateQueries({ queryKey: ["nutrition-day", date] });
+      void queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
       void queryClient.invalidateQueries({ queryKey: ["fitness-progress"] });
     },
   });
@@ -283,7 +292,7 @@ export function WeightForm({
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate();
+        save.mutate({ day: date, typed: value, unit });
       }}
     >
       {logged == null ? null : (
