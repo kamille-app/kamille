@@ -207,7 +207,7 @@ what it writes there.
 [database logins](../api/README.md#migrations-and-database-access). A
 connection address that is missing or does not work stops the API with a
 message that names the connection, such as `missing DATABASE_URL` or
-`auth database unavailable`.
+`auth database unavailable`. A busy database gets a few seconds first.
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
