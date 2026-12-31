@@ -2018,6 +2018,7 @@ dependencies = [
  "jsonwebtoken",
  "kamille-platform",
  "kamille-shared",
+ "memchr",
  "percent-encoding",
  "rand 0.8.8",
  "redis",

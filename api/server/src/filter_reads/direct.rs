@@ -7,6 +7,10 @@ use std::sync::LazyLock;
 
 pub(super) type Groups = Vec<(String, Predicate)>;
 
+// The same numbers as in web/src/lib/tasks/filter-query.ts.
+const LISTS: usize = 32;
+const TERMS: usize = 100;
+
 pub(super) fn compile(query: &str, today: NaiveDate, names: &Names) -> Result<Groups, String> {
     if js_trim(query).is_empty() {
         return Err("Write a query, like today | overdue.".into());
@@ -18,6 +22,7 @@ pub(super) fn compile(query: &str, today: NaiveDate, names: &Names) -> Result<Gr
     let mut depth = 0usize;
     let mut chars = query.char_indices();
     let mut start = 0;
+    let mut terms = 0;
     loop {
         let end = match chars.next() {
             Some((_, '\\')) => {
@@ -40,6 +45,9 @@ pub(super) fn compile(query: &str, today: NaiveDate, names: &Names) -> Result<Gr
         if js_trim(raw).is_empty() {
             return Err("A comma has no list after it.".into());
         }
+        if groups.len() == LISTS {
+            return Err(format!("A query can have at most {LISTS} lists."));
+        }
         let mut title = String::new();
         let mut iter = js_trim(raw).chars();
         while let Some(c) = iter.next() {
@@ -53,6 +61,7 @@ pub(super) fn compile(query: &str, today: NaiveDate, names: &Names) -> Result<Gr
             tokens: tokenize(raw).into_iter().peekable(),
             today,
             names,
+            terms,
         };
         let predicate = parser.list(0)?;
         if let Some(token) = parser.tokens.next() {
@@ -62,6 +71,7 @@ pub(super) fn compile(query: &str, today: NaiveDate, names: &Names) -> Result<Gr
                 misplaced(&token)
             });
         }
+        terms = parser.terms;
         groups.push((title, predicate));
         if end == query.len() {
             return Ok(groups);
@@ -104,6 +114,7 @@ struct Parser<'a> {
     tokens: std::iter::Peekable<std::vec::IntoIter<String>>,
     today: NaiveDate,
     names: &'a Names,
+    terms: usize,
 }
 
 impl Parser<'_> {
@@ -151,7 +162,11 @@ impl Parser<'_> {
                 .any(|all| all.iter().all(|(negate, p)| p(task) != *negate))
         }))
     }
-    fn predicate(&self, text: &str) -> Result<Predicate, String> {
+    fn predicate(&mut self, text: &str) -> Result<Predicate, String> {
+        self.terms += 1;
+        if self.terms > TERMS {
+            return Err(format!("A query can have at most {TERMS} terms."));
+        }
         let lower = normal(text);
         if ["assigned to:", "assigned by:", "added by:"]
             .iter()
@@ -297,5 +312,22 @@ mod tests {
         }
         assert!(parse(&format!("{}all{}", "(".repeat(80), ")".repeat(80))).is_err());
         assert!(parse(&"!".repeat(1025)).is_err());
+    }
+    #[test]
+    fn queries_take_at_most_32_lists_and_100_terms() {
+        let error = |q: &str| crate::filter_reads::validate(q).err().unwrap_or_default();
+        let lists = |n: usize| vec!["p4"; n].join(",");
+        let terms = |n: usize| vec!["p4"; n].join("|");
+        assert_eq!(error(&lists(32)), "");
+        assert_eq!(error(&lists(33)), "A query can have at most 32 lists.");
+        // Neither an escaped comma nor one in parentheses starts a list.
+        assert_eq!(error(&format!("{}, @a\\,b", lists(31))), "");
+        assert!(!error(&format!("{}, (p4, p4)", lists(31))).contains("32"));
+        assert_eq!(error(&terms(100)), "");
+        assert_eq!(error(&terms(101)), "A query can have at most 100 terms.");
+        assert_eq!(
+            error(&format!("{}, {}", terms(50), terms(51))),
+            "A query can have at most 100 terms."
+        );
     }
 }
