@@ -196,6 +196,10 @@ fn writer_connections(value: Result<String, env::VarError>) -> Result<u32, &'sta
     .ok_or("KAMILLE_API_WRITER_CONNECTIONS must be a number from 1 to 100")
 }
 
+/// How long a busy database may take to let the writer in when the API starts.
+/// A request waits less.
+const WRITER_START: Duration = Duration::from_secs(10);
+
 async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str> {
     let options = PgConnectOptions::from_str(url)
         .map_err(|_| "invalid writer URL")?
@@ -203,16 +207,20 @@ async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str
         // Mobile idempotency locks use a five-second deadline in both stacks.
         .options([("timezone", "UTC"), ("statement_timeout", "5300")])
         .disable_statement_logging();
-    let pool = PgPoolOptions::new()
-        .max_connections(connections)
-        .acquire_timeout(Duration::from_millis(500))
-        .connect_with(options)
+    let first = PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(WRITER_START)
+        .connect_with(options.clone())
         .await
         .map_err(|_| "writer unavailable")?;
-    if !writer_db::ready(&pool).await {
+    if !writer_db::ready(&first).await {
         return Err("unsafe writer permissions or unavailable schema");
     }
-    Ok(pool)
+    first.close().await;
+    Ok(PgPoolOptions::new()
+        .max_connections(connections)
+        .acquire_timeout(Duration::from_millis(500))
+        .connect_lazy_with(options))
 }
 
 /// What reaches the log. The HTML parser would write a line for each misplaced
