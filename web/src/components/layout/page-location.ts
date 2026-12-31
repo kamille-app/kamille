@@ -6,6 +6,10 @@
 
 type ParentLink =
   | {
+      to: "/dashboard/productivity";
+      search?: undefined;
+    }
+  | {
       to: "/dashboard/fitness";
       search?: { tab: "activities" | "routines" | "exercises" };
     }

@@ -24,6 +24,8 @@ import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settin
 import { Route as DashboardSpotifyRouteImport } from './routes/dashboard/spotify'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
+import { Route as PreviewHabitsRouteImport } from './routes/preview/habits'
+import { Route as PreviewJournalRouteImport } from './routes/preview/journal'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
 import { Route as PreviewNotificationsRouteImport } from './routes/preview/notifications'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
@@ -131,6 +133,16 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
 const PreviewDashboardRoute = PreviewDashboardRouteImport.update({
   id: '/preview/dashboard',
   path: '/preview/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewHabitsRoute = PreviewHabitsRouteImport.update({
+  id: '/preview/habits',
+  path: '/preview/habits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewJournalRoute = PreviewJournalRouteImport.update({
+  id: '/preview/journal',
+  path: '/preview/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewMoviesRoute = PreviewMoviesRouteImport.update({
@@ -331,6 +343,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/habits': typeof PreviewHabitsRoute
+  '/preview/journal': typeof PreviewJournalRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -379,6 +393,8 @@ export interface FileRoutesByTo {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/habits': typeof PreviewHabitsRoute
+  '/preview/journal': typeof PreviewJournalRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -430,6 +446,8 @@ export interface FileRoutesById {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/habits': typeof PreviewHabitsRoute
+  '/preview/journal': typeof PreviewJournalRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -482,6 +500,8 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/habits'
+    | '/preview/journal'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -530,6 +550,8 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/habits'
+    | '/preview/journal'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -580,6 +602,8 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/habits'
+    | '/preview/journal'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -625,6 +649,8 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   OauthConsentRoute: typeof OauthConsentRoute
   PreviewDashboardRoute: typeof PreviewDashboardRoute
+  PreviewHabitsRoute: typeof PreviewHabitsRoute
+  PreviewJournalRoute: typeof PreviewJournalRoute
   PreviewMoviesRoute: typeof PreviewMoviesRoute
   PreviewNotificationsRoute: typeof PreviewNotificationsRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -736,6 +762,20 @@ declare module '@tanstack/react-router' {
       path: '/preview/dashboard'
       fullPath: '/preview/dashboard'
       preLoaderRoute: typeof PreviewDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/habits': {
+      id: '/preview/habits'
+      path: '/preview/habits'
+      fullPath: '/preview/habits'
+      preLoaderRoute: typeof PreviewHabitsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/journal': {
+      id: '/preview/journal'
+      path: '/preview/journal'
+      fullPath: '/preview/journal'
+      preLoaderRoute: typeof PreviewJournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview/movies': {
@@ -1072,6 +1112,8 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   OauthConsentRoute: OauthConsentRoute,
   PreviewDashboardRoute: PreviewDashboardRoute,
+  PreviewHabitsRoute: PreviewHabitsRoute,
+  PreviewJournalRoute: PreviewJournalRoute,
   PreviewMoviesRoute: PreviewMoviesRoute,
   PreviewNotificationsRoute: PreviewNotificationsRoute,
   UUsernameRoute: UUsernameRoute,
