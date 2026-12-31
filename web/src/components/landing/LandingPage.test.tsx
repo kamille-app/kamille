@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { days, story } from "@/components/landing/sample-week";
 import { sampleRotationMs } from "@/components/landing/useSampleRotation";
 import { Route } from "@/routes/index";
 
@@ -402,4 +403,137 @@ it("confirms a deleted account only when the page was sent there", async () => {
   } finally {
     window.history.pushState(null, "", "/");
   }
+});
+
+it("tells Sophie’s Tuesday in order, with a link to each moment", async () => {
+  await renderLandingPage();
+  const moments = screen.getAllByRole("article");
+  const times = moments.map((node) => node.querySelector("time")!.dateTime);
+  expect(times).toEqual([
+    "06:48",
+    "08:14",
+    "09:05",
+    "11:30",
+    "19:20",
+    "20:45",
+    "21:40",
+    "23:20",
+  ]);
+  const links = within(
+    screen.getByRole("navigation", { name: "Moments of Sophie’s Tuesday" })
+  ).getAllByRole("link");
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(
+    moments.map((node) => `#${node.id}`)
+  );
+  expect(links[0]).toHaveAccessibleName("6:48 AM, Waking up");
+  expect(links[0]).toHaveAttribute("aria-current", "location");
+  // The scenes are decoration, and every moment has one.
+  for (const node of moments) {
+    expect(node.querySelector(".day-scene[aria-hidden] svg")).not.toBeNull();
+  }
+});
+
+it("marks the moment in the middle of the window", async () => {
+  installLandingMedia({ reducedMotion: true });
+  const watched: Element[] = [];
+  let show: (target: Element) => void = () => {};
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        show = (target) =>
+          callback(
+            [{ isIntersecting: true, target } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver
+          );
+      }
+      observe(node: Element) {
+        watched.push(node);
+      }
+      disconnect() {}
+    }
+  );
+  await renderLandingPage();
+  const film = watched.find((node) => node.id === "tuesday-film")!;
+  act(() => show(film));
+  const nav = within(
+    screen.getByRole("navigation", { name: "Moments of Sophie’s Tuesday" })
+  );
+  expect(nav.getByRole("link", { name: "9:40 PM, A film" })).toHaveAttribute(
+    "aria-current",
+    "location"
+  );
+  expect(
+    nav.getByRole("link", { name: "6:48 AM, Waking up" })
+  ).not.toHaveAttribute("aria-current");
+});
+
+it("keeps the story in step with the week above it", async () => {
+  const [tuesday] = days;
+  const protein = story.meals.reduce((sum, meal) => sum + meal.protein, 0);
+  expect(`${protein} g`).toBe(tuesday.protein);
+  const { run } = story;
+  expect(tuesday.activity.detail).toBe(
+    `${run.distance} · ${parseInt(run.time, 10)} min`
+  );
+
+  await renderLandingPage();
+  const kept = (area: string) =>
+    screen.getByRole("group", { name: `What Kamille kept in ${area}` });
+  expect(kept("Health")).toHaveTextContent(tuesday.sleep);
+  expect(kept("Health")).toHaveTextContent(tuesday.recovery);
+  expect(kept("Fitness")).toHaveTextContent(tuesday.activity.title);
+  expect(kept("Fitness")).toHaveTextContent(tuesday.artist);
+  expect(kept("Tasks")).toHaveTextContent(tuesday.task);
+  expect(kept("Recipes")).toHaveTextContent(`${tuesday.protein} protein`);
+  expect(
+    within(kept("Movies & TV")).getByRole("img", { name: "4.5 out of 5 stars" })
+  ).toBeVisible();
+});
+
+it("shows friends only what the Feed can show", async () => {
+  await renderLandingPage();
+  const feed = within(
+    screen.getByRole("group", { name: "What Kamille kept in Feed" })
+  );
+  const posts = feed.getByRole("list");
+  expect(posts).toHaveTextContent(story.film.title);
+  expect(posts).toHaveTextContent(story.book.title);
+  // Strava activities, sleep, meals and tasks never reach friends.
+  expect(posts).not.toHaveTextContent(/run|km|sleep|recovery|protein|pasta/i);
+  expect(feed.getByText(/the run from Strava/)).toBeVisible();
+});
+
+it("says what an assistant can read and how to run Kamille", async () => {
+  await renderLandingPage();
+  const assistant = screen.getByRole("region", {
+    name: "Ask your own assistant.",
+  });
+  expect(assistant).toHaveTextContent(days[0].sleep);
+  expect(assistant).toHaveTextContent(
+    "It can’t see what comes from Strava or Spotify."
+  );
+  const yours = screen.getByRole("region", { name: "Yours to run." });
+  expect(
+    within(yours).getByRole("link", { name: "Browse the source" })
+  ).toHaveAttribute("href", import.meta.env.KAMILLE_SOURCE_URL);
+});
+
+it("has ordered headings, bundled pictures and no unreleased features", async () => {
+  await renderLandingPage();
+  const levels = screen
+    .getAllByRole("heading")
+    .map((node) => Number(node.tagName[1]));
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
+  levels.reduce((previous, level) => {
+    expect(level).toBeLessThanOrEqual(previous + 1);
+    return level;
+  });
+  for (const image of document.querySelectorAll("img")) {
+    expect(image.getAttribute("src")).toMatch(/^\/assets\/[a-z]+\.svg$/);
+  }
+  expect(document.body).not.toHaveTextContent(
+    /coach|iphone|apple health|calendar|github/i
+  );
 });

@@ -1,0 +1,94 @@
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: clamp(28px, 5vw, 64px);
+}
+.ask p {
+  max-width: 420px;
+  margin-top: 18px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.ask-chat {
+  padding: 20px;
+  border-radius: 23px;
+  background-color: color-mix(in oklch, var(--glass-hero) 25%, var(--card));
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ask-chat figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.ask-chat figcaption span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  background: var(--secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.ask-chat dl {
+  display: grid;
+  gap: 10px;
+}
+.ask-chat dd {
+  max-width: 88%;
+  justify-self: start;
+  padding: 10px 14px;
+  border-radius: 17px 17px 17px 5px;
+  background: var(--secondary);
+}
+.ask-chat dd.is-sophie {
+  justify-self: end;
+  border-radius: 17px 17px 5px 17px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.yours h2 {
+  max-width: 620px;
+}
+.yours dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px clamp(28px, 5vw, 64px);
+  margin-top: clamp(30px, 4vw, 46px);
+}
+.yours dt {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.yours dd {
+  margin-top: 6px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.yours a {
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.yours a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 780px) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ask p {
+    max-width: 560px;
+  }
+}
+@media (max-width: 560px) {
+  .yours dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
