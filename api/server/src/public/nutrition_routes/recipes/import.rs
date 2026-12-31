@@ -1,6 +1,7 @@
 //! A recipe link is a preview, never a write. Do not let a page supply
 //! arbitrary browser content, redirects, credentials, or executable markup.
 pub(in crate::public) mod fetch;
+mod html;
 mod parse;
 use super::*;
 use crate::{database::PREPARE, public::pictures, recipe_preview::tracking};
@@ -8,7 +9,6 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{
     collections::HashSet,
     sync::{LazyLock, Mutex},
-    time::Duration,
 };
 use tokio::{sync::Semaphore, time::timeout};
 use url::Url;
@@ -211,7 +211,7 @@ async fn page(url: &Url, user: &str) -> Result<(Url, Value, bool), Error> {
         let _turn = turn;
         parse::read(&String::from_utf8_lossy(&bytes), &base)
     });
-    let (recipe, cut) = timeout(Duration::from_secs(2), task)
+    let (recipe, cut) = timeout(parse::TIME, task)
         .await
         .map_err(|_| Error::Slow)?
         .map_err(|_| Error::Unreadable)??;
