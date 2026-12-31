@@ -851,7 +851,7 @@ async fn upload(ticket: &Value) {
         .unwrap();
 }
 
-async fn storage() -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+pub(in crate::public) async fn storage() -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
     use std::sync::{
         Arc, Mutex,
         atomic::{AtomicUsize, Ordering},

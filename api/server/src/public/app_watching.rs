@@ -3,7 +3,7 @@ pub(super) mod catalogue;
 mod changes;
 mod diary;
 #[cfg(all(test, feature = "queue-rehearsal"))]
-mod rehearsal;
+pub(super) mod rehearsal;
 use kamille_api::jobs::catalogue::Catalogue;
 
 use super::{

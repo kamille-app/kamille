@@ -209,6 +209,39 @@ END;
 $$;
 SQL
 )
+# A whole import, from the file to the shelf, with the maintenance worker and a
+# Redis of its own. https requests would go to a closed port.
+createdb -T postgres km_imports
+(
+  export PGDATABASE=km_imports
+  bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1
+  password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+  psql -X -v ON_ERROR_STOP=1 <<SQL
+CREATE ROLE km_imports_reader LOGIN PASSWORD '$password' IN ROLE kamille_api_reader;
+CREATE ROLE km_imports_writer LOGIN PASSWORD '$password' IN ROLE kamille_api_writer;
+CREATE ROLE km_imports_jobs LOGIN PASSWORD '$password' IN ROLE km_test_worker;
+SQL
+  psql -X -v ON_ERROR_STOP=1 -f api/parity/imports.sql
+  redis_port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
+  printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
+  redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
+  redis=$!
+  trap 'kill "$redis" 2>/dev/null || true' EXIT
+  for _ in {1..50}; do
+    [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]] && break
+    sleep .1
+  done
+  test=public::media::imports::rehearsal::imports_from_start_to_finish
+  env -i PATH="$PATH" HOME="$HOME" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
+    KM_IMPORTS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_imports" \
+    KM_IMPORTS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
+    S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+    HTTPS_PROXY=http://127.0.0.1:1 HARDCOVER_CATALOG_TOKEN=fixture \
+    KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
+    cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
+  # A renamed test would select nothing and still pass.
+  grep -Fqx "test $test ... ok" "$dir/imports"
+)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/health-batch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/mobile-sync.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/summaries.sql
