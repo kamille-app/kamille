@@ -5,6 +5,7 @@ import { DefaultNotFound } from "@/components/DefaultNotFound";
 import { routeTree } from "./routeTree.gen";
 
 import { apiOrigin, withApiOrigin } from "@/lib/http/api";
+import { takeOverRouterReload } from "@/lib/stale-chunks";
 
 // Install before router loaders or the streak observer can capture fetch.
 if (typeof window !== "undefined" && apiOrigin) {
@@ -12,6 +13,10 @@ if (typeof window !== "undefined" && apiOrigin) {
     apiOrigin,
     window.fetch.bind(window)
   ) as typeof fetch;
+}
+
+if (typeof window !== "undefined") {
+  takeOverRouterReload();
 }
 
 export function getRouter() {

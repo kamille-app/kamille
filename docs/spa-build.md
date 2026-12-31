@@ -48,10 +48,10 @@ the same local port and forwards backend requests to Rust on port 8080.
 Restart the preview after rebuilding.
 
 The [Chromium check](../web/scripts/spa/smoke.ts) uses the generated headers
-and synthetic HTTP responses for public pages, password reset, consent,
-profile lookup, logout, Books and live Fitness. Unexpected traffic and CSP
-violations fail the check. This check cannot verify a deployed site or live
-provider login.
+and synthetic HTTP responses for public pages, missing page files, password
+reset, consent, profile lookup, logout, Books and live Fitness. Unexpected
+traffic and CSP violations fail the check. This check cannot verify a deployed
+site or live provider login.
 
 ## Static security headers
 
@@ -104,6 +104,25 @@ invalid value fails the build. Set the same variables for `bun run test:spa`.
   `src/routes`, so new pages need no extra rule. A build without
   `VITE_KAMILLE_API_ORIGIN` has no `_redirects` file.
 
+## Tabs from an older build
+
+A static host usually serves only the files of the newest build. A tab opened
+before a release then gets a 404 for a page it has not loaded yet. When such a
+missing script or stylesheet would replace the page with an error, the
+[site](../web/src/lib/stale-chunks.ts) reloads once at the address the person
+was opening, which fetches the new build.
+
+It shows the error instead when the browser is offline, when session storage
+is unavailable or when it already reloaded for this reason in the last five
+minutes. API errors never cause a reload. Neither do files that load after
+the page, such as the map or the upload code, so that a reload cannot discard
+what someone is typing. Those features fail until the person reloads the page.
+Keeping the chunks of earlier builds avoids both cases.
+
+The reload needs a 404 for a missing chunk and a shell that is not cached.
+It is part of the bundled scripts and needs no change to the content security
+policy.
+
 ## Same-origin routing
 
 Use [the local smoke adapter](../web/scripts/spa/edge/handler.ts) as a
@@ -120,6 +139,7 @@ reference for the following rules.
   `Cache-Control: private, no-store`. Profile content needs JavaScript.
 - Serve fingerprinted assets with long-lived immutable caching and revalidate
   unversioned public files. Keep previously published chunks available for
-  browser tabs that still use them.
+  browser tabs that still use them. Without them, those tabs
+  [reload](#tabs-from-an-older-build).
 - Reject `/_serverFn` and descendants with 404. Forward unknown routes to Rust.
   Missing assets and API errors must never return the shell.

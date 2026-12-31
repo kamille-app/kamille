@@ -1,6 +1,7 @@
 import { readBrowserTimeZone } from "@/lib/training-week/assemble";
 import type { PageRequest } from "./page-data-response";
 import type { LoadResult } from "@/lib/http/load-result";
+import { isChunkLoadError } from "@/lib/stale-chunks";
 
 // Preserve error statuses even for non-JSON responses. The live page also
 // needs the exact JSON body of a 404 before offering to start a workout.
@@ -35,7 +36,9 @@ async function fetchPageData(
       }
     }
     return { status: status === 200 ? 502 : status, kind: "text", body: "" };
-  } catch {
+  } catch (error) {
+    // The page reloads for a file that is gone. That is not an API failure.
+    if (isChunkLoadError(error)) throw error;
     // A failed request must never look like an empty live workout.
     return { status: 503, kind: "text", body: "" };
   }
