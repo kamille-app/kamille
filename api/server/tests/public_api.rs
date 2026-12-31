@@ -33,6 +33,8 @@ mod direct_music;
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
+#[path = "direct/reads.rs"]
+mod direct_reads;
 #[path = "direct/repeats.rs"]
 mod direct_repeats;
 #[path = "direct/social.rs"]
@@ -135,6 +137,15 @@ async fn check_worker_metrics() {
     );
     assert!(metrics["healthy"].is_boolean());
     assert!(metrics["version"].is_null());
+}
+
+fn client() -> Client {
+    Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .no_proxy()
+        .timeout(Duration::from_secs(25))
+        .build()
+        .unwrap()
 }
 
 async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
@@ -240,12 +251,7 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn without_gateway() {
     let auth_url = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let client = Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .no_proxy()
-        .timeout(Duration::from_secs(25))
-        .build()
-        .unwrap();
+    let client = client();
     let get = |path: &str| client.get(format!("{URL}{path}"));
     let post = |path: &str| client.post(format!("{URL}{path}"));
     let server = start(&client, &auth_url, false).await;
