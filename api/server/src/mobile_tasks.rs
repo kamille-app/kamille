@@ -63,6 +63,17 @@ pub(crate) struct Match {
 }
 
 impl Match {
+    /// About how many bytes the task takes in a response.
+    pub(crate) fn size(&self) -> usize {
+        1024 + self.content.len()
+            + self.description.len()
+            + self
+                .labels
+                .iter()
+                .map(|label| label.len() + 3)
+                .sum::<usize>()
+    }
+
     pub(crate) fn mobile_item(self) -> Value {
         let due = self.due_date.map(|date| {
             let zone = self.due_time.as_ref().and(self.due_timezone);

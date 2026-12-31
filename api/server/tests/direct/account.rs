@@ -135,6 +135,13 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
         400,
     )
     .await;
+    let website = |n: usize| format!("https://example.test/{}", "a".repeat(n - 21));
+    for (length, status) in [(2049, 400), (2048, 200)] {
+        let sent = json!({"profile_visibility":"private","website":website(length)});
+        check(post(social).json(&sent), status).await;
+    }
+    let saved = check(get(social), 200).await.json::<Value>().await.unwrap();
+    assert_eq!(saved["settings"]["website"], website(2048));
     check(post(social).json(&json!({"profile_visibility":"private","website":" https://example.test/path ","bio":"hello"})),200).await;
     let saved = check(get(social), 200).await.json::<Value>().await.unwrap();
     assert_eq!(saved["settings"]["website"], "https://example.test/path");

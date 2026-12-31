@@ -268,6 +268,7 @@ function SocialSettingsPage() {
                   <Label htmlFor="website">Website</Label>
                   <Input
                     id="website"
+                    maxLength={2048}
                     onChange={(e) =>
                       setFormData({
                         ...formData,

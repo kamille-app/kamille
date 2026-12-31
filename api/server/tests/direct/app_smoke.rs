@@ -127,6 +127,28 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     .await;
     response(patch("me", 1).json(&json!({"bio":"other"})), 409).await;
     response(patch("me", 2).json(&json!({"username":"@"})), 422).await;
+    let website = |n: usize| format!("https://example.test/{}", "a".repeat(n - 21));
+    let long = response(patch("me", 5).json(&json!({"website":website(2049)})), 422).await;
+    let long = long.json::<Value>().await.unwrap();
+    assert_eq!(long["error"]["issues"][0]["path"], "website");
+    let saved = body(patch("me", 6).json(&json!({"website":website(2048)})), 200).await;
+    assert_eq!(saved["website"], website(2048));
+    // A longer one from before stays readable, and other fields can change.
+    let writer = sqlx::PgPool::connect(&super::database("writer", "WRITER_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    sqlx::query(
+        "SELECT public.kamille_api_direct_settings('auth-parity',gen_random_uuid(),'social',$1)",
+    )
+    .bind(json!({"profileVisibility":"private","bio":null,"location":null,"website":website(3000)}))
+    .execute(&writer)
+    .await
+    .unwrap();
+    writer.close().await;
+    assert_eq!(read("me").await["website"], website(3000));
+    let kept = body(patch("me", 7).json(&json!({"bio":"Hello"})), 200).await;
+    assert_eq!(kept["website"], website(3000));
+    body(patch("me", 8).json(&json!({"website":null})), 200).await;
     let prior = read("settings").await["privacy"].clone();
     let next = if prior["profileVisibility"] == "public" {
         "friends"

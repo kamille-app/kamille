@@ -20,6 +20,8 @@ mod direct_app_smoke;
 mod direct_app_tasks;
 #[path = "direct/connectors.rs"]
 mod direct_connectors;
+#[path = "direct/filters.rs"]
+mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
 #[path = "direct/media.rs"]
@@ -484,6 +486,9 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_app_smoke::run(&client, cookie, token).await;
     direct_app_tasks::run(&client, cookie, token).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_filters::run(&client).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_nutrition::run(&client, cookie, token).await;

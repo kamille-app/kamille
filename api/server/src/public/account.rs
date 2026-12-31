@@ -158,7 +158,7 @@ async fn social(
         None | Some(Value::Null) => Ok(None),
         _ => Err(bad()),
     };
-    let website = optional("website", usize::MAX)?
+    let website = optional("website", 2048)?
         .map(js_trim)
         .filter(|s| !s.is_empty());
     if website.is_some_and(|s| {

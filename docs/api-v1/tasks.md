@@ -1049,7 +1049,11 @@ having to know its id.
   `priority`, then due date and time with undated ones last, then `order`.
 - `queryError` (text or null): why Kamille cannot run the query. Show it;
   `groups` is then `[]`. A filter from Todoist can use terms Kamille does not
-  know.
+  know, or have more lists or terms than
+  [Kamille takes](#projects-sections-labels-and-filters-tier-2).
+- It is also set, instead of showing a part, when the account has more than
+  5,000 open tasks or 8 MB of descriptions in them, or when the groups together
+  would be larger than 8 MB.
 - 404 `not_found`
 
 ### `GET /api/v1/tasks/search` (Tier 1)
@@ -2107,8 +2111,8 @@ A filter, `POST /api/v1/tasks/filters`:
 - `POST` answers **201** and `PATCH` **200**, both with the whole object. `DELETE`
   answers **204** without a body.
 - Names are 1 to 120 characters for projects and sections, 1 to 60 for labels
-  and filters. A filter `query` is up to 1,024 characters; one Kamille cannot
-  read is a 422 with `path` `query`.
+  and filters. A filter `query` is up to 1,024 characters, with at most 32
+  lists and 100 terms; one Kamille cannot read is a 422 with `path` `query`.
 - Left out of a `POST`: `color` is `charcoal`, `viewStyle` is `list`, and the new thing goes
   last, but a label gets `order` 0. To put one between others, send `order` for each that has
   to move: `PATCH` changes one at a time.

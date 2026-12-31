@@ -149,6 +149,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/parity/direct-media.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
+"${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;

@@ -10,7 +10,8 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{Days, NaiveDate};
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
@@ -69,6 +70,44 @@ struct Names {
     sections: Vec<(Uuid, String)>,
 }
 
+// Each task is held once, however many groups it is in. The fields are in the
+// order that serde_json gives a map's keys.
+#[derive(Serialize)]
+struct Group<'a> {
+    tasks: Vec<&'a Value>,
+    title: &'a str,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Page<'a> {
+    #[serde(rename_all = "camelCase")]
+    App {
+        filter: &'a Value,
+        groups: &'a [Group<'a>],
+        query_error: Option<&'a str>,
+        time_zone: &'a str,
+        today: NaiveDate,
+    },
+    Web {
+        error: Option<&'a str>,
+        filter: &'a Value,
+        groups: &'a [Group<'a>],
+    },
+}
+
+/// The open tasks a filter looks through, the text in their descriptions and
+/// the size of its groups together, all well above what people keep.
+const OPEN_TASKS: i64 = 5000;
+const TEXT: i64 = 8 << 20;
+const PAGE: usize = 8 << 20;
+
+const OPEN: &str = "tasks t JOIN task_projects p ON p.id=t.project_id AND p.user_id=$1";
+const LIVE: &str = "t.user_id=$1 AND t.deleted_at IS NULL AND NOT t.checked
+            AND p.deleted_at IS NULL AND p.archived_at IS NULL
+            AND (t.section_id IS NULL OR EXISTS (
+                SELECT 1 FROM task_sections s WHERE s.id=t.section_id AND s.user_id=$1))";
+
 async fn load<const DIRECT: bool>(
     pool: &PgPool,
     owner: &str,
@@ -104,6 +143,24 @@ async fn load<const DIRECT: bool>(
             Err(ApiError::not_found("Filter not found"))
         };
     };
+    let page = |groups: &[Group], message: Option<&str>| {
+        Json(if let Some(zone) = &zone {
+            Page::App {
+                filter: &filter,
+                groups,
+                query_error: message,
+                time_zone: zone,
+                today,
+            }
+        } else {
+            Page::Web {
+                error: message,
+                filter: &filter,
+                groups,
+            }
+        })
+        .into_response()
+    };
     let query = filter["query"].as_str().unwrap_or_default();
     let mut names = Names::default();
     if query.contains('#') {
@@ -128,19 +185,35 @@ async fn load<const DIRECT: bool>(
         .map_err(error)?;
     }
     let groups: direct::Groups = if DIRECT {
-        match direct::compile(query,today,&names) {
-            Ok(groups)=>groups,
-            Err(message)=>return Ok(Json(if let Some(zone)=zone {
-                json!({"today":today,"timeZone":zone,"filter":filter,"groups":[],"queryError":message})
-            } else {
-                json!({"filter":filter,"groups":[],"error":message})
-            }).into_response())
+        match direct::compile(query, today, &names) {
+            Ok(groups) => groups,
+            Err(message) => return Ok(page(&[], Some(&message))),
         }
     } else if let Some(groups) = compile(query, today, &names) {
         groups.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
     } else {
         return Ok(StatusCode::NO_CONTENT.into_response());
     };
+    let size = format!(
+        "SELECT count(*), coalesce(sum(size), 0)::bigint FROM (
+            SELECT octet_length(t.description) AS size FROM {OPEN} WHERE {LIVE} LIMIT $2) open"
+    );
+    let (open, text) = sqlx::query_as::<_, (i64, i64)>(&size)
+        .bind(owner)
+        .bind(OPEN_TASKS + 1)
+        .persistent(*PREPARE)
+        .fetch_one(pool)
+        .await
+        .map_err(error)?;
+    if open > OPEN_TASKS {
+        return Ok(page(&[], Some("Filters work with up to 5,000 open tasks.")));
+    }
+    if text > TEXT {
+        return Ok(page(
+            &[],
+            Some("The descriptions of your open tasks are too long together for a filter."),
+        ));
+    }
     // JS sorts stably but Bun reads tasks without an initial ORDER BY. When
     // two matching tasks tie even at millisecond precision, defer that view.
     let sql = format!(
@@ -148,58 +221,86 @@ async fn load<const DIRECT: bool>(
             dense_rank() OVER (ORDER BY t.priority DESC, t.due_date NULLS LAST,
                 CASE WHEN t.due_date IS NOT NULL THEN left(t.due_time::text,5) END NULLS LAST,
                 t.child_order, date_trunc('milliseconds',t.created_at)) AS position
-           FROM tasks t JOIN task_projects p ON p.id=t.project_id AND p.user_id=$1
+           FROM {OPEN}
            {CHILD_COUNTS}
-          WHERE t.user_id=$1 AND t.deleted_at IS NULL AND NOT t.checked
-            AND p.deleted_at IS NULL AND p.archived_at IS NULL
-            AND (t.section_id IS NULL OR EXISTS (
-                SELECT 1 FROM task_sections s WHERE s.id=t.section_id AND s.user_id=$1))
-          ORDER BY position,t.id"
+          WHERE {LIVE}
+          ORDER BY position,t.id LIMIT $2"
     );
     let items = sqlx::query_as::<_, Item>(&sql)
         .bind(owner)
+        .bind(OPEN_TASKS)
         .persistent(*PREPARE)
         .fetch_all(pool)
         .await
         .map_err(error)?;
     let mut lists = vec![Vec::new(); groups.len()];
     let mut last = vec![None; groups.len()];
+    let mut tasks = Vec::new();
+    let mut total = 0;
     for item in items {
-        let mut destinations = Vec::new();
+        let task = Candidate::from(item.task);
+        let size = task.size();
+        let mut shown = false;
         for (index, (_, matches)) in groups.iter().enumerate() {
-            if matches(&item.task) {
+            if matches(&task) {
                 if !DIRECT && last[index].replace(item.position) == Some(item.position) {
                     return Ok(StatusCode::NO_CONTENT.into_response());
                 }
-                destinations.push(index);
+                total += size;
+                if total > PAGE {
+                    return Ok(page(
+                        &[],
+                        Some("It matches too many tasks to show together. Make it narrower."),
+                    ));
+                }
+                lists[index].push(tasks.len());
+                shown = true;
             }
         }
-        if let Some(index) = destinations.pop() {
-            let data = if mobile {
-                item.task.mobile_item()
+        if shown {
+            tasks.push(if mobile {
+                task.task.mobile_item()
             } else {
-                item.task.web_result()["task"].take()
-            };
-            for other in destinations {
-                lists[other].push(data.clone());
-            }
-            lists[index].push(data);
+                task.task.web_result()["task"].take()
+            });
         }
     }
     let groups: Vec<_> = groups
-        .into_iter()
+        .iter()
         .zip(lists)
-        .map(|((title, _), tasks)| json!({"title":title,"tasks":tasks}))
+        .map(|((title, _), list)| Group {
+            tasks: list.into_iter().map(|i| &tasks[i]).collect(),
+            title,
+        })
         .collect();
-    Ok(Json(if let Some(zone) = zone {
-        json!({"today":today,"timeZone":zone,"filter":filter,"groups":groups,"queryError":null})
-    } else {
-        json!({"filter":filter,"groups":groups,"error":null})
-    })
-    .into_response())
+    Ok(page(&groups, None))
 }
 
-type Predicate = Box<dyn Fn(&Match) -> bool + Send + Sync>;
+/// A task with the names that terms look for, prepared once for all of them.
+struct Candidate {
+    task: Match,
+    title: String,
+    names: Vec<String>,
+}
+
+impl From<Match> for Candidate {
+    fn from(task: Match) -> Self {
+        Self {
+            title: normal(&task.content),
+            names: task.labels.iter().map(|label| normal(label)).collect(),
+            task,
+        }
+    }
+}
+
+impl std::ops::Deref for Candidate {
+    type Target = Match;
+    fn deref(&self) -> &Match {
+        &self.task
+    }
+}
+
+type Predicate = Box<dyn Fn(&Candidate) -> bool + Send + Sync>;
 
 pub(crate) fn validate(query: &str) -> Result<(), String> {
     direct::compile(
@@ -284,7 +385,10 @@ fn normal(s: &str) -> String {
 }
 
 fn wildcard(pattern: &str, name: &str) -> bool {
-    let name = normal(name);
+    fits(pattern, &normal(name))
+}
+
+fn fits(pattern: &str, name: &str) -> bool {
     let Some((head, rest)) = pattern.split_once('*') else {
         return name == pattern;
     };
@@ -342,7 +446,7 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
     if let Some(pattern) = lower.strip_prefix('@') {
         let pattern = js_trim(pattern).to_owned();
         return Some(Box::new(move |t| {
-            t.labels.iter().any(|label| wildcard(&pattern, label))
+            t.names.iter().any(|name| fits(&pattern, name))
         }));
     }
     if let Some(search) = lower.strip_prefix("search:") {
@@ -350,7 +454,7 @@ fn term<const DIRECT: bool>(raw: &str, today: NaiveDate, names: &Names) -> Optio
         if needle.is_empty() {
             return None;
         }
-        return Some(Box::new(move |t| normal(&t.content).contains(&needle)));
+        return Some(Box::new(move |t| t.title.contains(&needle)));
     }
     Some(match lower.as_str() {
         "p1" | "priority 1" => Box::new(|t| t.priority == 4),
