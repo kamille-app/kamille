@@ -24,7 +24,6 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
-      - run: python3 ../scripts/doc-links.py --self-test && python3 ../scripts/doc-links.py
       - run: cmp ../LICENSE public/license.txt && cmp ../THIRD_PARTY_NOTICES.md public/notices.txt
       - run: bun run --bun typecheck
       - run: bun run --bun test:ci
@@ -56,6 +55,7 @@ jobs:
           cmp scripts/spa/fixtures/split-origin.redirects "$image/dist/_redirects"
           grep -q "connect-src 'self' https://api.example.com https://tiles.openfreemap.org https://storage.example.com;" "$image/dist/_headers"
           bun --no-env-file scripts/spa/check-site.ts "$image/dist"
+      - run: python3 ../scripts/doc-links.py --self-test && python3 ../scripts/doc-links.py
 
   rust:
     name: Rust, HTTP parity and queues

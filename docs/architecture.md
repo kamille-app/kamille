@@ -30,8 +30,8 @@ mobile app and AI assistants, and it runs the background jobs in the same proces
      |  five separate logins    |             |
      v                          v             v
  PostgreSQL                   Redis      S3 storage
- all data, all writes         job        photos and
- through SQL functions        queues     imported files
+ all data, features           job        photos and
+ write through functions      queues     imported files
 ```
 
 ### Crates
@@ -49,7 +49,7 @@ Most features are still files in `api/server/src`.
 - [public/](../api/server/src/public/mod.rs) holds the routes. A file such as
   `app_tasks.rs` serves the mobile app, `task_routes.rs` the web app.
 - The files directly in `api/server/src` hold queries, calculations and some
-  handlers that `public/` mounts. Those named `mobile_*` serve the app.
+  handlers that `public/` mounts. Those named `mobile_*` mostly serve the app.
 - [lib.rs](../api/server/src/lib.rs) lists what the binaries, the tests and the
   examples share: accounts, jobs and a few provider helpers.
   [main.rs](../api/server/src/main.rs) declares the rest and starts everything.
@@ -68,33 +68,37 @@ rules for `shared` and `platform` have something to check.
 
 ### How a request travels
 
-Start with `router` and `dispatch` in
+Start with `router` and `boundary` in
 [public/mod.rs](../api/server/src/public/mod.rs).
 
-1. **Outer checks.** `dispatch` sets a time limit of 45 seconds and finds the
-   client's address ([network.rs](../api/server/src/public/network.rs)). It drops
-   headers that no route needs, and refuses a change to a web route if it comes
-   from another site.
-2. **Route.** There are four groups: web routes under `/api`, app routes under
+1. **Outer checks.** `boundary` sets a time limit of 45 seconds and writes one log line.
+   Inside it, `dispatch` finds the client's address
+   ([network.rs](../api/server/src/public/network.rs)), drops every header that is not on
+   its list, and refuses a change to a web route if it comes from another site.
+2. **Route.** There are four main groups: web routes under `/api`, app routes under
    `/api/v1`, `/api/auth` for sign-in, and routes that check their own
-   credentials, such as webhooks, `/mcp` and OAuth.
+   credentials, such as webhooks, `/mcp` and OAuth. A few pages, such as public profiles
+   and `/readyz`, work without a session.
 3. **Sign-in.** `authenticated` asks [identity](../api/server/src/identity/mod.rs)
    for the session. The web uses only the cookie, the app only the bearer token.
 4. **Limits.** [limits.rs](../api/server/src/public/limits.rs) counts reads and
    writes per account in memory, and signed-out requests per network. Some routes
    have a limit of their own.
-5. **Input.** Most writes take `Input` ([input.rs](../api/server/src/public/input.rs))
-   or `AppInput` ([effects.rs](../api/server/src/public/effects.rs)). They check
-   the size and the JSON. For the app they also read the `Idempotency-Key`. A
-   repeated request gets the first answer, and the same key with other content is refused.
-6. **Turn.** One account changes its tasks one request at a time, and one
-   `Idempotency-Key` runs once at a time. The others wait up to five seconds in
-   [lane.rs](../api/server/src/public/lane.rs), before they take a database
-   connection that all accounts share. After that the answer is 503.
-7. **Handler.** It reads through the reader connection, writes through an SQL
-   function, and returns JSON.
+5. **Input.** Many writes take `Input` ([input.rs](../api/server/src/public/input.rs))
+   or `AppInput` ([effects.rs](../api/server/src/public/effects.rs)), which check the size
+   and the JSON. Older handlers check the body themselves. Changes from the app carry an
+   `Idempotency-Key`: the same request again gives the same result without doing the change
+   again, and the same key with other content is refused.
+6. **Turn.** One account changes its tasks one request at a time, except for comments and
+   goals. With `Input` and `AppInput`, one `Idempotency-Key` also runs once at a time. The
+   others wait up to five seconds in [lane.rs](../api/server/src/public/lane.rs), before they
+   take a database connection that all accounts share. After that the answer is 503. A task
+   change that waits too long in the database gets the same answer.
+7. **Handler.** It reads through the reader login, or through a function if the reader may
+   not see the data. It writes through a function.
 
-The API writes one log line per request, without the address or any personal data.
+The log line has the route's pattern, the method, the status and the time, and nothing
+about the person.
 Limits and sizes are in the [API notes](../api/README.md#request-boundaries).
 
 ### Database logins
@@ -106,17 +110,20 @@ route then cannot change data or show a password hash.
 | --- | --- | --- |
 | Reader | Read the columns listed in [reader.json](../api/reader.json), in read-only transactions | [database.rs](../api/crates/platform/src/database.rs) |
 | Writer | Call the `kamille_api_*` functions in [writer-grants.ts](../api/writer-grants.ts). It has no access to any table. | [writer_db.rs](../api/server/src/writer_db.rs) |
-| Identity | Accounts, sessions and passwords | [auth.sql](../api/grants/auth.sql), [runtime.rs](../api/server/src/identity/runtime.rs) |
+| Identity | Read and change accounts, sessions and passwords, directly in their tables | [auth.sql](../api/grants/auth.sql), [runtime.rs](../api/server/src/identity/runtime.rs) |
 | Jobs | Call the `kamille_worker_*` functions | [jobs.sql](../api/grants/jobs.sql), [jobs/mod.rs](../api/server/src/jobs/mod.rs) |
 | Push | Call the few functions that push messages need | the same two files |
 
 The owner of the schema is a sixth login. It sets up and migrates the database, and the
-`kamille` tool uses it. The API does not have it. Each API login has its own small pool,
-so slow reads cannot use up the connections for sign-in.
+`kamille` tool uses it. The API does not have it. Each API login has a small pool of its
+own, so slow reads cannot use up the connections for sign-in. Without background jobs, the
+API uses only the first three.
 
-Data that needs a decision before it is shown, such as a friend's posts or stored
-Spotify data, is also read by the writer login, through a function. The reader cannot
-see those tables.
+The reader sees most features' tables, such as tasks, workouts and food. It has no access
+to `user`, `session`, `activity_comments`, the tables named `spotify_*` and some others
+that `ready` in `database.rs` names. For those it gets views that leave out what it may not
+see, such as `kamille_api_music_plays`. Some data, such as the feed, is read by the writer
+login through a function.
 
 ### SQL in the repository
 
@@ -126,9 +133,10 @@ first schema with its functions. Search it for `CREATE FUNCTION public.` and a n
 - A migration runs once, in order and in a transaction. Published files never change.
 - The [grants](../api/grants) are applied again on every deploy. The SQL for the
   reader and the writer is generated from `reader.json` and `writer-grants.ts`.
-- **The list of writer functions exists twice**, for the grants and in `writer_db.rs`.
+- **The list of writer functions exists twice**, for the grants and in `writer_db.rs`. A
+  [test](../api/writer-grants.test.ts) compares them.
   With the second the API checks at startup and in `/readyz` that the login can call
-  every function it needs and has no other rights. If not, it does not start, or
+  every function it needs and has no rights on tables. If not, it does not start, or
   answers 503. Extra functions are fine if they are as well protected, so a deploy can
   add them while the previous version runs.
 
@@ -142,15 +150,18 @@ jobs with their queues and schedules. [schedules.rs](../api/server/src/jobs/sche
 installs the schedules in Redis and [jobs/mod.rs](../api/server/src/jobs/mod.rs)
 runs the jobs.
 
-A request does not put a job into Redis. An SQL function stores the work to do, for
+A request almost never puts a job into Redis. An SQL function stores the work to do, for
 example in the table `kamille_api_effects`, usually in the same transaction as the
 change itself. A loop in [jobs/effects.rs](../api/server/src/jobs/effects.rs), called a
 pump, picks it up and either does the work or adds a job. A crash in between does not
-lose it.
+lose it. **There is one exception.** If push messages are on, the pages of a library import
+add their push message to Redis directly (`notify_devices` in `jobs/mod.rs`). That one is
+lost if Redis does not answer.
 
-A job works in short steps: take the work from the database, call the outside
-service without an open transaction, store the result. It keeps a lease or a run ID,
-so a job that lost its turn cannot save an old answer.
+A job that syncs a connected service works in short steps: take the work from the database,
+call the service without an open transaction, store the result. Each step names its run or
+its lease, so a job that lost its turn cannot save an old answer. Read
+[jobs/spotify/mod.rs](../api/server/src/jobs/spotify/mod.rs) as an example.
 [Background jobs](rust-jobs.md) describes every queue, job and flag.
 
 ### Outside services
@@ -160,12 +171,15 @@ Each client is next to the code that uses it. There is no common client yet.
 | Services | Where |
 | --- | --- |
 | Strava, Spotify, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
+| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
 | Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
+| Ending an old Apple sign-in when an account is deleted | [legacy_apple.rs](../api/server/src/identity/legacy_apple.rs) |
 
 [public/integrations.rs](../api/server/src/public/integrations.rs) starts and ends
-connections. Provider tokens are stored encrypted
+connections for the web, and a job does the part that calls the service. Provider tokens are stored encrypted
 ([integration_key.rs](../api/crates/platform/src/integration_key.rs)).
 [Optional integrations](integrations.md) explains what each service needs.
 
@@ -174,7 +188,7 @@ connections. Provider tokens are stored encrypted
 Start with [public/mcp.rs](../api/server/src/public/mcp.rs). `/mcp` speaks the Model
 Context Protocol. [catalog.json](../api/server/src/public/mcp/catalog.json) is the
 list of tools that assistants see, and [native.rs](../api/server/src/public/mcp/native.rs)
-sends each call to a file in `mcp/native/`. Assistants sign in through
+sends almost every call to a file in `mcp/native/`. Assistants sign in through
 [public/oauth.rs](../api/server/src/public/oauth.rs) or with a token from the settings.
 Some tables, functions and paths still use the connector's old name, Muse.
 See [AI assistants](assistants.md).
@@ -183,15 +197,16 @@ See [AI assistants](assistants.md).
 
 Start with [mail.rs](../api/server/src/identity/email/mail.rs), the only place that
 sends mail. The API checks the mail settings at startup and logs whether mail is on.
-A process that did not run this check, such as a test, cannot send. Settings are in
+A process that did not run this check cannot send. Settings are in
 [email and privacy contacts](origins.md#email-and-privacy-contacts).
 
 ### Files and storage
 
 Start with [public/files.rs](../api/server/src/public/files.rs). Photos and imports are
 in S3 storage. The database knows who owns a file and who may see it. The API checks
-that, then gives the browser a signed address that works for a short time. Browsers
-upload and download with such an address, not through the API. Resizing is in
+that, then gives the browser a signed address that works for a limited time. Browsers
+upload and download with such an address, not through the API. Shared pictures can have the
+bucket's public address instead. The API reads an upload to check and resize it. Resizing is in
 [pictures.rs](../api/server/src/public/pictures.rs) and deletion in
 [jobs/storage.rs](../api/server/src/jobs/storage.rs). See
 [storage origin](origins.md#storage-origin).
@@ -247,7 +262,7 @@ These pull requests are the first steps:
 - [#39](https://github.com/kamille-app/kamille/pull/39) moved the encryption key and the origin helpers to `platform`.
 - [#41](https://github.com/kamille-app/kamille/pull/41) made mail depend on a check at startup.
 - [#42](https://github.com/kamille-app/kamille/pull/42) moved small JSON and paging helpers from music to `shared`.
-- [#45](https://github.com/kamille-app/kamille/pull/45) removes calls to a worker that no longer exists.
+- [#45](https://github.com/kamille-app/kamille/pull/45) removed calls to a worker that no longer exists.
 
 Until a feature has its crate, put new code next to the existing code. Do keep
 calculations in functions of their own, without a request or a query in them. They can
@@ -291,15 +306,30 @@ remove or rename a table or column that it uses. Do that in a later release. See
 Create it in a migration. Copy the header of a similar one: `SECURITY DEFINER`, a
 fixed `search_path`, and `REVOKE ALL ... FROM PUBLIC`. Then give it to a login.
 
-| Name | Update together | If you forget |
-| --- | --- | --- |
-| `kamille_api_*` | [writer-grants.ts](../api/writer-grants.ts), its [test](../api/writer-grants.test.ts) and `expected` in [writer_db.rs](../api/server/src/writer_db.rs) | The grants: the API does not start, so `api/parity/ci.sh` fails. The test: it fails. Only `writer_db.rs`: **nothing notices.** |
-| `kamille_worker_*` | [jobs.sql](../api/grants/jobs.sql) and `connect_database` in [jobs/mod.rs](../api/server/src/jobs/mod.rs) | The grants: the job fails, or the API does not start. Only `jobs/mod.rs`: **nothing notices.** |
+**A `kamille_api_*` function** needs
 
-If you forget the `REVOKE` on a `kamille_api_*` function, applying the writer's grants fails.
+- its signature in [writer-grants.ts](../api/writer-grants.ts) and in `expected` in
+  [writer_db.rs](../api/server/src/writer_db.rs), both with the type of the result
+- its grant in [writer-grants.test.ts](../api/writer-grants.test.ts), and there also the
+  number of functions, and the name if the result is not `jsonb`
 
-**Do not change the arguments or the result of a `kamille_api_*` function, or remove one.**
-The version that is still running needs it as it was. Add one with a new name.
+If you forget one, `bun test ./api/writer-grants.test.ts` fails. If you forget the `REVOKE`,
+applying the writer's grants fails, and with it `api/parity/ci.sh`.
+
+**A `kamille_worker_*` function** needs
+
+- its grant in [jobs.sql](../api/grants/jobs.sql)
+- a line in `connect_database` in [jobs/mod.rs](../api/server/src/jobs/mod.rs)
+- for the push login only, also the number of functions in the test named below
+
+If the second is missing, `cargo test` fails in `exclusive_functions_match_the_startup_check`
+([kamille-migrate.rs](../api/server/src/bin/kamille-migrate.rs)). That test also lists six older
+functions that the startup check leaves out. If both are missing, the job fails when it calls
+the function.
+
+**Do not remove a function of either kind, or change its arguments or its result.** During a
+deploy the previous version still calls it, and checks at startup that it exists. Add one with
+a new name.
 
 ### A background job
 
@@ -360,7 +390,7 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 | Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 3 min |
 | Account tool<br>`cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | The `kamille` command with a real database | 5 s after the unit tests |
 | Repeated deploys<br>`bash scripts/migrate-deploy-test.sh` | That `kamille-migrate deploy` can run again on an existing database | 30 s |
-| Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 3 min |
+| Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 2 to 3 min |
 | Browser check<br>`(cd web && bun run --bun build:spa && bun run --bun test:spa)` | The built web app starts in Chromium with made-up answers and a strict security policy | 15 s |
 | [Browser suite](smoke.md) | People's real paths through the web app, API and database. macOS only, not in CI. | several minutes |
 | Compose rehearsal<br>`bash scripts/compose-test.sh` | A new installation, with both images built from the source: start, sign-in, upload, backup and restore. Needs Docker. | 7 min |
