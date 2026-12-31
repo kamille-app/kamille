@@ -210,3 +210,49 @@ pub async fn health(client: &Client, token: &str) {
     );
     check(client.delete(&url).bearer_auth(token), 204).await;
 }
+
+/// "Download my data" over HTTP. What the archive holds is checked in
+/// `public::export::rehearsal`; the storage of this server does not exist, so
+/// no archive with photos is opened here.
+pub async fn export(client: &Client, cookie: &str, other: &str) {
+    const EXPORT: &str = "/api/account/export";
+    let ask = |cookie: &str, photos: Value| {
+        client
+            .post(format!("{URL}{EXPORT}"))
+            .header("cookie", cookie)
+            .header("origin", ORIGIN)
+            .json(&json!({ "photos": photos }))
+    };
+    let guest = client.post(format!("{URL}{EXPORT}")).json(&json!({}));
+    check(guest.header("origin", ORIGIN), 401).await;
+    let stranger = client.post(format!("{URL}{EXPORT}")).json(&json!({}));
+    check(stranger.header("cookie", cookie), 403).await;
+    check(ask(cookie, json!("yes")), 400).await;
+
+    let link = check(ask(cookie, json!(false)), 200)
+        .await
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(link["expiresInSeconds"], 120);
+    let open = |cookie: &str| {
+        client
+            .get(format!("{URL}{}", link["url"].as_str().unwrap()))
+            .header("cookie", cookie)
+    };
+    check(open(""), 401).await;
+    check(open(other), 404).await;
+    check(open(cookie).header("sec-fetch-site", "cross-site"), 403).await;
+    let archive = check(open(cookie), 200).await;
+    assert_eq!(archive.headers()["content-type"], "application/zip");
+    let bytes = archive.bytes().await.unwrap();
+    assert!(bytes.starts_with(b"PK\x03\x04") && bytes.len() > 1000);
+    check(open(cookie), 404).await;
+
+    for _ in 0..4 {
+        check(ask(cookie, json!(true)), 200).await;
+    }
+    let limited = check(ask(cookie, json!(false)), 429).await;
+    assert!(limited.headers().contains_key("retry-after"));
+    check(ask(other, json!(false)), 200).await;
+}

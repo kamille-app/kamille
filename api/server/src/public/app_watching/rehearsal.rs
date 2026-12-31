@@ -8,7 +8,7 @@ use sqlx::postgres::PgConnectOptions;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-async fn db(name: &str) -> PgPool {
+pub(in crate::public) async fn db(name: &str) -> PgPool {
     PgPool::connect_with(
         PgConnectOptions::new()
             .host("127.0.0.1")
@@ -851,7 +851,7 @@ async fn upload(ticket: &Value) {
         .unwrap();
 }
 
-async fn storage() -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
+pub(in crate::public) async fn storage() -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
     use std::sync::{
         Arc, Mutex,
         atomic::{AtomicUsize, Ordering},

@@ -199,6 +199,9 @@ SQL
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
   env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
     scripts/fixture-test.sh kamille-api whoop_days_everywhere --features queue-rehearsal --bin kamille-api
+  psql -X -v ON_ERROR_STOP=1 -f api/parity/data-export.sql
+  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+    scripts/fixture-test.sh kamille-api data_export_is_complete_and_private --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
 BEGIN

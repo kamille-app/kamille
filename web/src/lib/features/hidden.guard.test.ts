@@ -18,6 +18,7 @@ it("keeps private tracking out of unrelated UI and email", () => {
     "../api/server/src/mobile_settings.rs",
     "../api/server/src/public/app_watching/rehearsal.rs",
     "../api/server/src/public/consent.json",
+    "../api/server/src/public/export/coverage.json",
     "../api/server/src/public/mcp/catalog.json",
     "../api/server/src/public/mcp/native.rs",
     "../api/server/src/public/mcp/native/private_log.rs",

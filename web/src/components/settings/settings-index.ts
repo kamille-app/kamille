@@ -92,6 +92,12 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
             keywords: ["files", "photos", "uploads", "space", "limit", "full"],
           },
           {
+            anchor: "download-data",
+            label: "Download your data",
+            description: "Get a zip file with your data and photos",
+            keywords: ["export", "archive", "backup", "takeout", "csv", "copy"],
+          },
+          {
             anchor: "privacy-and-terms",
             label: "Privacy and your data",
             description: "Privacy, terms and deleting your account",

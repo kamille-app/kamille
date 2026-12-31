@@ -17,6 +17,7 @@ mod connectors;
 mod consent;
 use kamille_api::integration_key as crypto;
 mod effects;
+mod export;
 mod external;
 mod files;
 pub(crate) use files::FileStore;
@@ -126,6 +127,7 @@ pub fn router(
             axum::routing::post(external::summary),
         )
         .merge(connectors::routes())
+        .merge(export::routes().layer(Extension(access.limits.clone())))
         .merge(integrations::routes().layer(Extension(access.limits.clone())))
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         .merge(crate::account::routes())
@@ -333,6 +335,7 @@ impl<const APP: bool> FromRequestParts<Access> for Principal<APP> {
                         parts.uri.path(),
                         "/api/dashboard/bootstrap"
                             | "/api/account/delete"
+                            | "/api/account/export"
                             | "/api/muse/token"
                             | "/api/oauth/consent"
                             | "/api/profile/update"

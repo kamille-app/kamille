@@ -10,6 +10,7 @@ use std::{
 pub(super) enum Bucket {
     Active(String),
     Erasure(String),
+    Export(String),
     Complete(String),
     Places(String),
     Hevy(String),
@@ -57,6 +58,8 @@ impl Bucket {
 }
 
 type Site = u64;
+
+pub(super) const EXPORTS_PER_DAY: u16 = 5;
 
 /// Only a request with a valid session adds a key here, a few for each account.
 const ACCOUNT_KEYS: usize = 65_536;
@@ -209,6 +212,8 @@ impl Limits {
                 900
             } else if matches!(key, Bucket::Complete(_)) {
                 3600
+            } else if matches!(key, Bucket::Export(_)) {
+                86_400
             } else {
                 60
             });
@@ -219,6 +224,7 @@ impl Limits {
             Bucket::Hevy(_) | Bucket::Calendar(_) | Bucket::Copies(_) => 10,
             Bucket::Active(_) => 1,
             Bucket::Erasure(_) => 5,
+            Bucket::Export(_) => EXPORTS_PER_DAY,
             Bucket::SignedOut(_)
             | Bucket::SignedOutToken(_)
             | Bucket::HealthBatch(_)
