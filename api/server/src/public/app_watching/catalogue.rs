@@ -1,8 +1,6 @@
 use super::*;
 use crate::{
-    mobile::not_found,
-    nutrition::js_trim,
-    parse_uuid,
+    js_trim, not_found, parse_uuid,
     public::{
         input::invalid,
         media::{imports, screens},

@@ -5,7 +5,7 @@ mod update;
 mod writes;
 
 use super::{AppSession, Bucket, Contract, Limits, Writer, effects::AppInput, input::invalid};
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim, pagination::param, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},

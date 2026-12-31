@@ -15,7 +15,7 @@ use crate::{
     ApiError, User,
     database::PREPARE,
     import_rows::{BOOK_STATUS, FILM_STATUS},
-    mobile::not_found,
+    not_found,
     pagination::param,
     parse_uuid,
 };

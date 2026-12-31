@@ -2,7 +2,8 @@
 use crate::{
     ApiError, User,
     database::PREPARE,
-    nutrition::{FOOD_COLUMNS, Food, js_trim},
+    js_trim,
+    nutrition::{FOOD_COLUMNS, Food},
     pagination::param,
 };
 use axum::{

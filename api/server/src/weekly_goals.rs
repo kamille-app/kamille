@@ -13,8 +13,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::{
-    ApiError, User, database::PREPARE, fitness::page_value, nutrition::js_trim, pagination::param,
-    workout_reads::time_filter,
+    ApiError, User,
+    database::PREPARE,
+    js_trim,
+    pagination::{page_value, param},
+    time_filter, viewer_zone,
 };
 
 type Params = Vec<(String, String)>;
@@ -91,55 +94,6 @@ fn goal(
         "on": settings["off"] != true && !now["target"].is_null(),
         "target":now["target"],"count":now["count"],"streak":streak,"weeks":weeks
     })
-}
-
-// Match the browser-first zone choice. Defer ambiguous aliases and names
-// that require Intl validation. Never interpolate a zone into SQL.
-pub(crate) async fn viewer_zone(
-    pool: &PgPool,
-    requested: Option<&str>,
-    stored: Option<&str>,
-) -> Result<Option<String>, sqlx::Error> {
-    let allowed = |s: &str| {
-        !s.is_empty()
-            && s.bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"_+-/".contains(&c))
-    };
-    let server = std::env::var("TZ").ok();
-    let zone = requested
-        .map(js_trim)
-        .filter(|s| s.len() <= 64 && allowed(s))
-        .or(stored.filter(|s| allowed(s)))
-        .or(server.as_deref().filter(|s| allowed(s)))
-        .unwrap_or("UTC");
-    if zone.eq_ignore_ascii_case("UTC") {
-        return Ok(Some("UTC".into()));
-    }
-    if !matches!(
-        zone.split('/')
-            .next()
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .as_str(),
-        "africa"
-            | "america"
-            | "antarctica"
-            | "arctic"
-            | "asia"
-            | "atlantic"
-            | "australia"
-            | "europe"
-            | "indian"
-            | "pacific"
-            | "etc"
-    ) {
-        return Ok(None);
-    }
-    sqlx::query_scalar("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
-        .bind(zone)
-        .persistent(*PREPARE)
-        .fetch_optional(pool)
-        .await
 }
 
 pub(crate) async fn load(

@@ -2,10 +2,7 @@
 // media advances by whole days, including a single day over the page cap.
 use super::profiles::{activities, invalid_cursor};
 use super::*;
-use crate::{
-    feed_page::Position, media_reads::Posters, nutrition::js_trim, pagination::param,
-    weekly_goals::viewer_zone,
-};
+use crate::{feed_page::Position, js_trim, media_reads::Posters, pagination::param, viewer_zone};
 use axum::extract::Query;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Days, NaiveDate};
@@ -349,7 +346,7 @@ pub(super) async fn comments(
     axum::extract::Path(key): axum::extract::Path<String>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    use crate::fitness::page_value;
+    use crate::pagination::page_value;
     use axum::extract::Path;
     if !provider(&key) {
         return feed_comments::list(

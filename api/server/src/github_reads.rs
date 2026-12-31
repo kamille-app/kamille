@@ -96,7 +96,7 @@ pub(crate) async fn read<const DIRECT: bool>(
         .await
         .map_err(failed)?;
     if DIRECT && mobile && account.enabled.is_none() {
-        return Ok(crate::mobile::not_found("There is no such connection."));
+        return Ok(crate::not_found("There is no such connection."));
     }
     if (account.needs_bun && !DIRECT) || (mobile && account.enabled.is_none()) {
         return Ok(StatusCode::NO_CONTENT.into_response());

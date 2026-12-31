@@ -7,7 +7,7 @@ fn bad() -> Response {
     invalid(true, "", "Invalid recipe.")
 }
 async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result<Value, Response> {
-    let missing = || crate::mobile::not_found(FOOD);
+    let missing = || crate::not_found(FOOD);
     let id = if let Some(id) = parse_uuid(raw) {
         id
     } else {
@@ -45,7 +45,7 @@ pub(super) async fn save<const K: bool, const B: bool>(
     let (key, hash) = input.receipt.as_ref().ok_or_else(failed)?;
     let mut result = json!({"key":key,"hash":hash});
     let before = if let Some(raw) = params.get("id") {
-        let id = parse_uuid(raw).ok_or_else(|| crate::mobile::not_found(RECIPE))?;
+        let id = parse_uuid(raw).ok_or_else(|| crate::not_found(RECIPE))?;
         for k in [
             "description",
             "sourceUrl",
@@ -142,7 +142,7 @@ pub(super) async fn files(
             crate::public::nutrition_routes::recipes::copy_lines(reader, &user.id, source)
                 .await
                 .map_err(|r| if r.status() == StatusCode::NOT_FOUND {
-                    crate::mobile::not_found(RECIPE)
+                    crate::not_found(RECIPE)
                 } else {
                     bad()
                 })?

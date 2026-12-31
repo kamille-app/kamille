@@ -17,11 +17,10 @@ use sqlx::{FromRow, PgPool, Row, postgres::PgRow};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
+    ApiError, User, calendar_date,
     nutrition::{FOOD_COLUMNS, Food, QuickAdd, Recent},
     pagination::param,
     parse_uuid,
-    water::calendar_date,
 };
 
 pub fn routes() -> Router<PgPool> {

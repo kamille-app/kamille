@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     feed_page::Position,
-    nutrition::js_trim,
+    js_trim,
     pagination::param,
     public::{Access, Bucket},
 };

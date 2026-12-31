@@ -1,10 +1,7 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
 use super::{Writer, input::Input};
-use crate::{
-    ApiError, User, database::PREPARE, nutrition::js_trim, pagination::param, settings,
-    training_week::web_date,
-};
+use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, settings, web_date};
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},

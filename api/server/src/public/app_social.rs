@@ -10,7 +10,7 @@ use super::{
     social::{self, Kind},
 };
 use crate::{
-    ApiError, User, comment_reads, database::PREPARE, friends, mobile::not_found, mobile_social,
+    ApiError, User, comment_reads, database::PREPARE, friends, mobile_social, not_found,
     parse_uuid, people_search, social_reads,
 };
 use axum::{

@@ -7,7 +7,7 @@ use super::{
     input::invalid,
     media::{self, imports},
 };
-use crate::{database::PREPARE, mobile::not_found, parse_uuid};
+use crate::{database::PREPARE, not_found, parse_uuid};
 use axum::{
     Json,
     body::to_bytes,

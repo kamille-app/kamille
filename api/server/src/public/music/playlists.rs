@@ -159,7 +159,7 @@ pub(super) async fn playlist(
     Path(id): Path<String>,
     Query(params): Query<Params>,
 ) -> Web {
-    let offset = crate::watching::query_number(param(&params, "offset").unwrap_or("0"));
+    let offset = crate::query_number(param(&params, "offset").unwrap_or("0"));
     let liked = id == LIKED;
     if !(0.0..=9007199254740991.0).contains(&offset)
         || offset.fract() != 0.0

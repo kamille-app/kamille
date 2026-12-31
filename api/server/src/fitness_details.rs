@@ -7,7 +7,7 @@ use axum::{
 use serde_json::Value;
 use sqlx::PgPool;
 
-use crate::{ApiError, User, mobile::not_found, nutrition::js_trim, parse_uuid};
+use crate::{ApiError, User, js_trim, not_found, parse_uuid};
 
 const MISSING: &str = "Routine not found.";
 

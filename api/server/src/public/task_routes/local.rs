@@ -5,8 +5,7 @@ use crate::public::app_tasks::quick::repeat;
 use crate::{
     ApiError,
     database::PREPARE,
-    nutrition::js_trim,
-    parse_uuid,
+    js_trim, parse_uuid,
     task_order_mutations::{Task, valid_snapshot},
     write_auth::VerifiedWrite,
 };

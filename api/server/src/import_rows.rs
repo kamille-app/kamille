@@ -15,12 +15,11 @@ use uuid::Uuid;
 
 use crate::{
     ApiError, User,
-    book_details::picture_id,
     database::PREPARE,
     media_reads::Posters,
-    mobile::not_found,
+    not_found,
     pagination::{invalid, param},
-    parse_uuid,
+    parse_uuid, picture_id,
 };
 
 fn encode(position: i32) -> String {

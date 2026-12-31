@@ -12,7 +12,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, mutations::mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

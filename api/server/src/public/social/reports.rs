@@ -1,5 +1,5 @@
 use super::*;
-use crate::{feed_reactions::update_key, nutrition::js_trim};
+use crate::{feed_reactions::update_key, js_trim};
 
 fn github_line(counts: &Value) -> String {
     [
@@ -175,7 +175,7 @@ pub(in crate::public) async fn app_report(
     receipt: Option<(Uuid, String)>,
     delay: Option<i32>,
 ) -> Response {
-    use crate::{mobile::not_found, public::input::invalid};
+    use crate::{not_found, public::input::invalid};
     let start = Instant::now();
     let failed = || Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
     let Some((key, hash)) = receipt else {

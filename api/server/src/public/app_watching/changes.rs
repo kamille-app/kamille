@@ -4,9 +4,7 @@ use super::catalogue::{api_error, unavailable};
 use super::*;
 use crate::{
     database::PREPARE,
-    diary_mutations, media_reads,
-    mobile::not_found,
-    parse_uuid,
+    diary_mutations, media_reads, not_found, parse_uuid,
     public::{input, media::screens},
     screen_titles::View,
     web_watching::Direct,

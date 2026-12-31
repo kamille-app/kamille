@@ -15,9 +15,9 @@ use crate::{
     database::PREPARE,
     fitness_connections::stored_strava,
     health_reads::app_origin,
-    mobile::{fitness_preferences_of, not_found},
-    notice_settings,
-    nutrition::{self, js_trim},
+    js_trim,
+    mobile::fitness_preferences_of,
+    not_found, notice_settings, nutrition,
     settings::{Fitness, Social, Weather},
     watching,
 };

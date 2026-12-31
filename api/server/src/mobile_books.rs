@@ -2,15 +2,13 @@
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
 };
 use serde::Serialize;
-use serde_json::json;
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User};
+use crate::{ApiError, User, stats_period::stats_year};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -58,51 +56,6 @@ struct Stats {
     page_count: i64,
     average_rating: Option<f64>,
     reading_count: i64,
-}
-
-// Both v1 media stats routes use the same yearParam and accountToday.
-pub(crate) async fn stats_year(
-    pool: &PgPool,
-    user_id: &str,
-    params: &[(String, String)],
-) -> Result<i32, Response> {
-    // URLSearchParams.get takes the first value. An empty year is invalid.
-    if let Some((_, raw)) = params.iter().find(|(key, _)| key == "year") {
-        let Some(year) = raw
-            .parse::<i32>()
-            .ok()
-            .filter(|year| raw.len() == 4 && (1900..=2100).contains(year))
-        else {
-            return Err((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({
-                    "error": {
-                        "code": "invalid_request",
-                        "message": "The request is not valid.",
-                        "issues": [{"path": "year", "message": "year must be from 1900 to 2100"}]
-                    }
-                })),
-            )
-                .into_response());
-        };
-        Ok(year)
-    } else {
-        // Missing or unrecognized account zones use the UTC calendar year.
-        sqlx::query_scalar::<_, i32>(
-            "SELECT extract(year FROM current_timestamp AT TIME ZONE coalesce((
-                 SELECT z.name
-                   FROM user_preferences p
-                   JOIN pg_timezone_names z ON lower(z.name) = lower(p.preferences ->> 'timezone')
-                  WHERE p.user_id = $1
-                  LIMIT 1
-             ), 'UTC'))::int",
-        )
-        .bind(user_id)
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(pool)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())
-    }
 }
 
 async fn stats(

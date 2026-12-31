@@ -6,26 +6,14 @@ use axum::{
     http::StatusCode,
     routing::get,
 };
-use chrono::NaiveDate;
 use serde::Serialize;
 use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User};
+use crate::{ApiError, User, calendar_date};
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/nutrition/water", get(day))
-}
-
-// Match calendarParam: take the first value and require a real, zero-padded
-// date. Date.UTC interprets years 00–99 as 1900–1999, so they fail its check.
-pub(crate) fn calendar_date(params: &[(String, String)]) -> Option<NaiveDate> {
-    let (_, raw) = params.iter().find(|(key, _)| key == "date")?;
-    if raw.len() != 10 || raw.starts_with("00") {
-        return None;
-    }
-    let date = raw.parse::<NaiveDate>().ok()?;
-    (date.to_string() == *raw).then_some(date)
 }
 
 #[derive(Serialize)]
@@ -90,33 +78,4 @@ async fn day(
     .await
     .map_err(|error| ApiError::database(error, "Failed to load fluid"))?;
     Ok(Json(Day { fluid }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn calendar_dates_use_the_first_parameter_and_match_js_years() {
-        assert_eq!(calendar_date(&[]), None);
-        let parse = |date: &str| {
-            calendar_date(&[
-                ("date".into(), date.into()),
-                ("date".into(), "2000-01-01".into()),
-            ])
-        };
-        for raw in ["0100-01-01", "2000-02-29", "9999-12-31"] {
-            assert_eq!(parse(raw).unwrap().to_string(), raw);
-        }
-        for raw in [
-            "",
-            "0099-01-01",
-            "1900-02-29",
-            "2026-2-03",
-            "2026- 1-01",
-            "2026-12-31T00:00:00Z",
-        ] {
-            assert_eq!(parse(raw), None);
-        }
-    }
 }

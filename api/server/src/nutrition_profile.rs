@@ -126,7 +126,7 @@ pub(crate) async fn profile<const DIRECT: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::nutrition::js_trim;
+    use crate::js_trim;
 
     #[test]
     fn measurement_name_whitespace_matches_the_browser() {

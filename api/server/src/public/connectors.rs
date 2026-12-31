@@ -1,6 +1,6 @@
 //! The plaintext token exists only here, and only for the mint response.
 use super::{SignIn, Writer, bootstrap::Account, input::Input};
-use crate::{ApiError, User, database::PREPARE, nutrition::js_trim, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, js_trim, parse_uuid};
 use axum::{
     Extension, Json, Router,
     extract::State,

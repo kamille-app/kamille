@@ -7,12 +7,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool, Row, postgres::PgRow};
 use uuid::Uuid;
 
-use crate::{ApiError, User};
-
-// ECMAScript trim includes the BOM and excludes NEXT LINE.
-pub(crate) fn js_trim(value: &str) -> &str {
-    value.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
-}
+use crate::{ApiError, User, js_trim};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()

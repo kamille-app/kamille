@@ -16,10 +16,9 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
-    ApiError, User,
-    media_stats::Range,
-    nutrition::js_trim,
+    ApiError, User, js_trim,
     pagination::{invalid, param},
+    stats_period::Range,
 };
 
 pub fn routes() -> Router<PgPool> {

@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, about::clean_name, activity_stats::iso, database::PREPARE};
+use crate::{ApiError, User, about::clean_name, database::PREPARE, iso};
 
 #[derive(FromRow)]
 struct Account {

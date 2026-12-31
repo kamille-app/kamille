@@ -1,6 +1,6 @@
 //! Local catalogue queries shared by the read API and native provider lookups.
 use crate::{
-    ApiError, User, book_connection::HardcoverContext, database::PREPARE, nutrition::js_trim,
+    ApiError, User, book_connection::HardcoverContext, database::PREPARE, js_trim,
     pagination::param, reading::public_cover_base,
 };
 use axum::{

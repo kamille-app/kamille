@@ -19,7 +19,7 @@ fn failure(e: sqlx::Error, create: bool) -> Response {
             "This Idempotency-Key belongs to another request.",
         ),
         Some("K0003") => conflict("id_taken", "That id is already in use."),
-        Some("K0004") => crate::mobile::not_found(if create { FOOD } else { ENTRY }),
+        Some("K0004") => crate::not_found(if create { FOOD } else { ENTRY }),
         Some("22023") => bad(),
         _ => crate::ApiError::mobile(e).into_response(),
     }
@@ -96,7 +96,7 @@ async fn proposed(
             let names = shared::canonical_labels(reader, user, std::slice::from_ref(&item), &[id])
                 .await
                 .map_err(|e| match e.status() {
-                    StatusCode::NOT_FOUND => crate::mobile::not_found(FOOD),
+                    StatusCode::NOT_FOUND => crate::not_found(FOOD),
                     s if s.is_client_error() => bad(),
                     _ => failed(),
                 })?;
@@ -135,7 +135,7 @@ pub(super) async fn save<const K: bool, const B: bool>(
     let f = &input.fields;
     let fields = translate(f, create).ok_or_else(bad)?;
     let id = if let Some(raw) = raw {
-        parse_uuid(raw).ok_or_else(|| crate::mobile::not_found(ENTRY))?
+        parse_uuid(raw).ok_or_else(|| crate::not_found(ENTRY))?
     } else {
         fresh(f.get("id").ok_or_else(bad)?).ok_or_else(bad)?
     };

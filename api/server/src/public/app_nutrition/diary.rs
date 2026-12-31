@@ -146,7 +146,7 @@ pub(super) async fn water(reader: &PgPool, user: &str, id: Uuid) -> Reply {
           'time',lpad(logged_hour::text,2,'0')||':'||lpad(logged_minute::text,2,'0'),'volumeMl',volume_ml)
          FROM public.nutrition_water_logs WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL")
         .bind(user).bind(id).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?
-        .ok_or_else(||crate::mobile::not_found("Water log not found."))?;
+        .ok_or_else(||crate::not_found("Water log not found."))?;
     Ok(Json(water).into_response())
 }
 pub(super) async fn goal(reader: &PgPool, user: &str) -> Reply {

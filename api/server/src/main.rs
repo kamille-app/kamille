@@ -4,7 +4,6 @@ mod account_links;
 mod activity_stats;
 mod app_fitness;
 mod area_reads;
-mod auth;
 mod body_checks;
 mod body_mutations;
 mod book_connection;
@@ -18,7 +17,6 @@ mod connection_reads;
 mod copy_mutations;
 mod custom_exercise_write;
 mod custom_food_write;
-mod database;
 mod day_mutations;
 mod deletion_status;
 mod diary_mutations;
@@ -78,7 +76,6 @@ mod nutrition_photos;
 mod nutrition_profile;
 mod nutrition_stats;
 mod oauth_redirect;
-mod pagination;
 mod people_search;
 mod place_search;
 mod portion_mutations;
@@ -128,94 +125,35 @@ mod weekly_goals;
 mod workout_delete;
 mod workout_log;
 mod workout_reads;
-mod write_auth;
 mod writer_db;
 
-use auth::User;
-use axum::{
-    Json,
-    http::StatusCode,
-    response::{IntoResponse, Response},
+// Every module reaches these through the crate root.
+pub(crate) use kamille_platform::{
+    database,
+    reply::{ApiError, not_found, web_json},
+    stats_period,
+    zones::{app_zone, day_for, mobile_day, mobile_zone, viewer_zone},
 };
-use serde_json::json;
+pub(crate) use kamille_shared::{
+    auth::User,
+    dates::{calendar_date, iso, time_filter, web_date, zone_shape},
+    ids::{mobile_key, parse_uuid},
+    text::{js_trim, picture_id, query_number},
+    write_auth,
+};
+mod pagination {
+    pub(crate) use kamille_platform::reply::invalid;
+    pub(crate) use kamille_shared::pagination::{
+        decode_cursor, decode_text_cursor, encode_cursor, is_timestamp, page_value, param,
+    };
+}
+
 use sqlx::{
     ConnectOptions, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
 use std::{env, str::FromStr, time::Duration};
 use tokio::{net::TcpListener, signal};
-
-pub(crate) fn parse_uuid(value: &str) -> Option<uuid::Uuid> {
-    use uuid::{Uuid, Variant};
-    if value.len() == 36
-        && let Ok(id) = Uuid::parse_str(value)
-        && (id.is_nil()
-            || id.is_max()
-            || (id.get_variant() == Variant::RFC4122 && (1..=8).contains(&id.get_version_num())))
-    {
-        return Some(id);
-    }
-    None
-}
-
-// Bun's Response.json() includes the charset. Preserve it on those routes.
-fn web_json(data: serde_json::Value) -> Response {
-    (
-        [(
-            axum::http::header::CONTENT_TYPE,
-            "application/json;charset=utf-8",
-        )],
-        Json(data),
-    )
-        .into_response()
-}
-
-enum ApiError {
-    Web(StatusCode, &'static str),
-    Mobile,
-}
-
-impl ApiError {
-    fn not_found(message: &'static str) -> Self {
-        Self::Web(StatusCode::NOT_FOUND, message)
-    }
-
-    fn mobile(error: sqlx::Error) -> Self {
-        Self::log_database_error(error);
-        Self::Mobile
-    }
-
-    fn database(error: sqlx::Error, message: &'static str) -> Self {
-        Self::log_database_error(error);
-        Self::Web(StatusCode::INTERNAL_SERVER_ERROR, message)
-    }
-
-    fn log_database_error(error: sqlx::Error) {
-        // No SQL, bind values or connection details in logs or responses.
-        let code = error.as_database_error().and_then(|e| e.code());
-        tracing::error!(
-            sql_state = code.as_deref().unwrap_or("unavailable"),
-            "database read failed"
-        );
-    }
-}
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        match self {
-            Self::Web(status, message) => {
-                (status, Json(json!({ "error": message }))).into_response()
-            }
-            Self::Mobile => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({"error": {
-                    "code": "internal_error", "message": "Something went wrong. Try again."
-                }})),
-            )
-                .into_response(),
-        }
-    }
-}
 
 async fn shutdown() {
     #[cfg(unix)]

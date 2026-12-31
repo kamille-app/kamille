@@ -2,7 +2,7 @@
 //! The app starts an upload and removes the photo under its own key. Using an
 //! upload needs none: a repeat finds the photo in place.
 use crate::staged_photo::Photo;
-use crate::{database::PREPARE, mutations::mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
     Extension, Json,
     body::Bytes,

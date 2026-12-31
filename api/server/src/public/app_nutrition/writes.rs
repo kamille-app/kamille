@@ -399,7 +399,7 @@ pub(super) async fn write<const KEY: bool, const BODY: bool>(
         )
     {
         if params.get("id").is_some_and(|v| parse_uuid(v).is_none()) {
-            return Err(crate::mobile::not_found("Photo not found."));
+            return Err(crate::not_found("Photo not found."));
         }
         let (key, hash) = input.receipt.as_ref().ok_or_else(failed)?;
         let data = match action {
@@ -590,7 +590,7 @@ pub(super) async fn write<const KEY: bool, const BODY: bool>(
     }
     if native {
         if params.get("id").is_some_and(|id| parse_uuid(id).is_none()) {
-            return Err(crate::mobile::not_found("Item not found."));
+            return Err(crate::not_found("Item not found."));
         }
         return Err(invalid(true, "", "Invalid nutrition request."));
     }
@@ -694,24 +694,20 @@ async fn outcome(action: &str, reply: Response) -> Result<Value, Response> {
         ),
         Some("id_taken") => conflict("id_taken", "That id is already in use."),
         Some("not_found") => match action {
-            "nutrition.removeWater" | "nutrition.undoRemoveWater" => {
-                crate::mobile::not_found(WATER)
-            }
-            "nutrition.removeCustomFood" | "nutrition.putCustomFood" => {
-                crate::mobile::not_found(FOOD)
-            }
+            "nutrition.removeWater" | "nutrition.undoRemoveWater" => crate::not_found(WATER),
+            "nutrition.removeCustomFood" | "nutrition.putCustomFood" => crate::not_found(FOOD),
             "nutrition.putRecipe"
             | "nutrition.postRecipePhotoUpload"
             | "nutrition.deleteRecipePhoto"
             | "nutrition.removeRecipe"
             | "nutrition.postRecipeCopy"
-            | "nutrition.patchRecipe" => crate::mobile::not_found(RECIPE),
+            | "nutrition.patchRecipe" => crate::not_found(RECIPE),
             "nutrition.postRecipeLog" => (
                 StatusCode::NOT_FOUND,
                 Json(json!({"error":{"code":"not_found","message":RECIPE,"missing":"recipe"}})),
             )
                 .into_response(),
-            _ => crate::mobile::not_found(ENTRY),
+            _ => crate::not_found(ENTRY),
         },
         Some("bad_request" | "invalid") => invalid(true, "", "Invalid nutrition request"),
         _ => failed(),

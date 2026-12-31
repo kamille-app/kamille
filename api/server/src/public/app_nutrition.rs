@@ -8,7 +8,7 @@ use super::{
     input::invalid,
     nutrition_routes::providers,
 };
-use crate::{User, nutrition::js_trim, pagination::param, parse_uuid};
+use crate::{User, js_trim, pagination::param, parse_uuid};
 use axum::{
     Extension, Json, Router,
     extract::{MatchedPath, Path, Query, State},
@@ -182,7 +182,7 @@ fn lookup_error(mut err: Response, scan: bool) -> Response {
             StatusCode::NOT_FOUND | StatusCode::SERVICE_UNAVAILABLE
         )
     {
-        return crate::mobile::not_found("Food not found.");
+        return crate::not_found("Food not found.");
     }
     Contract::App.error(err.status())
 }
@@ -195,7 +195,7 @@ async fn provider_detail(reader: State<PgPool>, user: Extension<User>, raw: Stri
         return response;
     }
     let Some((source, key)) = raw.split_once(':') else {
-        return crate::mobile::not_found("Food not found.");
+        return crate::not_found("Food not found.");
     };
     let cached=sqlx::query_scalar::<_,Uuid>("SELECT id FROM nutrition_foods WHERE source=$1 AND external_id=$2 AND user_id IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1")
        .bind(source).bind(key).persistent(*crate::database::PREPARE).fetch_optional(&reader.0).await;
@@ -243,16 +243,11 @@ async fn read(
             }
             "/api/v1/nutrition/plan" => {
                 let Some(db) = writer.0 else { return paused() };
-                let today = match crate::due_tasks::day_for(
-                    &reader.0,
-                    &user.id,
-                    param(&query.0, "timeZone"),
-                )
-                .await
-                {
-                    Ok((today, _)) => today,
-                    Err(r) => return r,
-                };
+                let today =
+                    match crate::day_for(&reader.0, &user.id, param(&query.0, "timeZone")).await {
+                        Ok((today, _)) => today,
+                        Err(r) => return r,
+                    };
                 return checked(
                     crate::expenditure::plan_reads::read(
                         &reader.0,
@@ -438,7 +433,7 @@ async fn candidates(
     if !(2..=100).contains(&q.encode_utf16().count()) || q.contains('\0') {
         return Err(invalid(true, "q", "q must be between 2 and 100 characters"));
     }
-    let missing = || crate::mobile::not_found("Entry not found.");
+    let missing = || crate::not_found("Entry not found.");
     let id = id.and_then(parse_uuid).ok_or_else(missing)?;
     let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('foodName',food_name,'brand',brand) FROM nutrition_log_entries WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL")
         .bind(id).bind(&user.id).persistent(*crate::database::PREPARE).fetch_optional(&reader.0).await.map_err(|e|crate::ApiError::mobile(e).into_response())?.ok_or_else(missing)?;

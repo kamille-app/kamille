@@ -14,9 +14,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{
-    ApiError, User, fitness::PERCENT, fitness_details::set_kind, nutrition::js_trim, parse_uuid,
-};
+use crate::{ApiError, User, fitness::PERCENT, fitness_details::set_kind, js_trim, parse_uuid};
 
 #[derive(Deserialize, FromRow)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

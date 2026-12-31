@@ -1,6 +1,6 @@
 //! Open-Meteo's public geocoder. The gateway authenticates and charges the
 //! shared search limit first. Never forward a user's headers or raw URL.
-use crate::{nutrition::js_trim, pagination::param};
+use crate::{js_trim, pagination::param};
 use axum::{
     Json,
     extract::Query,

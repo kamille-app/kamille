@@ -12,65 +12,13 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
+    ApiError, User, calendar_date,
     database::PREPARE,
     pagination::{invalid, param},
-    water::calendar_date,
+    zone_shape,
 };
 
 type Params = Vec<(String, String)>;
-
-pub(crate) async fn app_zone(
-    pool: &PgPool,
-    user: &str,
-    params: &Params,
-) -> Result<String, Response> {
-    let err = |e| ApiError::mobile(e).into_response();
-    if let Some(zone) = param(params, "timeZone") {
-        if zone_shape(zone) && let Some(name)=sqlx::query_scalar::<_,String>("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%' LIMIT 1").bind(zone).persistent(*PREPARE).fetch_optional(pool).await.map_err(err)?{
-            return Ok(name);
-        }
-        return Err(invalid(vec![
-            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
-        ]));
-    }
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-    )
-    .bind(user)
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await
-    .map_err(err)?
-    .flatten();
-    Ok(
-        crate::weekly_goals::viewer_zone(pool, None, stored.as_deref())
-            .await
-            .map_err(err)?
-            .unwrap_or_else(|| "UTC".into()),
-    )
-}
-
-pub(crate) fn zone_shape(s: &str) -> bool {
-    (1..=64).contains(&s.len())
-        && s.bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"_+-/".contains(&b))
-}
-
-pub(crate) fn web_date(raw: &str) -> Result<NaiveDate, &'static str> {
-    if raw.len() != 10
-        || !raw.bytes().enumerate().all(|(i, b)| match i {
-            4 | 7 => b == b'-',
-            _ => b.is_ascii_digit(),
-        })
-    {
-        return Err("Week must be YYYY-MM-DD");
-    }
-    raw.parse::<NaiveDate>()
-        .ok()
-        .filter(|d| d.year() >= 100)
-        .ok_or("Week must be a real calendar date")
-}
 
 pub(crate) async fn mobile<const DIRECT: bool>(
     State(pool): State<PgPool>,
@@ -559,6 +507,7 @@ pub(crate) async fn load<const DIRECT: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::web_date;
 
     #[test]
     fn current_window_slides_but_navigation_always_uses_mondays() {

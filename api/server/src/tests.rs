@@ -3,6 +3,7 @@ use axum::{
     extract::{MatchedPath, Request},
     http::HeaderValue,
     middleware::Next,
+    response::Response,
 };
 
 /// Name the route template that a test router matched.

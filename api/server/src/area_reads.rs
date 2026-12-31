@@ -16,8 +16,8 @@ use sqlx::{FromRow, PgPool};
 use crate::{
     ApiError, User,
     database::PREPARE,
-    media_stats::Range,
     pagination::param,
+    stats_period::Range,
     web_analytics::{calendar, instant},
 };
 

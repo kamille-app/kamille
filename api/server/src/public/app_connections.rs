@@ -3,7 +3,7 @@
 use super::{Contract, Writer, effects::AppInput, integrations, media};
 use crate::{
     ApiError, User, about, connection_reads::mobile_apple_health, database::PREPARE,
-    mobile::not_found, mobile_settings, parse_uuid, removal_mutations, sync_history,
+    mobile_settings, not_found, parse_uuid, removal_mutations, sync_history,
 };
 use axum::{
     Extension, Router,

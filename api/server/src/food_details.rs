@@ -7,7 +7,7 @@ use axum::{
 };
 use sqlx::PgPool;
 
-use crate::{ApiError, User, mobile::not_found, mobile_custom_foods::Food, parse_uuid};
+use crate::{ApiError, User, mobile_custom_foods::Food, not_found, parse_uuid};
 
 // The gateway only forwards UUID-shaped IDs. If a provider ID ever reaches
 // this route, defer to Bun so it can look up the provider food.

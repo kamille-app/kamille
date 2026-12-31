@@ -172,7 +172,7 @@ async fn history(
     params: axum::extract::Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::ApiError> {
     if !matches!(service.as_str(), "hevy" | "strava" | "whoop") {
-        return Ok(crate::mobile::not_found("There is no such connection."));
+        return Ok(crate::not_found("There is no such connection."));
     }
     crate::sync_history::service_history(state, user, params, &service).await
 }

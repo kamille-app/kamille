@@ -1,5 +1,5 @@
 //! Shared validation for private Goodreads and Letterboxd reservations.
-use crate::training_week::web_date;
+use crate::web_date;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 

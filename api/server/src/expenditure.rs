@@ -22,7 +22,7 @@ use sqlx::{FromRow, PgPool};
 use crate::{
     ApiError, User,
     database::PREPARE,
-    due_tasks::day_for,
+    day_for,
     pagination::{invalid, param},
 };
 

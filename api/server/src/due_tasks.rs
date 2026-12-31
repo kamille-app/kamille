@@ -3,7 +3,6 @@
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::{Days, NaiveDate};
@@ -13,6 +12,7 @@ use sqlx::PgPool;
 use crate::{
     ApiError, User,
     database::PREPARE,
+    mobile_day,
     mobile_tasks::{CHILD_COUNTS, COMMENT_COUNT, Match, TASK_COLUMNS},
     pagination::{invalid, param},
 };
@@ -28,145 +28,6 @@ pub(crate) const OPEN_AND_DATED: &str = "
 
 pub(crate) const IN_DAY_ORDER: &str =
     "t.due_time ASC NULLS LAST, t.priority DESC, t.day_order, t.child_order";
-
-// Prefer the device's zone, then the stored zone, then the server zone.
-// Let Bun's Intl implementation handle aliases, offsets and invalid input,
-// including its validation issue ordering when multiple fields are invalid.
-pub(crate) async fn day_for(
-    pool: &PgPool,
-    user: &str,
-    requested: Option<&str>,
-) -> Result<(NaiveDate, String), Response> {
-    if requested.is_some_and(|v| v.len() > 64 || v.contains('\0')) {
-        return Err(StatusCode::NO_CONTENT.into_response());
-    }
-    let server_zone = std::env::var("TZ")
-        .ok()
-        .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| "UTC".into());
-    let (today, zone) = sqlx::query_as::<_, (Option<NaiveDate>, String)>(
-        "WITH viewer AS (
-             SELECT coalesce($2::text, (SELECT preferences ->> 'timezone'
-                 FROM user_preferences WHERE user_id = $1), $3::text) AS zone
-         )
-         SELECT CASE WHEN upper(zone) = 'UTC' THEN (now() AT TIME ZONE 'UTC')::date
-                     WHEN zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/'
-                     THEN (SELECT (now() AT TIME ZONE z.name)::date FROM pg_timezone_names z
-                           WHERE lower(z.name) = lower(zone) LIMIT 1)
-                END, zone FROM viewer",
-    )
-    .bind(user)
-    .bind(requested)
-    .bind(server_zone)
-    .persistent(*PREPARE)
-    .fetch_one(pool)
-    .await
-    .map_err(|e| ApiError::mobile(e).into_response())?;
-    today
-        .map(|d| (d, zone))
-        .ok_or_else(|| StatusCode::NO_CONTENT.into_response())
-}
-
-// Intl accepts ±HH and ±HHMM. PostgreSQL interprets a fixed POSIX zone
-// with the opposite sign. Keep the client's spelling for the wire format.
-fn fixed_offset(zone: &str) -> Option<String> {
-    let sign = match zone.as_bytes().first()? {
-        b'+' => '-',
-        b'-' => '+',
-        _ => return None,
-    };
-    if !matches!(zone.len(), 3 | 5) || !zone[1..].bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    let h = zone[1..3].parse::<u8>().ok()?;
-    let m = if zone.len() == 5 {
-        zone[3..].parse::<u8>().ok()?
-    } else {
-        0
-    };
-    (h < 24 && m < 60).then(|| format!("UTC{sign}{h:02}:{m:02}"))
-}
-
-pub(crate) async fn mobile_zone(
-    pool: &PgPool,
-    user: &str,
-    requested: Option<&str>,
-) -> Result<Option<(String, String)>, sqlx::Error> {
-    let stored = if requested.is_none() {
-        sqlx::query_scalar::<_, Option<String>>(
-            "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-        )
-        .bind(user)
-        .persistent(*PREPARE)
-        .fetch_optional(pool)
-        .await?
-        .flatten()
-    } else {
-        None
-    };
-    let server = std::env::var("TZ").ok();
-    for z in requested
-        .into_iter()
-        .chain(stored.as_deref())
-        .chain(server.as_deref())
-        .chain(Some("UTC"))
-    {
-        if z.eq_ignore_ascii_case("UTC") {
-            return Ok(Some((z.into(), "UTC".into())));
-        }
-        if let Some(offset) = fixed_offset(z) {
-            return Ok(Some((z.into(), offset)));
-        }
-        if (1..=64).contains(&z.len())
-            && z.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"_+-/".contains(&b))
-            && !matches!(
-                z.to_ascii_lowercase().as_str(),
-                "localtime" | "factory" | "posixrules"
-            )
-            && !z.to_ascii_lowercase().starts_with("posix/")
-            && !z.to_ascii_lowercase().starts_with("right/")
-            && let Some(name) = sqlx::query_scalar::<_, String>(
-                "SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1",
-            )
-            .bind(z)
-            .persistent(*PREPARE)
-            .fetch_optional(pool)
-            .await?
-        {
-            return Ok(Some((z.into(), name)));
-        }
-        if requested.is_some() {
-            return Ok(None);
-        }
-    }
-    Ok(None)
-}
-
-pub(crate) async fn mobile_day<const DIRECT: bool>(
-    pool: &PgPool,
-    user: &str,
-    requested: Option<&str>,
-) -> Result<(NaiveDate, String), Response> {
-    if !DIRECT {
-        return day_for(pool, user, requested).await;
-    }
-    let Some((zone, sql_zone)) = mobile_zone(pool, user, requested)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())?
-    else {
-        return Err(invalid(vec![
-            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
-        ]));
-    };
-    let day = sqlx::query_scalar("SELECT (now() AT TIME ZONE $1)::date")
-        .bind(sql_zone)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())?;
-    Ok((day, zone))
-}
 
 async fn due(
     pool: &PgPool,

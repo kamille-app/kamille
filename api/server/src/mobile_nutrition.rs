@@ -7,7 +7,7 @@ use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, nutrition::js_trim};
+use crate::{ApiError, User, js_trim};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
