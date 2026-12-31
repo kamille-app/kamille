@@ -36,12 +36,12 @@ pub(crate) fn notification_field(key: &str, value: &Value, mobile: bool) -> bool
     }
 }
 
-pub(crate) fn fitness_field(key: &str, value: &Value, mobile: bool) -> bool {
+pub(crate) fn fitness_field(key: &str, value: &Value) -> bool {
     match key {
         "fitnessRestSeconds" => matches!(value.as_i64(), Some(15..=900)),
-        "fitnessWeightUnit" if !mobile => matches!(value.as_str(), Some("kg" | "lbs")),
-        "fitnessDistanceUnit" if !mobile => matches!(value.as_str(), Some("km" | "mi")),
-        "fitnessElevationUnit" if !mobile => matches!(value.as_str(), Some("m" | "ft")),
+        "fitnessWeightUnit" => matches!(value.as_str(), Some("kg" | "lbs")),
+        "fitnessDistanceUnit" => matches!(value.as_str(), Some("km" | "mi")),
+        "fitnessElevationUnit" => matches!(value.as_str(), Some("m" | "ft")),
         _ => false,
     }
 }
@@ -105,7 +105,7 @@ fn fitness_result(value: &Value) -> bool {
         && keys.iter().all(|k| {
             value
                 .get(*k)
-                .is_some_and(|v| v.is_null() || fitness_field(k, v, false))
+                .is_some_and(|v| v.is_null() || fitness_field(k, v))
         })
 }
 
@@ -179,36 +179,34 @@ mod tests {
 
     #[test]
     fn fitness_preserves_omissions_and_keeps_hevy_local() {
-        for mobile in [false, true] {
-            for data in [
-                json!({}),
-                json!({"fitnessRestSeconds":15}),
-                json!({"fitnessRestSeconds":900}),
-            ] {
-                assert_eq!(parse(data.clone(), mobile, fitness_field), Some(data));
-            }
-            for invalid in [
-                json!({"fitnessRestSeconds":14}),
-                json!({"fitnessRestSeconds":901}),
-                json!({"fitnessRestSeconds":15.5}),
-                json!({"fitnessRestSeconds":null}),
-                json!({"fitnessRestSeconds":"15"}),
-                json!({"fitnessWeightUnit":"lb"}),
-                json!({"fitnessElevationUnit":null}),
-                json!({"fitnessDistanceUnit":"m"}),
-                json!({"defaultRestSeconds":60}),
-                json!({"sendWorkoutsToHevy":false}),
-                json!({"sendWorkoutsToHevy":true,"fitnessRestSeconds":60}),
-            ] {
-                assert!(parse(invalid, mobile, fitness_field).is_none());
-            }
+        let fitness = |key: &str, value: &Value, _: bool| fitness_field(key, value);
+        for data in [
+            json!({}),
+            json!({"fitnessRestSeconds":15}),
+            json!({"fitnessRestSeconds":900}),
+        ] {
+            assert_eq!(parse(data.clone(), false, fitness), Some(data));
+        }
+        for invalid in [
+            json!({"fitnessRestSeconds":14}),
+            json!({"fitnessRestSeconds":901}),
+            json!({"fitnessRestSeconds":15.5}),
+            json!({"fitnessRestSeconds":null}),
+            json!({"fitnessRestSeconds":"15"}),
+            json!({"fitnessWeightUnit":"lb"}),
+            json!({"fitnessElevationUnit":null}),
+            json!({"fitnessDistanceUnit":"m"}),
+            json!({"defaultRestSeconds":60}),
+            json!({"sendWorkoutsToHevy":false}),
+            json!({"sendWorkoutsToHevy":true,"fitnessRestSeconds":60}),
+        ] {
+            assert!(parse(invalid, false, fitness).is_none());
         }
         for units in [
             json!({"fitnessWeightUnit":"kg","fitnessDistanceUnit":"km","fitnessElevationUnit":"m"}),
             json!({"fitnessWeightUnit":"lbs","fitnessDistanceUnit":"mi","fitnessElevationUnit":"ft"}),
         ] {
-            assert_eq!(parse(units.clone(), false, fitness_field).unwrap(), units);
-            assert!(parse(units, true, fitness_field).is_none());
+            assert_eq!(parse(units.clone(), false, fitness).unwrap(), units);
         }
     }
 

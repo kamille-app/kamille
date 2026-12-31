@@ -58,7 +58,7 @@ pub(super) async fn fitness(
         *v = json!(n as i64);
     }
     for (k, v) in &fields {
-        if !preference_mutations::fitness_field(k, v, false) {
+        if !preference_mutations::fitness_field(k, v) {
             return invalid(false, k, "Invalid fitness preference");
         }
     }
