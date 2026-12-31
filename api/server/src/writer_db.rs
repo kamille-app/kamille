@@ -2,7 +2,7 @@
 // claim an operation ID, run a writer function or read application rows.
 // Only the grant SQL enforces the exact set of functions. This check needs every
 // function that this version calls and accepts others that were granted safely.
-pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
+pub(crate) async fn ready(db: impl sqlx::PgExecutor<'_>) -> bool {
     let check = sqlx::query_scalar::<_, bool>(
         "WITH app_schemas AS (
            SELECT oid, nspname, nspowner FROM pg_namespace
@@ -989,7 +989,7 @@ pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
     )
     .bind(true)
     .persistent(false)
-    .fetch_one(pool)
+    .fetch_one(db)
     .await;
     matches!(check, Ok(true))
 }

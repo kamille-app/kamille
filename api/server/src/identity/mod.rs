@@ -152,7 +152,10 @@ impl Identity {
         }
     }
 
-    pub async fn available(&self) -> bool {
+    pub async fn available(&self, deadline: std::time::Instant) -> bool {
+        let Ok(mut tx) = kamille_platform::database::until(&self.pool, deadline).await else {
+            return false;
+        };
         sqlx::query_scalar::<_, bool>(
             r#"SELECT has_column_privilege('public."user"', 'last_active_at', 'SELECT')
                   AND has_column_privilege('public."user"', 'last_active_at', 'UPDATE')
@@ -164,7 +167,7 @@ impl Identity {
                   AND kamille_auth.registration_open() IS NOT NULL
                   AND NOT EXISTS (SELECT 1 FROM kamille_auth.lookup(NULL::text))"#,
         )
-        .fetch_one(&self.pool)
+        .fetch_one(&mut *tx)
         .await
         .unwrap_or(false)
     }

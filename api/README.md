@@ -133,6 +133,9 @@ setup and OAuth callbacks.
 - Check `GET /readyz` on port 8080. It verifies reader and identity access
   and, when enabled, the writer. Standalone mode also checks worker health.
   A writable non-standalone fixture requires a recent effect heartbeat.
+  All callers share one answer for two seconds, and only one check runs at a
+  time. A check that takes over three seconds in total counts as not ready.
+  PostgreSQL stops its statement shortly before, which frees the connection.
   Readiness alone cannot confirm job completion or provider delivery.
 - Keep the existing signing secret across releases to preserve sessions and
   OAuth refresh grants. Sign-in uses email. Test verification, recovery,

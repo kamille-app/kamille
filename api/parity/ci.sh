@@ -338,10 +338,12 @@ base="http://127.0.0.1:$port"
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
 wait_ready Rust "$rust_pid" "$base/readyz"
+# Ask this rehearsal build for a new check, since /readyz shares its answer
+# between callers for two seconds. A normal build ignores the query.
 assert_ready() {
   local actual
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
-  actual=$("${clean[@]}" curl -q -sS --max-time 3 -o /dev/null -w '%{http_code}' "$base/readyz")
+  actual=$("${clean[@]}" curl -q -sS --max-time 3 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
   [[ $actual == "$1" ]] || { echo "Readiness at line ${BASH_LINENO[0]} returned $actual, expected $1" >&2; exit 1; }
 }
 # An absent direct Inbox function or missing privilege must fail closed.
@@ -507,3 +509,46 @@ for table in fitness_progress_photos todoist_links integration_accounts; do
   "${owner[@]}" -c "ALTER TABLE public.$table ENABLE TRIGGER ALL"
   assert_ready 200
 done
+
+# The shared answer that everyone else reads must follow within a few seconds.
+settles() {
+  local actual= deadline=$((SECONDS + 6))
+  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
+  while ((SECONDS < deadline)); do
+    actual=$("${clean[@]}" curl -q -sS --max-time 4 -o /dev/null -w '%{http_code}' "$base/readyz")
+    [[ $actual == "$1" ]] && return 0
+    sleep .2
+  done
+  echo "Shared readiness at line ${BASH_LINENO[0]} stayed $actual, expected $1" >&2
+  exit 1
+}
+for right in 'SELECT (name) ON public.task_labels|kamille_api_reader' \
+  'EXECUTE ON FUNCTION public.kamille_api_ensure_inbox(text,uuid)|kamille_api_writer' \
+  'EXECUTE ON FUNCTION kamille_auth.lookup(text)|kamille_auth_service'; do
+  "${owner[@]}" -c "REVOKE ${right%|*} FROM ${right#*|}"
+  settles 503
+  "${owner[@]}" -c "GRANT ${right%|*} TO ${right#*|}"
+  settles 200
+done
+
+# A check that hangs answers 503. PostgreSQL stops its statement too, so that the
+# connection returns to its pool while the lock below is still held.
+for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_effect_pulse|kamille-api' \
+  'kamille_auth.registration|kamille-auth'; do
+  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
+  "${psql_ci[@]}" -d "$owner_url?application_name=holder" -c BEGIN \
+    -c "LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE" -c 'SELECT pg_sleep(30)' >/dev/null 2>&1 &
+  holder=$!
+  until [[ $("${owner[@]}" -Atc "SELECT count(*) FROM pg_stat_activity
+    WHERE application_name='holder' AND wait_event='PgSleep'") == 1 ]]; do sleep .1; done
+  actual=$("${clean[@]}" curl -q -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
+  [[ $actual == 503 ]] || { echo "A hanging check on ${held%|*} returned $actual" >&2; exit 1; }
+  sleep .2
+  open=$("${owner[@]}" -Atc "SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
+    FROM pg_stat_activity WHERE application_name='${held#*|}'")
+  [[ $open == [1-9]*' 0' ]] || { echo "Connections of ${held#*|} after a hanging check: $open" >&2; exit 1; }
+  "${owner[@]}" -Atc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='holder'" >/dev/null
+  wait "$holder" || true
+  assert_ready 200
+done
+echo "Verified that a hanging readiness check frees its connection"

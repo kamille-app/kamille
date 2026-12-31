@@ -44,6 +44,7 @@ pub(crate) mod notifications;
 mod nutrition_routes;
 pub(crate) use nutrition_routes::food_picture_work;
 mod preferences;
+mod readiness;
 mod task_reads;
 mod task_routes;
 pub(crate) use task_routes::comments::display as display_comment;
@@ -55,7 +56,7 @@ use axum::{
     Extension, Json, Router,
     body::{Body, to_bytes},
     extract::{ConnectInfo, FromRequestParts, MatchedPath, Request, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, patch},
@@ -222,49 +223,78 @@ pub fn router(
         .route("/api/social/profile/{username}", get(social::profile))
         .layer(Extension(pool.clone()))
         .with_state(access.clone());
-    let router =
-        web.merge(views)
-            .merge(external::routes().layer(Extension(access.limits.clone())))
-            .merge(mobile)
-            .merge(mcp::routes().layer(Extension(pool.clone())))
-            .merge(oauth::routes().layer(Extension(access.limits.clone())))
-            .layer(Extension(Writer(writer.clone())))
-            .route(
-                "/readyz",
-                get(move |State(pool): State<PgPool>| async move {
-                    let writable =
-                        match writer {
-                            Some(w) if kamille_api::jobs::schedules::standalone() => {
-                                healthy() && crate::writer_db::ready(&w).await
-                            }
-                            Some(w) => crate::writer_db::ready(&w).await
-                                && sqlx::query_scalar::<_, bool>(
-                                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
-                                   WHERE seen_at > statement_timestamp()-interval '30 seconds')",
-                                )
-                                .persistent(*database::PREPARE)
-                                .fetch_one(&pool)
-                                .await
-                                .unwrap_or(false),
-                            None => true,
-                        };
-                    if writable && database::ready(&pool).await && identity.available().await {
-                        StatusCode::OK
-                    } else {
-                        StatusCode::SERVICE_UNAVAILABLE
-                    }
-                }),
-            )
-            .with_state(pool)
-            .merge(access.identity.clone().direct_auth_routes())
-            .fallback(|| async { StatusCode::NOT_FOUND })
-            .layer(middleware::from_fn_with_state(access, boundary));
+    let readiness = Arc::new(readiness::Readiness::default());
+    let router = web
+        .merge(views)
+        .merge(external::routes().layer(Extension(access.limits.clone())))
+        .merge(mobile)
+        .merge(mcp::routes().layer(Extension(pool.clone())))
+        .merge(oauth::routes().layer(Extension(access.limits.clone())))
+        .layer(Extension(Writer(writer.clone())))
+        .route(
+            "/readyz",
+            get(move |State(pool): State<PgPool>, uri: Uri| async move {
+                let standalone = writer.is_some() && kamille_api::jobs::schedules::standalone();
+                // Look at the workers on every request. That costs nothing.
+                if (!standalone || healthy())
+                    && readiness
+                        .get(readiness::fresh(&uri), || {
+                            connected(pool, writer, identity, standalone)
+                        })
+                        .await
+                {
+                    StatusCode::OK
+                } else {
+                    StatusCode::SERVICE_UNAVAILABLE
+                }
+            }),
+        )
+        .with_state(pool)
+        .merge(access.identity.clone().direct_auth_routes())
+        .fallback(|| async { StatusCode::NOT_FOUND })
+        .layer(middleware::from_fn_with_state(access, boundary));
     let site = kamille_api::origin::public();
     Ok(if kamille_api::origin::api() == site {
         router
     } else {
         router.layer(middleware::from_fn_with_state(site, browser::serve))
     })
+}
+
+/// Whether each database login still has the rights and schema it needs.
+async fn connected(
+    pool: PgPool,
+    writer: Option<PgPool>,
+    identity: Arc<Identity>,
+    standalone: bool,
+) -> bool {
+    let deadline = std::time::Instant::now() + readiness::STATEMENTS;
+    let check = async {
+        if let Some(writer) = &writer {
+            let mut tx = database::until(writer, deadline).await?;
+            let ready = crate::writer_db::ready(&mut *tx).await;
+            drop(tx);
+            if !ready {
+                return Ok(false);
+            }
+            if !standalone {
+                let mut tx = database::until(&pool, deadline).await?;
+                let recent = sqlx::query_scalar::<_, bool>(
+                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
+                     WHERE seen_at > statement_timestamp()-interval '30 seconds')",
+                )
+                .persistent(*database::PREPARE)
+                .fetch_one(&mut *tx)
+                .await?;
+                if !recent {
+                    return Ok(false);
+                }
+            }
+        }
+        let mut tx = database::until(&pool, deadline).await?;
+        Ok::<_, sqlx::Error>(database::ready(&mut *tx).await)
+    };
+    check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
 #[derive(Clone)]
