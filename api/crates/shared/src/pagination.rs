@@ -3,7 +3,7 @@ use crate::{ids::parse_uuid, text::js_trim};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::NaiveDateTime;
 use regex::Regex;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::sync::LazyLock;
 use uuid::Uuid;
 
@@ -12,6 +12,23 @@ pub fn param<'a>(params: &'a [(String, String)], name: &str) -> Option<&'a str> 
         .iter()
         .find(|(key, _)| key == name)
         .map(|(_, value)| value.as_str())
+}
+
+/// How many items one page holds. An unusable `limit` adds an issue.
+pub fn limit(params: &[(String, String)], issues: &mut Vec<Value>) -> usize {
+    let raw = param(params, "limit").unwrap_or("20");
+    if raw.len() <= 3
+        && raw.bytes().all(|b| b.is_ascii_digit())
+        && let Ok(n @ 1..=100) = raw.parse::<usize>()
+    {
+        return n;
+    }
+    issues.push(json!({"path":"limit","message":"limit must be from 1 to 100"}));
+    0
+}
+
+pub fn cursor_issue() -> Value {
+    json!({"path":"cursor","message":"cursor must be a nextCursor from this list"})
 }
 
 pub fn encode_cursor(list: &str, value: &str, id: &str) -> String {
@@ -73,6 +90,44 @@ pub fn page_value(params: &[(String, String)], key: &str, fallback: i64, max: i6
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limits_are_whole_numbers_from_1_to_100() {
+        let read = |values: &[&str]| {
+            let params: Vec<_> = values
+                .iter()
+                .map(|raw| ("limit".to_string(), raw.to_string()))
+                .collect();
+            // Keep the issues that the caller already has.
+            let mut issues = vec![json!("earlier")];
+            let n = limit(&params, &mut issues);
+            (n, issues.split_off(1))
+        };
+        for (values, n) in [
+            (&[][..], 20),
+            (&["1"], 1),
+            (&["100"], 100),
+            (&["007"], 7),
+            (&["5", "bad"], 5),
+        ] {
+            assert_eq!(read(values), (n, vec![]), "{values:?}");
+        }
+        let issue = json!({"path": "limit", "message": "limit must be from 1 to 100"});
+        for raw in [
+            "", "0", "000", "101", "0001", "-1", "+1", "1.5", " 1", "1 ", "bad", "\u{0661}",
+        ] {
+            assert_eq!(read(&[raw]), (0, vec![issue.clone()]), "{raw:?}");
+        }
+        assert_eq!(read(&["bad", "5"]), (0, vec![issue]));
+    }
+
+    #[test]
+    fn the_cursor_issue_keeps_its_text() {
+        assert_eq!(
+            cursor_issue().to_string(),
+            r#"{"message":"cursor must be a nextCursor from this list","path":"cursor"}"#
+        );
+    }
 
     #[test]
     fn page_values_match_decimal_prefixes_defaults_and_caps() {

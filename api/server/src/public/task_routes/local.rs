@@ -1,9 +1,8 @@
 //! Normalize the web schema before opening a transaction. Only typed task
 //! data may enter the writer, and only a checked web snapshot may leave it.
-use super::{Fields, Op, invalid, missing, selected, text, time, unavailable, web_date};
+use super::{Fields, Op, failed, invalid, missing, selected, text, time, unavailable, web_date};
 use crate::public::app_tasks::quick::repeat;
 use crate::{
-    ApiError,
     database::PREPARE,
     js_trim, parse_uuid,
     task_order_mutations::{Task, valid_snapshot},
@@ -354,6 +353,7 @@ pub(super) async fn run(
         _ if id.is_some() => "edit",
         _ => "create",
     };
+    let fail = |e| failed(e, "Failed to save task");
     let mut base = Utc::now().date_naive();
     if matches!(action, "edit" | "create")
         && !fields.contains_key("today")
@@ -361,14 +361,13 @@ pub(super) async fn run(
         && let Some(zone) = due["timezone"].as_str().filter(|z| z.len() <= 128)
     {
         base=sqlx::query_scalar("SELECT timezone(name,now())::date FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
-            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|_|unavailable())?.ok_or_else(||invalid("due","must be an IANA time zone"))?;
+            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(fail)?.ok_or_else(||invalid("due","must be an IANA time zone"))?;
     }
     let mut data = if delete {
         json!({})
     } else {
         normalized(action, fields, base)?
     };
-    let fail = |e| ApiError::database(e, "Failed to save task").into_response();
     let mut tx = pool.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for attempt in 0..2 {
@@ -384,7 +383,7 @@ pub(super) async fn run(
                 .await
                 .map_err(
                     |e| match e.as_database_error().and_then(|d| d.code()).as_deref() {
-                        Some("K0007" | "55P03") => unavailable(),
+                        Some("K0007") => unavailable(),
                         Some("K0011") => refused("uncompletable"),
                         Some("22023") => invalid("task", "Invalid task data"),
                         _ => fail(e),
