@@ -1,5 +1,5 @@
 //! Reconcile missing notification subjects locally, retaining the original cursor even
-//! when items have gone away. The private reader still delegates such pages.
+//! when items have gone away.
 use axum::{
     Extension, Json,
     extract::{Query, State},
@@ -405,7 +405,7 @@ impl Notice {
 }
 
 pub(crate) async fn list(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -414,11 +414,7 @@ pub(crate) async fn list(
     let mobile = uri.path().starts_with("/api/v1/");
     let raw = param(&params, "limit").unwrap_or("20");
     let cursor = param(&params, "cursor");
-    let after = match position(cursor.unwrap_or_default()) {
-        Ok(after) => after,
-        Err(()) if direct.is_some() => None,
-        Err(()) => return Ok(StatusCode::NO_CONTENT.into_response()),
-    };
+    let after = position(cursor.unwrap_or_default()).unwrap_or_default();
     let limit = if mobile {
         let mut issues = Vec::new();
         let limit = raw.parse::<usize>().unwrap_or_default();
@@ -484,26 +480,22 @@ pub(crate) async fn list(
     rows.truncate(limit);
     let origin = mobile.then(app_origin);
     let mut avatars = std::collections::HashMap::<String, String>::new();
-    if let Some(Extension(writer)) = &direct {
-        let ids = rows
-            .iter()
-            .filter(|n| n.has_picture)
-            .filter_map(|n| n.actor_id.clone())
-            .collect::<Vec<_>>();
-        if !ids.is_empty() {
-            avatars = crate::public::notifications::avatars(writer, &user.id, &ids, mobile).await?;
-            for n in &mut rows {
-                n.has_picture = false;
-            }
+    let ids = rows
+        .iter()
+        .filter(|n| n.has_picture)
+        .filter_map(|n| n.actor_id.clone())
+        .collect::<Vec<_>>();
+    if !ids.is_empty() {
+        avatars = crate::public::notifications::avatars(&writer, &user.id, &ids, mobile).await?;
+        for n in &mut rows {
+            n.has_picture = false;
         }
     }
     let rendered = rows
         .iter()
         .map(|n| n.item(origin.as_deref(), None))
         .collect::<Vec<_>>();
-    let subjects: Value = if let Some(Extension(writer)) = &direct
-        && rendered.iter().any(Option::is_none)
-    {
+    let subjects: Value = if rendered.iter().any(Option::is_none) {
         let ids = rows
             .iter()
             .zip(&rendered)
@@ -542,11 +534,9 @@ pub(crate) async fn list(
         }
         items.push(item);
     }
-    if let Some(Extension(writer)) = &direct
-        && !omitted.is_empty()
-    {
+    if !omitted.is_empty() {
         let unread =
-            crate::public::notifications::mark(writer, &user, mobile, false, omitted).await?;
+            crate::public::notifications::mark(&writer, &user, mobile, false, omitted).await?;
         return Ok(
             Json(json!({"items":items,"nextCursor":next,"unreadCount":unread})).into_response(),
         );

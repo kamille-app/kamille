@@ -10,7 +10,6 @@ use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
 const ORIGIN: &str = "http://127.0.0.1:58081";
-const KEY: &str = "email-parity-private-gateway-key-for-local-tests";
 static OUTBOX: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
 pub(super) fn record(to: &str, subject: &str, text: &str) {
     if to.starts_with("auth-email-parity+") && to.ends_with("@example.com") {
@@ -77,9 +76,7 @@ async fn request_from(
     body: Option<Value>,
     status: u16,
 ) -> (HeaderMap, Value) {
-    let mut request = Request::builder()
-        .uri(format!("/api/auth/{path}"))
-        .header("x-kamille-auth-key", KEY);
+    let mut request = Request::builder().uri(format!("/api/auth/{path}"));
     for (name, value) in fields {
         request = request.header(*name, *value)
     }
@@ -128,7 +125,8 @@ async fn connect() -> (sqlx::PgPool, Router) {
         .unwrap();
     let secret = std::env::var("AUTH_PARITY_SECRET").unwrap();
     let auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
-    (pool, auth.router(KEY))
+    // Without the peer address layer, so a request can name its own address.
+    (pool, Arc::new(auth).auth_routes())
 }
 
 #[tokio::test]

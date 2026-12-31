@@ -9,9 +9,8 @@ pub(crate) use mail::{
 };
 
 use super::{
-    CheckError, Identity, Session, client_ip, ensure_profile, error, hash_password, random_token,
+    Caller, CheckError, Identity, Session, client_ip, ensure_profile, error, random_token,
     routes::{browser, lock_current},
-    verify_password,
 };
 use axum::{
     Json, Router,

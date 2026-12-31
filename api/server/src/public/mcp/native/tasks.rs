@@ -70,11 +70,20 @@ impl Tasks {
         let bytes = to_bytes(res.into_body(), 12 * 1024 * 1024)
             .await
             .map_err(|_| failed())?;
+        // The account or its Todoist plan has no room, and the message says which.
+        if status == 403
+            && let Ok(body) = serde_json::from_slice::<Value>(&bytes)
+            && let Some(message) = body["error"].as_str()
+        {
+            return Err(refused(message));
+        }
         if !status.is_success() {
             return Err(refused(match status.as_u16() {
                 404 => "Task or project not found.",
                 409 => "This task has changed. Reload it and check the current version.",
                 400 | 422 => "Check the task fields, dates and repeat rule.",
+                503 => "Kamille is busy right now. Try again in a moment.",
+                429 => "Too many requests at once. Try again in a moment.",
                 _ => "Could not process this task.",
             }));
         }
@@ -191,8 +200,13 @@ impl Tasks {
             let data = self
                 .get(&format!("/filters/{filter}/tasks?today={}", self.today))
                 .await?;
-            if data["error"].is_string() {
-                return Err(refused("This saved filter cannot be run."));
+            if let Some(error) = data["error"].as_str() {
+                // About the account, so it never quotes the query.
+                return Err(refused(if data["accountLimit"] == true {
+                    error
+                } else {
+                    "This saved filter cannot be run."
+                }));
             }
             let mut seen = std::collections::HashSet::new();
             let mut groups = vec![];
@@ -495,4 +509,35 @@ pub(super) async fn run(
         ));
     }
     Ok(tool(msg, &data))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{Json, http::StatusCode, routing::post};
+
+    #[tokio::test]
+    async fn an_account_without_room_or_in_line_is_told_so() {
+        let room = "Your account can't hold more tasks.";
+        let reply = async move || (StatusCode::FORBIDDEN, Json(json!({"error":room})));
+        let tasks = Tasks {
+            api: Router::new().route("/api/tasks", post(reply)),
+            today: NaiveDate::default(),
+            now: String::new(),
+            saved: true,
+            projects: Value::Null,
+            sections: Value::Null,
+        };
+        let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
+        assert_eq!(sent.await.unwrap_err(), refused(room));
+
+        let busy = async || StatusCode::SERVICE_UNAVAILABLE;
+        let tasks = Tasks {
+            api: Router::new().route("/api/tasks", post(busy)),
+            ..tasks
+        };
+        let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
+        let told = sent.await.unwrap_err().to_string();
+        assert!(told.contains("Try again in a moment."));
+    }
 }

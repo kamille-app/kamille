@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDate, NaiveDateTime, Utc};
@@ -43,7 +42,7 @@ impl Period<'_> {
     }
 }
 
-pub(crate) async fn stats<const FITNESS: bool, const DIRECT: bool>(
+pub(crate) async fn stats<const FITNESS: bool>(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -79,69 +78,14 @@ pub(crate) async fn stats<const FITNESS: bool, const DIRECT: bool>(
         issues.push(json!({"path":"exercise","message":"exercise must be at most 200 characters"}));
     }
 
-    let (wire, zone) = if DIRECT {
-        match crate::mobile_zone(&pool, &user.id, param(&params, "timeZone"))
-            .await
-            .map_err(ApiError::mobile)?
-        {
-            Some(z) => z,
-            None => {
-                issues.push(json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}));
-                return Ok(invalid(issues));
-            }
-        }
-    } else {
-        let zone = match param(&params, "timeZone") {
-            Some(z) => z.to_owned(),
-            None => sqlx::query_scalar::<_, Option<String>>(
-                "SELECT preferences ->> 'timezone' FROM user_preferences WHERE user_id=$1",
-            )
-            .bind(&user.id)
-            .persistent(*PREPARE)
-            .fetch_optional(&pool)
-            .await
-            .map_err(ApiError::mobile)?
-            .flatten()
-            .or_else(|| std::env::var("TZ").ok())
-            .unwrap_or_else(|| "UTC".into()),
-        };
-        // Leave aliases, offsets, invalid names and obscure Intl-only zones to
-        // the original validator. A raw zone is never interpolated into SQL.
-        if !zone.eq_ignore_ascii_case("UTC") {
-            let region = zone
-                .split('/')
-                .next()
-                .unwrap_or_default()
-                .to_ascii_lowercase();
-            if zone.len() > 64
-                || zone.contains('\0')
-                || !matches!(
-                    region.as_str(),
-                    "africa"
-                        | "america"
-                        | "antarctica"
-                        | "arctic"
-                        | "asia"
-                        | "atlantic"
-                        | "australia"
-                        | "europe"
-                        | "indian"
-                        | "pacific"
-                        | "etc"
-                )
-                || !sqlx::query_scalar::<_, bool>(
-                    "SELECT EXISTS(SELECT FROM pg_timezone_names WHERE lower(name)=lower($1))",
-                )
-                .bind(&zone)
-                .persistent(*PREPARE)
-                .fetch_one(&pool)
-                .await
-                .map_err(ApiError::mobile)?
-            {
-                return Ok(StatusCode::NO_CONTENT.into_response());
-            }
-        }
-        (zone.clone(), zone)
+    let Some((wire, zone)) = crate::mobile_zone(&pool, &user.id, param(&params, "timeZone"))
+        .await
+        .map_err(ApiError::mobile)?
+    else {
+        issues.push(
+            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
+        );
+        return Ok(invalid(issues));
     };
     if !issues.is_empty() {
         return Ok(invalid(issues));

@@ -1,4 +1,4 @@
-//! Web feed reactions. Bind the signed path to a single command before
+//! Web feed reactions. Bind the path to a single command before
 //! claiming it. Validate the entire result before committing or notifying.
 use chrono::{Datelike, NaiveDate, Weekday};
 use uuid::Uuid;

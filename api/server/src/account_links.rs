@@ -2,7 +2,6 @@
 use axum::{
     Extension, Json,
     extract::State,
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDateTime;
@@ -10,7 +9,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, about::clean_name, database::PREPARE, iso};
+use crate::{ApiError, User, database::PREPARE, iso};
 
 #[derive(FromRow)]
 struct Account {
@@ -19,25 +18,21 @@ struct Account {
     created_at: NaiveDateTime,
 }
 
-pub(crate) async fn accounts<const DIRECT: bool>(
+pub(crate) async fn accounts(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    // Bun has no ORDER BY. Two distinct IDs are enough to make order ambiguous.
     let rows = sqlx::query_as::<_, Account>(
         "SELECT id, provider_id, created_at
            FROM public.kamille_api_profile_accounts
           WHERE user_id = $1 LIMIT CASE WHEN $2 THEN NULL ELSE 2 END",
     )
     .bind(user.id)
-    .bind(DIRECT)
+    .bind(true)
     .persistent(*PREPARE)
     .fetch_all(&pool)
     .await
     .map_err(|e| ApiError::database(e, "Failed to get accounts"))?;
-    if !DIRECT && rows.len() > 1 {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let accounts: Vec<_> = rows
         .into_iter()
         .map(|row| {
@@ -61,25 +56,13 @@ struct Grant {
     last_used_at: Option<NaiveDateTime>,
 }
 
-fn grant_body(rows: &[Grant]) -> Option<Value> {
-    // listOAuthGrants has no secondary sort. The same Bun fallback also
-    // applies appName to registrations that may need normalization.
-    if rows
-        .windows(2)
-        .any(|pair| pair[0].created_at == pair[1].created_at)
-        || rows.iter().any(|row| !clean_name(&row.client_name))
-    {
-        return None;
-    }
-    Some(render_grants(rows, false))
-}
-fn render_grants(rows: &[Grant], direct: bool) -> Value {
+fn render_grants(rows: &[Grant]) -> Value {
     let grants: Vec<_> = rows
         .iter()
         .map(|row| {
             json!({
                 "id": row.id,
-                "clientName": if direct {app_name(&row.client_name)} else {row.client_name.clone()},
+                "clientName": app_name(&row.client_name),
                 "clientUri": row.client_uri,
                 "scopes": row.scopes.split(' ').collect::<Vec<_>>(),
                 "createdAt": iso(row.created_at),
@@ -90,7 +73,7 @@ fn render_grants(rows: &[Grant], direct: bool) -> Value {
     json!({ "grants": grants })
 }
 
-pub(crate) async fn grants<const DIRECT: bool>(
+pub(crate) async fn grants(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -105,13 +88,7 @@ pub(crate) async fn grants<const DIRECT: bool>(
     .fetch_all(&pool)
     .await
     .map_err(|e| ApiError::database(e, "Failed to list oauth grants"))?;
-    if DIRECT {
-        return Ok(Json(render_grants(&rows, true)).into_response());
-    }
-    Ok(match grant_body(&rows) {
-        Some(body) => Json(body).into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
+    Ok(Json(render_grants(&rows)).into_response())
 }
 
 // Keep the public label safe for use inside a quoted sentence (oauth/app-name.ts).
@@ -164,6 +141,7 @@ mod tests {
 
     #[test]
     fn web_grant_preserves_nulls_and_splits_only_on_literal_spaces() {
+        let grant_body = |rows: &[Grant]| Some(render_grants(rows));
         assert_eq!(
             grant_body(&[grant("Sam's app")]),
             Some(json!({"grants": [{
@@ -175,11 +153,5 @@ mod tests {
                 "lastUsedAt": null,
             }]}))
         );
-    }
-
-    #[test]
-    fn ambiguous_order_and_legacy_names_defer_to_bun() {
-        assert!(grant_body(&[grant("One"), grant("Two")]).is_none());
-        assert!(grant_body(&[grant("Old\u{202e} app")]).is_none());
     }
 }

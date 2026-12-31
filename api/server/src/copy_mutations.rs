@@ -209,7 +209,7 @@ pub(crate) async fn write<const MOBILE: bool>(
     .await;
 
     // Even a handoff requires a committed claim. Neither a failed transaction
-    // nor a malformed result permits Bun to execute the write locally.
+    // nor a malformed result permits a second writer to run.
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {

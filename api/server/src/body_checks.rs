@@ -140,7 +140,7 @@ async fn entries(
     .await
 }
 
-pub(crate) async fn progress<const DIRECT: bool>(
+pub(crate) async fn progress(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -151,9 +151,6 @@ pub(crate) async fn progress<const DIRECT: bool>(
     let rows = entries(&pool, &user.id, None, None, limit, (page - 1) * limit)
         .await
         .map_err(failed)?;
-    if !DIRECT && rows.iter().any(|entry| entry.needs_bun) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let (total, imperial) = sqlx::query_as::<_, (i64, bool)>(
         "SELECT count(*), EXISTS(SELECT 1 FROM user_preferences
                 WHERE user_id = $1 AND fitness_weight_unit = 'lbs')
@@ -166,7 +163,7 @@ pub(crate) async fn progress<const DIRECT: bool>(
     .map_err(failed)?;
     let pages = (total + limit - 1) / limit;
     let mut items: Vec<_> = rows.iter().map(|entry| entry.web(imperial)).collect();
-    if DIRECT && rows.iter().any(|e| e.needs_bun) {
+    if rows.iter().any(|e| e.needs_bun) {
         let photos = sqlx::query_as::<_, (Uuid, Value)>(
             "SELECT p.entry_id,jsonb_agg(jsonb_build_object(
               'id',p.id,'url','/api/files/'||p.file_id::text||'/view'
@@ -235,7 +232,7 @@ async fn mobile_items(
 }
 
 pub(crate) async fn list(
-    writer: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -265,9 +262,7 @@ pub(crate) async fn list(
         encode_cursor(LIST, &last.position, &last.id.to_string())
     });
     rows.truncate(limit);
-    if let Some(Extension(writer)) = writer
-        && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
-    {
+    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
         let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
         return Ok(Json(json!({"items":items,"nextCursor":next})).into_response());
     }
@@ -279,7 +274,7 @@ pub(crate) async fn list(
 }
 
 pub(crate) async fn detail(
-    writer: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -293,12 +288,9 @@ pub(crate) async fn detail(
     Ok(match rows.first() {
         None => not_found(MISSING),
         Some(entry)
-            if entry.needs_bun
-                && writer.is_some()
-                && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") =>
+            if entry.needs_bun && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") =>
         {
-            let items =
-                mobile_items(&pool, &writer.ok_or(ApiError::Mobile)?.0, &user.id, &rows).await?;
+            let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
             Json(items.into_iter().next().ok_or(ApiError::Mobile)?).into_response()
         }
         Some(entry) if entry.needs_bun => StatusCode::NO_CONTENT.into_response(),

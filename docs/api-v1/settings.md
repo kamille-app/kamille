@@ -154,7 +154,7 @@ The route that [exists](../api-v1.md#patch-apiv1me), with more fields. Send any 
 | `username`  | text   | no   | 3 to 30 of `a`–`z`, `0`–`9`, `-` and `_`. It can be changed, not removed                         |
 | `bio`       | text   | yes  | At most 500 characters                                                                           |
 | `location`  | text   | yes  | At most 100 characters                                                                           |
-| `website`   | text   | yes  | A full address that starts with `http://` or `https://`                                          |
+| `website`   | text   | yes  | At most 2,048 characters. A full address that starts with `http://` or `https://`                |
 | `units`     | object | no   | Any of `weight`, `distance` and `elevation` as today, and `temperature`: `celsius`, `fahrenheit` |
 | `timeZone`  | text   | no   | As today                                                                                         |
 

@@ -200,6 +200,14 @@ at each route. Besides those:
 | 409    | `todoist_not_synced`    | The task has not reached Todoist yet. Try again in a few seconds, with a new key     |
 | 502    | `todoist_unavailable`   | Todoist did not answer or did not accept it. Retry as after a 500, with the same key |
 
+A 503 `unavailable` with `Retry-After` means that the account's change before this one, or an
+earlier request with the same key, takes long. Wait, then send the same again with the same key.
+
+An account has room for 100,000 tasks with 100 MB of text: their titles and descriptions, and
+the descriptions of projects and sections. Completed and deleted ones count, because they are
+kept. Beyond that, adding or duplicating a task and making a description longer are a 409
+`not_allowed`; everything else still works.
+
 `message` is English and written for the person. "Show `message`" marks the codes
 where it says something the code alone does not. More codes can come later; treat one
 you do not know by its status.
@@ -1049,7 +1057,17 @@ having to know its id.
   `priority`, then due date and time with undated ones last, then `order`.
 - `queryError` (text or null): why Kamille cannot run the query. Show it;
   `groups` is then `[]`. A filter from Todoist can use terms Kamille does not
-  know.
+  know, or have more lists or terms than
+  [Kamille takes](#projects-sections-labels-and-filters-tier-2).
+- It is also set, instead of showing a part, when the groups together would be
+  larger than 8 MB, or when the query names a project or section and the account
+  has more than 5,000 of them.
+- `accountLimit` is `true` when the account has more than 5,000 open tasks or 8 MB
+  of descriptions in them. `queryError` then says so. No filter can be shown
+  until there are fewer, so do not offer to edit the query. It is left out
+  otherwise.
+- One filter view is made at a time. Others wait for a few seconds, then get a
+  429 with `Retry-After`.
 - 404 `not_found`
 
 ### `GET /api/v1/tasks/search` (Tier 1)
@@ -1987,6 +2005,7 @@ One change to 1 to 100 `taskIds`, or 1 to 25 for `duplicate`. `action` says whic
   `duplicate` and `delete`, and counts as `changed`. In `date`, `deadline`, `labels` and
   `priority` every task in `taskIds` is changed and counted by itself.
 - For more tasks, send several requests, each with its own key, one after the other.
+- `duplicate` can be sent 10 times a minute. Past that it is a 429 with `Retry-After`.
 - 404 `not_found`: the project or the section of `move`
 
 ### `POST /api/v1/tasks/{taskId}/comments` (Tier 1)
@@ -2107,8 +2126,8 @@ A filter, `POST /api/v1/tasks/filters`:
 - `POST` answers **201** and `PATCH` **200**, both with the whole object. `DELETE`
   answers **204** without a body.
 - Names are 1 to 120 characters for projects and sections, 1 to 60 for labels
-  and filters. A filter `query` is up to 1,024 characters; one Kamille cannot
-  read is a 422 with `path` `query`.
+  and filters. A filter `query` is up to 1,024 characters, with at most 32
+  lists and 100 terms; one Kamille cannot read is a 422 with `path` `query`.
 - Left out of a `POST`: `color` is `charcoal`, `viewStyle` is `list`, and the new thing goes
   last, but a label gets `order` 0. To put one between others, send `order` for each that has
   to move: `PATCH` changes one at a time.
