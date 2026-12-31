@@ -275,7 +275,7 @@ async fn every_path_in_a_rule_is_a_mounted_route() {
     for path in [
         "/api/weather/places",
         "/api/recipes/{id}/photo",
-        "/api/v1/books/imports/{id}/rows",
+        "/api/v1/fitness/body-check-ins/{id}",
         "/api/v1/nutrition/foods/barcode/{code}",
         "/api/v1/nutrition/photo-uploads/{id}/attach",
     ] {
