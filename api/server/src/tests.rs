@@ -50,3 +50,45 @@ fn the_html_parser_logs_only_errors() {
     assert!(!logged.would_enable("html5ever::tree_builder", &tracing::Level::WARN));
     assert!(logged.would_enable("html5ever::tree_builder", &tracing::Level::ERROR));
 }
+
+/// A database that answers each login after `delay`, and then hangs up.
+async fn slow_database(delay: Duration, answer: &'static [u8]) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            tokio::spawn(async move {
+                let mut login = [0; 1024];
+                let _ = socket.read(&mut login).await;
+                tokio::time::sleep(delay).await;
+                let _ = socket.write_all(answer).await;
+                let _ = socket.read(&mut login).await;
+            });
+        }
+    });
+    format!("postgresql://writer:secret@127.0.0.1:{port}/kamille?sslmode=disable")
+}
+
+#[tokio::test]
+async fn a_start_waits_for_a_slow_writer_login() {
+    // Signed in, then ready for a query.
+    let url = slow_database(
+        Duration::from_millis(1200),
+        b"R\0\0\0\x08\0\0\0\0Z\0\0\0\x05I",
+    )
+    .await;
+    // The next step, which this database does not answer.
+    assert_eq!(
+        writer_pool(&url, 5).await.err(),
+        Some("unsafe writer permissions or unavailable schema")
+    );
+}
+
+#[tokio::test]
+async fn a_start_does_not_wait_for_a_refused_writer_login() {
+    let url = slow_database(Duration::ZERO, b"E\0\0\0\x1cSFATAL\0C28P01\0Mrefused\0\0").await;
+    let start = std::time::Instant::now();
+    assert_eq!(writer_pool(&url, 5).await.err(), Some("writer unavailable"));
+    assert!(start.elapsed() < WRITER_START);
+}
