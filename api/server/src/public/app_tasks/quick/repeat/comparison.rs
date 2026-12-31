@@ -195,21 +195,33 @@ fn selectors_match_the_same_days() {
 
 #[test]
 fn rare_rules_wait_for_their_next_date() {
-    // From every year of a calendar cycle, for the rules that skip years.
-    let rules = WEEKLY.map(|day| format!("fifth {day} feb"));
-    for text in rules.iter().map(String::as_str).chain(["feb 29"]) {
-        let selector = Selector::parse(text).unwrap();
+    // The rules that skip periods, with the months in one: from every year of a
+    // calendar cycle, before and after the day of that year.
+    let yearly = WEEKLY.map(|day| (format!("fifth {day} feb"), 12));
+    let monthly = WEEKLY.map(|day| (format!("fifth {day}"), 1));
+    let others = [("feb 29".to_owned(), 12), ("23rd workday".to_owned(), 1)];
+    for (text, months) in yearly.into_iter().chain(monthly).chain(others) {
+        let selector = Selector::parse(&text).unwrap();
+        // A weekday of the month is looked for from the next period on.
+        let first = u32::from(months == 1 && text.starts_with("fifth"));
         for (prefix, step) in [("every", 1), ("every other", 2)] {
             let rule = Repeat::saved(&format!("{prefix} {text}"), day("2000-01-01")).unwrap();
-            for year in 2000..2400 {
-                let from = Day::from_ymd_opt(year, 1, 1).unwrap();
-                let expected = (year..year + 400)
-                    .step_by(step)
-                    .find_map(|year| selector.around(Day::from_ymd_opt(year, 1, 1)?));
+            for (year, (month, date)) in
+                (2000..2400).flat_map(|year| [(1, 1), (3, 1), (12, 31)].map(|date| (year, date)))
+            {
+                let from = Day::from_ymd_opt(year, month, date).unwrap();
+                let start =
+                    Day::from_ymd_opt(year, if months == 1 { month } else { 1 }, 1).unwrap();
+                let expected = (first..400)
+                    .filter_map(|n| selector.around(start + Months::new(n * step * months)))
+                    .find(|day| *day > from);
                 assert_eq!(rule.selected(from), expected, "{prefix} {text} {from}");
             }
         }
     }
+    // The longest wait is 40 years, across 2300, which has no leap day.
+    let rule = Repeat::saved("every fifth sun feb", day("2280-02-29")).unwrap();
+    assert_eq!(rule.selected(day("2280-03-01")), Some(day("2320-02-29")));
 }
 
 #[test]
