@@ -4,7 +4,8 @@ pub(super) mod daily;
 mod interactive;
 pub(super) mod letterboxd;
 use chrono::{Datelike, NaiveDate};
-use reqwest::Client;
+use kamille_platform::settings::Tmdb;
+use reqwest::{Client, RequestBuilder};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{collections::BTreeMap, time::Duration};
@@ -143,7 +144,7 @@ fn detail(ticket: &Value, b: &Value) -> Option<Value> {
     }))
 }
 
-async fn fetch(ticket: &Value, token: &str) -> Result<(Option<Value>, &'static str, i32), ()> {
+async fn fetch(ticket: &Value, access: &Tmdb) -> Result<(Option<Value>, &'static str, i32), ()> {
     let kind = ticket["kind"]
         .as_str()
         .filter(|k| matches!(*k, "movie" | "tv"))
@@ -151,7 +152,7 @@ async fn fetch(ticket: &Value, token: &str) -> Result<(Option<Value>, &'static s
     let key = id(&ticket["tmdb"]).ok_or(())?;
     let (body, status, delay) = get(
         &format!("{kind}/{key}?append_to_response=credits%2Cexternal_ids&language=en-US"),
-        token,
+        access,
     )
     .await?;
     let Some(raw) = body else {
@@ -164,7 +165,7 @@ async fn fetch(ticket: &Value, token: &str) -> Result<(Option<Value>, &'static s
     }
 }
 
-pub(super) async fn run(db: &PgPool, daily: i32, token: &str) -> Result<Value, ()> {
+pub(super) async fn run(db: &PgPool, daily: i32, access: &Tmdb) -> Result<Value, ()> {
     let ticket =
         sqlx::query_scalar::<_, Value>("SELECT public.kamille_worker_catalog_claim('tmdb',$1)")
             .bind(daily)
@@ -175,7 +176,9 @@ pub(super) async fn run(db: &PgPool, daily: i32, token: &str) -> Result<Value, (
         return Ok(ticket);
     }
     let turn = id(&ticket["turn"]).ok_or(())?;
-    let (data, outcome, delay) = fetch(&ticket, token).await.unwrap_or((None, "failed", 300));
+    let (data, outcome, delay) = fetch(&ticket, access)
+        .await
+        .unwrap_or((None, "failed", 300));
     let mut tx = db.begin().await.map_err(|_| ())?;
     let changed =
         sqlx::query_scalar::<_, i32>("SELECT public.kamille_worker_catalog_screen($1,$2,$3)")
@@ -199,23 +202,21 @@ pub(super) async fn run(db: &PgPool, daily: i32, token: &str) -> Result<Value, (
     })
 }
 
-async fn get(endpoint: &str, token: &str) -> Result<(Option<Value>, &'static str, i32), ()> {
+fn request(client: &Client, endpoint: &str, access: &Tmdb) -> RequestBuilder {
+    let request = client.get(format!("https://api.themoviedb.org/3/{endpoint}"));
+    match access {
+        Tmdb::Token(token) => request.bearer_auth(token),
+        Tmdb::Key(key) => request.query(&[("api_key", key)]),
+    }
+}
+
+async fn get(endpoint: &str, access: &Tmdb) -> Result<(Option<Value>, &'static str, i32), ()> {
     let client = Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(12))
         .build()
         .map_err(|_| ())?;
-    let request = client.get(format!("https://api.themoviedb.org/3/{endpoint}"));
-    let request = if token.is_empty() {
-        let key = std::env::var("TMDB_API_KEY").map_err(|_| ())?;
-        if key.trim().is_empty() {
-            return Err(());
-        }
-        request.query(&[("api_key", key.trim())])
-    } else {
-        request.bearer_auth(token)
-    };
-    let mut reply = request
+    let mut reply = request(&client, endpoint, access)
         .header("accept", "application/json")
         .send()
         .await
@@ -268,6 +269,20 @@ mod tests {
         assert_eq!(parsed["parts"][0]["idx"], 2);
         raw["id"] = json!(2);
         assert!(detail(&ticket, &raw).is_none());
+    }
+    #[test]
+    fn a_token_and_a_key_both_reach_tmdb() {
+        let send = |access| {
+            request(&Client::new(), "search/movie?query=a", &access)
+                .build()
+                .unwrap()
+        };
+        let token = send(Tmdb::Token("secret".into()));
+        assert_eq!(token.headers()["authorization"], "Bearer secret");
+        assert_eq!(token.url().query(), Some("query=a"));
+        let key = send(Tmdb::Key("secret".into()));
+        assert!(key.headers().get("authorization").is_none());
+        assert_eq!(key.url().query(), Some("query=a&api_key=secret"));
     }
     #[test]
     fn season_zero_is_valid() {

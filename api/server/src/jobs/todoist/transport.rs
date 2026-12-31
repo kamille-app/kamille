@@ -6,6 +6,7 @@ use crate::{
     integration_key::Key,
     todoist_refresh::{Claim, HANDOVER, POLL, SETTLE, claim, turn},
 };
+use kamille_platform::settings;
 use reqwest::Client;
 use tokio::time::{Instant, sleep, timeout};
 
@@ -104,15 +105,15 @@ impl Run<'_> {
         let refresh = key
             .open(text(&c["refresh"]).ok_or(())?, text(&c["nonce"]).ok_or(())?)
             .ok_or(())?;
-        let env = |name| std::env::var(name).map_err(|_| ());
+        let (id, secret) = settings::credentials("todoist").ok_or(())?;
         let res = self
             .http
             .client
             .post(format!("{}/oauth/access_token", self.http.origin))
             .form(&[
                 ("grant_type", "refresh_token"),
-                ("client_id", &env("TODOIST_CLIENT_ID")?),
-                ("client_secret", &env("TODOIST_CLIENT_SECRET")?),
+                ("client_id", &id),
+                ("client_secret", &secret),
                 ("refresh_token", &refresh),
             ])
             .send()

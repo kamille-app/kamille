@@ -7,6 +7,7 @@ use crate::{
     identity::{sync_failed_email, sync_worked},
     integration_key::Key,
 };
+use kamille_platform::settings;
 use project::{instant, project, text, window};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
@@ -298,8 +299,7 @@ async fn run(db: &PgPool, api: &Provider) -> Result<Value> {
     Ok(summary)
 }
 fn configured() -> std::result::Result<Option<Provider>, ()> {
-    let env = |name| std::env::var(name).ok().filter(|v| !v.is_empty());
-    let (Some(id), Some(secret)) = (env("WHOOP_CLIENT_ID"), env("WHOOP_CLIENT_SECRET")) else {
+    let Some((id, secret)) = settings::credentials("whoop") else {
         return Ok(None);
     };
     let api = Provider {

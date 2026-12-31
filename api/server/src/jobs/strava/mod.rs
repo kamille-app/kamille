@@ -14,6 +14,7 @@ use crate::{
     identity::{sync_failed_email, sync_worked},
     integration_key::Key,
 };
+use kamille_platform::settings;
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -161,8 +162,7 @@ fn counts() -> Value {
     json!({"checked":0,"failed":0,"synced":0,"deferred":0,"busy":0})
 }
 fn configured() -> std::result::Result<Option<Provider>, ()> {
-    let env = |name| std::env::var(name).ok().filter(|v| !v.is_empty());
-    let (Some(id), Some(secret)) = (env("STRAVA_CLIENT_ID"), env("STRAVA_CLIENT_SECRET")) else {
+    let Some((id, secret)) = settings::credentials("strava") else {
         return Ok(None);
     };
     let api = Provider {

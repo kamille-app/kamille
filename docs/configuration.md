@@ -154,7 +154,7 @@ connects.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | `.env.integrations` | No | None | Older names, used only if the pair above is incomplete |
 | `HARDCOVER_CLIENT_ID`, `HARDCOVER_CLIENT_SECRET` | `.env.integrations` | For [Hardcover](integrations.md#hardcover) | None | Your OAuth app |
 | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | `.env.integrations` | For [Spotify](integrations.md#spotify) | None | Your app |
-| `SPOTIFY_RETENTION_DAYS` | `.env.integrations` | No | `30` | Days to keep Spotify data, from 1 to 183. **With another value the music page and every sync fail** |
+| `SPOTIFY_RETENTION_DAYS` | `.env.integrations` | No | `30` | Days to keep Spotify data, from 1 to 183. Another value stops the API with a message that names the setting |
 | `SPOTIFY_INSIGHTS` | `.env.integrations` | No | On | `off` hides the listening insights. Anything else leaves them on |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | `.env.integrations` | For [Strava](integrations.md#strava) | None | Your application |
 | `STRAVA_WEBHOOK_VERIFY_TOKEN`, `STRAVA_WEBHOOK_SUBSCRIPTION_ID` | `.env.integrations` | For the [webhook](integrations.md#strava-webhook) | None | Without either, Kamille ignores Strava's events |
@@ -165,8 +165,8 @@ connects.
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `TMDB_API_READ_ACCESS_TOKEN` | `.env.integrations` | For [films and TV](integrations.md#films-and-tv-tmdb) | None | Without it, search finds only stored titles |
-| `TMDB_API_KEY` | `.env.integrations` | No | None | Older key, used for search only if the token is missing. Refreshes and Letterboxd imports need the token |
+| `TMDB_API_READ_ACCESS_TOKEN` | `.env.integrations` | This or the key, for [films and TV](integrations.md#films-and-tv-tmdb) | None | Without it and without the key below, search finds only stored titles |
+| `TMDB_API_KEY` | `.env.integrations` | No | None | Older key, used for everything if the token is missing |
 | `HARDCOVER_CATALOG_TOKEN` | `.env.integrations` | No | None | [Book search](integrations.md#shared-book-search) for people without a Hardcover connection |
 | `USDA_FDC_API_KEY` | `.env.integrations` | No | `DEMO_KEY` | [Food search](integrations.md#food-data) at USDA. The default has low limits. If USDA refuses the key, only the other sources answer |
 | `KAMILLE_RUST_PICTURES` | `.env` | No | Compose: `0`. Without: none. With `KAMILLE_STANDALONE=1` the API then stops with the message on the right, otherwise this is off | `1` looks up [product pictures](rust-jobs.md#pictures-and-catalogue-maintenance). Another value stops the API with `set KAMILLE_RUST_PICTURES to 0 or 1` |

@@ -2,6 +2,7 @@
 //! if a spent refresh token is presented again.
 use super::text;
 use crate::integration_key::Key;
+use kamille_platform::settings;
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -97,7 +98,7 @@ impl<'a> Session<'a> {
         catalog: bool,
     ) -> Result<(String, Option<String>), ()> {
         if self.search_shared == Some(true) {
-            return Ok((super::token().ok_or(())?, None));
+            return Ok((settings::hardcover_catalog().ok_or(())?, None));
         }
         let mut tx = self.db.begin().await.map_err(|_| ())?;
         let Some(d) = state(&mut tx, self.user, "read", json!({})).await? else {
@@ -108,7 +109,7 @@ impl<'a> Session<'a> {
             {
                 return Err(());
             }
-            return Ok((super::token().ok_or(())?, None));
+            return Ok((settings::hardcover_catalog().ok_or(())?, None));
         };
         if let Some(id) = self.credential.as_deref()
             && d["id"] != id
@@ -128,14 +129,11 @@ impl<'a> Session<'a> {
             let refresh = key
                 .open(text(&d["refresh"]).ok_or(())?, text(&d["nonce"]).ok_or(())?)
                 .ok_or(())?;
-            let env = |k| std::env::var(k).map_err(|_| ());
+            let (id, secret) = settings::credentials("hardcover").ok_or(())?;
             let response = self
                 .client
                 .post("https://api.hardcover.app/oauth2/token")
-                .basic_auth(
-                    env("HARDCOVER_CLIENT_ID")?,
-                    Some(env("HARDCOVER_CLIENT_SECRET")?),
-                )
+                .basic_auth(id, Some(secret))
                 .form(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)])
                 .send()
                 .await
