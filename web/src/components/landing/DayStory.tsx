@@ -125,7 +125,7 @@ const hours: Hour[] = [
     night: true,
     scene: book,
     title: "One last chapter, and it’s over.",
-    text: "Keep your shelves, your progress, your ratings and your private notes. Connect Hardcover and the two stay in step.",
+    text: "Keep your shelves, your progress, your ratings and what you thought of each book. Connect Hardcover and the two stay in step.",
     also: "Bring years of reading with a Goodreads or StoryGraph export.",
     Panel: BookPanel,
   },

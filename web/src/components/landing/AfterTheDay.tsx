@@ -121,7 +121,8 @@ export function OwnershipSection() {
           <dt>Friends, not followers</dt>
           <dd>
             Someone becomes a friend only when you both agree. Workouts and
-            recipes start as friends only, and any of them can be just for you.
+            recipes start as friends only. Pick who sees a workout when you
+            finish it, and keep any recipe to yourself.
           </dd>
         </div>
       </dl>
