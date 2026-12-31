@@ -118,10 +118,22 @@ mod tests {
         assert!(url.contains("client_id=public%26scope%3Dbad"));
         assert!(!url.contains("state="));
         assert!(input.build("google-calendar").is_none());
-        input.redirect_uri = "https://site.test/api/integrations/spotify/callback".into();
-        input.challenge = None;
+        for wrong in ["?code=denied", "#part", "/more"] {
+            let callback = input.redirect_uri.clone();
+            input.redirect_uri.push_str(wrong);
+            assert!(input.build("hardcover").is_none(), "{wrong}");
+            input.redirect_uri = callback;
+            assert!(input.build("hardcover").is_some());
+        }
+    }
+
+    #[test]
+    fn spotify_always_shows_its_approval_page() {
+        let input = Redirect {
+            redirect_uri: "https://site.test/api/integrations/spotify/callback".into(),
+            client_id: "public".into(),
+            challenge: None,
+        };
         assert!(input.build("spotify").unwrap().contains("show_dialog=true"));
-        input.redirect_uri.push_str("?code=denied");
-        assert!(input.build("hardcover").is_none());
     }
 }

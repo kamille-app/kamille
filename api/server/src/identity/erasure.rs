@@ -269,12 +269,13 @@ impl Identity {
                         .await
                         .unwrap_or_default();
                 match state.as_str() {
-                    "ready" => break,
+                    "ready" => return true,
                     "pending" => tokio::time::sleep(Duration::from_millis(200)).await,
                     _ => return false,
                 }
             }
-
+            // The worker was busy, or the feature of the connection is off.
+            tracing::warn!("Some services could not be told about an account deletion in time");
             true
         };
         let (ready, apple) = tokio::join!(

@@ -235,9 +235,13 @@ export function PrivacyPolicy() {
           events you declined. Only you can see your calendars and events. They
           are not shared with friends, and AI apps cannot read them. When you
           stop syncing a calendar, Kamille deletes its events. When you
-          disconnect, Kamille asks Google to remove its access and deletes its
-          keys, your calendars and all their events. You can also remove Kamille
-          yourself, in the third-party connections in your Google Account.
+          disconnect, Kamille deletes its keys, your calendars and all their
+          events, and then asks Google once to end its access. It cannot ask
+          when Google does not answer, when a sync is still running, or when the
+          connection already had to be renewed. Kamille then stays listed in
+          your Google Account until you remove it there, under third-party apps
+          and services. When Google ends the access, any other Kamille account
+          that is connected to the same Google Account is disconnected too.
         </li>
         <li>
           <strong>Apple Health.</strong> Kamille can store what the iPhone app
@@ -613,7 +617,9 @@ export function PrivacyPolicy() {
           in with Apple if you used it. Spotify and Hevy have no way to do that,
           so Kamille only deletes its copy of their keys. A service that does
           not answer within a few seconds is skipped so your deletion is not
-          held up; Kamille&apos;s copy of its keys is deleted anyway.
+          held up; Kamille&apos;s copy of its keys is deleted anyway. Google is
+          not asked in the cases named under Google Calendar above, or when that
+          connection was switched off for your account.
         </li>
         <li>
           Erases your profile, sign-ins (you are signed out everywhere),
@@ -657,8 +663,9 @@ export function PrivacyPolicy() {
           wrote to Todoist, Hardcover or Hevy stays there. Remove Kamille from
           Spotify&apos;s list of connected apps and from your installed apps on
           GitHub, and delete the Hevy API key in Hevy yourself. If a service
-          could not be reached during the deletion, remove Kamille in its
-          settings.
+          could not be reached during the deletion, it still lists Kamille.
+          Remove it there, for Google in the third-party apps and services of
+          your Google Account.
         </li>
         <li>
           <strong>Copies outside the database.</strong> Emails already sent, and
