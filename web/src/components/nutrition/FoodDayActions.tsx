@@ -235,7 +235,9 @@ export function WeightForm({
   const queryClient = useQueryClient();
   const [value, setValue] = useState("");
   const save = useMutation({
-    mutationFn: async () => {
+    // The day comes with the tap. Without a connection this runs later, when
+    // the page can show another day.
+    mutationFn: async (day: string) => {
       const amount = requiredTypedNumber(value, "a weight");
       if (amount <= 0) {
         throw new Error("Enter a weight");
@@ -244,7 +246,7 @@ export function WeightForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recordedAt: date,
+          recordedAt: day,
           measurements: [
             { name: "Weight", kind: "weight", value: amount, unit },
           ],
@@ -254,17 +256,17 @@ export function WeightForm({
         throw new Error("Weight could not be saved");
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_, day) => {
       setValue("");
       await queryClient.invalidateQueries({
-        queryKey: ["nutrition-day", date],
+        queryKey: ["nutrition-day", day],
       });
       await queryClient.invalidateQueries({ queryKey: ["fitness-progress"] });
       await queryClient.invalidateQueries({ queryKey: ["nutrition-strategy"] });
       toast.success("Weight logged");
       onSaved?.();
     },
-    onError: (error: Error) => {
+    onError: (error: Error, day) => {
       toast.error(
         saveFailure(
           error,
@@ -272,7 +274,7 @@ export function WeightForm({
           "the day before you log it again"
         )
       );
-      void queryClient.invalidateQueries({ queryKey: ["nutrition-day", date] });
+      void queryClient.invalidateQueries({ queryKey: ["nutrition-day", day] });
       void queryClient.invalidateQueries({ queryKey: ["fitness-progress"] });
     },
   });
@@ -283,7 +285,7 @@ export function WeightForm({
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate();
+        save.mutate(date);
       }}
     >
       {logged == null ? null : (

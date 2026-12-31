@@ -197,11 +197,14 @@ export function QuickAdd({
     ).values(),
   ];
 
-  const add = useTaskMutation(() => {
+  const add = useTaskMutation(taskApi.createTask);
+
+  /** Made at the tap, so that "tomorrow" is counted from that day. */
+  const typedTask = () => {
     const picked = parsed.projectId ?? chosenProject;
     // A section belongs to the page's project; another project drops it.
     const elsewhere = picked !== null && picked !== projectId;
-    return taskApi.createTask({
+    return {
       content: parsed.content,
       priority,
       projectId: picked ?? projectId,
@@ -216,8 +219,8 @@ export function QuickAdd({
           }
         : undefined,
       clientRequestId: crypto.randomUUID(),
-    });
-  });
+    };
+  };
 
   const clearText = () => {
     setContent("");
@@ -241,8 +244,12 @@ export function QuickAdd({
     if (!parsed.content || add.isPending) {
       return;
     }
-    add.mutate(undefined, {
+    add.mutate(typedTask(), {
       onSuccess: () => {
+        // Text typed since is the next task, not the one that was saved.
+        if (input.current && input.current.value !== content) {
+          return;
+        }
         if (onAdded) {
           onAdded(project?.name ?? "Inbox");
           return;
