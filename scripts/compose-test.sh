@@ -49,6 +49,40 @@ stack down
 stack up -d
 ready
 cli registrations status | grep '^closed '
+stack run --rm -T --no-deps migrate migrate-deploy | grep '^Catalog added or updated 0 exercises and retired 0$'
+ready
 python3 -I scripts/compose-http.py login <"$scratch/pass"
 cli registrations open | grep '^open '
-echo 'Compose passed signup controls, login, signed upload and download, revocation and restart.'
+# Behind HTTPS, the API records the address that the web container saw. Once
+# the TLS proxy is listed, it records the address that this proxy added.
+site=https://journal.example.org
+setting() {
+  grep -q "^$1=" "$scratch/test.env"
+  sed "s|^$1=.*|$1=$2|" "$scratch/test.env" >"$scratch/next.env"
+  mv "$scratch/next.env" "$scratch/test.env"
+}
+setting KAMILLE_PUBLIC_ORIGIN "$site"
+setting KAMILLE_LOCAL_HTTP 0
+signed_in_from() {
+  stack up -d
+  ready
+  python3 -I scripts/compose-http.py login "$site" <"$scratch/pass"
+  address=$(stack exec -T db psql -U postgres -d kamille -Atc \
+    'SELECT ip_address FROM public.session ORDER BY created_at DESC LIMIT 1')
+  if [[ "$address" != "$1" ]]; then
+    echo "The API recorded $address, expected $1" >&2
+    return 1
+  fi
+}
+transport() {
+  curl --noproxy '*' --silent --show-error --fail --head http://localhost:8080/privacy |
+    tr -d '\r' | grep -ix "strict-transport-security: $1"
+}
+# The gateway of the front network. Docker Desktop can show another address.
+signed_in_from 172.16.83.1
+transport 'max-age=31536000'
+setting KAMILLE_WEB_TRUSTED_PROXIES 172.16.83.1
+echo 'KAMILLE_HSTS=max-age=600; includeSubDomains' >>"$scratch/test.env"
+signed_in_from 198.51.100.7
+transport 'max-age=600; includeSubDomains'
+echo 'Compose passed signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration and visitor addresses.'

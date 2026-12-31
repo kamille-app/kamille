@@ -2,6 +2,14 @@
 	admin off
 	persist_config off
 
+	# The address of a direct visitor is used as it is. Only the proxies in
+	# this setting can name the visitor instead, in X-Forwarded-For. Strict
+	# mode reads it from the right, so only what those proxies added counts.
+	servers {
+		trusted_proxies static {$KAMILLE_WEB_TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
+
 	# Keep OAuth codes and signed object URLs out of upstream error logs.
 	log default {
 		format filter {
@@ -84,7 +92,7 @@ import spa.caddy
 			header_up -X-Kamille-Edge
 			header_up -X-Kamille-Client
 			header_up -CF-Connecting-IP
-			header_up X-Real-IP {remote_host}
+			header_up X-Real-IP {client_ip}
 		}
 	}
 }

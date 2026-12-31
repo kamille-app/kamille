@@ -2,6 +2,7 @@
 //! Start the standalone executable with isolated workers and no gateway keys.
 use reqwest::{Client, RequestBuilder, Response, header};
 use serde_json::{Value, json};
+use sqlx::Connection;
 use std::{
     env,
     process::{Child, Command, Stdio},
@@ -20,6 +21,8 @@ mod direct_app_smoke;
 mod direct_app_tasks;
 #[path = "direct/connectors.rs"]
 mod direct_connectors;
+#[path = "direct/filters.rs"]
+mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
 #[path = "direct/media.rs"]
@@ -30,6 +33,8 @@ mod direct_music;
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
+#[path = "direct/repeats.rs"]
+mod direct_repeats;
 #[path = "direct/social.rs"]
 mod direct_social;
 #[path = "direct/task_limits.rs"]
@@ -133,6 +138,14 @@ async fn check_worker_metrics() {
 }
 
 async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
+    // The sign-in windows are in the database, so a restart alone does not end
+    // them. They count per address, and every group here has the same one.
+    let mut auth = sqlx::PgConnection::connect(auth_url).await.unwrap();
+    sqlx::query("DELETE FROM public.verification WHERE identifier='auth-ip'")
+        .execute(&mut auth)
+        .await
+        .unwrap();
+    auth.close().await.unwrap();
     // The local harness snapshots this artifact before running multiple servers.
     // Another Cargo invocation can replace target/debug/kamille-api mid-test.
     let executable = env::var_os("PARITY_API_BINARY")
@@ -488,6 +501,9 @@ async fn without_gateway() {
     direct_app_tasks::run(&client, cookie, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
+    direct_filters::run(&client).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
     direct_nutrition::run(&client, cookie, token).await;
     direct_app_nutrition::run(&client, cookie, token).await;
     let picture_id = direct_uploads::run(&client, cookie).await;
@@ -520,6 +536,7 @@ async fn without_gateway() {
         check(streak(), 200).await.json::<Value>().await.unwrap()["total"],
         1
     );
+    direct_repeats::run(&client, cookie).await;
     let foods = check(mobile().header("cookie", "bad=1"), 200).await;
     assert_eq!(
         foods.json::<Value>().await.unwrap(),

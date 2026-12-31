@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { forgetUnsaved } from "@/lib/unsaved-changes";
 import { watchAccount } from "./account-channel";
 import { forgetAccountMutations } from "./account-mutations";
+import { forgetSignedOutStorage } from "./account-storage";
 
 const isAccountData = (query: { queryKey: readonly unknown[] }) =>
   query.queryKey[0] !== "user";
@@ -21,6 +22,7 @@ export async function leaveSignedOutAccount(
   const clear = () => {
     router.clearCache();
     queryClient.removeQueries({ predicate: isAccountData });
+    forgetSignedOutStorage();
   };
   forgetUnsaved();
   clear();
@@ -46,6 +48,9 @@ export function forgetOtherAccount(
   router: Pick<AnyRouter, "clearCache" | "invalidate">
 ): Promise<void> {
   forgetAccountMutations(queryClient);
+  // This also drops what another window kept for the new account. The server
+  // has all of that, and unsent work stays.
+  forgetSignedOutStorage();
   // Pages that were left or preloaded, then the one that is open. `sync` waits
   // for its loaders, which otherwise run on behind the old data.
   router.clearCache();

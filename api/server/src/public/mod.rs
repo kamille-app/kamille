@@ -45,6 +45,7 @@ pub(crate) mod notifications;
 mod nutrition_routes;
 pub(crate) use nutrition_routes::food_picture_work;
 mod preferences;
+mod readiness;
 mod task_reads;
 mod task_routes;
 pub(crate) use task_routes::comments::display as display_comment;
@@ -56,7 +57,7 @@ use axum::{
     Extension, Json, Router,
     body::{Body, to_bytes},
     extract::{ConnectInfo, FromRequestParts, MatchedPath, Request, State},
-    http::{HeaderMap, HeaderValue, Method, StatusCode, header, request::Parts},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header, request::Parts},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, patch},
@@ -223,49 +224,78 @@ pub fn router(
         .route("/api/social/profile/{username}", get(social::profile))
         .layer(Extension(pool.clone()))
         .with_state(access.clone());
-    let router =
-        web.merge(views)
-            .merge(external::routes().layer(Extension(access.limits.clone())))
-            .merge(mobile)
-            .merge(mcp::routes().layer(Extension(pool.clone())))
-            .merge(oauth::routes().layer(Extension(access.limits.clone())))
-            .layer(Extension(Writer(writer.clone())))
-            .route(
-                "/readyz",
-                get(move |State(pool): State<PgPool>| async move {
-                    let writable =
-                        match writer {
-                            Some(w) if kamille_api::jobs::schedules::standalone() => {
-                                healthy() && crate::writer_db::ready(&w).await
-                            }
-                            Some(w) => crate::writer_db::ready(&w).await
-                                && sqlx::query_scalar::<_, bool>(
-                                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
-                                   WHERE seen_at > statement_timestamp()-interval '30 seconds')",
-                                )
-                                .persistent(*database::PREPARE)
-                                .fetch_one(&pool)
-                                .await
-                                .unwrap_or(false),
-                            None => true,
-                        };
-                    if writable && database::ready(&pool).await && identity.available().await {
-                        StatusCode::OK
-                    } else {
-                        StatusCode::SERVICE_UNAVAILABLE
-                    }
-                }),
-            )
-            .with_state(pool)
-            .merge(access.identity.clone().direct_auth_routes())
-            .fallback(|| async { StatusCode::NOT_FOUND })
-            .layer(middleware::from_fn_with_state(access, boundary));
+    let readiness = Arc::new(readiness::Readiness::default());
+    let router = web
+        .merge(views)
+        .merge(external::routes().layer(Extension(access.limits.clone())))
+        .merge(mobile)
+        .merge(mcp::routes().layer(Extension(pool.clone())))
+        .merge(oauth::routes().layer(Extension(access.limits.clone())))
+        .layer(Extension(Writer(writer.clone())))
+        .route(
+            "/readyz",
+            get(move |State(pool): State<PgPool>, uri: Uri| async move {
+                let standalone = writer.is_some() && kamille_api::jobs::schedules::standalone();
+                // Look at the workers on every request. That costs nothing.
+                if (!standalone || healthy())
+                    && readiness
+                        .get(readiness::fresh(&uri), || {
+                            connected(pool, writer, identity, standalone)
+                        })
+                        .await
+                {
+                    StatusCode::OK
+                } else {
+                    StatusCode::SERVICE_UNAVAILABLE
+                }
+            }),
+        )
+        .with_state(pool)
+        .merge(access.identity.clone().direct_auth_routes())
+        .fallback(|| async { StatusCode::NOT_FOUND })
+        .layer(middleware::from_fn_with_state(access, boundary));
     let site = kamille_api::origin::public();
     Ok(if kamille_api::origin::api() == site {
         router
     } else {
         router.layer(middleware::from_fn_with_state(site, browser::serve))
     })
+}
+
+/// Whether each database login still has the rights and schema it needs.
+async fn connected(
+    pool: PgPool,
+    writer: Option<PgPool>,
+    identity: Arc<Identity>,
+    standalone: bool,
+) -> bool {
+    let deadline = std::time::Instant::now() + readiness::STATEMENTS;
+    let check = async {
+        if let Some(writer) = &writer {
+            let mut tx = database::until(writer, deadline).await?;
+            let ready = crate::writer_db::ready(&mut *tx).await;
+            drop(tx);
+            if !ready {
+                return Ok(false);
+            }
+            if !standalone {
+                let mut tx = database::until(&pool, deadline).await?;
+                let recent = sqlx::query_scalar::<_, bool>(
+                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
+                     WHERE seen_at > statement_timestamp()-interval '30 seconds')",
+                )
+                .persistent(*database::PREPARE)
+                .fetch_one(&mut *tx)
+                .await?;
+                if !recent {
+                    return Ok(false);
+                }
+            }
+        }
+        let mut tx = database::until(&pool, deadline).await?;
+        Ok::<_, sqlx::Error>(database::ready(&mut *tx).await)
+    };
+    check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
 #[derive(Clone)]
@@ -661,7 +691,9 @@ async fn dispatch(
         return next.run(Request::from_parts(parts, body)).await;
     }
     if parts.uri.path() == "/api/auth/get-session"
-        && let Some(wait) = access.limits.hit(Bucket::Session(client))
+        && let Some(wait) = access
+            .limits
+            .hit_visitor(Bucket::Session(client), || access.identity.signed_token(h))
     {
         return contract.limited(wait);
     }
@@ -765,6 +797,51 @@ mod tests {
         assert!(!all_running(&[]));
         assert!(!all_running(&[Box::new(|| true), Box::new(|| false)]));
         assert!(all_running(&[Box::new(|| true), Box::new(|| true)]));
+    }
+
+    #[tokio::test]
+    async fn a_signed_token_counts_where_a_network_has_no_window() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use hmac::{Hmac, Mac};
+        use tower::ServiceExt;
+        const SECRET: &[u8] = b"synthetic-router-test-signing-secret";
+        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        pool.close().await;
+        let cookie = kamille_api::identity::CookieName::LocalHttp;
+        let identity = Arc::new(Identity::new(pool.clone(), SECRET, cookie).unwrap());
+        let app = router(pool, None, identity).unwrap();
+        let ask = |path: &'static str, network: u16, token: &str| {
+            let ip: std::net::IpAddr = format!("2001:db8:1:{network:x}::1").parse().unwrap();
+            let request = Request::get(path)
+                .header(header::COOKIE, format!("better-auth.session_token={token}"))
+                .extension(ConnectInfo(SocketAddr::from((ip, 1))))
+                .body(Body::empty())
+                .unwrap();
+            let app = app.clone();
+            async move { app.oneshot(request).await.unwrap().status().as_u16() }
+        };
+        let signed = |token: &str| {
+            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
+            mac.update(token.as_bytes());
+            format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
+        };
+        let (session, consent) = ("/api/auth/get-session", "/api/oauth/consent");
+        // The windows of one site, then the one that the rest of it shares.
+        for network in 0..256 {
+            assert_eq!(ask(session, network, "unsigned").await, 200);
+        }
+        for (path, limit) in [(session, 300), (consent, 60)] {
+            for _ in 0..limit {
+                assert_ne!(ask(path, 999, "unsigned").await, 429);
+            }
+            assert_eq!(ask(path, 999, "unsigned").await, 429);
+            // Past the limit, a token gets as far as the database, which is off.
+            for _ in 0..limit {
+                assert_eq!(ask(path, 999, &signed("a")).await, 503);
+            }
+            assert_eq!(ask(path, 999, &signed("a")).await, 429);
+            assert_eq!(ask(path, 999, &signed("b")).await, 503);
+        }
     }
 
     #[test]

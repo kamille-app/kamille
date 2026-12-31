@@ -154,6 +154,7 @@ use sqlx::{
 };
 use std::{env, str::FromStr, time::Duration};
 use tokio::{net::TcpListener, signal};
+use tracing_subscriber::{filter::Targets, layer::SubscriberExt, util::SubscriberInitExt};
 
 async fn shutdown() {
     #[cfg(unix)]
@@ -214,10 +215,20 @@ async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str
     Ok(pool)
 }
 
+/// What reaches the log. The HTML parser would write a line for each misplaced
+/// element of a page.
+fn logged() -> Targets {
+    Targets::new()
+        .with_default(tracing::Level::INFO)
+        .with_target("html5ever", tracing::Level::ERROR)
+}
+
 #[tokio::main]
 async fn main() -> Result<(), &'static str> {
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::INFO)
+        .finish()
+        .with(logged())
         .init();
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
@@ -259,6 +270,9 @@ async fn main() -> Result<(), &'static str> {
             _ => return Err("invalid writer URL"),
         }
     };
+    if let Some(writer) = &writer {
+        kamille_api::todoist_refresh::claim_through(writer.clone());
+    }
     let router = public::router(pool.clone(), writer.clone(), identity)?;
     tracing::info!(writes = writer.is_some(), "direct public API enabled");
     let host = env::var("KAMILLE_API_BIND").unwrap_or_else(|_| "127.0.0.1".into());

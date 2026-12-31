@@ -9,13 +9,16 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 import { dependencyNotices } from "./dependencies.ts";
-import { staticShell } from "./headers.ts";
+import { connectSources } from "../../src/lib/http/content-security-policy.ts";
+import { hsts, staticShell } from "./headers.ts";
 import { pageRoutes } from "./pages.ts";
 import { redirectRules, siteOrigins } from "./redirects.ts";
 
 const root = resolve(import.meta.dirname, "../..");
 const output = resolve(root, "dist/spa/client");
-const { api, admin } = siteOrigins(process.env);
+const { api, admin, storage } = siteOrigins(process.env);
+const transport = hsts(process.env.VITE_KAMILLE_HSTS);
+const connect = connectSources(storage, api);
 mkdirSync(resolve(root, "dist/spa"), { recursive: true });
 
 // Start reads the root .env files even with Vite's envDir disabled. Give
@@ -69,7 +72,7 @@ try {
   if (!shell.includes('type="module"') || !shell.includes("__root__")) {
     throw new Error("Missing TanStack Start SPA entry");
   }
-  const { html, rules } = staticShell(shell);
+  const { html, rules } = staticShell(shell, transport, connect);
   writeFileSync(resolve(client, "index.html"), html);
   writeFileSync(resolve(client, "_headers"), rules);
   // A single-origin proxy routes API requests itself.

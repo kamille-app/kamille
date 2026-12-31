@@ -247,6 +247,8 @@ export type FilterTasks = {
   groups: TaskFilterGroup[];
   /** Why Kamille couldn't run the query, when it can't read it. */
   error: string | null;
+  /** The error is about the account's tasks, so another query can't help. */
+  accountLimit?: boolean;
 };
 
 /** The open tasks a saved filter matches, one group per list. */

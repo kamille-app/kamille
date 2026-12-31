@@ -86,6 +86,38 @@ it("emits one deterministic WebsiteRelease with only public fingerprints", () =>
   });
 });
 
+it("accepts the connections that the build named, but no other source", () => {
+  const named = headers.replace(
+    "connect-src 'self' https:",
+    "connect-src 'self' https://storage.example"
+  );
+  writeFileSync(join(site, "_headers"), named);
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  expect((JSON.parse(result.stdout) as WebsiteRelease).headers).toBe(named);
+  writeFileSync(
+    join(site, "_headers"),
+    headers.replace("connect-src 'self' https:", "connect-src 'self' *")
+  );
+  expect(run().stderr).toContain("connect-src");
+});
+
+it("accepts the HTTPS rule that the build chose, but no unknown value", () => {
+  const chosen = headers.replace(
+    "max-age=31536000",
+    "max-age=600; includeSubDomains"
+  );
+  writeFileSync(join(site, "_headers"), chosen);
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  expect((JSON.parse(result.stdout) as WebsiteRelease).headers).toBe(chosen);
+  writeFileSync(
+    join(site, "_headers"),
+    headers.replace("max-age=31536000", "max-age=600; other")
+  );
+  expect(run().stderr).toContain("VITE_KAMILLE_HSTS");
+});
+
 it.each([
   "https://app.invalid",
   "https://user@site.example",

@@ -1,6 +1,6 @@
 //! Check the registered destination twice, including immediately before
 //! issuing. Authorization codes are stored only as SHA-256 digests.
-use super::{Access, Bucket, Contract, SignIn, Writer, input::Input};
+use super::{Access, Bucket, Contract, SignIn, Writer, input::Input, oauth::AUTHORIZE_FIELDS};
 use crate::{ApiError, User, account_links::app_name, database::PREPARE};
 use axum::{
     Extension, Json,
@@ -24,6 +24,21 @@ fn invalid(s: &'static str) -> ApiError {
 }
 fn unavailable() -> ApiError {
     ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Sign-in unavailable")
+}
+/// A request may not include a parameter more than once, whether or not
+/// Kamille knows its name (RFC 6749, section 3.1).
+pub(super) fn single(
+    params: impl IntoIterator<Item = (String, String)>,
+) -> Result<Map<String, Value>, &'static str> {
+    let mut data = Map::new();
+    for (k, v) in params {
+        if data.insert(k, Value::String(v)).is_some() {
+            return Err(
+                "The app asked in a way Kamille doesn't support: each parameter may appear only once.",
+            );
+        }
+    }
+    Ok(data)
 }
 pub(super) fn scopes(value: &str) -> Option<Vec<&'static str>> {
     let mut read = false;
@@ -183,9 +198,17 @@ async fn respond(
             format!("{}://{host}", url.scheme())
         };
         let name = app_name(result["name"].as_str().unwrap_or(""));
+        // The request as checked above, under the names POST takes, so that
+        // the page approves exactly what it displayed.
+        let mut request: Map<String, Value> = AUTHORIZE_FIELDS
+            .iter()
+            .filter_map(|k| Some(((*k).to_owned(), param(k)?.into())))
+            .collect();
+        request.insert("redirect_uri".into(), req.dest.into());
         return Ok(Json(json!({
             "client":{"name":format!("“{name}”"),"uri":result["uri"],"redirectHost":target,"returnsToDevice":device},
             "scopes":requested,
+            "request":request,
             "signInAgain":(!fresh&&!me.is_null()).then(||json!({"email":me["email"]})),
             "user":fresh.then(||json!({"name":me["name"],"email":me["email"]})),
             "access":fresh.then(||&COPY[usize::from(result["feature"]==true)])
@@ -241,13 +264,12 @@ pub(super) async fn get(
     Query(params): Query<Vec<(String, String)>>,
     headers: HeaderMap,
 ) -> Result<Response, ApiError> {
-    if let Some(wait) = access.limits.hit(Bucket::SignedOut(ip)) {
+    if let Some(wait) = access.limits.hit_visitor(Bucket::SignedOut(ip), || {
+        access.identity.signed_token(&headers)
+    }) {
         return Ok(Contract::Web.limited(wait));
     }
-    let mut data = Map::new();
-    for (k, v) in params {
-        data.entry(k).or_insert(Value::String(v));
-    }
+    let data = single(params).map_err(invalid)?;
     let session = access
         .identity
         .session_for_request(&headers, false, true)
@@ -292,6 +314,25 @@ pub(super) async fn post(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_parameter_may_appear_only_once() {
+        let parse = |query: &str| {
+            single(url::form_urlencoded::parse(query.as_bytes()).into_owned()).map(Value::Object)
+        };
+        assert_eq!(
+            parse("client_id=one&state=a%26b&scope=&other=x"),
+            Ok(json!({"client_id":"one","state":"a&b","scope":"","other":"x"}))
+        );
+        for repeated in [
+            "client_id=one&client_id=two",
+            "client_id=one&client_id=one",
+            "state=&scope=read&state=x",
+            "redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&redirect%5Furi=",
+            "other=x&other=y",
+        ] {
+            assert!(parse(repeated).is_err(), "{repeated}");
+        }
+    }
     #[test]
     fn legacy_mcp_issuer_is_scoped_and_opt_in() {
         let api = "https://api.example.test";

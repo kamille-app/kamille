@@ -301,6 +301,15 @@ it("does not start an empty workout on a failed fetch or malformed page response
   expect(await edit(Routine)).toEqual({ state: "unavailable" });
 });
 
+it("leaves a missing file of the website to the error page", async () => {
+  const missing = new TypeError(
+    "Failed to fetch dynamically imported module: https://app.example.com/assets/a-abcd1234.js"
+  );
+  get.mockRejectedValue(missing);
+  await expect(edit(Routine)).rejects.toBe(missing);
+  await expect(loadLiveWorkoutPage()).rejects.toBe(missing);
+});
+
 it.each([
   { id },
   { ...running, id: "invalid" },

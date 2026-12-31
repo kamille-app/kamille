@@ -134,6 +134,35 @@ describe("signOut", () => {
     });
   });
 
+  it("forgets this browser's copies, except sets that were never sent", async () => {
+    const KEY = "kamille.live-workout.v1";
+    const keep = () => {
+      localStorage.setItem(`${KEY}:saved`, JSON.stringify({ dirty: false }));
+      localStorage.setItem(`${KEY}:unsent`, JSON.stringify({ dirty: true }));
+    };
+    localStorage.clear();
+    keep();
+    const refused = renderAuth({ data: null, error: { status: 503 } });
+    await waitFor(() => expect(refused.current.user).toEqual(ada));
+    await act(() => refused.current.signOut().catch(() => {}));
+    expect(localStorage).toHaveLength(2);
+    cleanup();
+
+    const auth = renderAuth({ data: { success: true }, error: null });
+    await act(() => auth.current.signOut());
+    expect(Object.keys(localStorage)).toEqual([`${KEY}:unsent`]);
+    cleanup();
+
+    // The session ended elsewhere while this browser was closed.
+    keep();
+    lookup.mockReturnValueOnce(null);
+    renderAuth(undefined);
+    await waitFor(() =>
+      expect(Object.keys(localStorage)).toEqual([`${KEY}:unsent`])
+    );
+    localStorage.clear();
+  });
+
   it("takes a title that was not saved off the screen", async () => {
     const dismissed = vi.spyOn(toast, "dismiss");
     const wrapper = wrapperFor({ data: { success: true }, error: null });
