@@ -39,6 +39,7 @@ unusable.
 
 ## Guides
 
+- [Back up, restore and remove an installation](docs/backup.md)
 - [Manage accounts and registration](docs/cli.md)
 - [Connect services such as Strava, Todoist or TMDB](docs/integrations.md)
 - [Connect AI assistants](docs/assistants.md)
