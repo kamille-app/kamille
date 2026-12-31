@@ -167,7 +167,7 @@ pub(super) async fn run(
     } else {
         normalize(fields, op, create)?
     };
-    let fail = |e| ApiError::database(e, "Failed to save task details").into_response();
+    let fail = |e| failed(e, "Failed to save task details");
     let mut tx = pool.begin().await.map_err(fail)?;
     let reply: Value =
         sqlx::query_scalar("SELECT public.kamille_api_task_structure($1,$2,$3,$4,$5)")
@@ -186,7 +186,6 @@ pub(super) async fn run(
                         Json(json!({"error":"A label with that name already exists"})),
                     )
                         .into_response(),
-                    Some("55P03") => unavailable(),
                     Some("22023") => invalid(key, "Invalid task data"),
                     _ => fail(e),
                 },
