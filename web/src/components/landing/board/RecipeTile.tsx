@@ -1,19 +1,10 @@
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PASTA } from "./meals";
+import { story } from "../sample-week";
 import { Tile } from "./Tile";
 
 const MOST = 8;
-/** Amounts for one serving. */
-const INGREDIENTS = [
-  { name: "Spaghetti", amount: 90, unit: "g" },
-  { name: "Lemon", amount: 0.5, unit: "" },
-  { name: "Parmesan", amount: 20, unit: "g" },
-  { name: "Olive oil", amount: 1, unit: "tbsp" },
-  { name: "Basil", amount: 10, unit: "g" },
-];
-
 function amountText(amount: number, unit: string) {
   const whole = Math.floor(amount);
   const number =
@@ -29,16 +20,17 @@ export function RecipeTile({
   logged: boolean;
   onToggle: () => void;
 }) {
-  const [servings, setServings] = useState(2);
+  const { soup, meals } = story;
+  const [servings, setServings] = useState(soup.servings);
   return (
     <Tile
       id="recipe"
       title="Recipes"
-      note="Paste a link and Kamille fills in the recipe for you to check."
+      note="Cook for more or fewer, and the amounts follow."
     >
-      <p className="tile-work landing-title">{PASTA.name}</p>
+      <p className="tile-work landing-title">{soup.name}</p>
       <p className="recipe-energy">
-        {PASTA.kcal} kcal · {PASTA.protein} g protein a serving
+        {meals.soup.kcal} kcal · {meals.soup.protein} g protein a serving
       </p>
       <div className="tile-stepper">
         <Button
@@ -71,7 +63,7 @@ export function RecipeTile({
         ))}
       </div>
       <dl className="recipe-list">
-        {INGREDIENTS.map((item) => (
+        {soup.ingredients.map((item) => (
           <div key={item.name}>
             <dt>{item.name}</dt>
             <dd>{amountText(item.amount * servings, item.unit)}</dd>

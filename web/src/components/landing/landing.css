@@ -116,23 +116,6 @@ h1.landing-title {
   }
 }
 
-/* Three facts under the board */
-.landing-facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px clamp(24px, 4vw, 56px);
-}
-.landing-facts dt {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-.landing-facts dd {
-  margin-top: 4px;
-  color: var(--muted-foreground);
-  text-wrap: pretty;
-}
-
 /* The assistant */
 .ask {
   display: grid;
@@ -202,21 +185,34 @@ h1.landing-title {
   text-wrap: pretty;
 }
 
-/* Questions */
-.faq {
+/* Yours to run: what it is, and the questions people have first */
+.yours {
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
+  grid-template-columns: 1fr 1.25fr;
   gap: 24px clamp(32px, 6vw, 72px);
 }
-.faq details {
+.yours > div:first-child p {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.yours a {
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.yours a:hover {
+  text-decoration: underline;
+}
+.yours details {
   border-bottom: 1px solid var(--border);
 }
-.faq summary {
+.yours summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 15px 2px;
+  padding: 13px 2px;
   border-radius: 8px;
   font-size: 17px;
   font-weight: 500;
@@ -224,39 +220,29 @@ h1.landing-title {
   list-style: none;
   cursor: pointer;
 }
-.faq summary::-webkit-details-marker {
+.yours summary::-webkit-details-marker {
   display: none;
 }
-.faq summary:focus-visible {
+.yours summary:focus-visible {
   outline: 2px solid var(--ring);
 }
-.faq summary svg {
+.yours summary svg {
   flex-shrink: 0;
   width: 18px;
   color: var(--muted-foreground);
 }
-.faq [open] summary svg {
+.yours [open] summary svg {
   rotate: 45deg;
 }
-.faq details p {
-  max-width: 34rem;
-  padding: 0 2px 18px;
+.yours details p {
+  padding: 0 2px 16px;
   color: var(--muted-foreground);
   text-wrap: pretty;
 }
-.faq a {
-  color: var(--primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 
 @media (max-width: 760px) {
-  .landing-facts,
   .ask,
-  .faq {
+  .yours {
     grid-template-columns: 1fr;
-  }
-  .ask-answer {
-    min-height: 11.5rem;
   }
 }

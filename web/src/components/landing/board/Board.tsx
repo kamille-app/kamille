@@ -21,16 +21,17 @@ import "./board.css";
  * recipe goes into the food log, and a finished workout into the feed.
  */
 export function Board() {
-  const [pastaEaten, setPastaEaten] = useState(false);
+  const [soupEaten, setSoupEaten] = useState(false);
+  const toggleSoup = () => setSoupEaten(!soupEaten);
   const [workoutPosted, setWorkoutPosted] = useState(false);
   return (
     <section aria-labelledby="board" className="board-section">
       <div className="board-intro">
         <h2 className="landing-title" id="board">
-          Go on, tap something.
+          Go on, try the rest.
         </h2>
         <p>
-          Every tile is a small sample of something Kamille keeps for you. Tick,
+          Each tile is a small working sample of what else Kamille keeps. Tick,
           rate and pour as you like. Nothing here is saved.
         </p>
       </div>
@@ -44,14 +45,11 @@ export function Board() {
           onFinish={() => setWorkoutPosted(true)}
           onRestart={() => setWorkoutPosted(false)}
         />
-        <FoodTile pasta={pastaEaten} />
+        <FoodTile soup={soupEaten} onSoup={toggleSoup} />
         <WeightTile />
         <RouteTile />
         <BookTile />
-        <RecipeTile
-          logged={pastaEaten}
-          onToggle={() => setPastaEaten(!pastaEaten)}
-        />
+        <RecipeTile logged={soupEaten} onToggle={toggleSoup} />
         <FeedTile ownPost={workoutPosted} />
         <SleepTile />
       </div>

@@ -1,30 +1,29 @@
 import { Check, Plus, Repeat } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { days } from "../sample-week";
 import { readQuickAdd, type SampleTask } from "./quick-add";
 import { Tile } from "./Tile";
 
+/** What is still to do on Tuesday. The one-off tasks come from the sample week. */
 const SAMPLE: SampleTask[] = [
   {
-    id: "parcel",
-    name: "Collect the parcel",
-    project: "Errands",
-    due: "Today",
-  },
-  {
-    id: "plants",
-    name: "Water the plants",
-    project: "Home",
-    repeat: "Every 3 days",
-    next: "Friday, May 15",
-  },
-  {
-    id: "dentist",
-    name: "Book the dentist",
+    id: "pasta",
+    name: days[0].task,
     project: "Errands",
     due: "Today",
     urgent: true,
   },
+  {
+    id: "tomatoes",
+    name: "Water the tomatoes",
+    project: "Home",
+    repeat: "Every 3 days",
+    next: "Friday, May 15",
+  },
+  { id: "lunch", name: days[1].task, project: "Home", due: "Tomorrow" },
+  { id: "tires", name: days[2].task, project: "Home", due: "Thursday" },
+  { id: "book", name: days[6].task, project: "Errands", due: "Monday" },
   {
     id: "rent",
     name: "Pay the rent",
@@ -32,7 +31,6 @@ const SAMPLE: SampleTask[] = [
     repeat: "Every month",
     next: "Friday, June 12",
   },
-  { id: "photos", name: "Print the holiday photos", project: "Home" },
 ];
 
 const VIEWS = ["All", "Home", "Errands"] as const;
@@ -40,12 +38,12 @@ const VIEWS = ["All", "Home", "Errands"] as const;
 export function TaskTile() {
   const [tasks, setTasks] = useState(SAMPLE);
   const [done, setDone] = useState<ReadonlySet<string>>(
-    () => new Set(["photos"])
+    () => new Set(["rent"])
   );
   const [view, setView] = useState<(typeof VIEWS)[number]>("All");
   const [text, setText] = useState("");
   const shown = tasks.filter((task) => view === "All" || task.project === view);
-  const count = shown.filter((task) => done.has(task.id)).length;
+  const open = shown.filter((task) => !done.has(task.id)).length;
 
   function toggle(id: string) {
     setDone((current) => {
@@ -76,11 +74,7 @@ export function TaskTile() {
     <Tile
       id="tasks"
       title="Tasks"
-      aside={
-        <output className="tile-count">
-          {count} of {shown.length} done
-        </output>
-      }
+      aside={<output className="tile-count">{open} to do</output>}
       note="Projects, labels, saved filters and tasks that repeat. Connect Todoist and changes go both ways."
     >
       <fieldset className="tile-segments">

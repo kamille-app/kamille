@@ -183,3 +183,58 @@ export const days: DiaryDay[] = [
     taskDone: false,
   },
 ];
+
+/** What she ate on Tuesday. The protein adds up to the 113 g of that day. */
+const meals = {
+  yogurt: {
+    name: "Yogurt with berries",
+    kcal: 412,
+    protein: 24,
+    carbs: 52,
+    fat: 12,
+  },
+  coffee: { name: "Coffee with milk", kcal: 60, protein: 3, carbs: 5, fat: 3 },
+  bowl: {
+    name: "Chicken rice bowl",
+    kcal: 640,
+    protein: 44,
+    carbs: 76,
+    fat: 18,
+  },
+  snack: {
+    name: "Apple and cheese",
+    kcal: 190,
+    protein: 12,
+    carbs: 16,
+    fat: 9,
+  },
+  soup: { name: "Red lentil soup", kcal: 420, protein: 22, carbs: 50, fat: 15 },
+  toast: { name: "Buttered toast", kcal: 140, protein: 8, carbs: 18, fat: 4 },
+};
+
+/** Sophie’s Tuesday, for the moments of that day and the board below them. */
+export const story = {
+  day: days[0],
+  night: { restingHr: "52 bpm", hrv: "68 ms" },
+  meals,
+  soup: {
+    name: meals.soup.name,
+    servings: 4,
+    time: "35 min",
+    /** Amounts for one serving. */
+    ingredients: [
+      { name: "Red lentils", amount: 75, unit: "g" },
+      { name: "Tomatoes", amount: 100, unit: "g" },
+      { name: "Onion", amount: 0.5, unit: "" },
+      { name: "Olive oil", amount: 1, unit: "tbsp" },
+      { name: "Cumin", amount: 0.5, unit: "tsp" },
+    ],
+  },
+  book: { title: "Jane Eyre", rating: 5 },
+  film: { title: "Sunrise", year: 1927, rating: 4.5 },
+  friends: {
+    lifter: "Jonas",
+    workout: "Lower body, 50 min",
+    commenter: "Maya",
+  },
+};

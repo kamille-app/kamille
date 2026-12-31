@@ -22,11 +22,12 @@ export function WeightTile() {
     <Tile
       id="weight"
       title="Measurements"
-      note="Added by hand, or from Hevy and WHOOP."
+      note="By hand, or from Hevy and WHOOP. Progress photos have a place too."
     >
       <svg
         className="weight-line"
         viewBox="0 0 240 44"
+        preserveAspectRatio="xMinYMid"
         role="img"
         aria-label={`Last ${log.length} weights, the newest ${(log[log.length - 1] / 10).toFixed(1)} kg`}
       >

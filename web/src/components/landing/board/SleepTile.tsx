@@ -17,7 +17,7 @@ export function SleepTile() {
     <Tile
       id="sleep"
       title="Sleep and recovery"
-      note="Sleep, recovery and strain come in from WHOOP."
+      note="Look back night by night, with the strain of each day."
     >
       <fieldset className="sleep-nights">
         <legend className="sr-only">Pick a night from Sophie’s week</legend>

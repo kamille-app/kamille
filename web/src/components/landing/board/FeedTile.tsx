@@ -1,6 +1,7 @@
 import { Heart } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { story } from "../sample-week";
 import { Tile } from "./Tile";
 
 type Post = {
@@ -14,6 +15,22 @@ type Post = {
 
 /** From the oldest to the newest. */
 const FRIENDS: Post[] = [
+  {
+    id: "maya-row",
+    who: "Maya",
+    did: "logged",
+    what: "Easy row",
+    detail: "5 km · 26 min",
+    likes: 1,
+  },
+  {
+    id: "jonas-legs",
+    who: story.friends.lifter,
+    did: "logged",
+    what: "Lower body",
+    detail: "50 min",
+    likes: 2,
+  },
   {
     id: "maya",
     who: "Maya",
@@ -58,8 +75,8 @@ const OWN: Post = {
 };
 
 /** How many posts are there at first, and how many fit in the tile. */
-const START = 2;
-const FIT = 3;
+const START = 4;
+const FIT = 4;
 
 export function FeedTile({ ownPost }: { ownPost: boolean }) {
   const [arrived, setArrived] = useState(START);
@@ -74,7 +91,7 @@ export function FeedTile({ ownPost }: { ownPost: boolean }) {
     <Tile
       id="feed"
       title="Friends"
-      note="You are friends once you both agree. Nobody can just follow you."
+      note="Like a post or leave a comment. Nobody can just follow you."
     >
       <ol className="feed-list" aria-live="polite">
         {posts.map((post) => {

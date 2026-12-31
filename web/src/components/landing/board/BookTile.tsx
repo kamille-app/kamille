@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { story } from "../sample-week";
 import { Tile } from "./Tile";
 
 const PAGES = 432;
 const BOOKS = [
   { title: "Pride and Prejudice", shelf: "Currently reading", tall: 94 },
-  { title: "Frankenstein", shelf: "Read", rating: 4.5, tall: 82 },
+  {
+    title: story.book.title,
+    shelf: "Read",
+    rating: story.book.rating,
+    tall: 82,
+  },
   { title: "Middlemarch", shelf: "Want to read", tall: 100 },
   { title: "The Time Machine", shelf: "Read", rating: 4, tall: 86 },
   { title: "Moby-Dick", shelf: "Paused", tall: 96 },
@@ -23,7 +29,7 @@ export function BookTile() {
     <Tile
       id="books"
       title="Books"
-      note="In step with Hardcover. Goodreads and StoryGraph import from a file."
+      note="In step with Hardcover, and room for reviews and private notes."
     >
       <div className="book-open">
         <div aria-live="polite">

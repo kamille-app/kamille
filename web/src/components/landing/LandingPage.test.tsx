@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { days, story } from "@/components/landing/sample-week";
 import { readQuickAdd } from "@/components/landing/board/quick-add";
 import { sampleRotationMs } from "@/components/landing/useSampleRotation";
 import { Route } from "@/routes/index";
@@ -224,12 +225,13 @@ it("opens the selected day, stops cycling and returns to the same date with Esca
   installLandingMedia();
   await renderLandingPage();
   const hero = document.getElementById("day");
+  const week = within(section("week"));
   expect(
     screen.getByRole("heading", { name: "Life, in context." })
   ).toBeVisible();
   expect(screen.getByRole("heading", { name: "Sophie’s week" })).toBeVisible();
   expect(
-    screen.queryByRole("button", { name: /Pick up fresh pasta/ })
+    week.queryByRole("button", { name: /Pick up fresh pasta/ })
   ).toBeNull();
   expect(hero).toHaveAttribute("data-scene", "river");
   expect(within(section("week")).getByText("S")).toHaveAttribute(
@@ -278,8 +280,9 @@ it("keeps changes local to each sample day, including tasks already done", async
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
   await renderLandingPage();
+  const hero = within(document.getElementById("day")!);
   const click = (name: string | RegExp) =>
-    fireEvent.click(screen.getByRole("button", { name }));
+    fireEvent.click(hero.getByRole("button", { name }));
   const pick = (name: string) =>
     fireEvent.click(screen.getByRole("radio", { name }));
   const week = within(section("week"));
@@ -287,7 +290,7 @@ it("keeps changes local to each sample day, including tasks already done", async
   click("Open Tuesday’s diary");
   click(/Pick up fresh pasta/);
   expect(
-    screen.getByRole("button", { name: /Pick up fresh pasta/ })
+    hero.getByRole("button", { name: /Pick up fresh pasta/ })
   ).toHaveAttribute("aria-pressed", "true");
   expect(document.getElementById("day")).toHaveAttribute("data-moment", "task");
   expect(week.getByText("6 of 6 tasks done")).toBeVisible();
@@ -412,7 +415,12 @@ it("keeps one heading order from the hero to the last section", async () => {
     .filter((heading) => !heading.closest(".landing-hero"))
     .map((heading) => `${heading.tagName} ${heading.textContent}`);
   expect(headings).toEqual([
-    "H2 Go on, tap something.",
+    "H2 Tuesday, in three moments.",
+    "H3 Awake before the alarm.",
+    "H3 She forgot the pasta. Soup, then.",
+    "H4 Red lentil soup",
+    "H3 Two friends are still up.",
+    "H2 Go on, try the rest.",
     "H3 Tasks",
     "H3 Movies & TV",
     "H3 Water",
@@ -427,38 +435,127 @@ it("keeps one heading order from the hero to the last section", async () => {
     "H3 Sleep and recovery",
     "H2 Bring your apps along.",
     "H2 Ask your own assistant.",
-    "H2 Before you start.",
+    "H2 Yours to run.",
     "H2 What did your week look like?",
   ]);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
 
-it("shows no logo or picture other than the service logos", async () => {
+it("shows the mark in the header, service logos and no other picture", async () => {
   await renderLandingPage();
-  expect(
-    [...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))
-  ).toSatisfy((sources: string[]) =>
-    sources.every((src) => /^\/assets\/\w+\.svg$/.test(src))
+  const sources = [...document.querySelectorAll("img")].map((img) =>
+    img.getAttribute("src")
   );
+  expect(document.querySelector("header img")).toHaveAttribute(
+    "src",
+    "/icons/icon.svg"
+  );
+  expect(sources.filter((src) => !/^\/assets\/\w+\.svg$/.test(src!))).toEqual([
+    "/icons/icon.svg",
+  ]);
+});
+
+it("names nothing that is not released", async () => {
+  await renderLandingPage();
+  expect(document.body).not.toHaveTextContent(
+    /coach|iphone|apple health|calendar|github/i
+  );
+});
+
+it("tells three moments of Sophie’s Tuesday between the week and the board", async () => {
+  await renderLandingPage();
+  const moments = screen
+    .getAllByRole("article")
+    .filter((node) => node.matches(".day-hour"));
+  expect(moments.map((node) => node.querySelector("time")!.dateTime)).toEqual([
+    "06:48",
+    "19:20",
+    "23:20",
+  ]);
+  // The scenes are decoration, and every moment has one.
+  for (const node of moments) {
+    expect(node.querySelector(".day-scene[aria-hidden] svg")).not.toBeNull();
+  }
+  const order = [".landing-hero", ".day-story", ".board", "#integrations"].map(
+    (selector) => document.querySelector(selector)!
+  );
+  order.reduce((before, after) => {
+    expect(
+      before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    return after;
+  });
+});
+
+it("keeps the day, the week and the board in step", async () => {
+  const [tuesday] = days;
+  const meals = Object.values(story.meals);
+  const kcal = meals.reduce((sum, meal) => sum + meal.kcal, 0);
+  const protein = meals.reduce((sum, meal) => sum + meal.protein, 0);
+  expect(`${protein} g`).toBe(tuesday.protein);
+  for (const meal of meals) {
+    const energy = meal.protein * 4 + meal.carbs * 4 + meal.fat * 9;
+    expect(Math.abs(energy - meal.kcal), meal.name).toBeLessThan(6);
+  }
+
+  await renderLandingPage();
+  const kept = (area: string) =>
+    screen.getByRole("group", { name: `What Kamille kept in ${area}` });
+  expect(kept("Health")).toHaveTextContent(tuesday.sleep);
+  expect(kept("Health")).toHaveTextContent(tuesday.recovery);
+  const total = kcal.toLocaleString("en-US");
+  expect(kept("Recipes")).toHaveTextContent(`${tuesday.protein} protein`);
+  expect(kept("Recipes")).toHaveTextContent(`${total} kcal`);
+  expect(kept("Feed")).toHaveTextContent(story.film.title);
+
+  const night = tile("Sleep and recovery");
+  fireEvent.click(night.getByRole("radio", { name: "Tuesday" }));
+  expect(night.getByText(tuesday.sleep)).toBeVisible();
+  const film = tile("Movies & TV");
+  expect(film.getByText(story.film.title)).toBeVisible();
+  expect(film.getByText("4.5 / 5")).toBeVisible();
+  // Everything she ate that day, soup included, is that day's total.
+  for (const button of tile("Food").getAllByRole("button", { pressed: false }))
+    fireEvent.click(button);
+  expect(tile("Food").getByText(total)).toBeVisible();
+  expect(tile("Food").getByText(tuesday.protein)).toBeVisible();
+});
+
+it("shows friends only what the Feed can show", async () => {
+  await renderLandingPage();
+  const feed = within(
+    screen.getByRole("group", { name: "What Kamille kept in Feed" })
+  );
+  // Strava activities, sleep, meals and tasks never reach friends.
+  const secret = /run\b|sleep|recovery|protein|pasta|soup/i;
+  expect(feed.getByRole("list")).not.toHaveTextContent(secret);
+  expect(feed.getByText(/the run from Strava/)).toBeVisible();
+  const friends = tile("Friends");
+  press("Friends", "What else is new?");
+  press("Friends", "What else is new?");
+  expect(friends.getByRole("list")).not.toHaveTextContent(secret);
 });
 
 it("ticks, filters and adds tasks on the board", async () => {
   await renderLandingPage();
   const tasks = tile("Tasks");
-  expect(tasks.getByText("1 of 5 done")).toBeVisible();
-  press("Tasks", /Collect the parcel/);
-  expect(tasks.getByText("2 of 5 done")).toBeVisible();
-  press("Tasks", /Collect the parcel/);
-  expect(tasks.getByText("1 of 5 done")).toBeVisible();
+  expect(tasks.getByText("5 to do")).toBeVisible();
+  expect(tasks.getByRole("button", { name: /Pay the rent/ })).toHaveTextContent(
+    "Done. Next: Friday, June 12"
+  );
+  press("Tasks", /Pick up fresh pasta/);
+  expect(tasks.getByText("4 to do")).toBeVisible();
+  press("Tasks", /Pick up fresh pasta/);
+  expect(tasks.getByText("5 to do")).toBeVisible();
 
-  press("Tasks", /Water the plants/);
+  press("Tasks", /Water the tomatoes/);
   expect(
-    tasks.getByRole("button", { name: /Water the plants/ })
+    tasks.getByRole("button", { name: /Water the tomatoes/ })
   ).toHaveTextContent("Done. Next: Friday, May 15");
 
   fireEvent.click(tasks.getByRole("radio", { name: "Errands" }));
   expect(tasks.queryByRole("button", { name: /Pay the rent/ })).toBeNull();
-  expect(tasks.getByText("0 of 2 done")).toBeVisible();
+  expect(tasks.getByText("2 to do")).toBeVisible();
 
   const box = tasks.getByRole("textbox", { name: "Add a sample task" });
   fireEvent.change(box, { target: { value: "Buy basil tomorrow p1" } });
@@ -467,7 +564,7 @@ it("ticks, filters and adds tasks on the board", async () => {
   expect(tasks.getByRole("button", { name: /Buy basil/ })).toHaveTextContent(
     "Buy basilPriority 1TomorrowErrands"
   );
-  expect(tasks.getByText("0 of 3 done")).toBeVisible();
+  expect(tasks.getByText("3 to do")).toBeVisible();
 
   fireEvent.change(box, { target: { value: "Dust the shelf #home" } });
   press("Tasks", "Add");
@@ -476,7 +573,7 @@ it("ticks, filters and adds tasks on the board", async () => {
 
   fireEvent.change(box, { target: { value: "   " } });
   press("Tasks", "Add");
-  expect(tasks.getAllByRole("listitem")).toHaveLength(7);
+  expect(tasks.getAllByRole("listitem")).toHaveLength(8);
 });
 
 it.each([
@@ -504,10 +601,10 @@ it("rates the film in half stars", async () => {
   await renderLandingPage();
   const film = tile("Movies & TV");
   const rating = within(
-    film.getByRole("group", { name: "Sophie’s rating for Metropolis" })
+    film.getByRole("group", { name: "Sophie’s rating for Sunrise" })
   );
   expect(rating.getAllByRole("radio")).toHaveLength(10);
-  expect(rating.getByRole("radio", { name: "3.5 stars" })).toBeChecked();
+  expect(rating.getByRole("radio", { name: "4.5 stars" })).toBeChecked();
   fireEvent.click(rating.getByRole("radio", { name: "5 stars" }));
   expect(film.getByText("5.0 / 5")).toBeVisible();
   fireEvent.click(rating.getByRole("radio", { name: "0.5 stars" }));
@@ -588,36 +685,30 @@ it("steps through a workout and shares it in the feed", async () => {
   expect(tile("Friends").queryByText("Sophie")).toBeNull();
 });
 
-it("scales the recipe and adds a serving to the food log", async () => {
+it("scales the recipe and shares one serving with the food log", async () => {
   await renderLandingPage();
   const recipe = tile("Recipes");
   const food = tile("Food");
   const amount = (name: string) =>
     recipe.getByText(name).nextElementSibling?.textContent;
-  expect(amount("Spaghetti")).toBe("180 g");
-  press("Recipes", "One serving more");
-  expect(recipe.getByText("3 servings")).toBeVisible();
-  expect([amount("Spaghetti"), amount("Lemon")]).toEqual(["270 g", "1½"]);
+  expect(recipe.getByText("4 servings")).toBeVisible();
+  expect([amount("Red lentils"), amount("Onion")]).toEqual(["300 g", "2"]);
+  press("Recipes", "One serving less");
+  expect([amount("Red lentils"), amount("Onion")]).toEqual(["225 g", "1½"]);
   for (let i = 0; i < 4; i++) press("Recipes", "One serving less");
   expect(recipe.getByText("1 serving")).toBeVisible();
-  expect(amount("Lemon")).toBe("½");
+  expect(amount("Onion")).toBe("½");
   for (let i = 0; i < 10; i++) press("Recipes", "One serving more");
   expect(recipe.getByText("8 servings")).toBeVisible();
 
-  expect(food.getByText("of 2,000 kcal").previousSibling).toHaveTextContent(
-    "385"
-  );
+  const soup = food.getByRole("button", { name: /Red lentil soup/ });
+  expect(food.getByText("1,112")).toBeVisible();
   press("Recipes", "Eat one serving");
-  expect(food.getByText("Lemon basil pasta")).toBeVisible();
-  expect(food.getByText("915")).toBeVisible();
-  press("Food", /Greek yogurt/);
-  expect(food.getByText("1,065")).toBeVisible();
-  press("Recipes", /Take it out/);
-  press("Food", /Greek yogurt/);
-  press("Food", /Oats and berries/);
-  expect(food.getByText("of 2,000 kcal").previousSibling).toHaveTextContent(
-    /^0$/
-  );
+  expect(soup).toHaveAttribute("aria-pressed", "true");
+  expect(food.getByText("1,532")).toBeVisible();
+  fireEvent.click(soup);
+  expect(food.getByText("1,112")).toBeVisible();
+  expect(recipe.getByRole("button", { name: "Eat one serving" })).toBeVisible();
 });
 
 it("reads a book to the end and takes others from the shelf", async () => {
@@ -633,16 +724,17 @@ it("reads a book to the end and takes others from the shelf", async () => {
   expect(books.getByText("Read")).toBeVisible();
   press("Books", "Read it again");
   expect(books.getByText("Page 212 of 432")).toBeVisible();
-  fireEvent.click(books.getByRole("radio", { name: "Frankenstein" }));
-  expect(books.getByText("Read · 4.5 of 5 stars")).toBeVisible();
+  fireEvent.click(books.getByRole("radio", { name: "Jane Eyre" }));
+  expect(books.getByText("Read · 5 of 5 stars")).toBeVisible();
   expect(books.queryByRole("progressbar")).toBeNull();
 });
 
 it("brings in friends’ updates, likes one and logs a weight", async () => {
   await renderLandingPage();
   const friends = tile("Friends");
-  expect(friends.getAllByRole("listitem")).toHaveLength(2);
+  expect(friends.getAllByRole("listitem")).toHaveLength(4);
   press("Friends", "What else is new?");
+  expect(friends.getAllByRole("listitem")).toHaveLength(4);
   expect(friends.getAllByRole("listitem")[0]).toHaveTextContent(
     "Ines loggedMorning swim"
   );
@@ -654,9 +746,8 @@ it("brings in friends’ updates, likes one and logs a weight", async () => {
   expect(like).toHaveTextContent("4");
   expect(like).toHaveAttribute("aria-pressed", "true");
   press("Friends", "What else is new?");
-  expect(friends.getAllByRole("listitem")).toHaveLength(3);
   press("Friends", "Back to the start");
-  expect(friends.getAllByRole("listitem")).toHaveLength(2);
+  expect(friends.queryByText("Ines")).toBeNull();
 
   press("Measurements", "100 grams less");
   press("Measurements", "Log 64.1 kg");
@@ -684,22 +775,32 @@ it("asks the server nothing while someone plays with the board", async () => {
 });
 
 it("answers a sample question from the sample week", async () => {
+  const minutes = days.map(({ sleep }) => {
+    const [h, m] = sleep.match(/\d+/g)!.map(Number);
+    return h * 60 + m;
+  });
+  expect(minutes.reduce((sum, value) => sum + value) / 7).toBe(7 * 60 + 51);
+
   await renderLandingPage();
-  const section = within(
+  const assistant = within(
     screen.getByRole("region", { name: "Ask your own assistant." })
   );
-  expect(section.getByText(/7 h 51 min a night/)).toBeVisible();
-  fireEvent.click(section.getByRole("radio", { name: /half a liter/ }));
-  expect(section.getByText("Logged water")).toBeVisible();
-  expect(section.queryByText(/7 h 51 min a night/)).toBeNull();
+  expect(assistant.getByText(/7 h 51 min a night/)).toBeVisible();
+  fireEvent.click(assistant.getByRole("radio", { name: /forgot the pasta/ }));
+  expect(assistant.getByText(/Pick up fresh pasta” is due/)).toBeVisible();
+  fireEvent.click(assistant.getByRole("radio", { name: /half a liter/ }));
+  expect(assistant.getByText("Logged water")).toBeVisible();
+  expect(assistant.queryByText(/7 h 51 min a night/)).toBeNull();
+  expect(
+    assistant.getByText(/can’t see what comes from Strava or Spotify/)
+  ).toBeVisible();
 });
 
-it("answers for a self-hosted server and for kamille.app", async () => {
+it("answers questions for a self-hosted server and for kamille.app", async () => {
   await renderLandingPage();
-  const own = within(screen.getByRole("region", { name: "Before you start." }));
-  expect(own.getByText("Which apps can I connect here?")).toBeVisible();
+  const own = within(screen.getByRole("region", { name: "Yours to run." }));
   expect(own.getByText(/copies in backups/)).toBeInTheDocument();
-  expect(own.getByText("repository")).toHaveAttribute(
+  expect(own.getByRole("link", { name: "Browse the source" })).toHaveAttribute(
     "href",
     import.meta.env.KAMILLE_SOURCE_URL
   );
@@ -707,9 +808,7 @@ it("answers for a self-hosted server and for kamille.app", async () => {
 
   vi.stubGlobal("location", new URL("https://kamille.app"));
   await renderLandingPage();
-  const hosted = within(
-    screen.getByRole("region", { name: "Before you start." })
-  );
-  expect(hosted.queryByText("Which apps can I connect here?")).toBeNull();
+  const hosted = within(screen.getByRole("region", { name: "Yours to run." }));
   expect(hosted.getByText(/The privacy policy lists/)).toBeInTheDocument();
+  expect(hosted.queryByText(/copies in backups/)).toBeNull();
 });

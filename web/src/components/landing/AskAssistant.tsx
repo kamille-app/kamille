@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { days } from "./sample-week";
 
 /** The answers add up from the sample week. See `sample-week.ts`. */
 const CHATS = [
@@ -9,9 +10,9 @@ const CHATS = [
       "You slept 7 h 51 min a night on average. Friday was the shortest at 6 h 30 min, and your recovery dipped to 55% that day. You ate about 115 g of protein a day and lifted twice, 90 minutes in all.",
   },
   {
-    question: "Put “buy basil” on my list for tomorrow.",
-    used: "Added a task",
-    answer: "Done. “Buy basil” is due tomorrow, in your Inbox.",
+    question: "I forgot the pasta. Move it to tomorrow?",
+    used: "Changed a task",
+    answer: `Done. “${days[0].task}” is due tomorrow, still in Errands.`,
   },
   {
     question: "I just had half a liter of water.",
@@ -30,13 +31,14 @@ export function AskAssistant() {
           Ask your own assistant.
         </h2>
         <p>
-          Connect Claude, ChatGPT or another assistant that supports MCP. It can
-          look things up in your Kamille and write them down for you.
+          Kamille has a connector for AI assistants that support MCP, such as
+          Claude and ChatGPT. Ask about your sleep, meals or films, or have it
+          log something for you.
         </p>
         <p>
-          When it signs in, you choose whether it may log things or only read.
-          You can disconnect it in Settings at any time. Your Strava and Spotify
-          data stays out of its reach.
+          When it signs in, you choose whether it may log or only read. You can
+          disconnect it at any time. It can’t see what comes from Strava or
+          Spotify.
         </p>
       </div>
       <div className="ask-chat">

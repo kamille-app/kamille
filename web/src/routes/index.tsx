@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 import { ServiceLogo } from "@/components/integrations/ServiceLogo";
 import { AskAssistant } from "@/components/landing/AskAssistant";
 import { Board } from "@/components/landing/board/Board";
-import { Facts } from "@/components/landing/Facts";
-import { Questions } from "@/components/landing/Questions";
+import { DayStory } from "@/components/landing/DayStory";
 import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
+import { YoursToRun } from "@/components/landing/YoursToRun";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
 import { LANDING_TITLE } from "@/lib/document-title";
 import { isHostedKamille } from "@/lib/legal";
@@ -57,10 +57,10 @@ function LandingPage() {
       <DocumentTitle title={LANDING_TITLE} />
       {accountDeleted ? <AccountDeletedNotice /> : null}
       <SampleWeek />
+      <DayStory />
       <Board />
 
-      <div className="mx-auto max-w-[988px] space-y-20 px-4 pt-11 sm:px-6 md:space-y-28 md:pt-14">
-        <Facts />
+      <div className="mx-auto max-w-[988px] space-y-12 px-4 pt-12 sm:px-6 md:space-y-[72px] md:pt-[72px]">
         <section
           className="landing-reveal text-center"
           aria-labelledby="integrations"
@@ -83,14 +83,15 @@ function LandingPage() {
               </li>
             ))}
           </ul>
-          <p className="mx-auto mt-9 max-w-lg text-muted-foreground">
-            Coming from Goodreads, StoryGraph or Letterboxd? Import your history
-            from a file.
+          <p className="mx-auto mt-8 max-w-2xl text-balance text-muted-foreground">
+            Moving in from Goodreads, StoryGraph or Letterboxd? Upload your
+            export and your history comes with you. Whoever runs a Kamille
+            server chooses which services it offers.
           </p>
         </section>
         <AskAssistant />
-        <Questions />
-        <section className="landing-reveal border-t py-16 text-center md:py-24">
+        <YoursToRun />
+        <section className="landing-reveal border-t py-10 text-center md:py-16">
           <h2 className="landing-title">What did your week look like?</h2>
           <div className="mt-8 flex items-center justify-center gap-2">
             <AccountActions />

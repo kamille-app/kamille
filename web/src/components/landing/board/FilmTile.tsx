@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { days, story } from "../sample-week";
 import { Tile } from "./Tile";
 
 const STAR =
@@ -9,7 +10,8 @@ const RATINGS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
 
 /** An open-air screening. The rating is the row of stars above it. */
 export function FilmTile() {
-  const [rating, setRating] = useState(3.5);
+  const { film } = story;
+  const [rating, setRating] = useState(film.rating);
   return (
     <Tile
       id="film"
@@ -48,7 +50,7 @@ export function FilmTile() {
       }
     >
       <fieldset className="film-stars">
-        <legend className="sr-only">Sophie’s rating for Metropolis</legend>
+        <legend className="sr-only">Sophie’s rating for {film.title}</legend>
         {[1, 2, 3, 4, 5].map((star) => (
           <span key={star}>
             <svg aria-hidden viewBox="0 0 24 24">
@@ -77,8 +79,10 @@ export function FilmTile() {
         <output>{rating.toFixed(1)} / 5</output>
       </fieldset>
       <p className="film-screen">
-        <span className="landing-title">Metropolis</span>
-        <small>1927 · watched Friday</small>
+        <span className="landing-title">{film.title}</span>
+        <small>
+          {film.year} · watched {days[0].weekday}
+        </small>
       </p>
     </Tile>
   );

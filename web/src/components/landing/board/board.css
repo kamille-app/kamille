@@ -14,7 +14,7 @@
   --hill-line: #fffef0;
   max-width: 1208px;
   margin: auto;
-  padding: clamp(56px, 7.5vw, 104px) 24px 0;
+  padding: clamp(40px, 4.6vw, 66px) 24px 0;
 }
 .dark .board-section {
   --day-sky: #101f44;
@@ -36,18 +36,18 @@
   grid-template-columns: 1fr minmax(0, 26rem);
   align-items: end;
   gap: 16px 40px;
-  margin-bottom: clamp(24px, 3.2vw, 40px);
+  margin-bottom: clamp(22px, 2.4vw, 32px);
 }
 .board-intro p {
   color: var(--muted-foreground);
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .board {
   display: grid;
   gap: 14px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 236px;
+  grid-auto-rows: 232px;
   grid-template-areas:
     "tasks tasks film film"
     "tasks tasks water music"
@@ -218,7 +218,7 @@
   align-items: center;
   gap: 2px 12px;
   width: 100%;
-  min-height: 47px;
+  min-height: 45px;
   padding: 6px 8px;
   border-radius: 10px;
   text-align: left;
@@ -605,8 +605,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 148px;
-  margin: 8px auto 12px;
+  width: 126px;
+  margin: 2px auto 8px;
 }
 .food-ring svg {
   width: 100%;
@@ -629,7 +629,7 @@
 }
 .food-ring strong {
   color: var(--foreground);
-  font-size: 27px;
+  font-size: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
@@ -658,16 +658,15 @@
   font-variant-numeric: tabular-nums;
 }
 .food-list {
-  margin: 10px -10px 0;
+  margin: 6px -10px 0;
 }
-.food-list button,
-.food-recipe {
+.food-list button {
   display: grid;
   grid-template-columns: 17px 1fr auto;
   align-items: center;
   gap: 9px;
   width: 100%;
-  min-height: 35px;
+  min-height: 30px;
   padding-inline: 10px;
   border-radius: 10px;
   text-align: left;
@@ -683,15 +682,13 @@
   outline: 2px solid var(--ring);
   outline-offset: -2px;
 }
-.food-list [aria-pressed="true"],
-.food-recipe {
+.food-list [aria-pressed="true"] {
   color: var(--foreground);
 }
 .food-list svg {
   width: 17px;
 }
-.food-list [aria-pressed="true"] svg,
-.food-recipe svg {
+.food-list [aria-pressed="true"] svg {
   color: var(--success);
 }
 .food-list span:last-child {
@@ -954,8 +951,8 @@
   border-color: color-mix(in oklch, var(--chart-3) 45%, transparent);
   background: radial-gradient(
     circle,
-    #ffd56b 0 38%,
-    color-mix(in oklch, var(--chart-3) 16%, var(--card)) 40%
+    #dd5a35 0 46%,
+    color-mix(in oklch, var(--chart-3) 16%, var(--card)) 48%
   );
 }
 .recipe-list {
@@ -984,7 +981,7 @@
   grid-template-columns: 34px 1fr auto;
   align-items: start;
   gap: 10px;
-  padding-block: 12px;
+  padding-block: 9px;
 }
 .feed-list li + li {
   border-top: 1px solid var(--border);
@@ -1154,7 +1151,7 @@
   .book-row label {
     transition: translate 180ms ease-out;
   }
-  .feed-list li {
+  .feed-list li:first-child {
     animation: board-arrive 350ms ease-out;
   }
 }
@@ -1208,17 +1205,17 @@
   .board {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .tile {
-    padding: 17px 17px 15px;
+    padding: 16px 17px 14px;
   }
   .task-list {
     overflow: visible;
   }
   .task-list button {
     grid-template-columns: 22px 1fr;
-    min-height: 54px;
+    min-height: 48px;
   }
   .task-list small {
     grid-column: 2;
@@ -1248,27 +1245,54 @@
     margin-bottom: 0;
   }
   [data-tile="water"] {
-    height: 330px;
+    height: 242px;
+  }
+  .food-day {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .food-macros {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .food-macros div {
+    display: flex;
+    justify-content: space-between;
   }
   [data-tile="music"] {
-    height: 216px;
+    height: 188px;
+  }
+  .music-record {
+    width: 126px;
+    height: 126px;
+  }
+  .workout-sets li {
+    min-height: 36px;
+  }
+  .film-screen {
+    height: 92px;
   }
   .weight-line {
-    margin-block: 18px;
+    height: 44px;
+    margin-block: 10px;
   }
   .workout-bar {
     width: 100%;
-    max-width: 330px;
+    max-width: 270px;
     margin-inline: auto;
   }
   .feed-list {
     margin-bottom: 8px;
   }
+  .feed-list li:nth-child(n + 4) {
+    display: none;
+  }
   .recipe-list {
     margin-bottom: 12px;
   }
   [data-tile="route"] {
-    height: 264px;
+    height: 244px;
   }
   .route-slider {
     width: calc(100% + 34px);
@@ -1288,7 +1312,7 @@
     bottom: auto;
     flex: none;
     width: auto;
-    height: 188px;
+    height: 152px;
     margin: 0 -17px 12px;
   }
   .book-row label {
@@ -1303,7 +1327,7 @@
   }
   .sleep-nights {
     flex: none;
-    height: 128px;
+    height: 112px;
   }
   .sleep-night {
     flex-direction: row;

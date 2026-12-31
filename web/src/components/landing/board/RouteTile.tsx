@@ -28,7 +28,7 @@ export function RouteTile() {
       id="route"
       title="Trail run"
       aside={<span className="tile-count">Saturday · 62 min</span>}
-      note="Connect Strava for the map, the climb and the photos. Only you see them."
+      note="Strava brings the map, the climb and the photos. Only you see them."
       scene={
         <div aria-hidden className="route-scene">
           <i className="route-sun" />
