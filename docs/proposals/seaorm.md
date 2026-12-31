@@ -43,15 +43,15 @@ pub async fn plays(pool: &PgPool, /* … */) -> sqlx::Result<Vec<Play>> {
 | In PostgreSQL          | In the entity                                                                                         |
 | ---------------------- | ----------------------------------------------------------------------------------------------------- |
 | `timestamptz`          | `DateTimeUtc`                                                                                         |
-| `timestamp`            | `DateTime`, without a zone. `DateTimeUtc` compiles and fails when it runs                              |
+| `timestamp`            | `DateTime`, without a zone. `DateTimeUtc` compiles and fails when it runs                             |
 | `date`                 | `Date`                                                                                                |
 | `uuid`                 | `Uuid`, with the feature `with-uuid`                                                                  |
 | `jsonb`                | `Json`, with the feature `with-json`                                                                  |
 | `text[]`               | `Vec<String>`                                                                                         |
-| text with fixed values | `String`. With `DeriveActiveEnum`, one value that the enum does not know makes the whole query fail    |
-| `numeric`              | `f64` with `#[sea_orm(select_as = "float8")]`, as the SQL here does today. Without it the query fails   |
+| text with fixed values | `String`. With `DeriveActiveEnum`, one value that the enum does not know makes the whole query fail   |
+| `numeric`              | `f64` with `#[sea_orm(select_as = "float8")]`, as the SQL here does today. Without it the query fails |
 | `bigint`               | `i64`                                                                                                 |
-| anything nullable      | `Option`. The compiler can not see a wrong one: check it against the table, or the joins of the view    |
+| anything nullable      | `Option`. The compiler can not see a wrong one: check it against the table, or the joins of the view  |
 
 ## What stays in SQLx
 
