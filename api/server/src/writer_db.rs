@@ -1,6 +1,6 @@
 // Mirror writer-grants.ts using only catalog metadata. Readiness must never
 // claim an operation ID, run a writer function or read application rows.
-pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
+pub(crate) async fn ready(db: impl sqlx::PgExecutor<'_>) -> bool {
     let check = sqlx::query_scalar::<_, bool>(
         "WITH app_schemas AS (
            SELECT oid, nspname, nspowner FROM pg_namespace
@@ -972,7 +972,7 @@ pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
     )
     .bind(true)
     .persistent(false)
-    .fetch_one(pool)
+    .fetch_one(db)
     .await;
     matches!(check, Ok(true))
 }

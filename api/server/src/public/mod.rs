@@ -268,22 +268,33 @@ async fn connected(
     identity: Arc<Identity>,
     standalone: bool,
 ) -> bool {
-    let writable = match writer {
-        Some(writer) => {
-            crate::writer_db::ready(&writer).await
-                && (standalone
-                    || sqlx::query_scalar::<_, bool>(
-                        "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
-                         WHERE seen_at > statement_timestamp()-interval '30 seconds')",
-                    )
-                    .persistent(*database::PREPARE)
-                    .fetch_one(&pool)
-                    .await
-                    .unwrap_or(false))
+    let deadline = std::time::Instant::now() + readiness::STATEMENTS;
+    let check = async {
+        if let Some(writer) = &writer {
+            let mut tx = database::until(writer, deadline).await?;
+            let ready = crate::writer_db::ready(&mut *tx).await;
+            drop(tx);
+            if !ready {
+                return Ok(false);
+            }
+            if !standalone {
+                let mut tx = database::until(&pool, deadline).await?;
+                let recent = sqlx::query_scalar::<_, bool>(
+                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
+                     WHERE seen_at > statement_timestamp()-interval '30 seconds')",
+                )
+                .persistent(*database::PREPARE)
+                .fetch_one(&mut *tx)
+                .await?;
+                if !recent {
+                    return Ok(false);
+                }
+            }
         }
-        None => true,
+        let mut tx = database::until(&pool, deadline).await?;
+        Ok::<_, sqlx::Error>(database::ready(&mut *tx).await)
     };
-    writable && database::ready(&pool).await && identity.available().await
+    check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
 #[derive(Clone)]

@@ -10,6 +10,9 @@ use tokio::{
 const REUSE: Duration = Duration::from_secs(2);
 /// A check that takes longer counts as not ready.
 const LIMIT: Duration = Duration::from_secs(3);
+/// PostgreSQL stops a statement of the check a little earlier. The check can then
+/// still read that error, and its connection returns to the pool.
+pub(super) const STATEMENTS: Duration = Duration::from_millis(2800);
 
 #[derive(Default)]
 pub(super) struct Readiness(Arc<Mutex<Option<(Instant, bool)>>>);
