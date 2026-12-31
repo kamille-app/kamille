@@ -1449,6 +1449,8 @@ const OLD_LOCAL_KEY = "kamille.live-workout.v1";
 
 export type StoredLive = {
   id: string;
+  /** Whose workout it is. Copies from before this was kept don't say. */
+  userId?: string;
   activityId: string;
   version: number;
   revision: number;

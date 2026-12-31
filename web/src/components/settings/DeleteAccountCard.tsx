@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { forgetDeletedStorage } from "@/lib/auth/account-storage";
 import { isHostedKamille } from "@/lib/legal";
 import { PasswordLink } from "@/components/auth/PasswordLink";
 
@@ -153,6 +154,8 @@ export function DeleteAccountDialog({
   const confirm = async () => {
     setPending(true);
     setFailure(null);
+    // The session ends with the account, so ask who this is beforehand.
+    const user = queryClient.getQueryData<{ id: string } | null>(["user"]);
     try {
       const response = await fetch("/api/account/delete", {
         method: "POST",
@@ -171,6 +174,7 @@ export function DeleteAccountDialog({
         setPending(false);
         return;
       }
+      forgetDeletedStorage(user?.id);
       queryClient.clear();
       window.location.assign(ACCOUNT_DELETED_PATH);
     } catch {

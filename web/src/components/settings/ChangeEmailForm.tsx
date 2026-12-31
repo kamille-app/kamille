@@ -193,9 +193,9 @@ export function ChangeEmailForm({
         </Button>
         <p className="text-muted-foreground text-sm">
           We'll send a code to your current email and one to the new email.
-          Changing it signs you out on every other device, the phone app too.
-          Assistant apps, such as Claude, and connector tokens stay connected:
-          remove them under Connectors.
+          Changing it signs you out on every other device, the phone app too. It
+          also disconnects assistant apps, such as Claude, and connector tokens.
+          You can set them up again afterwards under Connectors.
         </p>
       </form>
     );

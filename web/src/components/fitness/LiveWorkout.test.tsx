@@ -650,6 +650,16 @@ describe("LiveWorkout sets not saved yet", () => {
       "kamille.other",
     ]);
   });
+
+  it("notes whose workout the copy in this browser is", async () => {
+    await open(sams);
+    fireEvent.change(document.querySelector('[data-draft-key="set:weight"]')!, {
+      target: { value: "70" },
+    });
+    expect(
+      JSON.parse(localStorage.getItem(`${OLD_KEY}:${sams.id}`) ?? "null")
+    ).toMatchObject({ userId: RILEY.id, dirty: true });
+  });
 });
 
 describe("LiveWorkout that another device changed or finished", () => {
