@@ -20,6 +20,7 @@ fn remote_id(v: &Value) -> Option<String> {
 }
 struct Run<'a> {
     db: &'a PgPool,
+    writer: Option<PgPool>,
     user: &'a str,
     grant: Value,
     http: transport::Transport,
@@ -66,6 +67,7 @@ impl<'a> Run<'a> {
         };
         Ok(Self {
             db,
+            writer: crate::todoist_refresh::writer(),
             user,
             grant,
             cursor,
@@ -208,6 +210,24 @@ pub(super) async fn run(db: &PgPool, q: &Queue, job: &Job) -> bullmq::Result<Val
         .await
         .map_err(|_| failed())?;
     Ok(json!({"deferred":false}))
+}
+
+/// One refresh by a sync job, for rehearsals beside requests of the API.
+#[cfg(feature = "queue-rehearsal")]
+pub async fn rehearse_refresh(
+    db: &PgPool,
+    writer: Option<PgPool>,
+    user: &str,
+    origin: String,
+) -> Result<String, ()> {
+    let grant = start(db, user, "scheduled").await?.ok_or(())?;
+    let mut run = Run::new(db, user, grant)?;
+    run.writer = writer;
+    run.http.fixture(origin);
+    let token = run.access(None).await;
+    let op = if token.is_ok() { "finish" } else { "error" };
+    let _ = run.once(op, json!({"count":0,"failed":0})).await;
+    token.map(|(access, _)| access)
 }
 
 #[cfg(all(test, feature = "queue-rehearsal"))]

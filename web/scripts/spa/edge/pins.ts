@@ -3,6 +3,7 @@
 // bun --no-env-file scripts/spa/edge/pins.ts https://release.example > /tmp/release.json
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { policyConnectSources } from "../../../src/lib/http/content-security-policy.ts";
 import { publicTypes } from "./public-files.ts";
 import { staticShell } from "../headers.ts";
 import { createDashboardEdge, type WebsiteRelease } from "./handler.ts";
@@ -35,7 +36,9 @@ export function pinWebsite(origin: string): WebsiteRelease {
   const index = read("/index.html");
   const html = index.toString("utf8");
   const headers = read("/_headers").toString("utf8");
-  const checked = staticShell(html);
+  // The build can choose these values. Everything else has to match exactly.
+  const transport = /^ {2}Strict-Transport-Security: (.+)$/m.exec(headers)?.[1];
+  const checked = staticShell(html, transport, policyConnectSources(headers));
   if (checked.html !== html || checked.rules !== headers)
     throw new Error(
       "Publish the anonymous shell and matching headers from one build"

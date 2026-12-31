@@ -14,6 +14,11 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import {
+  type AuthorizationRequest,
+  decisionBody,
+  parseRequest,
+} from "@/lib/oauth/consent-request";
 
 export const Route = createFileRoute("/oauth/consent")({
   component: ConsentPage,
@@ -28,6 +33,11 @@ type ConsentInfo = {
     returnsToDevice: boolean;
   };
   scopes: Array<"read" | "write">;
+  /**
+   * The request as the server checked it. The decision is about this one. An
+   * API from before this page leaves it out.
+   */
+  request: AuthorizationRequest;
   user: { name: string; email: string } | null;
   /** Signed in, but too long ago to approve an app. */
   signInAgain: { email: string } | null;
@@ -37,43 +47,45 @@ type ConsentInfo = {
 
 type ConsentError = { error?: string; code?: string; redirectTo?: string };
 
-/** The authorization request, exactly as /oauth/authorize passed it on. */
-function currentQuery(): URLSearchParams {
-  return new URLSearchParams(
-    typeof window === "undefined" ? "" : window.location.search
-  );
-}
+const INVALID_LINK = "This sign-in link isn't valid.";
+const UPDATING = "Kamille is being updated. Try again in a moment.";
 
 function ConsentPage() {
   const queryClient = useQueryClient();
-  const query = currentQuery();
+  // The authorization request, exactly as /oauth/authorize passed it on.
+  const request = parseRequest(
+    typeof window === "undefined" ? "" : window.location.search
+  );
+  const query = request && new URLSearchParams(request).toString();
   const [allowWrite, setAllowWrite] = useState(true);
 
   const info = useQuery({
-    queryKey: ["oauth-consent", query.toString()],
-    enabled: typeof window !== "undefined",
+    queryKey: ["oauth-consent", query],
+    enabled: typeof window !== "undefined" && query !== null,
     retry: false,
     queryFn: async () => {
-      const response = await fetch(`/api/oauth/consent?${query.toString()}`);
+      const response = await fetch(`/api/oauth/consent?${query}`);
       const body = (await response.json()) as ConsentInfo & ConsentError;
       if (!response.ok) {
-        throw new Error(body.error ?? "This sign-in link isn't valid.");
+        throw new Error(body.error ?? INVALID_LINK);
       }
       return body as ConsentInfo;
     },
   });
 
+  // Without the server's request there is nothing to decide about.
+  const updating = info.data !== undefined && !info.data.request;
+  const data = updating ? undefined : info.data;
+
   const decide = useMutation({
     mutationFn: async (approve: boolean) => {
-      const params = Object.fromEntries(query);
-      const grantedScope =
-        allowWrite && info.data?.scopes.includes("write")
-          ? "read write"
-          : "read";
+      if (!data) {
+        throw new Error(updating ? UPDATING : INVALID_LINK);
+      }
       const response = await fetch("/api/oauth/consent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...params, approve, grantedScope }),
+        body: JSON.stringify(decisionBody(data, approve, allowWrite)),
       });
       const body = (await response.json()) as ConsentError;
       if (!body.redirectTo) {
@@ -90,12 +102,17 @@ function ConsentPage() {
     },
   });
 
-  const title = info.isError
+  const problem = !request
+    ? new Error(INVALID_LINK)
+    : updating
+      ? new Error(UPDATING)
+      : info.error;
+  const title = problem
     ? "Can't connect to Kamille"
-    : info.data && !info.data.user
+    : data && !data.user
       ? "Sign in to Kamille"
-      : info.data?.user
-        ? `Connect ${info.data.client.name} to Kamille?`
+      : data?.user
+        ? `Connect ${data.client.name} to Kamille?`
         : "Sign in";
 
   return (
@@ -108,27 +125,27 @@ function ConsentPage() {
           </CardContent>
         ) : null}
 
-        {info.isError ? (
+        {problem ? (
           <>
             <CardHeader>
               <CardTitle aria-level={1} role="heading">
                 Can't connect to Kamille
               </CardTitle>
-              <CardDescription>{info.error.message}</CardDescription>
+              <CardDescription>{problem.message}</CardDescription>
             </CardHeader>
           </>
         ) : null}
 
-        {info.data && !info.data.user ? (
+        {data && !data.user ? (
           <CardContent className="pt-6">
-            <AppFacts client={info.data.client} />
+            <AppFacts client={data.client} />
           </CardContent>
         ) : null}
 
-        {info.data && !info.data.user ? (
+        {data && !data.user ? (
           <SignInStep
-            again={info.data.signInAgain}
-            appName={info.data.client.name}
+            again={data.signInAgain}
+            appName={data.client.name}
             onSignedIn={() => {
               queryClient.invalidateQueries({ queryKey: ["user"] });
               info.refetch();
@@ -136,24 +153,24 @@ function ConsentPage() {
           />
         ) : null}
 
-        {info.data?.user ? (
+        {data?.user ? (
           <>
             <CardHeader>
               <CardTitle aria-level={1} role="heading">
-                Connect {info.data.client.name} to Kamille?
+                Connect {data.client.name} to Kamille?
               </CardTitle>
               <CardDescription>
-                Signed in as {info.data.user.email}. Only approve if you just
-                started connecting from the address below.
+                Signed in as {data.user.email}. Only approve if you just started
+                connecting from the address below.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <AppFacts client={info.data.client} />
-              <p>{info.data.access?.read}</p>
-              {info.data.scopes.includes("write") ? (
+              <AppFacts client={data.client} />
+              <p>{data.access?.read}</p>
+              {data.scopes.includes("write") ? (
                 <div className="flex items-start justify-between gap-4 rounded-md border p-3">
                   <Label className="leading-snug" htmlFor="allow-write">
-                    {info.data.access?.write}
+                    {data.access?.write}
                   </Label>
                   <Switch
                     checked={allowWrite}

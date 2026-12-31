@@ -7,9 +7,8 @@ pub(super) mod mail;
 pub(crate) use mail::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
 
 use super::{
-    CheckError, Identity, Session, client_ip, ensure_profile, error, hash_password, random_token,
+    Caller, CheckError, Identity, Session, client_ip, ensure_profile, error, random_token,
     routes::{browser, lock_current},
-    verify_password,
 };
 use axum::{
     Json, Router,

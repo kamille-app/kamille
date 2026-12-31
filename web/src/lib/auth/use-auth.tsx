@@ -5,11 +5,13 @@ import {
   useCallback,
   type ReactNode,
   useContext,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from "react";
 import { resetRemovedMutationObservers } from "./account-mutations";
+import { forgetSignedOutStorage } from "./account-storage";
 import {
   leaveSignedOutAccount,
   useAccountInOtherWindows,
@@ -128,6 +130,13 @@ export function AuthProvider({
       ).finally(() => setLeaving(false));
     }
   }, [userId, signedOut, queryClient, router]);
+  // The session can also have ended while no window was open, for example
+  // with "Sign out everywhere else" on another device.
+  useEffect(() => {
+    if (signedOut) {
+      forgetSignedOutStorage();
+    }
+  }, [signedOut]);
 
   const signInEmailMutation = useMutation({
     mutationFn: async ({

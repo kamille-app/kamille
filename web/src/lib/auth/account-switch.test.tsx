@@ -241,6 +241,28 @@ it("forgets the first account when another one is signed in", async () => {
   expect(seen.filter((text) => text.includes("Sam"))).toEqual([]);
 });
 
+it("forgets the first account's copies in this browser, except unsent sets", async () => {
+  const LIVE = "kamille.live-workout.v1";
+  localStorage.clear();
+  const { client } = await openTab();
+  const copy = (id: string, dirty: boolean) =>
+    localStorage.setItem(
+      `${LIVE}:${id}`,
+      JSON.stringify({ userId: "sam", dirty })
+    );
+  copy("saved", false);
+  copy("unsent", true);
+  localStorage.setItem("theme", "dark");
+  await comeBack(client);
+  expect(localStorage).toHaveLength(3);
+
+  server.account = ALEX;
+  await comeBack(client);
+  await screen.findByText("Hello Alex");
+  expect(Object.keys(localStorage).sort()).toEqual([`${LIVE}:unsent`, "theme"]);
+  localStorage.clear();
+});
+
 it("forgets blocked people, friends, reports and music, on screen or not", async () => {
   // Each account blocked someone else.
   vi.stubGlobal("fetch", async (input: string) => {

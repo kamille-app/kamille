@@ -1,6 +1,7 @@
 // Build the Caddy allowlist from the same verified release as the preview.
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { MAP_TILES } from "../../src/lib/http/content-security-policy.ts";
 import { pinWebsite } from "./edge/pins.ts";
 import { pageRoutes } from "./pages.ts";
 
@@ -22,7 +23,17 @@ const headers = release.headers
   .slice(1)
   .map((line) => {
     const colon = line.indexOf(":");
-    return `header ${line.slice(0, colon).trim()} "${line.slice(colon + 1).trim()}"`;
+    const name = line.slice(0, colon).trim();
+    let value = line.slice(colon + 1).trim();
+    // One image serves many hosts, so Caddy reads these settings when it
+    // starts. start.sh checks them first.
+    if (name === "Strict-Transport-Security")
+      value = `{$KAMILLE_HSTS:${value}}`;
+    value = value.replace(
+      /connect-src [^;]+/,
+      `connect-src 'self' ${MAP_TILES} {$KAMILLE_STORAGE_ORIGIN:https:}`
+    );
+    return `header ${name} "${value}"`;
   });
 
 // Match the original escaped URI. Exercise names may contain an encoded

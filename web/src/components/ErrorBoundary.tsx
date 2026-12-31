@@ -6,6 +6,7 @@
  */
 
 import { Component, type ReactNode } from "react";
+import { reloadForMissingChunk } from "@/lib/stale-chunks";
 
 type Props = {
   children: ReactNode;
@@ -16,6 +17,8 @@ type State = {
   hasError: boolean;
   error: Error | null;
   errorInfo: { componentStack: string } | null;
+  /** The page is reloading to fetch the current build. */
+  reloading: boolean;
 };
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -25,6 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
       hasError: false,
       error: null,
       errorInfo: null,
+      reloading: false,
     };
   }
 
@@ -36,10 +40,13 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: { componentStack: string }) {
-    this.setState({
+    // A part of the page with its own fallback can fail without the page.
+    const reloading = !this.props.fallback && reloadForMissingChunk(error);
+    this.setState((state) => ({
       error,
       errorInfo,
-    });
+      reloading: state.reloading || reloading,
+    }));
   }
 
   render() {
@@ -55,10 +62,15 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center p-4">
           <div className="max-w-md text-center">
-            <h1 className="mb-4 font-bold text-2xl">Something went wrong</h1>
+            <h1 className="mb-4 font-bold text-2xl">
+              {this.state.reloading
+                ? "Loading the latest version"
+                : "Something went wrong"}
+            </h1>
             <p className="mb-4 text-muted-foreground">
-              We're sorry, but something unexpected happened. Please try
-              refreshing the page.
+              {this.state.reloading
+                ? "Kamille changed since you opened it. This page is reloading."
+                : "We're sorry, but something unexpected happened. Please try refreshing the page."}
             </p>
             <button
               className="rounded-md bg-primary px-4 py-2 text-primary-foreground hover:bg-primary/90"

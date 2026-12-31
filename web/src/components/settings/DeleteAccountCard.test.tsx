@@ -39,6 +39,8 @@ function stubApi(
     vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === "POST") {
         posts.push(JSON.parse(String(init.body)));
+        // The session is gone before the page hears that the deletion worked.
+        if (answer.status === 200) client.setQueryData(["user"], null);
         return Response.json(answer.body, { status: answer.status });
       }
       return Response.json(info);
@@ -47,10 +49,12 @@ function stubApi(
   return posts;
 }
 
+let client: QueryClient;
 async function openDialog() {
-  const client = new QueryClient({
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  client.setQueryData(["user"], { id: "kim-id" });
   render(
     <QueryClientProvider client={client}>
       <DeleteAccountCard email="kim@example.com" />
@@ -149,6 +153,14 @@ describe("DeleteAccountCard", () => {
     });
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign });
+    const copy = (name: string, userId: string) =>
+      localStorage.setItem(
+        `kamille.live-workout.v1:${name}`,
+        JSON.stringify({ userId, dirty: true })
+      );
+    localStorage.clear();
+    copy("own", "kim-id");
+    copy("other", "alex-id");
     await openDialog();
     fireEvent.change(await screen.findByLabelText(/Type your username/), {
       target: { value: "@Kim" },
@@ -158,6 +170,11 @@ describe("DeleteAccountCard", () => {
       expect(assign).toHaveBeenCalledWith("/?accountDeleted=1")
     );
     expect(posts).toEqual([{ confirmUsername: "@Kim" }]);
+    // Nothing of the account stays here, not even what it had not sent.
+    expect(Object.keys(localStorage)).toEqual([
+      "kamille.live-workout.v1:other",
+    ]);
+    localStorage.clear();
   });
 
   it("tells the last administrator why it cannot be deleted", async () => {

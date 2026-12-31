@@ -281,7 +281,7 @@ export function LiveWorkout({ initial }: { initial: LiveWorkoutView }) {
     dirtyRef.current = unsaved;
     setModel(next);
     setDirty(unsaved);
-    persist(next, unsaved);
+    persist(next, unsaved, lastAccountRef.current);
     storedRef.current = localText(next.id);
     if (added) {
       arrivedRef.current += 1;
@@ -696,7 +696,7 @@ export function LiveWorkout({ initial }: { initial: LiveWorkoutView }) {
       return true;
     }
     if (!readLocal(latest.id)?.dirty) {
-      persist(latest, true);
+      persist(latest, true, lastAccountRef.current);
     }
     return readLocal(latest.id)?.dirty === true;
   }
@@ -741,7 +741,7 @@ export function LiveWorkout({ initial }: { initial: LiveWorkoutView }) {
     if (stored) {
       write({ ...stored, finishSent: marks });
     } else {
-      persist(next, dirtyRef.current);
+      persist(next, dirtyRef.current, lastAccountRef.current);
     }
     if (own) {
       storedRef.current = localText(next.id);
@@ -1530,9 +1530,10 @@ async function isFinishedAs(
   }
 }
 
-function persist(model: Model, dirty: boolean) {
+function persist(model: Model, dirty: boolean, userId: string | null) {
   write({
     id: model.id,
+    userId: userId ?? undefined,
     activityId: model.activityId,
     version: model.version,
     revision: model.revision,

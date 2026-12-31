@@ -220,7 +220,10 @@ async fn operator_lifecycle() {
         .unwrap();
     let restricted = PgPool::connect(&db.url("cli_auth")).await.unwrap();
     let auth = Identity::new(restricted.clone(), SECRET.as_bytes(), CookieName::LocalHttp).unwrap();
-    assert!(auth.available().await);
+    assert!(
+        auth.available(std::time::Instant::now() + std::time::Duration::from_secs(3))
+            .await
+    );
     let app = auth_routes(
         Identity::new(restricted.clone(), SECRET.as_bytes(), CookieName::LocalHttp).unwrap(),
     );
