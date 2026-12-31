@@ -1,5 +1,4 @@
 //! Import preview pages. The reader sees only the projected preview fields.
-//! The private adapter defers work that needs a writer to the public service.
 use std::collections::HashMap;
 
 use axum::{
@@ -90,7 +89,7 @@ pub(crate) const FILM_STATUS: &str = r#"
     ), (SELECT status = 'preview' FROM watching_imports WHERE user_id = $1 AND id = $2)"#;
 
 pub(crate) async fn rows<const BOOKS: bool>(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -113,8 +112,8 @@ pub(crate) async fn rows<const BOOKS: bool>(
             .fetch_one(&pool)
             .await
             .map_err(ApiError::mobile)?;
-    let writer = direct
-        .and_then(|v| v.0.0)
+    let writer = writer
+        .0
         .filter(|_| crate::public::app_imports::enabled_for(BOOKS));
     if let Some(w) = &writer
         && (cleanup || ready == Some(false))

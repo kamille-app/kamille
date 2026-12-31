@@ -619,11 +619,9 @@ async fn dispatch(
         | "nutrition.removePhoto" => {
             crate::mobile_nutrition_writes::write(db, write, method, uri, body).await
         }
-        "nutrition.patchDay" => {
-            crate::day_mutations::write(db, write, uri, Default::default(), body)
-                .await
-                .into_response()
-        }
+        "nutrition.patchDay" => crate::day_mutations::write(db, write, uri, body)
+            .await
+            .into_response(),
         "nutrition.postWater" => crate::mutations::log_water(db, write, uri, body)
             .await
             .into_response(),
@@ -640,7 +638,7 @@ async fn dispatch(
                 .await
                 .into_response()
         }
-        "nutrition.postEntry" => crate::log_mutations::write::<true>(db, write, body)
+        "nutrition.postEntry" => crate::log_mutations::write(db, write, body)
             .await
             .into_response(),
         "nutrition.postEntryCopies" => crate::copy_mutations::write::<true>(db, write, body).await,

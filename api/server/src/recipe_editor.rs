@@ -1,4 +1,4 @@
-//! The gateway parses free-form ingredient quantities. The database owns
+//! The caller parses free-form ingredient quantities. The database owns
 //! access checks, nutrition snapshots, food versioning and log order. The app
 //! sends the same drafts with its key, an ID of its own for something new, and
 //! the version an edit was made from.
@@ -203,7 +203,7 @@ fn exact<T: DeserializeOwned + Serialize>(bytes: &[u8]) -> Option<(T, Value)> {
     (value == serde_json::from_slice::<Value>(bytes).ok()?).then_some((parsed, value))
 }
 
-/// The action and recipe that a signed path under one of the two bases names.
+/// The action and recipe that a path under one of the two bases names.
 fn target(method: &Method, base: &str, uri: &Uri) -> Option<(&'static str, Option<Uuid>)> {
     let rest = uri.path().strip_prefix(base)?;
     if rest.is_empty() {

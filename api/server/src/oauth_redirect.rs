@@ -1,6 +1,6 @@
 //! Build the authorization redirect along with the single-use account binding.
 //! Only public OAuth configuration crosses this boundary. The browser state
-//! and PKCE verifier are inserted or stored by the authenticated gateway.
+//! and PKCE verifier are inserted or stored by the authenticated caller.
 use reqwest::Url;
 use serde::Deserialize;
 

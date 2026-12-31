@@ -58,7 +58,7 @@ pub(super) async fn fitness(
         *v = json!(n as i64);
     }
     for (k, v) in &fields {
-        if !preference_mutations::fitness_field(k, v, false) {
+        if !preference_mutations::fitness_field(k, v) {
             return invalid(false, k, "Invalid fitness preference");
         }
     }
@@ -163,7 +163,11 @@ pub(super) async fn notifications<const APP: bool>(
     State(reader): State<PgPool>,
     Extension(Writer(writer)): Extension<Writer>,
     Extension(user): Extension<User>,
-    Input { fields, receipt }: Input<APP>,
+    Input {
+        fields,
+        receipt,
+        turn: _turn,
+    }: Input<APP>,
 ) -> Response {
     let data = match patch(&fields, APP) {
         Ok(v) => v,

@@ -239,6 +239,14 @@ BEGIN
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);
 END $verify$;
 SQL
+createdb -T postgres km_refresh
+psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
+for target in --lib '--bin kamille-api'; do
+ # shellcheck disable=SC2086
+ INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= TODOIST_CLIENT_ID=fixture TODOIST_CLIENT_SECRET=fixture \
+  PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
+  cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal $target todoist_refresh -- --ignored
+done
 createdb -T postgres km_shelf
 sed -n '/^INSERT INTO public."user"/,/^INSERT INTO public.books/p' api/parity/shelf.sql | psql -X -v ON_ERROR_STOP=1 -d km_shelf
 psql -X -v ON_ERROR_STOP=1 -d km_shelf <<'SQL'

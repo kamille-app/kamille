@@ -1,5 +1,5 @@
-//! Create or replace an owned web routine. The gateway normalizes the editor
-//! fields; the signed command never supplies exercise names or tracking rules.
+//! Create or replace an owned web routine. The caller normalizes the editor
+//! fields; the command never supplies exercise names or tracking rules.
 use crate::{js_trim, parse_uuid};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

@@ -1,4 +1,4 @@
-//! Shared native identity. Only the private transport accepts gateway credentials.
+//! Accounts, passwords, sessions and the `/api/auth` routes.
 mod email;
 pub use email::mail::validate_mail;
 pub(crate) use email::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
@@ -17,11 +17,12 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDateTime;
-use password::{hash_password, verify_password};
+use password::{Caller, HASH_SLOTS, HashSlots};
 use rand::{RngCore, rngs::OsRng};
 use sea_orm::{DatabaseConnection, DbBackend, FromQueryResult, SqlxPostgresConnector, Statement};
 use serde_json::{Value, json};
 use session::ensure_profile;
+use sha2::{Digest, Sha256};
 use sqlx::{PgPool, Postgres, Transaction};
 use std::sync::Arc;
 pub use token::CookieName;
@@ -95,6 +96,7 @@ pub struct Identity {
     allow_registration: bool,
     secret: Vec<u8>,
     client: reqwest::Client,
+    hash_slots: &'static HashSlots,
 }
 impl Identity {
     pub fn origin(&self) -> &str {
@@ -127,6 +129,7 @@ impl Identity {
                 .timeout(std::time::Duration::from_secs(10))
                 .build()
                 .map_err(|_| "HTTP client unavailable")?,
+            hash_slots: &HASH_SLOTS,
         })
     }
 
@@ -178,6 +181,16 @@ impl Identity {
     pub async fn app_session(&self, headers: &HeaderMap) -> Result<Option<Session>, CheckError> {
         self.lookup(self.verifier.app(headers)).await
     }
+    /// The digest of the session token that get-session would look up. The
+    /// signature is checked, but not whether the session still exists.
+    pub fn signed_token(&self, headers: &HeaderMap) -> Option<[u8; 32]> {
+        let token = if headers.contains_key(axum::http::header::AUTHORIZATION) {
+            self.verifier.app(headers)
+        } else {
+            self.verifier.web(headers)
+        };
+        Some(Sha256::digest(token?).into())
+    }
     async fn lookup(&self, token: Option<String>) -> Result<Option<Session>, CheckError> {
         let Some(token) = token else { return Ok(None) };
         Session::find_by_statement(Statement::from_sql_and_values(
@@ -193,3 +206,36 @@ impl Identity {
 
 mod runtime;
 pub use runtime::public_identity;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::{AUTHORIZATION, COOKIE};
+
+    #[tokio::test]
+    async fn only_tokens_signed_here_identify_a_visitor() {
+        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        let service =
+            |secret: &[u8]| Identity::new(pool.clone(), secret, CookieName::LocalHttp).unwrap();
+        let auth = service(b"synthetic-session-signing-secret-one");
+        let other = service(b"synthetic-session-signing-secret-two");
+        let cookie = |auth: &Identity, token: &str| {
+            let value = format!("{}={}", auth.verifier.cookie, auth.verifier.sign(token));
+            HeaderMap::from_iter([(COOKIE, value.parse().unwrap())])
+        };
+        let known = auth.signed_token(&cookie(&auth, "a"));
+        assert!(known.is_some());
+        assert_eq!(known, auth.signed_token(&cookie(&auth, "a")));
+        assert_ne!(known, auth.signed_token(&cookie(&auth, "b")));
+        assert_eq!(auth.signed_token(&cookie(&other, "a")), None);
+        assert_eq!(auth.signed_token(&HeaderMap::new()), None);
+        // Like get-session, read only the header of an app that sent one.
+        let mut both = cookie(&auth, "a");
+        let bearer = format!("Bearer {}", auth.verifier.sign("app_a"));
+        both.insert(AUTHORIZATION, bearer.parse().unwrap());
+        let app = auth.signed_token(&both);
+        assert!(app.is_some() && app != known);
+        both.insert(AUTHORIZATION, "Bearer unsigned".parse().unwrap());
+        assert_eq!(auth.signed_token(&both), None);
+    }
+}

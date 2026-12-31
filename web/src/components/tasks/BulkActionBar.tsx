@@ -65,6 +65,13 @@ const PRIORITY_FLAG: Record<TaskItem["priority"], string> = {
   1: "text-muted-foreground",
 };
 
+/**
+ * The same number as in api/server/src/public/task_routes.rs. More can't go in
+ * parts: a picked subtask is copied with its picked parent, but only when both
+ * are in one request.
+ */
+const MAX_DUPLICATES = 100;
+
 function isTaskItem(value: unknown): value is TaskItem {
   return (
     typeof value === "object" &&
@@ -307,11 +314,18 @@ function useBulkActions(today: string) {
       }
     );
 
-  const duplicate = () =>
+  const duplicate = () => {
+    if (count > MAX_DUPLICATES) {
+      toast.error(
+        `You can duplicate at most ${MAX_DUPLICATES} tasks at once, and ${count} are selected.`
+      );
+      return;
+    }
     void run(
       { action: "duplicate", clientRequestId: crypto.randomUUID() },
       { done: (n) => `${plural(n)} duplicated`, finish: true }
     );
+  };
 
   const remove = () =>
     setConfirm({

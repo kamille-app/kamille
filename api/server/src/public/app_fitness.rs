@@ -1,5 +1,5 @@
 //! App fitness, health and training. Reads use the same scoped queries as
-//! private mode. Resolve explicit handoffs (e.g. signed progress photos) here.
+//! the website. Resolve explicit handoffs (e.g. signed progress photos) here.
 use super::{
     Contract, Writer,
     effects::{self, AppInput},
@@ -45,10 +45,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(crate::health_reads::routes())
         .merge(crate::mobile_fitness::routes())
         .merge(crate::training_reads::routes())
-        .route(
-            "/api/v1/training-week",
-            get(crate::training_week::mobile::<true>),
-        )
+        .route("/api/v1/training-week", get(crate::training_week::mobile))
         .route(
             "/api/v1/fitness/body-check-ins",
             get(crate::body_checks::list),
@@ -79,12 +76,9 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/fitness/statistics",
-            get(crate::activity_stats::stats::<true, true>),
+            get(crate::activity_stats::stats::<true>),
         )
-        .route(
-            "/api/v1/fitness/workouts",
-            get(crate::workout_reads::list::<true>),
-        )
+        .route("/api/v1/fitness/workouts", get(crate::workout_reads::list))
         .route(
             "/api/v1/fitness/workouts/{id}",
             get(super::fitness::details::mobile),

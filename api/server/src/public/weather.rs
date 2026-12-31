@@ -209,7 +209,7 @@ async fn range(
             .is_err();
         }
     }
-    settings::load_weather(State(pool), Extension(user), Query(q), Some(late)).await
+    settings::load_weather(State(pool), Extension(user), Query(q), late).await
 }
 impl Segment {
     async fn fetch(&self, pool: &PgPool, user: &str) -> Option<()> {

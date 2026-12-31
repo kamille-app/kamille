@@ -179,7 +179,7 @@ pub(crate) async fn check_ins(
     Ok(Json(json!({"items": items, "nextCursor": next})).into_response())
 }
 
-// Only test whether Bun must resolve a picture. No file paths or keys are read.
+// Only test whether the caller must resolve a picture. No file paths or keys are read.
 const SUMMARY: &str = r#"r.id, r.name, r.description, r.servings, r.visibility,
     r.prep_minutes, r.cook_minutes, r.total_calories_kcal::float8 AS calories_kcal,
     r.total_protein_g::float8 AS protein_grams, r.total_carbs_g::float8 AS carbs_grams,

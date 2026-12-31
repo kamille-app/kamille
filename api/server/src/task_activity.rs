@@ -1,4 +1,4 @@
-//! Task activity for the private adapter and the standalone API.
+//! Comments and history of tasks.
 use axum::{
     Extension, Json,
     extract::{Path, State},

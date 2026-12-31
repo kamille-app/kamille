@@ -35,6 +35,7 @@ jobs:
           VITE_KAMILLE_API_ORIGIN: https://api.example.com
           VITE_KAMILLE_ADMIN_ORIGIN: https://admin.example.com
           VITE_KAMILLE_REVISION: ${{ github.sha }}
+          VITE_KAMILLE_STORAGE_ORIGIN: https://storage.example.com
         run: |
           bun run --bun build:spa
           cmp scripts/spa/fixtures/split-origin.redirects dist/spa/client/_redirects
@@ -48,9 +49,11 @@ jobs:
             --build-arg VITE_KAMILLE_API_ORIGIN \
             --build-arg VITE_KAMILLE_ADMIN_ORIGIN \
             --build-arg VITE_KAMILLE_REVISION \
+            --build-arg VITE_KAMILLE_STORAGE_ORIGIN \
             --output "type=local,dest=$image" .
           test "$(ls -A "$image")" = dist
           cmp scripts/spa/fixtures/split-origin.redirects "$image/dist/_redirects"
+          grep -q "connect-src 'self' https://api.example.com https://tiles.openfreemap.org https://storage.example.com;" "$image/dist/_headers"
           bun --no-env-file scripts/spa/check-site.ts "$image/dist"
 
   rust:

@@ -1,4 +1,7 @@
-import { ENFORCED_CONTENT_SECURITY_POLICY } from "../../../src/lib/http/content-security-policy";
+import {
+  enforcedContentSecurityPolicy,
+  policyConnectSources,
+} from "../../../src/lib/http/content-security-policy";
 import { publicTypes } from "./public-files";
 
 type FilePin = { bytes: number; sha256: string };
@@ -108,7 +111,8 @@ function securityHeaders(raw: string) {
     pattern !== "/*" ||
     required.size ||
     base === csp ||
-    base !== ENFORCED_CONTENT_SECURITY_POLICY ||
+    base !==
+      enforcedContentSecurityPolicy(undefined, policyConnectSources(csp)) ||
     headers.get("x-content-type-options") !== "nosniff"
   )
     throw new Error("Invalid Website security rule");

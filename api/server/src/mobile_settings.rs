@@ -127,7 +127,7 @@ pub(crate) async fn direct_me(
     Ok(Json(result).into_response())
 }
 
-/// Which services this server is set up for, as the gateway says: GitHub,
+/// Which services this server is set up for, in the order GitHub,
 /// Hardcover and Google Calendar, which the app never lists.
 #[derive(Clone, Copy)]
 struct Configured {
