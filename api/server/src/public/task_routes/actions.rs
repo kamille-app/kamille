@@ -43,6 +43,7 @@ pub(in crate::public) fn calculate(set: &Value, d: &Value) -> Result<Value, Resp
                 .unwrap_or(&due["today"])
                 .as_str()
                 .and_then(|s| web_date(s).ok())
+                .map(repeat::local_day)
                 .ok_or_else(unavailable)?;
             let now = d
                 .get("now")
