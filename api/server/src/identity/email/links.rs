@@ -356,6 +356,60 @@ mod tests {
         claims["exp"] = json!(chrono::Utc::now().timestamp() - 1);
         assert!(legacy_proof(secret, &sign(&claims)).is_none());
     }
+    // Tokens made with jsonwebtoken 10.4 and a secret used only in these tests.
+    #[test]
+    fn keeps_accepting_and_refusing_tokens_from_the_previous_library() {
+        let secret = b"local-test-key-local-test-key-local-test-key";
+        let valid = "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImFAZXhhbXBsZS5jb20iLCJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MTcwMDAwMDAwMCwidXNlcklkIjoiZml4dHVyZSJ9.xzdy9gFAw1pUQyK7c9j7EK1J7fK_S3WYb9nZ-65y9o4";
+        assert_eq!(
+            legacy_proof(secret, valid),
+            Some(json!({
+                "userId":"fixture","email":"a@example.com",
+                "iat":1_700_000_000,"exp":4_102_444_800_i64
+            }))
+        );
+        for (reason, token) in [
+            (
+                "HS384",
+                "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzM4NCJ9.eyJlbWFpbCI6ImFAZXhhbXBsZS5jb20iLCJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MTcwMDAwMDAwMCwidXNlcklkIjoiZml4dHVyZSJ9.gPGNc5DEHnMr8agAXT6U5H7zVob-8LBMrYh5flfm_W71DbipKaUICs17uGQum-Fi",
+            ),
+            (
+                "HS512",
+                "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzUxMiJ9.eyJlbWFpbCI6ImFAZXhhbXBsZS5jb20iLCJleHAiOjQxMDI0NDQ4MDAsImlhdCI6MTcwMDAwMDAwMCwidXNlcklkIjoiZml4dHVyZSJ9.rItc5pbitruIoXOdTHISd99Dt_QSTx7GKKsYEDdOr50K12xPHGHivBA72N-Z8ksT1vz0ATwnuGKl3r70ptj14w",
+            ),
+            (
+                "expired",
+                "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJlbWFpbCI6ImFAZXhhbXBsZS5jb20iLCJleHAiOjE3MDAwMDM2MDAsImlhdCI6MTcwMDAwMDAwMCwidXNlcklkIjoiZml4dHVyZSJ9.2aBr-XmfuFWRjrrekueumB5-gHr_i9E-pJJUTBKjGJM",
+            ),
+            (
+                "another audience",
+                "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJvdGhlciIsImVtYWlsIjoiYUBleGFtcGxlLmNvbSIsImV4cCI6NDEwMjQ0NDgwMCwiaWF0IjoxNzAwMDAwMDAwLCJ1c2VySWQiOiJmaXh0dXJlIn0.vQ9UsXuX_Hq5miCDZR08wmHQAfU55jw3tagd9TrVUNg",
+            ),
+        ] {
+            assert_eq!(legacy_proof(secret, token), None, "{reason}");
+        }
+        // Same claims without a signature, header {"alg":"none"}.
+        let claims = valid.split('.').nth(1).unwrap();
+        assert_eq!(
+            legacy_proof(secret, &format!("eyJhbGciOiJub25lIn0.{claims}.")),
+            None
+        );
+    }
+    #[test]
+    fn requires_an_expiry_and_ignores_not_before() {
+        let secret = b"local-test-key-local-test-key-local-test-key";
+        let sign = |claims: &Value| {
+            encode(
+                &Header::default(),
+                claims,
+                &EncodingKey::from_secret(secret),
+            )
+            .unwrap()
+        };
+        let now = chrono::Utc::now().timestamp();
+        assert!(legacy_proof(secret, &sign(&json!({"userId":"fixture"}))).is_none());
+        assert!(legacy_proof(secret, &sign(&json!({"exp":now+300,"nbf":now+200}))).is_some());
+    }
     #[test]
     fn accepts_old_reset_ids_and_hashes_new_ones() {
         let old = "oldID".repeat(4) + "ABCD";
