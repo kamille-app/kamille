@@ -127,13 +127,19 @@ is ready. Everything the step changes must therefore work for both versions.
   dropped and created again. The serving version is ready only while every
   function it was granted exists unchanged, and `writer.sql` fails if the writer
   can run a function outside its list. Add new functions under new names and
-  keep the old ones granted. Removal needs an intermediate release that accepts
-  a retired function without requiring it. The project has no such step yet.
+  keep the old ones granted. This works only once the serving version accepts
+  additional writer functions in its readiness check
+  ([#10](https://github.com/kamille-app/kamille/pull/10)). A version without
+  that change answers 503 as soon as the new function is granted. Removal needs
+  an intermediate release that accepts a retired function without requiring it.
+  The project has no such step yet.
 - `auth.sql` replaces sign-in functions and a view at once, outside the
   migration history. They must keep working for the previous version. It also
-  locks the view exclusively for a moment. This step waits up to 5 seconds for
-  that lock, but sign-in gives up after 2.5 seconds, so sign-ins can fail if
-  something else keeps the view in use.
+  locks the sign-in view and then the `kamille_auth.erasures` table
+  exclusively, until the file is done. Sign-in waits for the view and account
+  deletion waits for the table. This step waits up to 5 seconds for each lock,
+  but sign-in gives up after 2.5 seconds. If something else keeps the view or
+  the table in use, sign-ins and account deletions can fail meanwhile.
 
 Rolling back the API does not undo schema changes. An older image also refuses
 a database with newer migrations, so skip this command for a rollback.

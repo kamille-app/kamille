@@ -135,25 +135,65 @@ impl Grants {
     }
 }
 
+/// The functions that jobs.sql grants to the jobs login, then to the push login.
+/// Refuse any line of an unknown form, so that no grant is left out unnoticed.
+fn granted(sql: &str) -> Result<[Vec<String>; 2], &'static str> {
+    const START: &str = "GRANT EXECUTE ON FUNCTION";
+    const ENDS: [&str; 2] = [r#"TO :"jobs_role";"#, r#"TO :"push_role";"#];
+    let signature = |line: &str| {
+        let line = line.strip_suffix(',').unwrap_or(line);
+        let (name, arguments) = line.strip_prefix("public.")?.split_once('(')?;
+        let arguments = arguments.strip_suffix(')')?;
+        let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_';
+        (!name.is_empty()
+            && name.chars().all(word)
+            && arguments.chars().all(|c| word(c) || ",[]".contains(c)))
+        .then(|| line.to_owned())
+    };
+    let mut roles = [Vec::new(), Vec::new()];
+    let mut block: Option<Vec<String>> = None;
+    for line in sql.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with("--") {
+            continue;
+        }
+        if let Some(functions) = &mut block {
+            if let Some(role) = ENDS.iter().position(|end| *end == line) {
+                roles[role].append(functions);
+                block = None;
+            } else {
+                functions
+                    .push(signature(line).ok_or("expected one function per line in jobs.sql")?);
+            }
+        } else if line == START {
+            block = Some(Vec::new());
+        } else {
+            let usage = line.strip_prefix("GRANT USAGE ON SCHEMA public ");
+            if !matches!(line, "BEGIN;" | "COMMIT;")
+                && !line.starts_with('\\')
+                && !usage.is_some_and(|end| ENDS.contains(&end))
+            {
+                return Err("unexpected statement in jobs.sql");
+            }
+        }
+    }
+    if block.is_some() || roles.iter().any(Vec::is_empty) {
+        return Err("unexpected function lists in jobs.sql");
+    }
+    Ok(roles)
+}
+
 /// The functions that jobs.sql grants only to the jobs login, and only to push.
 fn exclusive(sql: &str) -> Result<[Vec<String>; 2], &'static str> {
-    let granted = |variable: &str| {
-        let (before, _) = sql.split_once(&format!("\nTO :\"{variable}\";"))?;
-        let (_, list) = before.rsplit_once("GRANT EXECUTE ON FUNCTION\n")?;
-        Some(list.lines().map(|l| l.trim().trim_end_matches(',')))
+    let [jobs, push] = granted(sql)?;
+    let only = |own: &[String], other: &[String]| -> Vec<String> {
+        let own = own.iter().filter(|f| !other.contains(f));
+        own.cloned().collect()
     };
-    let only = |variable, other| {
-        let other: Vec<_> = granted(other)?.collect();
-        let own = granted(variable)?.filter(|f| !other.contains(f));
-        Some(own.map(str::to_owned).collect::<Vec<_>>()).filter(|own| !own.is_empty())
-    };
-    match (
-        only("jobs_role", "push_role"),
-        only("push_role", "jobs_role"),
-    ) {
-        (Some(jobs), Some(push)) => Ok([jobs, push]),
-        _ => Err("unexpected function lists in jobs.sql"),
+    let lists = [only(&jobs, &push), only(&push, &jobs)];
+    if lists.iter().any(Vec::is_empty) {
+        return Err("unexpected function lists in jobs.sql");
     }
+    Ok(lists)
 }
 
 /// jobs.sql is written for psql. Fill in its two role names and drop the lines
@@ -351,21 +391,78 @@ mod tests {
     fn exclusive_functions_match_the_startup_check() {
         let [jobs, push] = exclusive(include_str!("../../../grants/jobs.sql")).unwrap();
         assert_eq!(push.len(), 4);
-        assert!(jobs.contains(&"public.kamille_worker_prune(text)".to_owned()));
+        // Granted to the jobs login but left out of the startup check.
+        let unchecked = [
+            "public.kamille_worker_link_claim()",
+            "public.kamille_worker_link_rows(uuid,uuid,boolean)",
+            "public.kamille_worker_link_apply(uuid,uuid,jsonb)",
+            "public.kamille_worker_watch_claim()",
+            "public.kamille_worker_watch_ack(uuid,uuid)",
+            "public.kamille_worker_follow_seasons(uuid,timestamp)",
+        ];
         let startup = include_str!("../jobs/mod.rs");
-        for (list, comparison) in [(&jobs, "<> $1"), (&push, "= $1")] {
-            let mut checked = 0;
-            for line in startup.lines().filter(|l| l.ends_with(comparison)) {
-                let Some((_, rest)) = line.split_once("has_function_privilege('") else {
-                    continue;
-                };
-                let signature = rest.split('\'').next().unwrap().to_owned();
-                assert!(list.contains(&signature), "{signature}");
-                checked += 1;
+        for (list, comparison, unchecked) in [(jobs, "<> $1", &unchecked[..]), (push, "= $1", &[])]
+        {
+            let checked: Vec<_> = startup
+                .lines()
+                .filter(|line| line.ends_with(comparison))
+                .filter_map(|line| line.split_once("has_function_privilege('"))
+                .map(|(_, rest)| rest.split('\'').next().unwrap())
+                .collect();
+            for signature in &checked {
+                assert!(list.iter().any(|f| f == signature), "{signature}");
             }
-            assert!(checked >= 4, "{comparison}");
+            let missing: Vec<_> = list
+                .iter()
+                .filter(|f| !checked.contains(&f.as_str()))
+                .collect();
+            assert_eq!(missing, unchecked);
         }
-        assert!(exclusive("GRANT SELECT ON x TO :\"jobs_role\";").is_err());
+    }
+
+    // A change of format may not drop a function from the role check.
+    #[test]
+    fn every_grant_is_read_or_refused() {
+        let sql = include_str!("../../../grants/jobs.sql");
+        let lists = granted(sql).unwrap();
+        for function in lists[0].iter().take(lists[0].len() - 1) {
+            let line = format!("  {function},\n");
+            assert_eq!(
+                sql.matches(&line).count(),
+                1 + lists[1].iter().filter(|f| *f == function).count()
+            );
+            // Two functions on one line are refused.
+            assert!(granted(&sql.replacen(&line, &format!("  {function}, "), 1)).is_err());
+            // A function in a second grant for the same login still counts.
+            let second =
+                format!("COMMIT;\nGRANT EXECUTE ON FUNCTION\n  {function}\nTO :\"jobs_role\";\n");
+            let moved = sql.replacen(&line, "", 1).replacen("COMMIT;\n", &second, 1);
+            let [mut jobs, push] = granted(&moved).unwrap();
+            jobs.sort();
+            let mut expected = lists[0].clone();
+            expected.sort();
+            assert_eq!([jobs, push], [expected, lists[1].clone()]);
+        }
+        for (from, to) in [
+            (
+                "TO :\"jobs_role\";\nCOMMIT",
+                "TO :\"jobs_role\", :\"push_role\";\nCOMMIT",
+            ),
+            ("GRANT EXECUTE ON FUNCTION\n", "GRANT EXECUTE ON FUNCTION "),
+            ("GRANT EXECUTE", "grant execute"),
+            (
+                "public.kamille_worker_badges()",
+                "public.kamille_worker_badges() -- note",
+            ),
+            ("public.kamille_worker_badges()", "kamille_worker_badges()"),
+            (
+                "COMMIT;",
+                "GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO :\"jobs_role\";",
+            ),
+        ] {
+            assert!(sql.contains(from), "{from}");
+            assert!(granted(&sql.replacen(from, to, 1)).is_err(), "{to}");
+        }
     }
 
     #[test]

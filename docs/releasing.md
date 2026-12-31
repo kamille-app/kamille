@@ -128,4 +128,5 @@ with the owner login and is safe to repeat. The previous API keeps serving
 meanwhile, so check that it works with the new migrations, `auth.sql` and
 grants before switching to the pinned pair. Retain the previous pair of
 digests and a database recovery plan. Rolling back images alone cannot reverse schema
-changes. This repository's workflows never contact production.
+changes. Skip the pre-deploy command for a rollback, because an older image refuses a
+database with newer migrations. This repository's workflows never contact production.
