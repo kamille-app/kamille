@@ -4,8 +4,9 @@
 set -eu
 if [ -z "${KAMILLE_HSTS:-}" ]; then
   unset KAMILLE_HSTS
-elif printf '%s\n' "$KAMILLE_HSTS" |
-  grep -Eqvx 'max-age=[0-9]{1,10}(; includeSubDomains(; preload)?)?'; then
+# grep checks each line, so turn a line break into a character it refuses.
+elif ! printf '%s' "$KAMILLE_HSTS" | tr '\n' '|' |
+  grep -Eqx 'max-age=[0-9]{1,10}(; includeSubDomains(; preload)?)?'; then
   echo 'KAMILLE_HSTS must look like "max-age=31536000; includeSubDomains"' >&2
   exit 1
 fi

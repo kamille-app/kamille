@@ -21,6 +21,9 @@ const refused = [
   "max-age=31536000; preload",
   "max-age=31536000;includeSubDomains",
   "max-age=31536000\n  X-Other: 1",
+  "max-age=1\nmax-age=2",
+  "max-age=1;\nincludeSubDomains",
+  "max-age=1\n",
   'max-age=31536000"',
 ];
 

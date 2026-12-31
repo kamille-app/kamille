@@ -71,6 +71,10 @@ address on, and Kamille has to know which proxy to believe.
    | nginx, next to `proxy_pass` | `proxy_set_header X-Forwarded-For $remote_addr;` |
    | Caddy, inside `reverse_proxy` | `header_up X-Forwarded-For {remote_host}` |
 
+   In nginx, a `location` with a `proxy_set_header` line ignores all such lines
+   from the `server` and `http` levels. Repeat the ones you need, such as
+   `Host`, in that `location`.
+
 2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
    web container sees it. A proxy on the same host arrives from
    `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
