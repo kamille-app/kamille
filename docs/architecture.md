@@ -411,5 +411,9 @@ second takes away one right, index or trigger at a time and expects `/readyz` to
 - **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
   Both build on data that earlier steps left.
 
+A web test must not compare its own time with the clock: a busy machine is many times slower.
+To keep code from getting slow on long input, compare two sizes with
+[growth.ts](../web/src/test/growth.ts). To wait for the page, use `findBy…` or `waitFor`.
+
 `cargo test` skips the tests marked `#[ignore]`, because they need a database that one of
 the scripts prepares. A passing `cargo test` therefore says nothing about a query.
