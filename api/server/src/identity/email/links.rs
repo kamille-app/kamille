@@ -265,9 +265,8 @@ pub(super) async fn send_verification(
 fn legacy_proof(secret: &[u8], token: &str) -> Option<Value> {
     let mut validation = Validation::new(Algorithm::HS256);
     validation.leeway = 0;
-    let claims = decode::<Value>(token, &DecodingKey::from_secret(secret), &validation)
-        .ok()?
-        .claims;
+    let key = DecodingKey::from_secret(secret).ok()?;
+    let claims = decode::<Value>(token, &key, &validation).ok()?.claims;
     // A legacy email-change token is never valid as an inbox confirmation.
     if claims.get("requestType").is_some() || claims.get("updateTo").is_some() {
         return None;
@@ -341,7 +340,7 @@ mod tests {
             encode(
                 &Header::default(),
                 claims,
-                &EncodingKey::from_secret(secret),
+                &EncodingKey::from_secret(secret).unwrap(),
             )
             .unwrap()
         };
@@ -402,7 +401,7 @@ mod tests {
             encode(
                 &Header::default(),
                 claims,
-                &EncodingKey::from_secret(secret),
+                &EncodingKey::from_secret(secret).unwrap(),
             )
             .unwrap()
         };
