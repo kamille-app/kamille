@@ -52,11 +52,14 @@ export function WeekStrip({
   date,
   today,
   days,
+  lastDate,
   onDateChange,
   className,
 }: {
   date: string;
   today: string;
+  /** Days after this one can't be opened. Without it, all of them can. */
+  lastDate?: string;
   /** Empty until loaded: the days show without rings. */
   days: WeekDay[];
   onDateChange: (date: string) => void;
@@ -79,7 +82,10 @@ export function WeekStrip({
       Math.abs(x) >= SWIPE_PX &&
       Math.abs(x) > Math.abs(end.clientY - start.y)
     ) {
-      onDateChange(weekStep(date, today, x < 0 ? 1 : -1));
+      const next = weekStep(date, today, x < 0 ? 1 : -1);
+      if (lastDate === undefined || next <= lastDate) {
+        onDateChange(next);
+      }
     }
   };
   return (
@@ -106,8 +112,10 @@ export function WeekStrip({
               className={cn(
                 "relative flex aspect-[43/57] w-full flex-col items-center justify-center rounded-[18px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                 selected ? "bg-primary/12" : "hover:bg-foreground/5",
-                day > today && !selected && "text-muted-foreground"
+                day > today && !selected && "text-muted-foreground",
+                "disabled:pointer-events-none disabled:opacity-65"
               )}
+              disabled={lastDate !== undefined && day > lastDate}
               onClick={() => onDateChange(day)}
               type="button"
             >
