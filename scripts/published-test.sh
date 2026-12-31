@@ -120,18 +120,47 @@ test "$(grep -c "listen $https\b" "$scratch/site.nginx")" = 2
   printf '{\n\tlocal_certs\n\tskip_install_trust\n\thttp_port %s\n\thttps_port %s\n}\n' "$http" "$https"
   cat "$scratch/site.caddy"
 } >"$scratch/Caddyfile"
+# The additions for Cloudflare. 127.0.0.3 plays Cloudflare here.
+cloudflare() { sh scripts/doc-block.sh "published-test: $1-cloudflare" docs/self-hosting.md | sed 's#192\.0\.2\.0/24#127.0.0.3/32#'; }
+{ cloudflare nginx; cat "$scratch/site.nginx"; } >"$scratch/site-cloudflare.nginx"
+{
+  # A Caddyfile has one block of global options, so put both into it.
+  sed -n '1,/^}/p' "$scratch/Caddyfile" | sed '$d'
+  cloudflare caddy | sed 1d
+  sed 's/{remote_host}/{client_ip}/' "$scratch/site.caddy"
+} >"$scratch/Caddyfile-cloudflare"
+grep -q '{client_ip}' "$scratch/Caddyfile-cloudflare"
+test "$(cat "$scratch/site-cloudflare.nginx" "$scratch/Caddyfile-cloudflare" | grep -c '127\.0\.0\.3/32')" = 2
 mkdir -p "$scratch/live/kamille.example.org"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=kamille.example.org \
   -keyout "$scratch/live/kamille.example.org/privkey.pem" -out "$scratch/live/kamille.example.org/fullchain.pem" 2>/dev/null
-chmod -R a+rX "$scratch/live" "$scratch/Caddyfile" "$scratch/site.nginx"
+chmod -R a+rX "$scratch/live" "$scratch"/Caddyfile* "$scratch"/site*.nginx
 # The proxy container must be able to read the two mounted paths.
 chmod a+x "$scratch"
 visit() {
   curl --noproxy '*' --silent --insecure --max-time 20 \
     --connect-to "::127.0.0.1:$https" "$@"
 }
+# The answers of the API to signed-out requests that arrive from one address.
+statuses() {
+  local from=$1 count=$2
+  shift 2
+  visit --interface "$from" -o /dev/null -w '%{http_code}\n' "$@" "$site/api/tasks?[1-$count]"
+}
+# One address uses up its 60 requests per minute. The other must not notice.
+separate() {
+  local name=$1 from=$2 other=$3
+  shift 3
+  local used unused
+  used=$(statuses "$from" 61 "$@" | sort | uniq -c | xargs)
+  unused=$(statuses "$other" 1 -H 'X-Forwarded-For: 198.51.100.1' "${second[@]}")
+  if [[ "$used" != '60 401 1 429' || "$unused" != 401 ]]; then
+    echo "$name: the API did not count two addresses separately: $used, then $unused" >&2
+    return 1
+  fi
+}
 visit_http() { curl --noproxy '*' --silent --head --max-time 20 --connect-to "::127.0.0.1:$http" "$@" | tr -d '\r'; }
-behind() {
+answers() {
   for attempt in {1..30}; do
     if visit --fail "$site/readyz"; then break; fi
     if [[ "$attempt" == 30 ]]; then
@@ -143,9 +172,16 @@ behind() {
     fi
     sleep 1
   done
+}
+behind() {
+  answers "$1"
   # Another host name must not reach Kamille, and HTTP must lead to HTTPS.
   if visit https://other.example.org/readyz; then
     echo "The $1 example answered HTTPS for another host name" >&2
+    return 1
+  fi
+  if [[ -n "$(visit -H 'Host: other.example.org' "$site/privacy")" ]]; then
+    echo "The $1 example answered HTTPS for a request that names another host" >&2
     return 1
   fi
   visit_http http://kamille.example.org/privacy | grep -ix "location: $site/privacy"
@@ -163,13 +199,37 @@ behind() {
     echo "The API recorded $address, expected 127.0.0.1" >&2
     return 1
   fi
+  second=()
+  separate "$1" "127.0.0.$2" "127.0.0.$(($2 + 1))"
   docker rm -f "$project-proxy" >/dev/null
 }
-docker run -d --name "$project-proxy" --network host -v "$scratch/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine >/dev/null
-behind Caddy
-docker run -d --name "$project-proxy" --network host -v "$scratch/site.nginx:/etc/nginx/conf.d/default.conf:ro" \
-  -v "$scratch/live:/etc/letsencrypt/live:ro" nginx:1.28-alpine >/dev/null
-behind nginx
+# The same with the additions for Cloudflare. Each proxy gets its own visitors,
+# because the API counts for a minute.
+behind_cloudflare() {
+  answers "$1 with Cloudflare"
+  second=(-H "CF-Connecting-IP: 198.51.100.$(($2 + 1))")
+  separate "$1 with Cloudflare" 127.0.0.3 127.0.0.3 -H "CF-Connecting-IP: 198.51.100.$2"
+  # Who does not come from Cloudflare counts with the own address, whatever the request says.
+  second=(-H "CF-Connecting-IP: 198.51.100.$2")
+  separate "$1 without Cloudflare" "127.0.0.$2" "127.0.0.$(($2 + 1))" -H "CF-Connecting-IP: 198.51.100.$2"
+  docker rm -f "$project-proxy" >/dev/null
+}
+caddy() {
+  docker run -d --name "$project-proxy" --network host -v "$scratch/$1:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine >/dev/null
+}
+nginx() {
+  docker run -d --name "$project-proxy" --network host -v "$scratch/$1:/etc/nginx/conf.d/default.conf:ro" \
+    -v "$scratch/live:/etc/letsencrypt/live:ro" nginx:1.28-alpine >/dev/null
+}
+caddy Caddyfile
+behind Caddy 11
+nginx site.nginx
+behind nginx 21
+caddy Caddyfile-cloudflare
+behind_cloudflare Caddy 31
+nginx site-cloudflare.nginx
+behind_cloudflare nginx 41
+echo 'Both proxies tell visitors apart, also behind Cloudflare'
 
 echo 'Go back to the old release'
 # Go back as the backup guide describes: delete, move the settings away, take

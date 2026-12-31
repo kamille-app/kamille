@@ -156,9 +156,9 @@ address on, and Kamille has to know which proxy to believe.
 
 2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
    web container sees it. A proxy on the same host arrives from
-   `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
-   CDN sits in front of your proxy and the proxy extends the header, list the
-   CDN's ranges too.
+   `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If
+   Cloudflare sits in front of your proxy, see
+   [behind Cloudflare](#behind-cloudflare).
 3. Run `docker compose up -d`, sign in through your public address and check
    the address of the newest session.
 
@@ -215,7 +215,9 @@ links to files.
 not know `ssl_reject_handshake`. The first two blocks refuse every other host
 name. nginx allows only one `default_server` for each port, so remove the
 default site that came with your nginx, or leave out these blocks if one of
-your own sites is the default.
+your own sites is the default. The example listens on IPv4. If your host name
+also has an IPv6 address, add a line for `[::]:80` or `[::]:443` next to each
+`listen` line, with the same words after it.
 
 <!-- published-test: nginx -->
 ```nginx
@@ -228,6 +230,8 @@ server {
 server {
     listen 443 ssl default_server;
     ssl_reject_handshake on;
+    access_log off;
+    return 444;
 }
 
 server {
@@ -256,6 +260,46 @@ server {
     }
 }
 ```
+
+### Behind Cloudflare
+
+If visitors reach your TLS proxy through Cloudflare, the address that connects
+to it is Cloudflare's. All visitors would then share a few addresses and their
+limits. Have the proxy take the visitor's address from `CF-Connecting-IP`, but
+only if Cloudflare sent the request. It keeps replacing `X-Forwarded-For`, and
+`KAMILLE_WEB_TRUSTED_PROXIES` still names only your proxy.
+
+In both examples, replace the two ranges with **all** of
+[Cloudflare's](https://www.cloudflare.com/ips/). Check the list from time to
+time. Visitors who come through a range that is missing share one address.
+
+**nginx:** put these lines at the top of the file with the example above. nginx
+needs its real IP module for this. `nginx -V` then shows
+`--with-http_realip_module`.
+
+<!-- published-test: nginx-cloudflare -->
+```nginx
+set_real_ip_from 192.0.2.0/24;
+set_real_ip_from 2001:db8::/32;
+real_ip_header CF-Connecting-IP;
+```
+
+**Caddy:** put this block at the top of the `Caddyfile`, and change the line in
+the example to `header_up X-Forwarded-For {client_ip}`.
+
+<!-- published-test: caddy-cloudflare -->
+```caddyfile
+{
+	servers {
+		trusted_proxies static 192.0.2.0/24 2001:db8::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+```
+
+CI runs both, with a local address in place of Cloudflare. It checks that the
+API counts two visitors separately, and that somebody who goes around
+Cloudflare cannot choose an address.
 
 ### HTTPS only in browsers
 
@@ -350,7 +394,8 @@ This takes the newest release. For a certain one, add its full commit to the
 last line. Not every commit on `main` has images. The script stops if one is
 missing, and then changes nothing.
 
-Each time, the first two lines get the newest version of the script. They keep
+To read the script first, run only the first two lines and open
+`.git/use-release.sh`. Each time, these lines get the newest version of the script. They keep
 it inside `.git`, because the script checks out the source of the release, and
 an older release does not contain the script.
 

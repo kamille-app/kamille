@@ -4,9 +4,9 @@ name: Published images
 # say. This can fail for reasons outside a change, such as a registry outage or
 # a new release. So it is not part of CI, which publishing and deployments wait
 # for. It tests published images, not the code of a pull request, and runs only
-# when the guides or the scripts that it uses change.
+# when the guides or the scripts that it uses change. There is no manual start:
+# GitHub would list that run under the newest commit on main.
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/published.yml
