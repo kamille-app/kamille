@@ -325,14 +325,25 @@ export async function refreshTasks(queryClient: QueryClient): Promise<void> {
   void queryClient.refetchQueries({ queryKey: taskKeys.all, type: "inactive" });
 }
 
-/** Any write refreshes every task query. */
-export function useTaskMutation<TInput, TResult = unknown>(
+type TaskSave<TInput, TResult> = {
+  send: (input: TInput) => Promise<TResult>;
+  input: TInput;
+};
+
+/**
+ * Any write refreshes every task query.
+ *
+ * What is sent is what the page showed at the tap. Without a connection the
+ * request waits, and TanStack would then call the `mutationFn` of the latest
+ * draw, with the tasks, the day and the text of that moment.
+ */
+export function useTaskMutation<TInput = void, TResult = unknown>(
   mutationFn: (input: TInput) => Promise<TResult>,
   options: { success?: string } = {}
 ) {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn,
+  const save = useMutation({
+    mutationFn: ({ send, input }: TaskSave<TInput, TResult>) => send(input),
     onSuccess: async () => {
       await refreshTasks(queryClient);
       if (options.success) {
@@ -341,6 +352,14 @@ export function useTaskMutation<TInput, TResult = unknown>(
     },
     onError: (error: Error) => toast.error(error.message),
   });
+  type Options = Parameters<typeof save.mutate>[1];
+  return {
+    isPending: save.isPending,
+    mutate: (input: TInput, then?: Options) =>
+      save.mutate({ send: mutationFn, input }, then),
+    mutateAsync: (input: TInput, then?: Options) =>
+      save.mutateAsync({ send: mutationFn, input }, then),
+  };
 }
 
 export type TaskPatch = Record<string, unknown>;
@@ -464,6 +483,16 @@ export const taskApi = {
 };
 
 /**
+ * The task and the time at the tap. Without a connection the request waits, and
+ * by then the day can be over or the task changed.
+ */
+type Tap = Pick<TaskItem, "id" | "version" | "checked"> & {
+  today: string;
+  now: string;
+  forever: boolean | undefined;
+};
+
+/**
  * Ticks a task's circle: completes it (a repeating task moves to its next
  * date) or reopens it. A completion shows a toast with Undo, like Todoist.
  */
@@ -472,15 +501,15 @@ export function useToggleTask(task: TaskItem, today: string) {
     (completionId: string) => taskApi.undoCompletion(completionId),
     { success: "Undone" }
   );
-  return useTaskMutation(async (options: { forever?: boolean } = {}) => {
-    if (task.checked) {
-      return taskApi.reopenTask(task.id, { expectedVersion: task.version });
+  const toggle = useTaskMutation(async (tap: Tap) => {
+    if (tap.checked) {
+      return taskApi.reopenTask(tap.id, { expectedVersion: tap.version });
     }
-    const result = await taskApi.closeTask(task.id, {
-      today,
-      now: localClock(),
-      expectedVersion: task.version,
-      ...(options.forever ? { forever: true } : {}),
+    const result = await taskApi.closeTask(tap.id, {
+      today: tap.today,
+      now: tap.now,
+      expectedVersion: tap.version,
+      ...(tap.forever ? { forever: true } : {}),
     });
     const completion = result.completion;
     if (completion) {
@@ -488,7 +517,7 @@ export function useToggleTask(task: TaskItem, today: string) {
         waitsForTodoist(completion)
           ? "Done. Todoist will set the next date."
           : completion.nextDue
-            ? `Done. Next: ${formatDue(completion.nextDue, today)}`
+            ? `Done. Next: ${formatDue(completion.nextDue, tap.today)}`
             : "Task completed",
         {
           action: {
@@ -500,6 +529,19 @@ export function useToggleTask(task: TaskItem, today: string) {
     }
     return result;
   });
+  return {
+    isPending: toggle.isPending,
+    mutate: (
+      { forever }: { forever?: boolean } = {},
+      options?: Parameters<typeof toggle.mutate>[1]
+    ) => {
+      const { id, version, checked } = task;
+      toggle.mutate(
+        { id, version, checked, forever, today, now: localClock() },
+        options
+      );
+    },
+  };
 }
 
 /**
