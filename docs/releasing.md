@@ -1,9 +1,11 @@
 # Releasing Kamille
 
 [CI](../.github/workflows/ci.yml) runs on pull requests and pushes to
-`main`. Only a push to `kamille-app/kamille` on `main` can call the
-[image publisher](../.github/workflows/publish.yml) after all three checks
-pass. The public workflow ends at GitHub Container Registry (GHCR).
+`main`. The [image publisher](../.github/workflows/publish.yml) is a separate
+workflow. It starts when CI completes and publishes only if that run
+succeeded for a push to `main` in `kamille-app/kamille`. A failed publish
+leaves the CI run green. The public workflows end at GitHub Container
+Registry (GHCR).
 
 ## Check a change locally
 
@@ -59,6 +61,17 @@ index for each image tagged with the full Git commit SHA. It verifies both
 architectures in each index before updating `latest`. If `main` has moved,
 the older run keeps its commit tags and skips `latest`.
 
+Each build gets a second attempt within the run. If publishing still fails,
+open the failed **Publish images** run in the Actions tab and choose
+**Re-run failed jobs**, or run `gh run rerun <run-id> --failed`. A re-run
+publishes the same commit and keeps the digests from the jobs that succeeded.
+There is no need to run CI again.
+
+GitHub runs the publisher from the workflow file on `main` and lists each run
+under the commit at the tip of `main` when it started. If `main` moved while CI
+ran, that is a later commit than the one being published. The image tags and
+revision label always use the commit that CI tested.
+
 To inspect a release from a checkout of the published commit, run
 
 ```sh
@@ -97,10 +110,12 @@ The SPA serves `/dependencies.txt`, `/notices.txt` and `/license.txt`.
 ## Private production follow-up
 
 A private release process can watch for a successful **CI** run from a
-`push` to the canonical repository's `main` branch. Verify that the publish
-job succeeded for that exact head SHA, the revision is still intended for
-release, and both commit tags resolve to the expected image indexes. A green
-pull request or a single package event is insufficient. Registry updates for
+`push` to the canonical repository's `main` branch. CI does not cover
+publishing, so a release that uses the images must also wait for the
+**Publish images** run that this CI run started. Verify that the revision is
+still intended for release and that both commit tags for that exact SHA
+resolve to the expected image indexes. A green CI run, a green pull request
+or a single package event is insufficient. Registry updates for
 the two images are separate operations, so a failed run can leave a partial
 pair. Hold the release until publication succeeds for both images.
 
