@@ -685,9 +685,15 @@ mod tests {
     // Replies for MX, A and AAAA over UDP, then for any query over TCP.
     async fn stand_in([mx, a, aaaa, tcp]: [Reply; 4]) -> (u16, Queries) {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let udp = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
-        let address = udp.local_addr().unwrap();
-        let listener = tokio::net::TcpListener::bind(address).await.unwrap();
+        // A port that is free for TCP can be in use for UDP: then take another.
+        let (listener, address, udp) = loop {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            match tokio::net::UdpSocket::bind(address).await {
+                Ok(udp) => break (listener, address, udp),
+                Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse),
+            }
+        };
         let seen = Queries::default();
         let log = seen.clone();
         tokio::spawn(async move {
