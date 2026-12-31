@@ -36,7 +36,7 @@ unicode-normalization = { workspace = true }
 axum = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
-jsonwebtoken = { version = "10", default-features = false, features = [
+jsonwebtoken = { version = "12", default-features = false, features = [
   "rust_crypto",
 ] }
 memchr = "2"
