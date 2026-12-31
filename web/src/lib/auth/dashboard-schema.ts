@@ -17,6 +17,8 @@ export type DashboardUser = typeof dashboardUser.infer;
 const bootstrap = body({
   user: dashboardUser,
   "availableProviders?": "string[]",
+  // Only in the read-only demo.
+  "demo?": "boolean",
   // Absent if the read failed. Null means the account has no saved zone.
   "storedTimeZone?": "string | null",
 });

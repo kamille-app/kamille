@@ -199,6 +199,13 @@ impl Identity {
         ip: &str,
     ) -> Result<Option<Response>, CheckError> {
         let (bucket, max) = match path {
+            // A visitor needs one. More would only fill up the visits.
+            "/api/auth/demo" => {
+                if !self.window(path, ip, 6, 3600).await? {
+                    return Ok(Some(too_many()));
+                }
+                return self.site_limit(path, ip).await;
+            }
             "/api/auth/sign-in/email" => (path, 3i32),
             "/api/auth/request-password-reset"
             | "/api/auth/reset-password"

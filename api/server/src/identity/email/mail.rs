@@ -10,7 +10,7 @@ use hickory_resolver::{
     proto::rr::{RData, RecordType},
 };
 
-pub(super) fn domain(email: &str) -> Option<&str> {
+pub(in crate::identity) fn domain(email: &str) -> Option<&str> {
     let (local, domain) = email.split_once('@')?;
     let local_char = |b: u8| b.is_ascii_alphanumeric() || b".!#$%&'*+/=?^_`{|}~-".contains(&b);
     if !(1..=64).contains(&local.len())
@@ -31,7 +31,7 @@ pub(super) fn domain(email: &str) -> Option<&str> {
     Some(domain)
 }
 
-fn reserved(domain: &str) -> bool {
+pub(in crate::identity) fn reserved(domain: &str) -> bool {
     matches!(
         domain.rsplit('.').next(),
         Some("example" | "test" | "invalid" | "localhost")

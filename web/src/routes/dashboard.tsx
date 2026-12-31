@@ -9,6 +9,7 @@ import { Fragment, useEffect } from "react";
 import { authQueryOptions } from "@/lib/auth/queries";
 import { returnPath } from "@/lib/auth/return-path";
 import { useAuth } from "@/lib/auth/use-auth";
+import { DemoNotice } from "@/components/demo/DemoNotice";
 import { InstallPrompt } from "@/components/install/InstallPrompt";
 import { AppShell } from "@/components/layout/AppShell";
 import { TimeZoneSync } from "@/components/layout/TimeZoneSync";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/dashboard")({
     if (!account) {
       throw signedOut(location.href);
     }
-    const { storedTimeZone, availableProviders: _providers, ...user } = account;
+    const { storedTimeZone, availableProviders: _providers, demo: _demo, ...user } = account;
     return { dashboardAccount: { user, storedTimeZone } };
   },
   shouldReload: true,
@@ -88,6 +89,7 @@ function DashboardLayout() {
     >
       <TimeZoneSync userId={user.id} storedTimeZone={storedTimeZone} />
       {/* What someone typed or picked here is not for the next account. */}
+      <DemoNotice />
       <Fragment key={accountTurn}>
         <Outlet />
       </Fragment>

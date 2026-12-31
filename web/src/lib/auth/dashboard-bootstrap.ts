@@ -27,9 +27,14 @@ export async function fetchDashboardBootstrap(
     signal.throwIfAborted();
     const result = parseBootstrap(data);
     if (result.success) {
-      const { user, storedTimeZone, availableProviders } = result.data;
+      const { user, storedTimeZone, availableProviders, demo } = result.data;
       // Fitness preferences and the account switch code read ["user"].id.
-      return { ...user, storedTimeZone, availableProviders };
+      return {
+        ...user,
+        storedTimeZone,
+        availableProviders,
+        ...(demo ? { demo } : {}),
+      };
     }
   }
   throw new Error("Could not check your session. Try again.");

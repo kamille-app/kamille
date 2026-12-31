@@ -2,6 +2,7 @@
 use super::{Caller, Identity, email};
 use axum::http::HeaderMap;
 use serde_json::json;
+use sqlx::{Postgres, Transaction};
 use std::env;
 
 fn registration_policy(value: Option<&str>) -> Result<bool, &'static str> {
@@ -44,6 +45,49 @@ pub async fn create(
     tx.commit().await.map_err(|_| FAILED)
 }
 
+/// Find one account and take the same lock as sign-in.
+pub(crate) async fn lock(
+    tx: &mut Transaction<'_, Postgres>,
+    email: &str,
+) -> Result<String, &'static str> {
+    let email = email::address(email).ok_or("Invalid email address.")?;
+    let users = sqlx::query_scalar::<_, String>(
+        r#"SELECT id FROM public."user" WHERE lower(email)=$1 LIMIT 2 FOR UPDATE"#,
+    )
+    .bind(&email)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(|_| FAILED)?;
+    let [id] = users.as_slice() else {
+        return Err("Expected exactly one account for this email address.");
+    };
+    Ok(id.clone())
+}
+
+/// An invented person for the demo data. Nobody can sign in as them: the
+/// stored password is not a hash, and the address cannot receive a reset link.
+pub(crate) async fn create_demo_person(
+    tx: &mut Transaction<'_, Postgres>,
+    email: &str,
+    username: &str,
+    first: &str,
+    last: &str,
+) -> Result<String, &'static str> {
+    let body = json!({"username":username,"firstName":first,"lastName":last,"password":"not a real password"});
+    let signup = email::codes::signup_input(&body)?;
+    let id = email::codes::create_account(tx, email, signup, "nobody can sign in")
+        .await
+        .map_err(|_| FAILED)?
+        .ok_or("A demo friend already exists.")?;
+    // Notification mail goes only to verified addresses.
+    sqlx::query(r#"UPDATE public."user" SET email_verified=false WHERE id=$1"#)
+        .bind(&id)
+        .execute(&mut **tx)
+        .await
+        .map_err(|_| FAILED)?;
+    Ok(id)
+}
+
 pub enum Change<'a> {
     Enable,
     Disable,
@@ -63,17 +107,8 @@ pub async fn change(auth: &Identity, email: &str, change: Change<'_>) -> Result<
         _ => None,
     };
     let mut tx = auth.pool.begin().await.map_err(|_| FAILED)?;
-    // Take the same lock as sign-in before changing credentials or revoking sessions.
-    let users = sqlx::query_scalar::<_, String>(
-        r#"SELECT id FROM public."user" WHERE lower(email)=$1 LIMIT 2 FOR UPDATE"#,
-    )
-    .bind(&email)
-    .fetch_all(&mut *tx)
-    .await
-    .map_err(|_| FAILED)?;
-    let [id] = users.as_slice() else {
-        return Err("Expected exactly one account for this email address.");
-    };
+    // Lock before changing credentials or revoking sessions.
+    let id = &lock(&mut tx, &email).await?;
 
     if let Some(hash) = hash {
         let changed = sqlx::query(
