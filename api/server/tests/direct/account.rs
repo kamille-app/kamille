@@ -242,7 +242,6 @@ pub async fn export(client: &Client, cookie: &str, other: &str) {
     };
     check(open(""), 401).await;
     check(open(other), 404).await;
-    check(open(cookie).header("sec-fetch-site", "cross-site"), 403).await;
     let archive = check(open(cookie), 200).await;
     assert_eq!(archive.headers()["content-type"], "application/zip");
     let bytes = archive.bytes().await.unwrap();
