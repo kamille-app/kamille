@@ -34,6 +34,7 @@ BEGIN
     (aid,start_at,expiry,'List1',true,0,'track','Song1'),
     (aid,start_at,expiry,'List2',false,0,'track','Song1'),
     (aid,start_at,now()-interval '1 minute','liked-songs',false,0,'track','Song1');
+  UPDATE spotify_playlist_tracks SET added_at='2026-01-02T03:04:05Z' WHERE account_id=aid AND item_id='Missing';
   INSERT INTO spotify_play_sources(account_id,first_read_at,expires_at,played_at,track_id,playlist_id)
     VALUES (aid,start_at,expiry,start_at,'Song1','Other');
   INSERT INTO spotify_playlist_owners(account_id,first_read_at,expires_at,playlist_id,owner,details_enc,details_iv) VALUES

@@ -2,12 +2,7 @@
 //! envelopes, generated identifiers and provider jobs are built here.
 pub(super) mod diary;
 mod writes;
-use super::{
-    Contract, Writer,
-    effects::{self, AppInput},
-    input::invalid,
-    nutrition_routes::providers,
-};
+use super::{Contract, Writer, effects::AppInput, input::invalid, nutrition_routes::providers};
 use crate::{User, js_trim, pagination::param, parse_uuid};
 use axum::{
     Extension, Json, Router,
@@ -221,7 +216,7 @@ async fn read(
     path: MatchedPath,
     Path(params): Path<Params>,
     query: Query<Vec<(String, String)>>,
-    input: AppInput<false, false>,
+    _: AppInput<false, false>,
 ) -> Response {
     if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
         match path.as_str() {
@@ -316,59 +311,35 @@ async fn read(
             _ => {}
         }
     }
-    let user_id = user.id.clone();
     let segment = |key: &str| Path(params.get(key).cloned().unwrap_or_default());
-    let (action, response) = match path.as_str().trim_start_matches("/api/v1/nutrition/") {
-        "foods/{id}" => (
-            "nutrition.food",
-            crate::food_details::detail(reader, user, segment("id"))
-                .await
-                .into_response(),
-        ),
-        "foods/barcode/{code}" => (
-            "nutrition.barcode",
+    let response = match path.as_str().trim_start_matches("/api/v1/nutrition/") {
+        "foods/{id}" => crate::food_details::detail(reader, user, segment("id"))
+            .await
+            .into_response(),
+        "foods/barcode/{code}" => {
             crate::food_lookup::mobile::<false>(reader, user, segment("code"))
                 .await
-                .into_response(),
-        ),
-        "recipes" => (
-            "nutrition.recipes",
-            crate::recipe_reads::recipes(reader, user, query)
-                .await
-                .into_response(),
-        ),
-        "recipes/{id}" => (
-            "nutrition.recipe",
-            crate::recipe_reads::recipe(reader, user, segment("id"))
-                .await
-                .into_response(),
-        ),
-        "plan" => (
-            "nutrition.plan",
-            crate::expenditure::plan_reads::plan(reader, user, query)
-                .await
-                .into_response(),
-        ),
-        "expenditure" => (
-            "nutrition.expenditure",
-            crate::expenditure::expenditure::<false>(reader, user, query)
-                .await
-                .into_response(),
-        ),
-        "entries/{id}/picture-candidates" => (
-            "nutrition.candidates",
-            StatusCode::NO_CONTENT.into_response(),
-        ),
-        "photo-uploads" => ("nutrition.uploads", StatusCode::NO_CONTENT.into_response()),
+                .into_response()
+        }
+        "recipes" => crate::recipe_reads::recipes(reader, user, query)
+            .await
+            .into_response(),
+        "recipes/{id}" => crate::recipe_reads::recipe(reader, user, segment("id"))
+            .await
+            .into_response(),
+        "plan" => crate::expenditure::plan_reads::plan(reader, user, query)
+            .await
+            .into_response(),
+        "expenditure" => crate::expenditure::expenditure::<false>(reader, user, query)
+            .await
+            .into_response(),
+        "entries/{id}/picture-candidates" | "photo-uploads" => return paused(),
         _ => return failed(),
     };
-    if response.status() != StatusCode::NO_CONTENT {
-        return response;
-    }
-    let Some(pool) = writer.0 else {
+    if response.status() == StatusCode::NO_CONTENT {
         return paused();
-    };
-    effects::app(&pool, &user_id, action, json!(params), input).await
+    }
+    response
 }
 
 #[derive(serde::Serialize)]
