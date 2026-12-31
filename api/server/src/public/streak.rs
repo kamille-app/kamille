@@ -115,4 +115,78 @@ mod tests {
             assert!(!counts(&Method::PATCH, &format!("/api/{p}")));
         }
     }
+
+    /// One pattern for each alternative that is written out in a group.
+    fn alternatives(pattern: &str) -> Vec<String> {
+        let Some(open) = pattern.find('(') else {
+            return vec![pattern.into()];
+        };
+        let (mut depth, mut from, mut parts) = (0, open + 1, vec![]);
+        for (at, c) in pattern.char_indices().skip(open) {
+            depth += i32::from(c == '(') - i32::from(c == ')');
+            if depth == 0 || depth == 1 && c == '|' {
+                parts.push(&pattern[from..at]);
+                from = at + 1;
+            }
+            if depth == 0 {
+                break;
+            }
+        }
+        parts
+            .iter()
+            .flat_map(|part| {
+                alternatives(&format!("{}{part}{}", &pattern[..open], &pattern[from..]))
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn exclusions_and_imports_are_mounted_routes() {
+        use crate::public::inventory::{mounted, offline};
+        let changes: Vec<_> = mounted(&offline().await)
+            .into_iter()
+            .filter_map(|route| {
+                let (method, path) = route.split_once(' ')?;
+                (!matches!(method, "GET" | "OPTIONS" | "ANY"))
+                    .then(|| (method.parse::<Method>().unwrap(), path.to_owned()))
+            })
+            .collect();
+        let short = |path: &str| {
+            let path = path.strip_prefix("/api/")?;
+            Some(path.strip_prefix("v1/").unwrap_or(path).to_owned())
+        };
+        let unused: Vec<_> = EXCLUDED
+            .patterns()
+            .iter()
+            .flat_map(|p| alternatives(p))
+            .filter(|p| {
+                let rule = regex::Regex::new(p).unwrap();
+                !changes
+                    .iter()
+                    .any(|(_, path)| short(path).is_some_and(|p| rule.is_match(&p)))
+            })
+            .collect();
+        // This server has no operator routes. The browser app has the same list.
+        assert_eq!(unused, ["^admin/"], "No route has these paths");
+
+        let imports: Vec<_> = changes
+            .iter()
+            .filter(|(method, path)| path.contains("/imports/{id}/") && counts(method, path))
+            .map(|(_, path)| path.as_str())
+            .collect();
+        // Known difference: the app finishes an import with
+        // `/api/v1/{books,watching}/imports/{id}/start`, which does not count.
+        assert_eq!(
+            imports,
+            [
+                "/api/reading/imports/{id}/confirm",
+                "/api/watching/imports/{id}/confirm"
+            ]
+        );
+        for area in ["books", "watching"] {
+            let start = (Method::POST, format!("/api/v1/{area}/imports/{{id}}/start"));
+            assert!(changes.contains(&start));
+            assert!(!counts(&start.0, &start.1));
+        }
+    }
 }

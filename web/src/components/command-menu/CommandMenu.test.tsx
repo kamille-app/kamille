@@ -79,7 +79,7 @@ describe("CommandMenu", () => {
     expect(screen.getByText("Log food")).toBeInTheDocument();
     expect(screen.getByText("Health")).toBeInTheDocument();
     expect(screen.queryByText("Nutrition")).not.toBeInTheDocument();
-    expect(screen.getByText("Connectors")).toBeInTheDocument();
+    expect(screen.getByText("AI connectors")).toBeInTheDocument();
   });
 
   it("narrows to one category with Tab", () => {

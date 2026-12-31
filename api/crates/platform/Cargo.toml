@@ -18,6 +18,7 @@ sqlx = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt", "time"] }
 tracing = { workspace = true }
 unicode-normalization = { workspace = true }
+uuid = { workspace = true }
 
 [dev-dependencies]
 # The name server that the mail tests start.

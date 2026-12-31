@@ -2056,6 +2056,7 @@ dependencies = [
  "kamille-shared",
  "memchr",
  "percent-encoding",
+ "proc-macro2",
  "rand 0.8.8",
  "redis",
  "regex",
@@ -2097,6 +2098,7 @@ dependencies = [
  "tokio",
  "tracing",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]

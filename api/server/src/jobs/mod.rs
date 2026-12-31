@@ -49,7 +49,10 @@ pub use todoist::rehearse_refresh;
 mod whoop;
 
 use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
-use kamille_platform::settings;
+use kamille_platform::{
+    jobs::{poll_problem, prune},
+    settings,
+};
 use serde_json::{Value, json};
 use sqlx::{
     ConnectOptions, PgPool,
@@ -76,21 +79,6 @@ const EXPIRED: [&str; 7] = [
     "muse_activity_requests",
     "muse_measurement_requests",
 ];
-
-async fn prune(db: &PgPool, rule: &str, batch: i64, limit: usize) -> Result<i64, sqlx::Error> {
-    let mut total = 0;
-    for _ in 0..limit {
-        let n: i64 = sqlx::query_scalar("SELECT public.kamille_worker_prune($1)")
-            .bind(rule)
-            .fetch_one(db)
-            .await?;
-        total += n;
-        if n < batch {
-            break;
-        }
-    }
-    Ok(total)
-}
 
 async fn history(conn: &RedisConnectionOptions) -> Result<Value, ()> {
     let mut completed = 0;
@@ -302,33 +290,6 @@ async fn report_failure(db: &PgPool, job: &Job, error: &bullmq::Error) {
     record_problem(db, job.name()).await;
 }
 
-async fn poll_problem(db: &PgPool, provider: &str, problems: Vec<uuid::Uuid>) -> Result<(), ()> {
-    if !problems.is_empty() {
-        let enabled = match std::env::var("PROBLEM_ALERTS_EMAIL")
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "on" => true,
-            "off" => false,
-            _ => std::env::var("NODE_ENV").as_deref() == Ok("production"),
-        };
-        if sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_poll_problem($1,$2,$3)")
-            .bind(provider)
-            .bind(problems)
-            .bind(enabled)
-            .fetch_one(db)
-            .await
-            .map_err(|_| ())?
-            && crate::identity::worker_alert(db, &format!("{provider}-poll"))
-                .await
-                .is_err()
-        {
-            tracing::warn!("could not confirm provider poll alert delivery");
-        }
-    }
-    Ok(())
-}
 async fn record_problem(db: &PgPool, name: &str) {
     let safe = if schedules::native(name)
         || matches!(
