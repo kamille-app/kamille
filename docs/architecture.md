@@ -1,0 +1,415 @@
+# How Kamille is built
+
+This guide is for people who want to change the code. It takes about fifteen
+minutes and names the file to start reading in for each part. It has four parts.
+
+1. [How it is today](#how-it-is-today)
+2. [Where it is going](#where-it-is-going)
+3. [Where a change goes](#where-a-change-goes)
+4. [Which tests prove what](#which-tests-prove-what)
+
+## How it is today
+
+One Rust program does all the work on the server. It answers the web app, the
+mobile app and AI assistants, and it runs the background jobs in the same process.
+
+```text
+ browser                     mobile app, assistants, webhooks
+    |                                       |
+    v                                       v
++--------------------------------------------------+
+| web container: Caddy                             |
+| serves the built web app, forwards the rest      |
++--------------------------------------------------+
+                         |
+                         v
++--------------------------------------------------+     +------------------+
+| kamille-api                                      |---->| Strava, Todoist, |
+| routes + sign-in + limits  |  scheduler + jobs   |     | TMDB, mail, ...  |
++--------------------------------------------------+     +------------------+
+     |  five separate logins    |             |
+     v                          v             v
+ PostgreSQL                   Redis      S3 storage
+ all data, features           job        photos and
+ write through functions      queues     imported files
+```
+
+### Crates
+
+Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
+
+| Crate | What it holds |
+| --- | --- |
+| [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
+| [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
+
+Most features are still files in `api/server/src`.
+
+- [public/](../api/server/src/public/mod.rs) holds the routes. A file such as
+  `app_tasks.rs` serves the mobile app, `task_routes.rs` the web app.
+- The files directly in `api/server/src` hold queries, calculations and some
+  handlers that `public/` mounts. Those named `mobile_*` mostly serve the app.
+- [lib.rs](../api/server/src/lib.rs) lists what the binaries, the tests and the
+  examples share: accounts, jobs and a few provider helpers.
+  [main.rs](../api/server/src/main.rs) declares the rest and starts everything.
+
+[scripts/crate-layers.py](../scripts/crate-layers.py) runs in CI and enforces
+which crate may use which.
+
+- `shared` stays pure. `platform` may use only `shared`.
+- A feature crate may use both, but no other feature.
+- In a feature crate `src/core` knows no framework, no database and no
+  `kamille-platform`. `src/outbound` does not know `src/inbound`.
+
+An exception goes in [layers.toml](../api/layers.toml) with a reason. One that is
+no longer needed fails the check. There is no feature crate yet, so today only the
+rules for `shared` and `platform` have something to check.
+
+### How a request travels
+
+Start with `router` and `boundary` in
+[public/mod.rs](../api/server/src/public/mod.rs).
+
+1. **Outer checks.** `boundary` sets a time limit of 45 seconds and writes one log line.
+   Inside it, `dispatch` finds the client's address
+   ([network.rs](../api/server/src/public/network.rs)), drops every header that is not on
+   its list, and refuses a change to a web route if it comes from another site.
+2. **Route.** There are four main groups: web routes under `/api`, app routes under
+   `/api/v1`, `/api/auth` for sign-in, and routes that check their own
+   credentials, such as webhooks, `/mcp` and OAuth. A few pages, such as public profiles
+   and `/readyz`, work without a session.
+3. **Sign-in.** `authenticated` asks [identity](../api/server/src/identity/mod.rs)
+   for the session. The web uses only the cookie, the app only the bearer token.
+4. **Limits.** [limits.rs](../api/server/src/public/limits.rs) counts reads and
+   writes per account in memory, and signed-out requests per network. Some routes
+   have a limit of their own.
+5. **Input.** Many writes take `Input` ([input.rs](../api/crates/platform/src/input.rs))
+   or `AppInput` ([app.rs](../api/crates/platform/src/input/app.rs)), which check the size
+   and the JSON. Older handlers check the body themselves. Changes from the app carry an
+   `Idempotency-Key`: the same request again gives the same result without doing the change
+   again, and the same key with other content is refused.
+6. **Turn.** One account changes its tasks one request at a time, except for comments and
+   goals. With `Input` and `AppInput`, one `Idempotency-Key` also runs once at a time. The
+   others wait up to five seconds in [lane.rs](../api/crates/platform/src/lane.rs), before they
+   take a database connection that all accounts share. After that the answer is 503. A task
+   change that waits too long in the database gets the same answer.
+7. **Handler.** It reads through the reader login, or through a function if the reader may
+   not see the data. It writes through a function.
+
+The log line has the route's pattern, the method, the status and the time, and nothing
+about the person.
+Limits and sizes are in the [API notes](../api/README.md#request-boundaries).
+
+### Database logins
+
+Each part of the API has a login that can do only its own work. A mistake in a read
+route then cannot change data or show a password hash.
+
+| Login | What it may do | Start in |
+| --- | --- | --- |
+| Reader | Read the columns listed in [reader.json](../api/reader.json), in read-only transactions | [database.rs](../api/crates/platform/src/database.rs) |
+| Writer | Call the `kamille_api_*` functions in [writer-grants.ts](../api/writer-grants.ts). It has no access to any table. | [writer_db.rs](../api/server/src/writer_db.rs) |
+| Identity | Read and change accounts, sessions and passwords, directly in their tables | [auth.sql](../api/grants/auth.sql), [runtime.rs](../api/server/src/identity/runtime.rs) |
+| Jobs | Call the `kamille_worker_*` functions | [jobs.sql](../api/grants/jobs.sql), [jobs/mod.rs](../api/server/src/jobs/mod.rs) |
+| Push | Call the few functions that push messages need | the same two files |
+
+The owner of the schema is a sixth login. It sets up and migrates the database, and the
+`kamille` tool uses it. The API does not have it. Each API login has a small pool of its
+own, so slow reads cannot use up the connections for sign-in. Without background jobs, the
+API uses only the first three.
+
+The reader sees most features' tables, such as tasks, workouts and food. It has no access
+to `user`, `session`, `activity_comments`, the tables named `spotify_*` and some others
+that `ready` in `database.rs` names. For those it gets views that leave out what it may not
+see, such as `kamille_api_music_plays`. Some data, such as the feed, is read by the writer
+login through a function.
+
+### SQL in the repository
+
+Start with [api/migrations](../api/migrations). `0001_initial.sql` holds the whole
+first schema with its functions. Search it for `CREATE FUNCTION public.` and a name.
+
+- A migration runs once, in order and in a transaction. Published files never change.
+- The [grants](../api/grants) are applied again on every deploy. The SQL for the
+  reader and the writer is generated from `reader.json` and `writer-grants.ts`.
+- **The list of writer functions exists twice**, for the grants and in `writer_db.rs`. A
+  [test](../api/writer-grants.test.ts) compares them.
+  With the second the API checks at startup and in `/readyz` that the login can call
+  every function it needs and has no rights on tables. If not, it does not start, or
+  answers 503. Extra functions are fine if they are as well protected, so a deploy can
+  add them while the previous version runs.
+
+The API never migrates by itself. See
+[migrations and database access](../api/README.md#migrations-and-database-access).
+
+### Background jobs
+
+Start with [registry.json](../api/server/src/jobs/registry.json), the list of all
+jobs with their queues and schedules. [schedules.rs](../api/server/src/jobs/schedules.rs)
+installs the schedules in Redis and [jobs/mod.rs](../api/server/src/jobs/mod.rs)
+runs the jobs.
+
+A request almost never puts a job into Redis. An SQL function stores the work to do, for
+example in the table `kamille_api_effects`, usually in the same transaction as the
+change itself. A loop in [jobs/effects.rs](../api/server/src/jobs/effects.rs), called a
+pump, picks it up and either does the work or adds a job. A crash in between does not
+lose it. **There is one exception.** If push messages are on, the pages of a library import
+add their push message to Redis directly (`notify_devices` in `jobs/mod.rs`). That one is
+lost if Redis does not answer.
+
+A job that syncs a connected service works in short steps: take the work from the database,
+call the service without an open transaction, store the result. Each step names its run or
+its lease, so a job that lost its turn cannot save an old answer. Read
+[jobs/spotify/mod.rs](../api/server/src/jobs/spotify/mod.rs) as an example.
+[Background jobs](rust-jobs.md) describes every queue, job and flag.
+
+### Outside services
+
+Each client is next to the code that uses it. There is no common client yet.
+
+| Services | Where |
+| --- | --- |
+| Strava, Spotify, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
+| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
+| Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
+| Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
+| Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
+| Ending an old Apple sign-in when an account is deleted | [legacy_apple.rs](../api/server/src/identity/legacy_apple.rs) |
+
+[public/integrations.rs](../api/server/src/public/integrations.rs) starts and ends
+connections for the web, and a job does the part that calls the service. Provider tokens are stored encrypted
+([integration_key.rs](../api/crates/platform/src/integration_key.rs)).
+[Optional integrations](integrations.md) explains what each service needs.
+
+### Assistant connector
+
+Start with [public/mcp.rs](../api/server/src/public/mcp.rs). `/mcp` speaks the Model
+Context Protocol. [catalog.json](../api/server/src/public/mcp/catalog.json) is the
+list of tools that assistants see, and [native.rs](../api/server/src/public/mcp/native.rs)
+sends almost every call to a file in `mcp/native/`. Assistants sign in through
+[public/oauth.rs](../api/server/src/public/oauth.rs) or with a token from the settings.
+Some tables, functions and paths still use the connector's old name, Muse.
+See [AI assistants](assistants.md).
+
+### Mail
+
+Start with [mail.rs](../api/server/src/identity/email/mail.rs), the only place that
+sends mail. The API checks the mail settings at startup and logs whether mail is on.
+A process that did not run this check cannot send. Settings are in
+[email and privacy contacts](origins.md#email-and-privacy-contacts).
+
+### Files and storage
+
+Start with [public/files.rs](../api/server/src/public/files.rs). Photos and imports are
+in S3 storage. The database knows who owns a file and who may see it. The API checks
+that, then gives the browser a signed address that works for a limited time. Browsers
+upload and download with such an address, not through the API. Shared pictures can have the
+bucket's public address instead. The API reads an upload to check and resize it. Resizing is in
+[pictures.rs](../api/server/src/public/pictures.rs) and deletion in
+[jobs/storage.rs](../api/server/src/jobs/storage.rs). See
+[storage origin](origins.md#storage-origin).
+
+### How the web app talks to the API
+
+The [web app](../web/src/routes) is static files. There is no JavaScript server. It
+calls the same origin it came from: [Caddy](../web/Caddyfile) forwards `/api`, `/mcp`
+and the OAuth paths to the API. In development [Vite](../web/vite.config.ts) does this.
+[lib/http/api.ts](../web/src/lib/http/api.ts) adds the API's origin if it is a different
+one. The session is a cookie that scripts cannot read.
+See [building the web app](spa-build.md).
+
+## Where it is going
+
+**This part is a direction. Most of it does not exist yet.** The code today is as
+described above.
+
+`api/server` is too large to understand or compile in parts. The plan is one crate
+per feature, in this order:
+
+1. music
+2. connections
+3. books
+4. watching
+5. imports
+6. social
+7. health
+8. fitness
+9. nutrition
+10. productivity
+11. identity
+
+Each gets the same three folders, for example in `api/crates/music/src/`.
+
+| Folder | What goes there |
+| --- | --- |
+| `core/` | Types and rules. No I/O, so tests need no database. |
+| `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers |
+| `outbound/` | What the feature calls: the database and outside services |
+
+- **It stays one program to deploy.** `api/server` puts the features together.
+- **Traits only in front of outside services**, so that a test can replace them.
+  Code that uses the database calls it directly.
+- **SQL functions stay, called with SQLx.** Plain reads move to SeaORM over time.
+  Today only [identity](../api/server/src/identity/mod.rs) uses SeaORM.
+- **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
+  crates would depend on each other.
+- **A move changes no behavior.** Routes, answers and settings stay the same.
+
+These pull requests are the first steps:
+
+- [#39](https://github.com/kamille-app/kamille/pull/39) moved the encryption key and the origin helpers to `platform`.
+- [#41](https://github.com/kamille-app/kamille/pull/41) made mail depend on a check at startup.
+- [#42](https://github.com/kamille-app/kamille/pull/42) moved small JSON and paging helpers from music to `shared`.
+- [#45](https://github.com/kamille-app/kamille/pull/45) removed calls to a worker that no longer exists.
+
+Until a feature has its crate, put new code next to the existing code. Do keep
+calculations in functions of their own, without a request or a query in them. They can
+then move to `core/` as they are.
+
+## Where a change goes
+
+Some lists have to change together. A check finds most mistakes, but not all. Where
+nothing checks it, this guide says so.
+
+### A route
+
+1. Write the handler in the file of its area in `api/server/src/public/` and add it to
+   the router in that file. App routes start with `/api/v1`.
+2. Add it to [routes.json](../api/routes.json).
+3. If it reads a new column, add that to [reader.json](../api/reader.json).
+4. For an app route, describe it in [docs/api-v1](api-v1.md). Give each JSON example a name.
+5. Test it over HTTP in [tests/direct](../api/server/tests/direct).
+
+The web container answers 404 for `/api/admin`, `/api/private` and `/api/internal`,
+so do not use those names.
+
+| If you forget | What happens |
+| --- | --- |
+| To mount a route that is in `routes.json` | `cargo test` fails |
+| To list a route that is mounted | **Nothing notices.** [#38](https://github.com/kamille-app/kamille/pull/38) adds this check. |
+| A column in `reader.json` | The query fails. Only a test with a database shows it. |
+| The documentation | **Nothing notices.** The web tests check only that examples are named and valid JSON. |
+
+### A migration
+
+Add `api/migrations/NNNN_what_it_does.sql` with the next number, without `BEGIN` and
+`COMMIT`. The migrator refuses a gap or a changed file.
+
+The previous version of the API may still be running while a deploy migrates. Do not
+remove or rename a table or column that it uses. Do that in a later release. See
+[update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
+
+### An SQL function
+
+Create it in a migration. Copy the header of a similar one: `SECURITY DEFINER`, a
+fixed `search_path`, and `REVOKE ALL ... FROM PUBLIC`. Then give it to a login.
+
+**A `kamille_api_*` function** needs
+
+- its signature in [writer-grants.ts](../api/writer-grants.ts) and in `expected` in
+  [writer_db.rs](../api/server/src/writer_db.rs), both with the type of the result
+- its grant in [writer-grants.test.ts](../api/writer-grants.test.ts), and there also the
+  number of functions, and the name if the result is not `jsonb`
+
+If you forget one, `bun test ./api/writer-grants.test.ts` fails. If you forget the `REVOKE`,
+applying the writer's grants fails, and with it `api/parity/ci.sh`.
+
+**A `kamille_worker_*` function** needs
+
+- its grant in [jobs.sql](../api/grants/jobs.sql)
+- a line in `connect_database` in [jobs/mod.rs](../api/server/src/jobs/mod.rs)
+- for the push login only, also the number of functions in the test named below
+
+If the second is missing, `cargo test` fails in `exclusive_functions_match_the_startup_check`
+([kamille-migrate.rs](../api/server/src/bin/kamille-migrate.rs)). That test also lists six older
+functions that the startup check leaves out. If both are missing, the job fails when it calls
+the function.
+
+**Do not remove a function of either kind, or change its arguments or its result.** During a
+deploy the previous version still calls it, and checks at startup that it exists. Add one with
+a new name.
+
+### A background job
+
+1. Add it to [registry.json](../api/server/src/jobs/registry.json). A scheduled job in
+   the queue `kamille` also goes in [maintenance.json](../api/server/src/jobs/maintenance.json).
+2. Add its handler where [jobs/mod.rs](../api/server/src/jobs/mod.rs) compares job names.
+   For other jobs, also add the name to `record_problem`, or its failures are recorded as `unknown`.
+3. To start it from a request, store the work to do through an SQL function and pick it up in a pump.
+4. Describe it in [background jobs](rust-jobs.md) and test it in the
+   [queue rehearsal](../scripts/queue-maintenance.sh).
+
+The rehearsal compares the installed schedules with the registry. A job without a
+handler fails only when it runs. **Do not simply edit an existing schedule.** The API
+refuses to start if Redis has another definition under the same ID.
+
+### A setting
+
+Read it with `env::var` where it is used. If a wrong value is dangerous, check it at
+startup. Say what happens without it.
+
+A setting that every installation needs goes in [compose.yaml](../compose.yaml). The API
+container reads optional ones from `.env.integrations`. Describe it in the guide for its
+topic, such as [hosting](self-hosting.md), [integrations](integrations.md) or
+[origins](origins.md). **Nothing checks this yet.**
+[#54](https://github.com/kamille-app/kamille/pull/54) adds a reference of all settings and a
+check that compares it with the code.
+
+### An assistant tool
+
+1. Add it to [catalog.json](../api/server/src/public/mcp/catalog.json) and handle its name
+   in a file in `mcp/native/`.
+2. Update the digest in [connector-schema.ts](../api/parity/connector-schema.ts). It is
+   there so that nobody changes the list by accident. Both rehearsals fail without it.
+3. Replace the table in [AI assistants](assistants.md#tools). **Nothing checks this.**
+
+Mark a tool that only reads with `readOnlyHint`. An assistant without write access
+sees only those.
+
+### Something else
+
+| Change | Also do |
+| --- | --- |
+| A Rust dependency | Run [rust-notices.py](../scripts/rust-notices.py). CI compares the notices. |
+| A file that signs uploads | Update the [web test](../web/src/lib/files/staged-upload.guard.test.ts) that lists those files. |
+| A renamed Rust or SQL file | Run the web tests too. Some of them read files in `api/`. |
+| A document or a file that one links to | Run `python3 scripts/doc-links.py`. |
+
+## Which tests prove what
+
+Run everything from the repository root. The times are from CI and include compiling
+the tests. See also the [prerequisites](../api/README.md#local-verification) and the
+[full list of commands](releasing.md#check-a-change-locally).
+
+| Suite | What it proves | Time |
+| --- | --- | --- |
+| Rust unit tests<br>`cargo test --locked --manifest-path api/Cargo.toml --workspace` | Calculations, parsing, limits, turns, that listed routes exist, and that app routes need a token. No database. | 2 min |
+| HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 3 min |
+| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 3 min |
+| Account tool<br>`cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | The `kamille` command with a real database | 5 s after the unit tests |
+| Repeated deploys<br>`bash scripts/migrate-deploy-test.sh` | That `kamille-migrate deploy` can run again on an existing database | 30 s |
+| Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 2 to 3 min |
+| Browser check<br>`(cd web && bun run --bun build:spa && bun run --bun test:spa)` | The built web app starts in Chromium with made-up answers and a strict security policy | 15 s |
+| [Browser suite](smoke.md) | People's real paths through the web app, API and database. macOS only, not in CI. | several minutes |
+| Compose rehearsal<br>`bash scripts/compose-test.sh` | A new installation, with both images built from the source: start, sign-in, upload, backup and restore. Needs Docker. | 7 min |
+
+`api/parity/ci.sh` has two halves. The first runs the HTTP tests in
+[tests/public_api.rs](../api/server/tests/public_api.rs) and the sign-in tests. It also
+compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
+second takes away one right, index or trigger at a time and expects `/readyz` to answer 503.
+
+### Run one alone
+
+- **A Rust unit test:** add a part of its name.
+  `cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-api lane::`
+- **A web test:** name the file.
+  `(cd web && bun run --bun test src/lib/http/api.test.ts)`
+- **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
+- **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
+- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
+  Both build on data that earlier steps left.
+
+`cargo test` skips the tests marked `#[ignore]`, because they need a database that one of
+the scripts prepares. A passing `cargo test` therefore says nothing about a query.

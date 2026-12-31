@@ -14,13 +14,7 @@ dc() {
 }
 # Run the block that follows this marker in the backup guide, as it is written.
 documented() {
-  awk -v marker="<!-- compose-test: $1 -->" '
-    { sub(/^ +/, "") }
-    $0 == marker { found = 1; next }
-    found && $0 == "```sh" { block = 1; next }
-    block && $0 == "```" { exit }
-    block' docs/backup.md >"$scratch/$1.sh"
-  test -s "$scratch/$1.sh"
+  sh scripts/doc-block.sh "compose-test: $1" docs/backup.md >"$scratch/$1.sh"
   (cd "$install" && env -i HOME="$HOME" PATH="$PATH" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" \
     COMPOSE_PROJECT_NAME="$project" GIT_DIR="$source" sh -e "$scratch/$1.sh")
 }
@@ -65,7 +59,7 @@ openssl rand -hex 24 >"$scratch/pass"
 cli users reset-password "$email" <"$scratch/pass"
 # Back up with the documented commands, which also stop the stack. Then restart
 # on retained volumes, including migration and object-store setup.
-echo '# Optional API settings' >"$install/.env.integrations"
+cp .env.integrations.example "$install/.env.integrations"
 stack exec -T redis redis-cli set compose-test:backup kept | grep -qx OK
 documented back-up
 stack up -d
@@ -107,6 +101,9 @@ setting KAMILLE_WEB_TRUSTED_PROXIES 172.16.83.1
 echo 'KAMILLE_HSTS=max-age=600; includeSubDomains' >>"$install/.env"
 signed_in_from 198.51.100.7
 transport 'max-age=600; includeSubDomains'
+echo 'KAMILLE_WEB_PORT=8081' >>"$install/.env"
+stack up -d web
+curl --noproxy '*' --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8081/readyz >/dev/null
 # Delete everything, including the settings, and restore the backup. The state
 # of the registrations and .env must be the ones from before the later changes.
 stack down -v
@@ -115,7 +112,7 @@ mkdir "$install"
 cp compose.yaml "$install/"
 documented restore
 grep -qx 'KAMILLE_PUBLIC_ORIGIN=http://localhost:8080' "$install/.env"
-test -f "$install/.env.integrations"
+cmp .env.integrations.example "$install/.env.integrations"
 test "$(cat "$scratch/kamille-backup-1/revision")" = "$(git rev-parse HEAD)"
 # A second restore must be refused, and must leave nothing behind that points
 # at the installation that is now there.
