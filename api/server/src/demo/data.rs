@@ -1,5 +1,5 @@
-//! What the demo account contains. The people, musicians and the TV show are
-//! invented. The books and films are real titles in the public domain.
+//! What the demo account contains. The people, musicians, films and the TV show
+//! are invented. The books are real titles in the public domain.
 
 /// Book and film catalogues use the provider's numbers as keys. These are far
 /// above any number in use, so a demo row never hides or changes a real one.
@@ -672,134 +672,136 @@ pub(super) const READ: &[(i64, i64, f64, &str)] = &[
     (39, 17, 4.5, "That ending."),
 ];
 
-/// Title, year, minutes, genre and a line about it.
+/// Title, year, minutes, genre and a line about it. An import of somebody's film
+/// diary takes a film with the same title and year without asking. So the titles
+/// are invented, and long enough that no real film should have one of them.
 pub(super) type Film = (&'static str, i32, i32, &'static str, &'static str);
 pub(super) const FILMS: &[Film] = &[
     (
-        "Nosferatu",
+        "The Tenant of Crookstair House",
         1922,
         94,
         "Horror",
-        "A clerk travels to a castle whose owner sleeps by day.",
+        "A clerk rents a room from a landlord who only appears after dark.",
     ),
     (
-        "The General",
+        "Full Steam to Pepperwick",
         1926,
         79,
         "Comedy",
-        "An engineer chases his stolen locomotive across the front line.",
+        "A station cook chases the train that left with her stove.",
     ),
     (
-        "Metropolis",
+        "The City Beneath Platform Zero",
         1927,
         153,
         "Science Fiction",
-        "The son of a city's ruler discovers who keeps it running.",
+        "A tram inspector finds out who keeps the lights on upstairs.",
     ),
     (
-        "His Girl Friday",
+        "Hold the Morning Edition, Mabel",
         1940,
         92,
         "Comedy",
-        "An editor tries to keep his best reporter, who is also his former wife.",
+        "Two reporters on rival papers have one telephone and one night.",
     ),
     (
-        "Charade",
+        "Four Umbrellas in Montparnasse",
         1963,
         113,
         "Mystery",
-        "A widow in Paris is followed by men who want a fortune she has never seen.",
+        "A hat maker in Paris is handed the wrong umbrella three days in a row.",
     ),
     (
-        "Safety Last!",
+        "Eleven Floors to Lunch",
         1923,
         74,
         "Comedy",
-        "A shop clerk ends up climbing the outside of a department store.",
+        "A messenger takes the outside of the building because the lift is full.",
     ),
     (
-        "Night of the Living Dead",
+        "What the Cellar Kept Warm",
         1968,
         96,
         "Horror",
-        "Strangers barricade themselves in a farmhouse.",
+        "Five strangers wait out a snowstorm in a farmhouse with one locked door.",
     ),
     (
-        "Sunrise",
+        "The Ferryman Borrows a Suit",
         1927,
         94,
         "Drama",
-        "A couple from the country spends a day in the city.",
+        "A ferryman has one day in the city to say what he never said.",
     ),
     (
-        "Sherlock Jr.",
+        "The Sleepy Projectionist's Revenge",
         1924,
         45,
         "Comedy",
-        "A projectionist dreams himself into the film.",
+        "A projectionist nods off and wakes up on the wrong side of the screen.",
     ),
     (
-        "Carnival of Souls",
+        "The Organist at Gull Point",
         1962,
         78,
         "Horror",
-        "After an accident, an organist is drawn to an empty pavilion.",
+        "A musician takes a job in a pier theater that closed years ago.",
     ),
     (
-        "Detour",
+        "Nine Miles Past Sundry",
         1945,
         68,
         "Crime",
-        "A hitchhiker makes one bad decision after another.",
+        "A salesman gives a lift to the one person who knows his real name.",
     ),
     (
-        "The Cabinet of Dr. Caligari",
+        "Professor Umbra's Tilted Fair",
         1920,
         76,
         "Horror",
-        "A fairground hypnotist presents a man who tells the future.",
+        "A traveling fair sets up overnight, and nobody saw it arrive.",
     ),
     (
-        "The Gold Rush",
+        "Gold, Beans and a Borrowed Mule",
         1925,
         95,
         "Comedy",
-        "A prospector looks for gold and finds company.",
+        "Two prospectors find everything but gold.",
     ),
     (
-        "The Passion of Joan of Arc",
+        "The Quiet Witness of Arles",
         1928,
         82,
         "Drama",
-        "The trial, mostly in faces.",
+        "A trial, mostly in faces.",
     ),
     (
-        "A Trip to the Moon",
+        "By Cannon to the Cheese",
         1902,
         13,
         "Science Fiction",
-        "Astronomers travel by cannon.",
+        "A society of bakers sets out to settle what the moon is made of.",
     ),
     (
-        "The Phantom of the Opera",
+        "Someone Below the Orchestra Pit",
         1925,
         107,
         "Horror",
-        "Someone lives under the opera house.",
+        "The second violin hears a third violin.",
     ),
     (
-        "Wings",
+        "Two Pilots and a Postcard from Etta",
         1927,
         144,
         "War",
-        "Two pilots from the same town love the same woman.",
+        "Two friends get the same postcard from the same person.",
     ),
     (
-        "D.O.A.",
+        "I Should Like to Report Myself Missing",
         1949,
         84,
         "Crime",
-        "A man reports a murder: his own.",
+        "A man walks into a police station to look for himself.",
     ),
 ];
 /// Days ago, rating out of ten, review and whether it is a favorite.

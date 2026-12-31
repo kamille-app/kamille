@@ -13,12 +13,13 @@ Fills one account with four months of invented data. Set EMAIL_DELIVERY to the
 value that the API uses. Unless it is off or allowlist, add --mail-is-live to
 confirm that you mean an installation that sends mail to real people.";
 
-const STAYS: &str = "What the account added itself stays, but not its changes to demo rows, nor subtasks \
-     that it added to demo tasks.";
+const STAYS: &str = "What the account added itself stays, but not its changes to demo rows, its subtasks \
+     under demo tasks, its diary entries on demo titles, nor a goal that it set in the demo plan.";
 const DEMO_PLAN: &str = "The weekly check-in of the invented nutrition plan sends nothing: its mail, push \
      message and notice are switched off in the notification settings of the account.";
 const OWN_PLAN: &str = "The account has a nutrition plan of its own. The invented food can make its weekly \
-     check-in due. The app then sends mail about it, unless the account switched that off.";
+     check-in due, and the check-in calculates from it. The app then sends mail about it, unless \
+     the account switched that off.";
 /// What a job or a person can still cause later. The list is in docs/cli.md, too.
 const MAIL: &str = "Where the server sends mail, this account can still get\n\
     - the daily, weekly or monthly summary, if the account switches it on. It contains the invented data.\n\

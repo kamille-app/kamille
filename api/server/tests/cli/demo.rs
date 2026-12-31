@@ -431,6 +431,111 @@ async fn demo_data_sends_nothing_later() {
     );
 }
 
+/// Somebody works with the demo data before it is refreshed or removed.
+#[tokio::test]
+#[ignore = "requires PostgreSQL 16 initdb and pg_ctl on PATH"]
+async fn demo_data_can_be_replaced_after_it_was_used() {
+    let f = Fixture::new(&[(FIRST, "demo"), (SECOND, "other")]).await;
+    let [me, other] = [f.id(FIRST).await, f.id(SECOND).await];
+
+    // A new goal takes over the programme of the demo plan.
+    let new_goal =
+        "SELECT public.kamille_api_direct_plan($me,gen_random_uuid(),now()::date,NULL,NULL,
+        '{\"goalType\":\"gain\",\"rateMilliPct\":200,\"weightCentiKg\":7000}')";
+    let moved =
+        "SELECT count(*)=2 AND (SELECT bool_and(g.is_active AND g.id::text NOT LIKE '5eedda7a-%')
+          FROM public.nutrition_programs p JOIN public.nutrition_goals g ON g.id=p.goal_id
+         WHERE p.id::text LIKE '5eedda7a-%') FROM public.nutrition_goals";
+    f.seed(&[SECOND], true);
+    f.run(new_goal, &other, "").await;
+    assert!(f.yes(moved).await);
+    f.seed(&[SECOND, "--remove"], true);
+    assert!(
+        f.yes("SELECT NOT EXISTS (SELECT FROM public.nutrition_goals) AND NOT EXISTS (SELECT FROM public.nutrition_programs)")
+            .await
+    );
+    f.seed(&[SECOND], true);
+    f.run(new_goal, &other, "").await;
+    f.seed(&[SECOND, "--refresh"], true);
+    f.seed(&[SECOND, "--remove"], true);
+
+    f.seed(&[FIRST], true);
+    // Own tasks in a demo section and in a demo project that is archived later,
+    // and an own project inside a demo project.
+    f.run(
+        "INSERT INTO public.task_projects(id,user_id,parent_project_id,name,created_at,updated_at)
+           SELECT '70000000-0000-4000-8000-000000000001',$me,id,'My project',now(),now()
+             FROM public.task_projects WHERE name='Home';
+         INSERT INTO public.tasks(id,user_id,project_id,section_id,content,created_at,updated_at)
+           SELECT '70000000-0000-4000-8000-000000000002'::uuid,$me,project_id,id,'Mine',now(),now()
+             FROM public.task_sections WHERE name='This week'
+           UNION ALL SELECT '70000000-0000-4000-8000-000000000003',$me,id,NULL,'Mine',now(),now()
+             FROM public.task_projects WHERE name='Training'
+           UNION ALL SELECT '70000000-0000-4000-8000-000000000004',$me,id,NULL,'Mine',now(),now()
+             FROM public.task_projects WHERE name='My project';
+         SELECT public.kamille_api_task_structure($me,gen_random_uuid(),'project',id,'{\"isArchived\":true}')
+           FROM public.task_projects WHERE name='Training'",
+        &me,
+        "",
+    )
+    .await;
+    // What the job for product pictures does, with the names of the demo foods.
+    // One of them is in the person's own log, and one has the person's own photo.
+    let pictures = "INSERT INTO public.nutrition_log_entries(user_id,entry_kind,food_name,local_date,logged_hour,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,created_at,updated_at)
+           SELECT $me,'quick_add','Banana',now()::date,12,90,1,20,0,2,now(),now()
+            WHERE NOT EXISTS (SELECT FROM public.nutrition_log_entries WHERE entry_kind='quick_add');
+         DO $$ BEGIN WHILE EXISTS (SELECT FROM public.nutrition_log_entries WHERE food_key IS NULL) LOOP
+           PERFORM public.kamille_worker_food_keys((SELECT jsonb_agg(jsonb_build_object('id',entry,'looking',true,'name',food->>'foodName',
+             'key',replace(replace(lower(food->>'foodName'),', cooked',''),',',''))) FROM public.kamille_worker_food_entries()));
+         END LOOP; END $$;
+         UPDATE public.nutrition_user_food_pictures SET choice='own' WHERE food_key='honey'";
+    f.run(pictures, &me, "").await;
+    assert!(
+        f.yes("SELECT count(*)>20 AND bool_or(food_key='brown rice') FROM public.nutrition_user_food_pictures")
+            .await
+    );
+    // A name that no entry has any more: somebody changed it in the log.
+    f.run(
+        "UPDATE public.nutrition_log_entries SET food_name='Rice',food_key=NULL WHERE food_key='brown rice'",
+        "",
+        "",
+    )
+    .await;
+    let kept = "SELECT array_agg(food_key ORDER BY food_key)=ARRAY['banana','honey'] FROM public.nutrition_user_food_pictures";
+    let projects = "SELECT string_agg(name||CASE WHEN archived_at IS NULL THEN '' ELSE ' (archived)' END,',' ORDER BY name,archived_at NULLS FIRST)
+        ='Home,Inbox,Lisbon in spring,My project,Training,Training (archived),Work' FROM public.task_projects WHERE user_id=(SELECT user_id FROM public.tasks WHERE id='70000000-0000-4000-8000-000000000002')";
+    let mine = "SELECT count(*)=3 AND bool_or(s.name='This week') FROM public.tasks t LEFT JOIN public.task_sections s ON s.id=t.section_id
+        WHERE t.id::text LIKE '70000000-%'";
+    for _ in 0..2 {
+        f.seed(&[FIRST, "--refresh"], true);
+        assert!(f.yes(kept).await);
+        assert!(f.yes(projects).await);
+        assert!(f.yes(mine).await);
+        assert!(
+            f.yes("SELECT count(*)=4 FROM public.task_sections").await,
+            "a section was made twice"
+        );
+        f.run(pictures, &me, "").await;
+    }
+    f.seed(&[FIRST, "--remove"], true);
+    assert!(f.yes(kept).await);
+    assert!(
+        f.yes(
+            "SELECT lookup.identity_key='banana' FROM public.kamille_worker_picture_lookup() lookup"
+        )
+        .await
+    );
+    assert!(f.yes(mine).await);
+    // Only what holds something of the person is left.
+    assert!(
+        f.yes("SELECT string_agg(name,',' ORDER BY name)='Home,My project,Training,Work' FROM public.task_projects")
+            .await
+    );
+    assert!(f.yes("SELECT count(*)=1 FROM public.task_sections").await);
+    f.seed(&[FIRST, "--force"], true);
+    assert!(f.yes(projects).await);
+}
+
 /// Somebody connects a real service to an account that has demo data. Whoop then
 /// takes over the row of the demo connection, with its ID.
 #[tokio::test]

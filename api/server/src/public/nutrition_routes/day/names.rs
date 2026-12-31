@@ -219,4 +219,14 @@ mod tests {
             assert_eq!(view(&serde_json::json!({"foodName":name})).key, want);
         }
     }
+
+    /// `kamille demo-seed --remove` finds the pictures of its foods by these keys.
+    #[test]
+    fn the_demo_foods_have_the_keys_by_which_they_are_removed() {
+        let keys = kamille_api::demo::food_names()
+            .into_iter()
+            .map(|name| view(&serde_json::json!({"foodName":name})).key)
+            .collect::<Vec<_>>();
+        assert_eq!(keys, kamille_api::demo::picture_keys());
+    }
 }

@@ -380,6 +380,17 @@ impl Seeder {
                     AND a.settings?'demoNotice' AND p.preferences#>'{path}'='{{}}'"
             )
         };
+        // Not the person's own photo, nor a food that they logged themselves.
+        let pictures = |keys: &str| {
+            format!(
+                "DELETE FROM public.nutrition_user_food_pictures p WHERE user_id=$1 AND choice<>'own' AND food_key IN ({keys})
+                   AND NOT EXISTS (SELECT FROM public.nutrition_log_entries WHERE user_id=$1 AND food_key=p.food_key
+                     AND deleted_at IS NULL AND id NOT {demo})"
+            )
+        };
+        let our_plan = format!(
+            "EXISTS (SELECT FROM public.nutrition_profiles WHERE user_id=$1 AND id {demo})"
+        );
         let recipes = data::RECIPES
             .iter()
             .map(|r| format!("'{}'", r.name.replace('\'', "''")))
@@ -390,7 +401,15 @@ impl Seeder {
             format!("DELETE FROM public.fitness_routines WHERE user_id=$1 AND id {demo}"),
             format!("DELETE FROM public.fitness_progress_entries WHERE user_id=$1 AND id {demo}"),
             "DELETE FROM public.whoop_cycles WHERE user_id=$1 AND external_id LIKE 'demo-%'".into(),
+            // With product pictures on, a job looks up a picture for each food name,
+            // and asks again later if there was none. First take the names that are
+            // in the log now, and after the log those that the job adds meanwhile
+            // or that somebody has since changed there.
+            pictures(&format!(
+                "SELECT food_key FROM public.nutrition_log_entries WHERE user_id=$1 AND id {demo} AND food_key IS NOT NULL"
+            )),
             format!("DELETE FROM public.nutrition_log_entries WHERE user_id=$1 AND id {demo}"),
+            pictures(&format!("VALUES ('{}')", picture_keys().join("'),('"))),
             format!("DELETE FROM public.nutrition_water_logs WHERE user_id=$1 AND id {demo}"),
             format!("DELETE FROM public.nutrition_days WHERE user_id=$1 AND id {demo}"),
             // The app chooses a recipe's ID, and its food refers to that. It is
@@ -403,10 +422,15 @@ impl Seeder {
                  DELETE FROM public.recipes WHERE user_id=$1 AND id IN (SELECT id FROM ours)"
             ),
             format!("DELETE FROM public.nutrition_foods WHERE user_id=$1 AND id {demo}"),
-            format!("DELETE FROM public.nutrition_goals WHERE user_id=$1 AND id {demo}"),
+            // A new goal or programme belongs to the plan it changed, and is of no
+            // use without it. The app moves the programme to a new goal, so its row
+            // does not go with the old one.
+            format!("DELETE FROM public.nutrition_programs WHERE user_id=$1 AND (id {demo} OR {our_plan})"),
+            format!("DELETE FROM public.nutrition_goals WHERE user_id=$1 AND (id {demo} OR {our_plan})"),
             format!("DELETE FROM public.nutrition_profiles WHERE user_id=$1 AND id {demo}"),
             format!("DELETE FROM public.tasks WHERE user_id=$1 AND id {demo}"),
-            // Keep a project or section that has since been put to real use.
+            // Keep a project or section that has since been put to real use. `kept`
+            // finds it again. A project takes the projects inside it along.
             format!(
                 "DELETE FROM public.task_sections s WHERE user_id=$1 AND id {demo}
                    AND NOT EXISTS (SELECT FROM public.tasks WHERE section_id=s.id)"
@@ -414,7 +438,8 @@ impl Seeder {
             format!(
                 "DELETE FROM public.task_projects p WHERE user_id=$1 AND id {demo}
                    AND NOT EXISTS (SELECT FROM public.tasks WHERE project_id=p.id)
-                   AND NOT EXISTS (SELECT FROM public.task_sections WHERE project_id=p.id)"
+                   AND NOT EXISTS (SELECT FROM public.task_sections WHERE project_id=p.id)
+                   AND NOT EXISTS (SELECT FROM public.task_projects WHERE parent_project_id=p.id)"
             ),
             format!(
                 "DELETE FROM public.task_labels l WHERE user_id=$1 AND id {demo}
@@ -472,6 +497,24 @@ impl Seeder {
             .await?;
         self.forget_receipts().await
     }
+}
+
+/// The names under which the app keeps pictures of the demo foods. The program
+/// has the rule for any name, and its tests compare the two.
+#[doc(hidden)]
+pub fn picture_keys() -> Vec<String> {
+    let foods = data::FOODS.iter().map(|f| f.name);
+    foods
+        .chain(data::RECIPES.iter().map(|r| r.name))
+        .map(|name| name.to_lowercase().replace(", cooked", "").replace(',', ""))
+        .collect()
+}
+
+/// Names of the demo foods and recipes, as they are in the food log.
+#[doc(hidden)]
+pub fn food_names() -> Vec<&'static str> {
+    let foods = data::FOODS.iter().map(|f| f.name);
+    foods.chain(data::RECIPES.iter().map(|r| r.name)).collect()
 }
 
 const FRIEND_DOMAIN: &str = "@demo.invalid";
@@ -566,8 +609,11 @@ impl Seeder {
 
     /// Whether the account has a nutrition plan that the seed must not touch.
     async fn has_plan(&mut self) -> Result<bool> {
-        self.exists("SELECT EXISTS (SELECT FROM public.nutrition_profiles WHERE user_id=$1)")
-            .await
+        self.exists(
+            "SELECT EXISTS (SELECT FROM public.nutrition_profiles WHERE user_id=$1)
+                 OR EXISTS (SELECT FROM public.nutrition_goals WHERE user_id=$1)",
+        )
+        .await
     }
 
     /// Whether any table has a row of this account that the seed did not add.

@@ -148,16 +148,21 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
   The same `--seed NUMBER` gives the same data. The default is 1.
 - A second run changes nothing. `--remove` removes what the command added. The
   time zone stays. **It also takes the person's own changes to demo rows, and any
-  subtasks that they added to demo tasks.** `--refresh` removes the same before it
-  adds the data again.
+  subtasks that they added to demo tasks.** The same goes for their own diary
+  entries, ratings and reviews of a demo film, show or book, and for a nutrition
+  goal that they set in the demo plan. `--refresh` removes the same before it adds
+  the data again.
+- A demo project or section with the person's own tasks stays, and `--refresh`
+  goes on using it.
 - An account with data is refused. `--force` puts the demo data next to it and
   changes none of it. **The person's real friends then see the invented posts in
   their feed**: workouts, films, books and recipes are shared with friends.
 - An account with a connected service is always refused. If somebody connects one
   later, `--refresh` and `--remove` are refused until every service is
   disconnected on the Integrations page. Better do not connect one to an account
-  with demo data: Todoist would receive the demo tasks and keep them, and Whoop
-  replaces the demo recovery.
+  with demo data: Todoist would receive the demo tasks and keep them. Hardcover
+  would be sent the demo books with numbers that it does not know, and their
+  ratings and reviews. Whoop replaces the demo recovery.
 - If `EMAIL_DELIVERY` is `live`, the command refuses to run, because real people
   probably use the installation. `--mail-is-live` confirms that you mean it.
 - No other account is changed. The two friends are accounts that the command
@@ -181,7 +186,7 @@ other. Where the server sends mail, this is what the demo data can cause:
 | What | Can it happen? |
 | --- | --- |
 | Weekly nutrition check-in: mail, push message, notice | No. The invented plan would cause it every week, so the command switches it off in the notification settings. `--remove` puts the setting back. After you switch it on again, it comes, until the next `--refresh`. |
-| The same, with `--force` on an account that has its own nutrition plan | Yes. The command leaves that plan and its settings alone, and the invented food can make its check-in due. |
+| The same, with `--force` on an account that has its own nutrition plan | Yes. The command leaves that plan and its settings alone, and the invented food can make its check-in due. **The check-in then calculates from the invented food**, so its new targets are wrong: do not accept them. |
 | Daily, weekly or monthly summary by mail | Only if the account has it switched on. It is off by default. It then contains the invented data. |
 | Mail or notice about likes, comments and friendship of the two invented friends | No. The command creates none, and nobody can sign in as them to cause another. |
 | The same from real people, for example friends of an account with `--force` | Yes, as for any other post. |
@@ -189,7 +194,7 @@ other. Where the server sends mail, this is what the demo data can cause:
 | Mail or notice about a streak or a weekly goal | No. The app has none. |
 | Mail or notice about a failed sync, or that Whoop or Spotify needs a new sign-in | No. The app never syncs the two demo connections. |
 | Mail about sign-ins and the password of the account | Yes, as for any other account. |
-| A search for product pictures at Open Food Facts | Only with [`KAMILLE_RUST_PICTURES=1`](configuration.md). It sends the names of the invented foods. |
+| A search for product pictures at Open Food Facts | Only with [`KAMILLE_RUST_PICTURES=1`](configuration.md). It sends the names of the invented foods, also again later if there was no picture. After `--remove` it stops. |
 
 Recovery on the dashboard needs no further settings. The Whoop tab, the Music
 page and the two rows on the Integrations page appear only on a server with the

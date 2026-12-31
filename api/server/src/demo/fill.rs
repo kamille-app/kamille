@@ -720,6 +720,44 @@ impl Seeder {
         Ok(id)
     }
 
+    /// The ID for a project or section, and whether it exists. A removal keeps one
+    /// that has the person's own tasks, and a refresh goes on using it. If it was
+    /// deleted, archived or moved since, it stays as it is and a new one is made.
+    async fn kept(
+        &mut self,
+        table: &str,
+        name: &str,
+        project: Option<Uuid>,
+    ) -> Result<(Uuid, bool)> {
+        let place = if project.is_some() {
+            "project_id"
+        } else {
+            "$2"
+        };
+        for n in 1.. {
+            let id = if n == 1 {
+                self.id(name)
+            } else {
+                self.id(&format!("{name} {n}"))
+            };
+            let usable = sqlx::query_scalar::<_, bool>(&format!(
+                "SELECT deleted_at IS NULL AND archived_at IS NULL AND {place} IS NOT DISTINCT FROM $2::uuid
+                   FROM public.{table} WHERE id=$1"
+            ))
+            .bind(id)
+            .bind(project)
+            .fetch_optional(&mut *self.tx)
+            .await
+            .map_err(database)?;
+            match usable {
+                None => return Ok((id, false)),
+                Some(true) => return Ok((id, true)),
+                Some(false) => (),
+            }
+        }
+        unreachable!("an account has a limited number of projects")
+    }
+
     /// A label comes into being with the first task that has it.
     async fn labels(&mut self) -> Result<Vec<(Uuid, String)>> {
         sqlx::query_as("SELECT id,name FROM public.task_labels WHERE user_id=$1")
@@ -752,7 +790,13 @@ impl Seeder {
             ("training", "Training", "orange", false),
             ("trip", "Lisbon in spring", "yellow", false),
         ] {
-            let id = self.id(&format!("project {key}"));
+            let (id, kept) = self
+                .kept("task_projects", &format!("project {key}"), None)
+                .await?;
+            projects.insert(key, id);
+            if kept {
+                continue;
+            }
             call!(
                 self,
                 &user,
@@ -761,7 +805,6 @@ impl Seeder {
                 None::<Uuid>,
                 json!({"name":name,"color":color,"isFavorite":favorite,"newId":id})
             );
-            projects.insert(key, id);
         }
         let mut sections = BTreeMap::new();
         for (project, name) in [
@@ -770,19 +813,24 @@ impl Seeder {
             ("trip", "Before we go"),
             ("trip", "While we are there"),
         ] {
-            let made = call!(
+            let (id, kept) = self
+                .kept(
+                    "task_sections",
+                    &format!("section {name}"),
+                    Some(projects[project]),
+                )
+                .await?;
+            sections.insert(name, id);
+            if kept {
+                continue;
+            }
+            call!(
                 self,
                 &user,
                 "kamille_api_task_structure",
                 "section",
                 None::<Uuid>,
-                json!({"name":name,"projectId":projects[project]})
-            );
-            let id = uuid(&made["section"]["id"])?;
-            sections.insert(
-                name,
-                self.keep_id("task_sections", id, &format!("section {name}"))
-                    .await?,
+                json!({"name":name,"projectId":projects[project],"newId":id})
             );
         }
 
