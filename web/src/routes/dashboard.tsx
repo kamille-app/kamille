@@ -39,8 +39,13 @@ export const Route = createFileRoute("/dashboard")({
     if (!account) {
       throw signedOut(location.href);
     }
-    const { storedTimeZone, availableProviders: _providers, demo: _demo, ...user } = account;
-    return { dashboardAccount: { user, storedTimeZone } };
+    const {
+      storedTimeZone,
+      availableProviders: _providers,
+      demo,
+      ...user
+    } = account;
+    return { dashboardAccount: { user, storedTimeZone, demo } };
   },
   shouldReload: true,
   loader: {
@@ -64,7 +69,7 @@ function DashboardLayout() {
   const currentPath = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const { storedTimeZone, user } = Route.useLoaderData();
+  const { storedTimeZone, demo, user } = Route.useLoaderData();
   const {
     accountTurn,
     pageLoadedFor,
@@ -88,8 +93,8 @@ function DashboardLayout() {
       tabBar
     >
       <TimeZoneSync userId={user.id} storedTimeZone={storedTimeZone} />
+      {demo ? <DemoNotice /> : null}
       {/* What someone typed or picked here is not for the next account. */}
-      <DemoNotice />
       <Fragment key={accountTurn}>
         <Outlet />
       </Fragment>

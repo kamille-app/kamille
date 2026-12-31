@@ -1,15 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { authQueryOptions } from "@/lib/auth/queries";
 import { useAuth } from "@/lib/auth/use-auth";
 
 /** Says on every page of the demo why nothing can be changed. */
 export function DemoNotice() {
   const { signOut } = useAuth();
-  const { data: account } = useQuery(authQueryOptions());
   const [leaving, setLeaving] = useState(false);
-  if (!account?.demo) return null;
   const leave = async () => {
     setLeaving(true);
     await signOut().catch(() => setLeaving(false));

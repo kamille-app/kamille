@@ -35,7 +35,12 @@ export function TryDemo() {
   };
   return (
     <div className="flex flex-col items-center gap-2 px-3 pt-8 text-center">
-      <Button disabled={entering} onClick={enter} type="button" variant="outline">
+      <Button
+        disabled={entering}
+        onClick={enter}
+        type="button"
+        variant="outline"
+      >
         {entering ? "Opening the demo…" : "Try the demo"}
       </Button>
       <p className="text-muted-foreground text-sm">

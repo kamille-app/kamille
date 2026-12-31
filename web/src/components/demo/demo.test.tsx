@@ -13,7 +13,6 @@ const auth = vi.hoisted(() => ({
 vi.mock("@/lib/auth/use-auth", () => ({ useAuth: () => auth }));
 
 const fetchMock = vi.fn<typeof fetch>();
-const account = { id: "demo", name: "Demo", email: "demo@demo.invalid" };
 function show(children: ReactNode) {
   const client = new QueryClient();
   return render(
@@ -58,18 +57,9 @@ it("asks nothing for someone who is signed in", () => {
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("explains the demo to its visitors and to nobody else", async () => {
-  fetchMock.mockResolvedValueOnce(Response.json({ user: account }));
-  const { unmount } = show(<DemoNotice />);
-  await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-  expect(screen.queryByRole("status")).toBeNull();
-  unmount();
-
-  fetchMock.mockResolvedValueOnce(
-    Response.json({ user: account, demo: true })
-  );
-  show(<DemoNotice />);
-  expect(await screen.findByRole("status")).toHaveTextContent(
+it("explains the demo and lets a visitor leave", () => {
+  render(<DemoNotice />);
+  expect(screen.getByRole("status")).toHaveTextContent(
     "Nothing you change is saved"
   );
   fireEvent.click(screen.getByRole("button", { name: "Leave the demo" }));
