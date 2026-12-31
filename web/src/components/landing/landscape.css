@@ -1,5 +1,6 @@
-/* The page theme controls the sky even before hydration. */
-.landing-hero[data-sky="river"] {
+/* The page theme controls the sky even before hydration. The tour
+   below the hero draws its scenes with the same palettes. */
+:is(.landing-hero, .tour-scene)[data-sky="river"] {
   --sky: #bcdcff;
   --air: #e3f1ff;
   --haze: #fdf4e1ab;
@@ -11,7 +12,7 @@
   --front: #193969;
   --bridge: #336599;
 }
-.landing-hero[data-sky="dawn"] {
+:is(.landing-hero, .tour-scene)[data-sky="dawn"] {
   --sky: #e7dcfa;
   --air: #ffebdf;
   --haze: #fff6d1bb;
@@ -23,7 +24,7 @@
   --front: #49385e;
   --bridge: #855276;
 }
-.landing-hero[data-sky="gym"] {
+:is(.landing-hero, .tour-scene)[data-sky="gym"] {
   --sky: #eeddfd;
   --air: #faeeeb;
   --haze: #ffdaa188;
@@ -35,7 +36,7 @@
   --front: #232952;
   --bridge: #49517d;
 }
-.landing-hero[data-sky="bike"] {
+:is(.landing-hero, .tour-scene)[data-sky="bike"] {
   --sky: #b0e1ec;
   --air: #e0f6f3;
   --haze: #fff8cfb0;
@@ -47,7 +48,7 @@
   --front: #133e51;
   --bridge: #346b7b;
 }
-.landing-hero[data-sky="rest"] {
+:is(.landing-hero, .tour-scene)[data-sky="rest"] {
   --sky: #f1dec7;
   --air: #fff0de;
   --haze: #ffe1b9ae;
@@ -59,7 +60,7 @@
   --front: #503648;
   --bridge: #935257;
 }
-.landing-hero[data-sky="trail"] {
+:is(.landing-hero, .tour-scene)[data-sky="trail"] {
   --sky: #abd5f3;
   --air: #e1f3fb;
   --haze: #f9e9c3b2;
@@ -71,7 +72,7 @@
   --front: #103d56;
   --bridge: #286777;
 }
-.landing-hero[data-sky="walk"] {
+:is(.landing-hero, .tour-scene)[data-sky="walk"] {
   --sky: #c2c7f6;
   --air: #f6e4ef;
   --haze: #fce2b661;
@@ -83,7 +84,7 @@
   --front: #27204a;
   --bridge: #513770;
 }
-.landing-hero[data-sky="lifting"] {
+:is(.landing-hero, .tour-scene)[data-sky="lifting"] {
   --sky: #d9e4ff;
   --air: #fbebfe;
   --haze: #fbdfcb8a;
@@ -95,7 +96,7 @@
   --front: #243266;
   --bridge: #4b5390;
 }
-.dark .landing-hero[data-sky="lifting"] {
+.dark :is(.landing-hero, .tour-scene)[data-sky="lifting"] {
   --sky: #0c1c39;
   --air: #294b77;
   --haze: #375a812e;
@@ -107,7 +108,7 @@
   --front: #121b38;
   --bridge: #303d67;
 }
-.dark .landing-hero:not([data-sky="lifting"]) {
+.dark :is(.landing-hero, .tour-scene):not([data-sky="lifting"]) {
   --sky: #101f44;
   --air: #25537a;
   --haze: #36367447;
@@ -120,7 +121,7 @@
   --bridge: #224470;
 }
 .dark
-  .landing-hero:is(
+  :is(.landing-hero, .tour-scene):is(
     [data-sky="walk"],
     [data-sky="gym"],
     [data-sky="rest"],

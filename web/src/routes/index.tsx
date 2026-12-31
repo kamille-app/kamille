@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { ServiceLogo } from "@/components/integrations/ServiceLogo";
 import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
+import { FeatureTour } from "@/components/landing/tour/FeatureTour";
+import { YoursToRun } from "@/components/landing/tour/YoursToRun";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
 import { LANDING_TITLE } from "@/lib/document-title";
 import { isHostedKamille } from "@/lib/legal";
@@ -53,8 +55,9 @@ function LandingPage() {
       <DocumentTitle title={LANDING_TITLE} />
       {accountDeleted ? <AccountDeletedNotice /> : null}
       <SampleWeek />
+      <FeatureTour />
 
-      <div className="mx-auto max-w-[988px] space-y-20 px-3 pt-11 sm:px-6 md:space-y-28 md:pt-[78px]">
+      <div className="mx-auto max-w-[988px] space-y-20 px-3.5 pt-20 sm:px-6 md:space-y-28 md:pt-32">
         <section
           className="landing-reveal text-center"
           aria-labelledby="integrations"
@@ -77,7 +80,12 @@ function LandingPage() {
               </li>
             ))}
           </ul>
+          <p className="mx-auto mt-9 max-w-lg text-muted-foreground text-sm">
+            Which apps and imports you can use depends on how this server is set
+            up.
+          </p>
         </section>
+        <YoursToRun />
         <section className="landing-reveal border-t py-16 text-center md:py-24">
           <h2 className="landing-title">What did your week look like?</h2>
           <div className="mt-8 flex items-center justify-center gap-2">
