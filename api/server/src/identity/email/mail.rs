@@ -807,9 +807,9 @@ mod tests {
 
     #[tokio::test]
     async fn one_name_server_cannot_reject_what_another_accepts() {
-        for one in [NXDOMAIN, SERVFAIL, Silent] {
-            let (one, _) = stand_in([one, NXDOMAIN, NXDOMAIN, Silent]).await;
-            let (two, _) = stand_in([Mx(&["mail.site.test"]), NXDOMAIN, NXDOMAIN, Silent]).await;
+        for one in [NXDOMAIN, SERVFAIL, REFUSED, NODATA, Silent] {
+            let (one, _) = stand_in([one, one, one, Silent]).await;
+            let (two, _) = stand_in([Mx(&["mail.site.test"]), NODATA, NODATA, Silent]).await;
             assert!(check(&[one, two]).await);
             assert!(check(&[two, one]).await);
         }
