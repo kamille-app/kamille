@@ -216,8 +216,16 @@ async fn demo_data_is_repeatable_and_removable() {
     f.seed(&[FIRST, "--refresh"], true);
     assert_eq!(f.content(FIRST, true).await, original);
 
-    // Only the journal still names a removed row, by its ID.
+    // Only the journal still names a removed row, by its ID. The friends go too
+    // if somebody deleted most of the data before.
     f.seed(&[SECOND, "--remove"], true);
+    sqlx::raw_sql(
+        "DELETE FROM public.activities a USING public.\"user\" u WHERE u.id=a.user_id AND u.username='demo';
+         DELETE FROM public.tasks; DELETE FROM public.nutrition_log_entries",
+    )
+    .execute(&f.owner)
+    .await
+    .unwrap();
     f.seed(&[FIRST, "--remove"], true);
     assert_eq!(f.rows().await, before);
     for (table, row) in f.mentions("5eedda7a").await {

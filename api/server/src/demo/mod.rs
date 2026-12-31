@@ -274,9 +274,13 @@ impl Seeder {
             .collect()
     }
 
+    /// The friends count too: somebody may have deleted the rest in the app.
     async fn has_demo(&mut self) -> Result<bool> {
+        // Only letters, digits and signs that an address of ours can have.
+        let friends = self.friend_emails().join("','");
         self.exists(&format!(
-            "SELECT EXISTS (SELECT FROM public.activities WHERE user_id=$1 AND id BETWEEN '{FIRST_ID}' AND '{LAST_ID}')
+            "SELECT EXISTS (SELECT FROM public.\"user\" WHERE email IN ('{friends}') AND $1::text IS NOT NULL)
+                 OR EXISTS (SELECT FROM public.activities WHERE user_id=$1 AND id BETWEEN '{FIRST_ID}' AND '{LAST_ID}')
                  OR EXISTS (SELECT FROM public.tasks WHERE user_id=$1 AND id BETWEEN '{FIRST_ID}' AND '{LAST_ID}')
                  OR EXISTS (SELECT FROM public.nutrition_log_entries WHERE user_id=$1 AND id BETWEEN '{FIRST_ID}' AND '{LAST_ID}')"
         ))
