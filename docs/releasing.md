@@ -44,6 +44,14 @@ HTTP behavior, repeated deploy migrations and queue interoperability with
 disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
 
+The [Published images](../.github/workflows/published.yml) workflow follows
+the guides with the images in the registry. It installs, takes an older
+release, upgrades, puts both documented TLS proxies in front and goes back. It
+runs when a pull request changes these guides or the scripts they use. A failure
+does not stop publishing. It can come from the change, but also from a registry
+outage or from the newest release. The log names the step. Run it with
+`bash scripts/published-test.sh` on Linux with port 8080 free.
+
 ## Dependencies and base images
 
 Base images are pinned by digest next to their tag. The digests name the
@@ -119,9 +127,10 @@ installation.
 
 ## Run a published revision
 
-Check out the same source revision as the two images. Set the two keys
-below in the generated `.env`, replacing each placeholder with the
-corresponding digest. Run `docker compose up -d --build`. The small
+[`scripts/use-release.sh`](self-hosting.md#install-from-published-images) does
+the following for an installation. It checks out the source revision of the
+two images and sets the two keys below in `.env` to their digests. You can
+also do this by hand. Then run `docker compose up -d --build`. The small
 storage initializer builds locally from the two upstream images in
 `compose.yaml`. Skip the source build command for prebuilt application images.
 
