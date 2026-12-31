@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/kamille-app/kamille/security/advisories/new
+    about: Report it privately. Never describe it in a public issue.
+  - name: What is supported
+    url: https://github.com/kamille-app/kamille/blob/main/SUPPORT.md
+    about: Supported installations and where to ask.
