@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -332,6 +333,25 @@ it("opens the hosted auth dialogs from the landing page", async () => {
   expect(
     within(signUp).getByRole("link", { name: "Privacy Policy" })
   ).toHaveAttribute("href", "/privacy");
+});
+
+it.each([
+  ["sign-in", "Sign In"],
+  ["reset-password", "Reset password"],
+])("opens one dialog for ?auth=%s", async (auth, name) => {
+  window.history.pushState(null, "", `/?auth=${auth}`);
+  try {
+    await renderLandingPage();
+    expect(await screen.findByRole("dialog", { name })).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The buttons at the end of the page load later and do not open it again.
+    fireEvent.click(screen.getAllByRole("button", { name: "Sign Up" }).at(-1)!);
+    await screen.findByRole("dialog", { name: "Create Account" });
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+  } finally {
+    window.history.pushState(null, "", "/");
+  }
 });
 
 it("links to local guidance without claiming agreement to hosted terms", async () => {

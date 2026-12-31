@@ -10,6 +10,7 @@ use bullmq::{
     types::{BackoffStrategy, RemoveOnFinish},
 };
 pub(super) use connection::drain;
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
@@ -26,13 +27,13 @@ struct App {
 
 impl App {
     fn configured() -> Result<Option<Self>, ()> {
-        let setting = |name| std::env::var(name).unwrap_or_default().trim().to_owned();
-        let id = setting("GITHUB_APP_CLIENT_ID");
-        let secret = setting("GITHUB_APP_CLIENT_SECRET");
-        let slug = setting("GITHUB_APP_SLUG").to_ascii_lowercase();
-        if id.is_empty() || secret.is_empty() || !valid_slug(&slug) {
+        let slug = settings::read("GITHUB_APP_SLUG").map(|slug| slug.to_ascii_lowercase());
+        let (Some((id, secret)), Some(_)) = (
+            settings::credentials("github"),
+            slug.filter(|slug| valid_slug(slug)),
+        ) else {
             return Ok(None);
-        }
+        };
         Ok(Some(App {
             api: url::Url::parse("https://api.github.com/").map_err(|_| ())?,
             token: url::Url::parse("https://github.com/login/oauth/access_token")

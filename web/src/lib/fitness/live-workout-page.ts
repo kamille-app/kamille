@@ -14,8 +14,8 @@ export async function loadLiveWorkoutPage(): Promise<LivePageLoad> {
     });
   }
   if (result.status === 404) {
-    const { noLiveWorkout } = await import("./live-workout-response");
-    if (result.kind !== "json" || !noLiveWorkout.allows(result.body)) {
+    const { isNoLiveWorkout } = await import("./live-workout-response");
+    if (result.kind !== "json" || !isNoLiveWorkout(result.body)) {
       return { state: "unavailable" };
     }
     return { state: "ready", workout: null };
