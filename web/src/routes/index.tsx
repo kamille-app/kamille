@@ -5,6 +5,10 @@ import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
 import { LANDING_TITLE } from "@/lib/document-title";
+import {
+  type AddressDialog,
+  readAddressDialog,
+} from "@/lib/auth/dialog-address";
 import { isHostedKamille } from "@/lib/legal";
 import { landingShareMeta } from "@/lib/landing-share";
 import { landingIntegrations } from "@/lib/integrations";
@@ -17,12 +21,12 @@ export const Route = createFileRoute("/")({
   ): {
     redirect?: string;
     accountDeleted?: true;
-    auth?: "sign-in" | "reset-password";
+    auth?: AddressDialog;
   } => {
     const out: {
       redirect?: string;
       accountDeleted?: true;
-      auth?: "sign-in" | "reset-password";
+      auth?: AddressDialog;
     } = {};
     const redirect = search.redirect;
     if (
@@ -33,9 +37,9 @@ export const Route = createFileRoute("/")({
     ) {
       out.redirect = redirect;
     }
-    // Opens the sign-in dialog; set by the "you already have an account" email.
-    if (search.auth === "sign-in" || search.auth === "reset-password") {
-      out.auth = search.auth;
+    const dialog = readAddressDialog(search.auth);
+    if (dialog) {
+      out.auth = dialog;
     }
     const deleted = search.accountDeleted;
     if (deleted === 1 || deleted === "1" || deleted === true) {

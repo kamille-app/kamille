@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  COMMANDS,
-  commandsForTab,
-  groupByCategory,
-  isCommandMenuShortcut,
-  nextTab,
-} from "./commands";
+import { COMMANDS, commandsForTab, groupByCategory, nextTab } from "./commands";
+import { isCommandMenuShortcut } from "./open-command-menu";
 
 const key = (
   overrides: Partial<{

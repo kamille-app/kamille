@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   type ComponentType,
   type ReactNode,
@@ -8,8 +9,12 @@ import {
   useState,
 } from "react";
 
+import { notLoadedText, type OnDemand } from "@/lib/on-demand";
+import { reloadForMissingChunk } from "@/lib/stale-chunks";
+
 type Press = { button: number; focused: boolean; event: Event };
 
+const NOTICE_MS = 6000;
 const MENU_KEYS = ["Enter", " ", "ArrowDown"];
 
 /**
@@ -21,7 +26,9 @@ const MENU_KEYS = ["Enter", " ", "ArrowDown"];
  *
  * Pointing at a button, or moving the focus to it, already starts the download.
  *
- * Only for pages without a form: when the file is missing, the page reloads.
+ * Only for pages without a form: when the file is missing after a release, the
+ * page reloads once. Otherwise, or without a connection, a short message says
+ * why nothing opened, and the next press tries again.
  */
 export function LoadOnPress({
   load,
@@ -29,7 +36,7 @@ export function LoadOnPress({
   now,
   children,
 }: {
-  load: () => Promise<ComponentType>;
+  load: OnDemand<ComponentType>;
   opens: "menu" | "dialog";
   /** Whether the address opens the dialog itself, so it loads without a press. */
   now?: () => boolean;
@@ -38,14 +45,26 @@ export function LoadOnPress({
   const box = useRef<HTMLSpanElement>(null);
   const press = useRef<Press>(null);
   const [Loaded, setLoaded] = useState<ComponentType | null>(null);
-  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
 
   const start = useCallback(() => {
-    load().then(
+    setNotice(null);
+    load.load().then(
       (component) => setLoaded(() => component),
-      (error: unknown) => setFailure({ error })
+      (error: unknown) => {
+        press.current = null;
+        if (!reloadForMissingChunk(error)) {
+          setNotice({ text: notLoadedText(error) });
+        }
+      }
     );
   }, [load]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     if (now?.()) start();
@@ -62,10 +81,6 @@ export function LoadOnPress({
     button?.dispatchEvent(new Again(event.type, event));
   }, [Loaded]);
 
-  // As for a page whose file is missing: the boundary around the page fetches
-  // the current build, or says that something went wrong.
-  if (failure) throw failure.error;
-
   if (Loaded) {
     return (
       <span className="contents" ref={box}>
@@ -74,7 +89,6 @@ export function LoadOnPress({
     );
   }
 
-  const early = () => void load().catch(() => {});
   const onPress = (event: SyntheticEvent) => {
     const buttons = buttonsIn(box.current);
     const button = buttons.findIndex((item) =>
@@ -88,8 +102,8 @@ export function LoadOnPress({
   return (
     <span
       className="contents"
-      onFocus={early}
-      onPointerOver={early}
+      onFocus={load.early}
+      onPointerOver={load.early}
       ref={box}
       {...(opens === "dialog"
         ? { onClick: onPress }
@@ -106,6 +120,17 @@ export function LoadOnPress({
           })}
     >
       {children}
+      {notice &&
+        createPortal(
+          // Drawn here: the toast library needs the same connection.
+          <p
+            className="glass-chrome fixed inset-x-4 bottom-4 z-50 mx-auto w-fit rounded-2xl px-4 py-3 text-center text-sm"
+            role="alert"
+          >
+            {notice.text}
+          </p>,
+          document.body
+        )}
     </span>
   );
 }

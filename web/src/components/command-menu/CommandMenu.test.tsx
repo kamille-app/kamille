@@ -21,9 +21,10 @@ vi.mock("@/components/theme/theme-provider", () => ({
   useTheme: () => ({ theme: "light", setTheme }),
 }));
 
-import { CommandMenu } from "./CommandMenu";
+import { commandDialog, CommandMenu } from "./CommandMenu";
 
-beforeAll(() => {
+beforeAll(async () => {
+  await commandDialog.load();
   // cmdk measures and scrolls items; jsdom has neither API.
   globalThis.ResizeObserver ??= class {
     observe() {}
