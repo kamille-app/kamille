@@ -26,6 +26,10 @@
  * empty list.
  */
 
+/** The same numbers as in api/server/src/filter_reads/direct.rs. */
+const MAX_LISTS = 32;
+const MAX_TERMS = 100;
+
 export class FilterQueryError extends Error {
   constructor(message: string) {
     super(message);
@@ -131,7 +135,7 @@ function tokenize(list: string): Token[] {
   return tokens;
 }
 
-function parseList(list: string): FilterNode {
+function parseList(list: string, count: { terms: number }): FilterNode {
   const tokens = tokenize(list);
   let position = 0;
   const peek = () => tokens[position];
@@ -172,6 +176,12 @@ function parseList(list: string): FilterNode {
     }
     if (token.kind === "text") {
       position++;
+      count.terms++;
+      if (count.terms > MAX_TERMS) {
+        throw new FilterQueryError(
+          `A query can have at most ${MAX_TERMS} terms.`
+        );
+      }
       checkTerm(token.text);
       return { kind: "term", text: token.text };
     }
@@ -198,12 +208,20 @@ export function parseFilterQuery(query: string): FilterGroup[] {
   if (!query.trim()) {
     throw new FilterQueryError("Write a query, like today | overdue.");
   }
-  return splitLists(query).map((list) => {
+  const lists = splitLists(query);
+  if (lists.length > MAX_LISTS) {
+    throw new FilterQueryError(`A query can have at most ${MAX_LISTS} lists.`);
+  }
+  const count = { terms: 0 };
+  return lists.map((list) => {
     const title = list.trim();
     if (!title) {
       throw new FilterQueryError("A comma has no list after it.");
     }
-    return { title: title.replace(/\\(.)/g, "$1"), node: parseList(list) };
+    return {
+      title: title.replace(/\\(.)/g, "$1"),
+      node: parseList(list, count),
+    };
   });
 }
 

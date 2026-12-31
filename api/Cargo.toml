@@ -10,7 +10,7 @@ axum = "0.8"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 regex = "1"
-serde_json = { version = "1", features = ["float_roundtrip"] }
+serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
 sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = [
   "runtime-tokio",
@@ -27,3 +27,11 @@ uuid = { version = "1", features = ["serde", "v4", "v5"] }
 
 [profile.dev]
 debug = 0
+
+# Checking a password is one scrypt hash, and two run at a time. Unoptimized
+# it takes seconds. Neither its cost parameters nor the result depend on this.
+[profile.dev.package.scrypt]
+opt-level = 3
+
+[profile.release.package.scrypt]
+opt-level = 3
