@@ -546,19 +546,20 @@ done
 for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_effect_pulse|kamille-api' \
   'kamille_auth.registration|kamille-auth'; do
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
-  "${psql_ci[@]}" -d "$owner_url?application_name=holder" -c BEGIN \
-    -c "LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE" -c 'SELECT pg_sleep(30)' >/dev/null 2>&1 &
-  holder=$!
-  until [[ $("${owner[@]}" -Atc "SELECT count(*) FROM pg_stat_activity
-    WHERE application_name='holder' AND wait_event='PgSleep'") == 1 ]]; do sleep .1; done
-  actual=$("${clean[@]}" curl -q -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
-  [[ $actual == 503 ]] || { echo "A hanging check on ${held%|*} returned $actual" >&2; exit 1; }
-  sleep .2
-  open=$("${owner[@]}" -Atc "SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
-    FROM pg_stat_activity WHERE application_name='${held#*|}'")
-  [[ $open == [1-9]*' 0' ]] || { echo "Connections of ${held#*|} after a hanging check: $open" >&2; exit 1; }
-  "${owner[@]}" -Atc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='holder'" >/dev/null
-  wait "$holder" || true
+  # One session holds the lock, asks and counts. A new one could wait for the lock:
+  # after autovacuum has been at a system catalog, PostgreSQL reads pg_extension
+  # and others to set up the next connection.
+  seen=$("${owner[@]}" -qAt <<SQL
+BEGIN;
+LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE;
+\! curl -q -sS --max-time 5 -o /dev/null -w '%{http_code} ' '$base/readyz?fresh'; sleep .2
+SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
+  FROM pg_stat_activity WHERE application_name='${held#*|}';
+ROLLBACK;
+SQL
+)
+  # The status, then all connections of that login and the busy ones.
+  [[ $seen == '503 '[1-9]*' 0' ]] || { echo "A hanging check on ${held%|*} returned $seen" >&2; exit 1; }
   assert_ready 200
 done
 echo "Verified that a hanging readiness check frees its connection"
