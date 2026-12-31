@@ -19,8 +19,9 @@ The API runs the scheduler, Redis consumers and database work queues.
   or the database, such as pool checks, HTTP replies and time zone lookups.
 
 A feature gets its own crate under `crates/`. Its `src/core` holds types,
-calculations and validation without Axum, SQLx or an HTTP client. `src/inbound`
-holds the handlers and `src/outbound` the SQL and provider clients.
+calculations and validation without Axum, SQLx, an HTTP client or
+`kamille-platform`. `src/inbound` holds the handlers and `src/outbound` the SQL
+and provider clients.
 `python3 scripts/crate-layers.py` checks these rules and which crates may depend
 on each other. It reads [layers.toml](layers.toml), where every exception needs
 a reason and goes away once unused.

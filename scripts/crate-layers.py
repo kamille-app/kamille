@@ -2,7 +2,8 @@
 """Check which crates under api/ may depend on which. Needs Python 3.11+ (tomllib).
 
 kamille-shared stays pure, kamille-platform builds only on it, and in a feature
-crate src/core knows no framework and src/outbound does not know src/inbound.
+crate src/core knows no framework and no kamille-platform, whose types come from
+one, and src/outbound does not know src/inbound.
 Exceptions live in api/layers.toml. An exception that nothing needs is an error.
 Run --self-test to check the rules themselves.
 """
@@ -94,7 +95,7 @@ def check(root):
                 if layer == "core":
                     if "outbound" in names:
                         found[file, "outbound"] = "core must not know this layer"
-                    for used in re.findall(rf"\b{OUTSIDE}\b", code):
+                    for used in re.findall(rf"\b(?:{OUTSIDE}|kamille_platform)\b", code):
                         found[file, used] = "core must not know the outside world"
 
     allowed = set()
@@ -137,6 +138,8 @@ def self_test():
         (music, "kamille-social = {}", "kamille-music -> kamille-social"),
         (core, "\nfn a(_: axum::Json<u8>) {}", f"{core} -> axum"),
         (core, "\nuse aws_sigv4::sign;", f"{core} -> aws_sigv4"),
+        (core, "\nuse kamille_shared::ids; // not kamille_platform", None),
+        (core, "\nuse kamille_platform::reply::ApiError;", f"{core} -> kamille_platform"),
         (core, "\nuse crate::{core::{a, b}, outbound::read};", f"{core} -> outbound"),
         (core, "\nuse super::super::inbound::page;", f"{core} -> inbound"),
         (outbound, "\nuse crate::inbound::page;", f"{outbound} -> inbound"),
