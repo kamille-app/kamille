@@ -15,41 +15,43 @@ use std::{
 /// A local Todoist with the token rules of its public documentation. A refresh
 /// replaces the refresh token. Sending the old one again gets the same access
 /// token without a refresh token inside the window, and later revokes them all.
+/// A test decides when an answer leaves and when the window ends, so that no
+/// step depends on how fast the computer is.
 #[derive(Clone)]
 struct Todoist {
     origin: String,
     state: Arc<Mutex<State>>,
-    window: Duration,
 }
 
 #[derive(Default)]
 struct State {
     calls: usize,
-    spent: HashMap<(String, String), (Instant, String)>,
+    held: Vec<String>,
+    spent: HashMap<(String, String), String>,
+    window_over: bool,
     revoked: Vec<String>,
 }
 
 impl Todoist {
     async fn start() -> Self {
-        Self::with_window(Duration::from_secs(60)).await
-    }
-    async fn with_window(window: Duration) -> Self {
         let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let todoist = Self {
             origin: format!("http://{}", socket.local_addr().unwrap()),
             state: Arc::default(),
-            window,
         };
         let server = todoist.clone();
-        // The path names the account, and the answer or its delay.
+        // The path names the account and the answer.
         let app = Router::new().route(
             "/{user}/{kind}/oauth/access_token",
             post(
                 move |Path((user, kind)): Path<(String, String)>,
                       Form(form): Form<HashMap<String, String>>| {
-                    let answer = server.answer(user, &kind, form["refresh_token"].clone());
+                    let answer = server.answer(&user, &kind, form["refresh_token"].clone());
+                    let server = server.clone();
                     async move {
-                        sleep(Duration::from_millis(kind.parse().unwrap_or(300))).await;
+                        while server.state.lock().unwrap().held.contains(&user) {
+                            sleep(LOOK).await;
+                        }
                         answer
                     }
                 },
@@ -58,7 +60,7 @@ impl Todoist {
         tokio::spawn(async move { axum::serve(socket, app).await.unwrap() });
         todoist
     }
-    fn answer(&self, user: String, kind: &str, refresh: String) -> Response {
+    fn answer(&self, user: &str, kind: &str, refresh: String) -> Response {
         let mut state = self.state.lock().unwrap();
         let n = state.calls;
         state.calls += 1;
@@ -69,23 +71,23 @@ impl Todoist {
         if kind == "down" {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         }
-        if kind == "refused" || state.revoked.contains(&user) {
+        if kind == "refused" || state.revoked.iter().any(|u| u == user) {
             return refused();
         }
-        if let Some((at, access)) = state.spent.get(&(user.clone(), refresh.clone())) {
-            if at.elapsed() < self.window {
+        if let Some(access) = state.spent.get(&(user.to_owned(), refresh.clone())) {
+            if !state.window_over {
                 return Json(
                     json!({"access_token":access,"token_type":"Bearer","expires_in":3600}),
                 )
                 .into_response();
             }
-            state.revoked.push(user);
+            state.revoked.push(user.to_owned());
             return refused();
         }
         let access = format!("access-{n}");
         state
             .spent
-            .insert((user, refresh), (Instant::now(), access.clone()));
+            .insert((user.to_owned(), refresh), access.clone());
         Json(
             json!({"access_token":access,"token_type":"Bearer","expires_in":3600,
             "refresh_token":format!("refresh-{n}")}),
@@ -96,12 +98,17 @@ impl Todoist {
         self.state.lock().unwrap().calls
     }
     async fn called(&self, times: usize) {
-        let calls = async {
-            while self.calls() < times {
-                sleep(Duration::from_millis(10)).await;
-            }
-        };
-        timeout(Duration::from_secs(10), calls).await.unwrap();
+        soon(async || (self.calls() >= times).then_some(())).await;
+    }
+    /// Keep the answers for this account until `release`.
+    fn hold(&self, user: &str) {
+        self.state.lock().unwrap().held.push(user.to_owned());
+    }
+    fn release(&self, user: &str) {
+        self.state.lock().unwrap().held.retain(|held| held != user);
+    }
+    fn end_window(&self) {
+        self.state.lock().unwrap().window_over = true;
     }
     fn account(&self, user: &str, kind: &str) -> String {
         format!("{}/{user}/{kind}", self.origin)
@@ -138,6 +145,22 @@ impl Todoist {
     }
 }
 
+const LOOK: Duration = Duration::from_millis(10);
+
+/// What another task or process brings about. The limit only ends a test in
+/// which that never happens.
+async fn soon<T>(mut look: impl AsyncFnMut() -> Option<T>) -> T {
+    let found = async {
+        loop {
+            if let Some(found) = look().await {
+                return found;
+            }
+            sleep(LOOK).await;
+        }
+    };
+    timeout(Duration::from_secs(60), found).await.unwrap()
+}
+
 async fn request(pool: &PgPool, user: &str, origin: &str) -> Result<Token, Error> {
     let provider = Provider {
         http: Client::new(),
@@ -153,15 +176,18 @@ async fn job(claims: bool, user: &str, origin: String) -> Result<String, ()> {
     rehearse_refresh(&pool_as("km_test_worker").await, writer, user, origin).await
 }
 
-/// Small and impatient, like the writer pool of the API.
+/// Small, like the writer pool of the API.
 async fn pool() -> PgPool {
     pool_as("km_refresh_writer").await
 }
 async fn pool_as(login: &str) -> PgPool {
+    pool_with(login, Duration::from_secs(10)).await
+}
+async fn pool_with(login: &str, patience: Duration) -> PgPool {
     let env = |name| std::env::var(name).unwrap();
     sqlx::postgres::PgPoolOptions::new()
         .max_connections(2)
-        .acquire_timeout(Duration::from_millis(500))
+        .acquire_timeout(patience)
         .connect(&format!(
             "postgres://{login}:{}@127.0.0.1:{}/km_refresh",
             env("PROBE_PG_PASSWORD"),
@@ -196,6 +222,48 @@ async fn store_elsewhere(pool: &PgPool, user: &str) {
     assert_eq!(saved.ok().unwrap().access, "elsewhere");
 }
 
+/// The same while a process looks for a newer token after the refusal that this
+/// releases. The look waits for this change, so it cannot come too late.
+async fn store_during_a_look(todoist: &Todoist, user: &str) {
+    let (pool, key) = (pool().await, Key::load().unwrap());
+    let reply = json!({"access_token":"elsewhere","refresh_token":"later","expires_in":3600});
+    let (_, save) = rotation(&key, &reply).unwrap();
+    let mut tx = pool.begin().await.unwrap();
+    // This read locks the credential until the commit.
+    let old = Stored::read(&mut *tx, user, &key, None).await.ok().unwrap();
+    let refused = Instant::now();
+    todoist.release(user);
+    soon(async || {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted AND locktype='transactionid'
+              AND transactionid=pg_current_xact_id()::xid)",
+        )
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+        waiting.then_some(())
+    })
+    .await;
+    // Whoever looked only at once would miss what is saved until now.
+    assert!(refused.elapsed() >= POLL);
+    let saved: bool = sqlx::query_scalar("SELECT public.kamille_api_todoist_refresh($1,$2,$3,$4)")
+        .bind(user)
+        .bind(Uuid::new_v4())
+        .bind(old.token.id)
+        .bind(save)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert!(saved);
+    tx.commit().await.unwrap();
+}
+
+/// Both connections of a pool. It has no more, so nobody else holds one.
+async fn every_connection(pool: &PgPool) -> [sqlx::pool::PoolConnection<sqlx::Postgres>; 2] {
+    let one = async || pool.acquire().await.ok();
+    [soon(one).await, soon(one).await]
+}
+
 /// Not a test of its own. `elsewhere` starts it as a second process.
 #[tokio::test]
 #[ignore = "started by the other tests"]
@@ -221,34 +289,34 @@ async fn another_process() {
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_leaves_connections_to_other_writes() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
-    let writes = async {
+    todoist.hold("slow-a");
+    todoist.hold("slow-b");
+    let write = async {
         todoist.called(2).await;
-        let start = Instant::now();
-        let mut slowest = Duration::ZERO;
-        while start.elapsed() < Duration::from_secs(2) {
-            let write = Instant::now();
-            credential(&pool, "other", Uuid::new_v4()).await.unwrap();
-            slowest = slowest.max(write.elapsed());
-            sleep(Duration::from_millis(20)).await;
-        }
-        slowest
+        // Todoist answers neither before this is done.
+        let [mut one, two] = every_connection(&pool).await;
+        credential(&mut *one, "other", Uuid::new_v4())
+            .await
+            .unwrap();
+        drop((one, two));
+        todoist.release("slow-a");
+        todoist.release("slow-b");
     };
-    let (a, b, slowest) = tokio::join!(
-        todoist.load(&pool, "slow-a", "3000"),
-        todoist.load(&pool, "slow-b", "3000"),
-        writes
+    let (a, b, ()) = tokio::join!(
+        todoist.load(&pool, "slow-a", "new"),
+        todoist.load(&pool, "slow-b", "new"),
+        write
     );
     assert!(a.is_ok() && b.is_ok());
-    assert!(slowest < Duration::from_millis(400), "{slowest:?}");
 }
 
 #[tokio::test]
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_is_shared() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
-    let load = || todoist.load(&pool, "shared", "800");
+    let load = || todoist.load(&pool, "shared", "new");
     // The job takes the same turns, even without a claim.
-    let (a, b, c, job) = tokio::join!(load(), load(), load(), todoist.job(false, "shared", "800"));
+    let (a, b, c, job) = tokio::join!(load(), load(), load(), todoist.job(false, "shared", "new"));
     for token in [a, b, c, load().await] {
         assert_eq!(token.ok().unwrap().access, "access-0");
     }
@@ -263,12 +331,15 @@ async fn todoist_refresh_failure_changes_nothing() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
     let before = stored(&pool, "failed").await.data;
     for (kind, error) in [("down", Unreachable), ("refused", Reconnect)] {
+        let start = Instant::now();
         let answer = todoist.load(&pool, "failed", kind).await;
         assert_eq!(answer.err(), Some(error));
+        // A refusal counts only after another process had time to save a token.
+        assert!(error != Reconnect || start.elapsed() >= SETTLE);
         assert_eq!(stored(&pool, "failed").await.data, before);
     }
     // The next request may try again at once.
-    assert!(todoist.load(&pool, "failed", "300").await.is_ok());
+    assert!(todoist.load(&pool, "failed", "new").await.is_ok());
     assert_eq!(todoist.calls(), 3);
 }
 
@@ -288,8 +359,8 @@ async fn todoist_refresh_waits_for_a_claim() {
     assert!(!claim(&mut Claim::default()).await);
     assert!(claim(&mut elsewhere).await);
     let (token, job, ()) = tokio::join!(
-        todoist.load(&pool, "waiting", "300"),
-        todoist.job(true, "waiting", "300"),
+        todoist.load(&pool, "waiting", "new"),
+        todoist.job(true, "waiting", "new"),
         async {
             sleep(Duration::from_millis(600)).await;
             store_elsewhere(&pool, "waiting").await;
@@ -313,11 +384,21 @@ async fn todoist_refresh_is_claimed_across_processes() {
     .enumerate()
     {
         let user = format!("claimed-{}", n + 1);
-        let other = todoist.elsewhere(first, &user, "1000").await;
-        let own = match second {
-            "job" => todoist.job(true, &user, "10").await.unwrap(),
-            _ => todoist.load(&pool, &user, "10").await.ok().unwrap().access,
+        todoist.hold(&user);
+        let other = todoist.elsewhere(first, &user, "new").await;
+        let own = async {
+            match second {
+                "job" => todoist.job(true, &user, "new").await.unwrap(),
+                _ => todoist.load(&pool, &user, "new").await.ok().unwrap().access,
+            }
         };
+        // Long enough for the second one to find the claim. If it comes later, it
+        // finds the token instead, which is right as well.
+        let answer = async {
+            sleep(Duration::from_secs(1)).await;
+            todoist.release(&user);
+        };
+        let (own, ()) = tokio::join!(own, answer);
         let access = format!("access-{n}");
         assert_eq!(
             (own, other.await.unwrap()),
@@ -330,23 +411,35 @@ async fn todoist_refresh_is_claimed_across_processes() {
 }
 
 // Without a claim both send the same refresh token. The first one gets the next
-// refresh token, but its answer arrives last.
+// refresh token, and saves it only after the second one has asked as well.
 #[tokio::test]
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_keeps_the_only_new_refresh_token() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
+    todoist.hold("unclaimed-1");
+    todoist.hold("unclaimed-2");
+    let both_asked = async |times, user| {
+        todoist.called(times).await;
+        todoist.release(user);
+    };
     let other = todoist
-        .elsewhere("job without claims", "unclaimed-1", "1500")
+        .elsewhere("job without claims", "unclaimed-1", "new")
         .await;
-    let own = todoist.load(&pool, "unclaimed-1", "10").await;
+    let (own, ()) = tokio::join!(
+        todoist.load(&pool, "unclaimed-1", "new"),
+        both_asked(2, "unclaimed-1")
+    );
     assert_eq!(own.ok().unwrap().access, "access-0");
     assert_eq!(other.await.unwrap(), "access-0");
     assert_eq!(todoist.calls(), 2);
     let expected = pair("access-0", "refresh-0");
     assert_eq!(tokens(&pool, "unclaimed-1").await, expected);
 
-    let other = todoist.elsewhere("request", "unclaimed-2", "1500").await;
-    let own = todoist.job(false, "unclaimed-2", "10").await;
+    let other = todoist.elsewhere("request", "unclaimed-2", "new").await;
+    let (own, ()) = tokio::join!(
+        todoist.job(false, "unclaimed-2", "new"),
+        both_asked(4, "unclaimed-2")
+    );
     assert_eq!(own.unwrap(), "access-2");
     assert_eq!(other.await.unwrap(), "access-2");
     assert_eq!(todoist.calls(), 4);
@@ -360,6 +453,7 @@ async fn todoist_refresh_keeps_the_only_new_refresh_token() {
 async fn todoist_refresh_replaces_an_unchanged_refresh_token() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
     for (n, user) in ["moved-1", "moved-2"].into_iter().enumerate() {
+        todoist.hold(user);
         let moved = async {
             todoist.called(n + 1).await;
             let old = stored(&pool, user).await;
@@ -376,11 +470,12 @@ async fn todoist_refresh_replaces_an_unchanged_refresh_token() {
                     .await
                     .unwrap();
             assert!(saved);
+            todoist.release(user);
         };
         let refresh = async {
             match n {
-                0 => todoist.load(&pool, user, "800").await.ok().unwrap().access,
-                _ => todoist.job(true, user, "800").await.unwrap(),
+                0 => todoist.load(&pool, user, "new").await.ok().unwrap().access,
+                _ => todoist.job(true, user, "new").await.unwrap(),
             }
         };
         let access = format!("access-{n}");
@@ -394,9 +489,11 @@ async fn todoist_refresh_replaces_an_unchanged_refresh_token() {
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_keeps_a_newer_token() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
-    let (token, ()) = tokio::join!(todoist.load(&pool, "overtaken", "800"), async {
+    todoist.hold("overtaken");
+    let (token, ()) = tokio::join!(todoist.load(&pool, "overtaken", "new"), async {
         todoist.called(1).await;
         store_elsewhere(&pool, "overtaken").await;
+        todoist.release("overtaken");
     });
     assert_eq!(token.ok().unwrap().access, "elsewhere");
     let expected = pair("elsewhere", "later");
@@ -408,6 +505,7 @@ async fn todoist_refresh_keeps_a_newer_token() {
 async fn todoist_refresh_refusal_yields_to_a_newer_token() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
     for (n, user) in ["newer-1", "newer-2"].into_iter().enumerate() {
+        todoist.hold(user);
         let refresh = async {
             match n {
                 0 => {
@@ -423,9 +521,7 @@ async fn todoist_refresh_refusal_yields_to_a_newer_token() {
         };
         let newer = async {
             todoist.called(n + 1).await;
-            // The refusal takes 300 ms.
-            sleep(Duration::from_millis(450)).await;
-            store_elsewhere(&pool, user).await;
+            store_during_a_look(&todoist, user).await;
         };
         assert_eq!(tokio::join!(refresh, newer).0, "elsewhere");
     }
@@ -435,20 +531,17 @@ async fn todoist_refresh_refusal_yields_to_a_newer_token() {
 #[tokio::test]
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_never_saves_the_old_refresh_token_again() {
-    let (pool, todoist) = (
-        pool().await,
-        Todoist::with_window(Duration::from_secs(2)).await,
-    );
+    let (pool, todoist) = (pool().await, Todoist::start().await);
     for user in ["crashed-1", "crashed-2"] {
         let (_, refresh) = tokens(&pool, user).await;
-        let url = format!("{}/oauth/access_token", todoist.account(user, "10"));
+        let url = format!("{}/oauth/access_token", todoist.account(user, "new"));
         let sent = Client::new().post(url).form(&[("refresh_token", refresh)]);
         assert!(sent.send().await.unwrap().status().is_success());
     }
     let before = tokens(&pool, "crashed-1").await;
     let (token, job) = tokio::join!(
-        todoist.load(&pool, "crashed-1", "10"),
-        todoist.job(true, "crashed-2", "10")
+        todoist.load(&pool, "crashed-1", "new"),
+        todoist.job(true, "crashed-2", "new")
     );
     assert_eq!((token.err(), job), (Some(Unreachable), Err(())));
     for user in ["crashed-1", "crashed-2"] {
@@ -456,9 +549,10 @@ async fn todoist_refresh_never_saves_the_old_refresh_token_again() {
         assert!(!stored(&pool, user).await.valid);
     }
     // Later Todoist revokes the connection, and only then it has to be renewed.
+    todoist.end_window();
     let (token, job) = tokio::join!(
-        todoist.load(&pool, "crashed-1", "10"),
-        todoist.job(true, "crashed-2", "10")
+        todoist.load(&pool, "crashed-1", "new"),
+        todoist.job(true, "crashed-2", "new")
     );
     assert_eq!((token.err(), job), (Some(Reconnect), Err(())));
     let worker = pool_as("km_test_worker").await;
@@ -474,14 +568,18 @@ async fn todoist_refresh_never_saves_the_old_refresh_token_again() {
 #[tokio::test]
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_survives_a_busy_database() {
-    let (pool, todoist) = (pool().await, Todoist::start().await);
+    // Impatient too, so that saving fails a few times.
+    let pool = pool_with("km_refresh_writer", Duration::from_millis(500)).await;
+    let todoist = Todoist::start().await;
+    todoist.hold("busy");
     let busy = async {
         todoist.called(1).await;
-        let held = (pool.acquire().await.unwrap(), pool.acquire().await.unwrap());
+        let held = every_connection(&pool).await;
+        todoist.release("busy");
         sleep(Duration::from_secs(2)).await;
         drop(held);
     };
-    let (token, ()) = tokio::join!(todoist.load(&pool, "busy", "300"), busy);
+    let (token, ()) = tokio::join!(todoist.load(&pool, "busy", "new"), busy);
     assert_eq!(token.ok().unwrap().access, "access-0");
     assert_eq!(tokens(&pool, "busy").await, pair("access-0", "refresh-0"));
 }
@@ -507,17 +605,21 @@ async fn todoist_refresh_logs_a_token_it_could_not_save() {
         .finish();
     let _guard = tracing::subscriber::set_default(subscriber);
     let (closed, open) = (pool().await, pool().await);
-    let (token, ()) = tokio::join!(todoist.load(&closed, "closed-1", "300"), async {
+    todoist.hold("closed-1");
+    todoist.hold("closed-2");
+    let (token, ()) = tokio::join!(todoist.load(&closed, "closed-1", "new"), async {
         todoist.called(1).await;
         closed.close().await;
+        todoist.release("closed-1");
     });
     assert_eq!(token.err(), Some(Unreachable));
     let worker = pool_as("km_test_worker").await;
-    let origin = todoist.account("closed-2", "300");
+    let origin = todoist.account("closed-2", "new");
     let job = rehearse_refresh(&worker, Some(open.clone()), "closed-2", origin);
     let (token, ()) = tokio::join!(job, async {
         todoist.called(2).await;
         worker.close().await;
+        todoist.release("closed-2");
     });
     assert_eq!(token, Err(()));
     let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
@@ -535,9 +637,13 @@ async fn todoist_refresh_logs_a_token_it_could_not_save() {
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_survives_a_caller_that_leaves() {
     let (pool, todoist) = (pool().await, Todoist::start().await);
-    let load = || todoist.load(&pool, "left", "800");
-    let brief = Duration::from_millis(300);
-    assert!(timeout(brief, load()).await.is_err());
+    let load = || todoist.load(&pool, "left", "new");
+    todoist.hold("left");
+    tokio::select! {
+        _ = load() => panic!("answered too early"),
+        () = todoist.called(1) => {}
+    }
+    todoist.release("left");
     assert_eq!(load().await.ok().unwrap().access, "access-0");
     assert_eq!(todoist.calls(), 1);
 }
