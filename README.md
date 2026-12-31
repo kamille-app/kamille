@@ -45,6 +45,7 @@ unusable.
 - [Use the mobile API](docs/api-v1.md)
 - [Contribute](CONTRIBUTING.md), [run browser tests](docs/smoke.md) or [report a security problem](SECURITY.md)
 - [Build and verify container releases](docs/releasing.md)
+- [Get help and see what is supported](SUPPORT.md)
 
 ## License and name
 

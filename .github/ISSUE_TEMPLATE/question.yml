@@ -1,0 +1,18 @@
+name: Question
+description: Ask about installing or using Kamille
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out personal data, passwords and keys. The [guides](https://github.com/kamille-app/kamille#guides) may already have the answer.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you read or tried?
