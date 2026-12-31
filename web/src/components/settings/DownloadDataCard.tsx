@@ -105,9 +105,9 @@ export function DownloadDataCard() {
           />
         </SettingsRow>
         <p className="text-muted-foreground">
-          Books, films, recipes and social posts are not in the file yet. Data
-          from Strava, Spotify, Google Calendar and Apple Health is left out:
-          you can get it from those services.
+          Books, films, recipes, social posts and WHOOP data are not in the file
+          yet. Data from Strava, Spotify, Google Calendar and Apple Health is
+          left out: you can get it from those services.
         </p>
         <Button
           disabled={state === "asking"}
