@@ -2,7 +2,12 @@
 //! The worker still owns provider requests and refreshes. No raw account
 //! identifiers, grant scopes or encrypted rows reach the web response.
 use super::{Writer, crypto::Key};
-use crate::{ApiError, User, database::PREPARE, pagination::param};
+use crate::{
+    ApiError, User,
+    database::PREPARE,
+    json::{iso_millis, rows},
+    pagination::param,
+};
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
@@ -57,13 +62,6 @@ pub(super) fn days() -> Result<i32, ApiError> {
 }
 pub(super) fn now() -> i64 {
     Utc::now().timestamp_millis()
-}
-pub(super) fn iso(ms: i64) -> Option<String> {
-    DateTime::<Utc>::from_timestamp_millis(ms)
-        .map(|t| t.to_rfc3339_opts(SecondsFormat::Millis, true))
-}
-pub(super) fn rows(v: &Value) -> &[Value] {
-    v.as_array().map(Vec::as_slice).unwrap_or_default()
 }
 pub(super) fn expiry(v: &Value) -> i64 {
     v["expiresAt"].as_i64().unwrap_or(0)

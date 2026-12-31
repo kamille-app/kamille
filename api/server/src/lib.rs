@@ -5,8 +5,7 @@ pub mod jobs;
 pub mod weather_provider;
 
 pub mod github_app;
-pub mod integration_key;
-pub mod origin;
+pub use kamille_platform::{integration_key, origin};
 
 pub mod todoist_note;
 pub mod todoist_refresh;
