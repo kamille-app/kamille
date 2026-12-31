@@ -387,18 +387,18 @@ export function PrivacyPolicy() {
       <h2>Emails</h2>
       <p>
         Kamille emails you to confirm your address, reset your password or
-        change your email, to tell you when your password was reset or changed, your
-        email was changed or a new device signed in, and once more to confirm that
-        your account was deleted. The email about a new device names the kind of
-        browser and device, the time and the IP address. If someone tries to
-        sign up with your address, or to change their email to it, we email you
-        that you already have an account. Kamille also emails you notifications,
-        such as a new comment, a friend request or a service that stopped
-        syncing. These are on until you turn them off in Settings, under
-        Notifications. Daily, weekly and monthly summaries are sent only if you
-        turn them on. They can include your workouts, recovery, food, weight,
-        tasks, books and films, and the weather at the place you set. Emails are
-        sent through Cloudflare.
+        change your email, to tell you when your password was reset or changed,
+        your email was changed or a new device signed in, and once more to
+        confirm that your account was deleted. The email about a new device
+        names the kind of browser and device, the time and the IP address. If
+        someone tries to sign up with your address, or to change their email to
+        it, we email you that you already have an account. Kamille also emails
+        you notifications, such as a new comment, a friend request or a service
+        that stopped syncing. These are on until you turn them off in Settings,
+        under Notifications. Daily, weekly and monthly summaries are sent only
+        if you turn them on. They can include your workouts, recovery, food,
+        weight, tasks, books and films, and the weather at the place you set.
+        Emails are sent through Cloudflare.
       </p>
 
       <h2>Services Kamille relies on</h2>
