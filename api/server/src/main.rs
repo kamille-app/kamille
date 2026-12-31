@@ -246,6 +246,9 @@ async fn main() -> Result<(), &'static str> {
             _ => return Err("invalid writer URL"),
         }
     };
+    if let Some(writer) = &writer {
+        kamille_api::todoist_refresh::claim_through(writer.clone());
+    }
     let router = public::router(pool.clone(), writer.clone(), identity)?;
     tracing::info!(writes = writer.is_some(), "direct public API enabled");
     let host = env::var("KAMILLE_API_BIND").unwrap_or_else(|_| "127.0.0.1".into());

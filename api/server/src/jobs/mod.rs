@@ -42,6 +42,8 @@ mod strava;
 mod summaries;
 mod tmdb;
 mod todoist;
+#[cfg(feature = "queue-rehearsal")]
+pub use todoist::rehearse_refresh;
 mod whoop;
 
 use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};

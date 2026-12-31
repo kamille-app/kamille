@@ -4,7 +4,9 @@ CREATE ROLE km_refresh_writer LOGIN PASSWORD :'password' IN ROLE kamille_api_wri
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  VALUES('todoist','Todoist','tasks','oauth',now(),now()) ON CONFLICT DO NOTHING;
 CREATE TEMP TABLE people AS
- SELECT unnest(ARRAY['job','slow-a','slow-b','other','shared','failed','waiting','overtaken','left']) AS id;
+ SELECT unnest(ARRAY['job','slow-a','slow-b','other','shared','failed','waiting','overtaken','left',
+  'claimed-1','claimed-2','claimed-3','unclaimed-1','unclaimed-2','moved-1','moved-2','newer-1','newer-2',
+  'crashed-1','crashed-2','busy','closed-1','closed-2']) AS id;
 INSERT INTO public."user"(id,name,email,created_at,updated_at)
  SELECT id,'Fixture',id||'@refresh.example.invalid',now(),now() FROM people;
 WITH a AS (INSERT INTO public.integration_accounts(user_id,provider_slug,external_account_id,status,created_at,updated_at)

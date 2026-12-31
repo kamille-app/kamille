@@ -2,12 +2,12 @@
 //! authorization retry. Token exchange is never retried automatically, and no
 //! database connection or lock is held while Todoist answers it.
 use crate::{database::PREPARE, public::crypto::Key};
-use kamille_api::todoist_refresh::{Claim, SETTLE, turn};
+use kamille_api::todoist_refresh::{HANDOVER, POLL, SETTLE, claim, credential, turn};
 use reqwest::{Client, RequestBuilder, StatusCode, redirect::Policy};
 use serde_json::{Value, json};
 use sqlx::{PgExecutor, PgPool};
 use std::{sync::OnceLock, time::Duration};
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, sleep, timeout};
 use uuid::Uuid;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -117,25 +117,12 @@ pub(in crate::public) struct Token {
     access: String,
 }
 
-/// The credential as the database has it. Its nonce changes with every token.
+/// The credential as the database has it. The nonce of the refresh token names it.
 struct Stored {
     token: Token,
     version: String,
     valid: bool,
     data: Value,
-}
-
-async fn credential(
-    db: impl PgExecutor<'_>,
-    user: &str,
-    operation: Uuid,
-) -> sqlx::Result<Option<Value>> {
-    sqlx::query_scalar("SELECT public.kamille_api_todoist_credential($1,$2)")
-        .bind(user)
-        .bind(operation)
-        .persistent(*PREPARE)
-        .fetch_one(db)
-        .await
 }
 
 impl Stored {
@@ -158,9 +145,11 @@ impl Stored {
         if old.is_some_and(|prior| prior.id != id || prior.account != account) {
             return Err(Reconnect);
         }
-        let version = data["iv"].as_str().ok_or(Reconnect)?.to_owned();
         let access = key
-            .open(data["access"].as_str().ok_or(Reconnect)?, &version)
+            .open(
+                data["access"].as_str().ok_or(Reconnect)?,
+                data["iv"].as_str().ok_or(Reconnect)?,
+            )
             .filter(|s| !s.is_empty())
             .ok_or(Unreachable)?;
         Ok(Self {
@@ -172,7 +161,7 @@ impl Stored {
                     .as_i64()
                     .filter(|d| *d > 0 && *d <= 36500),
             },
-            version,
+            version: data["nonce"].as_str().unwrap_or_default().to_owned(),
             valid: data["valid"] == true,
             data,
         })
@@ -188,42 +177,6 @@ impl Stored {
     fn usable(&self, old: Option<&Token>) -> bool {
         self.valid && old.is_none_or(|prior| prior.access != self.token.access)
     }
-}
-
-/// Claim the refresh of one stored token, so that no other API process sends it
-/// too. The database accepts each claim once. A process claims two slots of time,
-/// which outlast the request, and may try again itself while they last.
-async fn claim(
-    pool: &PgPool,
-    user: &str,
-    held: &mut Claim,
-    stored: &Stored,
-) -> Result<bool, Error> {
-    const SLOT: i64 = 20;
-    let slot = chrono::Utc::now().timestamp() / SLOT;
-    let version = &stored.version;
-    let first = if held.version == *version {
-        slot.max(held.until / SLOT)
-    } else {
-        slot
-    };
-    let mut tx = pool.begin().await?;
-    for n in first..slot + 2 {
-        let name = format!("todoist-refresh:{}:{version}:{n}", stored.token.id);
-        let operation = Uuid::new_v5(&Uuid::NAMESPACE_OID, name.as_bytes());
-        match credential(&mut *tx, user, operation).await {
-            Err(sqlx::Error::Database(e)) if e.code().as_deref() == Some("K0001") => {
-                return Ok(false);
-            }
-            result => result?,
-        };
-    }
-    tx.commit().await?;
-    *held = Claim {
-        version: version.clone(),
-        until: (slot + 2) * SLOT,
-    };
-    Ok(true)
 }
 
 impl Token {
@@ -266,10 +219,11 @@ impl Token {
                 }
                 let refresh = stored.refresh(&key)?;
                 let provider = provider.as_ref().map_err(|e| *e)?;
-                if claim(&pool, &user, &mut held, &stored).await? {
-                    return Ok::<_, Error>(Ok((held, stored.version, refresh, provider)));
+                let (id, version) = (stored.token.id, stored.version);
+                if claim(&pool, &user, &mut held, id, &version).await? {
+                    return Ok::<_, Error>(Ok((held, version, refresh, provider)));
                 }
-                sleep(Duration::from_millis(250)).await;
+                sleep(POLL).await;
             }
         };
         // Someone else may have refreshed it while this waited.
@@ -281,27 +235,41 @@ impl Token {
             Err(_) => return Err(Unreachable),
         };
         let reply = provider.exchange(&refresh).await;
-        if matches!(reply, Err(Reconnect)) {
-            // A sync job in another process may have just used this token.
-            sleep(SETTLE).await;
-            if let Ok(latest) = Stored::read(&pool, &user, &key, old).await
-                && latest.version != version
-                && latest.usable(old)
-            {
-                return Ok(latest.token);
+        // Another process may have sent this refresh token too. Then only one of
+        // them received the next one. Use what it saves, never the old one again.
+        let wait = match &reply {
+            Err(Reconnect) => Some(SETTLE),
+            Ok(token) if token["refresh_token"].is_null() => Some(HANDOVER),
+            _ => None,
+        };
+        if let Some(wait) = wait {
+            let end = Instant::now() + wait;
+            while Instant::now() < end {
+                sleep(POLL).await;
+                if let Ok(latest) = Stored::read(&pool, &user, &key, old).await
+                    && latest.version != version
+                    && latest.usable(old)
+                {
+                    return Ok(latest.token);
+                }
             }
+            reply?;
+            tracing::warn!("Todoist refresh token was already used and no new one was saved");
+            return Err(Unreachable);
         }
         let (access, save) = rotation(&key, &reply?)?;
-        // The previous token may be spent, so do not give up on a busy database.
+        // The previous token is spent, so do not give up on a busy database.
         for _ in 0..12 {
             match Self::store(&pool, &user, &key, old, &version, &access, &save).await {
-                Err(Unreachable) => sleep(Duration::from_millis(250)).await,
+                Err(Unreachable) => sleep(POLL).await,
                 result => return result,
             }
         }
+        tracing::warn!("Todoist sent a new token but it could not be saved");
         Err(Unreachable)
     }
-    /// Save the new token only while the one it replaces is still stored.
+    /// Save the new token while the refresh token it replaces is still stored,
+    /// even if the access token beside it has changed.
     async fn store(
         pool: &PgPool,
         user: &str,

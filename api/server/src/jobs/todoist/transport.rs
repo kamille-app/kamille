@@ -4,10 +4,10 @@ use super::super::library_connection::{bounded, client, todoist_tokens};
 use super::*;
 use crate::{
     integration_key::Key,
-    todoist_refresh::{SETTLE, turn},
+    todoist_refresh::{Claim, HANDOVER, POLL, SETTLE, claim, turn},
 };
 use reqwest::Client;
-use tokio::time::{sleep, timeout};
+use tokio::time::{Instant, sleep, timeout};
 
 pub(super) struct Transport {
     client: Client,
@@ -20,41 +20,87 @@ impl Transport {
             origin: "https://api.todoist.com".into(),
         })
     }
-    #[cfg(all(test, feature = "queue-rehearsal"))]
+    #[cfg(feature = "queue-rehearsal")]
     pub(super) fn fixture(&mut self, origin: String) {
         self.origin = origin
     }
+}
+/// The stored access token and its nonce, unless it has to be refreshed.
+fn usable(key: &Key, c: &Value, denied: Option<&str>) -> Result<Option<(String, String)>, ()> {
+    let iv = text(&c["iv"]).ok_or(())?;
+    if denied == Some(iv) || c["renew"] == true {
+        return Ok(None);
+    }
+    let access = key.open(text(&c["access"]).ok_or(())?, iv).ok_or(())?;
+    Ok(Some((access, iv.to_owned())))
 }
 impl Run<'_> {
     pub(super) async fn once(&self, op: &str, d: Value) -> Result<Value, ()> {
         let mut c = self.db.acquire().await.map_err(|_| ())?;
         self.step(&mut c, op, d).await
     }
+    /// Without the writer login no request of this process refreshes a token.
+    async fn claim(&self, held: &mut Claim, c: &Value) -> Result<bool, ()> {
+        let Some(writer) = &self.writer else {
+            return Ok(true);
+        };
+        let id = text(&self.grant["credential"]).ok_or(())?;
+        let id = id.parse::<Uuid>().map_err(|_| ())?;
+        let version = text(&c["nonce"]).ok_or(())?;
+        let claimed = claim(writer, self.user, held, id, version).await;
+        Ok(claimed.unwrap_or(false))
+    }
+    /// The token that another process saved in place of `sent`.
+    async fn newer(
+        &self,
+        key: &Key,
+        sent: &Value,
+        denied: Option<&str>,
+        wait: Duration,
+    ) -> Option<(String, String)> {
+        let end = Instant::now() + wait;
+        while Instant::now() < end {
+            sleep(POLL).await;
+            if let Ok(latest) = self.once("access", json!({})).await
+                && latest["nonce"] != sent["nonce"]
+                && let Ok(Some(found)) = usable(key, &latest, denied)
+            {
+                return Some(found);
+            }
+        }
+        None
+    }
     pub(super) async fn access(&self, denied: Option<&str>) -> Result<(String, String), ()> {
         let key = Key::load().ok_or(())?;
-        let usable = |c: &Value, denied: Option<&str>| {
-            let iv = text(&c["iv"]).ok_or(())?;
-            if denied == Some(iv) || c["renew"] == true {
-                return Ok(None);
-            }
-            let access = key.open(text(&c["access"]).ok_or(())?, iv).ok_or(())?;
-            Ok(Some((access, iv.to_owned())))
-        };
-        if let Some(found) = usable(&self.once("access", json!({})).await?, denied)? {
-            return Ok(found);
-        }
-        let _turn = timeout(Duration::from_secs(18), turn(self.user))
-            .await
-            .map_err(|_| ())?;
         let c = self.once("access", json!({})).await?;
-        if let Some(found) = usable(&c, denied)? {
+        if let Some(found) = usable(&key, &c, denied)? {
             return Ok(found);
         }
-        let iv = text(&c["iv"]).ok_or(())?;
-        if c["refresh"].is_null() {
-            self.once("lost", json!({"old":iv})).await?;
-            return Err(());
-        }
+        let wait = async {
+            let mut held = turn(self.user).await;
+            loop {
+                let c = self.once("access", json!({})).await?;
+                if let Some(found) = usable(&key, &c, denied)? {
+                    return Ok(Err(found));
+                }
+                if c["refresh"].is_null() {
+                    self.once("lost", json!({"old":c["iv"]})).await?;
+                    return Err(());
+                }
+                if self.claim(&mut held, &c).await? {
+                    return Ok(Ok((held, c)));
+                }
+                sleep(POLL).await;
+            }
+        };
+        // Someone else may have refreshed it while this waited.
+        let (_held, c) = match timeout(Duration::from_secs(18), wait)
+            .await
+            .map_err(|_| ())??
+        {
+            Ok(turn) => turn,
+            Err(found) => return Ok(found),
+        };
         let refresh = key
             .open(text(&c["refresh"]).ok_or(())?, text(&c["nonce"]).ok_or(())?)
             .ok_or(())?;
@@ -76,36 +122,42 @@ impl Run<'_> {
         let body = bounded(res, 65536).await.ok_or(())?;
         if !status.is_success() {
             if status.as_u16() == 400 && body["error"] == "invalid_grant" {
-                // A request in another process may have just used this token.
-                sleep(SETTLE).await;
-                let latest = self.once("access", json!({})).await?;
-                if latest["iv"] != c["iv"]
-                    && let Some(found) = usable(&latest, denied)?
-                {
+                if let Some(found) = self.newer(&key, &c, denied, SETTLE).await {
                     return Ok(found);
                 }
-                self.once("lost", json!({"old":iv})).await?;
+                self.once("lost", json!({"old":c["iv"]})).await?;
             }
             return Err(());
         }
         let mut save = todoist_tokens(&key, &body).ok_or(())?;
+        // Another process sent this refresh token too and received the next one.
+        // Use what it saves, never the old one again.
         if save["refresh"].is_null() {
-            save["refresh"] = c["refresh"].clone();
-            save["nonce"] = c["nonce"].clone();
-        }
-        save["old"] = json!(iv);
-        let next = text(&save["iv"]).ok_or(())?.to_owned();
-        // The previous token may be spent, so do not give up on a busy database.
-        for attempt in 0.. {
-            match self.once("renew", save.clone()).await {
-                Err(()) if attempt < 3 => sleep(SETTLE).await,
-                result => {
-                    result?;
-                    break;
-                }
+            let found = self.newer(&key, &c, denied, HANDOVER).await;
+            if found.is_none() {
+                tracing::warn!("Todoist refresh token was already used and no new one was saved");
             }
+            return found.ok_or(());
         }
-        Ok((text(&body["access_token"]).ok_or(())?.to_owned(), next))
+        // The previous token is spent, so do not give up on a busy database.
+        save["old"] = c["iv"].clone();
+        for _ in 0..4 {
+            if self.once("renew", save.clone()).await.is_ok() {
+                let access = text(&body["access_token"]).ok_or(())?;
+                return Ok((access.to_owned(), text(&save["iv"]).ok_or(())?.to_owned()));
+            }
+            sleep(SETTLE).await;
+            let Ok(latest) = self.once("access", json!({})).await else {
+                continue;
+            };
+            if latest["nonce"] != c["nonce"] {
+                return usable(&key, &latest, denied)?.ok_or(());
+            }
+            // The access token may have changed beside the same refresh token.
+            save["old"] = latest["iv"].clone();
+        }
+        tracing::warn!("Todoist sent a new token but it could not be saved");
+        Err(())
     }
     pub(super) async fn request(&self, form: &[(&str, String)]) -> Result<Value, ()> {
         let mut denied = None;
