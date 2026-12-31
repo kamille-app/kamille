@@ -4,11 +4,11 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { Toaster } from "sonner";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { DefaultNotFound } from "@/components/DefaultNotFound";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { ToastArea } from "@/components/ui/toast-area";
 import { AuthProvider } from "@/lib/auth/use-auth";
 import { PageOutlet } from "@/components/motion/PageOutlet";
 import { siteShareMeta } from "@/lib/landing-share";
@@ -84,7 +84,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <ThemeProvider>
           <AuthProvider>
             {children}
-            <Toaster closeButton richColors />
+            <ToastArea />
           </AuthProvider>
         </ThemeProvider>
 
