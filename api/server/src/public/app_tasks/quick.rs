@@ -248,7 +248,7 @@ fn parse(
 #[ignore = "compares with the installed SPA parser via api/parity/ci.sh"]
 fn quick_add_preview_matches_spa() {
     let output = std::process::Command::new("bun")
-        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .args(["--no-env-file", "api/parity/quick-add-examples.ts"])
         .output()
         .unwrap();

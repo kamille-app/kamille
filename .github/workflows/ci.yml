@@ -82,7 +82,7 @@ jobs:
       - name: Verify account management on a disposable database
         run: |
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
-          cargo test --locked --manifest-path api/Cargo.toml --test cli -- --ignored
+          cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored
       - run: bun test ./api/writer-grants.test.ts
       - run: bash api/parity/ci.sh --local
       - run: bash scripts/queue-maintenance.sh

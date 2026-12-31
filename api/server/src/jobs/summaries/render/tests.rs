@@ -165,13 +165,13 @@ fn daily_without_a_brief_and_partial_weather() {
     );
 }
 
-/// From api/, run cargo test --lib summary_previews -- --ignored
+/// From api/, run cargo test -p kamille-api --lib summary_previews -- --ignored
 /// to inspect all three multipart messages locally. This never queries user
 /// data, claims a delivery, loads provider configuration or contacts a mailer.
 #[test]
 #[ignore = "writes synthetic HTML and plain-text previews to target/summary-previews"]
 fn summary_previews() {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target/summary-previews");
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target/summary-previews");
     fs::create_dir_all(&dir).unwrap();
     for (cadence, _) in CASES {
         let (subject, v) = fixture(cadence);

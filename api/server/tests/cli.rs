@@ -92,7 +92,7 @@ impl Cluster {
     fn binary(&self, binary: &str) -> Command {
         let mut cmd = Command::new(binary);
         cmd.env_clear()
-            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
             .env("KAMILLE_MIGRATION_DATABASE_URL", self.url("postgres"))
             .env("BETTER_AUTH_SECRET", SECRET);
         cmd
@@ -193,7 +193,7 @@ async fn check(auth: &Identity, headers: &HeaderMap, active: bool) {
 async fn operator_lifecycle() {
     let db = Cluster::new();
     let owner = PgPool::connect(&db.url("postgres")).await.unwrap();
-    let grants = include_str!("../grants/auth.sql");
+    let grants = include_str!("../../grants/auth.sql");
     sqlx::raw_sql(grants).execute(&owner).await.unwrap();
     sqlx::query("CREATE ROLE cli_auth LOGIN IN ROLE kamille_auth_service")
         .execute(&owner)

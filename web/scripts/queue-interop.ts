@@ -5,17 +5,21 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
-import reviewedAliases from "../../api/src/jobs/reviewed-aliases.json";
+import reviewedAliases from "../../api/server/src/jobs/reviewed-aliases.json";
 import originalAliases from "../src/lib/fitness/catalog/reviewed-aliases.json";
-import maintenance from "../../api/src/jobs/maintenance.json";
-import registry from "../../api/src/jobs/registry.json";
+import maintenance from "../../api/server/src/jobs/maintenance.json";
+import registry from "../../api/server/src/jobs/registry.json";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
 
-execFileSync("cargo", ["build", "--locked", "--example", "queue_probe"], {
-  cwd: "api",
-  stdio: "inherit",
-});
+execFileSync(
+  "cargo",
+  ["build", "--locked", "-p", "kamille-api", "--example", "queue_probe"],
+  {
+    cwd: "api",
+    stdio: "inherit",
+  }
+);
 assert.deepEqual(reviewedAliases, originalAliases);
 const server = createServer().listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -106,6 +110,8 @@ try {
       [
         "test",
         "--locked",
+        "-p",
+        "kamille-api",
         "--features",
         "queue-rehearsal",
         "--lib",
@@ -221,6 +227,8 @@ async function test() {
           [
             "test",
             "--locked",
+            "-p",
+            "kamille-api",
             "--bin",
             "kamille-api",
             "consume_picture_fixture",

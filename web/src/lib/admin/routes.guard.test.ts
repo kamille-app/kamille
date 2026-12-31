@@ -10,5 +10,5 @@ it("excludes operator endpoints from the public app", () => {
       .flat()
       .filter((p) => String(p).includes("/admin/"))
   ).toEqual([]);
-  expect(globSync("../api/src/public/admin{.rs,/**}")).toEqual([]);
+  expect(globSync("../api/server/src/public/admin{.rs,/**}")).toEqual([]);
 });

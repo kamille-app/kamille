@@ -5,8 +5,8 @@ import { expect, it } from "vitest";
 it("keeps private tracking out of unrelated UI and email", () => {
   const paths = globSync([
     "src/**/*.{ts,tsx}",
-    "../api/templates/**/*.*",
-    "../api/src/**/*.{rs,json}",
+    "../api/server/templates/**/*.*",
+    "../api/server/src/**/*.{rs,json}",
     "public/**/*.{js,html,json,txt}",
   ]);
   const named = paths.filter(
@@ -15,13 +15,13 @@ it("keeps private tracking out of unrelated UI and email", () => {
       /bowel|bristol/i.test(path + "\n" + readFileSync(path, "utf8"))
   );
   expect(named.sort()).toEqual([
-    "../api/src/mobile_settings.rs",
-    "../api/src/public/app_watching/rehearsal.rs",
-    "../api/src/public/consent.json",
-    "../api/src/public/mcp/catalog.json",
-    "../api/src/public/mcp/native.rs",
-    "../api/src/public/mcp/native/private_log.rs",
-    "../api/src/public/week.rs",
-    "../api/src/writer_db.rs",
+    "../api/server/src/mobile_settings.rs",
+    "../api/server/src/public/app_watching/rehearsal.rs",
+    "../api/server/src/public/consent.json",
+    "../api/server/src/public/mcp/catalog.json",
+    "../api/server/src/public/mcp/native.rs",
+    "../api/server/src/public/mcp/native/private_log.rs",
+    "../api/server/src/public/week.rs",
+    "../api/server/src/writer_db.rs",
   ]);
 });

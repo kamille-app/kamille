@@ -528,7 +528,7 @@ pub(in crate::public) fn advance(due: &Value, today: Day, now: NaiveTime) -> Res
 #[ignore = "runs the SPA rule engine with Bun in parity CI"]
 fn recurrence_matches_spa() {
     let output = std::process::Command::new("bun")
-        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/.."))
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .args(["--no-env-file", "api/parity/repeat-examples.ts"])
         .output()
         .unwrap();

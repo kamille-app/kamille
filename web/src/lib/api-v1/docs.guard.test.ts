@@ -38,7 +38,7 @@ it("the about example has the date of the legal pages", () => {
 });
 
 it("keeps the Rust about manifest in sync with the mobile presenter", () => {
-  const manifest = JSON.parse(readFileSync("../api/src/about.json", "utf8"));
+  const manifest = JSON.parse(readFileSync("../api/server/src/about.json", "utf8"));
   expect(manifest, "Run bun --no-env-file ../api/generate-about.ts").toEqual(
     aboutForOrigin("")
   );

@@ -1,6 +1,6 @@
 # Kamille API
 
-The [Axum router](src/public/mod.rs) handles requests from the
+The [Axum router](server/src/public/mod.rs) handles requests from the
 [static SPA](../docs/spa-build.md) and mobile clients, plus OAuth, MCP
 and provider callbacks. There is one API mode. `KAMILLE_API_MODE` is no longer
 needed. The API still accepts `public` and refuses to start with any other
@@ -34,12 +34,12 @@ authorized verification.
 
 ## Migrations and database access
 
-The [migrator](src/bin/kamille-migrate.rs) initializes an empty database and applies later SQLx revisions to that installation. Do not point it at a database with unrelated migration history.
+The [migrator](server/src/bin/kamille-migrate.rs) initializes an empty database and applies later SQLx revisions to that installation. Do not point it at a database with unrelated migration history.
 Run from the repository root. Supply the schema owner's connection in
 `KAMILLE_MIGRATION_DATABASE_URL` only for this process.
 
 ```sh
-cargo run --locked --manifest-path api/Cargo.toml --bin kamille-migrate
+cargo run --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 ```
 
 The migrator serializes deployments with an advisory lock. It applies
@@ -89,7 +89,7 @@ then follow the
 ```sh
 KAMILLE_API_BIND=127.0.0.1 PORT=8080 \
   KAMILLE_LOCAL_HTTP=1 EMAIL_DELIVERY=off \
-  cargo run --locked --manifest-path api/Cargo.toml --bin kamille-api
+  cargo run --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-api
 ```
 
 `KAMILLE_LOCAL_HTTP=1` without an explicit origin permits the Vite browser

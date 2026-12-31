@@ -2,7 +2,7 @@
 // public_api.rs checks the actual tools/list response against the catalog.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import catalog from "../src/public/mcp/catalog.json";
+import catalog from "../server/src/public/mcp/catalog.json";
 
 const names = new Set(catalog.tools.map((tool) => tool.name));
 assert.equal(names.size, catalog.tools.length);
