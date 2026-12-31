@@ -246,12 +246,12 @@ export function QuickAdd({
     }
     add.mutate(typedTask(), {
       onSuccess: () => {
-        // Text typed since is the next task, not the one that was saved.
-        if (input.current && input.current.value !== content) {
-          return;
-        }
         if (onAdded) {
           onAdded(project?.name ?? "Inbox");
+          return;
+        }
+        // Text typed since is the next task, not the one that was saved.
+        if (input.current && input.current.value !== content) {
           return;
         }
         // Ready for the next one, in the same place, like Todoist.

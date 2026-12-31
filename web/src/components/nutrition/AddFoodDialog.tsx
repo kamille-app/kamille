@@ -63,6 +63,12 @@ type SearchedSource = {
   status: "answered" | "no_answer" | "not_asked";
 };
 
+/** With the day and hour of the tap: they can be changed while it waits. */
+type FoodLog = {
+  readBody: () => Record<string, unknown>;
+  at: { date: string; hour: number };
+};
+
 type Tab = "recent" | "recipes" | "foods" | "quick";
 const TABS: Array<[Tab, string]> = [
   ["recent", "Recent"],
@@ -209,18 +215,18 @@ function AddFoodPanel({
   const log = useMutation({
     // Reads what was typed here, so that a number it cannot read shows as an
     // error like any other.
-    mutationFn: async (readBody: () => Record<string, unknown>) =>
+    mutationFn: async ({ readBody, at }: FoodLog) =>
       nutritionFetch<{ entry: LogEntry }>("/api/nutrition/entries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          localDate: when.date,
-          loggedHour: when.hour,
+          localDate: at.date,
+          loggedHour: at.hour,
           loggedMinute: 0,
           ...readBody(),
         }),
       }),
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { at }) => {
       const pendingPhoto = photoRef.current;
       await refreshFoodLog(queryClient);
       toast.success("Food logged");
@@ -230,12 +236,12 @@ function AddFoodPanel({
         // closes and a failure only says so.
         void uploadPhotoForNewEntry(pendingPhoto, saved.entry.id, () =>
           queryClient.invalidateQueries({
-            queryKey: ["nutrition-day", when.date],
+            queryKey: ["nutrition-day", at.date],
           })
         );
       }
     },
-    onError: (error: Error) => {
+    onError: (error: Error, { at }) => {
       sending.current = false;
       toast.error(
         saveFailure(
@@ -245,14 +251,14 @@ function AddFoodPanel({
         )
       );
       void queryClient.invalidateQueries({
-        queryKey: ["nutrition-day", when.date],
+        queryKey: ["nutrition-day", at.date],
       });
     },
   });
   const send = (readBody: () => Record<string, unknown>) => {
     if (!sending.current) {
       sending.current = true;
-      log.mutate(readBody);
+      log.mutate({ readBody, at: when });
     }
   };
 
