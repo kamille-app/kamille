@@ -1,32 +1,42 @@
 name: Publish images
 
-on: workflow_call
+# Runs after CI so a failed upload cannot fail the CI run. Like every
+# workflow_run workflow, it only runs from the default branch.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
   packages: write
 
 env:
+  # The commit CI tested. github.sha is the tip of main at the time instead.
+  REVISION: ${{ github.event.workflow_run.head_sha }}
   API_IMAGE: ghcr.io/kamille-app/kamille-api
   WEB_IMAGE: ghcr.io/kamille-app/kamille-web
 
 jobs:
   amd64:
     if: &upstream >-
-      github.event_name == 'push' &&
-      github.repository == 'kamille-app/kamille' &&
-      github.ref == 'refs/heads/main' &&
-      !github.event.deleted
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.repository == 'kamille-app/kamille'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       PLATFORM: linux/amd64
     outputs: &digests
-      api: ${{ steps.api.outputs.digest }}
-      web: ${{ steps.web.outputs.digest }}
+      api: ${{ steps.api-retry.outputs.digest || steps.api.outputs.digest }}
+      web: ${{ steps.web-retry.outputs.digest || steps.web.outputs.digest }}
     steps: &build
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ env.REVISION }}
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - &login
@@ -35,28 +45,42 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
-      # Upload by digest only. Tags wait for both native builds.
+      # Upload by digest only. Tags wait for both native builds. Each build gets
+      # a second attempt, which reuses the builder's cache, because GHCR
+      # sometimes rejects an upload.
       - name: Build API
         id: api
+        continue-on-error: true
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
+        with: &api
           context: .
           file: api/Dockerfile
           platforms: ${{ env.PLATFORM }}
           outputs: type=image,name=${{ env.API_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: &labels |
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.revision=${{ env.REVISION }}
+      - name: Retry API
+        id: api-retry
+        if: steps.api.outcome == 'failure'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with: *api
       - name: Build web
         id: web
+        continue-on-error: true
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
+        with: &web
           context: ./web
           file: web/Dockerfile
-          build-args: VITE_KAMILLE_REVISION=${{ github.sha }}
+          build-args: VITE_KAMILLE_REVISION=${{ env.REVISION }}
           platforms: ${{ env.PLATFORM }}
           outputs: type=image,name=${{ env.WEB_IMAGE }},push-by-digest=true,name-canonical=true,push=true
           labels: *labels
+      - name: Retry web
+        id: web-retry
+        if: steps.web.outcome == 'failure'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with: *web
 
   arm64:
     if: *upstream
@@ -85,8 +109,8 @@ jobs:
         run: |
           publish_index() {
             local image="$1" amd64="$2" arm64="$3"
-            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image@$amd64" "$image@$arm64"
-            docker buildx imagetools inspect --raw "$image:$GITHUB_SHA" |
+            docker buildx imagetools create --tag "$image:$REVISION" "$image@$amd64" "$image@$arm64"
+            docker buildx imagetools inspect --raw "$image:$REVISION" |
               jq -e '[.manifests[].platform | select(.os == "linux") | .architecture] | sort == ["amd64", "arm64"]'
           }
           publish_index "$API_IMAGE" "$API_AMD64" "$API_ARM64"
@@ -96,10 +120,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [[ "$head_sha" != "$GITHUB_SHA" ]]; then
+          if [[ "$head_sha" != "$REVISION" ]]; then
             echo "main has moved. Keeping only the commit tags for this run."
             exit 0
           fi
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
-            docker buildx imagetools create --tag "$image:latest" "$image:$GITHUB_SHA"
+            docker buildx imagetools create --tag "$image:latest" "$image:$REVISION"
           done
