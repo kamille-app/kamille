@@ -30,16 +30,19 @@ preserve the original Host, path, query, request body and content headers,
 and disable caching of API and signed file responses. Support streaming and
 uploads up to 10 MiB. Do not publish the API, data services or storage console.
 
-Edit the existing keys in `.env` before starting the public listener. Add the
-last one so that Kamille knows [each visitor's address](#behind-a-tls-proxy).
+Edit the existing keys in `.env` before starting the public listener.
 
 ```dotenv
 KAMILLE_PUBLIC_ORIGIN=https://journal.example.org
 KAMILLE_LOCAL_HTTP=0
+KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1
 KAMILLE_REGISTRATION=closed
 EMAIL_DELIVERY=off
-KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1
 ```
+
+`KAMILLE_WEB_TRUSTED_PROXIES` tells Kamille which proxy to ask for
+[each visitor's address](#behind-a-tls-proxy). Add it to a file that an
+earlier version created.
 
 Use your own domain. A closed installation accepts accounts created by the
 [operator CLI](cli.md). To allow self-signup, set up [Cloudflare delivery](origins.md#email-and-privacy-contacts),
@@ -60,7 +63,8 @@ address on, and Kamille has to know which proxy to believe.
 
 1. Have the proxy send the address it sees in `X-Forwarded-For`. Caddy does
    this by default. For nginx, add
-   `proxy_set_header X-Forwarded-For $remote_addr;`.
+   `proxy_set_header X-Forwarded-For $remote_addr;`. List a proxy in step 2
+   only when it sets this header itself.
 2. Set `KAMILLE_WEB_TRUSTED_PROXIES` in `.env` to the proxy's address as the
    web container sees it. A proxy on the same host arrives from
    `172.16.83.1`. Separate several addresses or CIDR ranges with spaces. If a
@@ -111,8 +115,9 @@ build variable for the same choice.
 
 Docker restarts the API when it uses more than 1 GiB and the web container
 when it uses more than 512 MiB, which leaves the rest of the host to the
-database. Both are well above what a small installation needs. Change them in
-`.env`, for example on a host with little memory or for many users.
+database. The defaults are meant for a small installation, with room for
+picture uploads and imports. Change them in `.env`, for example on a host
+with little memory or for many users.
 
 ```dotenv
 KAMILLE_API_MEMORY=2g

@@ -54,9 +54,13 @@ cli registrations open | grep '^open '
 # Behind HTTPS, the API records the address that the web container saw. Once
 # the TLS proxy is listed, it records the address that this proxy added.
 site=https://journal.example.org
-sed "s|^KAMILLE_PUBLIC_ORIGIN=.*|KAMILLE_PUBLIC_ORIGIN=$site|; s|^KAMILLE_LOCAL_HTTP=.*|KAMILLE_LOCAL_HTTP=0|" \
-  "$scratch/test.env" >"$scratch/https.env"
-mv "$scratch/https.env" "$scratch/test.env"
+setting() {
+  grep -q "^$1=" "$scratch/test.env"
+  sed "s|^$1=.*|$1=$2|" "$scratch/test.env" >"$scratch/next.env"
+  mv "$scratch/next.env" "$scratch/test.env"
+}
+setting KAMILLE_PUBLIC_ORIGIN "$site"
+setting KAMILLE_LOCAL_HTTP 0
 signed_in_from() {
   stack up -d
   ready
@@ -74,7 +78,8 @@ transport() {
 }
 signed_in_from 172.16.83.1
 transport 'max-age=31536000'
-printf 'KAMILLE_WEB_TRUSTED_PROXIES=172.16.83.1\nKAMILLE_HSTS=max-age=600; includeSubDomains\n' >>"$scratch/test.env"
+setting KAMILLE_WEB_TRUSTED_PROXIES 172.16.83.1
+echo 'KAMILLE_HSTS=max-age=600; includeSubDomains' >>"$scratch/test.env"
 signed_in_from 198.51.100.7
 transport 'max-age=600; includeSubDomains'
 echo 'Compose passed signup controls, login, signed upload and download, revocation, restart and visitor addresses.'
