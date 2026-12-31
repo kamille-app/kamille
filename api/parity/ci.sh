@@ -223,7 +223,11 @@ require_test "$library_test" identity::password::integration::sessions_and_proof
 require_test "$library_test" identity::password::integration::a_link_or_proof_allows_a_few_passwords
 require_test "$library_test" identity::password::integration::ipv6_sites_have_their_own_window
 require_test "$library_test" identity::password::integration::known_sign_ins_share_the_kept_slot
-"${clean[@]}" "$parser_test" --ignored matches_spa
+require_test "$parser_test" public::media::imports::csv::tests::library_csv_matches_spa
+require_test "$parser_test" public::media::imports::letterboxd::tests::letterboxd_matches_spa
+require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
+require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
+scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)
@@ -251,7 +255,7 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
-"${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
+scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
@@ -269,7 +273,7 @@ INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
 INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,created_at,updated_at)
  VALUES(gen_random_uuid(),'closing-account','todoist','connected',now(),now());
 SQL
-"${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
+scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
   "$library_test" --ignored erasure_survives_disconnect
 "${owner[@]}" -f api/server/tests/direct/erased.sql
 
@@ -315,9 +319,9 @@ SQL
 "${owner[@]}" -f api/parity/direct-effects.sql
 auth_secret=$("${clean[@]}" openssl rand -hex 32)
 auth_test=("${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" AUTH_PARITY_SECRET="$auth_secret")
-"${auth_test[@]}" "$library_test" --ignored identity::email::integration
-"${auth_test[@]}" "$library_test" --ignored identity::password::integration
-"${auth_test[@]}" "$identity_test" --ignored
+scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::email::integration
+scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::password::integration
+scripts/ran-tests.sh "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then
   exit 0
@@ -548,19 +552,20 @@ done
 for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_effect_pulse|kamille-api' \
   'kamille_auth.registration|kamille-auth'; do
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
-  "${psql_ci[@]}" -d "$owner_url?application_name=holder" -c BEGIN \
-    -c "LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE" -c 'SELECT pg_sleep(30)' >/dev/null 2>&1 &
-  holder=$!
-  until [[ $("${owner[@]}" -Atc "SELECT count(*) FROM pg_stat_activity
-    WHERE application_name='holder' AND wait_event='PgSleep'") == 1 ]]; do sleep .1; done
-  actual=$("${clean[@]}" curl -q -sS --max-time 5 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
-  [[ $actual == 503 ]] || { echo "A hanging check on ${held%|*} returned $actual" >&2; exit 1; }
-  sleep .2
-  open=$("${owner[@]}" -Atc "SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
-    FROM pg_stat_activity WHERE application_name='${held#*|}'")
-  [[ $open == [1-9]*' 0' ]] || { echo "Connections of ${held#*|} after a hanging check: $open" >&2; exit 1; }
-  "${owner[@]}" -Atc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name='holder'" >/dev/null
-  wait "$holder" || true
+  # One session holds the lock, asks and counts. A new one could wait for the lock:
+  # after autovacuum has been at a system catalog, PostgreSQL opens the catalogs
+  # to set up the next connection. Since 16.12 and 17.8 pg_extension is one of them.
+  seen=$("${owner[@]}" -qAt <<SQL
+BEGIN;
+LOCK TABLE ${held%|*} IN ACCESS EXCLUSIVE MODE;
+\! curl -q -sS --max-time 5 -o /dev/null -w '%{http_code} ' '$base/readyz?fresh'; sleep .2
+SELECT count(*) || ' ' || count(*) FILTER (WHERE state<>'idle')
+  FROM pg_stat_activity WHERE application_name='${held#*|}';
+ROLLBACK;
+SQL
+)
+  # The status, then all connections of that login and the busy ones.
+  [[ $seen == '503 '[1-9]*' 0' ]] || { echo "A hanging check on ${held%|*} returned $seen" >&2; exit 1; }
   assert_ready 200
 done
 echo "Verified that a hanging readiness check frees its connection"

@@ -40,8 +40,17 @@ def request(method, path, data=None, expected=200, mime="application/json"):
         conn.close()
 
 
+def view(file_id):
+    location = request("GET", f"/api/files/{file_id}/view", expected=302)
+    assert location.startswith(origin + "/kamille-uploads/")
+    signed = urlsplit(location)
+    image = request("GET", signed.path + "?" + signed.query)
+    assert image.startswith(b"\x89PNG") or image.startswith(b"RIFF") or image.startswith(b"\xff\xd8")
+    request("GET", signed.path, expected=404)
+
+
 if sys.argv[1] == "revoked":
-    session.load(sys.stdin.read().strip())
+    session.load(sys.stdin.readline().strip())
     assert request("GET", "/api/auth/get-session") is None
     sys.exit(0)
 
@@ -56,6 +65,9 @@ request("POST", "/api/auth/sign-in/email", {"email": email, "password": sys.stdi
 assert request("GET", "/api/auth/get-session")["user"]["email"] == email
 if sys.argv[1] == "login":
     sys.exit(0)
+if sys.argv[1] == "restored":
+    view(sys.stdin.readline().strip())
+    sys.exit(0)
 
 assert request("POST", "/api/auth/sign-up/code/send", {"email": "new@example.invalid"},
                expected=403)["code"] == "REGISTRATION_CLOSED"
@@ -69,10 +81,6 @@ request("PUT", url.path + "?" + url.query, png, mime="image/png")
 request("GET", url.path, expected=404)
 saved = request("POST", "/api/uploads/complete", {"fileId": ticket["fileId"]})
 assert saved["file"]["id"] == ticket["fileId"]
-location = request("GET", f"/api/files/{ticket['fileId']}/view", expected=302)
-assert location.startswith(origin + "/kamille-uploads/")
-view = urlsplit(location)
-image = request("GET", view.path + "?" + view.query)
-assert image.startswith(b"\x89PNG") or image.startswith(b"RIFF") or image.startswith(b"\xff\xd8")
-request("GET", view.path, expected=404)
+view(ticket["fileId"])
 print("; ".join(f"{key}={v.value}" for key, v in session.items()))
+print(ticket["fileId"])
