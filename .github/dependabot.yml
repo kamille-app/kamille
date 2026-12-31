@@ -1,0 +1,42 @@
+# Weekly update proposals for pinned actions and container images, one pull
+# request per group. Cargo and Bun packages are updated by hand. The advisory
+# workflow watches those lockfiles.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # When this changes the Bun tag, change bun-version in ci.yml with it.
+  - package-ecosystem: docker
+    directories: [/api, /web]
+    schedule:
+      interval: weekly
+      day: tuesday
+    groups:
+      base-images:
+        patterns: ["*"]
+
+  # Images in dockerfile_inline are not covered. Update those by hand.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: tuesday
+    groups:
+      compose-images:
+        patterns: ["*"]
+    ignore:
+      # A new major version of PostgreSQL cannot read the existing data volume.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+      # Stay on 7.2, the version the queues are tested with.
+      - dependency-name: redis
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Pinned without a tag. Update it together with the storage client.
+      - dependency-name: chainguard/minio
