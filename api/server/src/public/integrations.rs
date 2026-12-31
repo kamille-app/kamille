@@ -17,6 +17,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -78,36 +79,8 @@ pub(super) fn routes() -> Router<PgPool> {
     router
 }
 
-fn setting(key: &str) -> Option<String> {
-    std::env::var(key)
-        .ok()
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty())
-}
-fn credentials_for(
-    provider: &str,
-    read: impl Fn(&str) -> Option<String>,
-) -> Option<(String, String)> {
-    let pair = |key: &str| {
-        Some((
-            read(&format!("{key}_CLIENT_ID"))?,
-            read(&format!("{key}_CLIENT_SECRET"))?,
-        ))
-    };
-    match provider {
-        "github" => pair("GITHUB_APP"),
-        "google-calendar" => pair("GOOGLE_CALENDAR").or_else(|| pair("GOOGLE")),
-        "todoist" | "spotify" | "strava" | "whoop" | "hardcover" => pair(&provider.to_uppercase()),
-        _ => None,
-    }
-}
-
-fn credentials(provider: &str) -> Option<(String, String)> {
-    credentials_for(provider, setting)
-}
-
 fn app_slug(read: impl Fn(&str) -> Option<String>) -> Option<String> {
-    credentials_for("github", &read)?;
+    settings::credentials_from("github", &read)?;
     read("GITHUB_APP_SLUG")
         .map(|s| s.to_ascii_lowercase())
         .filter(|s| github_reads::valid_slug(s))
@@ -115,7 +88,7 @@ fn app_slug(read: impl Fn(&str) -> Option<String>) -> Option<String> {
 
 pub(super) fn github_slug() -> Option<String> {
     Key::load()?;
-    app_slug(setting)
+    app_slug(settings::read)
 }
 
 // Hevy takes a personal API key at connect time. All eight services encrypt
@@ -125,12 +98,12 @@ fn configured_with(slug: &str, has_key: bool, read: impl Fn(&str) -> Option<Stri
         && match slug {
             "hevy" => true,
             "github" => app_slug(read).is_some(),
-            _ => credentials_for(slug, read).is_some(),
+            _ => settings::credentials_from(slug, read).is_some(),
         }
 }
 
 pub(crate) fn configured(slug: &str) -> bool {
-    configured_with(slug, Key::load().is_some(), setting)
+    configured_with(slug, Key::load().is_some(), settings::read)
 }
 
 pub(super) async fn available(pool: &PgPool, user: &str) -> Vec<String> {
@@ -145,7 +118,7 @@ pub(super) async fn available(pool: &PgPool, user: &str) -> Vec<String> {
     match rows {
         Ok(rows) => rows
             .into_iter()
-            .filter(|slug| configured_with(slug, true, setting))
+            .filter(|slug| configured_with(slug, true, settings::read))
             .collect(),
         Err(_) => {
             tracing::warn!("Failed to load available integrations");

@@ -12,16 +12,6 @@ use std::{
     time::Duration,
 };
 
-pub(super) fn token() -> Option<String> {
-    let raw = std::env::var("HARDCOVER_CATALOG_TOKEN").ok()?;
-    let value = raw.trim();
-    let value = match value.split_once(char::is_whitespace) {
-        Some((prefix, token)) if prefix.eq_ignore_ascii_case("bearer") => token.trim(),
-        _ => value,
-    };
-    (!value.is_empty()).then(|| value.to_owned())
-}
-
 fn integer(raw: &str) -> Option<u64> {
     if raw.len() > 10 || !raw.bytes().all(|b| b.is_ascii_digit()) {
         return None;

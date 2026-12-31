@@ -14,13 +14,7 @@ dc() {
 }
 # Run the block that follows this marker in the backup guide, as it is written.
 documented() {
-  awk -v marker="<!-- compose-test: $1 -->" '
-    { sub(/^ +/, "") }
-    $0 == marker { found = 1; next }
-    found && $0 == "```sh" { block = 1; next }
-    block && $0 == "```" { exit }
-    block' docs/backup.md >"$scratch/$1.sh"
-  test -s "$scratch/$1.sh"
+  sh scripts/doc-block.sh "compose-test: $1" docs/backup.md >"$scratch/$1.sh"
   (cd "$install" && env -i HOME="$HOME" PATH="$PATH" DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" \
     COMPOSE_PROJECT_NAME="$project" GIT_DIR="$source" sh -e "$scratch/$1.sh")
 }
@@ -49,6 +43,7 @@ ready() {
   curl --noproxy '*' --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/readyz >/dev/null
 }
 ready
+python3 -I scripts/compose-page.py
 test "$(stack exec -T redis id -u)" != 0
 cli() { stack run --rm -T --no-deps cli "$@"; }
 cli registrations status | grep '^open '
@@ -166,4 +161,4 @@ for image in "$project-api" "$project-web" "$project-storage-init"; do
     exit 1
   fi
 done
-echo 'Compose passed signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration, visitor addresses, backup, restore and removal.'
+echo 'Compose passed the page policy, signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration, visitor addresses, backup, restore and removal.'

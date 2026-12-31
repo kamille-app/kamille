@@ -73,6 +73,10 @@ impl Redirect {
                     .append_pair("response_type", "code")
                     .append_pair("scope", scope);
             }
+            // Ask again, also after an approval that left a box unticked.
+            if provider == "strava" {
+                params.append_pair("approval_prompt", "force");
+            }
             if provider == "google-calendar" {
                 params
                     .append_pair("access_type", "offline")
@@ -105,6 +109,34 @@ impl Redirect {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn strava_always_shows_its_boxes() {
+        let build = |provider: &str| {
+            let input = Redirect {
+                redirect_uri: format!("https://site.test/api/integrations/{provider}/callback"),
+                client_id: "id".into(),
+                challenge: None,
+            };
+            Url::parse(&input.build(provider).unwrap()).unwrap()
+        };
+        let sent = |url: &Url, name: &str| {
+            let mut found = url.query_pairs().filter(|(key, _)| key == name);
+            let value = found.next().map(|(_, value)| value.into_owned());
+            assert!(found.next().is_none());
+            value
+        };
+        let strava = build("strava");
+        assert_eq!(
+            strava.as_str().split('?').next(),
+            Some("https://www.strava.com/oauth/authorize")
+        );
+        assert_eq!(sent(&strava, "approval_prompt").as_deref(), Some("force"));
+        assert_eq!(
+            sent(&strava, "scope").as_deref(),
+            Some("read,activity:read_all")
+        );
+        assert_eq!(sent(&build("whoop"), "approval_prompt"), None);
+    }
     #[test]
     fn binds_callback_to_provider_and_enforces_pkce() {
         let mut input = Redirect {

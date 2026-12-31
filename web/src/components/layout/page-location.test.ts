@@ -152,7 +152,7 @@ describe("pageNameFor", () => {
     );
     expect(pageNameFor("/dashboard/fitness/exercises/Squat")).toBe("Exercise");
     expect(pageNameFor("/dashboard/fitness/log")).toBe("Fitness");
-    expect(pageNameFor("/dashboard/settings/connectors")).toBe("Connectors");
+    expect(pageNameFor("/dashboard/settings/connectors")).toBe("AI connectors");
     expect(pageNameFor("/dashboard/settings")).toBe("Settings");
     expect(pageNameFor("/dashboard/unknown")).toBe("Dashboard");
   });

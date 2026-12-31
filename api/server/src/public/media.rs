@@ -19,6 +19,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -52,16 +53,10 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(watch::routes())
 }
 
-fn configured(key: &str) -> bool {
-    std::env::var(key).is_ok_and(|s| !s.trim().is_empty())
-}
 pub(super) fn context() -> HardcoverContext {
     HardcoverContext {
         configured: super::integrations::configured("hardcover"),
-        catalog: std::env::var("HARDCOVER_CATALOG_TOKEN").is_ok_and(|v| {
-            let token = v.trim();
-            !token.is_empty() && !token.eq_ignore_ascii_case("bearer")
-        }),
+        catalog: settings::hardcover_catalog().is_some(),
     }
 }
 fn invalid() -> Response {

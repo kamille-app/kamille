@@ -7,19 +7,27 @@ mobile APIs, integrations, and background work.
 
 ## Try it locally
 
-Start from a clean checkout. You need Git, OpenSSL, Docker with Compose v2.24
-or newer and an unused port 8080. The first build compiles Rust dependencies.
-Use a new database and dedicated Docker volumes.
+You need Git, OpenSSL, Docker with Compose v2.24 or newer and an unused port
+8080. These commands download the newest [published images](docs/self-hosting.md#install-from-published-images)
+for AMD64 or ARM64. Nothing is compiled and no registry account is needed.
 
+<!-- published-test: install -->
 ```sh
+git clone https://github.com/kamille-app/kamille.git
+cd kamille
 sh scripts/configure.sh
-docker compose -f compose.build.yaml build api web
+sh scripts/use-release.sh
 docker compose up -d --build
 docker compose ps -a
 curl --fail --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/readyz
 ```
 
-Open [localhost:8080](http://localhost:8080). Registration is open by
+To build the images from your checkout instead, run
+`docker compose -f compose.build.yaml build api web` in place of
+`sh scripts/use-release.sh`. This compiles the Rust service.
+
+Open [localhost:8080](http://localhost:8080). On a remote server, first
+[forward the port](docs/self-hosting.md#first-visit-to-a-remote-server). Registration is open by
 default, but signup codes and password recovery need [Cloudflare mail](docs/origins.md#email-and-privacy-contacts).
 To sign in without email delivery, run the following in Bash. Substitute
 your email, username and names. The CLI marks the email as verified.
@@ -45,6 +53,7 @@ unusable.
 - [Connect services such as Strava, Todoist or TMDB](docs/integrations.md)
 - [Connect AI assistants](docs/assistants.md)
 - [Configure background jobs](docs/rust-jobs.md)
+- [Find your way around the code](docs/architecture.md) before you change it
 - [Develop the SPA](docs/spa-build.md) and [run the Rust API](api/README.md)
 - [Use the mobile API](docs/api-v1.md)
 - [Run and test Kamille while you change it](docs/development.md), without Docker

@@ -1,11 +1,9 @@
-import { type ComponentType, useEffect, useState } from "react";
-import type { ToasterProps } from "sonner";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/use-auth";
+import { onDemand } from "@/lib/on-demand";
 
-type Area = ComponentType<ToasterProps>;
-
-/** Kept outside the component, which signing out removes for a moment. */
-let loaded: Area | null = null;
+/** Stays loaded when signing out removes the component for a moment. */
+const toaster = onDemand(() => import("sonner").then((file) => file.Toaster));
 
 /**
  * Where short messages appear. A visitor gets none before doing something, so
@@ -14,16 +12,13 @@ let loaded: Area | null = null;
  */
 export function ToastArea() {
   const signedIn = useAuth().user !== null;
-  const [Loaded, setLoaded] = useState<Area | null>(() => loaded);
+  const [Loaded, setLoaded] = useState(() => toaster.loaded);
 
   useEffect(() => {
     if (Loaded) return;
     const load = () => {
-      import("sonner").then(
-        ({ Toaster }) => {
-          loaded = Toaster;
-          setLoaded(() => Toaster);
-        },
+      toaster.load().then(
+        (Toaster) => setLoaded(() => Toaster),
         // Not worth the page. The next press tries again.
         () => {}
       );

@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useStreak, useStreakUpdates } from "@/components/streak/api";
 import { StreakFlame } from "@/components/streak/StreakFlame";
-import { StreakSheet } from "@/components/streak/StreakSheet";
+import { streakSheet } from "@/components/streak/streak-sheet";
 import { keptText, streakLabel } from "@/components/streak/streak-text";
 import { Button } from "@/components/ui/button";
 import type { Streak } from "@/lib/streak/days";
+import { useOnDemand } from "@/hooks/use-on-demand";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,6 +20,7 @@ export function StreakButton() {
   const { data } = useStreak();
   const kept = useJustKept(data);
   const [open, setOpen] = useState(false);
+  const StreakSheet = useOnDemand(streakSheet, open, setOpen);
   const alive = (data?.current ?? 0) > 0;
   return (
     <>
@@ -29,6 +31,8 @@ export function StreakButton() {
         data-app-chrome="streak"
         disabled={!data}
         onClick={() => setOpen(true)}
+        onFocus={streakSheet.early}
+        onPointerEnter={streakSheet.early}
         variant="outline"
       >
         <StreakFlame
@@ -45,7 +49,7 @@ export function StreakButton() {
           {data ? data.current.toLocaleString("en-US") : "–"}
         </span>
       </Button>
-      {data ? (
+      {data && StreakSheet ? (
         <StreakSheet data={data} onOpenChange={setOpen} open={open} />
       ) : null}
     </>

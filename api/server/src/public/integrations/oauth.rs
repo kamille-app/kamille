@@ -6,6 +6,7 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use rand::{Rng, RngCore, distributions::Alphanumeric, rngs::OsRng};
 use ring::hmac;
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use subtle::ConstantTimeEq;
 use url::Url;
 
@@ -100,6 +101,15 @@ fn linked_from_elsewhere(headers: &HeaderMap) -> bool {
         .iter()
         .any(|site| site == "cross-site")
 }
+/// Strava puts the boxes a person left ticked in the address it returns to.
+/// Without this one private activities stay missing, and no later answer from
+/// Strava says why.
+fn unticked(slug: &str, params: &[(Cow<'_, str>, Cow<'_, str>)]) -> bool {
+    let mut scopes = params.iter().filter(|(k, _)| k == "scope").peekable();
+    slug == "strava"
+        && scopes.peek().is_some()
+        && !scopes.any(|(_, v)| v.split([',', ' ']).any(|s| s == "activity:read_all"))
+}
 pub(super) async fn start(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
@@ -113,7 +123,7 @@ pub(super) async fn start(
         return Ok((StatusCode::FOUND, [(header::LOCATION, page)]).into_response());
     }
     visible(&pool, &user.id, slug).await?;
-    let (client_id, secret) = credentials(slug).ok_or_else(unavailable)?;
+    let (client_id, secret) = settings::credentials(slug).ok_or_else(unavailable)?;
     Key::load().ok_or_else(unavailable)?;
     let pool = writer.0.as_ref().ok_or_else(unavailable)?;
     let verifier = if pkce(slug) {
@@ -200,7 +210,10 @@ pub(super) async fn finish(
     {
         return Ok(fail(slug));
     }
-    let Some((_, secret)) = credentials(slug) else {
+    if unticked(slug, &params) {
+        return Ok(fail("strava-scopes"));
+    }
+    let Some((_, secret)) = settings::credentials(slug) else {
         return Ok(fail(slug));
     };
     if (slug == "spotify" && !valid_spotify(&user.id, state, &secret))
@@ -276,6 +289,22 @@ mod tests {
                 kamille_api::origin::public().starts_with("https://")
             );
         }
+    }
+
+    #[test]
+    fn strava_needs_the_box_for_private_activities() {
+        let asked = |slug: &str, query: &str| {
+            let params = url::form_urlencoded::parse(query.as_bytes()).collect::<Vec<_>>();
+            unticked(slug, &params)
+        };
+        assert!(asked("strava", "code=a&scope=read,activity:read"));
+        assert!(asked("strava", "code=a&scope=read"));
+        assert!(asked("strava", "code=a&scope="));
+        assert!(!asked("strava", "code=a&scope=read,activity:read_all"));
+        assert!(!asked("strava", "code=a&scope=read%2Cactivity%3Aread_all"));
+        // Nothing was said about the boxes, so nothing is known to be missing.
+        assert!(!asked("strava", "code=a"));
+        assert!(!asked("whoop", "code=a&scope=offline"));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { openCommandMenu } from "@/components/command-menu/commands";
+import { openCommandMenu } from "@/components/command-menu/open-command-menu";
 import type { TaskView } from "@/components/tasks/api";
 import {
   Dialog,

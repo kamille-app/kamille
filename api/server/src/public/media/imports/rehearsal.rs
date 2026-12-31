@@ -533,7 +533,11 @@ async fn web_films(web: &Client) -> String {
     );
 
     // A finished import of films can't be deleted, one of books can.
-    web.ask(&format!("DELETE {path}"), Value::Null, 400).await;
+    let kept = web.ask(&format!("DELETE {path}"), Value::Null, 409).await;
+    assert_eq!(
+        kept["error"],
+        "This import is finished, so it can't be removed."
+    );
     let shelf_now = web.get(shelf).await;
     let entries = &shelf_now["entries"];
     assert_eq!(entries.as_array().unwrap().len(), 3);

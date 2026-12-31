@@ -7,6 +7,7 @@ use bullmq::{
     options::DeduplicationOptions,
     types::{BackoffStrategy, RemoveOnFinish},
 };
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use state::*;
@@ -187,10 +188,7 @@ pub(in crate::jobs) async fn drain(db: &PgPool, q: &Queue) -> Result<bool, ()> {
 pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
     let (mut checked, mut synced, mut failed, mut busy, mut deferred) = (0, 0, 0, 0, 0);
     let mut problems = vec![];
-    if ["HARDCOVER_CLIENT_ID", "HARDCOVER_CLIENT_SECRET"]
-        .iter()
-        .all(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()))
-    {
+    if settings::credentials("hardcover").is_some() {
         let users = sqlx::query_scalar::<_, String>("SELECT public.kamille_worker_shelf_targets()")
             .fetch_all(db)
             .await
