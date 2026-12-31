@@ -486,17 +486,17 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
             WHERE NOT EXISTS (SELECT FROM public.nutrition_log_entries WHERE entry_kind='quick_add');
          DO $$ BEGIN WHILE EXISTS (SELECT FROM public.nutrition_log_entries WHERE food_key IS NULL) LOOP
            PERFORM public.kamille_worker_food_keys((SELECT jsonb_agg(jsonb_build_object('id',entry,'looking',true,'name',food->>'foodName',
-             'key',replace(replace(lower(food->>'foodName'),', cooked',''),',',''))) FROM public.kamille_worker_food_entries()));
+             'key',replace(lower(food->>'foodName'),',',''))) FROM public.kamille_worker_food_entries()));
          END LOOP; END $$;
          UPDATE public.nutrition_user_food_pictures SET choice='own' WHERE food_key='honey'";
     f.run(pictures, &me, "").await;
     assert!(
-        f.yes("SELECT count(*)>20 AND bool_or(food_key='brown rice') FROM public.nutrition_user_food_pictures")
+        f.yes("SELECT count(*)>20 AND bool_or(food_key='brown rice cooked') FROM public.nutrition_user_food_pictures")
             .await
     );
     // A name that no entry has any more: somebody changed it in the log.
     f.run(
-        "UPDATE public.nutrition_log_entries SET food_name='Rice',food_key=NULL WHERE food_key='brown rice'",
+        "UPDATE public.nutrition_log_entries SET food_name='Rice',food_key=NULL WHERE food_key='brown rice cooked'",
         "",
         "",
     )

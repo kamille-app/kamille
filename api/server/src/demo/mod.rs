@@ -506,7 +506,7 @@ pub fn picture_keys() -> Vec<String> {
     let foods = data::FOODS.iter().map(|f| f.name);
     foods
         .chain(data::RECIPES.iter().map(|r| r.name))
-        .map(|name| name.to_lowercase().replace(", cooked", "").replace(',', ""))
+        .map(|name| name.to_lowercase().replace(',', ""))
         .collect()
 }
 
