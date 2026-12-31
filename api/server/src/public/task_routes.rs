@@ -1,9 +1,11 @@
 //! Web task transport. Bind targets to the URL and actor to the session.
 //! Private commands and receipts are never supplied by or returned to clients.
 pub(super) mod actions;
+pub(super) mod allowance;
 pub(super) mod comments;
 pub(crate) mod history;
 pub(super) mod karma;
+pub(super) mod lane;
 pub(super) mod local;
 pub(super) mod structure;
 use super::{Contract, Writer, input::Input};
@@ -11,6 +13,7 @@ use crate::{
     ApiError, User, completions, filter_reads, js_trim, parse_uuid, productivity, task_activity,
     web_date, write_auth::VerifiedWrite,
 };
+use allowance::Growth;
 use axum::{
     Extension, Json, Router,
     body::{Body, Bytes, to_bytes},
@@ -310,10 +313,17 @@ fn selected(fields: &Fields, keys: &[&str]) -> Fields {
         .collect()
 }
 
+/// The same number as in web/src/components/tasks/BulkActionBar.tsx.
+const COPIES: usize = 100;
+
 pub(super) fn batch(op: Op, f: &Fields) -> Result<Value, Response> {
     let err = || invalid("taskIds", "must be a list of task ids");
     let ids = f.get("taskIds").and_then(Value::as_array).ok_or_else(err)?;
     let limit = if op == Op::Reorder { 1000 } else { 500 };
+    if op == Op::Bulk && f.get("action") == Some(&json!("duplicate")) && ids.len() > COPIES {
+        let message = format!("You can duplicate at most {COPIES} tasks at once.");
+        return Err((StatusCode::BAD_REQUEST, Json(json!({"error":message}))).into_response());
+    }
     if !(1..=limit).contains(&ids.len()) {
         return Err(err());
     }
@@ -441,7 +451,7 @@ async fn write(
     if op == Comment && !post && path.last().and_then(|s| parse_uuid(s)).is_none() {
         return Err(missing(Comment));
     }
-    let mut fields = input(req, op).await?;
+    let fields = input(req, op).await?;
     let pool = State(writer.0.ok_or_else(unavailable)?);
     let db = pool.0.clone();
     let comment_id = if op == Comment && !post {
@@ -450,71 +460,23 @@ async fn write(
         None
     };
 
+    // Comments and goals wait for Todoist, and would hold up other changes.
+    if !matches!(op, Comment | Karma) {
+        if op == Bulk && fields.get("action") == Some(&json!("duplicate")) {
+            batch(op, &fields)?;
+            if let Some(wait) = lane::copies(&user.id) {
+                return Err(Contract::Web.limited(wait));
+            }
+        }
+        let owner = user.id.clone();
+        let work = async move { change(&reader, &db, &user.id, op, id, fields, delete).await };
+        return lane::run(&owner, work).await.unwrap_or_else(|| Err(busy()));
+    }
     let verified = Extension(VerifiedWrite {
         user_id: user.id.clone(),
         operation_id: Uuid::new_v4(),
     });
     let reply = match op {
-        Project | Section | Label | Filter | View => {
-            return structure::run(pool.0, verified.0, op, id, &fields, delete).await;
-        }
-        Task | Close | Reopen => {
-            return local::run(pool.0, verified.0, op, id, &fields, delete).await;
-        }
-        Duplicate => {
-            if fields
-                .get("clientRequestId")
-                .is_some_and(|key| !text(key, 1, 128))
-            {
-                return Err(invalid("clientRequestId", "must be 1 to 128 characters"));
-            }
-            return actions::run(
-                &db,
-                &user.id,
-                "duplicate",
-                id,
-                Value::Object(selected(&fields, &["clientRequestId"])),
-            )
-            .await;
-        }
-        Undo => return actions::run(&db, &user.id, "undo", id, json!({})).await,
-        Reorder | Reschedule | Bulk => {
-            let command = batch(op, &fields)?;
-            let (name, data) = match op {
-                Reorder => ("reorder", command),
-                Reschedule => ("reschedule", command),
-                _ => {
-                    fields.insert("taskIds".into(), command["taskIds"].clone());
-                    for k in ["addLabels", "removeLabels"] {
-                        if let Some(Value::Array(values)) = fields.get_mut(k) {
-                            for v in values {
-                                *v = json!(js_trim(v.as_str().unwrap_or_default()));
-                            }
-                        }
-                    }
-                    (
-                        "bulk",
-                        Value::Object(selected(
-                            &fields,
-                            &[
-                                "taskIds",
-                                "action",
-                                "date",
-                                "projectId",
-                                "sectionId",
-                                "addLabels",
-                                "removeLabels",
-                                "priority",
-                                "today",
-                                "now",
-                                "clientRequestId",
-                            ],
-                        )),
-                    )
-                }
-            };
-            return actions::run(&db, &user.id, name, None, data).await;
-        }
         Comment => {
             let content = fields.get("content").and_then(Value::as_str).unwrap_or("");
             if !delete && !(1..=15000).contains(&content.encode_utf16().count()) {
@@ -552,7 +514,7 @@ async fn write(
             )
             .await;
         }
-        Karma => {
+        _ => {
             let command = Value::Object(selected(
                 &fields,
                 &[
@@ -582,6 +544,121 @@ async fn write(
     } else {
         reply
     })
+}
+
+fn busy() -> Response {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        [(header::RETRY_AFTER, lane::WAIT)],
+        Json(json!({"error":"Your last change is still being saved. Try again in a moment."})),
+    )
+        .into_response()
+}
+
+/// What a change of tasks would add, if it can add anything.
+fn growth(op: Op, id: Option<Uuid>, fields: &Fields) -> Option<Growth> {
+    let size = |key| fields.get(key).and_then(Value::as_str).map_or(0, str::len);
+    match (op, id) {
+        (Op::Task, None) => Some(Growth::Create {
+            text: size("content") + size("description"),
+        }),
+        // Without a description, such as when deleting, nothing can get longer.
+        (Op::Task, Some(task)) if size("description") > 0 => Some(Growth::Describe {
+            task,
+            text: size("description"),
+        }),
+        (Op::Duplicate, Some(task)) => Some(Growth::Duplicate { tasks: vec![task] }),
+        (Op::Bulk, _) => Growth::bulk(fields),
+        _ => None,
+    }
+}
+
+async fn change(
+    reader: &PgPool,
+    db: &PgPool,
+    user: &str,
+    op: Op,
+    id: Option<Uuid>,
+    mut fields: Fields,
+    delete: bool,
+) -> Result<Response, Response> {
+    use Op::*;
+    if let Some(growth) = growth(op, id, &fields)
+        && !allowance::fits(reader, user, growth)
+            .await
+            .map_err(|e| ApiError::database(e, "Failed to save task").into_response())?
+    {
+        return Err((
+            StatusCode::FORBIDDEN,
+            Json(json!({"error":allowance::NO_ROOM})),
+        )
+            .into_response());
+    }
+    let verified = VerifiedWrite {
+        user_id: user.to_owned(),
+        operation_id: Uuid::new_v4(),
+    };
+    match op {
+        Project | Section | Label | Filter | View => {
+            structure::run(db.clone(), verified, op, id, &fields, delete).await
+        }
+        Task | Close | Reopen => local::run(db.clone(), verified, op, id, &fields, delete).await,
+        Duplicate => {
+            if fields
+                .get("clientRequestId")
+                .is_some_and(|key| !text(key, 1, 128))
+            {
+                return Err(invalid("clientRequestId", "must be 1 to 128 characters"));
+            }
+            actions::run(
+                db,
+                user,
+                "duplicate",
+                id,
+                Value::Object(selected(&fields, &["clientRequestId"])),
+            )
+            .await
+        }
+        Undo => actions::run(db, user, "undo", id, json!({})).await,
+        Reorder | Reschedule | Bulk => {
+            let command = batch(op, &fields)?;
+            let (name, data) = match op {
+                Reorder => ("reorder", command),
+                Reschedule => ("reschedule", command),
+                _ => {
+                    fields.insert("taskIds".into(), command["taskIds"].clone());
+                    for k in ["addLabels", "removeLabels"] {
+                        if let Some(Value::Array(values)) = fields.get_mut(k) {
+                            for v in values {
+                                *v = json!(js_trim(v.as_str().unwrap_or_default()));
+                            }
+                        }
+                    }
+                    (
+                        "bulk",
+                        Value::Object(selected(
+                            &fields,
+                            &[
+                                "taskIds",
+                                "action",
+                                "date",
+                                "projectId",
+                                "sectionId",
+                                "addLabels",
+                                "removeLabels",
+                                "priority",
+                                "today",
+                                "now",
+                                "clientRequestId",
+                            ],
+                        )),
+                    )
+                }
+            };
+            actions::run(db, user, name, None, data).await
+        }
+        Comment | Karma => Err(unavailable()),
+    }
 }
 
 async fn filtered(

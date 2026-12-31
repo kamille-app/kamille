@@ -1,0 +1,222 @@
+use super::{LOGIN, ORIGIN, URL, check, database};
+use reqwest::{Client, Method, RequestBuilder, StatusCode, header};
+use serde_json::{Value, json};
+use std::time::{Duration, Instant};
+use uuid::Uuid;
+
+struct Account<'a> {
+    client: &'a Client,
+    cookie: String,
+    token: String,
+}
+
+impl Account<'_> {
+    fn web(&self, method: Method, path: &str, sent: Value) -> RequestBuilder {
+        self.client
+            .request(method, format!("{URL}/api/tasks{path}"))
+            .header("cookie", &self.cookie)
+            .header("origin", ORIGIN)
+            .json(&sent)
+    }
+    fn app(&self, method: Method, path: &str, sent: Value) -> RequestBuilder {
+        self.client
+            .request(method, format!("{URL}/api/v1/tasks{path}"))
+            .bearer_auth(&self.token)
+            .header("idempotency-key", Uuid::new_v4().to_string())
+            .json(&sent)
+    }
+}
+
+async fn body(request: RequestBuilder, status: u16) -> Value {
+    check(request, status).await.json().await.unwrap()
+}
+
+/// What one account may add and how its changes line up, with a fixture account
+/// that is almost full beside the usual one.
+pub async fn run(client: &Client, cookie: &str, token: &str) {
+    let login = || {
+        client
+            .post(format!("{URL}{LOGIN}"))
+            .json(&json!({"email":"auth-room@example.test","password":"Café parity 42"}))
+    };
+    let browser = check(login().header("origin", ORIGIN), 200).await;
+    let session = browser
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find(|v| v.contains("HttpOnly; SameSite=Lax; Secure"))
+        .unwrap()
+        .split(';')
+        .next()
+        .unwrap();
+    let app = check(login(), 200).await;
+    let full = Account {
+        client,
+        cookie: session.into(),
+        token: app.headers()["set-auth-token"].to_str().unwrap().into(),
+    };
+    let usual = Account {
+        client,
+        cookie: cookie.into(),
+        token: token.into(),
+    };
+    allowance(&full).await;
+    selections(&usual).await;
+    lanes(&usual, &full).await;
+}
+
+async fn allowance(full: &Account<'_>) {
+    let id = |n| format!("70000000-0000-4000-8000-00000000000{n}");
+    let path = |n| format!("/{}", id(n));
+    let post = |path: &str, sent| full.web(Method::POST, path, sent);
+    let patch = |n, sent| full.web(Method::PATCH, &path(n), sent);
+    let refused = async |request| {
+        let reply = body(request, 403).await;
+        assert!(reply["error"].as_str().unwrap().contains("100,000 tasks"));
+    };
+    let app_refused = async |request| {
+        let reply = body(request, 409).await;
+        assert_eq!(reply["error"]["code"], "not_allowed");
+        let message = reply["error"]["message"].as_str().unwrap();
+        assert!(message.contains("100,000 tasks"));
+    };
+
+    // One more fits, so a task that is copied with its subtask does not.
+    refused(post(&format!("{}/duplicate", path(1)), json!({}))).await;
+    let copies = json!({"action":"duplicate","taskIds":[id(1), id(2)]});
+    refused(post("/bulk", copies)).await;
+    body(post("", json!({"content":"The last one"})), 201).await;
+
+    // Now nothing can be added, from the website or from the app.
+    refused(post("", json!({"content":"One more"}))).await;
+    refused(post(&format!("{}/duplicate", path(3)), json!({}))).await;
+    let new = json!({"id":Uuid::new_v4(),"title":"One more"});
+    app_refused(full.app(Method::POST, "", new)).await;
+    let copy = json!({"id":Uuid::new_v4()});
+    app_refused(full.app(Method::POST, &format!("{}/duplicate", path(3)), copy)).await;
+    let copies = json!({"action":"duplicate","taskIds":[id(3)]});
+    app_refused(full.app(Method::POST, "/bulk", copies)).await;
+
+    // Everything else works. Deleting makes no room, because the task is kept.
+    body(patch(3, json!({"content":"Renamed","priority":4})), 200).await;
+    body(post(&format!("{}/close", path(4)), json!({})), 200).await;
+    body(post(&format!("{}/reopen", path(4)), json!({})), 200).await;
+    let done = json!({"action":"complete","taskIds":[id(4)]});
+    assert_eq!(body(post("/bulk", done), 200).await["done"], 1);
+    body(full.web(Method::DELETE, &path(5), json!({})), 200).await;
+    refused(post("", json!({"content":"Instead"}))).await;
+
+    // Descriptions can get longer while there is room for the text, and shorter
+    // at any time.
+    let long = "語".repeat(16_000);
+    body(patch(1, json!({"description":long})), 200).await;
+    body(patch(2, json!({"description":long})), 200).await;
+    refused(patch(3, json!({"description":long}))).await;
+    let version =
+        body(patch(3, json!({"description":"Short"})), 200).await["task"]["version"].clone();
+    let longer = json!({"version":version,"description":long});
+    app_refused(full.app(Method::PATCH, &path(3), longer)).await;
+    body(patch(1, json!({"description":"Shorter"})), 200).await;
+    body(patch(3, json!({"description":long})), 200).await;
+}
+
+async fn selections(usual: &Account<'_>) {
+    let bulk = |action: &str, count: usize| {
+        let ids: Vec<_> = (0..count).map(|_| Uuid::new_v4()).collect();
+        usual.web(
+            Method::POST,
+            "/bulk",
+            json!({"action":action,"taskIds":ids}),
+        )
+    };
+    let refused = body(bulk("duplicate", 101), 400).await;
+    assert_eq!(
+        refused["error"],
+        "You can duplicate at most 100 tasks at once."
+    );
+    // These name no task of the account, so each is skipped.
+    assert_eq!(body(bulk("delete", 500), 200).await["skipped"], 500);
+    for _ in 0..10 {
+        assert_eq!(body(bulk("duplicate", 100), 200).await["skipped"], 100);
+    }
+    let limited = check(bulk("duplicate", 1), 429).await;
+    assert!(limited.headers().contains_key(header::RETRY_AFTER));
+    // The app shares the count, and other changes go on.
+    let sent = json!({"action":"duplicate","taskIds":[Uuid::new_v4()]});
+    let limited = check(usual.app(Method::POST, "/bulk", sent), 429).await;
+    assert!(limited.headers().contains_key(header::RETRY_AFTER));
+    assert_eq!(body(bulk("delete", 1), 200).await["skipped"], 1);
+}
+
+async fn lanes(usual: &Account<'_>, other: &Account<'_>) {
+    let made = body(
+        usual.web(Method::POST, "", json!({"content":"In line"})),
+        201,
+    )
+    .await;
+    let path = format!("/{}", made["task"]["id"].as_str().unwrap());
+    let change = |priority: u8| usual.web(Method::PATCH, &path, json!({"priority":priority}));
+    // Stands for a long change of the usual account: the lock that each of its
+    // changes takes in the database.
+    let writer = sqlx::PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    let hold = async || {
+        let mut held = writer.begin().await.unwrap();
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('auth-parity:task-tree')::bigint)")
+            .execute(&mut *held)
+            .await
+            .unwrap();
+        held
+    };
+    let quick = async || {
+        let started = Instant::now();
+        let sent = json!({"priority":2});
+        let path = "/70000000-0000-4000-8000-000000000001";
+        body(other.web(Method::PATCH, path, sent), 200).await;
+        assert!(started.elapsed() < Duration::from_secs(3));
+    };
+
+    // The clients of these changes go away before the answer. The first change
+    // still runs, the others never start, and the other account goes on.
+    let held = hold().await;
+    for i in 0..8 {
+        let left = change(1 + i % 4).timeout(Duration::from_millis(100));
+        assert!(left.send().await.is_err());
+    }
+    quick().await;
+    // Those that keep waiting are told when to come back.
+    let sent = json!({"version":1,"title":"In line"});
+    let waiting = tokio::join!(
+        change(3).send(),
+        usual.app(Method::PATCH, &path, sent).send(),
+        quick()
+    );
+    let replies = [waiting.0.unwrap(), waiting.1.unwrap()];
+    for reply in &replies {
+        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+    let told = replies
+        .iter()
+        .filter(|reply| reply.headers().contains_key(header::RETRY_AFTER))
+        .count();
+    assert!(told >= 1);
+    held.rollback().await.unwrap();
+
+    // Changes at the same time are all saved, one after the other.
+    let before = body(usual.web(Method::GET, &path, Value::Null), 200).await["task"]["version"]
+        .as_i64()
+        .unwrap();
+    let label = |n: u8| {
+        let sent =
+            json!({"action":"labels","taskIds":[&path[1..]],"addLabels":[format!("line-{n}")]});
+        body(usual.web(Method::POST, "/bulk", sent), 200)
+    };
+    tokio::join!(label(1), label(2), label(3), label(4), label(5), label(6));
+    let after = body(usual.web(Method::GET, &path, Value::Null), 200).await;
+    assert_eq!(after["task"]["version"].as_i64().unwrap(), before + 6);
+    assert_eq!(after["task"]["labels"].as_array().unwrap().len(), 6);
+    body(usual.web(Method::DELETE, &path, json!({})), 200).await;
+    writer.close().await;
+}

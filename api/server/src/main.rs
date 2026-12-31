@@ -193,7 +193,8 @@ async fn writer_pool(url: &str) -> Result<PgPool, &'static str> {
         .options([("timezone", "UTC"), ("statement_timeout", "5300")])
         .disable_statement_logging();
     let pool = PgPoolOptions::new()
-        .max_connections(2)
+        // One account's task changes take one of these at a time.
+        .max_connections(5)
         .acquire_timeout(Duration::from_millis(500))
         .connect_with(options)
         .await

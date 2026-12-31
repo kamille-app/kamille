@@ -32,6 +32,8 @@ mod direct_nutrition;
 mod direct_picture_changes;
 #[path = "direct/social.rs"]
 mod direct_social;
+#[path = "direct/task_limits.rs"]
+mod direct_task_limits;
 #[path = "direct/tasks.rs"]
 mod direct_tasks;
 #[path = "direct/uploads.rs"]
@@ -499,6 +501,9 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_fitness::run(&client, cookie, token).await;
     direct_app_fitness::run(&client, cookie, token).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_task_limits::run(&client, cookie, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie).await;

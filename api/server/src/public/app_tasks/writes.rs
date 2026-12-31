@@ -1,8 +1,15 @@
 use super::*;
 use crate::{js_trim, parse_uuid};
-use axum::routing::{delete, patch, post, put};
+use axum::{
+    http::header,
+    routing::{delete, patch, post, put},
+};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
+use task_routes::{
+    allowance::{self, Growth},
+    lane,
+};
 use uuid::Uuid;
 mod answer;
 mod lists;
@@ -182,29 +189,65 @@ async fn write<const BODY: bool>(
     {
         return super::super::input::invalid(true, "query", &message);
     }
-    if let Some(kind) = phone::kind(action) {
-        return phone::write(
-            &reader,
-            &writer,
-            &user,
-            action,
-            kind,
-            params.get("id").map(String::as_str),
-            &input,
-        )
-        .await
-        .unwrap_or_else(|e| e);
+    if action == "tasks.bulkTasks"
+        && Growth::bulk(&input.fields).is_some()
+        && let Some(wait) = lane::copies(&user.id)
+    {
+        return Contract::App.limited(wait);
     }
-    lists::write(
-        &reader,
-        &writer,
-        &user,
-        action,
-        params.get("id").map(String::as_str),
-        &input,
-    )
-    .await
-    .unwrap_or_else(|e| e)
+    let owner = user.id.clone();
+    let work = async move {
+        let id = params.get("id").map(String::as_str);
+        if let Some(growth) = growth(action, id, &input.fields) {
+            match allowance::fits(&reader, &user.id, growth).await {
+                Ok(true) => {}
+                Ok(false) => return no_room(),
+                Err(e) => return crate::ApiError::mobile(e).into_response(),
+            }
+        }
+        if let Some(kind) = phone::kind(action) {
+            phone::write(&reader, &writer, &user, action, kind, id, &input).await
+        } else {
+            lists::write(&reader, &writer, &user, action, id, &input).await
+        }
+        .unwrap_or_else(|e| e)
+    };
+    // Goals wait for Todoist, like comments, and would hold up other changes.
+    if action == "tasks.editGoals" {
+        return work.await;
+    }
+    lane::run(&owner, work).await.unwrap_or_else(busy)
+}
+
+fn busy() -> Response {
+    let mut response = unavailable();
+    response
+        .headers_mut()
+        .insert(header::RETRY_AFTER, lane::WAIT.into());
+    response
+}
+
+fn no_room() -> Response {
+    let error = json!({"error":{"code":"not_allowed","message":allowance::NO_ROOM}});
+    (StatusCode::CONFLICT, Json(error)).into_response()
+}
+
+/// What a change of tasks would add, if it can add anything.
+fn growth(action: &str, id: Option<&str>, fields: &Fields) -> Option<Growth> {
+    let size = |key| fields.get(key).and_then(Value::as_str).map_or(0, str::len);
+    let task = id.and_then(parse_uuid);
+    match action {
+        "tasks.addTask" => Some(Growth::Create {
+            text: size("title") + size("quickAdd") + size("description"),
+        }),
+        "tasks.editTask" if size("description") > 0 => Some(Growth::Describe {
+            task: task?,
+            text: size("description"),
+        }),
+        "tasks.duplicateTask" => Some(Growth::Duplicate { tasks: vec![task?] }),
+        "tasks.bulkTasks" => Growth::bulk(fields),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

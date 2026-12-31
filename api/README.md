@@ -90,7 +90,7 @@ overlapping memberships even with `NOINHERIT`. Older writers may reject extra
 functions. Drain incompatible replicas before changing permissions and keep
 the previous grant set for rollback. The API never migrates at startup.
 
-Budget up to three reader connections, two writer connections and five
+Budget up to three reader connections, five writer connections and five
 identity connections per API process, plus the enabled worker
 pools. The reader uses read-only transactions, a two-second pool wait and
 a 3.5-second statement timeout. Check pool waits under load.
