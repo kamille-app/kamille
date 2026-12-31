@@ -49,6 +49,8 @@ stack down
 stack up -d
 ready
 cli registrations status | grep '^closed '
+stack run --rm -T --no-deps migrate migrate-deploy | grep '^Catalog added or updated 0 exercises and retired 0$'
+ready
 python3 -I scripts/compose-http.py login <"$scratch/pass"
 cli registrations open | grep '^open '
 # Behind HTTPS, the API records the address that the web container saw. Once
@@ -83,4 +85,4 @@ setting KAMILLE_WEB_TRUSTED_PROXIES 172.16.83.1
 echo 'KAMILLE_HSTS=max-age=600; includeSubDomains' >>"$scratch/test.env"
 signed_in_from 198.51.100.7
 transport 'max-age=600; includeSubDomains'
-echo 'Compose passed signup controls, login, signed upload and download, revocation, restart and visitor addresses.'
+echo 'Compose passed signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration and visitor addresses.'

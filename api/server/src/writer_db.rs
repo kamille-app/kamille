@@ -1,5 +1,7 @@
 // Mirror writer-grants.ts using only catalog metadata. Readiness must never
 // claim an operation ID, run a writer function or read application rows.
+// Only the grant SQL enforces the exact set of functions. This check needs every
+// function that this version calls and accepts others that were granted safely.
 pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
     let check = sqlx::query_scalar::<_, bool>(
         "WITH app_schemas AS (
@@ -287,6 +289,21 @@ pub(crate) async fn ready(pool: &sqlx::PgPool) -> bool {
                                WHERE a.grantee IN (login.oid, writer.oid))
                     OR ((p.prosecdef OR starts_with(p.proname, 'kamille_api_'))
                         AND has_function_privilege(p.oid, 'EXECUTE')))
+               -- A deploy grants the next version's functions while this one
+               -- still serves. Accept only the form that the grant SQL allows.
+               AND (
+                 s.nspname = 'public' AND starts_with(p.proname, 'kamille_api_')
+                 AND p.prokind = 'f' AND p.prosecdef
+                 AND 'search_path=pg_catalog, pg_temp' = ANY(p.proconfig)
+                 AND p.proowner NOT IN (login.oid, writer.oid)
+                 AND p.proowner = (
+                   SELECT proowner FROM pg_proc WHERE oid = 'public.kamille_api_claim_web(text, uuid)'::regprocedure
+                 )
+                 AND NOT EXISTS (
+                   SELECT FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                   WHERE a.grantee <> p.proowner AND (a.grantee <> writer.oid OR a.is_grantable)
+                 )
+               ) IS NOT TRUE
            )
            -- The web request ID must still arbitrate concurrent inserts.
            AND EXISTS (

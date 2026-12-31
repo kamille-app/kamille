@@ -4,6 +4,7 @@ use chrono::{Datelike, Days, NaiveDate as Day};
 use regex::Regex;
 use std::sync::LazyLock;
 
+#[derive(PartialEq)]
 enum Selector {
     Weekly(u32),
     OnDay(u32),
@@ -73,40 +74,33 @@ impl Selector {
             _ => 1,
         }
     }
-    fn matches(&self, date: Day) -> bool {
-        let day = date.day();
-        let w = date.weekday().num_days_from_monday();
+    /// The one day it selects in the week, month or year around `date`.
+    fn around(&self, date: Day) -> Option<Day> {
+        let weekday = |d: Day| d.weekday().num_days_from_monday();
         match *self {
-            Self::Weekly(n) => w == n,
-            Self::OnDay(n) => {
-                day == n || (day < n && date.succ_opt().is_some_and(|d| d.day() == 1))
-            }
-            Self::Annual(m, d) => date.month() == m && day == d,
-            Self::Nth {
-                month,
-                n,
-                day: target,
-            } => {
-                if month.is_some_and(|m| date.month() != m) {
-                    return false;
-                }
-                let matches = |d: Day| {
-                    let w = d.weekday().num_days_from_monday();
-                    target.map_or(w < 5, |t| w == t)
-                };
-                if !matches(date) {
-                    return false;
-                }
+            Self::Weekly(n) => date
+                .checked_sub_days(Days::new(weekday(date).into()))?
+                .checked_add_days(Days::new(n.into())),
+            Self::OnDay(n) => (1..=n).rev().find_map(|n| date.with_day(n)),
+            Self::Annual(m, d) => Day::from_ymd_opt(date.year(), m, d),
+            Self::Nth { month, n, day } => {
+                let start = date
+                    .with_day(1)?
+                    .with_month(month.unwrap_or(date.month()))?;
+                let fits = |d: &Day| day.map_or(weekday(*d) < 5, |w| weekday(*d) == w);
+                let on = |d| start.with_day(d);
                 if n == 0 {
-                    return !(day + 1..=31).filter_map(|d| date.with_day(d)).any(matches);
+                    (1..=31).rev().filter_map(on).find(fits)
+                } else {
+                    (1..=31).filter_map(on).filter(fits).nth(n as usize - 1)
                 }
-                (1..=day)
-                    .filter_map(|d| date.with_day(d))
-                    .filter(|d| matches(*d))
-                    .count()
-                    == n as usize
             }
         }
+    }
+    fn matches(&self, date: Day) -> bool {
+        // Most days of a year are in another month, which is quick to see.
+        let other = matches!(self, Self::Nth { month: Some(m), .. } if *m != date.month());
+        !other && self.around(date) == Some(date)
     }
 }
 
@@ -144,8 +138,12 @@ fn start_day(s: &str, today: Day) -> Option<Day> {
     }
 }
 
-use chrono::{Months, NaiveTime, TimeDelta};
+use chrono::{Months, NaiveTime, TimeDelta, Utc};
 use serde_json::{Value, json};
+/// A rule goes on by this many occurrences at most, like the one in
+/// web/src/lib/tasks/recurrence.ts.
+const OCCURRENCES: i64 = 20_000;
+
 pub(in crate::public) struct Repeat {
     step: u32,
     unit: &'static str,
@@ -275,13 +273,14 @@ impl Repeat {
             }
             rule.workday = u == "workday";
         } else {
-            rule.selectors = core
-                .replace(" and ", ",")
-                .split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(Selector::parse)
-                .collect::<Option<_>>()?;
+            for item in core.replace(" and ", ",").split(',').map(str::trim) {
+                if !item.is_empty() {
+                    let selector = Selector::parse(item)?;
+                    if !rule.selectors.contains(&selector) {
+                        rule.selectors.push(selector);
+                    }
+                }
+            }
             let period = rule.selectors.first()?.period();
             rule.unit = ["week", "month", "year"][period as usize];
             rule.completion = false;
@@ -430,19 +429,84 @@ impl Repeat {
                 }
             )
         });
-        for i in 0..=400 {
+        // A fifth Monday in February can take 40 years, across a century without
+        // a leap day. A rule without a match by then never has one.
+        for i in 0..=40 {
             if i > 0 || !skip {
-                let mut date = if i == 0 { d.succ_opt()? } else { start };
-                while self.period_start(date)? == start {
-                    if self.selectors.iter().any(|s| s.matches(date)) {
-                        return Some(date);
-                    }
-                    date = date.succ_opt()?;
+                let days = self.selectors.iter().filter_map(|s| s.around(start));
+                if let Some(day) = days.filter(|day| *day > d).min() {
+                    return Some(day);
                 }
             }
             start = self.shift(start, 1)?;
         }
         None
+    }
+
+    /// Goes from `date` to one of the last occurrences up to `today` without
+    /// visiting each one before it, and says how many it passed. The steps keep
+    /// their phase, and `next` takes the remaining few. A rule with selectors
+    /// goes to the start of a period instead, and does not count.
+    fn near(
+        &self,
+        date: Day,
+        time: Option<NaiveTime>,
+        today: Day,
+        now: NaiveTime,
+    ) -> Option<(Day, Option<NaiveTime>, i64)> {
+        let step = i64::from(self.step);
+        let most = if self.selectors.is_empty() {
+            OCCURRENCES - 1
+        } else {
+            i64::MAX
+        };
+        if self.unit == "hour" {
+            let at = date.and_time(time.unwrap_or_default());
+            let steps = ((today.and_time(now) - at).num_hours() / step).min(most);
+            if steps < 1 {
+                return Some((date, time, 0));
+            }
+            let at = at.checked_add_signed(TimeDelta::hours(steps * step))?;
+            return Some((at.date(), Some(at.time()), steps));
+        }
+        let from = match self.unit {
+            // Saturday and Sunday count on from Friday, like the next workday.
+            "workday" => {
+                let weekend = date.weekday().num_days_from_monday().saturating_sub(4);
+                date.checked_sub_days(Days::new(weekend.into()))?
+            }
+            _ if !self.selectors.is_empty() => self.period_start(date)?,
+            "month" | "year" => date.with_day(1)?,
+            _ => date,
+        };
+        let days = (today - from).num_days();
+        let months = i64::from(today.year() - from.year()) * 12 + i64::from(today.month())
+            - i64::from(from.month());
+        // Five steps of any number of workdays are that many weeks.
+        let each = if self.unit == "workday" { 5 } else { 1 };
+        let whole = match self.unit {
+            "day" => days / step,
+            "week" | "workday" => days / 7 / step,
+            "month" => months / step,
+            _ => months / 12 / step,
+        };
+        let steps = (whole - 1).min(most / each);
+        if steps < 1 {
+            return Some((date, time, 0));
+        }
+        let ahead = steps * step;
+        let date = match self.unit {
+            "day" => from.checked_add_signed(TimeDelta::days(ahead))?,
+            "week" | "workday" => from.checked_add_signed(TimeDelta::weeks(ahead))?,
+            "month" => from.checked_add_months(Months::new(ahead.try_into().ok()?))?,
+            _ => from.checked_add_months(Months::new((ahead * 12).try_into().ok()?))?,
+        };
+        let passed = if self.selectors.is_empty() {
+            steps * each
+        } else {
+            0
+        };
+        Some((date, time, passed))
     }
 
     fn next(&self, due: &Value, today: Day, now: NaiveTime) -> Option<Value> {
@@ -461,7 +525,9 @@ impl Repeat {
                 time = Some(now);
             }
         }
-        for _ in 0..20000 {
+        let passed;
+        (date, time, passed) = self.near(date, time, today, now)?;
+        for _ in passed..OCCURRENCES {
             if !self.selectors.is_empty() {
                 date = self.selected(date)?;
             } else if self.unit == "hour" {
@@ -571,3 +637,14 @@ pub(in crate::public) fn rescheduled(due: &Value, date: Day) -> Value {
     }
     state
 }
+
+/// The day a client says it is. No time zone is more than a day ahead of UTC,
+/// so a later date comes from a wrong clock and counts as tomorrow. An earlier
+/// one is fine: a page can stay open overnight.
+pub(in crate::public) fn local_day(sent: Day) -> Day {
+    let tomorrow = Utc::now().date_naive() + TimeDelta::days(1);
+    sent.min(tomorrow)
+}
+
+#[cfg(test)]
+mod comparison;

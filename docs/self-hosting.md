@@ -203,3 +203,54 @@ only on the [`front` network](#behind-a-tls-proxy). Check two things.
   precedence. A value that names the previous network does not include the
   web container's new address, so all visitors would share one address and
   its limits. Remove the line. Compose then sets the right value.
+
+### Update the database before a deploy
+
+A hosting platform that runs one command before it replaces the API can use
+`migrate-deploy` from the new API image. It is for installations whose logins
+already exist. Compose keeps using its `migrate` job.
+
+The command applies new migrations, syncs the exercise catalog and reapplies
+the grants. It needs only `KAMILLE_MIGRATION_DATABASE_URL` with the schema
+owner's login. Give that variable to this step, not to the running API. It
+creates no login and sets no password. Any failure gives a nonzero exit status,
+and it is safe to run again. With nothing new it leaves the schema, grants and
+catalog as they are.
+
+| Optional variable | Default | Purpose |
+| --- | --- | --- |
+| `KAMILLE_JOBS_ROLE` | `km_jobs` | Existing login of the job workers |
+| `KAMILLE_PUSH_ROLE` | `km_push` | Existing login of the push worker |
+| `KAMILLE_MIGRATION_LOCK_SECONDS` | `60` | Longest wait for another migration to finish |
+
+Both logins must already be separate. Before any change the command refuses a
+login with other memberships, administrative attributes, `CREATE` on the
+`public` schema, direct table access, or a function meant only for the other
+worker.
+
+The previous API version keeps serving during this step and until the new one
+is ready. Everything the step changes must therefore work for both versions.
+
+- Migrations must only add to the schema. Remove or rename a table or column
+  only in a later release, once no running version uses it.
+- A writer function (`public.kamille_api_*`) cannot yet be removed in a release
+  deployed this way. Its arguments and result cannot change, and it cannot be
+  dropped and created again. The serving version is ready only while every
+  function it was granted exists unchanged, and `writer.sql` fails if the writer
+  can run a function outside its list. Add new functions under new names and
+  keep the old ones granted. This works only once the serving version accepts
+  additional writer functions in its readiness check
+  ([#10](https://github.com/kamille-app/kamille/pull/10)). A version without
+  that change answers 503 as soon as the new function is granted. Removal needs
+  an intermediate release that accepts a retired function without requiring it.
+  The project has no such step yet.
+- `auth.sql` replaces sign-in functions and a view at once, outside the
+  migration history. They must keep working for the previous version. It also
+  locks the sign-in view and then the `kamille_auth.erasures` table
+  exclusively, until the file is done. Sign-in waits for the view and account
+  deletion waits for the table. This step waits up to 5 seconds for each lock,
+  but sign-in gives up after 2.5 seconds. If something else keeps the view or
+  the table in use, sign-ins and account deletions can fail meanwhile.
+
+Rolling back the API does not undo schema changes. An older image also refuses
+a database with newer migrations, so skip this command for a rollback.
