@@ -40,129 +40,115 @@ enum Change {
 use Change::*;
 
 #[derive(Clone, Copy)]
-struct Operation(Change, &'static str);
+struct Operation(Change);
 
-// Bind command, worker action and receipt/body policy at the same route.
+// Bind command and receipt/body policy at the same route.
 // None of these values can be supplied through the app's JSON.
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route(
             "/api/v1/fitness/body-check-ins",
-            post(change::<true, true>).layer(Extension(Operation(PostCheck, "fitness.postCheck"))),
+            post(change::<true, true>).layer(Extension(Operation(PostCheck))),
         )
         .route(
             "/api/v1/fitness/body-check-ins/{id}",
-            patch(change::<true, true>)
-                .layer(Extension(Operation(PatchCheck, "fitness.patchCheck"))),
+            patch(change::<true, true>).layer(Extension(Operation(PatchCheck))),
         )
         .route(
             "/api/v1/fitness/body-check-ins/{id}",
-            delete(change::<true, false>)
-                .layer(Extension(Operation(RemoveCheck, "fitness.removeCheck"))),
+            delete(change::<true, false>).layer(Extension(Operation(RemoveCheck))),
         )
         .route(
             "/api/v1/fitness/photo-uploads",
-            post(change::<true, true>).layer(Extension(Operation(Reserve, "fitness.reserve"))),
+            post(change::<true, true>).layer(Extension(Operation(Reserve))),
         )
         .route(
             "/api/v1/fitness/photo-uploads/{id}/complete",
-            post(change::<true, false>).layer(Extension(Operation(Complete, "fitness.complete"))),
+            post(change::<true, false>).layer(Extension(Operation(Complete))),
         )
         .route(
             "/api/v1/fitness/connections/{service}",
-            put(change::<false, true>).layer(Extension(Operation(Connect, "fitness.connect"))),
+            put(change::<false, true>).layer(Extension(Operation(Connect))),
         )
         .route(
             "/api/v1/fitness/connections/{service}",
-            delete(change::<false, false>)
-                .layer(Extension(Operation(Disconnect, "fitness.disconnect"))),
+            delete(change::<false, false>).layer(Extension(Operation(Disconnect))),
         )
         .route(
             "/api/v1/fitness/connections/{service}/sync",
-            post(change::<false, false>).layer(Extension(Operation(Sync, "fitness.sync"))),
+            post(change::<false, false>).layer(Extension(Operation(Sync))),
         )
         .route(
             "/api/v1/fitness/preferences",
-            patch(change::<true, true>)
-                .layer(Extension(Operation(Preferences, "fitness.preferences"))),
+            patch(change::<true, true>).layer(Extension(Operation(Preferences))),
         )
         .route(
             "/api/v1/fitness/exercises",
-            post(change::<true, true>).layer(Extension(Operation(
-                CreateExercise,
-                "fitness.createExercise",
-            ))),
+            post(change::<true, true>).layer(Extension(Operation(CreateExercise))),
         )
         .route(
             "/api/v1/fitness/exercises/{id}",
-            put(change::<true, true>)
-                .layer(Extension(Operation(EditExercise, "fitness.editExercise"))),
+            put(change::<true, true>).layer(Extension(Operation(EditExercise))),
         )
         .route(
             "/api/v1/fitness/exercises/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(
-                RemoveExercise,
-                "fitness.removeExercise",
-            ))),
+            delete(change::<true, false>).layer(Extension(Operation(RemoveExercise))),
         )
         .route(
             "/api/v1/fitness/live-workout",
-            post(change::<true, true>).layer(Extension(Operation(Start, "fitness.start"))),
+            post(change::<true, true>).layer(Extension(Operation(Start))),
         )
         .route(
             "/api/v1/fitness/live-workout/{id}",
-            put(change::<true, true>).layer(Extension(Operation(Save, "fitness.save"))),
+            put(change::<true, true>).layer(Extension(Operation(Save))),
         )
         .route(
             "/api/v1/fitness/live-workout/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(Discard, "fitness.discard"))),
+            delete(change::<true, false>).layer(Extension(Operation(Discard))),
         )
         .route(
             "/api/v1/fitness/live-workout/{id}/finish",
-            post(change::<true, true>).layer(Extension(Operation(Finish, "fitness.finish"))),
+            post(change::<true, true>).layer(Extension(Operation(Finish))),
         )
         .route(
             "/api/v1/fitness/workouts",
-            post(change::<true, true>).layer(Extension(Operation(Log, "fitness.log"))),
+            post(change::<true, true>).layer(Extension(Operation(Log))),
         )
         .route(
             "/api/v1/fitness/workouts/{id}",
-            put(change::<true, true>).layer(Extension(Operation(Edit, "fitness.edit"))),
+            put(change::<true, true>).layer(Extension(Operation(Edit))),
         )
         .route(
             "/api/v1/fitness/workouts/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(Delete, "fitness.delete"))),
+            delete(change::<true, false>).layer(Extension(Operation(Delete))),
         )
         .route(
             "/api/v1/fitness/workouts/{id}/refresh",
-            post(change::<false, false>).layer(Extension(Operation(Refresh, "fitness.refresh"))),
+            post(change::<false, false>).layer(Extension(Operation(Refresh))),
         )
         .route(
             "/api/v1/fitness/workouts/{id}/retry-hevy-export",
-            post(change::<true, false>).layer(Extension(Operation(Retry, "fitness.retry"))),
+            post(change::<true, false>).layer(Extension(Operation(Retry))),
         )
         .route(
             "/api/v1/fitness/workouts/{id}/save-as-routine",
-            post(change::<true, true>).layer(Extension(Operation(Convert, "fitness.convert"))),
+            post(change::<true, true>).layer(Extension(Operation(Convert))),
         )
         .route(
             "/api/v1/fitness/routines",
-            post(change::<true, true>)
-                .layer(Extension(Operation(CreateRoutine, "fitness.createRoutine"))),
+            post(change::<true, true>).layer(Extension(Operation(CreateRoutine))),
         )
         .route(
             "/api/v1/fitness/routines/{id}",
-            put(change::<true, true>)
-                .layer(Extension(Operation(EditRoutine, "fitness.editRoutine"))),
+            put(change::<true, true>).layer(Extension(Operation(EditRoutine))),
         )
         .route(
             "/api/v1/fitness/routines/{id}",
-            delete(change::<true, false>)
-                .layer(Extension(Operation(DeleteRoutine, "fitness.deleteRoutine"))),
+            delete(change::<true, false>).layer(Extension(Operation(DeleteRoutine))),
         )
         .route(
             "/api/v1/fitness/routines/{id}/duplicate",
-            post(change::<true, true>).layer(Extension(Operation(Duplicate, "fitness.duplicate"))),
+            post(change::<true, true>).layer(Extension(Operation(Duplicate))),
         )
 }
 
@@ -170,7 +156,7 @@ async fn change<const KEY: bool, const BODY: bool>(
     State(reader): State<PgPool>,
     Extension(Writer(writer)): Extension<Writer>,
     Extension(user): Extension<User>,
-    (Extension(limits), Extension(Operation(op, action))): (
+    (Extension(limits), Extension(Operation(op))): (
         Extension<std::sync::Arc<crate::public::Limits>>,
         Extension<Operation>,
     ),
@@ -277,8 +263,8 @@ async fn change<const KEY: bool, const BODY: bool>(
             change.execute(&json!(input.fields), &params).await
         };
         if let Some(reply) = reply {
-            // Never retry an ambiguous write. Only a confirmed handoff can
-            // continue into a worker transaction with the original key.
+            // Never retry an ambiguous write. Only a confirmed "unexecuted"
+            // means that nothing was changed.
             if !(reply.status() == StatusCode::NO_CONTENT
                 && reply
                     .headers()
@@ -309,17 +295,22 @@ async fn change<const KEY: bool, const BODY: bool>(
                     if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
                         return op.missing();
                     }
-                    let Some(read) = op.reload() else {
-                        return failed();
+                    // The change is saved, but cannot be shown without the workers.
+                    return if matches!(
+                        op,
+                        CreateExercise
+                            | EditExercise
+                            | PostCheck
+                            | PatchCheck
+                            | Start
+                            | Log
+                            | Edit
+                            | Retry
+                    ) {
+                        unavailable()
+                    } else {
+                        failed()
                     };
-                    response = effects::app(
-                        &writer,
-                        &user.id,
-                        read,
-                        json!({"id":receipt["result"]["id"]}),
-                        input,
-                    )
-                    .await;
                 }
                 if response.status().is_success() {
                     let Some(status) = receipt["status"].as_u64().and_then(|s| match s {
@@ -355,7 +346,7 @@ async fn change<const KEY: bool, const BODY: bool>(
             invalid(true, "", "Invalid fitness data")
         };
     }
-    effects::app(&writer, &user.id, action, params, input).await
+    unavailable()
 }
 
 struct Command<'a> {
@@ -525,15 +516,6 @@ impl Change {
             CreateRoutine | EditRoutine | DeleteRoutine | Duplicate => "Routine not found.",
             _ => "Workout not found.",
         })
-    }
-    fn reload(self) -> Option<&'static str> {
-        match self {
-            CreateExercise | EditExercise => Some("fitness.exercise"),
-            PostCheck | PatchCheck => Some("fitness.check"),
-            Start => Some("fitness.started"),
-            Log | Edit | Retry => Some("fitness.saved"),
-            _ => None,
-        }
     }
 }
 

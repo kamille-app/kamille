@@ -71,7 +71,7 @@ pub(super) async fn get_insights(
         .iter()
         .filter_map(|r| r["first"].as_i64())
         .min()
-        .and_then(iso);
+        .and_then(iso_millis);
     let mut spotify = 0;
     let mut unknown = 0;
     let mut others = Vec::new();
@@ -96,7 +96,7 @@ pub(super) async fn get_insights(
                 }
                 others.push(json!({"id":id,"name":detail.name,"image":detail.image,"url":format!("https://open.spotify.com/playlist/{id}"),
                    "owner":{"name":detail.owner_name,"url":format!("https://open.spotify.com/user/{oid}")},"listed":source["listed"],
-                   "plays":count,"songs":source["songs"],"lastPlayedAt":source["last"].as_i64().and_then(iso),"expiresAt":until}));
+                   "plays":count,"songs":source["songs"],"lastPlayedAt":source["last"].as_i64().and_then(iso_millis),"expiresAt":until}));
             }
             _ => {}
         }

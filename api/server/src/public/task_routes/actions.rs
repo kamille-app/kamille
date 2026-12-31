@@ -73,7 +73,7 @@ pub(super) async fn run(
     target: Option<Uuid>,
     mut data: Value,
 ) -> Result<Response, Response> {
-    let fail = |e| ApiError::database(e, "Failed to update tasks").into_response();
+    let fail = |e| failed(e, "Failed to update tasks");
     let mut tx = db.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for _ in 0..2 {

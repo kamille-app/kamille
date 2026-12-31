@@ -9,6 +9,11 @@ use hickory_resolver::{
     net::{NetError, runtime::TokioRuntimeProvider},
     proto::rr::{RData, RecordType},
 };
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Set by `validate_mail` alone. A process that skips that check, such as a
+/// test or a tool, cannot send mail whatever its settings say.
+static CHECKED: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn domain(email: &str) -> Option<&str> {
     let (local, domain) = email.split_once('@')?;
@@ -47,6 +52,8 @@ fn permitted(mode: &str, to: &str, domain: &str, list: &str) -> bool {
         || (mode.eq_ignore_ascii_case("allowlist") && allowlisted(to, domain, list))
 }
 
+/// Check the mail settings and, if they turn mail on, let this process send it.
+/// Only the server calls this, before it starts anything that sends.
 pub fn validate_mail() -> Result<(), &'static str> {
     match config("EMAIL_DELIVERY").to_ascii_lowercase().as_str() {
         "" | "off" => return Ok(()),
@@ -63,7 +70,26 @@ pub fn validate_mail() -> Result<(), &'static str> {
     {
         return Err("missing Cloudflare email configuration");
     }
+    CHECKED.store(true, Ordering::Release);
     Ok(())
+}
+
+/// Whether this process may send mail.
+pub fn mail_enabled() -> bool {
+    CHECKED.load(Ordering::Acquire)
+}
+
+/// The result for a message that must not be sent, or None to send it. For a
+/// sign-up code `skipped` counts as sent, so never use it for a missing check.
+fn withheld(permitted: bool, checked: bool, skipped: Delivery) -> Option<Delivery> {
+    if !permitted {
+        Some(skipped)
+    } else if !checked {
+        tracing::error!("mail not sent: this process did not check its mail settings at start");
+        Some(Delivery::NotSent)
+    } else {
+        None
+    }
 }
 
 fn allowlisted(to: &str, domain: &str, list: &str) -> bool {
@@ -240,7 +266,7 @@ pub(in crate::identity) async fn send(
     deliver(&auth.client, &auth.origin, to, subject, html, text).await == Delivery::Sent
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Delivery {
     Sent,
     NotSent,
@@ -409,8 +435,9 @@ async fn deliver_checked(
         }
         return skipped;
     }
-    if cfg!(test) || !permitted(&mode, &to, domain, &config("EMAIL_ALLOWLIST")) {
-        return skipped;
+    let permitted = permitted(&mode, &to, domain, &config("EMAIL_ALLOWLIST"));
+    if let Some(result) = withheld(permitted, mail_enabled(), skipped) {
+        return result;
     }
     let Some(sender) = from(&config("EMAIL_FROM")) else {
         return Delivery::NotSent;
@@ -526,6 +553,22 @@ mod tests {
             Delivery::Permanent
         );
         assert_eq!(classify(200, &json!({"success":true}), to), Delivery::Sent);
+    }
+
+    #[test]
+    fn only_a_checked_process_sends() {
+        use Delivery::{NotSent, Sent};
+        assert_eq!(withheld(true, true, Sent), None);
+        // A skipped message keeps the result that its caller chose.
+        for checked in [false, true] {
+            assert_eq!(withheld(false, checked, Sent), Some(Sent));
+            assert_eq!(withheld(false, checked, NotSent), Some(NotSent));
+        }
+        // Without the check, nobody may be told that a message is on its way.
+        assert_eq!(withheld(true, false, Sent), Some(NotSent));
+        // This process never made the check, so even live mail stays here.
+        let live = permitted("live", "a@notexample.com", "notexample.com", "");
+        assert_eq!(withheld(live, mail_enabled(), Sent), Some(NotSent));
     }
 
     #[test]
