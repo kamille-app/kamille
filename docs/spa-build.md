@@ -56,6 +56,12 @@ reset, consent, profile lookup, logout, Books and live Fitness. Unexpected
 traffic and CSP violations fail the check. This check cannot verify a deployed
 site or live provider login.
 
+It also limits the JavaScript that a first visit to the landing page, the
+privacy page, the consent page and the dashboard downloads, and prints each
+size. When a limit fails, look for a new import in the root layout or the page
+and load it on demand. Raise the limit only for code that every visitor to
+that page needs.
+
 ## Static security headers
 
 [headers.ts](../web/scripts/spa/headers.ts) removes nonce attributes and
@@ -130,7 +136,9 @@ is unavailable or when it already reloaded for this reason in the last five
 minutes. API errors never cause a reload. Neither do files that load after
 the page, such as the map or the upload code, so that a reload cannot discard
 what someone is typing. Those features fail until the person reloads the page.
-Keeping the chunks of earlier builds avoids both cases.
+The sign-in dialogs and the theme menu of public pages are an exception. They
+load with the first press, when no form is open yet, so a missing file reloads
+the page. Keeping the chunks of earlier builds avoids both cases.
 
 The reload needs a 404 for a missing chunk and a shell that is not cached.
 It is part of the bundled scripts and needs no change to the content security
