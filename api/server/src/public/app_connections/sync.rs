@@ -40,15 +40,27 @@ async fn ticket(
     slug: &str,
     since: Option<DateTime<Utc>>,
 ) -> Result<Value, ApiError> {
-    sqlx::query_scalar("SELECT public.kamille_api_mobile_sync($1,$2,$3,$4)")
-        .bind(user)
-        .bind(op)
-        .bind(slug)
-        .bind(since)
-        .persistent(*PREPARE)
-        .fetch_one(writer)
-        .await
-        .map_err(ApiError::mobile)
+    let request = async move |db: &PgPool, user: &str, slug: &str| {
+        sqlx::query_scalar("SELECT public.kamille_api_mobile_sync($1,$2,$3,$4)")
+            .bind(user)
+            .bind(op)
+            .bind(slug)
+            .bind(since)
+            .persistent(*PREPARE)
+            .fetch_one(db)
+            .await
+    };
+    // Task changes keep hold of the connection to Todoist, so this waits for
+    // them with the others.
+    let result = if slug == "todoist" {
+        let (db, owner) = (writer.clone(), user.to_owned());
+        lane::run(user, async move { request(&db, &owner, "todoist").await })
+            .await
+            .map_err(|_| ApiError::Mobile)?
+    } else {
+        request(writer, user, slug).await
+    };
+    result.map_err(ApiError::mobile)
 }
 
 async fn request(

@@ -1,10 +1,8 @@
 //! Recent media is a read of the caller's shelves and the cached catalog.
-//! Direct web callers supply their own Spotify projection. The private route
-//! still hands Spotify and signed mobile covers back to its caller.
+//! The website's dashboard supplies its own Spotify projection.
 use axum::{
     Extension, Json,
     extract::State,
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
@@ -19,7 +17,7 @@ use crate::{
 pub(crate) async fn dashboard_with_music(
     pool: &PgPool,
     user: &str,
-    music: Option<Value>,
+    music: Value,
 ) -> Result<Response, ApiError> {
     let (spotify, hardcover, synced_at): (bool, bool, Option<String>) = sqlx::query_as(
         r#"SELECT count(*) FILTER (WHERE provider_slug = 'spotify') > 0,
@@ -32,22 +30,15 @@ pub(crate) async fn dashboard_with_music(
     .fetch_one(pool)
     .await
     .map_err(|err| ApiError::database(err, "Could not load recent media."))?;
-    if spotify && music.is_none() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let mut media = shelves(pool, user, hardcover, false, false).await;
+    let mut media = shelves(pool, user, hardcover, false).await;
     media["syncedAt"] = json!(synced_at);
     media["hardcover"] = json!(hardcover);
-    media["music"] = if spotify {
-        music.unwrap_or_default()
-    } else {
-        Value::Null
-    };
+    media["music"] = if spotify { music } else { Value::Null };
     Ok(crate::web_json(media))
 }
 
 pub(crate) async fn home(
-    direct: Option<Extension<crate::public::Writer>>,
+    Extension(writer): Extension<crate::public::Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -59,27 +50,17 @@ pub(crate) async fn home(
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    let private = direct.is_none();
-    let media = shelves(&pool, &user.id, hardcover, true, private).await;
-    let media = if let Some(Extension(writer)) = direct {
-        let mut media = media;
-        for shelf in ["reading", "finished"] {
-            if let Some(items) = media
-                .get_mut("books")
-                .and_then(|books| books.get_mut(shelf))
-                .and_then(Value::as_array_mut)
-            {
-                for item in items {
-                    crate::public::book_cover(&writer, &user.id, item).await;
-                }
+    let mut media = shelves(&pool, &user.id, hardcover, true).await;
+    for shelf in ["reading", "finished"] {
+        if let Some(items) = media
+            .get_mut("books")
+            .and_then(|books| books.get_mut(shelf))
+            .and_then(Value::as_array_mut)
+        {
+            for item in items {
+                crate::public::book_cover(&writer, &user.id, item).await;
             }
         }
-        media
-    } else {
-        media
-    };
-    if media.is_null() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
     }
     Ok(Json(media).into_response())
 }
@@ -92,17 +73,8 @@ fn settle<T: Default>(result: Result<T, sqlx::Error>) -> T {
     })
 }
 
-async fn shelves(
-    pool: &PgPool,
-    owner: &str,
-    hardcover: bool,
-    mobile: bool,
-    defer_covers: bool,
-) -> Value {
+async fn shelves(pool: &PgPool, owner: &str, hardcover: bool, mobile: bool) -> Value {
     let books = settle(books(pool, owner, hardcover).await);
-    if defer_covers && books.iter().flatten().any(|b| b.needs_signing) {
-        return Value::Null;
-    }
     let books = books.map(|rows| {
         let mut reading = Vec::new();
         let mut finished = Vec::new();
@@ -126,7 +98,6 @@ struct Book {
     title: String,
     authors: Vec<String>,
     cover_url: Option<String>,
-    needs_signing: bool,
     reading: bool,
     page_count: Option<i32>,
     progress_pages: Option<i32>,

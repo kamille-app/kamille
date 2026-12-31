@@ -1461,7 +1461,12 @@ function FilterBody({
       </LoadFailure>
     );
   }
-  const { groups: queryGroups, error } = result.data;
+  const { groups: queryGroups, error, accountLimit } = result.data;
+  if (error && accountLimit) {
+    return (
+      <p className="rounded-lg border border-border/60 p-3 text-sm">{error}</p>
+    );
+  }
   if (error) {
     return (
       <div className="flex flex-col items-start gap-2 rounded-lg border border-border/60 p-3 text-sm">

@@ -257,6 +257,8 @@ fn estimate(
     Some(Estimate { current, points })
 }
 
+/// With `DIRECT` off, a day with two different weights is a 204,
+/// so that the worker of an installation without `KAMILLE_RUST_JOBS` answers.
 pub(crate) async fn expenditure<const DIRECT: bool>(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,

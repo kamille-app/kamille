@@ -1,10 +1,10 @@
-//! Bun signs normalized day edits and reloads the day after a confirmed write
-//! or mobile replay. Only an explicit null in the signed patch clears notes.
+//! The caller normalizes day edits and reloads the day after a confirmed write
+//! or mobile replay. Only an explicit null in the patch clears notes.
 use axum::{
     Extension, Json,
     body::Bytes,
     extract::State,
-    http::{HeaderMap, StatusCode, Uri},
+    http::{StatusCode, Uri},
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
@@ -70,7 +70,7 @@ fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
         }
         (data.date.as_deref()?, None)
     } else {
-        // Use the raw signed segment. Query parameters cannot override it.
+        // Use the raw path segment. Query parameters cannot override it.
         let date = uri.path().strip_prefix("/api/v1/nutrition/days/")?;
         let digest = hash.as_deref()?;
         if data.date.is_some()
@@ -137,12 +137,8 @@ pub(crate) async fn write(
     State(pool): State<PgPool>,
     Extension(verified): Extension<VerifiedWrite>,
     uri: Uri,
-    headers: HeaderMap,
     body: Bytes,
 ) -> Reply {
-    if headers.contains_key("x-kamille-write") {
-        return Err(failure(Some("22023")));
-    }
     let cmd = command(&uri, &body).ok_or_else(|| failure(Some("22023")))?;
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_nutrition_day($1, $2, $3, $4, $5, $6, $7, $8)",
@@ -433,18 +429,14 @@ mod tests {
             (WEB, WEB, &full, &partial),
             (MOBILE, "/api/v1/nutrition/days/{date}", &partial, &full),
         ] {
-            for (method, body, marker, status) in [
-                ("PATCH", valid, false, 500), // closed pool
-                ("PATCH", invalid, false, 400),
-                ("PATCH", valid, true, 400),
-                ("POST", valid, false, 405),
+            for (method, body, status) in [
+                ("PATCH", valid, 500), // closed pool
+                ("PATCH", invalid, 400),
+                ("POST", valid, 405),
             ] {
-                let mut request = Request::builder()
+                let request = Request::builder()
                     .method(method)
                     .uri(format!("{path}?userId=other"));
-                if marker {
-                    request = request.header("x-kamille-write", "unexecuted");
-                }
                 let reply = app
                     .clone()
                     .oneshot(request.body(Body::from(body.to_string())).unwrap())

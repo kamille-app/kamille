@@ -177,7 +177,7 @@ pub(crate) async fn list(
     };
     let more = rows.len() > limit;
     rows.truncate(limit);
-    // The extra row is never presented. Bun resolves pictures and handles
+    // The extra row is never presented. The caller resolves pictures and
     // timestamps outside the four-digit years our ISO formatter supports.
     if rows.iter().any(|c| c.needs_bun) {
         return Ok(StatusCode::NO_CONTENT.into_response());

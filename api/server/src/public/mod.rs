@@ -1,5 +1,5 @@
-//! Direct HTTP transport. Only mount handlers whose input and output already
-//! match the client contract. Never merge the private command router here.
+//! The HTTP routes of the API. Only mount handlers whose input and output
+//! match the client contract.
 mod account;
 pub(crate) mod app_account;
 mod app_books;
@@ -38,6 +38,7 @@ pub(crate) use streak::account_day;
 mod input;
 #[cfg(test)]
 mod inventory;
+mod lane;
 mod limits;
 mod network;
 pub(crate) mod notifications;
@@ -486,7 +487,8 @@ impl Contract {
         }
     }
     fn business_response(self, method: Method, response: Response) -> Response {
-        // A private 204 asks Bun to finish the read. Never publish it as success.
+        // A 204 from a read means that this service could not finish it. Never
+        // publish it as success.
         if method == Method::GET && response.status() == StatusCode::NO_CONTENT {
             self.error(StatusCode::SERVICE_UNAVAILABLE)
         } else {
@@ -655,7 +657,7 @@ async fn dispatch(
         return contract.error(StatusCode::BAD_REQUEST);
     };
     parts.extensions.insert(client);
-    // Discard all forwarding and gateway headers before authentication.
+    // Discard all forwarding and internal headers before authentication.
     let mut allowed = HeaderMap::new();
     for name in [
         "origin",
@@ -690,7 +692,9 @@ async fn dispatch(
         return next.run(Request::from_parts(parts, body)).await;
     }
     if parts.uri.path() == "/api/auth/get-session"
-        && let Some(wait) = access.limits.hit(Bucket::Session(client))
+        && let Some(wait) = access
+            .limits
+            .hit_visitor(Bucket::Session(client), || access.identity.signed_token(h))
     {
         return contract.limited(wait);
     }
@@ -735,7 +739,7 @@ async fn dispatch(
 }
 
 // Match legacy-partitioned-cookies.ts. Older browsers must see the new
-// cookie last. Remove after 2027-03-01 together with the gateway version.
+// cookie last. Remove after 2027-03-01.
 fn expire_partitioned(headers: &mut HeaderMap) {
     if !headers.get_all(header::SET_COOKIE).iter().any(|v| {
         v.as_bytes()
@@ -794,6 +798,51 @@ mod tests {
         assert!(!all_running(&[]));
         assert!(!all_running(&[Box::new(|| true), Box::new(|| false)]));
         assert!(all_running(&[Box::new(|| true), Box::new(|| true)]));
+    }
+
+    #[tokio::test]
+    async fn a_signed_token_counts_where_a_network_has_no_window() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use hmac::{Hmac, Mac};
+        use tower::ServiceExt;
+        const SECRET: &[u8] = b"synthetic-router-test-signing-secret";
+        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        pool.close().await;
+        let cookie = kamille_api::identity::CookieName::LocalHttp;
+        let identity = Arc::new(Identity::new(pool.clone(), SECRET, cookie).unwrap());
+        let app = router(pool, None, identity).unwrap();
+        let ask = |path: &'static str, network: u16, token: &str| {
+            let ip: std::net::IpAddr = format!("2001:db8:1:{network:x}::1").parse().unwrap();
+            let request = Request::get(path)
+                .header(header::COOKIE, format!("better-auth.session_token={token}"))
+                .extension(ConnectInfo(SocketAddr::from((ip, 1))))
+                .body(Body::empty())
+                .unwrap();
+            let app = app.clone();
+            async move { app.oneshot(request).await.unwrap().status().as_u16() }
+        };
+        let signed = |token: &str| {
+            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
+            mac.update(token.as_bytes());
+            format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
+        };
+        let (session, consent) = ("/api/auth/get-session", "/api/oauth/consent");
+        // The windows of one site, then the one that the rest of it shares.
+        for network in 0..256 {
+            assert_eq!(ask(session, network, "unsigned").await, 200);
+        }
+        for (path, limit) in [(session, 300), (consent, 60)] {
+            for _ in 0..limit {
+                assert_ne!(ask(path, 999, "unsigned").await, 429);
+            }
+            assert_eq!(ask(path, 999, "unsigned").await, 429);
+            // Past the limit, a token gets as far as the database, which is off.
+            for _ in 0..limit {
+                assert_eq!(ask(path, 999, &signed("a")).await, 503);
+            }
+            assert_eq!(ask(path, 999, &signed("a")).await, 429);
+            assert_eq!(ask(path, 999, &signed("b")).await, 503);
+        }
     }
 
     #[test]

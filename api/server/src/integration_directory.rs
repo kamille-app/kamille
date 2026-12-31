@@ -2,7 +2,6 @@ use crate::{ApiError, User, database::PREPARE};
 use axum::{
     Extension,
     extract::State,
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDateTime, SecondsFormat};
@@ -30,7 +29,7 @@ struct Account {
     needs_bun: bool,
 }
 
-pub(crate) async fn accounts<const DIRECT: bool>(
+pub(crate) async fn accounts(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -38,9 +37,6 @@ pub(crate) async fn accounts<const DIRECT: bool>(
         .bind(&user.id).persistent(*PREPARE).fetch_all(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch accounts"))?;
     let mut accounts = Vec::with_capacity(rows.len());
     for r in rows {
-        if r.needs_bun && !DIRECT {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        }
         let settings = match r.send_workouts {
             Some(send) => json!({"sendWorkouts":send}),
             None => json!({}),
@@ -54,7 +50,7 @@ pub(crate) async fn accounts<const DIRECT: bool>(
             "lastSyncedAt":r.last_synced_at.map(iso),"lastError":null,
             "provider":{"slug":r.provider_slug,"displayName":r.display_name,"category":r.category},
             "syncContinuesAt":r.continues_at,"sync":sync});
-        if DIRECT && r.needs_bun {
+        if r.needs_bun {
             let hints = sqlx::query_scalar::<_,Value>("SELECT to_jsonb(h) FROM public.kamille_api_account_hints h WHERE user_id=$1 AND id=$2")
                 .bind(&user.id).bind(r.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch accounts"))?;
             row["externalAccountId"] = hints["calendar_address"].clone();

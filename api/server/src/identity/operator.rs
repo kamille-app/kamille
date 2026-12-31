@@ -1,5 +1,5 @@
 //! Used by the local operator binary. No HTTP routes or privileged service login.
-use super::{Identity, email, hash_password};
+use super::{Caller, Identity, email};
 use axum::http::HeaderMap;
 use serde_json::json;
 use std::env;
@@ -33,7 +33,9 @@ pub async fn create(
     let email = email::address(email).ok_or("Invalid email address.")?;
     let body = json!({"username":username,"firstName":first,"lastName":last,"password":password});
     let signup = email::codes::signup_input(&body)?;
-    let hash = hash_password(signup.password).await.map_err(|_| FAILED)?;
+    let mut slot = auth.hash_slot(Caller::Known).await.map_err(|_| FAILED)?;
+    let hash = slot.hash(signup.password).await.map_err(|_| FAILED)?;
+    drop(slot);
     let mut tx = auth.pool.begin().await.map_err(|_| FAILED)?;
     email::codes::create_account(&mut tx, &email, signup, &hash)
         .await
@@ -55,7 +57,8 @@ pub async fn change(auth: &Identity, email: &str, change: Change<'_>) -> Result<
             if !(8..=128).contains(&password.encode_utf16().count()) {
                 return Err("Use a password of 8 to 128 characters.");
             }
-            Some(hash_password(password).await.map_err(|_| FAILED)?)
+            let mut slot = auth.hash_slot(Caller::Known).await.map_err(|_| FAILED)?;
+            Some(slot.hash(password).await.map_err(|_| FAILED)?)
         }
         _ => None,
     };

@@ -9,8 +9,8 @@ use sqlx::PgPool;
 
 use crate::{ApiError, User, mobile_custom_foods::Food, not_found, parse_uuid};
 
-// The gateway only forwards UUID-shaped IDs. If a provider ID ever reaches
-// this route, defer to Bun so it can look up the provider food.
+// The app only sends UUID-shaped IDs. If a provider ID ever reaches this
+// route, defer it so that the provider food can be looked up.
 fn provider_id(raw: &str) -> bool {
     raw.split_once(':').is_some_and(|(source, digits)| {
         matches!(source, "usda" | "open_food_facts")

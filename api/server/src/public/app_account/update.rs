@@ -74,7 +74,7 @@ async fn profile(
         ("lastName", 100),
         ("location", 100),
         ("bio", 500),
-        ("website", usize::MAX),
+        ("website", 2048),
     ] {
         let Some(value) = fields.get(key) else {
             continue;

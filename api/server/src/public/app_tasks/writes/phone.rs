@@ -13,6 +13,9 @@ use crate::{
 use axum::body::to_bytes;
 use chrono::{DateTime, NaiveDateTime, TimeDelta, Utc};
 
+/// The most tasks that one request can duplicate.
+pub(super) const COPIES: usize = 25;
+
 pub(super) fn kind(action: &str) -> Option<&'static str> {
     Some(match action {
         "tasks.addTask" => "create",
@@ -148,7 +151,7 @@ async fn prepare(
     }
     if matches!(kind, "bulk" | "reorder" | "day" | "reschedule") {
         let limit = match kind {
-            "bulk" if fields.get("action") == Some(&json!("duplicate")) => 25,
+            "bulk" if fields.get("action") == Some(&json!("duplicate")) => COPIES,
             "bulk" => 100,
             "reorder" => 1000,
             _ => 500,
@@ -335,6 +338,50 @@ async fn rejection(reason: &Value, action: &str) -> Response {
         Json(json!({"error":{"code":code,"message":format!("{}.",msg.trim_end_matches('.'))}})),
     )
         .into_response()
+}
+
+/// The answer to an earlier request with this key, if there was one. The
+/// database looks for it before anything else. This asks for a change of a task
+/// that can't exist, with the same status, so it never saves something new.
+pub(super) async fn stored<const BODY: bool>(
+    pool: &PgPool,
+    writer: &PgPool,
+    user: &User,
+    action: &str,
+    input: &AppInput<true, BODY>,
+) -> Result<Option<Response>, Response> {
+    let (key, hash) = input.receipt.as_ref().ok_or_else(unavailable)?;
+    let kind = match action {
+        "tasks.addTask" | "tasks.duplicateTask" | "tasks.addProject" | "tasks.addSection" => {
+            "duplicate"
+        }
+        _ => "reschedule-one",
+    };
+    let mut reply = sqlx::query_scalar::<_, Value>(
+        "SELECT public.kamille_api_phone_task($1,$2,$3,$4,$5,$6,$7)",
+    )
+    .bind(&user.id)
+    .bind(Uuid::new_v4())
+    .bind(key)
+    .bind(hash)
+    .bind(kind)
+    .bind(Uuid::nil())
+    .bind(json!({"copyId":Uuid::nil()}))
+    .persistent(*PREPARE)
+    .fetch_one(writer)
+    .await
+    .map_err(|e| ApiError::mobile(e).into_response())?;
+    if reply["code"] == "idempotency_key_reused" {
+        return Err(answer::error(action, &reply));
+    }
+    if reply["replayed"] != true {
+        return Ok(None);
+    }
+    reply["scheduled"] = json!(true);
+    let reply = Json(reply).into_response();
+    Ok(Some(
+        answer::present(pool, writer, user, action, reply).await,
+    ))
 }
 
 pub(super) async fn write<const BODY: bool>(

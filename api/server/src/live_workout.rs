@@ -1,5 +1,5 @@
 //! Live reads never start, reconcile, save or finish a workout. Older documents
-//! needing Bun's recovery logic return a private 204 so the gateway reads locally.
+//! needing Bun's recovery logic return a 204, which the caller hands off.
 use std::collections::{HashMap, HashSet};
 
 use axum::{
@@ -446,6 +446,8 @@ fn missing_detail() -> Response {
     )
 }
 
+/// With `DIRECT` off, a workout in an older shape is a 204,
+/// so that the worker of an installation without `KAMILLE_RUST_JOBS` answers.
 async fn read<const DIRECT: bool>(
     pool: &PgPool,
     user: &str,
@@ -592,14 +594,14 @@ fn web_view(row: Workout, doc: Document, history: HashMap<String, History>) -> V
     })
 }
 
-pub(crate) async fn current<const DIRECT: bool>(
+pub(crate) async fn current(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    read::<DIRECT>(&pool, &user.id, Request::Current).await
+    read::<true>(&pool, &user.id, Request::Current).await
 }
 
-pub(crate) async fn detail<const DIRECT: bool>(
+pub(crate) async fn detail(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -607,7 +609,7 @@ pub(crate) async fn detail<const DIRECT: bool>(
     let Some(id) = exercise_id(&raw) else {
         return Ok(missing_detail());
     };
-    read::<DIRECT>(&pool, &user.id, Request::Detail(id)).await
+    read::<true>(&pool, &user.id, Request::Detail(id)).await
 }
 
 pub(crate) async fn mobile(

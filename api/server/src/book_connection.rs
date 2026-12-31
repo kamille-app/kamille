@@ -18,7 +18,7 @@ pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/v1/books/connection", get(connection))
 }
 
-/// Only from the verified assertion on the relevant book GET routes.
+/// What this server is set up for. The public router adds it to the book routes.
 #[derive(Clone, Deserialize)]
 pub(crate) struct HardcoverContext {
     pub(crate) configured: bool,
@@ -71,14 +71,10 @@ impl Connection {
 }
 
 async fn connection(
-    direct: Option<Extension<crate::public::Writer>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-    context: Option<Extension<HardcoverContext>>,
+    Extension(context): Extension<HardcoverContext>,
 ) -> Result<Response, ApiError> {
-    let Some(Extension(context)) = context else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
     let row = sqlx::query_as::<_, Connection>(
         "SELECT p.display_name, p.enabled, a.needs_reconnect, a.last_synced_at,
                 coalesce(a.is_syncing, false) AS is_syncing, a.can_sync_at,
@@ -92,8 +88,7 @@ async fn connection(
     .fetch_optional(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    if direct.is_some()
-        && crate::public::app_imports::enabled_for(true)
+    if crate::public::app_imports::enabled_for(true)
         && let Some(record) = row.as_ref()
         && record.needs_bun
         && record.needs_reconnect == Some(false)
