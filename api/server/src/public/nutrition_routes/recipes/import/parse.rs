@@ -617,10 +617,7 @@ mod tests {
         let until = Instant::now() + Duration::from_secs(60);
         let value = |n: usize| format!("salt{}", "<i></i>".repeat(n));
         assert_eq!(plain(&value(2000), 80, until).as_deref(), Some("salt"));
-        let open = (0..40)
-            .map(|i| format!("<b itemprop={i}>"))
-            .collect::<String>();
-        let long = format!("<p>{open}{}", "<p>salt".repeat(200));
+        let long = "<p>a".repeat(4000);
         assert_eq!(plain(&long, 80, until), None);
         let recipe = json!({"@type":"Recipe","name":"Soup","description":long,"recipeIngredient":["salt",long]});
         let (recipe, _) = read(&block(&recipe.to_string()), &base()).unwrap();
