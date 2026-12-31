@@ -98,6 +98,13 @@ fn has_address(name: &str) -> bool {
         })
 }
 
+/// Phones turn these into links too. Seven digits with no letter in between are
+/// enough, so a birthday can be one: then the username is shown instead.
+fn has_phone_number(name: &str) -> bool {
+    name.split(char::is_alphabetic)
+        .any(|part| part.chars().filter(|c| c.is_numeric()).count() >= 7)
+}
+
 fn handle(mail: &Value) -> Option<&str> {
     let user = mail["username"].as_str()?.trim();
     let valid = |b: u8| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-');
@@ -108,7 +115,8 @@ fn handle(mail: &Value) -> Option<&str> {
 /// short, quote it in the text and put the username beside it.
 fn requester(mail: &Value) -> (String, String) {
     let name = plain(mail["name"].as_str().unwrap_or_default());
-    let name = (!name.is_empty() && !has_address(&name)).then(|| shorten(&name, 40));
+    let shown = !name.is_empty() && !has_address(&name) && !has_phone_number(&name);
+    let name = shown.then(|| shorten(&name, 40));
     let user = handle(mail).map(|user| format!("@{user}"));
     match (name, user) {
         (Some(name), Some(user)) => (name.clone(), format!("“{name}” ({user})")),
@@ -361,6 +369,41 @@ mod tests {
             "O'Neil",
         ] {
             assert!(!has_address(&plain(name)), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_phone_number_in_a_name_is_not_shown() {
+        for name in [
+            "+1 (555) 010-0199",
+            "555-0199",
+            "555 01 99",
+            "5550199",
+            "Call 555 010 0199 now",
+            "Jane 555\u{2011}010\u{2013}0199",
+            "555\u{200b}01\u{2060}99",
+            "５５５０１９９",
+            "٥٥٥٠١٩٩",
+            "5️⃣5️⃣5️⃣0️⃣1️⃣9️⃣9️⃣",
+        ] {
+            let mail = json!({"kind":"followRequests","name":name,"username":"jane_1"});
+            let mail = message(&mail).unwrap();
+            assert_eq!(mail.subject, "@jane_1 sent you a friend request", "{name}");
+        }
+        for name in [
+            "Jane 2",
+            "Jane 007",
+            "Jane Doe 1990",
+            "Jane 12-1990",
+            "Jane 123456",
+            "Jane 1st of 1000 and 2000",
+            "R2D2 C3PO",
+            "4 Jane 5 Doe 678",
+            "三宅 一生",
+        ] {
+            let mail = json!({"kind":"followRequests","name":name,"username":"jane_1"});
+            let mail = message(&mail).unwrap();
+            assert!(mail.subject.starts_with(name), "{name}: {}", mail.subject);
         }
     }
 }
