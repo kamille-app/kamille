@@ -562,7 +562,7 @@ async fn answer(
         .then(|| Extension(crate::exercise_reads::NativeFitness(writer.clone())));
     match op {
         PostCheck | PatchCheck => crate::body_checks::detail(
-            Some(Extension(Writer(Some(writer.clone())))),
+            Extension(Writer(Some(writer.clone()))),
             state,
             viewer,
             target,

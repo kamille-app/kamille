@@ -1,5 +1,5 @@
-//! Bun normalizes per-serving amounts to integer hundredths per 100 g.
-//! The database claims the signed operation, writes the food and handles
+//! The caller normalizes per-serving amounts to integer hundredths per 100 g.
+//! The database claims the operation, writes the food and handles
 //! mobile receipts in one statement.
 use axum::{
     Extension, Json,

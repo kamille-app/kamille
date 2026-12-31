@@ -32,7 +32,7 @@ pub(super) async fn get(
         };
         ignored.insert(format!("{kind}:{}", word.to_lowercase()));
     }
-    let (day, _) = match mobile_day::<true>(&pool, &user.id, param(&params, "timeZone")).await {
+    let (day, _) = match mobile_day(&pool, &user.id, param(&params, "timeZone")).await {
         Ok(d) => d,
         Err(e) => return e,
     };

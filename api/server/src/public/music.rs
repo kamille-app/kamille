@@ -190,7 +190,7 @@ pub(super) async fn dashboard(
     let music = dashboard_music(&pool, writer, &user.id)
         .await
         .unwrap_or(Value::Null);
-    crate::home_media::dashboard_with_music(&pool, &user.id, Some(music)).await
+    crate::home_media::dashboard_with_music(&pool, &user.id, music).await
 }
 fn image(value: &Value) -> Option<String> {
     let url = url::Url::parse(value.as_str()?).ok()?;

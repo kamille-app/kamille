@@ -1,5 +1,5 @@
-//! These signed POSTs are read-only. No operation claims, writes or network
-//! requests. Bun owns provider access, page parsing, image handling and grams.
+//! These POSTs are read-only. No operation claims, writes or network
+//! requests. The caller owns provider access, page parsing, image handling and grams.
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::Value;
@@ -20,7 +20,7 @@ struct Food {
     branded: bool,
 }
 
-// The gateway lowercases with the same Unicode rules as the web form.
+// This lowercases with the same Unicode rules as the web form.
 fn words(value: &str) -> Vec<&str> {
     value
         .split(|c: char| {

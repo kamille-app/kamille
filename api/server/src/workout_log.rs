@@ -1,5 +1,5 @@
 //! One manual workout writer for after-the-fact logging and live finishes.
-//! Only the signed subject can own a log. Names and tracking types come
+//! Only the signed-in account can own a log. Names and tracking types come
 //! from the locked exercises, and live starts come from the locked draft.
 use crate::{js_trim, live_workout::exercise_id, routine_editor::weight};
 use axum::http::Method;

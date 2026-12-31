@@ -38,7 +38,7 @@ enum Action {
 }
 use Action::*;
 
-/// The signed method and path. Never percent-decodes the ID.
+/// The method and path. Never percent-decodes the ID.
 fn action(method: &Method, path: &str) -> Option<(Action, Option<Uuid>)> {
     let mut parts = path.strip_prefix("/api/v1/fitness/")?.split('/');
     let area = parts.next()?;

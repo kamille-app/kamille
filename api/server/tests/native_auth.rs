@@ -1,13 +1,25 @@
 //! Native identity contracts against the disposable, restricted auth login.
 //! Public router and cross-account checks run in public_api.rs.
-use axum::http::{
-    HeaderMap,
-    header::{AUTHORIZATION, COOKIE, SET_COOKIE},
+use axum::{
+    extract::Request,
+    http::{
+        HeaderMap,
+        header::{AUTHORIZATION, COOKIE, SET_COOKIE},
+    },
+    middleware::{Next, from_fn},
 };
 use kamille_api::identity::{CheckError, CookieName, Identity};
 use reqwest::{Client, redirect::Policy};
 use sqlx::postgres::PgPoolOptions;
-use std::{env, time::Duration};
+use std::{
+    env,
+    net::{IpAddr, Ipv4Addr},
+    sync::{
+        Arc,
+        atomic::{AtomicU32, Ordering},
+    },
+    time::Duration,
+};
 
 const ORIGIN: &str = "http://127.0.0.1:58081";
 const ID: &str = "auth-parity";
@@ -188,39 +200,31 @@ async fn existing_credentials() {
     server.abort();
 }
 
-// Exercise the restricted identity transport too. The password-attempt
-// budget here is independent of the public listener's per-IP budget.
+// The sign-in routes of the API. Each request comes from another address, so
+// that the limits per address stay out of these checks.
+fn auth_routes(auth: Identity) -> axum::Router {
+    static PEER: AtomicU32 = AtomicU32::new(0);
+    Arc::new(auth)
+        .direct_auth_routes()
+        .layer(from_fn(async |mut request: Request, next: Next| {
+            let peer = Ipv4Addr::from_bits(
+                Ipv4Addr::new(198, 18, 0, 1).to_bits() + PEER.fetch_add(1, Ordering::Relaxed),
+            );
+            request.extensions_mut().insert(IpAddr::from(peer));
+            next.run(request).await
+        }))
+}
+
+// The password-attempt budget here is independent of the budget per address.
 async fn exercise_credentials(client: &Client, pool: &sqlx::PgPool, secret: &str) {
     use serde_json::{Value, json};
-    let key = "synthetic-auth-restricted-transport-key";
-    let router = Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp)
-        .unwrap()
-        .router(key);
+    let router =
+        auth_routes(Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
     let session = format!("{base}/api/auth/get-session");
     let login = format!("{base}/api/auth/sign-in/email");
-    assert_eq!(client.get(&session).send().await.unwrap().status(), 401);
-    assert_eq!(
-        client
-            .get(&session)
-            .header("x-kamille-auth-key", "forged")
-            .send()
-            .await
-            .unwrap()
-            .status(),
-        401
-    );
-    let mut headers = HeaderMap::new();
-    headers.insert("x-kamille-auth-key", key.parse().unwrap());
-    let client = Client::builder()
-        .no_proxy()
-        .redirect(Policy::none())
-        .timeout(Duration::from_secs(10))
-        .default_headers(headers)
-        .build()
-        .unwrap();
     for path in [
         "sign-in/social",
         "callback/apple",

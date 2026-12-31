@@ -1,5 +1,5 @@
-//! Todoist productivity projection. The direct web API can ask for a stale
-//! snapshot when the provider fails. The private adapter requires fresh data.
+//! Todoist productivity projection. `read` answers 204 without recent data, and
+//! its caller then asks Todoist. `snapshot` can be old, for when that fails.
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use axum::{
