@@ -95,12 +95,13 @@ impl Run<'_> {
         let mut catalog = Catalog::default();
         let mut plays = BTreeMap::new();
         let mut latest = self.cursor["after"].as_i64().unwrap_or(0);
-        let since =
-            (now() - self.days * 86_400_000).max(if insights() && self.grant["sources"] == true {
+        let since = (now() - i64::from(self.days) * 86_400_000).max(
+            if insights() && self.grant["sources"] == true {
                 0
             } else {
                 latest
-            });
+            },
+        );
         let mut after = since;
         for _ in 0..20 {
             let page = self

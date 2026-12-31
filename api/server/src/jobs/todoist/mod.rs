@@ -3,6 +3,7 @@ mod push;
 const KINDS: [&str; 5] = ["project", "label", "filter", "section", "task"];
 mod state;
 mod transport;
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
@@ -126,10 +127,7 @@ pub(super) async fn drain(db: &PgPool) -> Result<bool, ()> {
 pub(super) async fn poll(db: &PgPool) -> Result<Value, ()> {
     let (mut checked, mut synced, mut failed, mut busy, mut deferred) = (0, 0, 0, 0, 0);
     let mut problems = vec![];
-    if ["TODOIST_CLIENT_ID", "TODOIST_CLIENT_SECRET"]
-        .iter()
-        .all(|k| std::env::var(k).is_ok_and(|v| !v.trim().is_empty()))
-    {
+    if settings::credentials("todoist").is_some() {
         let users =
             sqlx::query_scalar::<_, String>("SELECT public.kamille_worker_todoist_targets()")
                 .fetch_all(db)

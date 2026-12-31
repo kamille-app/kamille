@@ -47,6 +47,7 @@ pub use todoist::rehearse_refresh;
 mod whoop;
 
 use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
+use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::{
     ConnectOptions, PgPool,
@@ -842,16 +843,14 @@ pub async fn launch(
 async fn warm(db: &PgPool, store: &impl storage::Store) -> Result<Value, ()> {
     let (books, screen, cover) = tokio::join!(
         async {
-            match (daily_limit("HARDCOVER"), hardcover::token()) {
+            match (daily_limit("HARDCOVER"), settings::hardcover_catalog()) {
                 (limit @ 1.., Some(key)) => hardcover::run(db, limit, &key).await,
                 _ => Ok(json!("disabled")),
             }
         },
         async {
-            match (daily_limit("TMDB"), env::var("TMDB_API_READ_ACCESS_TOKEN")) {
-                (limit @ 1.., Ok(key)) if !key.trim().is_empty() => {
-                    tmdb::run(db, limit, key.trim()).await
-                }
+            match (daily_limit("TMDB"), settings::tmdb()) {
+                (limit @ 1.., Some(access)) => tmdb::run(db, limit, &access).await,
                 _ => Ok(json!("disabled")),
             }
         },

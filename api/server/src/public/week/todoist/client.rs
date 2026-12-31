@@ -3,6 +3,7 @@
 //! database connection or lock is held while Todoist answers it.
 use crate::{database::PREPARE, public::crypto::Key};
 use kamille_api::todoist_refresh::{HANDOVER, POLL, SETTLE, claim, credential, turn};
+use kamille_platform::settings;
 use reqwest::{Client, RequestBuilder, StatusCode, redirect::Policy};
 use serde_json::{Value, json};
 use sqlx::{PgExecutor, PgPool};
@@ -85,17 +86,12 @@ struct Provider {
 
 impl Provider {
     fn configured() -> Result<Self, Error> {
-        let env = |name| {
-            std::env::var(name)
-                .ok()
-                .filter(|value| !value.is_empty())
-                .ok_or(Unreachable)
-        };
+        let (id, secret) = settings::credentials("todoist").ok_or(Unreachable)?;
         Ok(Self {
             http: transport()?.clone(),
             url: "https://api.todoist.com/oauth/access_token".into(),
-            id: env("TODOIST_CLIENT_ID")?,
-            secret: env("TODOIST_CLIENT_SECRET")?,
+            id,
+            secret,
         })
     }
     async fn exchange(&self, refresh: &str) -> Result<Value, Error> {
