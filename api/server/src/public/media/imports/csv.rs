@@ -407,7 +407,7 @@ mod tests {
     #[ignore = "compares against the Bun parser"]
     fn library_csv_matches_spa() {
         for sample in samples() {
-            let out=std::process::Command::new("bun").current_dir(concat!(env!("CARGO_MANIFEST_DIR"),"/../web"))
+            let out=std::process::Command::new("bun").current_dir(concat!(env!("CARGO_MANIFEST_DIR"),"/../../web"))
             .args(["--no-env-file","-e",r#"import {parseLibraryCsv} from './src/lib/reading/library-csv.ts';console.log(JSON.stringify(parseLibraryCsv(process.env.CSV)))"#]).env("CSV",&sample).output().unwrap();
             assert!(
                 out.status.success(),

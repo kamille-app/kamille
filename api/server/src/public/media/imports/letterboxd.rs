@@ -562,7 +562,7 @@ mod tests {
     #[ignore = "compares against Bun"]
     fn letterboxd_matches_spa() {
         use std::process::{Command, Stdio};
-        let mut child=Command::new("bun").current_dir(concat!(env!("CARGO_MANIFEST_DIR"),"/../web"))
+        let mut child=Command::new("bun").current_dir(concat!(env!("CARGO_MANIFEST_DIR"),"/../../web"))
         .args(["--no-env-file","-e",r#"import {parseLetterboxdZip} from './src/lib/watching/letterboxd-export.ts';console.log(JSON.stringify(parseLetterboxdZip(new Uint8Array(await Bun.stdin.arrayBuffer()))))"#])
         .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let bytes = example();

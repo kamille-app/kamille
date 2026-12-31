@@ -3,6 +3,6 @@ import { writeFileSync } from "node:fs";
 import { aboutForOrigin } from "../web/src/lib/api-v1/about";
 
 writeFileSync(
-  new URL("./src/about.json", import.meta.url),
+  new URL("./server/src/about.json", import.meta.url),
   JSON.stringify(aboutForOrigin(""), null, 2) + "\n"
 );

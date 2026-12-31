@@ -98,7 +98,7 @@ async fn direct_dispatch() {
     ));
 
     let inventory: std::collections::BTreeMap<String, Vec<String>> =
-        serde_json::from_str(include_str!("../../routes.json")).unwrap();
+        serde_json::from_str(include_str!("../../../routes.json")).unwrap();
     assert!(inventory["web"].len() >= 304);
     assert!(inventory["v1"].len() >= 264);
     let input = inventory

@@ -1,5 +1,5 @@
 -- WHOOP days as they were filed by the day on which a cycle began, and what
--- the wake-day rule makes of them. api/src/public/week/whoop_days.rs then reads the result.
+-- the wake-day rule makes of them. api/server/src/public/week/whoop_days.rs then reads the result.
 -- Run from the repository root on a disposable, migrated database.
 \set cases `cat api/parity/whoop-days.json`
 -- The dates must not depend on the zone of the session.

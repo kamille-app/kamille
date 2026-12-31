@@ -67,7 +67,7 @@ if [[ $fresh != t ]]; then
   exit 1
 fi
 
-cargo build --locked --manifest-path api/Cargo.toml --bin kamille-migrate
+cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 "${clean[@]}" KAMILLE_MIGRATION_DATABASE_URL="$owner_url" api/target/debug/kamille-migrate
 # Run the real scheduler and workers on an empty clone, before any provider
 # accounts are seeded. They must never pick up a fixture and call a provider.
@@ -147,8 +147,8 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/parity/task-actions.sql
 "${owner[@]}" -f api/parity/account-erasure.sql
 "${owner[@]}" -f api/parity/direct-media.sql
-"${owner[@]}" -f api/tests/direct/music.sql
-"${owner[@]}" -f api/tests/direct/notices.sql
+"${owner[@]}" -f api/server/tests/direct/music.sql
+"${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -184,7 +184,7 @@ SQL
 # Compile once, before the time-sensitive fixtures. Execute only artifacts
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
-cargo test --locked --manifest-path api/Cargo.toml --features queue-rehearsal \
+cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal \
   --bin kamille-api --lib --test public_api --test native_auth \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {

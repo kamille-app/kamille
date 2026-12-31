@@ -553,7 +553,7 @@ mod tests {
     fn documentation_batch_retains_all_four_kinds_and_exact_stream_identity() {
         let doc = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../docs/api-v1/apple-health.md"
+            "/../../docs/api-v1/apple-health.md"
         ))
         .unwrap();
         let example = |key: &str| -> Value {

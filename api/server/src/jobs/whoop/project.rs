@@ -223,7 +223,7 @@ mod tests {
     #[test]
     fn a_day_is_the_one_the_person_woke_up_on() {
         let cases: Vec<Value> =
-            serde_json::from_str(include_str!("../../../parity/whoop-days.json")).unwrap();
+            serde_json::from_str(include_str!("../../../../parity/whoop-days.json")).unwrap();
         assert!(cases.len() > 35);
         let now = "2026-12-24T00:00:00Z".parse().unwrap();
         let sleeps = |c: &Value| c["sleeps"].as_array().unwrap().clone();

@@ -220,7 +220,7 @@ test("grants only schema usage and the exact writer signatures", () => {
 test("readiness requires every granted writer with its declared return type", async () => {
   const sql = generate();
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const writers = [
     ...sql.matchAll(/GRANT EXECUTE ON FUNCTION (.+) TO kamille_api_writer;/g),
@@ -261,7 +261,7 @@ test("readiness requires every granted writer with its declared return type", as
 
 test("custom food and exercise writes require scoped columns and conflict indexes", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     nutrition_foods: [
@@ -326,7 +326,7 @@ test("custom food and exercise writes require scoped columns and conflict indexe
 
 test("like writes require visibility, counter and conflict checks", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     activities: [
@@ -370,7 +370,7 @@ test("like writes require visibility, counter and conflict checks", async () => 
 
 test("preference writes require the owner conflict index and patch columns", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   for (const field of [
     "id",
@@ -394,7 +394,7 @@ test("preference writes require the owner conflict index and patch columns", asy
 
 test("profile fields and book ratings support explicit clears", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const nullable = ready
     .split("NOT a.attnotnull OR (required.tbl, required.col) NOT IN (")[1]
@@ -407,7 +407,7 @@ test("profile fields and book ratings support explicit clears", async () => {
 
 test("body check-ins require ownership, provenance, measurement and photo columns", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     fitness_progress_entries: [
@@ -447,7 +447,7 @@ test("body check-ins require ownership, provenance, measurement and photo column
 
 test("nutrition entry writes, patches and bulk removals, sections and views require their columns and unique keys", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   expect(ready).toContain(
     "current_setting('transaction_isolation') = 'read committed'"
@@ -535,7 +535,7 @@ test("nutrition entry writes, patches and bulk removals, sections and views requ
 
 test("nutrition day, task creation, task edits and sharing require their columns and unique keys", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     nutrition_days: [
@@ -627,7 +627,7 @@ test("nutrition day, task creation, task edits and sharing require their columns
 
 test("top picks require live title and favourite position uniqueness", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     screen_titles: ["id", "kind"],
@@ -666,7 +666,7 @@ test("top picks require live title and favourite position uniqueness", async () 
 
 test("book entries, reading sessions and progress, diary edits and weather saves require owner-scoped targets", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const required = ready.split(") AS required(tbl, col)")[0];
   const columns = {
@@ -758,7 +758,7 @@ test("book entries, reading sessions and progress, diary edits and weather saves
 
 test("season ratings and routine copies require their columns and unique keys", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     watch_season_ratings: [
@@ -838,7 +838,7 @@ test("season ratings and routine copies require their columns and unique keys", 
 
 test("watch and workout deletes require scoped rows and export lookup keys", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const childFields = [
     "entry_id",
@@ -913,7 +913,7 @@ test("watch and workout deletes require scoped rows and export lookup keys", asy
 
 test("social writes require scoped pairs, visible reports and workout comments", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     user: ["id", "name"],
@@ -996,7 +996,7 @@ test("social writes require scoped pairs, visible reports and workout comments",
 
 test("task and recipe deletes and shelf edits require scoped targets", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const columns = {
     tasks: [
@@ -1048,7 +1048,7 @@ test("task and recipe deletes and shelf edits require scoped targets", async () 
 
 test("Letterboxd requires one active import, scoped film keys and unique upload reservations", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const grants = generate();
   expect(grants).not.toContain(
@@ -1070,7 +1070,7 @@ test("Letterboxd requires one active import, scoped film keys and unique upload 
 
 test("parent locks and copied references require active child foreign keys", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   for (const table of ["integration_accounts", "todoist_links"]) {
     expect(ready).toContain(
@@ -1164,7 +1164,7 @@ test("parent locks and copied references require active child foreign keys", asy
 
 test("session and task state writes require mobile receipts and completion history", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const required = ready.split(") AS required(tbl, col)")[0];
   const columns = {
@@ -1230,7 +1230,7 @@ test("session and task state writes require mobile receipts and completion histo
 
 test("task writes require owner scope and sync triggers", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const required = ready.split(") AS required(tbl, col)")[0];
   for (const table of [
@@ -1339,7 +1339,7 @@ test("keeps group creation, grants and safety checks in one transaction", () => 
 
 test("provisioning and readiness use the same narrow monitoring view check", async () => {
   const ready = await Bun.file(
-    new URL("./src/writer_db.rs", import.meta.url)
+    new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
   const monitoringCheck = (source: string) => {
     const check = source.match(

@@ -320,6 +320,8 @@ if (options["no-build"]) {
         "--locked",
         "--manifest-path",
         "api/Cargo.toml",
+        "-p",
+        "kamille-api",
         "--features",
         "queue-rehearsal",
         "--bin",

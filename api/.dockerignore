@@ -1,8 +1,9 @@
 *
 !Cargo.toml
 !Cargo.lock
-!src
-!src/**
+!server/Cargo.toml
+!server/src
+!server/src/**
 !reader.json
-!templates
-!templates/**
+!server/templates
+!server/templates/**
