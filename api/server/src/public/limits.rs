@@ -2,11 +2,11 @@ use std::{
     collections::HashMap,
     mem::{Discriminant, discriminant},
     net::IpAddr,
-    sync::Mutex,
+    sync::{Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
-#[derive(Hash, PartialEq, Eq)]
+#[derive(Clone, Hash, PartialEq, Eq)]
 pub(super) enum Bucket {
     Active(String),
     Erasure(String),
@@ -18,8 +18,10 @@ pub(super) enum Bucket {
     Calendar(String),
     Read(String),
     Write(String),
-    /// The digest of a session token that this server signed.
-    Token([u8; 32]),
+    /// The digest of a session token that this server signed, where the
+    /// network of its visitor has no window of its own.
+    SessionToken([u8; 32]),
+    SignedOutToken([u8; 32]),
     SignedOut(IpAddr),
     Session(IpAddr),
     Hook(IpAddr),
@@ -55,28 +57,28 @@ impl Bucket {
 
 type Site = u64;
 
-fn no_token() -> Option<[u8; 32]> {
-    None
-}
-
-/// Only accounts and their sessions add keys here, so this is room for thousands
-/// of accounts.
+/// Only a request with a valid session adds a key here, a few for each account.
 const ACCOUNT_KEYS: usize = 65_536;
 const NETWORK_KEYS: usize = 16_384;
+/// An account can have many tokens, and an old one keeps its signature. They
+/// have a table of their own so that they take no room from accounts.
+const TOKEN_KEYS: usize = 16_384;
 /// Of the keys for networks, one /48 has at most this many of its own.
 const SITE_KEYS: usize = 256;
 
-/// Signed-in accounts and signed-out networks are counted in separate tables,
-/// so that neither takes room from the other.
+/// Accounts, networks and tokens are counted in separate tables, so that none
+/// takes room from another.
 pub(super) struct Limits {
     accounts: Mutex<Table>,
     networks: Mutex<Table>,
+    tokens: Mutex<Table>,
 }
 impl Default for Limits {
     fn default() -> Self {
         Self {
             accounts: Mutex::new(Table::new(ACCOUNT_KEYS)),
             networks: Mutex::new(Table::new(NETWORK_KEYS)),
+            tokens: Mutex::new(Table::new(TOKEN_KEYS)),
         }
     }
 }
@@ -160,7 +162,7 @@ impl Table {
 
 impl Limits {
     pub(super) fn hit(&self, key: Bucket) -> Option<u64> {
-        self.hit_at(key, no_token, Instant::now())
+        self.hit_at(key, Instant::now())
     }
     /// Some requests are counted per network before it is known who asks.
     /// Where a network has no window of its own, a visitor with a token that
@@ -170,14 +172,35 @@ impl Limits {
         key: Bucket,
         token: impl FnOnce() -> Option<[u8; 32]>,
     ) -> Option<u64> {
-        self.hit_at(key, token, Instant::now())
+        let now = Instant::now();
+        // Check the token only when it is needed, and without holding a table.
+        if !self.has_own_window(key.clone(), now)
+            && let Some(token) = token()
+        {
+            let key = match key {
+                Bucket::Session(_) => Bucket::SessionToken(token),
+                _ => Bucket::SignedOutToken(token),
+            };
+            return self.hit_at(key, now);
+        }
+        self.hit_at(key, now)
     }
-    fn hit_at(
-        &self,
-        key: Bucket,
-        token: impl FnOnce() -> Option<[u8; 32]>,
-        now: Instant,
-    ) -> Option<u64> {
+    fn table(&self, key: &Bucket) -> MutexGuard<'_, Table> {
+        let table = match key {
+            Bucket::SignedOut(_) | Bucket::Session(_) | Bucket::Hook(_) => &self.networks,
+            Bucket::SessionToken(_) | Bucket::SignedOutToken(_) => &self.tokens,
+            _ => &self.accounts,
+        };
+        table.lock().unwrap()
+    }
+    /// Whether a key has a window of its own, or room for one.
+    fn has_own_window(&self, key: Bucket, now: Instant) -> bool {
+        let key = key.canonical();
+        let mut table = self.table(&key);
+        table.sweep(now);
+        matches!(table.place(key), Place::Own(_))
+    }
+    fn hit_at(&self, key: Bucket, now: Instant) -> Option<u64> {
         let duration =
             Duration::from_secs(if matches!(key, Bucket::Hevy(_) | Bucket::Calendar(_)) {
                 600
@@ -189,28 +212,21 @@ impl Limits {
                 60
             });
         let max = match key {
-            Bucket::Read(_) | Bucket::Session(_) | Bucket::Token(_) => 300,
+            Bucket::Read(_) | Bucket::Session(_) | Bucket::SessionToken(_) => 300,
             Bucket::Hook(_) | Bucket::Write(_) | Bucket::Complete(_) => 120,
             Bucket::Places(_) => 30,
             Bucket::Hevy(_) | Bucket::Calendar(_) => 10,
             Bucket::Active(_) => 1,
             Bucket::Erasure(_) => 5,
-            Bucket::SignedOut(_) | Bucket::HealthBatch(_) | Bucket::Revocation(_) => 60,
+            Bucket::SignedOut(_)
+            | Bucket::SignedOutToken(_)
+            | Bucket::HealthBatch(_)
+            | Bucket::Revocation(_) => 60,
         };
         let key = key.canonical();
-        let mut table = if key.network().is_some() {
-            self.networks.lock().unwrap()
-        } else {
-            self.accounts.lock().unwrap()
-        };
+        let mut table = self.table(&key);
         table.sweep(now);
         let place = table.place(key);
-        if !matches!(place, Place::Own(_))
-            && let Some(token) = token()
-        {
-            drop(table);
-            return self.hit_at(Bucket::Token(token), no_token, now);
-        }
         table.hit(place, now, duration, max)
     }
 }
@@ -304,14 +320,40 @@ mod tests {
                 .hit_visitor(Bucket::Session(v4(0)), || Some([1; 32]))
                 .is_some()
         );
+        assert_eq!(windows(&limits.tokens), 0);
+    }
+
+    #[test]
+    fn tokens_take_no_room_from_accounts() {
+        let limits = Limits::default();
+        for network in 0..SITE_KEYS {
+            assert_eq!(limits.hit(Bucket::Session(v6(1, network))), None);
+        }
+        // One more network of that site, with one token after another.
+        let visit = |n: usize| {
+            let mut token = [0; 32];
+            token[..8].copy_from_slice(&n.to_le_bytes());
+            limits.hit_visitor(Bucket::Session(v6(1, SITE_KEYS)), || Some(token))
+        };
+        for n in 0..TOKEN_KEYS + 300 {
+            assert_eq!(visit(n), None);
+        }
+        assert!(visit(TOKEN_KEYS + 300).is_some_and(|s| s <= 60));
+        assert_eq!(windows(&limits.tokens), TOKEN_KEYS + 1);
+        // A token with a window of its own keeps it.
+        assert_eq!(visit(0), None);
         assert_eq!(windows(&limits.accounts), 0);
+        for user in ["a", "b"] {
+            assert_eq!(limits.hit(Bucket::Read(user.into())), None);
+            assert_eq!(limits.hit(Bucket::Write(user.into())), None);
+        }
     }
 
     #[test]
     fn a_site_has_a_part_of_the_room() {
         let limits = Limits::default();
         let start = Instant::now();
-        let hit = |ip, now| limits.hit_at(Bucket::SignedOut(ip), no_token, now);
+        let hit = |ip, now| limits.hit_at(Bucket::SignedOut(ip), now);
         for network in 0..SITE_KEYS {
             assert_eq!(hit(v6(1, network), start), None);
         }
