@@ -1,5 +1,5 @@
-//! Measurement-only progress writes. Bun converts units and rounds before
-//! signing. PostgreSQL checks existing photos and ownership under the row lock.
+//! Measurement-only progress writes. The caller converts units and rounds
+//! first. PostgreSQL checks existing photos and ownership under the row lock.
 use std::collections::HashSet;
 
 use axum::{
@@ -13,14 +13,14 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Envelope {
     data: Fields,
-    key: Option<String>,
-    hash: Option<String>,
+    key: String,
+    hash: String,
 }
 
 #[derive(Deserialize)]
@@ -48,8 +48,8 @@ pub(crate) struct Command {
     has_notes: bool,
     notes: Option<String>,
     measurements: Option<Vec<Measurement>>,
-    key: Option<Uuid>,
-    hash: Option<String>,
+    key: Uuid,
+    hash: String,
 }
 
 fn normalized(value: &str, limit: usize) -> bool {
@@ -58,7 +58,7 @@ fn normalized(value: &str, limit: usize) -> bool {
         && (1..=limit).contains(&value.encode_utf16().count())
 }
 
-// Keep the signed decimal string exact all the way to the numeric column.
+// Keep the decimal string exact all the way to the numeric column.
 fn amount(value: &str) -> bool {
     let Some((whole, fraction)) = value.split_once('.') else {
         return false;
@@ -71,7 +71,7 @@ fn amount(value: &str) -> bool {
         && value != "0.00"
 }
 
-fn valid_measurements(rows: &[Measurement], mobile: bool) -> bool {
+fn valid_measurements(rows: &[Measurement]) -> bool {
     let mut names = HashSet::new();
     (1..=20).contains(&rows.len())
         && rows.iter().all(|row| {
@@ -82,7 +82,7 @@ fn valid_measurements(rows: &[Measurement], mobile: bool) -> bool {
                     (row.kind.as_str(), row.unit.as_str()),
                     ("weight", "kg") | ("length", "cm") | ("custom", _)
                 )
-                && (!mobile || names.insert(row.name.to_lowercase()))
+                && names.insert(row.name.to_lowercase())
         })
 }
 
@@ -99,16 +99,7 @@ pub(crate) fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command
         return None;
     }
     let Envelope { data, key, hash } = serde_json::from_slice(body).ok()?;
-    let mobile = uri.path().starts_with("/api/v1/");
-    let key = match (mobile, key, &hash) {
-        (false, None, None) => None,
-        (true, Some(key), Some(hash))
-            if hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
-        {
-            Some(parse_uuid(&key)?)
-        }
-        _ => return None,
-    };
+    let key = mobile_key(&key, &hash)?;
     let date = if let Some(raw) = data.date {
         let day = raw.parse::<NaiveDate>().ok()?;
         if day.to_string() != raw || !("1900-01-01"..="2100-12-31").contains(&raw.as_str()) {
@@ -127,30 +118,20 @@ pub(crate) fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command
             .as_array()?
             .iter()
             .all(Value::is_object)
-            || !valid_measurements(rows, mobile))
+            || !valid_measurements(rows))
     {
         return None;
     }
     let path_id = || parse_uuid(uri.path().rsplit('/').next()?);
     let (action, id) = match *method {
-        Method::POST
-            if date.is_some()
-                && has_notes
-                && data.measurements.is_some()
-                && data.id.is_some() == mobile =>
-        {
-            let id = if mobile {
-                let id = parse_uuid(data.id.as_deref()?)?;
-                if id.get_version() != Some(Version::Random) {
-                    return None;
-                }
-                Some(id)
-            } else {
-                None
-            };
-            ("create", id)
+        Method::POST if date.is_some() && has_notes && data.measurements.is_some() => {
+            let id = parse_uuid(data.id.as_deref()?)?;
+            if id.get_version() != Some(Version::Random) {
+                return None;
+            }
+            ("create", Some(id))
         }
-        Method::PATCH if mobile && data.id.is_none() => ("update", Some(path_id()?)),
+        Method::PATCH if data.id.is_none() => ("update", Some(path_id()?)),
         Method::DELETE if fields.is_empty() => ("delete", Some(path_id()?)),
         _ => return None,
     };
@@ -168,7 +149,6 @@ pub(crate) fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command
 
 fn failure(code: Option<&str>) -> Response {
     let (status, reason) = match code {
-        // Mobile rollback or an explicit web handoff with its assertion retained.
         Some("K0007") => {
             return (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response();
         }
@@ -223,7 +203,6 @@ mod tests {
 
     const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
-    const WEB: &str = "/api/fitness/progress";
     const APP: &str = "/api/v1/fitness/body-check-ins";
 
     fn create() -> Value {
@@ -247,28 +226,27 @@ mod tests {
     }
 
     #[test]
-    fn creates_preserve_order_and_require_client_specific_identity() {
+    fn creates_preserve_order_and_require_an_id_and_a_key() {
         let mut data = create();
-        let web = parse(Method::POST, WEB, json!({"data":data})).unwrap();
-        assert_eq!(web.action, "create");
-        assert!(web.id.is_none() && web.key.is_none() && web.hash.is_none());
-        assert!(web.has_notes && web.notes.is_none());
-        assert_eq!(web.date.unwrap().to_string(), "2024-02-29");
-        assert_eq!(json!(web.measurements), data["measurements"]);
         assert!(parse(Method::POST, APP, mobile(data.clone())).is_none());
         data["id"] = json!(ID);
         let app = parse(Method::POST, APP, mobile(data.clone())).unwrap();
         assert_eq!(app.id, parse_uuid(ID));
-        assert_eq!(app.key, parse_uuid(KEY));
-        assert_eq!(app.hash, Some("a9".repeat(32)));
-        assert!(parse(Method::POST, WEB, json!({"data":data})).is_none());
+        assert_eq!(app.key, parse_uuid(KEY).unwrap());
+        assert_eq!(app.hash, "a9".repeat(32));
+        assert_eq!(app.action, "create");
+        assert!(app.has_notes && app.notes.is_none());
+        assert_eq!(app.date.unwrap().to_string(), "2024-02-29");
+        assert_eq!(json!(app.measurements), data["measurements"]);
+        assert!(parse(Method::POST, APP, json!({"data":data})).is_none());
         assert!(update(data.clone()).is_none());
         data["id"] = json!(KEY);
         assert!(parse(Method::POST, APP, mobile(data)).is_none());
         for field in ["date", "notes", "measurements"] {
             let mut data = create();
+            data["id"] = json!(ID);
             data.as_object_mut().unwrap().remove(field);
-            assert!(parse(Method::POST, WEB, json!({"data":data})).is_none());
+            assert!(parse(Method::POST, APP, mobile(data)).is_none());
         }
     }
 
@@ -336,8 +314,7 @@ mod tests {
         assert!(update(data).is_none());
         let mut data = create();
         data["measurements"][1]["name"] = json!("weight");
-        assert!(update(data.clone()).is_none());
-        assert!(parse(Method::POST, WEB, json!({"data":data})).is_some());
+        assert!(update(data).is_none());
         let mut rows: Vec<_> = (0..20)
             .map(|i| {
                 json!({
@@ -367,11 +344,16 @@ mod tests {
         ] {
             assert!(update(data).is_none());
         }
-        let uri = WEB.parse().unwrap();
-        for body in [
-            r#"{"data":{"date":"2026-01-01","notes":null,"notes":"x","measurements":[{"name":"x","kind":"weight","value":"1.00","unit":"kg"}]}}"#,
-            r#"{"data":{"date":"2026-01-01","notes":null,"measurements":[{"name":"x","kind":"weight","value":"0.01","value":"1.00","unit":"kg"}]}}"#,
+        let uri = APP.parse().unwrap();
+        for data in [
+            r#"{"id":"ID","date":"2026-01-01","notes":null,"notes":"x","measurements":[{"name":"x","kind":"weight","value":"1.00","unit":"kg"}]}"#,
+            r#"{"id":"ID","date":"2026-01-01","notes":null,"measurements":[{"name":"x","kind":"weight","value":"0.01","value":"1.00","unit":"kg"}]}"#,
         ] {
+            let body = format!(
+                r#"{{"data":{},"key":"{KEY}","hash":"{}"}}"#,
+                data.replace("ID", ID),
+                "a9".repeat(32)
+            );
             assert!(command(&Method::POST, &uri, body.as_bytes()).is_none());
         }
         let path = format!("{APP}/{ID}");
@@ -387,8 +369,7 @@ mod tests {
         let delete = parse(Method::DELETE, &path, mobile(json!({}))).unwrap();
         assert_eq!(delete.action, "delete");
         assert!(!delete.has_notes && delete.measurements.is_none() && delete.date.is_none());
-        assert!(parse(Method::DELETE, &format!("{WEB}/{ID}"), mobile(json!({}))).is_none());
-        assert!(parse(Method::DELETE, &format!("{WEB}/bad"), json!({"data":{}})).is_none());
+        assert!(parse(Method::DELETE, &format!("{APP}/bad"), mobile(json!({}))).is_none());
     }
 
     #[tokio::test]

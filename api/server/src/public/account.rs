@@ -21,12 +21,9 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/profile/update", post(profile))
         .route(
             "/api/profile/get-accounts",
-            get(crate::account_links::accounts::<true>),
+            get(crate::account_links::accounts),
         )
-        .route(
-            "/api/oauth/grants",
-            get(crate::account_links::grants::<true>),
-        )
+        .route("/api/oauth/grants", get(crate::account_links::grants))
 }
 
 fn invalid(message: &'static str) -> ApiError {

@@ -1,32 +1,18 @@
-//! Sharing defaults and mobile profile visibility. Bun reloads settings
-//! after commit, including on a mobile replay. Recipe edits stay separate.
-use axum::{
-    Extension, Json,
-    body::Bytes,
-    extract::State,
-    http::{StatusCode, Uri},
-};
+//! The recipe sharing default of the website. The caller reloads the settings
+//! after commit. Recipe edits stay separate.
+use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use serde::{Deserialize, de};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{database::PREPARE, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Web {
     #[serde(deserialize_with = "data_object")]
     data: Data,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Mobile {
-    #[serde(deserialize_with = "data_object")]
-    data: Data,
-    key: String,
-    hash: String,
 }
 
 #[derive(Deserialize)]
@@ -55,39 +41,13 @@ fn data_object<'de, D: de::Deserializer<'de>>(d: D) -> Result<Data, D::Error> {
     d.deserialize_map(Object)
 }
 
-struct Command {
-    data: Data,
-    key: Option<Uuid>,
-    hash: Option<String>,
-}
-
-fn command(path: &str, body: &[u8]) -> Option<Command> {
+fn command(body: &[u8]) -> Option<Data> {
     if !body.trim_ascii_start().starts_with(b"{") {
         return None;
     }
-    let web_domain = match path {
-        "/api/recipes/sharing" => Some("recipes"),
-        "/api/watching/sharing" => Some("watching"),
-        "/api/v1/settings/privacy" => None,
-        _ => return None,
-    };
-    let (data, key, hash) = if let Some(domain) = web_domain {
-        let Web { data } = serde_json::from_slice(body).ok()?;
-        if data.domain != domain {
-            return None;
-        }
-        (data, None, None)
-    } else {
-        let Mobile { data, key, hash } = serde_json::from_slice(body).ok()?;
-        if hash.len() != 64 || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
-            return None;
-        }
-        (data, Some(parse_uuid(&key)?), Some(hash))
-    };
+    let Web { data } = serde_json::from_slice(body).ok()?;
     match (data.domain.as_str(), data.default_visibility.as_str()) {
-        ("recipes" | "watching", "private" | "followers") | ("watching", "public") => {
-            Some(Command { data, key, hash })
-        }
+        ("recipes", "private" | "followers") => Some(data),
         _ => None,
     }
 }
@@ -111,17 +71,10 @@ fn failure(state: Option<&str>) -> Failure {
     (status, Json(json!({"code":code})))
 }
 
-fn response(result: Result<Value, sqlx::Error>, mobile: bool) -> Reply {
+fn response(result: Result<Value, sqlx::Error>) -> Reply {
     let value =
         result.map_err(|e| failure(e.as_database_error().and_then(|db| db.code()).as_deref()))?;
-    let valid = if mobile {
-        value["replayed"].as_bool().is_some_and(|replayed| {
-            value == json!({"status":200,"result":null,"replayed":replayed})
-        })
-    } else {
-        value == json!({"saved":true})
-    };
-    if !valid {
+    if value != json!({"saved":true}) {
         return Err(failure(None));
     }
     Ok(Json(value))
@@ -130,11 +83,9 @@ fn response(result: Result<Value, sqlx::Error>, mobile: bool) -> Reply {
 pub(crate) async fn write(
     State(pool): State<PgPool>,
     Extension(verified): Extension<VerifiedWrite>,
-    uri: Uri,
     body: Bytes,
 ) -> Reply {
-    let Command { data, key, hash } =
-        command(uri.path(), &body).ok_or_else(|| failure(Some("22023")))?;
+    let data = command(&body).ok_or_else(|| failure(Some("22023")))?;
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_sharing($1, $2, $3, $4, $5, $6, $7)",
     )
@@ -143,12 +94,13 @@ pub(crate) async fn write(
     .bind(data.domain)
     .bind(data.default_visibility)
     .bind(data.apply_to_existing)
-    .bind(key)
-    .bind(hash)
+    // The website sends no idempotency key.
+    .bind(None::<Uuid>)
+    .bind(None::<String>)
     .persistent(*PREPARE)
     .fetch_one(&pool)
     .await;
-    response(result, key.is_some())
+    response(result)
 }
 
 #[cfg(test)]
@@ -159,61 +111,42 @@ mod tests {
     use tower::ServiceExt;
 
     const RECIPES: &str = "/api/recipes/sharing";
-    const WATCHING: &str = "/api/watching/sharing";
-    const MOBILE: &str = "/api/v1/settings/privacy";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
 
     fn routes() -> axum::Router<PgPool> {
-        use axum::{
-            Router,
-            extract::DefaultBodyLimit,
-            routing::{patch, put},
-        };
+        use axum::{Router, extract::DefaultBodyLimit, routing::put};
 
         Router::new()
             .route("/api/recipes/sharing", put(write))
-            .route("/api/watching/sharing", put(write))
-            .route("/api/v1/settings/privacy", patch(write))
             .layer(DefaultBodyLimit::max(8192))
     }
 
-    fn envelope(path: &str, domain: &str) -> Value {
+    fn envelope(domain: &str) -> Value {
         let data = json!({"domain":domain,"defaultVisibility":"private","applyToExisting":false});
-        if path == MOBILE {
-            json!({"data":data,"key":KEY,"hash":"a9".repeat(32)})
-        } else {
-            json!({"data":data})
-        }
+        json!({"data":data})
     }
 
-    fn parse(path: &str, value: &Value) -> Option<Command> {
-        command(path, value.to_string().as_bytes())
+    fn parse(value: &Value) -> Option<Data> {
+        command(value.to_string().as_bytes())
     }
 
     #[test]
-    fn binds_web_domain_and_limits_public_to_watching_on_both_clients() {
-        for path in [RECIPES, WATCHING, MOBILE] {
-            for domain in ["recipes", "watching"] {
-                for visibility in ["private", "followers", "public"] {
-                    for apply in [false, true] {
-                        let mut body = envelope(path, domain);
-                        body["data"]["defaultVisibility"] = json!(visibility);
-                        body["data"]["applyToExisting"] = json!(apply);
-                        let cmd = parse(path, &body);
-                        if (path == RECIPES && domain != "recipes")
-                            || (path == WATCHING && domain != "watching")
-                            || (domain == "recipes" && visibility == "public")
-                        {
-                            assert!(cmd.is_none());
-                            continue;
-                        }
-                        let cmd = cmd.unwrap();
-                        assert_eq!(cmd.data.domain, domain);
-                        assert_eq!(cmd.data.default_visibility, visibility);
-                        assert_eq!(cmd.data.apply_to_existing, apply);
-                        assert_eq!(cmd.key, (path == MOBILE).then(|| parse_uuid(KEY).unwrap()));
-                        assert_eq!(cmd.hash, (path == MOBILE).then(|| "a9".repeat(32)));
+    fn accepts_only_private_or_followers_recipes() {
+        for domain in ["recipes", "watching"] {
+            for visibility in ["private", "followers", "public"] {
+                for apply in [false, true] {
+                    let mut body = envelope(domain);
+                    body["data"]["defaultVisibility"] = json!(visibility);
+                    body["data"]["applyToExisting"] = json!(apply);
+                    let cmd = parse(&body);
+                    if domain != "recipes" || visibility == "public" {
+                        assert!(cmd.is_none());
+                        continue;
                     }
+                    let cmd = cmd.unwrap();
+                    assert_eq!(cmd.domain, domain);
+                    assert_eq!(cmd.default_visibility, visibility);
+                    assert_eq!(cmd.apply_to_existing, apply);
                 }
             }
         }
@@ -221,99 +154,75 @@ mod tests {
 
     #[test]
     fn requires_exact_objects_and_rejects_duplicate_fields_before_normalization() {
-        for path in [RECIPES, MOBILE] {
-            let body = envelope(path, "recipes");
-            let raw = body.to_string();
-            let data = body["data"].to_string();
-            for invalid in [
-                raw.replace(&data, r#"["recipes","private",false]"#),
-                raw.replace(&data, &format!(r#"{data},"data":{data}"#)),
-                raw.replace(r#""recipes""#, r#""watching","domain":"recipes""#),
-                raw.replace("false", r#"true,"applyToExisting":false"#),
-                raw.replace(r#""private""#, r#""public","defaultVisibility":"private""#),
-            ] {
-                assert!(command(path, invalid.as_bytes()).is_none(), "{invalid}");
-            }
-            for (field, value) in [
-                ("userId", json!("other")),
-                ("operationId", json!(KEY)),
-                ("domain", json!("moviesAndTv")),
-                ("domain", json!(1)),
-                ("defaultVisibility", json!("friends")),
-                ("defaultVisibility", json!(false)),
-                ("applyToExisting", json!("false")),
-                ("applyToShelf", json!(true)),
-            ] {
-                let mut invalid = body.clone();
-                invalid["data"][field] = value;
-                assert!(parse(path, &invalid).is_none());
-            }
-            for nested in [false, true] {
-                let object = if nested { &body["data"] } else { &body };
-                for name in object.as_object().unwrap().keys() {
-                    for remove in [false, true] {
-                        let mut invalid = body.clone();
-                        let obj = if nested {
-                            &mut invalid["data"]
-                        } else {
-                            &mut invalid
-                        };
-                        if remove {
-                            obj.as_object_mut().unwrap().remove(name);
-                        } else {
-                            obj[name] = Value::Null;
-                        }
-                        assert!(parse(path, &invalid).is_none(), "{invalid}");
+        let body = envelope("recipes");
+        let raw = body.to_string();
+        let data = body["data"].to_string();
+        for invalid in [
+            raw.replace(&data, r#"["recipes","private",false]"#),
+            raw.replace(&data, &format!(r#"{data},"data":{data}"#)),
+            raw.replace(r#""recipes""#, r#""watching","domain":"recipes""#),
+            raw.replace("false", r#"true,"applyToExisting":false"#),
+            raw.replace(r#""private""#, r#""public","defaultVisibility":"private""#),
+        ] {
+            assert!(command(invalid.as_bytes()).is_none(), "{invalid}");
+        }
+        for (field, value) in [
+            ("userId", json!("other")),
+            ("operationId", json!(KEY)),
+            ("domain", json!("moviesAndTv")),
+            ("domain", json!(1)),
+            ("defaultVisibility", json!("friends")),
+            ("defaultVisibility", json!(false)),
+            ("applyToExisting", json!("false")),
+            ("applyToShelf", json!(true)),
+        ] {
+            let mut invalid = body.clone();
+            invalid["data"][field] = value;
+            assert!(parse(&invalid).is_none());
+        }
+        for nested in [false, true] {
+            let object = if nested { &body["data"] } else { &body };
+            for name in object.as_object().unwrap().keys() {
+                for remove in [false, true] {
+                    let mut invalid = body.clone();
+                    let obj = if nested {
+                        &mut invalid["data"]
+                    } else {
+                        &mut invalid
+                    };
+                    if remove {
+                        obj.as_object_mut().unwrap().remove(name);
+                    } else {
+                        obj[name] = Value::Null;
                     }
+                    assert!(parse(&invalid).is_none(), "{invalid}");
                 }
             }
         }
     }
 
     #[test]
-    fn mobile_requires_a_uuid_and_lowercase_hash_and_web_accepts_neither() {
-        let mobile = envelope(MOBILE, "recipes");
-        let data = &mobile["data"];
-        assert!(parse(RECIPES, &json!([data])).is_none());
-        assert!(parse(MOBILE, &json!([data, KEY, "a9".repeat(32)])).is_none());
-        assert!(parse(RECIPES, &mobile).is_none());
-        assert!(parse(RECIPES, &json!({"data":data,"key":null,"hash":null})).is_none());
-        for (field, invalid) in [
-            ("key", json!("bad")),
-            ("key", json!(KEY.replace('-', ""))),
-            ("hash", json!("a".repeat(63))),
-            ("hash", json!("a".repeat(65))),
-            ("hash", json!("A".repeat(64))),
-            ("hash", json!("g".repeat(64))),
-        ] {
-            let mut bad = mobile.clone();
-            bad[field] = invalid;
-            assert!(parse(MOBILE, &bad).is_none());
-        }
-        for field in ["key", "hash"] {
-            let pair = format!(r#""{field}":{}"#, mobile[field]);
-            let bad = mobile.to_string().replace(&pair, &format!("{pair},{pair}"));
-            assert!(command(MOBILE, bad.as_bytes()).is_none());
-        }
+    fn web_accepts_neither_a_key_nor_a_hash() {
+        let body = envelope("recipes");
+        let data = &body["data"];
+        assert!(parse(&json!([data])).is_none());
+        assert!(parse(&json!({"data":data,"key":KEY,"hash":"a9".repeat(32)})).is_none());
+        assert!(parse(&json!({"data":data,"key":null,"hash":null})).is_none());
     }
 
     #[test]
     fn replies_are_exact_and_never_include_saved_settings_or_counts() {
-        for (mobile, value) in [
-            (false, json!({"saved":true})),
-            (true, json!({"status":200,"result":null,"replayed":false})),
-            (true, json!({"status":200,"result":null,"replayed":true})),
-        ] {
-            let reply = response(Ok(value.clone()), mobile).unwrap();
-            assert_eq!(reply.0, value);
-            assert_eq!(reply.into_response().status(), StatusCode::OK);
-            assert!(response(Ok(value.clone()), !mobile).is_err());
-            let mut extra = value;
-            extra["counts"] = json!({});
-            assert!(response(Ok(extra), mobile).is_err());
-        }
+        let value = json!({"saved":true});
+        let reply = response(Ok(value.clone())).unwrap();
+        assert_eq!(reply.0, value);
+        assert_eq!(reply.into_response().status(), StatusCode::OK);
+        let mut extra = value;
+        extra["counts"] = json!({});
+        assert!(response(Ok(extra)).is_err());
         for bad in [
             json!({"saved":false}),
+            json!({"status":200,"result":null,"replayed":false}),
+            json!({"status":200,"result":null,"replayed":true}),
             json!({"status":204,"result":null,"replayed":true}),
             json!({"status":200,"result":{},"replayed":false}),
             json!({"status":200,"replayed":false}),
@@ -321,12 +230,10 @@ mod tests {
             json!({"code":"unexecuted"}),
             Value::Null,
         ] {
-            for mobile in [false, true] {
-                assert_eq!(
-                    response(Ok(bad.clone()), mobile).unwrap_err().0,
-                    StatusCode::INTERNAL_SERVER_ERROR
-                );
-            }
+            assert_eq!(
+                response(Ok(bad.clone())).unwrap_err().0,
+                StatusCode::INTERNAL_SERVER_ERROR
+            );
         }
         for (state, status, code) in [
             ("K0001", 409, "replay"),
@@ -353,33 +260,27 @@ mod tests {
                 operation_id: Uuid::parse_str("7b99e94a-e9fd-4412-a882-9719e66841ce").unwrap(),
             }))
             .layer(middleware::from_fn(crate::tests::matched_route));
-        for (method, path, domain) in [
-            ("PUT", RECIPES, "recipes"),
-            ("PUT", WATCHING, "watching"),
-            ("PATCH", MOBILE, "recipes"),
-            ("PATCH", MOBILE, "watching"),
+        let valid = envelope("recipes");
+        let mut extra = valid.clone();
+        extra["userId"] = json!("other");
+        let mut keyed = valid.clone();
+        keyed["key"] = json!(KEY);
+        keyed["hash"] = json!("a9".repeat(32));
+        for (verb, body, status) in [
+            ("PUT", valid.clone(), 500), // closed pool
+            ("PUT", extra, 400),
+            ("PUT", keyed, 400),
+            ("PATCH", valid, 405),
         ] {
-            let valid = envelope(path, domain);
-            let mut extra = valid.clone();
-            extra["userId"] = json!("other");
-            let other = if path == MOBILE { RECIPES } else { MOBILE };
-            let wrong_method = if method == "PATCH" { "PUT" } else { "PATCH" };
-            for (verb, body, status) in [
-                (method, valid.clone(), 500), // closed pool
-                (method, extra, 400),
-                (method, envelope(other, domain), 400),
-                (wrong_method, valid, 405),
-            ] {
-                let request = Request::builder()
-                    .method(verb)
-                    .uri(path)
-                    .body(Body::from(body.to_string()))
-                    .unwrap();
-                let reply = app.clone().oneshot(request).await.unwrap();
-                assert_eq!(reply.status().as_u16(), status);
-                assert_eq!(reply.headers()["x-kamille-route"], path);
-                assert!(!reply.headers().contains_key("x-kamille-write"));
-            }
+            let request = Request::builder()
+                .method(verb)
+                .uri(RECIPES)
+                .body(Body::from(body.to_string()))
+                .unwrap();
+            let reply = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(reply.status().as_u16(), status);
+            assert_eq!(reply.headers()["x-kamille-route"], RECIPES);
+            assert!(!reply.headers().contains_key("x-kamille-write"));
         }
         for path in [
             "/api/recipes/id",

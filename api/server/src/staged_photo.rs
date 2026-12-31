@@ -1,4 +1,4 @@
-//! Common signed command format. Each route separately matches the action and method.
+//! Common command format. Each route separately matches the action and method.
 use crate::parse_uuid;
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! Food and picture search for the website and the app. The direct API merges these with remote results.
+//! Food search for the website and the app. The callers merge these with remote results.
 use crate::{
     ApiError, User,
     database::PREPARE,
@@ -13,16 +13,9 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde_json::json;
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 
-#[derive(FromRow)]
-struct Hit {
-    #[sqlx(flatten)]
-    food: Food,
-    ambiguous: bool,
-}
-
-pub(crate) async fn foods<const DIRECT: bool>(
+pub(crate) async fn foods(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(query): Query<Vec<(String, String)>>,
@@ -46,9 +39,8 @@ pub(crate) async fn foods<const DIRECT: bool>(
     }
     let pattern = format!("%{}%", term.replace(['%', '_'], ""));
     // Take the newest twenty *before* preferring the viewer's own foods.
-    // The 21st row detects a tie at the cutoff. Preserve the original Bun
-    // query when Postgres could choose a different member of a tied group.
-    let rows=sqlx::query_as::<_,Hit>(&format!(
+    // The 21st row detects a tie at the cutoff.
+    let rows=sqlx::query_as::<_,Food>(&format!(
       "WITH candidates AS (
          SELECT id,updated_at FROM public.nutrition_foods
          WHERE deleted_at IS NULL AND (user_id=$1 OR user_id IS NULL) AND name ILIKE $2
@@ -69,9 +61,5 @@ pub(crate) async fn foods<const DIRECT: bool>(
        ORDER BY (f.user_id IS NULL), f.updated_at DESC, f.id"
     )).bind(user.id).bind(pattern).persistent(*PREPARE).fetch_all(&pool).await
       .map_err(|e|ApiError::database(e,"Failed to search foods"))?;
-    if !DIRECT && rows.iter().any(|row| row.ambiguous) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let local = rows.into_iter().map(|row| row.food).collect::<Vec<_>>();
-    Ok(Json(json!({"local":local})).into_response())
+    Ok(Json(json!({"local":rows})).into_response())
 }

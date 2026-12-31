@@ -135,21 +135,36 @@ fn endpoint(id: &str) -> Result<Url, Error> {
 }
 impl Thread<'_> {
     async fn query(&self, action: &str, payload: Value, app: bool) -> Result<Value, Response> {
-        let result = sqlx::query_scalar::<_, Value>(
-            "SELECT public.kamille_api_task_thread($1,$2,$3,$4,$5,$6,$7,$8)",
-        )
-        .bind(self.user)
-        .bind(Uuid::new_v4())
-        .bind(self.task)
-        .bind(self.comment)
-        .bind(action)
-        .bind(payload)
-        .bind(self.receipt.map(|r| r.0))
-        .bind(self.receipt.map(|r| r.1))
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(self.db)
-        .await
-        .map_err(|_| problem(app, "database"))?;
+        let db = self.db.clone();
+        let user = self.user.to_owned();
+        let (task, comment) = (self.task, self.comment);
+        let action = action.to_owned();
+        let (key, hash) = self
+            .receipt
+            .map(|(key, hash)| (key, hash.to_owned()))
+            .unzip();
+        // It locks the task, like the account's other changes, so it lines up
+        // with them. The requests to Todoist between these steps do not.
+        let step = async move {
+            sqlx::query_scalar::<_, Value>(
+                "SELECT public.kamille_api_task_thread($1,$2,$3,$4,$5,$6,$7,$8)",
+            )
+            .bind(user)
+            .bind(Uuid::new_v4())
+            .bind(task)
+            .bind(comment)
+            .bind(action)
+            .bind(payload)
+            .bind(key)
+            .bind(hash)
+            .persistent(*crate::database::PREPARE)
+            .fetch_one(&db)
+            .await
+        };
+        let result = lane::run(self.user, step)
+            .await
+            .map_err(|why| if app { why.app() } else { missed(why) })?
+            .map_err(|_| problem(app, "database"))?;
         if let Some(code) = result["code"].as_str() {
             return Err(problem(app, code));
         }

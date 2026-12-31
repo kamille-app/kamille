@@ -1,4 +1,4 @@
-//! Feed workout selection for the website and the app. Bun reads only these IDs (after another
+//! Feed workout selection for the website and the app. The caller reads only these IDs (after another
 //! access check), resolves avatars and merges provider-specific updates.
 use crate::{pagination::is_timestamp, parse_uuid};
 use uuid::Uuid;

@@ -329,11 +329,7 @@ fn targets(value: &Value) -> Option<Value> {
     Some(result)
 }
 
-async fn history(
-    pool: &PgPool,
-    user: &str,
-    direct: bool,
-) -> Result<Option<Vec<Value>>, sqlx::Error> {
+async fn history(pool: &PgPool, user: &str) -> Result<Vec<Value>, sqlx::Error> {
     let rows = sqlx::query_as::<_, (Value, bool)>(
         r#"SELECT jsonb_build_object(
                    'id', id, 'scheduledFor', scheduled_for, 'status', status,
@@ -355,11 +351,11 @@ async fn history(
     .await?;
     Ok(rows
         .into_iter()
-        .map(|(mut row, tied)| {
+        .map(|(mut row, _)| {
             for key in ["previousTargets", "proposedTargets", "appliedTargets"] {
                 row[key] = targets(&row[key]).unwrap_or(Value::Null);
             }
-            (direct || !tied).then_some(row)
+            row
         })
         .collect())
 }
@@ -578,12 +574,7 @@ async fn calculate(
             coaching = Some((current.expenditure_kcal, reference, minimum));
         }
         if let Some(from) = from {
-            let Some(decisions) = history(pool, user, writer.is_some())
-                .await
-                .map_err(failed)?
-            else {
-                return Ok(None);
-            };
+            let decisions = history(pool, user).await.map_err(failed)?;
             body["history"] = json!(decisions);
             body["referenceWeightKg"] = json!(rounded(reference));
             body["weights"] = Value::Array(weights.range(from..).map(|(day, kg)| {

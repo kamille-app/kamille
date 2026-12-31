@@ -45,15 +45,9 @@ pub(super) async fn update(
         .ok_or_else(bad)?;
     let notes = optional_text(&fields, "notes", 2000).ok_or_else(bad)?;
     let data = json!({"date":date,"status":fields.get("status"),"notes":(!notes.is_empty()).then_some(notes)});
-    let _ = crate::day_mutations::write(
-        writer(pool)?,
-        operation(&user),
-        uri,
-        Default::default(),
-        command(data),
-    )
-    .await
-    .map_err(|e| error(e, "Day not found"))?;
+    let _ = crate::day_mutations::write(writer(pool)?, operation(&user), uri, command(data))
+        .await
+        .map_err(|e| error(e, "Day not found"))?;
     let body = web_day(&reader, &user.id, date)
         .await
         .map_err(IntoResponse::into_response)?;

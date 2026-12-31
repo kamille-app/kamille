@@ -26,7 +26,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .route_layer(axum::middleware::from_fn(validate_chart))
         .route("/api/training-week", get(week).post(counter))
         .route("/api/weekly-goals", get(read).patch(change))
-        .route("/api/fitness/summary", get(weekly_goals::summary::<true>))
+        .route("/api/fitness/summary", get(weekly_goals::summary))
         .route("/api/dashboard/media", get(super::music::dashboard))
         .merge(crate::web_health::routes())
 }
@@ -62,7 +62,7 @@ async fn week(
         .map(crate::web_date)
         .transpose()
         .map_err(|s| ApiError::Web(StatusCode::BAD_REQUEST, s))?;
-    let Some((today, mut result)) = training_week::load::<false>(
+    let Some((today, mut result)) = training_week::load(
         &pool,
         &user.id,
         requested,
