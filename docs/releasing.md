@@ -46,17 +46,23 @@ The Compose rehearsal runs in a separate job.
 
 Base images are pinned by digest next to their tag. The digests name the
 multi-platform index, so AMD64 and ARM64 builds use the same line. Actions
-are pinned by commit. [Dependabot](../.github/dependabot.yml) proposes newer
-pins every week. It cannot read `dockerfile_inline`, so update the storage
-images in `compose.yaml` by hand.
+are pinned by commit. Refresh both by hand. To find the current digest of a
+tag, run
+
+```sh
+docker buildx imagetools inspect debian:bookworm-slim
+```
+
+and copy the first `Digest`. Include the images in `compose.yaml`, and keep
+PostgreSQL on its major version so that it can read the existing data.
 
 The [advisory check](../.github/workflows/advisories.yml) compares
 `api/Cargo.lock` and `web/bun.lock` with the public [OSV](https://osv.dev)
-data every week and keeps the result in one issue. These runs never fail,
-because GitHub lists them under the newest commit on `main`. A pull request
-that changes a lockfile fails only if it adds an advisory. To run the same
-lookup locally with [osv-scanner](https://github.com/google/osv-scanner/releases)
-and `jq`, use
+data every week and lists the result in the summary of the run. Start it by
+hand from the Actions tab. Neither run fails, because GitHub lists them under
+the newest commit on `main`. A pull request that changes a lockfile fails
+only if it adds an advisory. To run the same lookup locally with
+[osv-scanner](https://github.com/google/osv-scanner/releases) and `jq`, use
 
 ```sh
 bash scripts/advisories.sh /path/to/osv-scanner

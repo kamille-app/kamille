@@ -2,13 +2,15 @@ name: Dependency advisories
 
 # Compare the locked dependencies with public advisory data. GitHub records
 # scheduled and manual runs on the newest commit of the branch, so those only
-# report and always succeed. Never run this on a push. A pull request fails
-# when its lockfiles add an advisory that its base does not have.
+# report and always succeed. Never run this on a push. A pull request into main
+# fails when its lockfiles add an advisory that its base does not have. The
+# branch filter keeps out pull requests from main, whose newest commit is main's.
 on:
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
   pull_request:
+    branches: [main]
     paths: [api/Cargo.lock, web/bun.lock]
 
 permissions: {}
@@ -21,9 +23,6 @@ jobs:
     permissions:
       contents: read
     continue-on-error: &report-only ${{ github.event_name != 'pull_request' }}
-    outputs:
-      complete: ${{ steps.lookup.outputs.complete }}
-      advisories: ${{ steps.lookup.outputs.advisories }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         continue-on-error: *report-only
@@ -33,7 +32,6 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - name: Look up the locked dependencies
-        id: lookup
         continue-on-error: *report-only
         timeout-minutes: 8
         env:
@@ -57,15 +55,7 @@ jobs:
             echo
             table "$RUNNER_TEMP/now"
           } >"$GITHUB_STEP_SUMMARY"
-          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            {
-              echo 'advisories<<END_OF_TABLE'
-              [[ ! -s "$RUNNER_TEMP/now" ]] || table "$RUNNER_TEMP/now"
-              echo END_OF_TABLE
-              echo complete=true
-            } >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
+          [[ "$GITHUB_EVENT_NAME" == pull_request ]] || exit 0
           base="$RUNNER_TEMP/base"
           mkdir -p "$base/api" "$base/web"
           git show HEAD^1:api/Cargo.lock >"$base/api/Cargo.lock"
@@ -83,39 +73,4 @@ jobs:
             } >>"$GITHUB_STEP_SUMMARY"
             cat "$RUNNER_TEMP/added"
             exit 1
-          fi
-
-  issue:
-    name: Update the open issue
-    needs: check
-    if: >-
-      github.event_name != 'pull_request' &&
-      github.ref == 'refs/heads/main' &&
-      github.repository == 'kamille-app/kamille' &&
-      needs.check.outputs.complete == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      issues: write
-    continue-on-error: true
-    steps:
-      - name: Keep one issue with the current list
-        continue-on-error: true
-        timeout-minutes: 5
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TITLE: Dependency advisories
-          ADVISORIES: ${{ needs.check.outputs.advisories }}
-        run: |
-          issues="repos/$GITHUB_REPOSITORY/issues"
-          number=$(gh api --method GET "$issues" -f state=open -f per_page=100 \
-            -f creator='github-actions[bot]' \
-            --jq 'map(select(.title == env.TITLE))[0].number // empty')
-          if [[ -z "$ADVISORIES" ]]; then
-            [[ -z "$number" ]] || gh api --method PATCH "$issues/$number" --silent \
-              -f state=closed -f body='The locked dependencies have no known advisories.'
-          elif [[ -n "$number" ]]; then
-            gh api --method PATCH "$issues/$number" --silent -f body="$ADVISORIES"
-          else
-            gh api --method POST "$issues" --silent -f title="$TITLE" -f body="$ADVISORIES"
           fi
