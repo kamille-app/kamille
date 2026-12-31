@@ -5,6 +5,8 @@ test that exercises the behavior. Use fictional data and local services.
 Omit personal histories, provider exports, production configuration and real
 credentials from issues, screenshots and test fixtures.
 
+Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Development
 
 The [development guide](docs/development.md) covers how to run the app and each test suite.

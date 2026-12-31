@@ -46,8 +46,9 @@ INSERT INTO public.storage_files(user_id,bucket,region,key,folder,filename,conte
 UPDATE public."user" SET image='https://example.invalid/attached' WHERE id='probe';
 INSERT INTO public.nutrition_meal_photo_uploads(user_id,file_id,entry_ids,status,expires_at,created_at,updated_at)
  SELECT 'probe',id,'{}','pending',now()-interval '1 day',created_at,updated_at FROM public.storage_files WHERE key='expire';
+-- The oldest day that is kept, also when the day changes before the clean-up runs.
 INSERT INTO public.usage_counters(day,kind,key,count)
- VALUES(current_date-91,'limit','old',1),(current_date-90,'limit','keep',1);
+ VALUES(current_date-91,'limit','old',1),((now()+interval '15 minutes')::date-90,'limit','keep',1);
 INSERT INTO public.notification_emails(recipient_id,actor_id,kind,dedupe_key,created_at)
  VALUES ('probe','probe','comments',NULL,now()-interval '3 days'),
  ('probe','probe','comments','keep',now()-interval '3 days');

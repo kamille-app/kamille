@@ -1,0 +1,41 @@
+name: Bug
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Remove names, email addresses, health data, passwords, keys and signed links from text and screenshots. Report security problems [privately](https://github.com/kamille-app/kamille/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Say what you expected as well.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      description: List the steps, with made-up data.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, if you run the installation
+      description: The commit that `git rev-parse HEAD` shows in the installation folder, or the image digests in `.env`. If someone else runs the installation, leave this empty.
+  - type: textarea
+    id: setup
+    attributes:
+      label: Your set-up
+      description: For example the browser, the server's system, the Docker Compose version and the proxy in front.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: Only the lines about this problem. Check them for private data first.
+      render: text
