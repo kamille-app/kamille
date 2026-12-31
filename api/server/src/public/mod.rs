@@ -660,7 +660,9 @@ async fn dispatch(
         return next.run(Request::from_parts(parts, body)).await;
     }
     if parts.uri.path() == "/api/auth/get-session"
-        && let Some(wait) = access.limits.hit(Bucket::Session(client))
+        && let Some(wait) = access
+            .limits
+            .hit_visitor(Bucket::Session(client), || access.identity.signed_token(h))
     {
         return contract.limited(wait);
     }
