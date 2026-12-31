@@ -3,23 +3,34 @@ import { lazy, Suspense } from "react";
 import { ThemeButton } from "@/components/theme/theme-button";
 import { Button } from "@/components/ui/button";
 import { LoadOnPress } from "@/components/ui/load-on-press";
+import { dialogInAddress } from "@/lib/auth/dialog-address";
 import { useAuth } from "@/lib/auth/use-auth";
+import { onDemand } from "@/lib/on-demand";
+import { reloadForMissingChunk } from "@/lib/stale-chunks";
 import { cn } from "@/lib/utils";
 
 // Most visitors read the page without opening any of these.
-const loadAuthModals = () =>
-  import("@/components/auth/auth-modals").then((file) => file.AuthModals);
-const loadThemeMenu = () =>
-  import("@/components/theme/theme-toggle").then((file) => file.ThemeToggle);
+const authModals = onDemand(() =>
+  import("@/components/auth/auth-modals").then((file) => file.AuthModals)
+);
+const headerAuthModals = onDemand(() =>
+  import("@/components/auth/auth-modals").then((file) => file.HeaderAuthModals)
+);
+const themeMenu = onDemand(() =>
+  import("@/components/theme/theme-toggle").then((file) => file.ThemeToggle)
+);
 const UserMenu = lazy(() =>
-  import("@/components/auth/user-menu").then((file) => ({
-    default: file.UserMenu,
-  }))
+  import("@/components/auth/user-menu").then(
+    (file) => ({ default: file.UserMenu }),
+    (error: unknown) => {
+      // The page is of use without the menu, and links to the app.
+      reloadForMissingChunk(error);
+      return { default: () => null };
+    }
+  )
 );
 
-/** Emails about an account link to an open sign-in dialog. */
-const addressOpensDialog = () =>
-  new URLSearchParams(window.location.search).has("auth");
+const addressOpensDialog = () => dialogInAddress() !== undefined;
 
 /** What the trigger of a closed menu or dialog says about itself. */
 const closed = (opens: "menu" | "dialog") => ({
@@ -55,7 +66,11 @@ export function AccountActions({ header = false }: { header?: boolean }) {
     );
   }
   return (
-    <LoadOnPress load={loadAuthModals} now={addressOpensDialog} opens="dialog">
+    <LoadOnPress
+      load={header ? headerAuthModals : authModals}
+      now={header ? addressOpensDialog : undefined}
+      opens="dialog"
+    >
       <Button {...closed("dialog")} variant="ghost">
         Sign In
       </Button>
@@ -96,7 +111,7 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
         Kamille
       </Link>
       <div className="flex items-center justify-end gap-1 md:gap-2 max-sm:[&_button:not([data-app-chrome])]:px-2">
-        <LoadOnPress load={loadThemeMenu} opens="menu">
+        <LoadOnPress load={themeMenu} opens="menu">
           <ThemeButton {...closed("menu")} />
         </LoadOnPress>
         <AccountActions header />

@@ -1,6 +1,7 @@
 //! Provider callbacks are authorized by the API. The OAuth secrets and
 //! provider tokens never enter Redis or the public response.
 use crate::integration_key::Key;
+use kamille_platform::settings;
 use reqwest::Client;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -9,9 +10,6 @@ use uuid::Uuid;
 
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
-}
-fn env(name: &str) -> Option<String> {
-    std::env::var(name).ok().filter(|v| !v.is_empty())
 }
 pub(super) fn client() -> Option<Client> {
     Client::builder()
@@ -96,13 +94,11 @@ async fn exchange(t: &Value) -> Option<Value> {
     let v = packet(&key, t)?;
     let c = client()?;
     let code = text(&v["code"])?;
+    let (id, secret) = settings::credentials(text(&t["provider"])?)?;
     if t["provider"] == "hardcover" {
         let tokens = send(
             c.post("https://api.hardcover.app/oauth2/token")
-                .basic_auth(
-                    env("HARDCOVER_CLIENT_ID")?,
-                    Some(env("HARDCOVER_CLIENT_SECRET")?),
-                )
+                .basic_auth(id, Some(secret))
                 .form(&[
                     ("grant_type", "authorization_code"),
                     ("code", code),
@@ -130,8 +126,8 @@ async fn exchange(t: &Value) -> Option<Value> {
         Some(d)
     } else {
         let tokens = send(c.post("https://api.todoist.com/oauth/access_token").form(&[
-            ("client_id", env("TODOIST_CLIENT_ID")?.as_str()),
-            ("client_secret", env("TODOIST_CLIENT_SECRET")?.as_str()),
+            ("client_id", id.as_str()),
+            ("client_secret", secret.as_str()),
             ("code", code),
             ("redirect_uri", crate::origin::callback("todoist").as_str()),
         ]))
@@ -150,18 +146,11 @@ async fn exchange(t: &Value) -> Option<Value> {
 async fn revoke(t: &Value) -> Option<()> {
     let v = &t["revoke"];
     let access = Key::load()?.open(text(&v["cipher"])?, text(&v["iv"])?)?;
-    let (url, id, secret) = if t["provider"] == "hardcover" {
-        (
-            "https://api.hardcover.app/oauth2/revoke",
-            env("HARDCOVER_CLIENT_ID")?,
-            env("HARDCOVER_CLIENT_SECRET")?,
-        )
+    let (id, secret) = settings::credentials(text(&t["provider"])?)?;
+    let url = if t["provider"] == "hardcover" {
+        "https://api.hardcover.app/oauth2/revoke"
     } else {
-        (
-            "https://api.todoist.com/api/v1/revoke",
-            env("TODOIST_CLIENT_ID")?,
-            env("TODOIST_CLIENT_SECRET")?,
-        )
+        "https://api.todoist.com/api/v1/revoke"
     };
     client()?
         .post(url)

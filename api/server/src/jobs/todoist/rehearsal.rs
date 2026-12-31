@@ -81,6 +81,8 @@ async fn todoist_refresh_by_a_sync_job() {
     .unwrap();
     let calls = Arc::new(Mutex::new(0));
     let seen = calls.clone();
+    // The first answer waits until the account has been used.
+    let (used, answer) = tokio::sync::watch::channel(false);
     let app = Router::new().route(
         "/oauth/access_token",
         post(move || {
@@ -89,8 +91,9 @@ async fn todoist_refresh_by_a_sync_job() {
                 *calls += 1;
                 *calls
             };
+            let mut answer = answer.clone();
             async move {
-                tokio::time::sleep(Duration::from_secs(1)).await;
+                answer.wait_for(|used| *used).await.unwrap();
                 if n == 1 {
                     let token =
                         json!({"access_token":"new","refresh_token":"next","expires_in":3600});
@@ -113,10 +116,13 @@ async fn todoist_refresh_by_a_sync_job() {
 
     // Two refreshes send one request. The account stays unlocked meanwhile.
     let other = async {
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        while *calls.lock().unwrap() == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let step = run.once("views", json!({}));
-        let step = tokio::time::timeout(Duration::from_millis(400), step);
+        let step = tokio::time::timeout(Duration::from_secs(15), step);
         step.await.expect("the account is locked").unwrap();
+        used.send(true).unwrap();
     };
     let (one, two, ()) = tokio::join!(run.access(None), run.access(None), other);
     let (token, iv) = one.unwrap();

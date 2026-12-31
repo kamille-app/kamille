@@ -1,50 +1,63 @@
+import {
+  anything,
+  type Check,
+  fields,
+  instant,
+  listOf,
+  mapOf,
+  number,
+  object,
+  oneOf,
+  onlyFields,
+  orNull,
+  text,
+  uuid,
+} from "@/lib/http/shape";
 import { readLiveDocument, type LiveWorkoutView } from "./live-workout";
-import { isoDateTime, type, uuid } from "@/lib/validation";
 
 // A ready page with no workout can POST immediately for ?start or ?routine.
 // A generic 404 from a router or proxy must never authorize that transition.
-export const noLiveWorkout = type({
-  "+": "reject",
-  error: "'Workout not found'",
+export const isNoLiveWorkout = onlyFields({
+  error: oneOf("Workout not found"),
 });
 
-const previousSet = type({
-  setType: "string | null",
-  weightKg: "string | null",
-  reps: "number | null",
-  durationSec: "number | null",
-  distanceM: "number | null",
+const version: Check<number> = (value): value is number =>
+  number(value) && Number.isInteger(value) && value >= 1;
+const title: Check<string> = (value): value is string =>
+  text(value) && value.length >= 1 && value.length <= 200;
+
+const previousSet = fields({
+  setType: orNull(text),
+  weightKg: orNull(text),
+  reps: orNull(number),
+  durationSec: orNull(number),
+  distanceM: orNull(number),
 });
 
-const liveWorkout = type({
-  "+": "reject",
+export const isLiveWorkout = onlyFields({
   id: uuid,
   activityId: uuid,
-  version: "number.integer >= 1",
-  title: "1 <= string <= 200",
-  notes: "string | null",
-  startedAt: isoDateTime,
-  routineId: uuid.or("null"),
-  document: {
-    exercises: "unknown[]",
-    rest: "object | null",
-    notice: "string | null",
-  },
-  previous: { "[string]": previousSet.array() },
-  bests: {
-    "[string]": {
-      estimatedOneRepMaxKg: "number | null",
-      heaviestWeightKg: "number | null",
-    },
-  },
+  version,
+  title,
+  notes: orNull(text),
+  startedAt: instant,
+  routineId: orNull(uuid),
+  document: fields({
+    exercises: listOf(anything),
+    rest: orNull(object),
+    notice: orNull(text),
+  }),
+  previous: mapOf(listOf(previousSet)),
+  bests: mapOf(
+    fields({
+      estimatedOneRepMaxKg: orNull(number),
+      heaviestWeightKg: orNull(number),
+    })
+  ),
 });
 
 export function readLiveWorkoutResponse(body: unknown): LiveWorkoutView | null {
-  if (
-    !liveWorkout.allows(body) ||
-    Array.isArray(body.previous) ||
-    Array.isArray(body.bests)
-  ) {
+  if (!isLiveWorkout(body)) {
     return null;
   }
   try {

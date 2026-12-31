@@ -89,12 +89,20 @@ function importsOf(source: string): string[] {
   ].map(([, name]) => name!);
 }
 
+/** What a file imports later, with `import()`. */
+const laterImportsOf = (source: string) =>
+  [...source.matchAll(/\bimport\(\s*"([^"]+)"/g)].map(([, name]) => name!);
+
 /** The packages behind some files, each with the way that leads to it. */
-function packagesBehind(entries: string[]): Map<string, string> {
+function packagesBehind(entries: string[], later = false) {
   const packages = new Map<string, string>();
   const seen = new Map(entries.map((file) => [file, file]));
   for (const [file, way] of seen) {
-    for (const name of importsOf(readFileSync(file, "utf8"))) {
+    const source = readFileSync(file, "utf8");
+    for (const name of [
+      ...importsOf(source),
+      ...(later ? laterImportsOf(source) : []),
+    ]) {
       if (!/^(?:@\/|\.)/.test(name)) {
         if (!packages.has(name)) packages.set(name, way);
         continue;
@@ -136,4 +144,12 @@ it("keeps what a first visit does not need out of the landing page", () => {
   const late =
     /^(?:arktype|cmdk|motion|sonner|date-fns|react-markdown|maplibre-gl|@tanstack\/charts|@dnd-kit|@radix-ui\/react-(?!slot$))/;
   expect([...packages].filter(([name]) => late.test(name))).toEqual([]);
+});
+
+it("sends the validation library to no page", () => {
+  const packages = packagesBehind(["src/router.tsx", ...files], true);
+  // The map loads only later, and only on some pages.
+  expect([...packages.keys()]).toContain("maplibre-gl");
+  // `@/lib/http/shape` has small checks for what the API answers.
+  expect(packages.get("arktype")).toBeUndefined();
 });

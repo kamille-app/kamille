@@ -100,7 +100,7 @@ pub(super) async fn start(
 ) -> Result<Response, ApiError> {
     let slug = provider(&uri);
     visible(&pool, &user.id, slug).await?;
-    let (client_id, secret) = credentials(slug).ok_or_else(unavailable)?;
+    let (client_id, secret) = settings::credentials(slug).ok_or_else(unavailable)?;
     Key::load().ok_or_else(unavailable)?;
     let pool = writer.0.as_ref().ok_or_else(unavailable)?;
     let verifier = if pkce(slug) {
@@ -187,7 +187,7 @@ pub(super) async fn finish(
     {
         return Ok(fail(slug));
     }
-    let Some((_, secret)) = credentials(slug) else {
+    let Some((_, secret)) = settings::credentials(slug) else {
         return Ok(fail(slug));
     };
     if (slug == "spotify" && !valid_spotify(&user.id, state, &secret))
