@@ -1,0 +1,22 @@
+name: Feature
+description: Suggest something new or a change
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out personal data.
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do?
+      description: Describe the need, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: textarea
+    id: today
+    attributes:
+      label: What do you do today instead?

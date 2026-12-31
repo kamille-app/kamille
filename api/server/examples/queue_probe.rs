@@ -20,6 +20,32 @@ impl kamille_api::jobs::check_ins::Plans for FixturePlans {
         )))
     }
 }
+/// Leaves the schedules as they are installed, but lets none of them run before
+/// tomorrow. The rehearsal adds each job itself and expects to find all of the
+/// prepared work, whatever the time is.
+async fn postpone(conn: &RedisConnectionOptions) -> bullmq::Result<()> {
+    let tomorrow = std::time::SystemTime::now() + Duration::from_secs(24 * 60 * 60);
+    let tomorrow = tomorrow.duration_since(std::time::UNIX_EPOCH).unwrap();
+    for name in schedules::QUEUES {
+        let queue = schedules::connect(name, conn).await?;
+        for old in queue.get_job_schedulers(0, -1, true).await? {
+            let repeat = RepeatOptions {
+                pattern: old.pattern,
+                tz: old.tz,
+                start_date: Some(tomorrow.as_millis() as u64),
+                ..Default::default()
+            };
+            let options = serde_json::from_value(old.opts.unwrap())?;
+            queue
+                .upsert_job_scheduler(&old.key, repeat, Some(&old.name), old.data, Some(options))
+                .await?;
+            let next = queue.get_job_scheduler(&old.key).await?.unwrap().next;
+            assert!(u128::from(next.unwrap()) >= tomorrow.as_millis());
+        }
+        queue.close().await;
+    }
+    Ok(())
+}
 #[tokio::main]
 async fn main() -> bullmq::Result<()> {
     let port: u16 = std::env::var("PROBE_PORT").unwrap().parse().unwrap();
@@ -53,6 +79,7 @@ async fn main() -> bullmq::Result<()> {
             kamille_api::jobs::effects::badge_probe(&push_db, &conn)
                 .await
                 .unwrap();
+            postpone(&conn).await?;
             let redis = format!("redis://:{password}@127.0.0.1:{port}/0");
             kamille_api::jobs::effects::hevy_drain("probe", &redis)
                 .await
