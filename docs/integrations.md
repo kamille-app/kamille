@@ -30,6 +30,7 @@ provider records without creating connections, accounts or credentials.
 | `whoop` | `WHOOP_CLIENT_ID`, `WHOOP_CLIENT_SECRET` |
 
 Google Calendar also requires the `google_calendar` account feature flag.
+[Switch it on for an account](cli.md#features-of-one-account) on the command line.
 The API accepts the legacy pair `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 if the calendar-specific pair is incomplete. It never mixes the two pairs.
 
