@@ -183,3 +183,80 @@ fn picture_opt_out_only_skips_the_dedicated_queue() {
         assert!(scheduled_queues(true, media, true).any(|name| name == "kamille-pictures"));
     }
 }
+
+/// Every background job with its queue and its schedule (UTC). Adding, moving or
+/// removing one changes this list too, and with it the rehearsal of every job.
+#[cfg(test)]
+#[rustfmt::skip]
+pub(super) const JOBS: [(&str, &str, Option<&str>); 34] = [
+    ("summary-emails", "kamille", Some("0 * * * *")),
+    ("spotify-poll", "kamille", Some("*/30 * * * *")),
+    ("hevy-poll", "kamille", Some("10,40 * * * *")),
+    ("hevy-export", "kamille", None),
+    ("strava-poll", "kamille", Some("5 * * * *")),
+    ("todoist-poll", "kamille", Some("2,17,32,47 * * * *")),
+    ("todoist-push", "kamille", None),
+    ("hardcover-poll", "kamille", Some("7,22,37,52 * * * *")),
+    ("hardcover-covers", "kamille", None),
+    ("hardcover-push", "kamille", None),
+    ("hardcover-catalog", "kamille", None),
+    ("goodreads-match", "kamille", None),
+    ("goodreads-import", "kamille", None),
+    ("letterboxd-match", "kamille", None),
+    ("letterboxd-import", "kamille", None),
+    ("whoop-poll", "kamille", Some("20,50 * * * *")),
+    ("google-calendar-poll", "kamille", Some("3,18,33,48 * * * *")),
+    ("github-poll", "kamille", Some("27 * * * *")),
+    ("github-sync", "kamille", None),
+    ("media-catalog-warm", "kamille-media", Some("23 * * * * *")),
+    ("tmdb-catalog-refresh", "kamille", Some("41 4 * * *")),
+    ("spotify-cleanup", "kamille", Some("17 3 * * *")),
+    ("notification-prune", "kamille", Some("23 4 * * *")),
+    ("sync-run-prune", "kamille", Some("29 4 * * *")),
+    ("expired-row-prune", "kamille", Some("47 4 * * *")),
+    ("idempotency-key-prune", "kamille", Some("35 4 * * *")),
+    ("check-in-notify", "kamille", Some("13 * * * *")),
+    ("check-in-alert", "kamille", None),
+    ("storage-erasure", "kamille", Some("4-59/10 * * * *")),
+    ("apple-health-erasure", "kamille", Some("* * * * *")),
+    ("food-pictures", "kamille-pictures", Some("10,40 * * * * *")),
+    ("weather-finalize", "kamille", Some("26 * * * *")),
+    ("push-alert", "kamille-push", None),
+    ("push-badge", "kamille-push", None),
+];
+
+#[test]
+fn every_job_queue_and_schedule_is_listed() {
+    let jobs: Vec<Definition> = serde_json::from_str(include_str!("registry.json")).unwrap();
+    let found: Vec<_> = jobs
+        .iter()
+        .map(|job| {
+            let pattern = job.schedule.as_ref().map(|s| s.pattern.as_str());
+            (job.name.as_str(), job.queue.as_str(), pattern)
+        })
+        .collect();
+    assert_eq!(found, JOBS);
+    assert_eq!(
+        QUEUES,
+        [
+            "kamille",
+            "kamille-pictures",
+            "kamille-push",
+            "kamille-media",
+            "kamille-maintenance"
+        ]
+    );
+    let ids: std::collections::BTreeSet<_> = jobs
+        .iter()
+        .filter_map(|job| Some(&job.schedule.as_ref()?.id))
+        .collect();
+    assert_eq!(
+        ids.len(),
+        JOBS.iter().filter(|(_, _, at)| at.is_some()).count()
+    );
+    for (name, queue, at) in JOBS {
+        assert!(QUEUES.contains(&queue), "{name} has no queue");
+        // The worker of the primary queue refuses a scheduled job outside this set.
+        assert_eq!(native(name), queue == "kamille" && at.is_some(), "{name}");
+    }
+}

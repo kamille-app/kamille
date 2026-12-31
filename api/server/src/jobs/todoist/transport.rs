@@ -18,7 +18,7 @@ impl Transport {
     pub(super) fn new() -> Result<Self, ()> {
         Ok(Self {
             client: client().ok_or(())?,
-            origin: "https://api.todoist.com".into(),
+            origin: crate::jobs::service("https://api.todoist.com").into(),
         })
     }
     #[cfg(feature = "queue-rehearsal")]
