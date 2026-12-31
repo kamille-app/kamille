@@ -1,6 +1,9 @@
 //! Parse client JSON exactly once. Mobile retries identify the original
 //! method, path including query and body before mapping any public fields.
-use super::Contract;
+use super::{
+    Contract,
+    lane::{self, Turn},
+};
 use axum::{
     Json,
     body::to_bytes,
@@ -15,6 +18,7 @@ use uuid::Uuid;
 pub(super) struct Input<const APP: bool> {
     pub fields: Map<String, Value>,
     pub receipt: Option<(Uuid, String)>,
+    pub turn: Option<Turn>,
 }
 
 pub(super) fn invalid(app: bool, path: &str, message: &str) -> Response {
@@ -135,7 +139,15 @@ impl<S: Send + Sync, const APP: bool> FromRequest<S> for Input<APP> {
             digest.update(text);
             (key, hex::encode(digest.finalize()))
         });
-        Ok(Self { fields, receipt })
+        let turn = match key {
+            Some(key) => lane::key(parts.extensions.get(), key).await?,
+            None => None,
+        };
+        Ok(Self {
+            fields,
+            receipt,
+            turn,
+        })
     }
 }
 

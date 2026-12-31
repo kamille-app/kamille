@@ -200,6 +200,14 @@ at each route. Besides those:
 | 409    | `todoist_not_synced`    | The task has not reached Todoist yet. Try again in a few seconds, with a new key     |
 | 502    | `todoist_unavailable`   | Todoist did not answer or did not accept it. Retry as after a 500, with the same key |
 
+A 503 `unavailable` with `Retry-After` means that the account's change before this one, or an
+earlier request with the same key, takes long. Wait, then send the same again with the same key.
+
+An account has room for 100,000 tasks with 100 MB of text: their titles and descriptions, and
+the descriptions of projects and sections. Completed and deleted ones count, because they are
+kept. Beyond that, adding or duplicating a task and making a description longer are a 409
+`not_allowed`; everything else still works.
+
 `message` is English and written for the person. "Show `message`" marks the codes
 where it says something the code alone does not. More codes can come later; treat one
 you do not know by its status.
@@ -1997,6 +2005,7 @@ One change to 1 to 100 `taskIds`, or 1 to 25 for `duplicate`. `action` says whic
   `duplicate` and `delete`, and counts as `changed`. In `date`, `deadline`, `labels` and
   `priority` every task in `taskIds` is changed and counted by itself.
 - For more tasks, send several requests, each with its own key, one after the other.
+- `duplicate` can be sent 10 times a minute. Past that it is a 429 with `Retry-After`.
 - 404 `not_found`: the project or the section of `move`
 
 ### `POST /api/v1/tasks/{taskId}/comments` (Tier 1)
