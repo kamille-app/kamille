@@ -186,6 +186,8 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
             .env("HARDCOVER_CLIENT_SECRET", "synthetic-secret")
             .env("WHOOP_CLIENT_ID", "synthetic-id")
             .env("WHOOP_CLIENT_SECRET", "synthetic-secret")
+            .env("STRAVA_CLIENT_ID", "synthetic-id")
+            .env("STRAVA_CLIENT_SECRET", "synthetic-secret")
             .env("TODOIST_CLIENT_SECRET", "synthetic-hook")
             .env("STRAVA_WEBHOOK_VERIFY_TOKEN", "synthetic-verify")
             .env("STRAVA_WEBHOOK_SUBSCRIPTION_ID", "1234")
@@ -402,8 +404,8 @@ async fn without_gateway() {
         .await
         .unwrap();
     // Calendar has credentials but this user lacks its flag. Todoist only
-    // has a webhook secret, and Strava has neither OAuth credential.
-    let providers = json!(["github", "hardcover", "hevy", "spotify", "whoop"]);
+    // has a webhook secret.
+    let providers = json!(["github", "hardcover", "hevy", "spotify", "strava", "whoop"]);
     assert_eq!(data["availableProviders"], providers);
     assert_eq!(
         refresh,
@@ -428,7 +430,6 @@ async fn without_gateway() {
     assert_eq!(json!(listed), providers);
     assert!(!directory.to_string().contains("synthetic-secret"));
     check(web("/api/integrations/todoist/connect"), 404).await;
-    check(web("/api/integrations/strava/connect"), 404).await;
     check(web("/api/integrations/strava/stored"), 200).await;
 
     let file = |i| format!("/api/files/40000000-0000-4000-8000-00000000000{i}/view");

@@ -40,7 +40,7 @@ export function SignOutElsewhereCard() {
         <CardDescription>
           Sign out of Kamille in every other browser and in the phone app. You
           stay signed in here. Assistant apps, such as Claude, stay connected:
-          disconnect them under Connectors.
+          disconnect them under AI connectors.
         </CardDescription>
       </CardHeader>
       <CardContent>

@@ -57,6 +57,42 @@ pub async fn run(client: &Client, cookie: &str) {
         400,
     )
     .await;
+    // What cannot be removed says why, on the website and in the phone app.
+    for (id, web_text, code) in [
+        (
+            5,
+            "This import is finished, so it can't be removed.",
+            "import_started",
+        ),
+        (6, "An import is still running.", "import_running"),
+    ] {
+        let id = format!("20170000-0000-4000-b000-00000000000{id}");
+        let path = format!("watching/imports/{id}");
+        let reply: Value = check(web(Method::DELETE, &path), 409)
+            .await
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(reply["error"], web_text);
+        let reply: Value = check(
+            web(Method::DELETE, &format!("v1/{path}"))
+                .header("idempotency-key", uuid::Uuid::new_v4().to_string()),
+            409,
+        )
+        .await
+        .json()
+        .await
+        .unwrap();
+        assert_eq!(reply["error"]["code"], code);
+    }
+    check(
+        web(
+            Method::DELETE,
+            "watching/imports/20170000-0000-4000-b000-000000000007",
+        ),
+        200,
+    )
+    .await;
     check(patch(entry, json!({"rating":3.4})), 400).await;
     check(
         patch(entry, json!({"status":"read","expectedVersion":999})),

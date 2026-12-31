@@ -28,6 +28,8 @@ const CONNECT_ERROR_TEXT: Record<string, string> = {
     "That connection was started from a different Kamille account, so it was not finished. Start connecting again here.",
   "strava-in-use":
     "This Strava account is already connected to another Kamille account. Disconnect it there first.",
+  "strava-scopes":
+    "Strava was not connected: Kamille needs permission to see all your activities, private ones too. Connect again and leave every box ticked on Strava's page.",
   "spotify-access":
     "Spotify denied access. Ask the app owner to add your Spotify email in Dashboard → User Management.",
   "google-calendar-scopes":

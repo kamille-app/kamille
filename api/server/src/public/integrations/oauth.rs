@@ -6,6 +6,7 @@ use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use rand::{Rng, RngCore, distributions::Alphanumeric, rngs::OsRng};
 use ring::hmac;
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use subtle::ConstantTimeEq;
 use url::Url;
 
@@ -91,6 +92,15 @@ async fn bind(
 }
 fn provider(uri: &Uri) -> &str {
     uri.path().split('/').nth(3).unwrap_or_default()
+}
+/// Strava puts the boxes a person left ticked in the address it returns to.
+/// Without this one private activities stay missing, and no later answer from
+/// Strava says why.
+fn unticked(slug: &str, params: &[(Cow<'_, str>, Cow<'_, str>)]) -> bool {
+    let mut scopes = params.iter().filter(|(k, _)| k == "scope").peekable();
+    slug == "strava"
+        && scopes.peek().is_some()
+        && !scopes.any(|(_, v)| v.split([',', ' ']).any(|s| s == "activity:read_all"))
 }
 pub(super) async fn start(
     State(pool): State<PgPool>,
@@ -187,6 +197,9 @@ pub(super) async fn finish(
     {
         return Ok(fail(slug));
     }
+    if unticked(slug, &params) {
+        return Ok(fail("strava-scopes"));
+    }
     let Some((_, secret)) = credentials(slug) else {
         return Ok(fail(slug));
     };
@@ -263,6 +276,22 @@ mod tests {
                 kamille_api::origin::public().starts_with("https://")
             );
         }
+    }
+
+    #[test]
+    fn strava_needs_the_box_for_private_activities() {
+        let asked = |slug: &str, query: &str| {
+            let params = url::form_urlencoded::parse(query.as_bytes()).collect::<Vec<_>>();
+            unticked(slug, &params)
+        };
+        assert!(asked("strava", "code=a&scope=read,activity:read"));
+        assert!(asked("strava", "code=a&scope=read"));
+        assert!(asked("strava", "code=a&scope="));
+        assert!(!asked("strava", "code=a&scope=read,activity:read_all"));
+        assert!(!asked("strava", "code=a&scope=read%2Cactivity%3Aread_all"));
+        // Nothing was said about the boxes, so nothing is known to be missing.
+        assert!(!asked("strava", "code=a"));
+        assert!(!asked("whoop", "code=a&scope=offline"));
     }
 
     #[test]

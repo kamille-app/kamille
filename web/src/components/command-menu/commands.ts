@@ -230,11 +230,13 @@ export const COMMANDS: CommandEntry[] = [
     "privacy",
     "friends",
   ]),
-  setting("connectors", "Connectors", "/dashboard/settings/connectors", Bot, [
-    "mcp",
-    "tokens",
-    "ai",
-  ]),
+  setting(
+    "connectors",
+    "AI connectors",
+    "/dashboard/settings/connectors",
+    Bot,
+    ["mcp", "tokens", "ai"]
+  ),
 ];
 
 export function commandsForTab(

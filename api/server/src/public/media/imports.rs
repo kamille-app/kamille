@@ -124,7 +124,7 @@ async fn write(
             "confirm" if books => json!({"catalog":context().catalog}),
             _ => json!({}),
         };
-        command(pool, &user.id, &name, id, data).await?
+        command(&reader, pool, &user.id, &name, id, data).await?
     } else {
         jobs::run(pool, &user.id, &name, d).await?
     };
@@ -142,7 +142,22 @@ pub(in crate::public) fn enabled(books: bool) -> bool {
             == Ok("1")
 }
 
+/// The refusal to remove a film import has one code for "running" and "done".
+async fn finished(reader: &PgPool, user: &str, id: Uuid) -> Result<bool, Response> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT FROM public.kamille_api_film_status
+          WHERE user_id=$1 AND id=$2 AND status='done')",
+    )
+    .bind(user)
+    .bind(id)
+    .persistent(*PREPARE)
+    .fetch_one(reader)
+    .await
+    .map_err(database)
+}
+
 async fn command(
+    reader: &PgPool,
     pool: &PgPool,
     user: &str,
     action: &str,
@@ -164,8 +179,11 @@ async fn command(
     Err(match reply["code"].as_str() {
         None => return Ok(reply),
         Some("not_found") => missing("Import not found"),
-        Some("running") if book => message(StatusCode::CONFLICT, "An import is still running."),
-        Some("running") => bad("That import is already running."),
+        Some("running") if !book && finished(reader, user, id).await? => message(
+            StatusCode::CONFLICT,
+            "This import is finished, so it can't be removed.",
+        ),
+        Some("running") => message(StatusCode::CONFLICT, "An import is still running."),
         Some("not_ready") if book => bad("Choose a Goodreads or StoryGraph CSV export first."),
         Some("not_ready") => bad("Choose a Letterboxd export first."),
         Some("connect") => message(StatusCode::CONFLICT, "Connect Hardcover to import books."),
