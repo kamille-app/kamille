@@ -2,14 +2,28 @@
 members = ["server", "crates/*"]
 resolver = "3"
 
-# Dependencies that more than one crate uses. The rest stay with their crate.
+# Dependencies that more than one crate uses, or will use once features have
+# their own crates. The rest stay with their crate. Each crate names the Tokio
+# features it needs, because kamille-shared may not use all of them.
 [workspace.dependencies]
 kamille-platform = { path = "crates/platform" }
 kamille-shared = { path = "crates/shared" }
 axum = "0.8"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
+hex = "0.4"
+hickory-resolver = { version = "0.26.4", default-features = false, features = [
+  "system-config",
+  "tokio",
+] }
 regex = "1"
+reqwest = { version = "0.12", default-features = false, features = [
+  "rustls-tls",
+  "json",
+  "http2",
+] }
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
 sha2 = "0.10"
 sqlx = { version = "0.8", default-features = false, features = [
@@ -22,7 +36,11 @@ sqlx = { version = "0.8", default-features = false, features = [
   "chrono",
   "json",
 ] }
+tokio = "1"
+tower = { version = "0.5", features = ["util"] }
 tracing = "0.1"
+unicode-normalization = "0.1"
+url = "2"
 uuid = { version = "1", features = ["serde", "v4", "v5"] }
 
 [profile.dev]
