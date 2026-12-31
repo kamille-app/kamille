@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ServiceLogo } from "@/components/integrations/ServiceLogo";
+import { AskAssistant } from "@/components/landing/AskAssistant";
+import { Board } from "@/components/landing/board/Board";
+import { Facts } from "@/components/landing/Facts";
+import { Questions } from "@/components/landing/Questions";
 import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
@@ -53,8 +57,10 @@ function LandingPage() {
       <DocumentTitle title={LANDING_TITLE} />
       {accountDeleted ? <AccountDeletedNotice /> : null}
       <SampleWeek />
+      <Board />
 
-      <div className="mx-auto max-w-[988px] space-y-20 px-3 pt-11 sm:px-6 md:space-y-28 md:pt-[78px]">
+      <div className="mx-auto max-w-[988px] space-y-20 px-4 pt-11 sm:px-6 md:space-y-28 md:pt-14">
+        <Facts />
         <section
           className="landing-reveal text-center"
           aria-labelledby="integrations"
@@ -77,7 +83,13 @@ function LandingPage() {
               </li>
             ))}
           </ul>
+          <p className="mx-auto mt-9 max-w-lg text-muted-foreground">
+            Coming from Goodreads, StoryGraph or Letterboxd? Import your history
+            from a file.
+          </p>
         </section>
+        <AskAssistant />
+        <Questions />
         <section className="landing-reveal border-t py-16 text-center md:py-24">
           <h2 className="landing-title">What did your week look like?</h2>
           <div className="mt-8 flex items-center justify-center gap-2">
