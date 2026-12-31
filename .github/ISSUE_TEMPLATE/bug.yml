@@ -26,10 +26,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version
-      description: The commit or image digest you run. In the installation folder, `git rev-parse HEAD` shows the commit.
-    validations:
-      required: true
+      label: Version, if you run the installation
+      description: The commit that `git rev-parse HEAD` shows in the installation folder, or the image digests in `.env`. If someone else runs the installation, leave this empty.
   - type: textarea
     id: setup
     attributes:
