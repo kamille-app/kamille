@@ -15,6 +15,8 @@ it("keeps private tracking out of unrelated UI and email", () => {
       /bowel|bristol/i.test(path + "\n" + readFileSync(path, "utf8"))
   );
   expect(named.sort()).toEqual([
+    // An operator command that must notice an account's own entries.
+    "../api/server/src/demo/mod.rs",
     "../api/server/src/mobile_settings.rs",
     "../api/server/src/public/app_watching/rehearsal.rs",
     "../api/server/src/public/consent.json",

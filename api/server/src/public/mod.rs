@@ -15,6 +15,7 @@ mod bootstrap;
 mod browser;
 mod connectors;
 mod consent;
+mod demo;
 use kamille_api::integration_key as crypto;
 mod effects;
 mod external;
@@ -390,7 +391,10 @@ impl<const APP: bool> FromRequestParts<Access> for Principal<APP> {
         {
             return Err(contract.limited(wait));
         }
-        let key = if matches!(parts.method, Method::GET | Method::HEAD) {
+        let key = if parts.extensions.get::<demo::Visit>().is_some() {
+            // All visitors share the account. One must not use up its limit.
+            Bucket::Read(format!("demo:{}", session.session_id))
+        } else if matches!(parts.method, Method::GET | Method::HEAD) {
             Bucket::Read(session.user_id.clone())
         } else {
             Bucket::Write(session.user_id.clone())
@@ -681,6 +685,14 @@ async fn dispatch(
         }
     }
     *h = allowed;
+    // One rule for every route, also for those that do not exist yet.
+    if access.identity.is_demo(h) {
+        let route = parts.extensions.get::<MatchedPath>();
+        if !demo::allows(&parts.method, route.map(MatchedPath::as_str)) {
+            return demo::refused();
+        }
+        parts.extensions.insert(demo::Visit);
+    }
     if parts.method == Method::HEAD {
         return contract.error(StatusCode::METHOD_NOT_ALLOWED);
     }

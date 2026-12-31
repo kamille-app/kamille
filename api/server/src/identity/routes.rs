@@ -19,6 +19,7 @@ impl Identity {
     pub(super) fn auth_routes(self: Arc<Self>) -> Router {
         Router::new()
             .route("/api/auth/sign-in/email", post(sign_in))
+            .route("/api/auth/demo", get(demo::offered).post(demo::enter))
             .route("/api/auth/get-session", get(get_session))
             .route("/api/auth/sign-out", post(sign_out))
             .route(
@@ -109,6 +110,8 @@ async fn guard(State(auth): State<Arc<Identity>>, req: Request, next: Next) -> A
         return Ok(StatusCode::METHOD_NOT_ALLOWED.into_response());
     }
     if path != "/api/auth/get-session"
+        // The start page asks on every visit, and the answer costs nothing.
+        && !(path == "/api/auth/demo" && req.method() == Method::GET)
         && let Some(ip) = client_ip(headers)
         && let Some(response) = auth.ip_limit(path, &ip).await?
     {
@@ -280,7 +283,8 @@ impl Identity {
                 s.expires_at = expires;
             }
         }
-        if profile && !app {
+        // A demo visit is not a device of the account.
+        if profile && !app && !self.is_demo(headers) {
             self.adopt_device(&mut tx, &s, headers, &mut cookies)
                 .await?;
         }

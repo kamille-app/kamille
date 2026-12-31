@@ -1,7 +1,10 @@
 //! Local account management. Run in a short-lived process with the migration login.
-use kamille_api::identity::{
-    CookieName, Identity,
-    operator::{self, Change},
+use kamille_api::{
+    demo::{self, Outcome},
+    identity::{
+        CookieName, Identity,
+        operator::{self, Change},
+    },
 };
 use sqlx::{
     ConnectOptions, PgPool,
@@ -21,6 +24,9 @@ const HELP: &str = "Usage
   kamille users enable EMAIL
   kamille users reset-password EMAIL
   kamille registrations open|close|status
+  kamille demo-seed EMAIL [--seed NUMBER] [--time-zone ZONE] [--force]
+  kamille demo-seed EMAIL --refresh [--seed NUMBER]
+  kamille demo-seed EMAIL --remove
 
 For create and reset-password, pipe one password line to stdin.
 Use a non-interactive pipe or file. Never pass a password as an argument.";
@@ -34,6 +40,57 @@ enum Command<'a> {
     Enable(&'a str),
     Reset(&'a str),
     Registration(Option<bool>),
+    Demo(&'a str, DemoAction<'a>),
+}
+
+#[derive(Debug, PartialEq)]
+enum DemoAction<'a> {
+    Seed {
+        seed: u64,
+        force: bool,
+        zone: Option<&'a str>,
+    },
+    Refresh {
+        seed: u64,
+    },
+    Remove,
+}
+
+fn demo_action<'a>(options: &[&'a str]) -> Option<DemoAction<'a>> {
+    let (mut seed, mut zone) = (None, None);
+    let (mut force, mut refresh, mut remove) = (false, false, false);
+    let mut options = options.iter();
+    while let Some(option) = options.next() {
+        let switch = match *option {
+            "--seed" if seed.is_none() => {
+                seed = Some(options.next()?.parse().ok()?);
+                continue;
+            }
+            "--time-zone" if zone.is_none() => {
+                zone = Some(*options.next()?);
+                continue;
+            }
+            "--force" => &mut force,
+            "--refresh" => &mut refresh,
+            "--remove" => &mut remove,
+            _ => return None,
+        };
+        if std::mem::replace(switch, true) {
+            return None;
+        }
+    }
+    match (force, refresh, remove, seed, zone) {
+        (false, false, true, None, None) => Some(DemoAction::Remove),
+        (false, true, false, seed, None) => Some(DemoAction::Refresh {
+            seed: seed.unwrap_or(1),
+        }),
+        (force, false, false, seed, zone) => Some(DemoAction::Seed {
+            seed: seed.unwrap_or(1),
+            force,
+            zone,
+        }),
+        _ => None,
+    }
 }
 
 fn parse<'a>(args: &[&'a str]) -> Result<Command<'a>> {
@@ -48,8 +105,50 @@ fn parse<'a>(args: &[&'a str]) -> Result<Command<'a>> {
         ["registrations", "open"] => Ok(Command::Registration(Some(true))),
         ["registrations", "close"] => Ok(Command::Registration(Some(false))),
         ["registrations", "status"] => Ok(Command::Registration(None)),
+        ["demo-seed", email, options @ ..] if !email.starts_with("--") => {
+            Ok(Command::Demo(email, demo_action(options).ok_or(HELP)?))
+        }
         _ => Err(HELP),
     }
+}
+
+async fn demo(pool: &PgPool, email: &str, action: DemoAction<'_>) -> Result<()> {
+    let options = |seed, force, time_zone| demo::Options {
+        email,
+        seed,
+        force,
+        time_zone,
+    };
+    let outcome = match action {
+        DemoAction::Seed { seed, force, zone } => {
+            demo::seed(pool, options(seed, force, zone)).await
+        }
+        DemoAction::Refresh { seed } => demo::refresh(pool, options(seed, false, None)).await,
+        DemoAction::Remove => demo::remove(pool, email).await,
+    };
+    match outcome {
+        Ok(Outcome::Added(counts)) => {
+            println!("Demo data added.");
+            for (label, n) in &counts {
+                println!("  {n:>5} {label}");
+            }
+            if counts.contains(&("plays", 0)) {
+                println!("Without INTEGRATIONS_KMS_KEY there is no listening history.");
+            }
+        }
+        Ok(Outcome::Unchanged) => {
+            println!("This account already has demo data. Nothing was changed.");
+        }
+        Ok(Outcome::Removed) => println!("Demo data removed."),
+        Ok(Outcome::NothingToRemove) => {
+            println!("This account has no demo data. Nothing was changed.");
+        }
+        Err(message) => {
+            eprintln!("{message}");
+            return Err("Nothing was changed.");
+        }
+    }
+    Ok(())
 }
 
 fn password_line(input: impl Read) -> Result<String> {
@@ -143,10 +242,14 @@ async fn run() -> Result<()> {
     }
     let command = parse(&args)?;
     let pool = connect().await?;
+    if let Command::Demo(email, action) = command {
+        return demo(&pool, email, action).await;
+    }
     let secret = env::var("BETTER_AUTH_SECRET").map_err(|_| "Missing BETTER_AUTH_SECRET.")?;
     let auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::Secure)?;
     match command {
         Command::Registration(change) => registrations(&pool, change).await?,
+        Command::Demo(..) => unreachable!("handled before the signing secret is read"),
         Command::List => {
             let rows = sqlx::query_as::<_, (String, Option<String>, bool)>(
                 r#"SELECT email,username,disabled_at IS NULL FROM public."user" ORDER BY email"#,

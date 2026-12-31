@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ServiceLogo } from "@/components/integrations/ServiceLogo";
+import { TryDemo } from "@/components/demo/TryDemo";
 import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
@@ -53,6 +54,7 @@ function LandingPage() {
       <DocumentTitle title={LANDING_TITLE} />
       {accountDeleted ? <AccountDeletedNotice /> : null}
       <SampleWeek />
+      <TryDemo />
 
       <div className="mx-auto max-w-[988px] space-y-20 px-3 pt-11 sm:px-6 md:space-y-28 md:pt-[78px]">
         <section

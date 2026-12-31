@@ -44,6 +44,7 @@ const authClient = {
     email: (input: { email: string; password: string }) =>
       post("sign-in/email", input),
   },
+  enterDemo: () => post("demo", {}),
   signOut: () => post("sign-out", {}),
   revokeOtherSessions: () => post("revoke-other-sessions", {}),
   changePassword: (input: { currentPassword: string; newPassword: string }) =>

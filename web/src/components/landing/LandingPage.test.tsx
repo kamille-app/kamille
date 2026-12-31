@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
@@ -31,8 +32,14 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 async function renderLandingPage() {
   const LandingPage = Route.options.component!;
   await LandingPage.preload?.();
+  const client = new QueryClient();
+  client.setQueryData(["demo"], false);
   await act(async () => {
-    render(<LandingPage />);
+    render(
+      <QueryClientProvider client={client}>
+        <LandingPage />
+      </QueryClientProvider>
+    );
   });
 }
 

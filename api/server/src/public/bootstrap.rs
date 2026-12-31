@@ -52,6 +52,7 @@ pub(super) async fn get(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Extension(Account(mut account)): Extension<Account>,
+    visit: Option<Extension<super::demo::Visit>>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Response {
     let Some(fields) = account.as_object_mut() else {
@@ -71,6 +72,9 @@ pub(super) async fn get(
     });
     let providers = super::integrations::available(&pool, &user.id).await;
     let mut result = json!({"user":account,"availableProviders":providers});
+    if visit.is_some() {
+        result["demo"] = json!(true);
+    }
     if param(&params, "timeZone") != Some("0") {
         match sqlx::query_scalar::<_, String>(
             "SELECT preferences->>'timezone' FROM public.user_preferences

@@ -7,6 +7,7 @@ export type AuthQueryResult =
   | (DashboardUser & {
       storedTimeZone?: string | null;
       availableProviders?: string[];
+      demo?: boolean;
     })
   | null;
 

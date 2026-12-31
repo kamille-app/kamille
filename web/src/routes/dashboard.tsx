@@ -9,6 +9,7 @@ import { Fragment, useEffect } from "react";
 import { authQueryOptions } from "@/lib/auth/queries";
 import { returnPath } from "@/lib/auth/return-path";
 import { useAuth } from "@/lib/auth/use-auth";
+import { DemoNotice } from "@/components/demo/DemoNotice";
 import { InstallPrompt } from "@/components/install/InstallPrompt";
 import { AppShell } from "@/components/layout/AppShell";
 import { TimeZoneSync } from "@/components/layout/TimeZoneSync";
@@ -38,8 +39,13 @@ export const Route = createFileRoute("/dashboard")({
     if (!account) {
       throw signedOut(location.href);
     }
-    const { storedTimeZone, availableProviders: _providers, ...user } = account;
-    return { dashboardAccount: { user, storedTimeZone } };
+    const {
+      storedTimeZone,
+      availableProviders: _providers,
+      demo,
+      ...user
+    } = account;
+    return { dashboardAccount: { user, storedTimeZone, demo } };
   },
   shouldReload: true,
   loader: {
@@ -63,7 +69,7 @@ function DashboardLayout() {
   const currentPath = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const { storedTimeZone, user } = Route.useLoaderData();
+  const { storedTimeZone, demo, user } = Route.useLoaderData();
   const {
     accountTurn,
     pageLoadedFor,
@@ -87,6 +93,7 @@ function DashboardLayout() {
       tabBar
     >
       <TimeZoneSync userId={user.id} storedTimeZone={storedTimeZone} />
+      {demo ? <DemoNotice /> : null}
       {/* What someone typed or picked here is not for the next account. */}
       <Fragment key={accountTurn}>
         <Outlet />

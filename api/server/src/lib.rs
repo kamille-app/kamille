@@ -1,5 +1,6 @@
 //! The parts of the API that the binary, its integration tests and its examples
 //! share: accounts and sign-in, background jobs and provider helpers.
+pub mod demo;
 pub mod identity;
 pub mod jobs;
 pub mod weather_provider;

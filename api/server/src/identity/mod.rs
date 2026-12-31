@@ -1,4 +1,5 @@
 //! Accounts, passwords, sessions and the `/api/auth` routes.
+mod demo;
 mod email;
 pub use email::mail::{mail_enabled, validate_mail};
 pub(crate) use email::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
@@ -94,6 +95,7 @@ pub struct Identity {
     verifier: Verifier,
     origin: String,
     allow_registration: bool,
+    demo: Option<String>,
     secret: Vec<u8>,
     client: reqwest::Client,
     hash_slots: &'static HashSlots,
@@ -122,6 +124,7 @@ impl Identity {
             pool,
             verifier: Verifier::new(secret, cookie)?,
             allow_registration: operator::registration_from_env()?,
+            demo: demo::account(std::env::var("KAMILLE_DEMO_ACCOUNT").ok())?,
             secret: secret.to_vec(),
             origin: origin.into(),
             client: reqwest::Client::builder()
