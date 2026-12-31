@@ -1,0 +1,286 @@
+//! The command line of `kamille demo-seed`. It says what it is about to do,
+//! does all of it in one transaction, and otherwise changes nothing.
+use super::*;
+use sqlx::PgPool;
+use std::env;
+
+pub const HELP: &str = "Usage
+  kamille demo-seed EMAIL [--seed NUMBER] [--time-zone ZONE] [--force]
+  kamille demo-seed EMAIL --refresh [--seed NUMBER]
+  kamille demo-seed EMAIL --remove
+
+Fills one account with four months of invented data. Set EMAIL_DELIVERY to the
+value that the API uses. Unless it is off or allowlist, add --mail-is-live to
+confirm that you mean an installation that sends mail to real people.";
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Action {
+    Seed { force: bool },
+    Refresh,
+    Remove,
+}
+
+#[derive(PartialEq, Debug)]
+pub struct Command<'a> {
+    email: &'a str,
+    action: Action,
+    seed: u64,
+    /// The account's time zone, if it has none yet. The website sets it when
+    /// somebody first signs in.
+    time_zone: Option<&'a str>,
+    mail_is_live: bool,
+}
+
+impl<'a> Command<'a> {
+    pub fn parse(args: &[&'a str]) -> std::result::Result<Self, &'static str> {
+        let [email, options @ ..] = args else {
+            return Err(HELP);
+        };
+        let (mut seed, mut time_zone) = (None, None);
+        let (mut force, mut refresh, mut remove, mut mail_is_live) = (false, false, false, false);
+        let mut options = options.iter();
+        while let Some(option) = options.next() {
+            let flag = match *option {
+                "--seed" if seed.is_none() => {
+                    let number = options.next().and_then(|n| n.parse::<u64>().ok());
+                    seed = Some(number.ok_or(HELP)?);
+                    continue;
+                }
+                "--time-zone" if time_zone.is_none() => {
+                    time_zone = Some(*options.next().ok_or(HELP)?);
+                    continue;
+                }
+                "--force" => &mut force,
+                "--refresh" => &mut refresh,
+                "--remove" => &mut remove,
+                "--mail-is-live" => &mut mail_is_live,
+                _ => return Err(HELP),
+            };
+            if std::mem::replace(flag, true) {
+                return Err(HELP);
+            }
+        }
+        let action = match (refresh, remove) {
+            (false, false) => Action::Seed { force },
+            (true, false) if !force && time_zone.is_none() => Action::Refresh,
+            (false, true) if !force && time_zone.is_none() && seed.is_none() => Action::Remove,
+            _ => return Err(HELP),
+        };
+        if email.starts_with('-') {
+            return Err(HELP);
+        }
+        Ok(Self {
+            email,
+            action,
+            seed: seed.unwrap_or(1),
+            time_zone,
+            mail_is_live,
+        })
+    }
+
+    pub async fn run(&self, pool: &PgPool) -> std::result::Result<(), &'static str> {
+        let mode = env::var("EMAIL_DELIVERY").ok();
+        let done = match mail_allows(mode.as_deref(), self.mail_is_live) {
+            Ok(()) => self.apply(pool).await,
+            Err(message) => Err(message.into()),
+        };
+        done.map_err(|message| {
+            eprintln!("{message}");
+            "Nothing was changed."
+        })
+    }
+
+    async fn apply(&self, pool: &PgPool) -> Result<()> {
+        let mut tx = pool.begin().await.map_err(database)?;
+        // The lock also makes a second run wait for the first.
+        let Some(user) = demo_people::find(&mut tx, self.email).await? else {
+            if self.action != Action::Remove {
+                return Err("No account has this email address.".into());
+            }
+            println!(
+                "No account has this email address. Removing invented friends, books and films \
+                 that belong to no account any more."
+            );
+            let gone = remove_orphans(&mut tx).await?;
+            tx.commit().await.map_err(database)?;
+            println!("Removed {gone} invented friends.");
+            return Ok(());
+        };
+        let mut s = Seeder::new(tx, user, self.seed, self.time_zone).await?;
+        let has_demo = s.has_demo().await?;
+        let friends = s.friend_emails().join(" and ");
+        let who = s.describe().await?;
+        match self.action {
+            Action::Remove if !has_demo => {
+                println!("{who} has no demo data. Nothing was changed.");
+                return Ok(());
+            }
+            Action::Remove => {
+                println!(
+                    "Removing the demo data of {who}, and the invented friends {friends}.\n\
+                     What the account added itself stays."
+                );
+                s.remove().await?;
+                s.tx.commit().await.map_err(database)?;
+                println!("Demo data removed.");
+                return Ok(());
+            }
+            Action::Refresh if !has_demo => {
+                return Err(format!("{who} has no demo data to refresh."));
+            }
+            Action::Refresh => {
+                println!(
+                    "Replacing the demo data of {who}, and the invented friends {friends}.\n\
+                     What the account added itself stays."
+                );
+                s.remove().await?;
+            }
+            Action::Seed { .. } if has_demo => {
+                println!("{who} already has demo data. Nothing was changed.");
+                return Ok(());
+            }
+            Action::Seed { force } => {
+                // A change here would be sent to Todoist or Hevy, and an import
+                // would mix with the demo days. There is no safe way to force it.
+                if s.is_connected().await? {
+                    return Err(format!(
+                        "{who} has a connected service, or had Whoop or Spotify connected. Use another account."
+                    ));
+                }
+                let own = s.has_data().await?;
+                if own && !force {
+                    return Err(format!(
+                        "{who} already has data. Use another account, or add --force to put the demo data next to it."
+                    ));
+                }
+                println!(
+                    "Adding {DAYS} days of invented data to {who}{}.\n\
+                     Creating two invented friends for it, {friends}.\n\
+                     No other account is changed, no service is contacted and no mail is sent.",
+                    if own {
+                        ", next to the data it already has"
+                    } else {
+                        ""
+                    }
+                );
+            }
+        }
+        s.fill().await?;
+        s.forget_receipts().await?;
+        let counts = s.counts().await?;
+        s.tx.commit().await.map_err(database)?;
+        println!("Demo data added.");
+        for (label, n) in &counts {
+            println!("{n:>7} {label}");
+        }
+        if counts.contains(&("plays", 0)) {
+            println!("Without INTEGRATIONS_KMS_KEY there is no listening history.");
+        }
+        println!(
+            "Whoop and Spotify look connected, so that the app shows this data. They are not.\n\
+             Remove everything with --remove, also after the account was deleted."
+        );
+        Ok(())
+    }
+}
+
+/// An installation with real people sends mail. This command cannot see how the
+/// API was started, so it asks for the same setting and does not guess.
+fn mail_allows(mode: Option<&str>, confirmed: bool) -> std::result::Result<(), &'static str> {
+    if confirmed {
+        return Ok(());
+    }
+    match mode.map(str::to_ascii_lowercase).as_deref() {
+        Some("off" | "allowlist") => Ok(()),
+        Some("live") => Err(
+            "EMAIL_DELIVERY is live, so this looks like an installation with real people. \
+             Add --mail-is-live if you mean this one.",
+        ),
+        _ => Err(
+            "Set EMAIL_DELIVERY to off, allowlist or live, as for the API. \
+             This command then refuses an installation that sends mail to real people.",
+        ),
+    }
+}
+
+impl Seeder {
+    /// Enough to recognize the account, before anything is changed.
+    async fn describe(&mut self) -> Result<String> {
+        let (email, username, created) = sqlx::query_as::<_, (String, Option<String>, NaiveDate)>(
+            "SELECT email,username,created_at::date FROM public.\"user\" WHERE id=$1",
+        )
+        .bind(&self.user)
+        .fetch_one(&mut *self.tx)
+        .await
+        .map_err(database)?;
+        Ok(format!(
+            "{} ({}, created {created})",
+            email.escape_debug(),
+            username
+                .unwrap_or_else(|| "no username".into())
+                .escape_debug()
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn options_that_do_not_fit_together_are_refused() {
+        let email = "demo@demo.invalid";
+        let seed = |force, seed, time_zone, mail_is_live| {
+            Ok(Command {
+                email,
+                action: Action::Seed { force },
+                seed,
+                time_zone,
+                mail_is_live,
+            })
+        };
+        assert_eq!(Command::parse(&[email]), seed(false, 1, None, false));
+        assert_eq!(
+            Command::parse(&[
+                email,
+                "--time-zone",
+                "Europe/Berlin",
+                "--force",
+                "--seed",
+                "7",
+                "--mail-is-live"
+            ]),
+            seed(true, 7, Some("Europe/Berlin"), true)
+        );
+        for (flag, action) in [("--refresh", Action::Refresh), ("--remove", Action::Remove)] {
+            assert_eq!(Command::parse(&[email, flag]).unwrap().action, action);
+        }
+        for args in [
+            &[][..],
+            &["--remove"],
+            &["--remove", email],
+            &[email, "extra"],
+            &[email, "--force", "--force"],
+            &[email, "--seed"],
+            &[email, "--seed", "-1"],
+            &[email, "--time-zone"],
+            &[email, "--remove", "--refresh"],
+            &[email, "--remove", "--force"],
+            &[email, "--remove", "--seed", "2"],
+            &[email, "--refresh", "--force"],
+        ] {
+            assert_eq!(Command::parse(args), Err(HELP), "{args:?}");
+        }
+    }
+
+    #[test]
+    fn live_or_unknown_mail_needs_a_confirmation() {
+        for mode in ["off", "OFF", "allowlist"] {
+            assert!(mail_allows(Some(mode), false).is_ok(), "{mode}");
+        }
+        for mode in [Some("live"), Some("Live"), Some(""), Some("typo"), None] {
+            assert!(mail_allows(mode, false).is_err(), "{mode:?}");
+            assert!(mail_allows(mode, true).is_ok(), "{mode:?}");
+        }
+    }
+}

@@ -21,6 +21,7 @@ const HELP: &str = "Usage
   kamille users enable EMAIL
   kamille users reset-password EMAIL
   kamille registrations open|close|status
+  kamille demo-seed EMAIL [OPTIONS]
 
 For create and reset-password, pipe one password line to stdin.
 Use a non-interactive pipe or file. Never pass a password as an argument.";
@@ -140,6 +141,11 @@ async fn run() -> Result<()> {
     if matches!(args.as_slice(), ["help" | "-h" | "--help"]) {
         println!("{HELP}");
         return Ok(());
+    }
+    // It needs no signing secret and prints its own messages.
+    if let ["demo-seed", rest @ ..] = args.as_slice() {
+        let command = kamille_api::demo::Command::parse(rest)?;
+        return command.run(&connect().await?).await;
     }
     let command = parse(&args)?;
     let pool = connect().await?;

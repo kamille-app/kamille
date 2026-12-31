@@ -74,6 +74,49 @@ OAuth codes and grants, connector tokens and outstanding password reset
 links. Enabling an account does not restore revoked access. Resetting a
 disabled account's password leaves it disabled.
 
+## Fill an account with demo data
+
+`demo-seed` puts four months of invented data into one account: sleep and
+recovery, workouts, food, recipes, water, measurements, tasks, books, films,
+music, and two friends with posts, likes and comments. Use it to look at the
+app with data in it, to develop, or for screenshots. Create an account for it
+and do not use one that belongs to a person.
+
+```bash
+prompt_password | docker compose run --rm -T cli users create demo@demo.invalid demo Sophie Hartmann
+docker compose run --rm cli demo-seed demo@demo.invalid --time-zone Europe/Berlin
+docker compose run --rm cli demo-seed demo@demo.invalid --refresh
+docker compose run --rm cli demo-seed demo@demo.invalid --remove
+```
+
+- The command prints the account and what it is about to do. It then does all of
+  it or, after an error, nothing.
+- The days count back from today. `--refresh` replaces the data after a while.
+  The same `--seed NUMBER` gives the same data. The default is 1.
+- A second run changes nothing. `--remove` removes only what the command added.
+  The time zone stays.
+- An account with data is refused. `--force` puts the demo data next to it and
+  changes none of it. An account with a connected service is always refused.
+- If `EMAIL_DELIVERY` is `live`, the command refuses to run, because real people
+  probably use the installation. `--mail-is-live` confirms that you mean it.
+- No other account is changed. The two friends are accounts that the command
+  creates. Nobody can sign in as them.
+- When the account is deleted in the app, its data goes with it, but the two
+  friends and the demo books and films stay. Run `--remove` with the same address
+  afterwards to remove them.
+- Demo books and films are in the catalog that all accounts share, so others
+  can find them in a search.
+
+**Whoop and Spotify look connected** on the Integrations, Health, Fitness, Music
+and dashboard pages, because the app shows recovery and music only then. They
+are not: the command stores no keys, asks no service, and the app never syncs
+these two connections. The pages show no time of a last sync. The command says
+the same when it is done.
+
+Music needs `INTEGRATIONS_KMS_KEY`, the same as the API uses. The Music page and
+the Whoop tab also need the [Spotify and Whoop settings](integrations.md). The app
+shows plays of the last 30 days, so refresh the data within that time.
+
 ## Test locally
 
 With PostgreSQL 16 tools on `PATH`, run the following as a non-root user.
