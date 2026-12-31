@@ -137,6 +137,11 @@ export default defineConfig({
     globals: true,
     coverage: { provider: "istanbul", reportsDirectory: "coverage/vitest" },
     setupFiles: ["./src/test/setup.ts"],
+    // A minute, not Vitest's 5 seconds (10 for a hook), which are elapsed time.
+    // Rendering a whole page and typing into it takes up to 5 seconds alone and
+    // many times that beside other builds. A test that never ends still fails.
+    testTimeout: 60_000,
+    hookTimeout: 60_000,
     include: ["src/**/*.{test,spec}.{ts,tsx}", "scripts/**/*.test.ts"],
   },
 });

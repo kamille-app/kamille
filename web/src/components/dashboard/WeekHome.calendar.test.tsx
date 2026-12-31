@@ -208,13 +208,10 @@ describe("calendar events on the dashboard week", () => {
       expect(client.isFetching({ queryKey: CALENDAR_KEY })).toBe(1)
     );
     // The one retry waits a second before it asks again.
-    await waitFor(
-      () => {
-        fail();
-        expect(screen.queryByTestId("events-pending")).toBeNull();
-      },
-      { timeout: 4000 }
-    );
+    await waitFor(() => {
+      fail();
+      expect(screen.queryByTestId("events-pending")).toBeNull();
+    });
     expect(day(FRIDAY)).toBeTruthy();
     expect(screen.queryByText(/couldn't load/i)).toBeNull();
   });

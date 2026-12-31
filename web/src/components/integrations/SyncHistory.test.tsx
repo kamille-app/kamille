@@ -253,14 +253,13 @@ describe("SyncHistory", () => {
     expect(within(rows()[0]).getAllByText("Syncing…")[0]).toBeInTheDocument();
 
     finished = true;
-    await waitFor(
-      () => expect(within(rows()[0]).getByText("Done")).toBeInTheDocument(),
-      { timeout: 4_000 }
+    await waitFor(() =>
+      expect(within(rows()[0]).getByText("Done")).toBeInTheDocument()
     );
     const reads = requests.length;
     await act(() => new Promise((resolve) => setTimeout(resolve, 2_500)));
     expect(requests).toHaveLength(reads);
-  }, 10_000);
+  });
 
   it("refreshes when a manual sync finishes", async () => {
     let count = 1;
