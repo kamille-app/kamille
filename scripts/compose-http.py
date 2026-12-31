@@ -2,11 +2,15 @@
 import base64
 import http.client
 import json
+import socket
+import ssl
 import sys
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
 
 origin = sys.argv[2] if len(sys.argv) > 2 else "http://localhost:8080"
+# With "tls", go through the TLS proxy on this machine instead of around it.
+tls = sys.argv[3:] == ["tls"]
 email = "reader@example.invalid"
 session = SimpleCookie()
 
@@ -22,6 +26,11 @@ def request(method, path, data=None, expected=200, mime="application/json"):
             data = json.dumps(data).encode()
     conn = http.client.HTTPConnection("127.0.0.1", 8080, timeout=20)
     headers["Host"] = "localhost:8080"
+    if tls:
+        # The proxy under test has a certificate of its own making.
+        headers["Host"] = urlsplit(origin).netloc
+        plain = socket.create_connection(("127.0.0.1", 443), timeout=20)
+        conn.sock = ssl._create_unverified_context().wrap_socket(plain, server_hostname=headers["Host"])
     try:
         conn.request(method, path, data, headers)
         response = conn.getresponse()
@@ -82,5 +91,11 @@ request("GET", url.path, expected=404)
 saved = request("POST", "/api/uploads/complete", {"fileId": ticket["fileId"]})
 assert saved["file"]["id"] == ticket["fileId"]
 view(ticket["fileId"])
+# The largest upload must fit through every proxy on the way to the storage.
+size = 10 * 1024 * 1024
+large = request("POST", "/api/uploads/presign", {"category": "general", "filename": "large.png",
+                                                 "contentType": "image/png", "sizeBytes": size})
+url = urlsplit(large["putUrl"])
+request("PUT", url.path + "?" + url.query, bytes(size), mime="image/png")
 print("; ".join(f"{key}={v.value}" for key, v in session.items()))
 print(ticket["fileId"])

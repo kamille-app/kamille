@@ -41,7 +41,11 @@ bash scripts/compose-test.sh
 The web job tests the built SPA in Chromium. The Rust job also checks grants,
 HTTP behavior, repeated deploy migrations and queue interoperability with
 disposable PostgreSQL 16 and Redis instances. Keep the web dependencies installed for the queue test.
-The Compose rehearsal runs in a separate job.
+The Compose rehearsal runs in a separate job. Another job installs the
+published images, upgrades them, puts both documented TLS proxies in front and
+goes back. It runs only for pull requests, so that a broken release cannot
+block the fix. Run it with `bash scripts/published-test.sh` on Linux with ports
+80, 443 and 8080 free.
 
 ## Dependencies and base images
 
@@ -118,9 +122,10 @@ installation.
 
 ## Run a published revision
 
-Check out the same source revision as the two images. Set the two keys
-below in the generated `.env`, replacing each placeholder with the
-corresponding digest. Run `docker compose up -d --build`. The small
+[`scripts/use-release.sh`](self-hosting.md#install-from-published-images) does
+the following for an installation. It checks out the source revision of the
+two images and sets the two keys below in `.env` to their digests. You can
+also do this by hand. Then run `docker compose up -d --build`. The small
 storage initializer builds locally from the two upstream images in
 `compose.yaml`. Skip the source build command for prebuilt application images.
 
