@@ -24,6 +24,7 @@ Use a disposable environment with no production configuration.
   bunx playwright-core install chromium
   bun run --bun test:spa
 )
+python3 scripts/doc-links.py
 cargo fetch --locked --manifest-path api/Cargo.toml
 python3 scripts/rust-notices.py --check --strict
 cargo fmt --manifest-path api/Cargo.toml --all --check

@@ -27,6 +27,7 @@ stack on macOS. Keep tests offline from live accounts and services.
 
 ## Changing contracts
 
+- Read [how Kamille is built](docs/architecture.md) first. It says where a change goes and which checks find a mistake.
 - Keep each Rust crate within its [layers](api/README.md#crates). The check
   needs Python 3.11 or later.
 - Add consecutive transactional SQLx migrations in `api/migrations`. Keep

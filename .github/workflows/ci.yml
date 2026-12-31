@@ -24,6 +24,7 @@ jobs:
         with:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
+      - run: python3 ../scripts/doc-links.py --self-test && python3 ../scripts/doc-links.py
       - run: cmp ../LICENSE public/license.txt && cmp ../THIRD_PARTY_NOTICES.md public/notices.txt
       - run: bun run --bun typecheck
       - run: bun run --bun test:ci
