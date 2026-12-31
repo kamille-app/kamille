@@ -338,10 +338,12 @@ base="http://127.0.0.1:$port"
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
 wait_ready Rust "$rust_pid" "$base/readyz"
+# Ask this rehearsal build for a new check, since /readyz shares its answer
+# between callers for two seconds. A normal build ignores the query.
 assert_ready() {
   local actual
   "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
-  actual=$("${clean[@]}" curl -q -sS --max-time 3 -o /dev/null -w '%{http_code}' "$base/readyz")
+  actual=$("${clean[@]}" curl -q -sS --max-time 3 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
   [[ $actual == "$1" ]] || { echo "Readiness at line ${BASH_LINENO[0]} returned $actual, expected $1" >&2; exit 1; }
 }
 # An absent direct Inbox function or missing privilege must fail closed.
@@ -458,4 +460,25 @@ for table in fitness_progress_photos todoist_links integration_accounts; do
   assert_ready 503
   "${owner[@]}" -c "ALTER TABLE public.$table ENABLE TRIGGER ALL"
   assert_ready 200
+done
+
+# The shared answer that everyone else reads must follow within a few seconds.
+settles() {
+  local actual= deadline=$((SECONDS + 6))
+  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
+  while ((SECONDS < deadline)); do
+    actual=$("${clean[@]}" curl -q -sS --max-time 4 -o /dev/null -w '%{http_code}' "$base/readyz")
+    [[ $actual == "$1" ]] && return 0
+    sleep .2
+  done
+  echo "Shared readiness at line ${BASH_LINENO[0]} stayed $actual, expected $1" >&2
+  exit 1
+}
+for right in 'SELECT (name) ON public.task_labels|kamille_api_reader' \
+  'EXECUTE ON FUNCTION public.kamille_api_ensure_inbox(text,uuid)|kamille_api_writer' \
+  'EXECUTE ON FUNCTION kamille_auth.lookup(text)|kamille_auth_service'; do
+  "${owner[@]}" -c "REVOKE ${right%|*} FROM ${right#*|}"
+  settles 503
+  "${owner[@]}" -c "GRANT ${right%|*} TO ${right#*|}"
+  settles 200
 done
