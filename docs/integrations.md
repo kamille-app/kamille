@@ -39,8 +39,15 @@ and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-ap
 2. **Keep the encryption key.** `INTEGRATIONS_KMS_KEY` encrypts people's
    tokens and Hevy keys. `scripts/configure.sh` writes it to `.env`. It is the
    standard base64 form of 32 random bytes. Back it up. With another key,
-   stored connections cannot be read and people have to connect again. Without
-   a valid key all eight connections are hidden, Hevy included.
+   stored connections cannot be read and people have to connect again. What
+   happens without a valid key depends on the set-up.
+   - **With Compose, the API does not start.** If the key is missing or empty,
+     `docker compose up` stops with an error that names it. If it is not 32
+     bytes in base64, the API exits with `missing integration encryption key`,
+     and Docker keeps restarting it.
+   - **Without Compose, it depends on the background jobs.** With
+     `KAMILLE_RUST_JOBS=1` the API exits with the same message. Without the
+     jobs it starts, but all eight connections are hidden, Hevy included.
 3. **Put provider settings in `.env.integrations`** next to `compose.yaml`, one
    `NAME=value` per line, without spaces around the value. Only the API reads
    this file. Compose does not pass these names on from `.env`.
@@ -85,8 +92,7 @@ The provider calls the browser back, not your server. Only the
 ### Check a connection
 
 1. Open **Integrations** in the web app. A service with complete settings is
-   listed. A hidden one has a missing or partial setting, or no valid
-   `INTEGRATIONS_KMS_KEY`.
+   listed. A hidden one has a missing or partial setting.
 2. Connect it. A message confirms it, or says what to change.
 3. Choose **Sync now** and look at the sync history on the same page. After that
    Kamille syncs on the [schedule](rust-jobs.md#queue-layout).
@@ -256,6 +262,12 @@ the limits from Strava's answers and waits when they are used up.
 
 - **App.** An API application in Strava's settings. If Strava asks for a
   callback domain only, enter the host, for example `kamille.example.org`.
+- **Who can connect.** Expect a new application to work only for the Strava
+  account that owns it. Others can connect after Strava raises the
+  application's athlete limit, which you have to request from Strava. Plan for
+  this before you offer Strava to other people. Kamille does not recognize this
+  limit. If Strava refuses someone because of it, Kamille can only say that it
+  couldn't connect.
 - **Callback.** `https://kamille.example.org/api/integrations/strava/callback`
 - **Scopes.** `read,activity:read_all`
 - **One Kamille account per athlete.** A Strava account that is connected to
@@ -425,8 +437,6 @@ can use them too.
 - **Check.** Search for a book as someone who has not connected Hardcover.
 - **Turn off.** Remove the variable and recreate the API.
 
-The token does not depend on `INTEGRATIONS_KMS_KEY`.
-
 ## Food data
 
 Food search and barcode scans ask USDA FoodData Central and Open Food Facts.
@@ -463,9 +473,12 @@ these services.
 
 | What you see | Likely cause |
 | --- | --- |
-| Every service is missing, also Hevy | `INTEGRATIONS_KMS_KEY` is missing or not 32 bytes in base64 |
+| The API does not start and its log says `missing integration encryption key` | `INTEGRATIONS_KMS_KEY` is not 32 bytes in base64 |
+| Every service is missing, also Hevy | An API without background jobs has no valid `INTEGRATIONS_KMS_KEY` |
 | One service is missing | One of its variables is empty, misspelled or in `.env` instead of `.env.integrations`, or the API was not recreated |
 | The provider reports a wrong redirect address | The registered callback differs from `KAMILLE_PUBLIC_ORIGIN`, for example in the host, the port or `http` |
 | "Couldn't connect" after approving | The client secret is wrong, the 10 minutes passed, or the browser came back under another host name |
 | "Started from a different Kamille account" | Someone else is signed in to Kamille in this browser. Start again |
-| It worked, now it asks to reconnect | The provider ended the access, or the encryption key changed |
+| Strava works for you and nobody else | The application's [athlete limit](#strava) at Strava |
+| It worked, now it asks to reconnect | The provider ended the access |
+| Every sync fails after a move or a restore | `INTEGRATIONS_KMS_KEY` changed. Put the old key back, or have people connect again |
