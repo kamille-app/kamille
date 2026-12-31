@@ -163,7 +163,11 @@ pub(super) async fn notifications<const APP: bool>(
     State(reader): State<PgPool>,
     Extension(Writer(writer)): Extension<Writer>,
     Extension(user): Extension<User>,
-    Input { fields, receipt }: Input<APP>,
+    Input {
+        fields,
+        receipt,
+        turn: _turn,
+    }: Input<APP>,
 ) -> Response {
     let data = match patch(&fields, APP) {
         Ok(v) => v,
