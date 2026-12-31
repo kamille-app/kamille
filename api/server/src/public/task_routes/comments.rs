@@ -161,10 +161,14 @@ impl Thread<'_> {
             .fetch_one(&db)
             .await
         };
+        let missed = |why: Missed| if app { why.app() } else { missed(why) };
         let result = lane::run(self.user, step)
             .await
-            .map_err(|why| if app { why.app() } else { missed(why) })?
-            .map_err(|_| problem(app, "database"))?;
+            .map_err(missed)?
+            .map_err(|e| match e.into() {
+                Missed::Busy => missed(Missed::Busy),
+                Missed::Failed => problem(app, "database"),
+            })?;
         if let Some(code) = result["code"].as_str() {
             return Err(problem(app, code));
         }
@@ -321,7 +325,15 @@ impl Thread<'_> {
                     }
                 }
             }
-            scope = self.query(action, scope, app).await?;
+            // Todoist has the comment now. Without a key a repeat would add
+            // another one, so do not ask for that.
+            let keyed = app || client_id.is_some() || action != "add";
+            scope = self.query(action, scope, app).await.map_err(|answer| {
+                match answer.headers().get(header::RETRY_AFTER) {
+                    Some(_) if !keyed => unavailable(),
+                    _ => answer,
+                }
+            })?;
         }
         let mut response = if delete {
             if app {
