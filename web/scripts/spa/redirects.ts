@@ -1,8 +1,8 @@
 import { httpsOrigin } from "../../src/lib/https-origin.ts";
 
-type Origins = { api?: string; admin?: string };
+type Origins = { api?: string; admin?: string; storage?: string };
 
-/** Check both build settings. The admin site only exists beside a separate API. */
+/** Check the build settings. The admin site only exists beside a separate API. */
 export function siteOrigins(env: Record<string, string | undefined>): Origins {
   const api = httpsOrigin(
     "VITE_KAMILLE_API_ORIGIN",
@@ -16,7 +16,11 @@ export function siteOrigins(env: Record<string, string | undefined>): Origins {
     throw new Error(
       "VITE_KAMILLE_ADMIN_ORIGIN requires VITE_KAMILLE_API_ORIGIN"
     );
-  return { api, admin };
+  const storage = httpsOrigin(
+    "VITE_KAMILLE_STORAGE_ORIGIN",
+    env.VITE_KAMILLE_STORAGE_ORIGIN
+  );
+  return { api, admin, storage };
 }
 
 // A page with children or a parameter covers everything below it. Other

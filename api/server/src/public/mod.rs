@@ -690,7 +690,9 @@ async fn dispatch(
         return next.run(Request::from_parts(parts, body)).await;
     }
     if parts.uri.path() == "/api/auth/get-session"
-        && let Some(wait) = access.limits.hit(Bucket::Session(client))
+        && let Some(wait) = access
+            .limits
+            .hit_visitor(Bucket::Session(client), || access.identity.signed_token(h))
     {
         return contract.limited(wait);
     }
@@ -794,6 +796,51 @@ mod tests {
         assert!(!all_running(&[]));
         assert!(!all_running(&[Box::new(|| true), Box::new(|| false)]));
         assert!(all_running(&[Box::new(|| true), Box::new(|| true)]));
+    }
+
+    #[tokio::test]
+    async fn a_signed_token_counts_where_a_network_has_no_window() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        use hmac::{Hmac, Mac};
+        use tower::ServiceExt;
+        const SECRET: &[u8] = b"synthetic-router-test-signing-secret";
+        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        pool.close().await;
+        let cookie = kamille_api::identity::CookieName::LocalHttp;
+        let identity = Arc::new(Identity::new(pool.clone(), SECRET, cookie).unwrap());
+        let app = router(pool, None, identity).unwrap();
+        let ask = |path: &'static str, network: u16, token: &str| {
+            let ip: std::net::IpAddr = format!("2001:db8:1:{network:x}::1").parse().unwrap();
+            let request = Request::get(path)
+                .header(header::COOKIE, format!("better-auth.session_token={token}"))
+                .extension(ConnectInfo(SocketAddr::from((ip, 1))))
+                .body(Body::empty())
+                .unwrap();
+            let app = app.clone();
+            async move { app.oneshot(request).await.unwrap().status().as_u16() }
+        };
+        let signed = |token: &str| {
+            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
+            mac.update(token.as_bytes());
+            format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
+        };
+        let (session, consent) = ("/api/auth/get-session", "/api/oauth/consent");
+        // The windows of one site, then the one that the rest of it shares.
+        for network in 0..256 {
+            assert_eq!(ask(session, network, "unsigned").await, 200);
+        }
+        for (path, limit) in [(session, 300), (consent, 60)] {
+            for _ in 0..limit {
+                assert_ne!(ask(path, 999, "unsigned").await, 429);
+            }
+            assert_eq!(ask(path, 999, "unsigned").await, 429);
+            // Past the limit, a token gets as far as the database, which is off.
+            for _ in 0..limit {
+                assert_eq!(ask(path, 999, &signed("a")).await, 503);
+            }
+            assert_eq!(ask(path, 999, &signed("a")).await, 429);
+            assert_eq!(ask(path, 999, &signed("b")).await, 503);
+        }
     }
 
     #[test]

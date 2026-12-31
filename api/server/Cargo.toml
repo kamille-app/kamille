@@ -43,6 +43,7 @@ chrono = { workspace = true }
 jsonwebtoken = { version = "10", default-features = false, features = [
   "rust_crypto",
 ] }
+memchr = "2"
 regex = { workspace = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { workspace = true }
