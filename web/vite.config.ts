@@ -123,7 +123,7 @@ export default defineConfig({
                   name: "vendor-icons",
                   test: VENDOR_ICONS_MODULE,
                   entriesAware: true,
-                  entriesAwareMergeThreshold: 4096,
+                  entriesAwareMergeThreshold: 2048,
                 },
               ],
             },

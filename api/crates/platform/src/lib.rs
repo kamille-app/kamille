@@ -6,5 +6,6 @@ pub mod integration_key;
 pub mod mail;
 pub mod origin;
 pub mod reply;
+pub mod settings;
 pub mod stats_period;
 pub mod zones;

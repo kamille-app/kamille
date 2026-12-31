@@ -43,6 +43,7 @@ ready() {
   curl --noproxy '*' --silent --show-error --fail --retry 15 --retry-all-errors --retry-delay 1 http://localhost:8080/readyz >/dev/null
 }
 ready
+python3 -I scripts/compose-page.py
 test "$(stack exec -T redis id -u)" != 0
 cli() { stack run --rm -T --no-deps cli "$@"; }
 cli registrations status | grep '^open '
@@ -160,4 +161,4 @@ for image in "$project-api" "$project-web" "$project-storage-init"; do
     exit 1
   fi
 done
-echo 'Compose passed signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration, visitor addresses, backup, restore and removal.'
+echo 'Compose passed the page policy, signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration, visitor addresses, backup, restore and removal.'

@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { dependencyNotices } from "./dependencies.ts";
 import { connectSources } from "../../src/lib/http/content-security-policy.ts";
 import { hsts, staticShell } from "./headers.ts";
+import { landingFilesOnLandingPage } from "./landing-files.ts";
 import { pageRoutes } from "./pages.ts";
 import { redirectRules, siteOrigins } from "./redirects.ts";
 
@@ -72,7 +73,11 @@ try {
   if (!shell.includes('type="module"') || !shell.includes("__root__")) {
     throw new Error("Missing TanStack Start SPA entry");
   }
-  const { html, rules } = staticShell(shell, transport, connect);
+  const { html, rules } = staticShell(
+    landingFilesOnLandingPage(shell),
+    transport,
+    connect
+  );
   writeFileSync(resolve(client, "index.html"), html);
   writeFileSync(resolve(client, "_headers"), rules);
   // A single-origin proxy routes API requests itself.

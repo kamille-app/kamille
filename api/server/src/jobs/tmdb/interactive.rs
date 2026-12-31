@@ -1,15 +1,13 @@
 use super::{cut, daily, fetch, get, id, letterboxd, num, text};
 use crate::jobs::catalogue::{Catalogue, Error};
 use chrono::NaiveDateTime;
+use kamille_platform::settings::{self, Tmdb};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
-fn token() -> String {
-    std::env::var("TMDB_API_READ_ACCESS_TOKEN")
-        .unwrap_or_default()
-        .trim()
-        .to_owned()
+fn access() -> Result<Tmdb, ()> {
+    settings::tmdb().ok_or(())
 }
 
 fn movies(body: &Value, person: i32) -> Option<Value> {
@@ -98,7 +96,7 @@ impl Catalogue {
         let stamp = self.stamp().await?;
         let (body, _, _) = get(
             &format!("search/{stream}?{query}&include_adult=false&language=en-US&page=1"),
-            &token(),
+            &access()?,
         )
         .await?;
         let mut hits = letterboxd::hits(&body.ok_or(())?, kind)?;
@@ -119,7 +117,7 @@ impl Catalogue {
     ) -> Result<Uuid, Error> {
         let stamp = self.stamp().await?;
         let ticket = json!({"kind":kind,"tmdb":tmdb,"id":existing});
-        let (detail, status, _) = fetch(&ticket, &token()).await?;
+        let (detail, status, _) = fetch(&ticket, &access()?).await?;
         if matches!(status, "gone" | "excluded") {
             return Err(Error::Missing);
         }
@@ -143,7 +141,7 @@ impl Catalogue {
     pub async fn episodes(&self, title: Uuid, tmdb: i32, n: i32) -> Result<(), Error> {
         let stamp = self.stamp().await?;
         let (body, status, _) =
-            get(&format!("tv/{tmdb}/season/{n}?language=en-US"), &token()).await?;
+            get(&format!("tv/{tmdb}/season/{n}?language=en-US"), &access()?).await?;
         if status == "gone" {
             return Err(Error::Missing);
         }
@@ -170,7 +168,7 @@ impl Catalogue {
         let Some(lease) = claim else { return Ok(()) };
         let (body, _, _) = get(
             &format!("person/{person}/movie_credits?language=en-US"),
-            &token(),
+            &access()?,
         )
         .await?;
         let roles = movies(&body.ok_or(())?, person).ok_or(())?;
