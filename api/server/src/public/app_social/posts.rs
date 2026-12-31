@@ -5,12 +5,11 @@ use crate::{
     app_zone,
     feed_reactions::update_key,
     js_trim,
-    pagination::{invalid, param},
+    json::{iso_millis, rows},
+    pagination::{cursor_issue, invalid, limit, param},
     picture_id,
     public::{
-        app_home::listening::{cursor_issue, limit, link},
         files,
-        music::{iso, rows},
         social::{feed, profiles},
     },
 };
@@ -20,11 +19,15 @@ fn nonempty(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }
 
+fn link(item: &Value) -> Value {
+    json!({"name":item["name"],"spotifyUrl":item["url"]})
+}
+
 fn song(s: &Value) -> Value {
     json!({"title":s["name"],"spotifyUrl":s["url"],"imageUrl":s["image"],
         "album":s["album"].is_object().then(||link(&s["album"])),
         "artists":rows(&s["artists"]).iter().map(link).collect::<Vec<_>>(),
-        "addedAt":s["addedAt"],"expiresAt":s["expiresAt"].as_i64().and_then(iso)})
+        "addedAt":s["addedAt"],"expiresAt":s["expiresAt"].as_i64().and_then(iso_millis)})
 }
 
 fn project(r: &Value, viewer: &str) -> Option<Value> {
@@ -77,7 +80,7 @@ fn project(r: &Value, viewer: &str) -> Option<Value> {
                     "event":if p["id"]=="liked-songs"{"songs_liked"}else{"playlist_songs_added"},
                     "playlist":{"name":p["name"],"spotifyUrl":p["url"],"imageUrl":p["image"]},
                     "songCount":r["songCount"],"songs":rows(&r["songs"]).iter().map(song).collect::<Vec<_>>(),
-                    "expiresAt":r["expiresAt"].as_i64().and_then(iso)
+                    "expiresAt":r["expiresAt"].as_i64().and_then(iso_millis)
                 }),
             )
         }

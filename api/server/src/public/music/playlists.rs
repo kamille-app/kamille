@@ -58,7 +58,7 @@ struct Entry {
     show: Option<String>,
 }
 fn view(cache: &Cache, assets: &Resources, row: &Value) -> Result<Value, ApiError> {
-    let mut v = json!({"position":row["position"],"kind":row["kind"],"addedAt":row["addedAt"].as_i64().and_then(iso),
+    let mut v = json!({"position":row["position"],"kind":row["kind"],"addedAt":row["addedAt"].as_i64().and_then(iso_millis),
         "show":null,"album":null,"artists":[],"image":null,"url":null,"name":null,"expiresAt":row["expiresAt"]});
     if row["kind"] == "track" {
         if let Some(song) = row["id"].as_str().and_then(|id| assets.get("track", id)) {

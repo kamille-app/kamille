@@ -12,7 +12,7 @@ use axum::{
 use serde_json::json;
 use sqlx::PgPool;
 
-pub(super) mod listening;
+mod listening;
 mod playlists;
 
 type Params = Vec<(String, String)>;
