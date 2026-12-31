@@ -53,6 +53,7 @@ unusable.
 - [Connect services such as Strava, Todoist or TMDB](docs/integrations.md)
 - [Connect AI assistants](docs/assistants.md)
 - [Configure background jobs](docs/rust-jobs.md)
+- [Find your way around the code](docs/architecture.md) before you change it
 - [Develop the SPA](docs/spa-build.md) and [run the Rust API](api/README.md)
 - [Use the mobile API](docs/api-v1.md)
 - [Run and test Kamille while you change it](docs/development.md), without Docker
