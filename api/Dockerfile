@@ -13,7 +13,7 @@ COPY api/server/src/ server/src/
 COPY api/server/templates/ server/templates/
 RUN touch crates/*/src/lib.rs server/src/lib.rs && cargo build --jobs 4 --release --locked -p kamille-api --bins
 
-FROM oven/bun:1.4.4 AS grants
+FROM oven/bun:1.5.0 AS grants
 WORKDIR /app
 COPY api/reader.json api/grants.ts api/writer-grants.ts ./
 RUN bun --no-env-file grants.ts > reader.sql && bun --no-env-file writer-grants.ts > writer.sql
