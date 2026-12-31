@@ -12,7 +12,7 @@ impl Key {
     pub fn load() -> Option<Self> {
         Self::parse(&std::env::var("INTEGRATIONS_KMS_KEY").ok()?)
     }
-    pub(crate) fn parse(value: &str) -> Option<Self> {
+    pub fn parse(value: &str) -> Option<Self> {
         let raw = STANDARD.decode(value).ok()?;
         Some(Self(LessSafeKey::new(
             UnboundKey::new(&AES_256_GCM, &raw).ok()?,
