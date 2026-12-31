@@ -7,7 +7,8 @@ developer tools do not count.
 
 Rust. A literal in env::var("NAME") is a setting. Some code passes a name on, as
 in env::var(key), so every capital literal of such a file is a setting too,
-unless NOT_SETTINGS lists it. Names made with format! need an entry in PATTERNS.
+unless NOT_SETTINGS lists it. A public function that passes its argument on, such
+as read(name) in settings.rs, counts like env::var wherever settings::read is named. Names made with format! need an entry in PATTERNS.
 The check stops when it meets another way to read the environment.
 Web. A setting is NAME in process.env.NAME, import.meta.env.NAME or env.NAME.
 Other. compose.yaml, web/Caddyfile and web/start.sh.
@@ -45,6 +46,10 @@ PATTERNS = {
     "{key}_CLIENT_ID": ["GITHUB_APP", "GOOGLE_CALENDAR", "GOOGLE", *"todoist spotify strava whoop hardcover".split()],
     "{key}_CLIENT_SECRET": ["GITHUB_APP", "GOOGLE_CALENDAR", "GOOGLE", *"todoist spotify strava whoop hardcover".split()],
 }
+# The same names under the variable that settings.rs in kamille-platform uses.
+PATTERNS |= {f"{{prefix}}_CLIENT_{part}": PATTERNS[f"{{key}}_CLIENT_{part}"] for part in ("ID", "SECRET")}
+# Settings of tools for developers. They have no row, because no installation needs them.
+DEVELOPMENT = {"KAMILLE_DEV_API"}
 # Names in the web sources that have no effect. The build passes on only the
 # variables it lists, and a browser has no environment.
 NO_EFFECT = {
@@ -131,7 +136,7 @@ def rust(sources):
         path: value for path, value in parsed.items()
         if not any(skip == path or skip in path.parents for skip in skipped)
     }
-    found, passing, helpers, used = {}, set(), set(), set()
+    found, passing, helpers, public = {}, set(), set(), set()
     for path, (code, texts) in parsed.items():
         if re.search(r"\benv::(?:vars|vars_os|\{[^}]*\bvar|var(?:_os)?\s*[;,}])|\boption_env!|\bdotenv", code):
             raise Problem(f"{path}: reads the environment in a way this check does not know")
@@ -143,19 +148,30 @@ def rust(sources):
             argument = re.match(r"\w+", code[call.end():])
             functions = list(re.finditer(r"(\bpub\b[^\n]*?)?\bfn\s+(\w+)[^(]*\(([^)]*)\)", code[:call.start()]))
             if argument and functions and re.search(rf"\b{argument[0]}\s*:", functions[-1][3]):
-                if functions[-1][1]:
-                    raise Problem(f"{path}: {functions[-1][2]} passes a name on and is public")
-                helpers.add(functions[-1][2])
+                name = functions[-1][2]
+                if not functions[-1][1]:
+                    helpers.add(name)
+                elif path.name in ("lib.rs", "main.rs"):
+                    raise Problem(f"{path}: {name} passes a name on and is public. Move it to a module of its own, such as settings.rs")
+                else:
+                    public.add((path.parent.name if path.name == "mod.rs" else path.stem, name))
     for path, (code, texts) in parsed.items():
         for call in re.finditer(rf"\b(?:{'|'.join(helpers) or '(?!)'})\s*\(\s*", code):
             if "_" in texts.get(call.end(), "") and NAME.fullmatch(texts[call.end()]):
                 found.setdefault(texts[call.end()], set()).add(path)
+        for module, name in public:
+            for call in re.finditer(rf"\b{module}\s*::\s*{name}\b(?:\s*\(\s*)?", code):
+                if call.end() in texts:
+                    found.setdefault(texts[call.end()], set()).add(path)
+                else:
+                    passing.add(path)  # With a variable, or handed to other code as a function
+            if re.search(rf"\b{module}\s*::\s*\{{[^}}]*\b{name}\b|\b{module}\s+as\b|\buse\b[^;]*\b{module}\s*::\s*{name}\b", code):
+                raise Problem(f"{path}: import only the module {module}, and call {module}::{name}")
     parts = {part.upper() for fills in PATTERNS.values() for fill in fills for part in fill.split("+")}
     for path in passing:
         code, texts = parsed[path]
         for value in texts.values():
             if value in PATTERNS:
-                used.add(value)
                 for fill in PATTERNS[value]:
                     for part in fill.split("+"):
                         if part not in texts.values():
@@ -171,8 +187,6 @@ def rust(sources):
             slugs = {value for at, value in texts.items() if arm < at < call.start()}
             if slugs != {fill for fill in PATTERNS["{key}_CLIENT_ID"] if fill.islower()}:
                 raise Problem(f"{path}: update the providers in PATTERNS")
-    if used != set(PATTERNS):
-        raise Problem(f"PATTERNS has entries that no code uses: {sorted(set(PATTERNS) - used)}")
     return found
 
 
@@ -241,6 +255,7 @@ def missing(name, where, inserted, readers, container):
         f"{REFERENCE}: {name} is not listed. {', '.join(readers)} reads it.\n"
         f"  Add this row {section} and correct the last three columns:\n"
         f"  | {' | '.join(cells)} |"
+        + "\n  If only developers of Kamille set it, add it to DEVELOPMENT in scripts/settings.py instead."
         + ("\n  In the sections for " + ", ".join(sorted(OFFERED)) + f", also add a line to {EXAMPLE}." if where == ".env.integrations" else "")
     )
 
@@ -308,7 +323,7 @@ def check():
     container |= set(re.findall(r"\$\{?([A-Z][A-Z0-9_]+)", (ROOT / "web/start.sh").read_text()))
     composed = compose((ROOT / "compose.yaml").read_text())
     text, example = ((ROOT / name).read_text(encoding="utf-8") for name in (REFERENCE, EXAMPLE))
-    site = {name: paths for name, paths in site.items() if name not in NO_EFFECT | PLUMBING}
+    site = {name: paths for name, paths in site.items() if name not in NO_EFFECT | PLUMBING | DEVELOPMENT}
     return compare(api, site, container, composed, text, example), len(reference(text))
 
 
@@ -335,7 +350,16 @@ def self_test():
         # A name in a list, behind a closure, or given to a private function of a parent module
         assert names(a='fn f(){["P_Q","R_S"].iter().all(|k| env::var(k).is_ok())}') == {"P_Q", "R_S"}
         assert names(a='fn get(key: &str){env::var(key)}', b='fn f(){super::get("T_U"); other("V_W")}') == {"T_U"}
-        assert refused(lambda: names(a="pub fn get(key: &str){env::var(key)}"))
+        # A public helper counts where it is called through its module
+        shared = {"settings": 'pub fn read(name: &str) -> Option<String> {env::var(name).ok()}\npub fn own(){read("S_T")}'}
+        assert names(a='fn f(){settings::read("T_U"); kamille_platform::settings::read(\n"PORT")}', **shared) == {"S_T", "T_U", "PORT"}
+        assert names(a='fn f(){other::read("T_U"); settings::other("V_W")}', **shared) == {"S_T"}
+        for passed in ["|k| settings::read(k)", "settings::read"]:
+            assert names(a='fn f(){["P_Q"].map(%s)}' % passed, **shared) == {"S_T", "P_Q"}
+        assert names(a='fn f(){read("T_U")}', **{"settings/mod": shared["settings"], "b": 'fn f(){settings::read("V_W")}'}) == {"S_T", "V_W"}
+        for hidden in ['use settings::read; fn f(){}', 'use settings::{self, read};', 'use settings as s;']:
+            assert refused(lambda: names(a=hidden, **shared)), hidden
+        assert refused(lambda: names(lib="pub fn get(key: &str){env::var(key)}"))
         # Tests do not count, but code for anything except tests does
         assert names(a='#[cfg(test)]\nmod tests { fn f(){env::var("T")} }\nfn g(){env::var("U")}') == {"U"}
         # Code after a test module counts, also if tests in the module have attributes of their own

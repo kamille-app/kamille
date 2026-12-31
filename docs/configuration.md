@@ -69,9 +69,19 @@ The web container removes `CF-Connecting-IP`, because visitors can send it
 too. The API then answers every such request with 400, except `/readyz`, so
 the installation still looks healthy.
 
-With Compose, add Cloudflare's ranges to `KAMILLE_WEB_TRUSTED_PROXIES`, next to
-your TLS proxy, and let that proxy extend `X-Forwarded-For` instead of replacing it.
-See [behind a TLS proxy](self-hosting.md#behind-a-tls-proxy).
+With Compose, let your TLS proxy find the visitor's address. It takes it from
+`CF-Connecting-IP`, but only if Cloudflare sent the request, and keeps
+[replacing `X-Forwarded-For`](self-hosting.md#behind-a-tls-proxy).
+`KAMILLE_WEB_TRUSTED_PROXIES` still names only your proxy.
+
+| Proxy | Setting |
+| --- | --- |
+| nginx | `set_real_ip_from <range>;` for each of Cloudflare's ranges and `real_ip_header CF-Connecting-IP;`. `$remote_addr` is then the visitor. nginx needs its real IP module, which `nginx -V` shows as `--with-http_realip_module` |
+| Caddy | In the global options, inside `servers`: `trusted_proxies static <ranges>` and `client_ip_headers CF-Connecting-IP`. Inside `reverse_proxy`: `header_up X-Forwarded-For {client_ip}` |
+
+List **all** of [Cloudflare's ranges](https://www.cloudflare.com/ips/) and check
+them from time to time. Visitors who come through a range that is missing share
+one address and its limits.
 
 Use the variable only if a proxy of your own connects directly to the API,
 without the web container, and all of this is true:
@@ -266,4 +276,5 @@ differs from `compose.yaml`. It also compares the
 the descriptions or the defaults of the programs.
 
 Some libraries in the API read common variables themselves, such as
-`HTTPS_PROXY`. They are not listed and the project does not test them.
+`HTTPS_PROXY`. They are not listed and the project does not test them. The
+script itself names the few variables that only developers of Kamille use.
