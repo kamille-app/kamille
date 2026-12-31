@@ -65,7 +65,7 @@ openssl rand -hex 24 >"$scratch/pass"
 cli users reset-password "$email" <"$scratch/pass"
 # Back up with the documented commands, which also stop the stack. Then restart
 # on retained volumes, including migration and object-store setup.
-echo '# Optional API settings' >"$install/.env.integrations"
+cp .env.integrations.example "$install/.env.integrations"
 stack exec -T redis redis-cli set compose-test:backup kept | grep -qx OK
 documented back-up
 stack up -d
@@ -115,7 +115,7 @@ mkdir "$install"
 cp compose.yaml "$install/"
 documented restore
 grep -qx 'KAMILLE_PUBLIC_ORIGIN=http://localhost:8080' "$install/.env"
-test -f "$install/.env.integrations"
+cmp .env.integrations.example "$install/.env.integrations"
 test "$(cat "$scratch/kamille-backup-1/revision")" = "$(git rev-parse HEAD)"
 # A second restore must be refused, and must leave nothing behind that points
 # at the installation that is now there.

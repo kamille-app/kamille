@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Check docs/configuration.md against the code. Run --self-test for the rules.
+
+Every environment variable that the API, its commands, the web build and the web
+container read must have a row, and every row a reader. Tests, rehearsals and
+developer tools do not count.
+
+Rust. A literal in env::var("NAME") is a setting. Some code passes a name on, as
+in env::var(key), so every capital literal of such a file is a setting too,
+unless NOT_SETTINGS lists it. Names made with format! need an entry in PATTERNS.
+The check stops when it meets another way to read the environment.
+Web. A setting is NAME in process.env.NAME, import.meta.env.NAME or env.NAME.
+Other. compose.yaml, web/Caddyfile and web/start.sh.
+
+The column "Where" must match compose.yaml, and so must defaults and required
+values. .env.integrations.example must offer the settings of OFFERED sections.
+"""
+
+from pathlib import Path
+import re
+import sys
+
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = "docs/configuration.md"
+EXAMPLE = ".env.integrations.example"
+OFFERED = {"Email", "Mobile push", "Connected services", "Films, books and food", "Catalogue worker"}
+NAME = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")
+
+# Capital literals in files that pass a name on. They never name a variable.
+NOT_SETTINGS = {
+    # HTTP methods, SQL states, Redis commands and time zones
+    "DELETE", "GET", "HEAD", "PUT", "K0004", "EX", "SET", "MINID", "XTRIM", "UTC",
+    # Answers of the API and of Google
+    "ACCESS_TOKEN_SCOPE_INSUFFICIENT", "EMAIL_NOT_VERIFIED", "RATE_LIMIT_EXCEEDED",
+    "RESOURCE_EXHAUSTED", "SERVICE_DISABLED",
+}
+# format! text: the parts it is filled with. Each part must be in the same file.
+PATTERNS = {
+    "MEDIA_CATALOG_{key}_DAILY": ["TMDB", "HARDCOVER", "COVERS"],
+    "{prefix}_KEY": ["APNS", "APNS_SANDBOX"],
+    "{prefix}_KEY_ID": ["APNS", "APNS_SANDBOX"],
+    "{prefix}_CLIENT_{suffix}": ["GOOGLE_CALENDAR+ID", "GOOGLE_CALENDAR+SECRET", "GOOGLE+ID", "GOOGLE+SECRET"],
+    # The names in small letters are the providers in the arm with to_uppercase().
+    "{key}_CLIENT_ID": ["GITHUB_APP", "GOOGLE_CALENDAR", "GOOGLE", *"todoist spotify strava whoop hardcover".split()],
+    "{key}_CLIENT_SECRET": ["GITHUB_APP", "GOOGLE_CALENDAR", "GOOGLE", *"todoist spotify strava whoop hardcover".split()],
+}
+# Names in the web sources that have no effect. The build passes on only the
+# variables it lists, and a browser has no environment.
+NO_EFFECT = {
+    "APP_VERSION", "GIT_SHA_SHORT", "LOG_LEVEL", "LOG_REDACT", "MEMORY_LIMIT_MB", "NODE_ENV",
+    "OTEL_SERVICE_VERSION", "RAILWAY_GIT_COMMIT_SHA", "S3_BUCKET", "S3_ENDPOINT",
+    "S3_PUBLIC_BASE_URL", "SERVICE_NAME", "TZ",
+    # Filled in by the build itself
+    "KAMILLE_SOURCE_URL", "PROD", "DEV",
+}
+PLUMBING = {"PATH"}
+
+TOKEN = re.compile(
+    r"""//[^\n]*|/\*.*?\*/|\bb?r(?P<hash>\#*)"(?P<raw>.*?)"(?P=hash)|"(?P<text>(?:\\.|[^"\\])*)"|'(?:\\.[^']*|[^'\\])'""",
+    re.S,
+)
+TEST = re.compile(r"#\s*\[\s*(?:cfg\s*\([^\]]*\)|(?:\w+::)*test\b[^\]]*)\s*\]")
+
+
+class Problem(Exception):
+    pass
+
+
+def blank(text):
+    return re.sub(r"[^\n]", " ", text)
+
+
+def item_end(code, at):
+    """Where the item after an attribute ends. Too short only means more to check."""
+    depth = 0
+    while at < len(code):
+        char = code[at]
+        if depth == 0 and code.startswith("#[", at):
+            at = code.index("]", at)
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
+            if depth < 0:
+                return at
+            if depth == 0 and char == "}":
+                return at + 1
+        elif char in ";," and depth == 0:
+            return at + 1
+        at += 1
+    return at
+
+
+def product(text):
+    """Return code without comments, texts and tests, its texts, and its test modules."""
+    texts, modules = {}, []
+
+    def mask(match):
+        value = match["raw"] if match["raw"] is not None else match["text"]
+        if value is None:
+            return blank(match[0])
+        texts[match.start()] = value
+        return '"' + blank(match[0][1:-1]) + '"'
+
+    code = TOKEN.sub(mask, text)
+    for match in TEST.finditer(code):
+        rule = text[match.start():match.end()]
+        if "cfg" in rule and (not re.search(r"\btest\b|rehearsal", rule) or "not" in rule):
+            continue
+        end = item_end(code, match.end())
+        module = re.match(r"\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", code[match.end():end])
+        if module:
+            modules.append(module[1])
+        code = code[:match.start()] + blank(code[match.start():end]) + code[end:]
+        texts = {at: value for at, value in texts.items() if not match.start() <= at < end}
+    return code, texts, modules
+
+
+def rust(sources):
+    """Map each setting in {path: text} to the files that read it."""
+    parsed, skipped = {}, set()
+    for path, text in sources.items():
+        code, texts, modules = product(text)
+        parsed[path] = code, texts
+        base = path.parent if path.name in ("mod.rs", "lib.rs", "main.rs") else path.with_suffix("")
+        skipped |= {base / part for name in modules for part in (f"{name}.rs", name)}
+    parsed = {
+        path: value for path, value in parsed.items()
+        if not any(skip == path or skip in path.parents for skip in skipped)
+    }
+    found, passing, helpers, used = {}, set(), set(), set()
+    for path, (code, texts) in parsed.items():
+        if re.search(r"\benv::(?:vars|vars_os|\{[^}]*\bvar|var(?:_os)?\s*[;,}])|\boption_env!|\bdotenv", code):
+            raise Problem(f"{path}: reads the environment in a way this check does not know")
+        for call in re.finditer(r"\benv::var(?:_os)?\b(?:\s*\(\s*)?", code):
+            if call.end() in texts:
+                found.setdefault(texts[call.end()], set()).add(path)
+                continue
+            passing.add(path)
+            argument = re.match(r"\w+", code[call.end():])
+            functions = list(re.finditer(r"(\bpub\b[^\n]*?)?\bfn\s+(\w+)[^(]*\(([^)]*)\)", code[:call.start()]))
+            if argument and functions and re.search(rf"\b{argument[0]}\s*:", functions[-1][3]):
+                if functions[-1][1]:
+                    raise Problem(f"{path}: {functions[-1][2]} passes a name on and is public")
+                helpers.add(functions[-1][2])
+    for path, (code, texts) in parsed.items():
+        for call in re.finditer(rf"\b(?:{'|'.join(helpers) or '(?!)'})\s*\(\s*", code):
+            if "_" in texts.get(call.end(), "") and NAME.fullmatch(texts[call.end()]):
+                found.setdefault(texts[call.end()], set()).add(path)
+    parts = {part.upper() for fills in PATTERNS.values() for fill in fills for part in fill.split("+")}
+    for path in passing:
+        code, texts = parsed[path]
+        for value in texts.values():
+            if value in PATTERNS:
+                used.add(value)
+                for fill in PATTERNS[value]:
+                    for part in fill.split("+"):
+                        if part not in texts.values():
+                            raise Problem(f"{path}: {part} no longer fills {value}")
+                    made = re.sub(r"\{\w+\}", "{}", value).format(*fill.upper().split("+"))
+                    found.setdefault(made, set()).add(path)
+            elif re.search(r"[A-Z]_\{|\}_[A-Z]|[A-Z]_$|^_[A-Z]", value):
+                raise Problem(f"{path}: add {value!r} to PATTERNS")
+            elif len(value) > 1 and NAME.fullmatch(value) and value not in NOT_SETTINGS | parts:
+                found.setdefault(value, set()).add(path)
+        for call in re.finditer(r"\bto_(?:ascii_)?uppercase\b", code):
+            arm = max(code.rfind(",\n", 0, call.start()), code.rfind("{\n", 0, call.start()))
+            slugs = {value for at, value in texts.items() if arm < at < call.start()}
+            if slugs != {fill for fill in PATTERNS["{key}_CLIENT_ID"] if fill.islower()}:
+                raise Problem(f"{path}: update the providers in PATTERNS")
+    if used != set(PATTERNS):
+        raise Problem(f"PATTERNS has entries that no code uses: {sorted(set(PATTERNS) - used)}")
+    return found
+
+
+def web(sources):
+    """Return the names that TypeScript code takes from the environment."""
+    found = set()
+    for path, text in sources.items():
+        code = re.sub(r"(?ms:^[ \t]*/\*.*?\*/)|(?m:^\s*//.*$)", "", text)
+        found |= set(re.findall(r"\benv\s*\??\.\s*([A-Z][A-Z0-9_]*)\b", code))
+        # The whole environment may only go to a function that reads env.NAME.
+        rest = re.sub(r"siteOrigins\(process\.env\)|= process\.env\n\)|\.env\s*\??\.\s*\w+", "", code)
+        if re.search(r"\b(?:process|Bun|import\.meta)\.env\b|\bloadEnv\b", rest):
+            raise Problem(f"{path}: reads the environment in a way this check does not know")
+    return found
+
+
+def compose(text):
+    """Return {name: default, or None if required} and the names with a fixed value."""
+    text = re.sub(r"(?m)^\s*#.*$", "", text).replace("$$", "")
+    inserted = {}
+    for name, sign, default in re.findall(r"\$\{([A-Z0-9_]+)(:?[-?])?([^}]*)\}", text):
+        value = None if sign.endswith("?") else default
+        if inserted.setdefault(name, value) != value:
+            raise Problem(f"compose.yaml: {name} has two defaults")
+    fixed = set(re.findall(r"(?m)^\s+([A-Z][A-Z0-9_]*):", text)) - set(inserted)
+    return inserted, fixed
+
+
+def reference(text):
+    """Return {name: (section, where, required, default)} from the tables."""
+    rows, section = {}, ""
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip()
+        cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
+        if not line.startswith("| `") or len(cells) != 5:
+            continue
+        for name in re.findall(r"`([^`]+)`", cells[0]):
+            if name in rows:
+                raise Problem(f"{REFERENCE}: {name} is listed twice")
+            rows[name] = section, cells[1].strip("`"), cells[2], cells[3]
+    return rows
+
+
+def compare(api, site, container, composed, text, example):
+    inserted, fixed = composed
+    rows, problems = reference(text), []
+    commands = {name for name, paths in api.items() if all("bin" in path.parts for path in paths)}
+    read = set(api) | site | container | set(inserted)
+    problems += [f"{REFERENCE}: add {name}" for name in sorted(read - set(rows))]
+    problems += [f"{REFERENCE}: nothing reads {name}" for name in sorted(set(rows) - read)]
+    for name in sorted(read & set(rows)):
+        section, where, required, default = rows[name]
+        right = (
+            ".env" if name in inserted
+            else "Fixed" if name in fixed
+            else "Build" if name in site
+            else "Command" if name in commands
+            else ".env.integrations"
+        )
+        if where != right:
+            problems.append(f"{REFERENCE}: {name} belongs in {right}, not in {where}")
+        if name in inserted and (inserted[name] is None) != required.startswith("Yes"):
+            problems.append(f"{REFERENCE}: {name} is {'required' if inserted[name] is None else 'optional'} in compose.yaml")
+        if inserted.get(name) and f"`{inserted[name]}`" not in default:
+            problems.append(f"{REFERENCE}: {name} has the default {inserted[name]} in compose.yaml")
+    lines = [line for line in example.splitlines() if line and not line.startswith("# ")]
+    offered = {line[1:].partition("=")[0] for line in lines if re.fullmatch(r"#[A-Z0-9_]+=.*", line)}
+    if len(offered) != len(lines):
+        problems.append(f"{EXAMPLE}: every setting must be a line #NAME=value, once")
+    expected = {name for name, row in rows.items() if row[0] in OFFERED and row[1] == ".env.integrations"}
+    problems += [f"{EXAMPLE}: add {name}" for name in sorted(expected - offered)]
+    problems += [f"{EXAMPLE}: remove {name}" for name in sorted(offered - expected)]
+    return problems
+
+
+def read(paths):
+    return {path.relative_to(ROOT): path.read_text(encoding="utf-8") for path in sorted(paths)}
+
+
+def check():
+    api = rust(read([*ROOT.glob("api/server/src/**/*.rs"), *ROOT.glob("api/crates/*/src/**/*.rs")]))
+    scripts = [ROOT / "web/vite.config.ts", *ROOT.glob("web/scripts/spa/**/*.ts")]
+    sources = [*scripts, *ROOT.glob("web/src/**/*.ts"), *ROOT.glob("web/src/**/*.tsx")]
+    site = web(read(path for path in sources if ".test." not in path.name and ROOT / "web/src/test" not in path.parents))
+    if stale := NO_EFFECT - site - {"DEV"}:
+        raise Problem(f"NO_EFFECT has names that the web sources no longer mention: {sorted(stale)}")
+    container = set(re.findall(r"\{\$([A-Z0-9_]+)", (ROOT / "web/Caddyfile").read_text()))
+    container |= set(re.findall(r"\$\{?([A-Z][A-Z0-9_]+)", (ROOT / "web/start.sh").read_text()))
+    composed = compose((ROOT / "compose.yaml").read_text())
+    text, example = ((ROOT / name).read_text(encoding="utf-8") for name in (REFERENCE, EXAMPLE))
+    return compare(api, site - NO_EFFECT - PLUMBING, container, composed, text, example), len(reference(text))
+
+
+def self_test():
+    global PATTERNS
+    kept, PATTERNS = PATTERNS, {"A_{key}_B": ["ONE"], "{key}_CLIENT_ID": ["acme"]}
+
+    def names(**files):
+        base = {"base.rs": '''fn f(){env::var(format!("A_{key}_B"));["ONE"];}
+            fn g(){match p {\n"acme" => pair(&provider.to_uppercase()),\n_ => read(&format!("{key}_CLIENT_ID"))}}'''}
+        files = base | {f"{name}.rs": text for name, text in files.items()}
+        return set(rust({Path("src") / name: text for name, text in files.items()})) - {"A_ONE_B", "ACME_CLIENT_ID"}
+
+    def refused(action):
+        try:
+            action()
+        except Problem:
+            return True
+        return False
+
+    try:
+        assert names(a='fn f(){env::var("PORT"); std::env::var_os(\n "X_Y")}') == {"PORT", "X_Y"}
+        assert names(a='// env::var("OLD")\n/* env::var("OLD") */ fn f(){log("env::var(\\"OLD\\")")}') == set()
+        # A name in a list, behind a closure, or given to a private function of a parent module
+        assert names(a='fn f(){["P_Q","R_S"].iter().all(|k| env::var(k).is_ok())}') == {"P_Q", "R_S"}
+        assert names(a='fn get(key: &str){env::var(key)}', b='fn f(){super::get("T_U"); other("V_W")}') == {"T_U"}
+        assert refused(lambda: names(a="pub fn get(key: &str){env::var(key)}"))
+        # Tests do not count, but code for anything except tests does
+        assert names(a='#[cfg(test)]\nmod tests { fn f(){env::var("T")} }\nfn g(){env::var("U")}') == {"U"}
+        assert names(a='#[cfg(all(test, feature = "queue-rehearsal"))]\nmod b;', **{"a/b": 'fn f(){env::var("T")}'}) == set()
+        assert names(a='#[cfg(not(test))]\nfn f(){env::var("U")}') == {"U"}
+        assert refused(lambda: names(a='fn f(){env::vars()}'))
+        assert refused(lambda: names(a='use std::{env::var, fs}; fn f(){var("U")}'))
+        assert refused(lambda: names(a='fn f(){env::var(format!("NEW_{key}"))}'))
+        assert refused(lambda: names(a='fn f(){match p {\n"acme" | "other" => pair(&p.to_uppercase()), _ => env::var(k)}}'))
+
+        assert web({"a.ts": "process.env.A_B ?? import.meta.env.C; env?.D\n// env.E"}) == {"A_B", "C", "D"}
+        assert refused(lambda: web({"a.ts": "const { A } = process.env;"}))
+        assert refused(lambda: web({"a.ts": "process.env[name]"}))
+
+        composed = compose("x:\n  A: ${A:?}\n  B: ${C:-7}\n  D: x\n  # ${E}\n  - $${F}\n")
+        assert composed == ({"A": None, "C": "7"}, {"B", "D"}), composed
+        head = "## Email\n| Variable | Where | Required | Default | Notes |\n| --- | --- | --- | --- | --- |\n"
+        good = [
+            "| `A` | `.env` | Yes | None | x |", "| `C` | `.env` | No | `7` | x |", "| `D` | Fixed | No | x | x |",
+            "| `G`, `H` | `.env.integrations` | No | None | x |", "| `I` | Build | No | None | x |", "| `J` | Command | No | None | x |",
+        ]
+        api = {name: {Path("src/a.rs")} for name in "AGHD"} | {"J": {Path("src/bin/a.rs")}}
+
+        def run(rows, example="# Text\n#G=\n#H=1\n"):
+            return compare(api, {"I"}, set(), composed, head + "\n".join(rows), example)
+
+        assert run(good) == [], run(good)
+        assert len(run(good[1:])) == 1 and len(run([*good, "| `K` | Build | No | None | x |"])) == 1
+        for at, change in [(0, ("Yes", "No")), (1, ("`7`", "`8`")), (2, ("Fixed", "`.env`")), (5, ("Command", "Build"))]:
+            assert len(run([*good[:at], good[at].replace(*change), *good[at + 1:]])) == 1, change
+        assert run(good, "#G=\n") and run(good, "#G=\n#H=\n#C=\n") and run(good, "#G=\nH=1\n")
+    finally:
+        PATTERNS = kept
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+    elif sys.argv[1:]:
+        sys.exit("Usage: scripts/settings.py [--self-test]")
+    else:
+        try:
+            problems, count = check()
+        except Problem as problem:
+            sys.exit(str(problem))
+        if problems:
+            sys.exit("\n".join(problems))
+        print(f"{REFERENCE} lists all {count} settings")

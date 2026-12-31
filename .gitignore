@@ -20,6 +20,7 @@ coverage
 # Local configuration and generated credentials
 .env.*
 !.env.example
+!.env.integrations.example
 *.pem
 *.p8
 *.key

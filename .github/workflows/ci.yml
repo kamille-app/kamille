@@ -79,6 +79,7 @@ jobs:
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --manifest-path api/Cargo.toml --all --check
       - run: python3 scripts/crate-layers.py --self-test && python3 scripts/crate-layers.py
+      - run: python3 scripts/settings.py --self-test && python3 scripts/settings.py
       - run: cargo fetch --locked --manifest-path api/Cargo.toml
       - run: python3 scripts/rust-notices.py --check --strict
       - run: cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
