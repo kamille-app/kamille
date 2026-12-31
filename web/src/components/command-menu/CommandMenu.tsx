@@ -1,4 +1,4 @@
-import { SearchIcon } from "lucide-react";
+import { Loader2, SearchIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CommandShortcut } from "@/components/ui/command-shortcut";
@@ -15,6 +15,9 @@ import {
 export const commandDialog = onDemand(() =>
   import("./CommandDialog").then((file) => file.CommandDialog)
 );
+
+/** A window that opens sooner needs no sign that it is coming. */
+const SHOW_OPENING_MS = 150;
 
 /**
  * The search button and its shortcuts. The window they open loads the first
@@ -59,27 +62,43 @@ export function CommandMenu() {
   }, []);
 
   // Keys pressed right after the shortcut are for the search, not for the
-  // page behind it.
+  // page behind it. Someone who goes on to another field is done with it.
   const waiting = open && !CommandDialog;
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!waiting) return;
+    const before = document.activeElement;
+    const movedOn = () => {
+      if (document.activeElement === before) return false;
+      onOpenChange(false);
+      return true;
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       const { key } = event;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || movedOn()) return;
       if (key === "Escape") onOpenChange(false);
       else if (key === "Backspace") setQuery((text) => text.slice(0, -1));
       else if ([...key].length === 1) setQuery((text) => text + key);
-      else if (key !== "Enter" && key !== "Tab") return;
+      // Tab goes to the next field, which gives up the search.
+      else if (key !== "Enter") return;
       event.preventDefault();
       event.stopPropagation();
     };
+    const timer = setTimeout(() => setSlow(true), SHOW_OPENING_MS);
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    window.addEventListener("focusin", movedOn);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("focusin", movedOn);
+    };
   }, [waiting, onOpenChange]);
 
   return (
     <>
       <Button
+        aria-busy={slow || undefined}
         aria-keyshortcuts="Control+K Meta+K"
         className="gap-2 text-muted-foreground max-lg:size-9 max-lg:px-0 lg:w-56 lg:justify-start"
         data-app-chrome="search"
@@ -89,12 +108,17 @@ export function CommandMenu() {
         size="sm"
         variant="outline"
       >
-        <SearchIcon />
-        <span className="sr-only lg:not-sr-only">Search or jump to…</span>
+        {slow ? <Loader2 className="animate-spin" /> : <SearchIcon />}
+        <span className="sr-only lg:not-sr-only">
+          {slow ? "Opening search…" : "Search or jump to…"}
+        </span>
         <CommandShortcut aria-hidden className="hidden lg:inline-flex">
           {isMac ? "⌘K" : "Ctrl K"}
         </CommandShortcut>
       </Button>
+      <span className="sr-only" role="status">
+        {slow ? "Opening search" : ""}
+      </span>
       {CommandDialog ? (
         <CommandDialog
           onOpenChange={onOpenChange}
