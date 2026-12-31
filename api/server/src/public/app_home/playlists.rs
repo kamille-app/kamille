@@ -1,6 +1,5 @@
 use super::*;
 use crate::{
-    database::PREPARE,
     js_trim,
     pagination::{invalid, param},
 };
@@ -140,20 +139,9 @@ pub(super) async fn list(
         Ok(c) => c,
         Err(r) => return Ok(r),
     };
-    let metadata = sqlx::query_as::<_, (String, Value)>(
-        "SELECT playlist_id,jsonb_build_object(
-            'listed',floor(extract(epoch FROM listed_until)*1000),
-            'read',floor(extract(epoch FROM read_until)*1000),
-            'count',item_count,'refused',refused,'complete',complete,'stored',stored)
-         FROM public.kamille_api_music_playlists WHERE user_id=$1 AND binding=$2
-         ORDER BY position NULLS FIRST,playlist_id",
-    )
-    .bind(&user.id)
-    .bind(&cache.binding)
-    .persistent(*PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(ApiError::mobile)?;
+    let metadata = music::outbound::reads::playlists(&pool, &user.id, &cache.binding)
+        .await
+        .map_err(ApiError::mobile)?;
     let assets = cache
         .resources(
             metadata
