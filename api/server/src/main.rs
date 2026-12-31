@@ -136,13 +136,15 @@ pub(crate) use kamille_shared::{
     auth::User,
     dates::{calendar_date, iso, time_filter, web_date, zone_shape},
     ids::{mobile_key, parse_uuid},
+    json,
     text::{js_trim, picture_id, query_number},
     write_auth,
 };
 mod pagination {
     pub(crate) use kamille_platform::reply::invalid;
     pub(crate) use kamille_shared::pagination::{
-        decode_cursor, decode_text_cursor, encode_cursor, is_timestamp, page_value, param,
+        cursor_issue, decode_cursor, decode_text_cursor, encode_cursor, is_timestamp, limit,
+        page_value, param,
     };
 }
 
