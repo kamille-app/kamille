@@ -42,6 +42,26 @@ HTTP behavior and queue interoperability with disposable PostgreSQL 16 and
 Redis instances. Keep the web dependencies installed for the queue test.
 The Compose rehearsal runs in a separate job.
 
+## Dependencies and base images
+
+Base images are pinned by digest next to their tag. The digests name the
+multi-platform index, so AMD64 and ARM64 builds use the same line. Actions
+are pinned by commit. [Dependabot](../.github/dependabot.yml) proposes newer
+pins every week. It cannot read `dockerfile_inline`, so update the storage
+images in `compose.yaml` by hand.
+
+The [advisory check](../.github/workflows/advisories.yml) compares
+`api/Cargo.lock` and `web/bun.lock` with the public [OSV](https://osv.dev)
+data every week and keeps the result in one issue. These runs never fail,
+because GitHub lists them under the newest commit on `main`. A pull request
+that changes a lockfile fails only if it adds an advisory. To run the same
+lookup locally with [osv-scanner](https://github.com/google/osv-scanner/releases)
+and `jq`, use
+
+```sh
+bash scripts/advisories.sh /path/to/osv-scanner
+```
+
 ## Publish a rolling release
 
 The publisher uses the run's built-in GitHub token with `packages: write`.
