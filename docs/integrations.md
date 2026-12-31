@@ -268,7 +268,8 @@ the limits from Strava's answers and waits when they are used up.
   limit. If Strava refuses someone because of it, Kamille can only say that it
   couldn't connect.
 - **Callback.** `https://kamille.example.org/api/integrations/strava/callback`
-- **Scopes.** `read,activity:read_all`
+- **Scopes.** `read,activity:read_all`. Strava lets a person untick the second
+  one. Kamille then does not connect and says why.
 - **One Kamille account per athlete.** A Strava account that is connected to
   one Kamille account cannot be connected to a second one.
 

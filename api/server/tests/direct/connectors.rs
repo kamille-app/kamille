@@ -50,7 +50,7 @@ pub async fn run(client: &Client, cookie: &str) {
     )
     .await;
     check(get("integrations/google-calendar/connect"), 404).await;
-    for slug in ["hardcover", "spotify", "whoop"] {
+    for slug in ["hardcover", "spotify", "strava", "whoop"] {
         let start = check(get(&format!("integrations/{slug}/connect")), 302).await;
         let url = Url::parse(start.headers()["location"].to_str().unwrap()).unwrap();
         let state = url
@@ -74,6 +74,17 @@ pub async fn run(client: &Client, cookie: &str) {
             cookies.push_str(c.split(';').next().unwrap());
         }
         let base = format!("{URL}/api/integrations/{slug}/callback");
+        // The person left out their private activities on Strava's page.
+        if slug == "strava" {
+            let query = format!("state={state}&code=unused&scope=read,activity:read");
+            let refused = client.get(format!("{base}?{query}"));
+            let refused = check(refused.header("cookie", &cookies), 302).await;
+            assert_eq!(
+                refused.headers()["location"],
+                "/dashboard/integrations?error=strava-scopes"
+            );
+            continue;
+        }
         let callback = |query: &str| {
             client
                 .get(format!("{base}?{query}"))

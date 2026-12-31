@@ -3,6 +3,7 @@
 # an isolated local cluster, otherwise use only the disposable CI service.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/wait-ready.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -243,14 +244,10 @@ printf 'requirepass %s\n' "$redis_password" >"$scratch/redis.conf"
 "${clean[@]}" redis-server "$scratch/redis.conf" --bind 127.0.0.1 --port "$redis_port" \
   --dir "$scratch" --save '' --appendonly no >"$scratch/redis.log" 2>&1 &
 redis_pid=$!
-for attempt in {1..50}; do
-  kill -0 "$redis_pid" || { echo "Redis exited" >&2; exit 1; }
-  if [[ $("${clean[@]}" REDISCLI_AUTH="$redis_password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; then
-    break
-  fi
-  sleep .1
-done
-[[ $("${clean[@]}" REDISCLI_AUTH="$redis_password" redis-cli -h 127.0.0.1 -p "$redis_port" PING) == PONG ]]
+redis_answers() {
+  [[ $("${clean[@]}" REDISCLI_AUTH="$redis_password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]
+}
+wait_ready Redis "$redis_pid" "$scratch/redis.log" redis_answers
 fixture_password=$("${clean[@]}" openssl rand -hex 24)
 "${owner[@]}" -v fixture="$fixture_password" <<'SQL'
 CREATE ROLE kamille_parity_fixture LOGIN PASSWORD :'fixture';
@@ -343,33 +340,22 @@ if [[ ${1:-} == --direct-only ]]; then
   exit 0
 fi
 
-wait_ready() {
-  local service=$1 pid=$2 url=$3
-  for attempt in {1..45}; do
-    if ! kill -0 "$pid" 2>/dev/null; then
-      echo "$service exited before readiness." >&2
-      return 1
-    fi
-    if [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$url") == 200 ]]; then
-      return 0
-    fi
-    sleep 1
-  done
-  echo "$service did not become ready." >&2
-  return 1
-}
-
 # Exercise live readiness on the public router. This pass intentionally runs
 # without workers, keeping the worker heartbeat fresh between fault injections.
-port=58080
+# The port is below those that a system gives to outgoing connections. Linux
+# refuses a listener on a port that such a connection had within the last minute.
+port=18080
 base="http://127.0.0.1:$port"
+server_ready() {
+  [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
+}
 "${owner[@]}" -c "INSERT INTO kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()) ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at"
 "${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
   KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 \
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
-wait_ready Rust "$rust_pid" "$base/readyz"
+wait_ready "The API" "$rust_pid" "$scratch/rust.log" server_ready
 # Ask this rehearsal build for a new check, since /readyz shares its answer
 # between callers for two seconds. A normal build ignores the query.
 assert_ready() {

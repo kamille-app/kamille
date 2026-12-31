@@ -82,6 +82,9 @@ docker compose run --rm cli admins list
 docker compose run --rm cli admins remove alex@example.test
 ```
 
+`admins add` prints the name and the address of the account that it changed.
+Check that it is the one you meant.
+
 An installation starts without an administrator and works without one. In this
 repository the role does two things:
 
@@ -115,9 +118,11 @@ docker compose run --rm cli features disable alex@example.test google_calendar
 `features list` without an address shows the names that this version knows.
 Other names are refused. The person may have to reload the page.
 
-Switching a feature off hides it and deletes nothing. Ask the person to
-disconnect Google Calendar before you switch it off. Afterwards they no longer
-can, and Kamille keeps the stored calendar and its access.
+Switching a feature off hides it and deletes nothing. While an account still has
+a connected Google Calendar, `features disable` refuses to switch it off. Ask the
+person to disconnect it first. If you add `--connected` at the end, it is switched
+off anyway. Then the person can no longer disconnect it, and Kamille keeps the
+stored calendar and its access.
 
 The commands print what they changed. Kamille keeps no history of operator
 commands.
