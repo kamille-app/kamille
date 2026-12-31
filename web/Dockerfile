@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4 AS build
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS build
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
@@ -9,7 +9,7 @@ COPY scripts/spa ./scripts/spa
 ARG VITE_KAMILLE_REVISION
 RUN bun run build:spa && bun --no-env-file scripts/spa/caddy.ts
 
-FROM caddy:2.11.9-alpine
+FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 COPY public/license.txt public/notices.txt /usr/share/doc/kamille/
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist/caddy/spa.caddy /etc/caddy/spa.caddy

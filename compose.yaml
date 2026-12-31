@@ -4,7 +4,7 @@ x-migration: &migration
 
 services:
   db:
-    image: postgres:16-bookworm
+    image: postgres:16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
     environment:
       POSTGRES_DB: kamille
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -58,7 +58,7 @@ services:
       context: .
       dockerfile_inline: |
         FROM chainguard/minio-client@sha256:6a9ec3c97c997ae7b7af935f4835b22ae0cbef479bc0af3db181cade4282ca3d AS mc
-        FROM alpine:3.23
+        FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
         COPY --from=mc /usr/bin/mc /usr/local/bin/mc
         USER 65532:65532
     depends_on: [storage]

@@ -1,5 +1,5 @@
 # Build from the repository root.
-FROM rust:1-bookworm AS build
+FROM rust:1-bookworm@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e19 AS build
 WORKDIR /app/api
 ENV CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 COPY api/Cargo.toml api/Cargo.lock ./
@@ -13,12 +13,12 @@ COPY api/server/src/ server/src/
 COPY api/server/templates/ server/templates/
 RUN touch crates/*/src/lib.rs server/src/lib.rs && cargo build --jobs 4 --release --locked -p kamille-api --bins
 
-FROM oven/bun:1.4.4 AS grants
+FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS grants
 WORKDIR /app
 COPY api/reader.json api/grants.ts api/writer-grants.ts ./
 RUN bun --no-env-file grants.ts > reader.sql && bun --no-env-file writer-grants.ts > writer.sql
 
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates postgresql-client curl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app/api/target/release/kamille /app/api/target/release/kamille-api /app/api/target/release/kamille-migrate /usr/local/bin/
