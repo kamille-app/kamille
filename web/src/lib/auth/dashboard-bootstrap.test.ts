@@ -231,9 +231,15 @@ it("never admits a cached account or redirects on a failed or malformed lookup",
   queryClient.setQueryData(["user"], sam);
   fetchMock
     .mockResolvedValueOnce(new Response("secret", { status: 503 }))
+    .mockResolvedValueOnce(
+      Response.json(
+        { error: "Kamille is busy." },
+        { status: 503, headers: { "Retry-After": "5" } }
+      )
+    )
     .mockResolvedValueOnce(Response.json({ user: {} }))
     .mockResolvedValueOnce(new Response("<html>"));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await expect(load()).rejects.toThrow("Could not check your session");
     expect(queryClient.getQueryData(["user"])).toEqual(sam);
   }

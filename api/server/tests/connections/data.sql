@@ -1,5 +1,5 @@
--- Three accounts with every service connected, and with data from each. Every id
--- says whose row it is by its first letter.
+-- Three accounts with every service connected and with data from each, and one
+-- without any. Every id says whose row it is by its first letter.
 SET TIME ZONE 'UTC';
 CREATE FUNCTION pg_temp.id(who text, n integer) RETURNS uuid LANGUAGE sql AS
  $$ SELECT (who||'0000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
@@ -8,6 +8,8 @@ INSERT INTO people VALUES('a','web'),('b','app'),('c','stays');
 
 INSERT INTO public."user"(id,name,email,created_at,updated_at)
  SELECT name,name,name||'@example.invalid',now(),now() FROM people;
+INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('new','new','new@example.invalid',now(),now());
+INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at) VALUES('new','new','new',now()+interval '1 hour',now(),now());
 -- The cookie of the website and the token of the app.
 INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
  SELECT p||name,name,p||name,now()+interval '1 hour',now(),now() FROM people, unnest(ARRAY['','app_']) p;
@@ -123,7 +125,8 @@ INSERT INTO public.apple_health_streams(id,connection_id,key,kind,type,source) O
 INSERT INTO public.apple_health_samples(uuid,start_at,value,connection_id,stream_id)
  SELECT pg_temp.id(who,172),now(),10,ascii(who),ascii(who) FROM people;
 
-INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) SELECT name,'google_calendar',now() FROM people;
+INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) SELECT name,'google_calendar',now() FROM people
+ UNION ALL SELECT 'new','google_calendar',now();
 INSERT INTO public.calendar_sources(id,account_id,user_id,google_calendar_id,name,is_primary,access_role,selected,created_at,updated_at)
  SELECT pg_temp.id(who,180),id,name,'main','Main',true,'owner',true,now(),now() FROM links WHERE slug='google-calendar';
 INSERT INTO public.calendar_events(id,source_id,user_id,google_event_id,title,all_day,start_date,end_date,busy,status,created_at,updated_at)

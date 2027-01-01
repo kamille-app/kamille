@@ -2,11 +2,11 @@
 //! catalogue requests and import processing are typed jobs for the worker.
 mod books;
 pub(super) mod imports;
-pub(super) mod jobs;
+mod jobs;
 pub(super) mod preview;
 pub(super) mod screens;
 mod watch;
-use super::{Contract, Repeat, Writer, contract, files, input::Input};
+use super::{Contract, Repeat, Writer, contract, input::Input};
 use crate::{
     ApiError, User, book_connection::HardcoverContext, catalog_search, database::PREPARE,
     import_states, js_trim, pagination::param, parse_uuid, web_watching,
@@ -19,7 +19,12 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
-use kamille_platform::settings;
+use kamille_api::jobs::{book_catalogue, screen_catalogue};
+use kamille_platform::{
+    catalogue,
+    files::{self, FileStore},
+    media_jobs, settings,
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;

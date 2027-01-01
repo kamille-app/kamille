@@ -14,6 +14,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post, put},
 };
+use kamille_platform::files;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -159,7 +160,6 @@ fn paused() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
-pub(crate) use super::files::avatar as recipe_avatar;
 pub(crate) async fn recipe_photo(
     writer: &Writer,
     viewer: &str,
@@ -167,17 +167,14 @@ pub(crate) async fn recipe_photo(
     file: Uuid,
 ) -> (Option<String>, Option<String>) {
     let url = |variant| async move {
-        let response = super::files::redirect(writer, owner, file, variant, owner != viewer)
-            .await
-            .ok()?;
-        Some(
-            response
-                .headers()
-                .get("location")?
-                .to_str()
-                .ok()?
-                .to_owned(),
-        )
+        let link = files::link(
+            writer.0.as_ref(),
+            Some(owner),
+            file,
+            variant,
+            owner != viewer,
+        );
+        files::shown(link.await)
     };
     tokio::join!(url(None), url(Some("medium")))
 }
@@ -402,7 +399,7 @@ async fn search(
     }
     let (found, sources) = providers::find(reader, user, q)
         .await
-        .map_err(|_| failed())?;
+        .map_err(unless_busy)?;
     let items: Vec<_> = found.iter().filter_map(food).collect();
     Ok(Json(json!({"items":items,"nextCursor":null,"sources":sources})).into_response())
 }

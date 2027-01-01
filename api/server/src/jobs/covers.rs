@@ -1,10 +1,10 @@
 //! A cursor walks a reader's books in stable order. Unavailable sources
 //! wait until the scan finishes so they cannot starve later books.
-use super::storage::Store;
 use bullmq::{
     Queue,
     types::{BackoffStrategy, RemoveOnFinish},
 };
+use kamille_platform::files::Covers;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -37,7 +37,7 @@ struct Book {
 
 async fn copy(
     db: &PgPool,
-    store: &impl Store,
+    store: &impl Covers,
     user: Option<&str>,
     book: &Book,
     ticket: Option<&Value>,
@@ -76,7 +76,7 @@ async fn copy(
 }
 
 // Shared catalogue copies have no account and never borrow a user's key space.
-pub(super) async fn catalog(db: &PgPool, store: &impl Store, daily: i32) -> Result<Value, ()> {
+pub(super) async fn catalog(db: &PgPool, store: &impl Covers, daily: i32) -> Result<Value, ()> {
     let ticket =
         sqlx::query_scalar::<_, Value>("SELECT public.kamille_worker_catalog_claim('covers',$1)")
             .bind(daily)
@@ -123,7 +123,7 @@ pub(super) async fn catalog(db: &PgPool, store: &impl Store, daily: i32) -> Resu
 pub(super) async fn run(
     db: &PgPool,
     queue: &Queue,
-    store: &impl Store,
+    store: &impl Covers,
     data: &Value,
 ) -> bullmq::Result<Value> {
     let invalid = || bullmq::Error::Unrecoverable("invalid cover cursor".into());
@@ -209,6 +209,6 @@ pub(super) async fn run(
     Ok(json!({"copied":copied,"failed":failed,"remaining":remaining}))
 }
 
-pub(super) async fn for_shelf(db: &PgPool, store: &impl Store, user: &str, id: Uuid, url: String) {
+pub(super) async fn for_shelf(db: &PgPool, store: &impl Covers, user: &str, id: Uuid, url: String) {
     let _ = copy(db, store, Some(user), &Book { id, url }, None).await;
 }

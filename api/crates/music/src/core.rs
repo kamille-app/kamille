@@ -1,7 +1,13 @@
-//! Types and rules. Nothing here knows a framework, the database or Spotify's API,
-//! or reads the clock: whoever calls it passes the time.
+//! Types and rules. Nothing here knows a framework or the database, or reads the clock:
+//! whoever calls it passes the time. Nothing here sends a request or knows the addresses
+//! of Spotify's API. The links to its website, which people open, are made here.
+//!
+//! `catalog`, `sync` and `answers` name the fields of Spotify's answers. Which of them
+//! count, and what happens when one is missing or odd, is a rule, and a test needs no
+//! server for it.
 use serde::Deserialize;
 
+pub(crate) mod answers;
 pub(crate) mod catalog;
 pub(crate) mod connection;
 pub(crate) mod details;

@@ -51,6 +51,7 @@ PUBLIC = "public data, asked for without anything of an account"
 # file: {address: reason}. By feature, so that two moves do not meet: keep the names.
 DIRECT = {
     # The server itself, platform, or several features
+    "crates/platform/src/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
     "crates/platform/src/mail.rs": {
         "https://api.cloudflare.com/client/v4/accounts/{account}/email/sending/send":
             "mail. EMAIL_DELIVERY stops it, and a stand-in must not look like a delivery",
@@ -59,11 +60,10 @@ DIRECT = {
         "https://kamille.app": OWN, "http://127.0.0.1:58081": OWN,
         "http://localhost:8080": OWN, "http://127.0.0.1:8080": OWN,
     },
-    "server/src/home_media.rs": {"https://image.tmdb.org/t/p/": PICTURES},
+    "crates/platform/src/posters.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     "server/src/jobs/push.rs": {
         "https://{host}/3/device/{device}": "push. Its tests give the sender another address",
     },
-    "server/src/public/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
     # music
     "crates/music/src/core/insights.rs": {
         "https://open.spotify.com/playlist/{id}": OPENED, "https://open.spotify.com/user/{oid}": OPENED,
@@ -91,7 +91,6 @@ DIRECT = {
     # watching
     "server/src/jobs/tmdb.rs": {"https://api.themoviedb.org/3/{endpoint}": "public data, asked for with the key of the installation"},
     "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/media_reads.rs": {"https://image.tmdb.org/t/p/w342": PICTURES},
     "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     # imports

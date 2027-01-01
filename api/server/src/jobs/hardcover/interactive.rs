@@ -1,5 +1,6 @@
 use super::{account::Session, facts, number, text};
-use crate::jobs::{book_cache, catalogue::Error};
+use crate::jobs::book_cache;
+use kamille_platform::catalogue::Error;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{

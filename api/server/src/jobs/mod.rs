@@ -4,7 +4,6 @@
 // By feature, as in main.rs.
 
 // The server itself, or several features
-pub mod catalogue;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod consumers;
 pub mod effects;
@@ -18,11 +17,13 @@ mod library_connection;
 
 // books
 mod book_cache;
+pub mod book_catalogue;
 mod covers;
 mod hardcover;
 
 // watching
 mod tmdb;
+pub use tmdb::interactive as screen_catalogue;
 
 // social
 mod social;
@@ -47,6 +48,8 @@ pub use todoist::rehearse_refresh;
 
 use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
 use kamille_platform::{
+    catalogue::Catalogue,
+    files::Store,
     jobs::{poll_problem, prune},
     settings,
 };
@@ -237,7 +240,7 @@ async fn notifications(db: &PgPool) -> Result<Value, ()> {
 async fn execute(
     plans: &impl check_ins::Plans,
     q: &bullmq::Queue,
-    store: &impl storage::Store,
+    store: &impl Store,
     name: &str,
     db: &PgPool,
     conn: &RedisConnectionOptions,
@@ -343,7 +346,7 @@ pub struct Runtime {
 }
 pub async fn start(
     plans: Option<impl check_ins::Plans>,
-    store: impl storage::Store,
+    store: impl Store,
     reader: PgPool,
 ) -> Result<Option<Runtime>, &'static str> {
     // Validate before launching any worker or changing recurring schedules.
@@ -583,7 +586,7 @@ pub async fn launch(
     database: &str,
     url: &str,
     media: bool,
-    store: impl storage::Store,
+    store: impl Store,
     plans: impl check_ins::Plans,
     reader: PgPool,
 ) -> Result<Runtime, &'static str> {
@@ -804,7 +807,7 @@ pub async fn launch(
     Ok(runtime)
 }
 
-async fn warm(db: &PgPool, store: &impl storage::Store) -> Result<Value, ()> {
+async fn warm(db: &PgPool, store: &impl Store) -> Result<Value, ()> {
     let (books, screen, cover) = tokio::join!(
         async {
             match (daily_limit("HARDCOVER"), settings::hardcover_catalog()) {
@@ -823,6 +826,10 @@ async fn warm(db: &PgPool, store: &impl storage::Store) -> Result<Value, ()> {
     Ok(json!({"hardcover":books?,"tmdb":screen?,"covers":cover?}))
 }
 impl Runtime {
+    pub fn catalogue(&self) -> Catalogue {
+        Catalogue::new(self.db.clone())
+    }
+
     pub fn health(&self) -> Vec<Box<dyn Fn() -> bool + Send + Sync>> {
         self.workers
             .iter()

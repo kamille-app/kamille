@@ -1,7 +1,10 @@
 //! Live Todoist history uses the same local task and project links as sync.
 //! Provider IDs are scoped to the owner before resolving links or titles.
 use super::*;
-use crate::public::week::todoist::client::{Error, Token};
+use crate::public::{
+    contract::Repeat,
+    week::todoist::client::{Error, Token},
+};
 use chrono::{Days, NaiveDateTime};
 use kamille_platform::outside;
 use tokio::time::{Duration, Instant, timeout_at};
@@ -285,6 +288,7 @@ impl Request<'_> {
         match self.fetch().await{
             Ok(data)=>Some(Json(data).into_response()),
             Err(Error::Reconnect)=>None,
+            Err(Error::Waited)=>Some((if self.app{Contract::App}else{Contract::Web}).busy(Repeat::Safe)),
             Err(_) if self.app=>Some((StatusCode::BAD_GATEWAY,Json(json!({"error":{"code":"todoist_unavailable","message":"Couldn't reach Todoist. Try again."}}))).into_response()),
             Err(_)=>Some(unavailable()),
         }

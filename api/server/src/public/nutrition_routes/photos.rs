@@ -2,14 +2,10 @@
 //! pixels. Commit the original claim and the final registry link together.
 pub(in crate::public) mod app;
 use super::*;
-use crate::{
-    database::PREPARE,
-    pagination::param,
-    public::{files, pictures},
-    recipe_reads::direct,
-};
+use crate::{database::PREPARE, pagination::param, recipe_reads::direct};
 use axum::extract::Query;
 use chrono::{DateTime, SecondsFormat, Utc};
+use kamille_platform::{files, pictures, uploads};
 use sqlx::{PgConnection, Postgres};
 use std::{
     collections::HashMap,
@@ -690,7 +686,7 @@ async fn process_for(
     tx.commit().await.map_err(db)?;
     // The durable erasure also runs after the original PUT link expires.
     let _ = files::remove(key).await;
-    files::variants(&writer, &user.id, copy, destination, &clean).await;
+    uploads::variants(&writer, &user.id, copy, destination, &clean).await;
     if let Some(receipt) = receipt {
         return Ok(Json(receipt).into_response());
     }
@@ -794,7 +790,7 @@ pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str
             .ok_or_else(unavailable)?
             .acquire()
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| ApiError::mobile(e).into_response())?;
         for (id, deadline) in uploads {
             let detail = match registry(&mut db, user, &Target::Meal(id), id, None, None).await {
                 Ok(d) if d["attached"] != true => d,
@@ -802,6 +798,7 @@ pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str
                 Err(e) if matches!(e.status(), StatusCode::NOT_FOUND | StatusCode::GONE) => {
                     continue;
                 }
+                Err(e) if contract::busy(&e).is_some() => return Err(e),
                 Err(_) => {
                     return Err(super::super::Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
                 }

@@ -14,7 +14,7 @@ use chrono::{DateTime, Duration, Utc};
 use kamille_platform::integration_key::Key;
 use regex::{Captures, Regex};
 use serde_json::{Map, Value, json};
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{PgPool, Row, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap},
     env,
@@ -77,8 +77,12 @@ enum Reply {
     /// Too many requests, and what `Retry-After` says.
     Wait(Option<&'static str>),
     Broken,
+    /// An answer that sends the job somewhere else.
+    Moved(&'static str),
+    /// Something that happens in the database before this answer comes.
+    Meanwhile(&'static str, Value),
 }
-use Reply::{Broken, Data, Refused, Status, Wait};
+use Reply::{Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -256,10 +260,36 @@ const EVERY_STATE: &str = "UPDATE integration_sync_state SET last_full_sync_at=N
     UPDATE spotify_playlist_reads SET retry_at=now()-interval '1 minute' WHERE playlist_id='Refused';
     UPDATE spotify_playlist_reads SET refresh_at=now()-interval '1 minute' WHERE playlist_id='Expired';
     UPDATE spotify_playlist_reads SET staged_snapshot_id='first',staged_offset=1 WHERE playlist_id='Unfinished'";
+/// Somebody else with the same account of Spotify and the same tokens. The jobs take the
+/// accounts in any order, and so it does not show which one came first.
+const TWIN: &str = "INSERT INTO \"user\"(id,name,email,created_at,updated_at) VALUES('twin','Twin','twin@example.test',now(),now());
+    CREATE TEMP TABLE twin AS SELECT (jsonb_populate_record(a,jsonb_build_object('id',gen_random_uuid(),'user_id','twin'))).* FROM integration_accounts a;
+    INSERT INTO integration_accounts SELECT * FROM twin;
+    INSERT INTO integration_sync_state SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_sync_state s,twin;
+    INSERT INTO spotify_feed_settings SELECT (jsonb_populate_record(s,jsonb_build_object('account_id',twin.id))).* FROM spotify_feed_settings s,twin;
+    INSERT INTO integration_credentials SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_credentials s,twin;
+    DROP TABLE twin";
+/// What `kamille_worker_spotify_link` changes for somebody who was connected before. The two
+/// tokens change places, so that the new ones differ from the old ones.
+const CONNECTED: &str = "UPDATE integration_credentials SET id=gen_random_uuid(),
+      access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv,
+      refresh_token_enc=access_token_enc,refresh_token_iv=access_token_iv,
+      expires_at=(now() AT TIME ZONE 'UTC')+interval '1 hour',
+      created_at=now() AT TIME ZONE 'UTC',updated_at=now() AT TIME ZONE 'UTC';
+    DELETE FROM integration_sync_runs;
+    UPDATE integration_sync_state SET last_status=NULL,last_error=NULL,last_full_sync_at=NULL";
+/// Everything that is kept for some time is past it. A person asks for a sync, too.
+const ALL_EXPIRED: &str = "DO $$ DECLARE name text; BEGIN FOR name IN SELECT table_name FROM information_schema.columns
+      WHERE table_schema='public' AND table_name LIKE 'spotify_%' AND column_name='expires_at' LOOP
+    EXECUTE format('UPDATE %I SET first_read_at=first_read_at-make_interval(days=>40),expires_at=expires_at-make_interval(days=>40)',name);
+    END LOOP; END $$;
+    INSERT INTO kamille_api_sync_jobs(account_id,generation,reason)
+    SELECT id,gen_random_uuid(),'manual' FROM integration_accounts ON CONFLICT DO NOTHING";
 const DAY_LATER: &str = "UPDATE integration_sync_state
     SET cursor=jsonb_set(cursor,'{unavailable,0,checkedAt}',to_jsonb((cursor#>>'{unavailable,0,checkedAt}')::bigint-86400000))";
 
-/// The first two ask for something else without `SPOTIFY_INSIGHTS`.
+/// The first four run again without `SPOTIFY_INSIGHTS` and without prepared statements.
+/// Two of them ask for something else then, and together they use every SQL function.
 const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "a whole library, nothing new, and then a sync by hand after changes",
@@ -277,6 +307,27 @@ const SCENARIOS: &[Scenario] = &[
         jobs: &[(Job::Poll, ""), (Job::Poll, ""), (Job::Poll, DAY_LATER)],
         answer: |ask| match ask.path {
             "/tracks" => Some(Data(json!({"tracks":[song("Old1"), null_song(), song("Old3")]}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "connecting another account of Spotify",
+        setup: "",
+        jobs: &[(Job::Link, "code"), (Job::Link, "code"), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Data(json!({"access_token":"linked","refresh_token":"kept","expires_in":3600,"scope":"user-library-read"}))),
+            ("/token", _) => Some(Data(json!({"access_token":"linked","refresh_token":"kept","expires_in":3600}))),
+            ("/me", 0) => Some(Data(json!({"id":"other"}))),
+            ("/me", 1) => Some(Data(json!({"id":"old name","account_id":"stable"}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "two accounts, of which the first one fails",
+        setup: TWIN,
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" if ask.before == 0 => Some(Status(500)),
             _ => small(ask),
         },
     },
@@ -509,14 +560,47 @@ const SCENARIOS: &[Scenario] = &[
         answer: small,
     },
     Scenario {
-        name: "connecting another account of Spotify",
+        name: "what was kept has expired, and nobody removed it yet",
         setup: "",
-        jobs: &[(Job::Link, "code"), (Job::Link, "code"), (Job::Poll, "")],
+        jobs: &[(Job::Poll, ""), (Job::Poll, ALL_EXPIRED), (Job::Drain, ALL_EXPIRED)],
+        answer: library,
+    },
+    Scenario {
+        name: "access that another process renews at the same time",
+        setup: EXPIRED,
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
         answer: |ask| match (ask.path, ask.job) {
-            ("/token", 0) => Some(Data(json!({"access_token":"linked","refresh_token":"kept","expires_in":3600,"scope":"user-library-read"}))),
-            ("/token", _) => Some(Data(json!({"access_token":"linked","refresh_token":"kept","expires_in":3600}))),
-            ("/me", 0) => Some(Data(json!({"id":"other"}))),
-            ("/me", 1) => Some(Data(json!({"id":"old name","account_id":"stable"}))),
+            ("/token", 0) => Some(Meanwhile(
+                "UPDATE integration_credentials SET access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv",
+                json!({"access_token":"late","refresh_token":"lost","expires_in":3600}),
+            )),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a person who connects again in the middle of a run",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/tracks", 0) => Some(Meanwhile("DELETE FROM integration_sync_runs", json!({"items":[]}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a person who connects again in the middle of a run, and has other access then",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/tracks", 0) => Some(Meanwhile(CONNECTED, json!({"items":[]}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "an answer that sends the job somewhere else",
+        setup: "",
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" => Some(Moved("/api.spotify.com/v1/me/tracks")),
             _ => small(ask),
         },
     },
@@ -553,9 +637,10 @@ struct Running {
     asked: Vec<Value>,
     before: HashMap<String, usize>,
 }
-type Service = Arc<Mutex<Option<Running>>>;
+/// The jobs that run, and the database for what happens meanwhile.
+type Service = (Arc<Mutex<Option<Running>>>, PgPool);
 
-async fn spotify(State(service): State<Service>, request: Request) -> Response {
+async fn spotify(State((service, owner)): State<Service>, request: Request) -> Response {
     let (parts, body) = request.into_parts();
     let body = String::from_utf8(to_bytes(body, 4096).await.unwrap().into()).unwrap();
     let address = parts.uri.to_string();
@@ -566,19 +651,6 @@ async fn spotify(State(service): State<Service>, request: Request) -> Response {
         .path()
         .trim_start_matches("/api.spotify.com/v1")
         .trim_start_matches("/accounts.spotify.com/api");
-    let mut service = service.lock().unwrap();
-    let running = service.as_mut().unwrap();
-    let before = running.before.entry(path.to_owned()).or_default();
-    let ask = Ask {
-        path,
-        query: &query,
-        token,
-        job: running.job,
-        before: *before,
-        start: running.start,
-    };
-    *before += 1;
-    let reply = (running.answer)(&ask).unwrap_or_else(|| panic!("{address}"));
     let mut form: Vec<(String, String)> = url::form_urlencoded::parse(body.as_bytes())
         .into_owned()
         .collect();
@@ -587,7 +659,22 @@ async fn spotify(State(service): State<Service>, request: Request) -> Response {
     if !form.is_empty() {
         asked["form"] = json!(form.into_iter().collect::<BTreeMap<_, _>>());
     }
-    running.asked.push(asked);
+    let reply = {
+        let mut running = service.lock().unwrap();
+        let running = running.as_mut().unwrap();
+        running.asked.push(asked);
+        let before = running.before.entry(path.to_owned()).or_default();
+        let ask = Ask {
+            path,
+            query: &query,
+            token,
+            job: running.job,
+            before: *before,
+            start: running.start,
+        };
+        *before += 1;
+        (running.answer)(&ask).unwrap_or_else(|| panic!("{address}"))
+    };
     match reply {
         Data(data) => axum::Json(data).into_response(),
         Status(code) => (StatusCode::from_u16(code).unwrap(), "{}").into_response(),
@@ -604,6 +691,11 @@ async fn spotify(State(service): State<Service>, request: Request) -> Response {
             reply
         }
         Broken => "<html>".into_response(),
+        Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
+        Meanwhile(sql, data) => {
+            sqlx::raw_sql(sql).execute(&owner).await.unwrap();
+            axum::Json(data).into_response()
+        }
     }
 }
 
@@ -740,7 +832,7 @@ async fn play(
     for sql in [
         "DELETE FROM kamille_api_provider_jobs",
         "DELETE FROM app_problems",
-        "DELETE FROM public.\"user\" WHERE id='me'",
+        "DELETE FROM public.\"user\" WHERE id IN ('me','twin')",
         "INSERT INTO public.\"user\"(id,name,email,created_at,updated_at) VALUES('me','Me','me@example.test',now(),now())",
     ] {
         sqlx::query(sql).execute(owner).await.unwrap();
@@ -765,7 +857,7 @@ async fn play(
     .await
     .unwrap();
     sqlx::raw_sql(scenario.setup).execute(owner).await.unwrap();
-    *service.lock().unwrap() = Some(Running {
+    *service.0.lock().unwrap() = Some(Running {
         start,
         answer: scenario.answer,
         job: 0,
@@ -783,7 +875,7 @@ async fn play(
             sqlx::raw_sql(before).execute(owner).await.unwrap();
         }
         {
-            let mut service = service.lock().unwrap();
+            let mut service = service.0.lock().unwrap();
             let running = service.as_mut().unwrap();
             running.job = number;
             running.before.clear();
@@ -794,7 +886,7 @@ async fn play(
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };
         let mut asked = {
-            let mut service = service.lock().unwrap();
+            let mut service = service.0.lock().unwrap();
             json!(std::mem::take(&mut service.as_mut().unwrap().asked))
         };
         times.replace(&mut asked);
@@ -821,7 +913,10 @@ async fn spotify_sync_answers() {
         let options = PgPoolOptions::new().max_connections(1);
         let options = options.after_connect(|db, _| {
             Box::pin(async move {
-                let utc = sqlx::query("SET timezone='UTC'").execute(db).await;
+                let utc = sqlx::query("SET timezone='UTC'")
+                    .persistent(false)
+                    .execute(db)
+                    .await;
                 utc.map(|_| ())
             })
         });
@@ -831,16 +926,23 @@ async fn spotify_sync_answers() {
     let worker = connect("JOBS_WORKER_URL").await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     kamille_platform::outside::stand_in_at(listener.local_addr().unwrap());
-    let service = Service::default();
+    let service: Service = (Arc::default(), owner.clone());
     let app = Router::new().fallback(spotify).with_state(service.clone());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let insights = env::var("SPOTIFY_INSIGHTS").as_deref() != Ok("off");
-    let scenarios = if insights { SCENARIOS } else { &SCENARIOS[..2] };
+    let scenarios = if insights { SCENARIOS } else { &SCENARIOS[..4] };
     let mut answers = vec![];
     for scenario in scenarios {
         answers.extend(play(&owner, &worker, &service, scenario).await);
     }
     server.abort();
+    // Behind a transaction pooler the next statement may come to another connection.
+    if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
+        let kept = sqlx::raw_sql("SELECT statement FROM pg_prepared_statements");
+        let kept = kept.fetch_all(&worker).await.unwrap();
+        let kept: Vec<String> = kept.iter().map(|row| row.get(0)).collect();
+        assert!(kept.is_empty(), "these stay prepared: {kept:#?}");
+    }
 
     let found = answers.join("\n") + "\n";
     let (name, expected) = if insights {

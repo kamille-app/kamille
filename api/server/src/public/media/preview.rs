@@ -1,5 +1,5 @@
 use super::*;
-use crate::media_reads::Posters;
+use kamille_platform::posters::Posters;
 
 pub(in crate::public) async fn page(
     reader: &PgPool,
@@ -14,7 +14,7 @@ pub(in crate::public) async fn page(
         Some(
             Posters::load(reader)
                 .await
-                .map_err(|e| e.repeat(Repeat::Safe).into_response())?,
+                .map_err(|e| ApiError::mobile(e).repeat(Repeat::Safe).into_response())?,
         )
     } else {
         None

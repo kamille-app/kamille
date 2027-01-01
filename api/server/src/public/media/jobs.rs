@@ -1,89 +1,5 @@
 use super::*;
 use axum::{extract::Query, http::Uri};
-use tokio::time::{Duration, Instant, sleep};
-
-pub(in crate::public) async fn queue<'a>(
-    executor: impl sqlx::Executor<'a, Database = sqlx::Postgres>,
-    user: &str,
-    action: &str,
-    payload: Value,
-) -> Result<Uuid, Response> {
-    let id = Uuid::new_v4();
-    let queued = sqlx::query_scalar::<_, bool>("SELECT public.kamille_api_media_job($1,$2,$3,$4)")
-        .bind(user)
-        .bind(id)
-        .bind(action)
-        .bind(payload)
-        .persistent(*PREPARE)
-        .fetch_one(executor)
-        .await
-        .map_err(database)?;
-    if !queued {
-        return Err(
-            ApiError::Web(StatusCode::TOO_MANY_REQUESTS, "Too many requests").into_response(),
-        );
-    }
-    Ok(id)
-}
-
-pub(super) async fn run(
-    pool: &PgPool,
-    user: &str,
-    action: &str,
-    payload: Value,
-) -> Result<Value, Response> {
-    let id = queue(pool, user, action, payload).await?;
-    let deadline = Instant::now() + Duration::from_secs(33);
-    let mut delay = 100;
-    // No connection or transaction is held while the worker runs.
-    while Instant::now() < deadline {
-        sleep(Duration::from_millis(delay)).await;
-        delay = (delay * 2).min(500);
-        let Some(mut reply) =
-            sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_api_media_result($1,$2)")
-                .bind(user)
-                .bind(id)
-                .persistent(*PREPARE)
-                .fetch_one(pool)
-                .await
-                // The job is queued, so a repeat would queue it again. With the switches
-                // of compose.yaml nothing gets here. Without them another program has
-                // to take the job: no worker in this repository does.
-                .map_err(|e| saved(ApiError::database(e, "Failed to update media")))?
-        else {
-            continue;
-        };
-        let status = reply["status"]
-            .as_u64()
-            .and_then(|x| u16::try_from(x).ok())
-            .and_then(|x| StatusCode::from_u16(x).ok())
-            .ok_or_else(unavailable)?;
-        let body = reply["body"].take();
-        if status == StatusCode::OK {
-            return Ok(body);
-        }
-        if !(status.is_client_error() || status.is_server_error()) {
-            return Err(unavailable());
-        }
-        let mut response = (status, Json(body)).into_response();
-        if let Some(seconds) = reply["retryAfter"].as_u64() {
-            response.headers_mut().insert("retry-after", seconds.into());
-        }
-        return Err(response);
-    }
-    Err(unavailable())
-}
-
-/// A job that only stores something in the catalogue. It can be asked for again.
-pub(super) async fn fetch(
-    pool: &PgPool,
-    user: &str,
-    action: &str,
-    payload: Value,
-) -> Result<Value, Response> {
-    let reply = run(pool, user, action, payload).await;
-    reply.map_err(|r| Contract::Web.repeat(r, Repeat::Safe))
-}
 
 fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {
     let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
@@ -171,7 +87,7 @@ pub(super) async fn handoff(
 ) -> Result<Response, Response> {
     let catalogue = req
         .extensions()
-        .get::<kamille_api::jobs::catalogue::Catalogue>()
+        .get::<kamille_platform::catalogue::Catalogue>()
         .cloned();
     let uri = req.uri().clone();
     req.headers_mut().remove("x-kamille-tmdb");
@@ -192,7 +108,7 @@ pub(super) async fn handoff(
     if matches!(
         action,
         "search-screens" | "catalog-title" | "movie-credits" | "movie-person"
-    ) && imports::enabled(false)
+    ) && catalogue::enabled(false)
         && let Some(ref native) = catalogue
     {
         return super::screens::read(
@@ -206,7 +122,7 @@ pub(super) async fn handoff(
         .await;
     }
     if action == "search-books"
-        && imports::enabled(true)
+        && catalogue::enabled(true)
         && let Some(catalogue) = catalogue
     {
         return catalog_search::provider_books(
@@ -220,7 +136,7 @@ pub(super) async fn handoff(
         .map_err(IntoResponse::into_response);
     }
     if (action.starts_with("goodreads-") || action.starts_with("letterboxd-"))
-        && imports::enabled(action.starts_with("goodreads-"))
+        && catalogue::enabled(action.starts_with("goodreads-"))
     {
         return preview::page(
             &reader,
@@ -232,7 +148,7 @@ pub(super) async fn handoff(
         .await
         .map(|v| Json(v).into_response());
     }
-    let reply = run(
+    let reply = media_jobs::run(
         writer.0.as_ref().ok_or_else(unavailable)?,
         &user.id,
         action,

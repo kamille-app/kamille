@@ -1,6 +1,6 @@
 use super::{
     database,
-    direct_busy::{come_back, hold, reads, tool, turns},
+    direct_busy::{call_again, come_back, hold, reads, tool, turns},
     direct_busy_media::keyed,
     direct_connector_handshake::grant,
     direct_sharing::{Person, Way, body},
@@ -167,9 +167,7 @@ async fn counter(person: &Person<'_>, auth: &PgPool, bearer: &str) {
     );
     held.rollback().await.unwrap();
     for reply in [logged, listed] {
-        assert_eq!(reply["isError"], true, "{reply}");
-        let text = reply["content"][0]["text"].as_str().unwrap();
-        assert!(text.contains("Nothing was wrong"), "{text}");
+        call_again(&reply);
     }
     assert_eq!(count().await, before);
     for _ in 0..2 {

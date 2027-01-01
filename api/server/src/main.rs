@@ -314,7 +314,7 @@ async fn main() -> Result<(), &'static str> {
         writer
             .clone()
             .map(|w| expenditure::plan_reads::WorkerPlans(pool.clone(), w)),
-        public::FileStore,
+        kamille_platform::files::FileStore,
         pool.clone(),
     )
     .await?;

@@ -137,11 +137,11 @@ impl Upload {
             })
             .await
             .ok(),
-            Err(ApiError::Web(StatusCode::NOT_FOUND, _)) if self.mobile.is_some() => {
+            Err(files::Error::Missing) if self.mobile.is_some() => {
                 self.end("release", &file["lease"]).await?;
                 return Err(crate::public::app_imports::error("not_uploaded"));
             }
-            Ok(_) | Err(ApiError::Web(StatusCode::BAD_REQUEST | StatusCode::NOT_FOUND, _)) => {
+            Ok(_) | Err(files::Error::TooLarge | files::Error::Missing) => {
                 Some(Err(REFUSED.into()))
             }
             Err(_) => None,

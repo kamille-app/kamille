@@ -6,6 +6,8 @@
 mod app_home;
 mod bootstrap;
 mod browser;
+#[cfg(test)]
+mod busy_reads;
 mod external;
 mod features;
 mod files;
@@ -19,17 +21,13 @@ pub(crate) mod notifications;
 #[cfg(test)]
 mod path_rules;
 mod picture_changes;
-mod pictures;
 mod preferences;
 mod readiness;
 mod streak;
 mod uploads;
 mod week;
 use kamille_api::integration_key as crypto;
-pub(crate) use {
-    files::{FileStore, book_cover, loadable},
-    streak::account_day,
-};
+pub(crate) use streak::account_day;
 
 // connections
 mod app_connections;
@@ -121,17 +119,9 @@ fn task_api() -> Router<PgPool> {
         .route("/api/tasks/view-options", get(crate::tasks::view_options))
 }
 
-pub fn router(
-    pool: PgPool,
-    writer: Option<PgPool>,
-    identity: Arc<Identity>,
-) -> Result<Router, &'static str> {
-    let access = Access {
-        identity: identity.clone(),
-        limits: Arc::default(),
-        proxies: Arc::new(network::Proxies::load()?),
-    };
-    let web = Router::new()
+/// The routes of the website behind the sign-in.
+fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
+    Router::new()
         .route(
             "/api/streak",
             get(streak::read).route_layer(middleware::from_fn(reads::<false>)),
@@ -149,7 +139,7 @@ pub fn router(
         )
         .merge(features::web())
         // fitness
-        .merge(fitness::routes())
+        .merge(fitness::routes().route_layer(middleware::from_fn(reads::<false>)))
         .merge(
             account::routes()
                 .layer(Extension(identity.clone()))
@@ -200,34 +190,27 @@ pub fn router(
             get(crate::connection_reads::apple_health),
         )
         // productivity
-        .merge(task_api())
+        .merge(task_api().route_layer(middleware::from_fn(reads::<false>)))
         // nutrition
-        .merge(nutrition_routes::routes())
+        .merge(nutrition_routes::routes().route_layer(middleware::from_fn(reads::<false>)))
         // fitness
         .route(
             "/api/fitness/preferences",
-            get(settings::fitness).post(preferences::fitness),
+            get(settings::fitness)
+                .post(preferences::fitness)
+                .route_layer(middleware::from_fn(reads::<false>)),
         )
         // The server itself
         .route(
             "/api/settings/notifications",
             patch(preferences::notifications::<false>),
         )
-        .route_layer(middleware::from_fn_with_state(
-            access.clone(),
-            authenticated::<false>,
-        ));
-    let web = web.merge(
-        Router::new()
-            .route("/api/dashboard/bootstrap", get(bootstrap::get))
-            .route_layer(middleware::from_fn_with_state(
-                access.clone(),
-                authenticated::<false>,
-            ))
-            .route_layer(middleware::from_fn(bootstrap::guard)),
-    );
+}
+
+/// The routes of the app behind the sign-in.
+fn phone(access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
     let unknown = || async { crate::not_found("There is nothing at this address.") };
-    let mobile = Router::new()
+    Router::new()
         .route("/api/v1", axum::routing::any(unknown))
         .route("/api/v1/", axum::routing::any(unknown))
         .route("/api/v1/{*path}", axum::routing::any(unknown))
@@ -243,6 +226,8 @@ pub fn router(
         )
         // books
         .merge(app_books::routes().route_layer(middleware::from_fn(reads::<true>)))
+        // imports
+        .merge(app_imports::routes().route_layer(middleware::from_fn(reads::<true>)))
         // connections
         .merge(app_connections::routes())
         // fitness
@@ -251,17 +236,17 @@ pub fn router(
         .merge(app_home::routes())
         .merge(features::app())
         // nutrition
-        .merge(app_nutrition::routes())
+        .merge(app_nutrition::routes().route_layer(middleware::from_fn(reads::<true>)))
         // social
         .merge(app_social::routes())
         // productivity
-        .merge(app_tasks::routes())
+        .merge(app_tasks::routes().route_layer(middleware::from_fn(reads::<true>)))
         // watching
         .merge(app_watching::routes().route_layer(middleware::from_fn(reads::<true>)))
         // fitness
         .route(
             "/api/v1/fitness/preferences",
-            get(mobile::fitness_preferences),
+            get(mobile::fitness_preferences).route_layer(middleware::from_fn(reads::<true>)),
         )
         // The server itself
         .route(
@@ -271,12 +256,38 @@ pub fn router(
         // nutrition
         .route(
             "/api/v1/nutrition/foods/recent",
-            get(crate::mobile_nutrition::recent_foods),
+            get(crate::mobile_nutrition::recent_foods)
+                .route_layer(middleware::from_fn(reads::<true>)),
         )
-        .route_layer(middleware::from_fn_with_state(
-            access.clone(),
-            authenticated::<true>,
-        ));
+}
+
+pub fn router(
+    pool: PgPool,
+    writer: Option<PgPool>,
+    identity: Arc<Identity>,
+) -> Result<Router, &'static str> {
+    let access = Access {
+        identity: identity.clone(),
+        limits: Arc::default(),
+        proxies: Arc::new(network::Proxies::load()?),
+    };
+    let web = website(&pool, &access, &identity).route_layer(middleware::from_fn_with_state(
+        access.clone(),
+        authenticated::<false>,
+    ));
+    let web = web.merge(
+        Router::new()
+            .route("/api/dashboard/bootstrap", get(bootstrap::get))
+            .route_layer(middleware::from_fn_with_state(
+                access.clone(),
+                authenticated::<false>,
+            ))
+            .route_layer(middleware::from_fn(bootstrap::guard)),
+    );
+    let mobile = phone(&access, &identity).route_layer(middleware::from_fn_with_state(
+        access.clone(),
+        authenticated::<true>,
+    ));
 
     let views = Router::new()
         .route("/api/files/{fileId}/view", get(files::view))

@@ -1,12 +1,11 @@
 //! The SQL functions of the jobs. Each names the link or the run that it is for, and
 //! does nothing once that is no longer the current one.
-use super::tokens::Ticket;
 use crate::core::{
+    answers::{Requested, Start, Ticket},
     spotify::{Error, Result},
-    sync::Start,
 };
 use kamille_platform::database::{command, scalar};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -27,6 +26,8 @@ pub(crate) async fn claim_link(db: &PgPool) -> Result<Option<Ticket>> {
     typed(scalar(sql).fetch_one(db).await?)
 }
 /// Connect the person, or say why that did not work.
+/// The answer is `false` when the attempt is already over. This is the last step of the
+/// job, so there is nothing else to do then.
 pub(crate) async fn finish_link(db: &PgPool, ticket: Uuid, answer: Value) -> Result<()> {
     command("SELECT public.kamille_worker_spotify_link($1,$2)")
         .bind(ticket)
@@ -41,13 +42,7 @@ pub(crate) async fn targets(db: &PgPool) -> Result<Vec<Uuid>> {
     let sql = "SELECT public.kamille_worker_spotify_targets()";
     Ok(scalar(sql).fetch_all(db).await?)
 }
-/// A sync that a person asked for. Both are missing when another run is not over yet or
-/// Spotify said to wait.
-#[derive(Deserialize)]
-pub(crate) struct Requested {
-    pub account: Option<Uuid>,
-    pub grant: Option<Start>,
-}
+/// The next sync that a person asked for.
 pub(crate) async fn requested(db: &PgPool) -> Result<Option<Requested>> {
     let sql = "SELECT public.kamille_worker_spotify_request()";
     typed(scalar(sql).fetch_one(db).await?)

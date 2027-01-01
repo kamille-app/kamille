@@ -1,6 +1,6 @@
 //! Resolve once per hop, refuse mixed public/private DNS answers, and pin the
-//! transport to that exact answer. The URL host remains the TLS identity.
-use super::{Error, Url};
+//! transport to that exact answer. The URL host remains the TLS identity. For pages and
+//! pictures at an address that a person or another service gave.
 use ipnet::IpNet;
 use reqwest::{Client, header};
 use std::{
@@ -9,8 +9,20 @@ use std::{
     time::Duration,
 };
 use tokio::{net::lookup_host, time::timeout};
+use url::Url;
 
-pub(in crate::public) fn public(ip: IpAddr) -> bool {
+#[derive(Debug, Clone, Copy)]
+pub enum Error {
+    Blocked,
+    Unreachable,
+    Refused,
+    NotFound,
+    Timeout,
+    TooLarge,
+    Unreadable,
+}
+
+pub fn public(ip: IpAddr) -> bool {
     static SPECIAL: LazyLock<Vec<IpNet>> = LazyLock::new(|| {
         "0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24 192.88.99.0/24 192.168.0.0/16 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4 2001::/23 2001:db8::/32 2002::/16 3fff::/20".split_ascii_whitespace().map(|s|s.parse().unwrap()).collect()
     });
@@ -21,7 +33,7 @@ pub(in crate::public) fn public(ip: IpAddr) -> bool {
     }
     !SPECIAL.iter().any(|n| n.contains(&ip))
 }
-pub(super) fn host(url: &Url) -> Result<&str, Error> {
+pub fn host(url: &Url) -> Result<&str, Error> {
     let name = url.domain().ok_or(Error::Blocked)?;
     if !matches!(url.scheme(), "http" | "https")
         || url.port().is_some()
@@ -166,7 +178,7 @@ async fn download(mut url: Url, image: bool) -> Result<(Url, Vec<u8>), Error> {
     }
     Err(Error::Unreachable)
 }
-pub(super) async fn get(url: Url, image: bool) -> Result<(Url, Vec<u8>), Error> {
+pub async fn get(url: Url, image: bool) -> Result<(Url, Vec<u8>), Error> {
     timeout(
         Duration::from_secs(if image { 8 } else { 10 }),
         download(url, image),
@@ -174,7 +186,7 @@ pub(super) async fn get(url: Url, image: bool) -> Result<(Url, Vec<u8>), Error> 
     .await
     .map_err(|_| Error::Timeout)?
 }
-pub(in crate::public) async fn cover(raw: &str) -> Option<Vec<u8>> {
+pub async fn cover(raw: &str) -> Option<Vec<u8>> {
     let url = Url::parse(raw).ok()?;
     if url.scheme() != "https" {
         return None;

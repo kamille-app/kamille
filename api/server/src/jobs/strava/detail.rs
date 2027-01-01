@@ -74,7 +74,7 @@ fn athlete(v: &Value) -> String {
     };
     format!("synthetic:{label}:{}", &digest[..16])
 }
-impl<S: Store> Run<'_, S> {
+impl<S: Covers> Run<'_, S> {
     async fn photo(&self, id: &str, p: &Value, index: usize) -> Result<bool> {
         let key = photo_key(p).ok_or(Error::Failed)?;
         let mut d = json!({"id":id,"photo":key,"position":index});

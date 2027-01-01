@@ -16,6 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post, put},
 };
+use kamille_platform::files;
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -125,8 +126,8 @@ pub(crate) async fn own_picture(
     if let Some(public) = visible {
         result["picture"] = json!({"isPublic":public});
         let (small, large) = tokio::join!(
-            super::files::loadable(writer, user, Some(id), Some("small")),
-            super::files::loadable(writer, user, Some(id), Some("medium"))
+            files::loadable(writer.0.as_ref(), user, Some(id), Some("small")),
+            files::loadable(writer.0.as_ref(), user, Some(id), Some("medium"))
         );
         result["avatarUrl"] = json!(small);
         result["largeAvatarUrl"] = json!(large);

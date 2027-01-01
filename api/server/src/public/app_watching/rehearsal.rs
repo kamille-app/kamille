@@ -66,7 +66,7 @@ async fn send(
 async fn app_media_without_worker() {
     let storage = storage().await;
     assert!(
-        super::super::media::imports::enabled(true) && super::super::media::imports::enabled(false)
+        kamille_platform::catalogue::enabled(true) && kamille_platform::catalogue::enabled(false)
     );
     let app = routes()
         .merge(app_books::routes())
@@ -78,7 +78,7 @@ async fn app_media_without_worker() {
         .merge(crate::public::app_social::routes())
         .merge(crate::public::app_nutrition::routes())
         .layer(Extension(Writer(Some(db("km_media_writer").await))))
-        .layer(Extension(Catalogue::rehearsal(db("km_media_jobs").await)))
+        .layer(Extension(Catalogue::new(db("km_media_jobs").await)))
         .layer(Extension(User {
             id: "app-watch".into(),
         }))
@@ -839,7 +839,7 @@ pub(in crate::public) fn png() -> Vec<u8> {
 }
 
 pub(in crate::public) async fn upload(ticket: &Value) {
-    let url = crate::public::files::fixture_url(ticket["putUrl"].as_str().unwrap().into());
+    let url = kamille_platform::files::fixture_url(ticket["putUrl"].as_str().unwrap().into());
     reqwest::Client::new()
         .put(url)
         .header("content-type", "image/png")
@@ -867,7 +867,7 @@ impl Objects {
 pub(in crate::public) async fn storage() -> std::sync::Arc<Objects> {
     use std::sync::{Arc, atomic::Ordering};
     let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    crate::public::files::FIXTURE
+    kamille_platform::files::FIXTURE
         .set(socket.local_addr().unwrap())
         .unwrap();
     let objects = Arc::new(Objects::default());
@@ -917,7 +917,7 @@ pub(in crate::public) async fn storage() -> std::sync::Arc<Objects> {
 
 async fn connector() {
     let router = crate::public::mcp::routes()
-        .layer(Extension(Catalogue::rehearsal(db("km_media_jobs").await)))
+        .layer(Extension(Catalogue::new(db("km_media_jobs").await)))
         .layer(Extension(db("km_media_reader").await))
         .layer(Extension(Writer(Some(db("km_media_writer").await))))
         .layer(Extension("127.0.0.1".parse::<std::net::IpAddr>().unwrap()))

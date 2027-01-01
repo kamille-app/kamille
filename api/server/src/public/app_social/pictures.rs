@@ -1,6 +1,7 @@
 //! Resolve only IDs already selected by the viewer-scoped reader.
 use super::*;
 use axum::body::to_bytes;
+use kamille_platform::files;
 
 fn person(item: &Value) -> Option<&str> {
     item["user"]["id"]
@@ -37,7 +38,7 @@ pub(super) async fn resolve(
         .await?;
         let mut avatars = HashMap::new();
         for (id, url) in &sources {
-            if let Some(signed) = super::super::files::avatar(writer, viewer, url).await {
+            if let Some(signed) = files::avatar(writer.0.as_ref(), viewer, url).await {
                 avatars.insert(id.clone(), signed);
             }
         }
@@ -56,8 +57,7 @@ pub(super) async fn resolve(
             };
             user["avatarUrl"] = json!(url);
             if user.get("largeAvatarUrl").is_some() {
-                let medium =
-                    super::super::files::loadable(writer, viewer, file, Some("medium")).await;
+                let medium = files::loadable(writer.0.as_ref(), viewer, file, Some("medium")).await;
                 user["largeAvatarUrl"] = json!(medium.as_ref().unwrap_or(url));
             }
         }

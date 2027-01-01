@@ -110,9 +110,9 @@ async fn write(
 ) -> Result<Response, Response> {
     let catalogue = req
         .extensions()
-        .get::<kamille_api::jobs::catalogue::Catalogue>()
+        .get::<kamille_platform::catalogue::Catalogue>()
         .cloned()
-        .filter(|_| imports::enabled(true));
+        .filter(|_| catalogue::enabled(true));
     let mut copy_cover = None;
     let uri = req.uri().clone();
     let parts = uri
@@ -165,16 +165,18 @@ async fn write(
         Add => {
             let h = positive(&data["hardcoverBookId"]).ok_or_else(invalid)?;
             let bid = if let Some(catalogue) = catalogue {
-                let (bid, url) = catalogue.book(&user.id, h).await.map_err(|e| match e {
-                    kamille_api::jobs::catalogue::Error::Missing => missing("Book not found"),
-                    kamille_api::jobs::catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
-                    _ => unavailable(),
-                })?;
+                let (bid, url) = book_catalogue::book(&catalogue, &user.id, h)
+                    .await
+                    .map_err(|e| match e {
+                        catalogue::Error::Missing => missing("Book not found"),
+                        catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
+                        _ => unavailable(),
+                    })?;
                 copy_cover = url.map(|url| (catalogue, bid, url));
                 bid
             } else {
                 let book =
-                    jobs::fetch(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h}))
+                    media_jobs::fetch(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h}))
                         .await?;
                 book["id"]
                     .as_str()
@@ -263,13 +265,11 @@ async fn write(
             _ => unavailable(),
         });
     }
-    jobs::queue(&mut *tx, &user.id, "hardcover-push", json!({})).await?;
+    media_jobs::queue(&mut *tx, &user.id, "hardcover-push", json!({})).await?;
     tx.commit().await.map_err(database)?;
     if let Some((catalogue, id, url)) = copy_cover {
         // Only copy a public cover once the user's shelf entry exists.
-        catalogue
-            .cover(&user.id, id, url, &crate::public::FileStore)
-            .await;
+        book_catalogue::cover(&catalogue, &user.id, id, url, &FileStore).await;
     }
     if is_delete {
         return Ok(Json(json!({"deleted":true})).into_response());

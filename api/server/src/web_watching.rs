@@ -14,6 +14,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
+use kamille_platform::{database::Error, media_jobs};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -23,7 +24,7 @@ pub fn routes() -> Router<PgPool> {
         .route("/api/watching/entries/{id}/episodes", get(episodes))
 }
 
-fn database(error: sqlx::Error) -> ApiError {
+fn database(error: impl Into<Error>) -> ApiError {
     ApiError::database(error, "Failed to load watching records")
 }
 
@@ -56,16 +57,11 @@ impl Direct {
         action: &str,
         data: Value,
     ) -> Result<(), ApiError> {
-        sqlx::query_scalar::<_, bool>("SELECT public.kamille_api_media_job($1,$2,$3,$4)")
-            .bind(user)
-            .bind(Uuid::new_v4())
-            .bind(action)
-            .bind(data)
-            .persistent(*PREPARE)
-            .fetch_one(&self.0)
-            .await
-            .map_err(database)?;
-        Ok(())
+        match media_jobs::queue(&self.0, user, action, data).await {
+            Err(media_jobs::Error::Database(e)) => Err(database(e)),
+            // With too many jobs already, this one waits for a later visit.
+            _ => Ok(()),
+        }
     }
 }
 

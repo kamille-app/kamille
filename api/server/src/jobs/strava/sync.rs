@@ -47,7 +47,7 @@ struct Stats {
     skipped: u64,
     failed: u64,
 }
-impl<S: Store> Run<'_, S> {
+impl<S: Covers> Run<'_, S> {
     async fn progress(
         &self,
         c: &mut Value,
