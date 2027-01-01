@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Check which crates under api/ may depend on which. Needs Python 3.11+ (tomllib).
 
-kamille-shared stays pure, kamille-platform builds only on it, and in a feature
-crate src/core knows no framework and no kamille-platform, whose types come from
-one, and src/outbound does not know src/inbound. src/core names nothing of its own
-crate but itself, or an alias in lib.rs could bring a framework in. src/inbound holds
-the handlers and jobs, and leaves queries and requests to outside services to
-src/outbound: of sqlx it may name only PgPool.
+kamille-shared stays pure, and kamille-platform builds only on it. In a feature crate
+- src/core knows no framework and no kamille-platform, whose types come from one, and
+  does not read the clock. It names nothing of its own crate but itself.
+- src/outbound knows neither HTTP nor the layers that call it. Its queries go through
+  kamille_platform::database, which follows DATABASE_PREPARED_STATEMENTS.
+- src/inbound holds the handlers and jobs, and src/service what the server calls. Both
+  leave queries and requests to outside services to src/outbound: of sqlx they may name
+  only PgPool. src/service knows no HTTP either.
+No crate passes on a framework with pub use, in src/lib.rs or under another name, or the
+checks above could not see it.
 Only the sign-in check may say that a request comes from a signed-in session.
 Exceptions live in api/layers.toml. An exception that nothing needs is an error.
 Run --self-test to check the rules themselves.
@@ -22,13 +26,30 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 SHARED, PLATFORM = "kamille-shared", "kamille-platform"
 # Matches both the crate names (sea-orm) and the paths in code (sea_orm).
-OUTSIDE = r"(?:axum|hyper|sqlx|sea[-_]orm|reqwest|redis|aws)(?:[-_]\w+)*"
-IMPURE = re.compile(rf"{OUTSIDE}|tower(?:-\w+)*")
+HTTP = r"(?:axum|hyper|tower)(?:[-_]\w+)*"
+STORES = r"(?:sea[-_](?:orm|query)|reqwest|redis|aws)(?:[-_]\w+)*"
+OUTSIDE = rf"(?:{HTTP}|{STORES}|sqlx(?:[-_]\w+)*)"
+IMPURE = re.compile(rf"{OUTSIDE}|http")
+# In code, http is also a good name for a variable.
+OUTSIDE_PATH = rf"\b(?:{OUTSIDE}\b|http\b(?=\s*::))"
+HTTP_PATH = rf"\b(?:{HTTP}\b|http\b(?=\s*::))"
 # src/inbound holds the pools of the routes and jobs, and only passes them on.
-# Every other way to run a query needs another name from sqlx, or one of these calls.
+# Every other way to run a query needs another name from sqlx, one of these calls or
+# one of these helpers.
 REACHES_OUT = re.compile(
-    r"\b(sqlx)\b(?!\s*::\s*PgPool\b)|\b(sea_orm|reqwest)\b"
-    r"|\.\s*((?:try_)?(?:begin|acquire))(?:_\w+)?\s*\("
+    rf"\b(sqlx)\b(?!\s*::\s*PgPool\b)|\b({STORES}|hyper(?:_\w+)?)\b"
+    r"|(?:\.|::)\s*((?:try_)?(?:begin|acquire))(?:_\w+)?\b"
+    r"|\bdatabase\s*::\s*(?:\{[^;]*?\b)?(rows|scalar|until)\b"
+)
+# The modules of kamille-platform that know HTTP.
+HTTP_HELPERS = {"contract", "input", "reply", "request", "*"}
+# Ways around kamille_platform::database, which forget DATABASE_PREPARED_STATEMENTS.
+PLAIN_QUERY = re.compile(r"query(?:_\w+)?|raw_sql|QueryBuilder|\*")
+UNPREPARED = re.compile(r"\b(sea_query_binder|build_sqlx|SqlxPostgresConnector)\b")
+CLOCK = re.compile(r"\b((?:Utc|Local|SystemTime|Instant)\s*::\s*now)\b")
+PASSED_ON = re.compile(rf"\bpub(?:\s*\([^)]*\))?\s+(?:use|extern\s+crate)\b[^;]*?({OUTSIDE_PATH})")
+RENAMED = re.compile(
+    rf"\b({OUTSIDE}|kamille_platform|database)\s*(?:::\s*\{{\s*self\s+)?as\b"
 )
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
 # Where kamille-platform defines the call, and the sign-in check that makes it.
@@ -38,8 +59,7 @@ TEST_SESSIONS = "test-sessions"
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
-# A path from the crate root or a parent, up to its first name or its group.
-LOCAL = re.compile(r"\b((?:(?:crate|super)\s*::\s*)+)(?:(\w+|\*)|\{)")
+LOCAL = "crate|super"
 
 
 def dependencies(manifest, common):
@@ -54,9 +74,9 @@ def dependencies(manifest, common):
                 yield package, {*base.get("features", []), *spec.get("features", [])}
 
 
-def local_names(code):
-    """Yield the start and the first name of each crate:: or super:: path, looking inside groups."""
-    for match in LOCAL.finditer(code):
+def names(code, roots):
+    """Yield the start and the first name of each path from one of the roots, looking inside groups."""
+    for match in re.finditer(rf"\b((?:(?:{roots})\s*::\s*)+)(?:(\w+|\*)|\{{)", code):
         start = re.findall(r"\w+", match[1])
         if match[2]:
             yield start, match[2]
@@ -76,14 +96,10 @@ def local_names(code):
 def outside_core(path, folder, code):
     """Yield the names that a file of src/core takes from the crate root, except core itself."""
     module = [part for part in path.relative_to(folder / "src").with_suffix("").parts if part != "mod"]
-    for start, name in local_names(code):
+    for start, name in names(code, LOCAL):
         # A module inside the file is one step deeper, so for it this is stricter than needed.
         if name not in ("", "core") and (start[0] == "crate" or len(start) >= len(module)):
             yield name
-
-
-def layer_files(crate, layer):
-    return [*crate.glob(f"src/{layer}.rs"), *crate.glob(f"src/{layer}/**/*.rs")]
 
 
 def check(root):
@@ -126,24 +142,42 @@ def check(root):
                 errors.append(f"{name} must not depend on {package}")
             elif name != PLATFORM and package not in (SHARED, PLATFORM):
                 found[name, package] = "depends on another feature"
-        for path in layer_files(folder, "inbound"):
+        for path in folder.glob("src/**/*.rs"):
+            layer = path.relative_to(folder / "src").parts[0].removesuffix(".rs")
             file = path.relative_to(root).as_posix()
-            for used in REACHES_OUT.findall(COMMENT_OR_TEXT.sub(" ", path.read_text())):
-                found[file, "".join(used)] = "inbound must leave queries and requests to outbound"
-        for layer in ("core", "outbound"):
-            for path in layer_files(folder, layer):
-                file = path.relative_to(root).as_posix()
-                code = COMMENT_OR_TEXT.sub(" ", path.read_text())
-                names = {name for _, name in local_names(code)}
-                if "inbound" in names:
-                    found[file, "inbound"] = f"{layer} must not know this layer"
-                if layer == "core":
-                    if "outbound" in names:
-                        found[file, "outbound"] = "core must not know this layer"
-                    for name in {*outside_core(path, folder, code)} - {"inbound", "outbound"}:
-                        found[file, name] = "core may name only crate::core from its own crate"
-                    for used in re.findall(rf"\b(?:{OUTSIDE}|kamille_platform)\b", code):
-                        found[file, used] = "core must not know the outside world"
+            code = COMMENT_OR_TEXT.sub(" ", path.read_text())
+            for used in PASSED_ON.findall(code) + RENAMED.findall(code):
+                found[file, used] = "must not be passed on or renamed"
+            if name == PLATFORM:
+                continue
+            own = {name for _, name in names(code, LOCAL)}
+            for used in UNPREPARED.findall(code):
+                found[file, used] = "queries must go through kamille_platform::database"
+            if layer == "lib":
+                for used in re.findall(OUTSIDE_PATH, code):
+                    found[file, used] = "src/lib.rs must not know the outside world"
+            if layer in ("inbound", "service"):
+                for used in REACHES_OUT.findall(code):
+                    found[file, "".join(used)] = f"{layer} must leave queries and requests to outbound"
+            if layer in ("outbound", "service"):
+                helpers = {name for _, name in names(code, "kamille_platform")} & HTTP_HELPERS
+                for used in {*re.findall(HTTP_PATH, code), *helpers}:
+                    found[file, used] = f"{layer} must not know HTTP"
+            if layer == "outbound":
+                for _, used in names(code, "sqlx"):
+                    if PLAIN_QUERY.fullmatch(used):
+                        found[file, used] = "queries must go through kamille_platform::database"
+            for other in own & {"core": {"inbound", "outbound", "service"},
+                                "outbound": {"inbound", "service"},
+                                "service": {"inbound"}}.get(layer, set()):
+                found[file, other] = f"{layer} must not know this layer"
+            if layer == "core":
+                for used in {*outside_core(path, folder, code)} - {"inbound", "outbound", "service"}:
+                    found[file, used] = "core may name only crate::core from its own crate"
+                for used in re.findall(rf"{OUTSIDE_PATH}|\bkamille_platform\b", code):
+                    found[file, used] = "core must not know the outside world"
+                for used in CLOCK.findall(code):
+                    found[file, used] = "core must be given the time"
 
     allowed = set()
     for entry in tomllib.loads((api / "layers.toml").read_text()).get("allow", []):
@@ -172,11 +206,16 @@ def self_test():
         "use crate::core::play;\nconst QUOTE: [char; 2] = ['\\'', '\"'];\nconst SQL: &str = \"sqlx crate::outbound\";",
         "api/crates/music/src/outbound/mod.rs": "use crate::core::play;\nuse sqlx::PgPool;",
         "api/crates/music/src/inbound/mod.rs": "use crate::{core::play, outbound::read};",
+        "api/crates/music/src/service.rs": "use crate::{core::play, outbound::read};\nuse sqlx::PgPool;",
+        "api/crates/music/src/lib.rs": "mod core;\npub use inbound::{routes, web::page};",
+        "api/crates/platform/src/database.rs": "use sqlx::PgPool;",
     }
     shared, platform, music = (f"api/crates/{c}/Cargo.toml" for c in ("shared", "platform", "music"))
     core, outbound, inbound = (
         f"api/crates/music/src/{layer}/mod.rs" for layer in ("core", "outbound", "inbound")
     )
+    service, library = "api/crates/music/src/service.rs", "api/crates/music/src/lib.rs"
+    database = "api/crates/platform/src/database.rs"
     stale = '\n[[allow]]\nfrom = "kamille-music"\nto = "kamille-social"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
         (None, "", None),
@@ -204,6 +243,41 @@ def self_test():
         (inbound, "\nuse sqlx::Executor;\nfn a() { pool.execute(SQL); }", f"{inbound} -> sqlx"),
         (inbound, "\nfn a() { pool.begin().await; }", f"{inbound} -> begin"),
         (inbound, "\nfn a() { pool\n  .try_acquire(); }", f"{inbound} -> try_acquire"),
+        (inbound, "\nfn a() { PgPool::begin(&pool).await; }", f"{inbound} -> begin"),
+        (inbound, "\nfn a() { pools.map(PgPool::acquire); }", f"{inbound} -> acquire"),
+        (inbound, "\nfn a() { begin(); item.beginning(); }", None),
+        (inbound, "\nfn a(_: redis::Client) {}", f"{inbound} -> redis"),
+        (inbound, "\nuse aws_sdk_s3::Client;", f"{inbound} -> aws_sdk_s3"),
+        (inbound, "\nuse hyper::client::conn::http1;", f"{inbound} -> hyper"),
+        (inbound, "\nuse sea_query::Query;", f"{inbound} -> sea_query"),
+        (inbound, "\nuse sea_query_binder::SqlxBinder;", f"{inbound} -> sea_query_binder"),
+        (inbound, "\nuse kamille_platform::database::{Error, rows};", f"{inbound} -> rows"),
+        (inbound, "\nfn a() { database::scalar(SQL); }", f"{inbound} -> scalar"),
+        (inbound, "\nuse kamille_platform::{database::Error, reply::ApiError};", None),
+        (inbound, "\nuse kamille_platform::database as db;", f"{inbound} -> database"),
+        (inbound, "\nuse sqlx::{self as db};", f"{inbound} -> sqlx"),
+        (outbound, "\npub(crate) use sqlx::query;", f"{outbound} -> sqlx: must not be passed on"),
+        (outbound, "\npub use self::sea_orm::{Select, sqlx};", f"{outbound} -> sea_orm: must not be"),
+        (outbound, "\npub(crate) use rows::find;\nuse sea_orm::Select;", None),
+        (outbound, "\nuse axum::http::StatusCode;", f"{outbound} -> axum"),
+        (outbound, "\nfn a(_: http::StatusCode) {}", f"{outbound} -> http"),
+        (outbound, "\nfn a(_: reqwest::StatusCode) { let http = 1; }", None),
+        (outbound, "\nuse kamille_platform::{database::rows, reply::ApiError};", f"{outbound} -> reply"),
+        (outbound, "\nuse kamille_platform::{database::rows, settings};", None),
+        (outbound, "\nfn a() { sqlx::query_scalar(SQL); }", f"{outbound} -> query_scalar"),
+        (outbound, "\nuse sqlx::{PgPool, query_as};", f"{outbound} -> query_as"),
+        (outbound, "\nfn a() { select.build_sqlx(Postgres); }", f"{outbound} -> build_sqlx"),
+        (outbound, "\nfn a() { crate::service::page(); }", f"{outbound} -> service"),
+        (service, "\nfn a() { scalar(SQL); sqlx::query(SQL); }", f"{service} -> sqlx"),
+        (service, "\nuse kamille_platform::request::Writer;", f"{service} -> request"),
+        (service, "\nuse crate::inbound::page;", f"{service} -> inbound"),
+        (library, "\nuse sqlx::query;", f"{library} -> sqlx"),
+        (library, "\nuse sqlx as db;", f"{library} -> sqlx"),
+        (database, "\npub use sqlx::query;", f"{database} -> sqlx"),
+        (core, "\nfn a() { chrono::Utc::now(); }", f"{core} -> Utc::now"),
+        (core, "\nfn a(now: i64) -> i64 { now }", None),
+        (core, "\nuse crate::service::page;", f"{core} -> service"),
+        (core, "\nuse sea_query::Query;", f"{core} -> sea_query"),
         (inbound, "\nfn a() { AppSession::after_sign_in(id, 0); }", f"{inbound} must not call"),
         (inbound, "\n// after_sign_in is not for this file", None),
         (music, 'kamille-shared = { features = ["test-sessions"] }', "only in [dev-dependencies]"),

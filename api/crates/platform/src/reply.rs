@@ -1,7 +1,7 @@
 //! HTTP replies and errors in the shapes the web and mobile clients expect.
 use crate::{
     contract::{Contract, Repeat},
-    database::{is_busy, waited_for},
+    database::{Error, is_busy, waited_for},
 };
 use axum::{
     Json,
@@ -37,23 +37,28 @@ impl ApiError {
         Self::Web(StatusCode::NOT_FOUND, message)
     }
 
-    pub fn mobile(error: sqlx::Error) -> Self {
-        let waited = is_busy(&error);
-        Self::log_database_error(error);
-        if waited {
-            Self::Waited(None)
-        } else {
-            Self::Mobile
-        }
+    /// For a route of the app. Data that cannot be used looks the same to it as a
+    /// database that failed.
+    pub fn mobile(error: impl Into<Error>) -> Self {
+        Self::failed(error.into(), None)
     }
 
-    pub fn database(error: sqlx::Error, message: &'static str) -> Self {
-        let waited = is_busy(&error);
-        Self::log_database_error(error);
-        if waited {
-            Self::Waited(Some(message))
-        } else {
-            Self::Web(StatusCode::INTERNAL_SERVER_ERROR, message)
+    /// For a route of the website, which says what failed.
+    pub fn database(error: impl Into<Error>, message: &'static str) -> Self {
+        Self::failed(error.into(), Some(message))
+    }
+
+    fn failed(error: Error, message: Option<&'static str>) -> Self {
+        if let Error::Database(error) = error {
+            let waited = is_busy(&error);
+            Self::log_database_error(error);
+            if waited {
+                return Self::Waited(message);
+            }
+        }
+        match message {
+            Some(message) => Self::Web(StatusCode::INTERNAL_SERVER_ERROR, message),
+            None => Self::Mobile,
         }
     }
 

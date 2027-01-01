@@ -2191,7 +2191,7 @@
       "canSyncAt": null,
       "historyDays": 30,
       "isSyncing": false,
-      "lastSyncedAt": null,
+      "lastSyncedAt": "<newest -4320 min>",
       "problem": "access_ended",
       "status": "needs_reconnect",
       "webUrl": "https://kamille.app/dashboard/integrations#spotify"

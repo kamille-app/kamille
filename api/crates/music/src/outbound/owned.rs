@@ -1,12 +1,11 @@
 //! Which songs are on most of a person's own playlists.
-use super::Error;
-use kamille_platform::database::PREPARE;
-use serde_json::Value;
-use sqlx::PgPool;
+use crate::core::insights::Owned;
+use kamille_platform::database::{Error, scalar};
+use sqlx::{PgPool, types::Json};
 
 /// The caller checks that the connection is still the same before it reads the
 /// encrypted details. This is SQL because of its aggregates.
-pub(crate) async fn owned(pool: &PgPool, user: &str) -> Result<Value, Error> {
+pub(crate) async fn owned(pool: &PgPool, user: &str) -> Result<Owned, Error> {
     // One snapshot for both totals and membership. Keep fifty candidates:
     // only the first ten with unexpired album and song details are rendered.
     let sql =
@@ -28,9 +27,6 @@ pub(crate) async fn owned(pool: &PgPool, user: &str) -> Result<Value, Error> {
              'id',song_id,'count',n,'playlists',held,'expiresAt',floor(extract(epoch FROM expiry)*1000))
              ORDER BY n DESC,last_added DESC NULLS LAST,song_id) FROM ranked),'[]'::jsonb)
          ) FROM own";
-    Ok(sqlx::query_scalar(sql)
-        .bind(user)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await?)
+    let Json(owned) = scalar(sql).bind(user).fetch_one(pool).await?;
+    Ok(owned)
 }

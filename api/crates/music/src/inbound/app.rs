@@ -1,9 +1,8 @@
 //! The app's listening endpoints. Configuration comes from this service, never
 //! from a header that the client supplied.
-use crate::outbound::{
-    Error,
-    cache::{self, Cache},
-    reads,
+use crate::{
+    music_status,
+    outbound::{cache::Cache, reads},
 };
 use axum::{
     Extension, Json, Router,
@@ -12,10 +11,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use kamille_platform::{
-    contract::Contract, input::AppInput, origin::app_origin, reply::ApiError, request::Writer,
-    settings,
-};
+use kamille_platform::{contract::Contract, input::AppInput, reply::ApiError, request::Writer};
 use kamille_shared::auth::User;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -26,14 +22,6 @@ mod sharing;
 
 type Params = Vec<(String, String)>;
 type Read = AppInput<false, false>;
-
-/// A missing key, for example, looks the same to the app as a database that failed.
-fn failure(error: Error) -> ApiError {
-    match error {
-        Error::Database(error) => ApiError::mobile(error),
-        Error::Unusable => ApiError::Mobile,
-    }
-}
 
 pub fn app_routes() -> Router<PgPool> {
     Router::new()
@@ -57,21 +45,9 @@ async fn connection(
     Extension(Writer(writer)): Extension<Writer>,
     _input: Read,
 ) -> Result<Response, ApiError> {
-    music_status(&writer.ok_or(ApiError::Mobile)?, &user.id).await
-}
-/// How the connection is, as the app shows it after a sync.
-pub async fn music_status(pool: &PgPool, user: &str) -> Result<Response, ApiError> {
-    let days = settings::spotify_retention_days().map_err(|_| ApiError::Mobile)?;
-    let mut data = cache::connection(pool, user)
-        .await
-        .map_err(failure)?
-        .unwrap_or_else(|| {
-            json!({"status":"not_connected","problem":null,"canReadLikedSongs":false,
-                "lastSyncedAt":null,"isSyncing":false,"canSyncAt":null})
-        });
-    data["historyDays"] = json!(days);
-    data["webUrl"] = json!(format!("{}/dashboard/integrations#spotify", app_origin()));
-    Ok(Json(data).into_response())
+    let writer = writer.ok_or(ApiError::Mobile)?;
+    let status = music_status(&writer, &user.id).await;
+    Ok(Json(status.map_err(ApiError::mobile)?).into_response())
 }
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {
@@ -87,18 +63,16 @@ async fn open(pool: &PgPool, writer: Writer, user: &User) -> Result<Cache, Respo
     let Some(writer) = writer.0 else {
         return Err(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
     };
-    let failed = |error| failure(error).into_response();
+    let failed = |error| ApiError::mobile(error).into_response();
     if let Some(cache) = Cache::load(writer, &user.id).await.map_err(failed)? {
         return Ok(cache);
     }
-    let connection = reads::sharing(pool, &user.id).await.map_err(failed)?;
-    Err(
-        match connection.as_ref().map(|(status, ..)| status.as_str()) {
-            Some("error") => reconnect(),
-            Some("connected") => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
-            _ => not_connected(),
-        },
-    )
+    let sharing = reads::sharing(pool, &user.id).await.map_err(failed)?;
+    Err(match sharing.as_ref().map(|sharing| &*sharing.status) {
+        Some("error") => reconnect(),
+        Some("connected") => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
+        _ => not_connected(),
+    })
 }
 fn reconnect() -> Response {
     problem(
@@ -117,7 +91,7 @@ fn not_connected() -> Response {
 
 // Discard the entire result if the connection changed during a multi-batch read.
 async fn present(cache: &Cache, body: Value) -> Result<Response, ApiError> {
-    if !cache.current().await.map_err(failure)? {
+    if !cache.current().await.map_err(ApiError::mobile)? {
         return Ok(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
     }
     Ok(Json(body).into_response())

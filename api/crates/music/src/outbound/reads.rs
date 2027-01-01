@@ -1,37 +1,18 @@
 //! What the reader login may see of a library: no details, only IDs and times.
-//! SeaORM builds the queries, so the compiler checks their columns. SQLx runs them,
-//! because SeaORM cannot follow `DATABASE_PREPARED_STATEMENTS`.
-use super::{
-    Error,
-    entities::{connection, playlists, plays},
+use super::entities::{connection, playlists, plays};
+use crate::core::{
+    listening::Play,
+    playlists::Progress,
+    sharing::{Sharing, Switches},
+    time::Position,
 };
-use crate::core::time::Position;
 use chrono::{DateTime, NaiveDateTime, Utc};
-use kamille_platform::database::PREPARE;
+use kamille_platform::database::{Error, rows};
 use sea_orm::{
-    ColumnTrait, Condition, EntityTrait, Order, QueryFilter, QueryOrder, QuerySelect, QueryTrait,
-    Select,
-    sea_query::{NullOrdering, PostgresQueryBuilder},
+    ColumnTrait, Condition, EntityTrait, Order, QueryFilter, QueryOrder, QuerySelect, Select,
+    sea_query::NullOrdering,
 };
-use sea_query_binder::SqlxBinder;
-use serde_json::{Value, json};
-use sqlx::{FromRow, PgPool, postgres::PgRow};
-
-/// The rows of a query that names its columns.
-async fn rows<E, T>(pool: &PgPool, select: Select<E>) -> Result<Vec<T>, Error>
-where
-    E: EntityTrait,
-    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
-{
-    let (sql, values) = select.into_query().build_sqlx(PostgresQueryBuilder);
-    Ok(sqlx::query_as_with(&sql, values)
-        .persistent(*PREPARE)
-        .fetch_all(pool)
-        .await?)
-}
-
-/// When it was, the track, and until when the row may be shown.
-pub(crate) type Play = (DateTime<Utc>, String, DateTime<Utc>);
+use sqlx::{FromRow, PgPool};
 
 /// Newest first. At the same time, the higher track ID comes first.
 pub(crate) async fn plays(
@@ -42,7 +23,9 @@ pub(crate) async fn plays(
     before: Option<Position<'_>>,
     limit: u32,
 ) -> Result<Vec<Play>, Error> {
-    rows(pool, select_plays(user, binding, since, before, limit)).await
+    let found = rows(pool, select_plays(user, binding, since, before, limit)).await?;
+    let play = |(at, track, until)| Play { at, track, until };
+    Ok(found.into_iter().map(play).collect())
 }
 fn select_plays(
     user: &str,
@@ -71,7 +54,6 @@ fn select_plays(
         .limit(u64::from(limit))
 }
 
-/// How far a playlist is read.
 #[derive(FromRow)]
 struct State {
     playlist_id: String,
@@ -84,13 +66,19 @@ struct State {
     stored: i64,
 }
 impl State {
-    fn view(&self) -> Value {
+    fn into_progress(self) -> (String, Progress) {
         let time = |at: Option<DateTime<Utc>>| at.map(|at| at.timestamp_millis());
-        json!({
-            "listed": time(self.listed_until), "read": time(self.read_until),
-            "count": self.item_count, "refused": self.refused, "complete": self.complete,
-            "refreshing": self.refreshing, "stored": self.stored,
-        })
+        let progress = Progress {
+            listed: time(self.listed_until),
+            read: time(self.read_until),
+            count: self.item_count.map(i64::from),
+            // Spotify has not been asked before the first read.
+            refused: self.refused.unwrap_or(false),
+            complete: self.complete,
+            refreshing: self.refreshing,
+            stored: self.stored,
+        };
+        (self.playlist_id, progress)
     }
 }
 fn select_library(user: &str, binding: &str) -> Select<playlists::Entity> {
@@ -128,26 +116,23 @@ pub(crate) async fn playlists(
     pool: &PgPool,
     user: &str,
     binding: &str,
-) -> Result<Vec<(String, Value)>, Error> {
+) -> Result<Vec<(String, Progress)>, Error> {
     let select = in_order(with_state(select_library(user, binding)));
     let found: Vec<State> = rows(pool, select).await?;
-    Ok(found
-        .into_iter()
-        .map(|state| (state.playlist_id.clone(), state.view()))
-        .collect())
+    Ok(found.into_iter().map(State::into_progress).collect())
 }
 
-/// The same for one playlist, or null if it is not in the library.
+/// The same for one playlist, if it is in the library.
 pub(crate) async fn playlist(
     pool: &PgPool,
     user: &str,
     binding: &str,
     id: &str,
-) -> Result<Value, Error> {
+) -> Result<Option<Progress>, Error> {
     let select =
         with_state(select_library(user, binding)).filter(playlists::Column::PlaylistId.eq(id));
-    let found: Vec<State> = rows(pool, select).await?;
-    Ok(found.first().map_or(Value::Null, State::view))
+    let found: Option<State> = rows(pool, select).await?.pop();
+    Ok(found.map(|state| state.into_progress().1))
 }
 
 /// The playlists in the order of the library.
@@ -162,18 +147,18 @@ pub(crate) async fn playlist_ids(
     Ok(found.into_iter().map(|(id,)| id).collect())
 }
 
-/// The status of a connection, and whether the feed shows playlists and liked
-/// songs. Liked songs follow the playlists until they have a switch of their own.
-pub(crate) async fn sharing(
-    pool: &PgPool,
-    user: &str,
-) -> Result<Option<(String, bool, Option<bool>)>, Error> {
+/// The state of a connection, and what it shares.
+pub(crate) async fn sharing(pool: &PgPool, user: &str) -> Result<Option<Sharing>, Error> {
     use connection::Column::{LikedEnabled, SharesPlaylists, Status, UserId};
     let select = connection::Entity::find()
         .select_only()
         .columns([Status, SharesPlaylists, LikedEnabled])
         .filter(UserId.eq(user));
-    Ok(rows(pool, select).await?.pop())
+    let found = rows(pool, select).await?.pop();
+    Ok(found.map(|(status, playlists, liked)| Sharing {
+        status,
+        switches: Switches { playlists, liked },
+    }))
 }
 
 /// When a connected account was last read, in UTC.
@@ -191,6 +176,7 @@ pub(crate) async fn last_synced(pool: &PgPool, user: &str) -> Result<Option<Naiv
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sea_orm::{QueryTrait, sea_query::PostgresQueryBuilder};
 
     /// The query, without the name of its one view before each column.
     fn sql<E: EntityTrait>(select: Select<E>) -> String {

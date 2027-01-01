@@ -15,8 +15,8 @@ CREATE TEMP TABLE music AS SELECT 'd0000000-0000-4000-8000-000000000001'::uuid A
  date_trunc('milliseconds',now())-interval '1 day' AS newest;
 INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,scopes,last_synced_at,created_at,updated_at)
 SELECT id,'music-library','spotify','connected','{user-library-read}',newest+interval '2 hours',now(),now() FROM music;
-INSERT INTO public.integration_accounts(user_id,provider_slug,status,scopes,last_error,created_at,updated_at)
-VALUES('music-ended','spotify','error','{user-library-read}','Access ended.',now(),now());
+INSERT INTO public.integration_accounts(user_id,provider_slug,status,scopes,last_synced_at,last_error,created_at,updated_at)
+SELECT 'music-ended','spotify','error','{user-library-read}',newest-interval '3 days','Access ended.',now(),now() FROM music;
 INSERT INTO public.spotify_feed_settings(account_id,enabled_at) SELECT id,newest FROM music;
 
 INSERT INTO public.spotify_items(account_id,first_read_at,expires_at,kind,item_id,details_enc,details_iv)

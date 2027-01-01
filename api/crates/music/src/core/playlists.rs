@@ -1,25 +1,54 @@
 //! Playlists and what is in them, for the website and the app.
 use super::{
-    details::Resources,
-    listening::link,
-    time::{expiry, now},
+    Sealed,
+    details::{Details, Item, Resources},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use kamille_shared::json::{iso_millis, rows};
-use serde::Deserialize;
+use kamille_shared::json::iso_millis;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::cmp::Reverse;
 
 pub(crate) const LIKED: &str = "liked-songs";
 
-/// The liked songs as a playlist. Nobody stores their name or address.
-pub(crate) fn liked(read: &Value, ttl: i64) -> Value {
-    let mut item = json!({"id":LIKED,"name":"Liked Songs","url":"https://open.spotify.com/collection/tracks","image":null,
-        "expiresAt":read["read"].as_i64().unwrap_or_else(||now()+ttl)});
-    if !read["count"].is_null() {
-        item["count"] = read["count"].clone()
+/// How far a playlist is read. Times are milliseconds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Progress {
+    /// Until when the library lists it. Nothing for the liked songs.
+    pub listed: Option<i64>,
+    /// Until when what was read may be kept.
+    pub read: Option<i64>,
+    /// How many items it had on Spotify at the last read.
+    pub count: Option<i64>,
+    pub refused: bool,
+    pub complete: bool,
+    pub refreshing: bool,
+    /// How many items are stored.
+    pub stored: i64,
+}
+impl Progress {
+    pub fn readable(&self) -> bool {
+        self.complete || self.stored > 0
     }
-    item
+    /// Whether more items are on their way.
+    pub fn updating(&self) -> bool {
+        self.refreshing || self.count.is_some_and(|count| count > self.stored)
+    }
+}
+
+/// The liked songs as a playlist. Nobody stores their name or address. Without a
+/// read, they may be shown for as long as one would be kept.
+pub(crate) fn liked(read: Option<&Progress>, ttl: i64, now: i64) -> Item {
+    Item {
+        id: LIKED.into(),
+        url: "https://open.spotify.com/collection/tracks".into(),
+        expires_at: read.and_then(|read| read.read).unwrap_or(now + ttl),
+        details: Details {
+            name: "Liked Songs".into(),
+            count: read.and_then(|read| read.count),
+            ..Default::default()
+        },
+    }
 }
 
 /// What a playlist row can say about something that is not a song on Spotify.
@@ -31,58 +60,103 @@ pub(crate) struct Entry {
     image: Option<String>,
     show: Option<String>,
 }
-/// A stored row of a playlist. `open` reads the details that an episode or a file
-/// of one's own has in the row itself.
-pub(crate) fn view<E>(
-    assets: &Resources,
-    row: &Value,
-    open: impl Fn(&Value) -> Result<Entry, E>,
-) -> Result<Value, E> {
-    let mut v = json!({"position":row["position"],"kind":row["kind"],"addedAt":row["addedAt"].as_i64().and_then(iso_millis),
-        "show":null,"album":null,"artists":[],"image":null,"url":null,"name":null,"expiresAt":row["expiresAt"]});
-    if row["kind"] == "track" {
-        if let Some(song) = row["id"].as_str().and_then(|id| assets.get("track", id)) {
-            v["name"] = song["name"].clone();
-            v["url"] = song["url"].clone();
-            v["image"] = song["album"]["image"].clone();
-            v["artists"] = json!(
-                rows(&song["artists"])
-                    .iter()
-                    .map(|a| json!({"name":a["name"],"url":a["url"]}))
-                    .collect::<Vec<_>>()
-            );
-            v["album"] = json!({"name":song["album"]["name"],"url":song["album"]["url"]});
-            v["expiresAt"] = json!(expiry(row).min(expiry(&song)));
-        } else {
-            v["kind"] = json!("missing");
-        }
-    } else {
-        let details: Entry = if row["enc"].is_string() && row["iv"].is_string() {
-            open(row)?
-        } else {
-            Entry::default()
-        };
-        if row["kind"] == "episode"
-            && let Some(id) = row["id"].as_str()
-        {
-            v["url"] = json!(format!("https://open.spotify.com/episode/{id}"));
-        }
-        v["name"] = json!(details.name);
-        v["image"] = json!(details.image);
-        v["show"] = json!(details.show);
-        v["artists"] = json!(
-            details
-                .artists
-                .unwrap_or_default()
-                .iter()
-                .map(|name| json!({"name":name,"url":null}))
-                .collect::<Vec<_>>()
-        );
-        if let Some(album) = details.album.filter(|s| !s.is_empty()) {
-            v["album"] = json!({"name":album,"url":null})
+
+/// A stored row of a playlist. An episode or a file of one's own has its details
+/// in the row itself.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Row {
+    pub playlist: String,
+    pub position: i64,
+    pub kind: String,
+    pub id: Option<String>,
+    added_at: Option<i64>,
+    expires_at: i64,
+    #[serde(flatten)]
+    sealed: Option<Sealed>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Link {
+    pub name: String,
+    url: Option<String>,
+}
+impl Link {
+    fn to(item: &Item) -> Self {
+        Self {
+            name: item.details.name.clone(),
+            url: Some(item.url.clone()),
         }
     }
-    Ok(v)
+    pub fn named(name: String) -> Self {
+        Self { name, url: None }
+    }
+}
+
+/// What a playlist row shows. The website gets it in this form.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Track {
+    pub position: i64,
+    pub kind: String,
+    pub added_at: Option<String>,
+    pub show: Option<String>,
+    pub album: Option<Link>,
+    pub artists: Vec<Link>,
+    pub image: Option<String>,
+    pub url: Option<String>,
+    pub name: Option<String>,
+    pub expires_at: i64,
+}
+impl Track {
+    pub fn named(&self) -> bool {
+        self.name.as_ref().is_some_and(|name| !name.is_empty())
+    }
+}
+
+/// `open` reads the details that are in the row itself.
+pub(crate) fn view<E>(
+    row: &Row,
+    assets: &Resources,
+    now: i64,
+    open: impl Fn(&Sealed) -> Result<Entry, E>,
+) -> Result<Track, E> {
+    let mut track = Track {
+        position: row.position,
+        kind: row.kind.clone(),
+        added_at: row.added_at.and_then(iso_millis),
+        expires_at: row.expires_at,
+        ..Default::default()
+    };
+    if row.kind == "track" {
+        let song = row.id.as_ref().and_then(|id| assets.get("track", id, now));
+        let Some(song) = song else {
+            track.kind = "missing".into();
+            return Ok(track);
+        };
+        track.expires_at = row.expires_at.min(song.item.expires_at);
+        track.artists = song.artists.iter().map(Link::to).collect();
+        track.album = song.album.as_ref().map(Link::to);
+        track.image = song.album.and_then(|album| album.details.image);
+        track.name = Some(song.item.details.name);
+        track.url = Some(song.item.url);
+        return Ok(track);
+    }
+    let details = row.sealed.as_ref().map(open).transpose()?;
+    let details = details.unwrap_or_default();
+    if row.kind == "episode"
+        && let Some(id) = &row.id
+    {
+        track.url = Some(format!("https://open.spotify.com/episode/{id}"));
+    }
+    track.name = details.name;
+    track.image = details.image;
+    track.show = details.show;
+    let artists = details.artists.into_iter().flatten();
+    track.artists = artists.map(Link::named).collect();
+    let album = details.album.filter(|name| !name.is_empty());
+    track.album = album.map(Link::named);
+    Ok(track)
 }
 
 pub(crate) const LIST: &str = "music-playlists";
@@ -98,66 +172,73 @@ pub(crate) fn decode(list: &str, raw: &str) -> Option<usize> {
     (tag == list && (1..=9_007_199_254_740_991).contains(&n) && encode(list, n) == raw).then_some(n)
 }
 
-pub(crate) fn tracks_state(liked: bool, library: bool, read: &Value) -> &'static str {
-    if liked && (!library || read["refused"] == true) {
+pub(crate) fn tracks_state(liked: bool, library: bool, read: &Progress) -> &'static str {
+    if liked && (!library || read.refused) {
         "needs_reconnect"
-    } else if read["refused"] == true {
+    } else if read.refused {
         "refused"
-    } else if read["complete"] == true || read["stored"].as_i64().unwrap_or(0) > 0 {
+    } else if read.readable() {
         "ready"
     } else {
         "not_read_yet"
     }
 }
 
-pub(crate) fn playlist(item: &Value, read: &Value, library: bool, detail: bool) -> Option<Value> {
-    let liked = item["id"] == LIKED;
+/// A playlist as the app shows it, while it may be shown.
+pub(crate) fn playlist(
+    item: &Item,
+    read: &Progress,
+    library: bool,
+    detail: bool,
+    now: i64,
+) -> Option<Value> {
+    let liked = item.id == LIKED;
     let state = tracks_state(liked, library, read);
+    let count = item.details.count;
     let count = if liked && state != "ready" {
-        &Value::Null
-    } else if liked && detail && item["count"].is_null() {
-        &read["stored"]
+        None
+    } else if liked && detail {
+        count.or(Some(read.stored))
     } else {
-        &item["count"]
+        count
     };
     let end = if liked {
-        expiry(item)
+        item.expires_at
     } else {
-        expiry(item).min(read["listed"].as_i64()?)
+        item.expires_at.min(read.listed?)
     };
-    if end <= now() {
+    if end <= now {
         return None;
     }
     Some(json!({
-        "id":item["id"],"kind":if liked {"liked_songs"} else {"playlist"},
-        "name":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],
+        "id":item.id,"kind":if liked {"liked_songs"} else {"playlist"},
+        "name":item.details.name,"spotifyUrl":item.url,"imageUrl":item.details.image,
         "trackCount":count,"tracksState":state,"expiresAt":iso_millis(end),
     }))
 }
 
-pub(crate) fn track(item: &Value) -> Value {
-    let kind = match item["kind"].as_str() {
-        Some("track") => "song",
-        Some("episode") => "episode",
-        Some("local") => "local_file",
-        Some("missing") => "pending",
+/// A playlist row as the app shows it.
+pub(crate) fn track(track: &Track) -> Value {
+    let kind = match track.kind.as_str() {
+        "track" => "song",
+        "episode" => "episode",
+        "local" => "local_file",
+        "missing" => "pending",
         _ => "unavailable",
     };
+    let link = |link: &Link| json!({"name":link.name,"spotifyUrl":link.url});
     json!({
-        "position":item["position"],"kind":kind,"title":item["name"],"spotifyUrl":item["url"],"imageUrl":item["image"],
-        "album":(!item["album"].is_null()).then(||link(&item["album"])),
-        "artists":rows(&item["artists"]).iter().map(link).collect::<Vec<_>>(),
-        "podcast":item["show"],"addedAt":item["addedAt"],"expiresAt":iso_millis(expiry(item)),
+        "position":track.position,"kind":kind,"title":track.name,"spotifyUrl":track.url,"imageUrl":track.image,
+        "album":track.album.as_ref().map(link),
+        "artists":track.artists.iter().map(link).collect::<Vec<_>>(),
+        "podcast":track.show,"addedAt":track.added_at,"expiresAt":iso_millis(track.expires_at),
     })
 }
 
 // A fixed-width ISO UTC timestamp orders like the instant it represents.
 // Sort undated rows last and resolve ties by their position on Spotify.
-pub(crate) fn recent_key(row: &Value) -> (Reverse<Option<String>>, i64) {
-    (
-        Reverse(row["addedAt"].as_str().map(str::to_owned)),
-        row["position"].as_i64().unwrap_or_default(),
-    )
+pub(crate) fn recent_key(track: &Track) -> (Reverse<Option<String>>, i64) {
+    (Reverse(track.added_at.clone()), track.position)
 }
 
 #[cfg(test)]
@@ -181,40 +262,73 @@ mod tests {
 
     #[test]
     fn lost_library_access_hides_existing_likes_and_count() {
-        let item = json!({"id":LIKED,"count":17,"expiresAt":now()+60000});
-        let read = json!({"stored":17,"complete":true});
-        let hidden = playlist(&item, &read, false, true).unwrap();
+        let read = Progress {
+            stored: 17,
+            complete: true,
+            ..Default::default()
+        };
+        let mut item = liked(None, 60_000, 0);
+        item.details.count = Some(17);
+        let hidden = playlist(&item, &read, false, true, 0).unwrap();
         assert_eq!(hidden["kind"], "liked_songs");
         assert_eq!(hidden["tracksState"], "needs_reconnect");
         assert!(hidden["trackCount"].is_null());
-        let refused = json!({"refused":true,"stored":17});
+        assert!(playlist(&item, &read, true, true, 60_000).is_none());
+        let refused = Progress {
+            refused: true,
+            stored: 17,
+            ..Default::default()
+        };
         assert_eq!(tracks_state(true, true, &refused), "needs_reconnect");
         assert_eq!(tracks_state(false, true, &refused), "refused");
         assert_eq!(tracks_state(true, true, &read), "ready");
-        assert_eq!(tracks_state(false, true, &json!({})), "not_read_yet");
+        let unread = Progress::default();
+        assert_eq!(tracks_state(false, true, &unread), "not_read_yet");
     }
 
     #[test]
     fn translates_provider_kinds_and_sorts_ties_by_position() {
+        let assets = Resources::default();
         for (kind, expected) in [
-            ("track", "song"),
+            ("track", "pending"),
             ("episode", "episode"),
             ("local", "local_file"),
             ("unavailable", "unavailable"),
-            ("missing", "pending"),
+            ("new", "unavailable"),
         ] {
-            let row = track(&json!({"kind":kind,"show":"show","enc":"secret","expiresAt":1000}));
-            assert_eq!(row["kind"], expected);
-            assert_eq!(row["podcast"], "show");
-            assert!(row.get("enc").is_none());
+            let row = json!({"playlist":"list","position":1,"kind":kind,"id":"a","addedAt":null,"expiresAt":1000,"enc":"secret","iv":"iv"});
+            let row: Row = serde_json::from_value(row).unwrap();
+            let shown = view(&row, &assets, 0, |sealed| {
+                assert_eq!((&*sealed.enc, &*sealed.iv), ("secret", "iv"));
+                let show = Some("show".into());
+                Ok::<_, ()>(Entry {
+                    show,
+                    ..Default::default()
+                })
+            });
+            let shown = track(&shown.unwrap());
+            assert_eq!(shown["kind"], expected);
+            // A song has its details elsewhere.
+            assert_eq!(shown["podcast"].is_null(), kind == "track");
+            assert!(shown.get("enc").is_none());
         }
+        let song = Track {
+            kind: "track".into(),
+            ..Default::default()
+        };
+        assert_eq!(track(&song)["kind"], "song");
         let mut rows = [
-            json!({"position":0,"addedAt":null}),
-            json!({"position":1,"addedAt":"2026-01-01T00:00:00.000Z"}),
-            json!({"position":3,"addedAt":"2026-02-01T00:00:00.000Z"}),
-            json!({"position":2,"addedAt":"2026-02-01T00:00:00.000Z"}),
-        ];
+            (0, None),
+            (1, Some("2026-01-01T00:00:00.000Z")),
+            (3, Some("2026-02-01T00:00:00.000Z")),
+            (2, Some("2026-02-01T00:00:00.000Z")),
+        ]
+        .map(|(position, at)| Track {
+            position,
+            added_at: at.map(str::to_owned),
+            ..Default::default()
+        });
         rows.sort_by_key(recent_key);
-        assert_eq!(rows.map(|r| r["position"].as_i64().unwrap()), [2, 3, 1, 0]);
+        assert_eq!(rows.map(|r| r.position), [2, 3, 1, 0]);
     }
 }

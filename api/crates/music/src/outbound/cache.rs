@@ -1,18 +1,36 @@
 //! What Kamille keeps of a library, encrypted, behind one SQL function that only
 //! the writer may call.
-use super::Error;
 use crate::core::{
-    Malformed,
-    details::{Details, Resources},
-    playlists::view,
+    Sealed,
+    connection::Status,
+    details::{Details, Item, Resources},
+    insights::Source,
+    listening::Listed,
+    playlists::{Row, Track, view},
     search::matches,
     time::DAY,
 };
-use kamille_platform::{database::PREPARE, integration_key::Key, settings};
-use kamille_shared::json::rows;
-use serde_json::{Value, json};
-use sqlx::PgPool;
+use chrono::Utc;
+use kamille_platform::{
+    database::{Error, scalar},
+    integration_key::Key,
+    settings,
+};
+use kamille_shared::json::Malformed;
+use serde::{Deserialize, de::DeserializeOwned};
+use sqlx::{PgPool, types::Json};
 use std::collections::HashSet;
+
+/// The details of one item, as they are stored.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Stored {
+    kind: String,
+    id: String,
+    expires_at: i64,
+    #[serde(flatten)]
+    sealed: Sealed,
+}
 
 pub(crate) struct Cache {
     pool: PgPool,
@@ -22,6 +40,12 @@ pub(crate) struct Cache {
     pub library: bool,
     key: Option<Key>,
 }
+#[derive(Deserialize)]
+struct Account {
+    binding: String,
+    /// Whether the liked songs may be read.
+    library: bool,
+}
 impl Cache {
     /// The cache of a connected account, through the writer's pool.
     pub async fn load(pool: PgPool, user: &str) -> Result<Option<Self>, Error> {
@@ -29,40 +53,39 @@ impl Cache {
             return Ok(None);
         };
         Ok(Some(Self {
-            binding: account["binding"].as_str().ok_or(Malformed)?.into(),
-            library: account["library"] == true,
+            binding: account.binding,
+            library: account.library,
             days: settings::spotify_retention_days().map_err(|_| Error::Unusable)?,
             key: Key::load(),
             pool,
             user: user.into(),
         }))
     }
-    async fn account(pool: &PgPool, user: &str) -> Result<Option<Value>, Error> {
-        Ok(sqlx::query_scalar(
-            "SELECT public.kamille_api_music_cache($1,NULL,'account',NULL,NULL,0,0)",
-        )
-        .bind(user)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await?)
+    async fn account(pool: &PgPool, user: &str) -> Result<Option<Account>, Error> {
+        let account: Option<Json<Account>> =
+            scalar("SELECT public.kamille_api_music_cache($1,NULL,'account',NULL,NULL,0,0)")
+                .bind(user)
+                .fetch_one(pool)
+                .await?;
+        Ok(account.map(|Json(account)| account))
     }
     pub async fn current(&self) -> Result<bool, Error> {
-        Ok(Self::account(&self.pool, &self.user)
-            .await?
-            .is_some_and(|a| a["binding"] == self.binding))
+        let account = Self::account(&self.pool, &self.user).await?;
+        Ok(account.is_some_and(|account| account.binding == self.binding))
     }
     pub fn ttl(&self) -> i64 {
         i64::from(self.days) * DAY
     }
-    pub async fn fetch(
+    /// Nothing if the connection is another one by now.
+    async fn fetch<T: DeserializeOwned + Send + Unpin + 'static>(
         &self,
         kind: &str,
         ids: Option<&[String]>,
         after: Option<&str>,
         pos: i64,
-    ) -> Result<Value, Error> {
-        let result: Option<Value> =
-            sqlx::query_scalar("SELECT public.kamille_api_music_cache($1,$2,$3,$4,$5,$6,$7)")
+    ) -> Result<Vec<T>, Error> {
+        let found: Option<Json<Vec<T>>> =
+            scalar("SELECT public.kamille_api_music_cache($1,$2,$3,$4,$5,$6,$7)")
                 .bind(&self.user)
                 .bind(&self.binding)
                 .bind(kind)
@@ -70,22 +93,21 @@ impl Cache {
                 .bind(after)
                 .bind(pos)
                 .bind(self.days)
-                .persistent(*PREPARE)
                 .fetch_one(&self.pool)
                 .await?;
-        Ok(result.unwrap_or(Value::Null))
+        Ok(found.map(|Json(rows)| rows).unwrap_or_default())
     }
-    pub fn decrypt<T: serde::de::DeserializeOwned>(&self, row: &Value) -> Result<T, Error> {
-        let plain = self
-            .key
-            .as_ref()
-            .ok_or(Error::Unusable)?
-            .open(
-                row["enc"].as_str().ok_or(Malformed)?,
-                row["iv"].as_str().ok_or(Malformed)?,
-            )
-            .ok_or(Malformed)?;
-        serde_json::from_str(&plain).map_err(|_| Malformed.into())
+    /// The rankings, and the playlists of the library.
+    pub async fn lists(&self) -> Result<Vec<Listed>, Error> {
+        self.fetch("lists", None, None, 0).await
+    }
+    pub async fn sources(&self) -> Result<Vec<Source>, Error> {
+        self.fetch("sources", None, None, 0).await
+    }
+    pub fn open<T: DeserializeOwned>(&self, sealed: &Sealed) -> Result<T, Error> {
+        let key = self.key.as_ref().ok_or(Error::Unusable)?;
+        let text = key.open(&sealed.enc, &sealed.iv).ok_or(Malformed)?;
+        serde_json::from_str(&text).map_err(|_| Malformed.into())
     }
     pub async fn resources<'a>(
         &self,
@@ -107,50 +129,35 @@ impl Cache {
                 .collect::<Vec<_>>()
                 .chunks(5000)
             {
-                let items = self.fetch("items", Some(ids), None, 0).await?;
-                for item in rows(&items) {
-                    let kind = item["kind"].as_str().ok_or(Malformed)?;
-                    let id = item["id"].as_str().ok_or(Malformed)?;
-                    if related && !matches!(kind, "album" | "artist") {
+                for row in self.fetch::<Stored>("items", Some(ids), None, 0).await? {
+                    let Stored { kind, id, .. } = row;
+                    if related && !matches!(&*kind, "album" | "artist") {
                         continue;
                     }
-                    let mut detail: Details = match self.decrypt(item) {
+                    let mut details: Details = match self.open(&row.sealed) {
                         Ok(v) => v,
                         Err(_) if dashboard => continue,
                         Err(e) => return Err(e),
                     };
                     if dashboard {
-                        if detail.name.trim().is_empty() {
+                        if details.name.trim().is_empty() {
                             continue;
                         }
                         if kind == "track" {
-                            detail.artist_ids.get_or_insert_with(Vec::new);
+                            details.artist_ids.get_or_insert_with(Vec::new);
                         }
                     }
-                    let genre = if dashboard && kind == "artist" {
-                        detail
-                            .genre
-                            .as_deref()
-                            .into_iter()
-                            .chain(detail.genres.iter().flatten().map(String::as_str))
-                            .map(str::trim)
-                            .find(|s| !s.is_empty())
-                            .map(str::to_owned)
-                    } else {
-                        None
-                    };
                     if !related {
-                        batch.extend(detail.album_id.iter().cloned());
-                        batch.extend(detail.artist_ids.iter().flatten().cloned());
+                        batch.extend(details.album_id.iter().cloned());
+                        batch.extend(details.artist_ids.iter().flatten().cloned());
                     }
-                    let mut data = serde_json::to_value(detail).map_err(|_| Malformed)?;
-                    if let Some(genre) = genre {
-                        data["genre"] = json!(genre)
-                    }
-                    data["id"] = json!(id);
-                    data["url"] = json!(format!("https://open.spotify.com/{kind}/{id}"));
-                    data["expiresAt"] = item["expiresAt"].clone();
-                    assets.insert(kind, id, data);
+                    let item = Item {
+                        url: format!("https://open.spotify.com/{kind}/{id}"),
+                        id,
+                        expires_at: row.expires_at,
+                        details,
+                    };
+                    assets.insert(&kind, item);
                 }
             }
         }
@@ -165,53 +172,43 @@ pub(crate) async fn scan(
     playlist: Option<&str>,
     words: &[String],
     offset: i64,
-    mut take: impl FnMut(&str, Value),
+    mut take: impl FnMut(&str, Track),
 ) -> Result<(), Error> {
     let page = words.is_empty();
     let ids = playlist.map(|id| [id.to_string()]);
-    let mut after: Option<String> = None;
-    let mut position = offset;
+    let ids = ids.as_ref().map(|ids| ids.as_slice());
+    let mut after: Option<Row> = None;
     loop {
-        let block = cache
-            .fetch(
-                if page { "page" } else { "scan" },
-                ids.as_ref().map(|ids| ids.as_slice()),
-                after.as_deref(),
-                position,
-            )
-            .await?;
-        let tracks = rows(&block);
+        let kind = if page { "page" } else { "scan" };
+        let (list, position) = match &after {
+            Some(last) => (Some(last.playlist.as_str()), last.position),
+            None => (None, offset),
+        };
+        let mut rows: Vec<Row> = cache.fetch(kind, ids, list, position).await?;
+        let songs = rows.iter().filter(|row| row.kind == "track");
         let assets = cache
-            .resources(
-                tracks
-                    .iter()
-                    .filter(|r| r["kind"] == "track")
-                    .filter_map(|r| r["id"].as_str()),
-            )
+            .resources(songs.filter_map(|row| row.id.as_deref()))
             .await?;
-        for row in tracks {
-            let track = view(&assets, row, |row| cache.decrypt(row))?;
+        let now = Utc::now().timestamp_millis();
+        for row in &rows {
+            let track = view(row, &assets, now, |sealed| cache.open(sealed))?;
             if page || matches(&track, words) {
-                take(row["playlist"].as_str().ok_or(Malformed)?, track)
+                take(&row.playlist, track)
             }
         }
-        if page || tracks.len() < 1000 {
-            break;
+        if page || rows.len() < 1000 {
+            return Ok(());
         }
-        let last = &tracks[tracks.len() - 1];
-        after = Some(last["playlist"].as_str().ok_or(Malformed)?.to_owned());
-        position = last["position"].as_i64().ok_or(Malformed)?;
+        after = rows.pop();
     }
-    Ok(())
 }
 
 /// How the connection is, without anything of Spotify's own. None without one.
-pub(crate) async fn connection(pool: &PgPool, user: &str) -> Result<Option<Value>, Error> {
-    Ok(sqlx::query_scalar(
-        "SELECT public.kamille_api_music_cache($1,NULL,'connection',NULL,NULL,0,0)",
-    )
-    .bind(user)
-    .persistent(*PREPARE)
-    .fetch_one(pool)
-    .await?)
+pub(crate) async fn connection(pool: &PgPool, user: &str) -> Result<Option<Status>, Error> {
+    let status: Option<Json<Status>> =
+        scalar("SELECT public.kamille_api_music_cache($1,NULL,'connection',NULL,NULL,0,0)")
+            .bind(user)
+            .fetch_one(pool)
+            .await?;
+    Ok(status.map(|Json(status)| status))
 }

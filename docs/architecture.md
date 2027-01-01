@@ -60,9 +60,9 @@ which crate may use which.
 
 - `shared` stays pure. `platform` may use only `shared`.
 - A feature crate may use both, but no other feature.
-- In a feature crate `src/core` knows no framework, no database, no
-  `kamille-platform` and no other part of its crate. `src/outbound` does not know `src/inbound`. `src/inbound` makes no
-  query and no request to an outside service. Of SQLx it may name only `PgPool`.
+- In a feature crate the [parts](#the-parts-of-a-feature-crate) of `src` know only what
+  they may know. For example, `core` does not read the clock, `outbound` does not know
+  HTTP, and `inbound` makes no query.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
@@ -272,20 +272,47 @@ per feature, in this order:
 10. productivity
 11. identity
 
-Each gets the same three folders, for example in `api/crates/music/src/`.
+### The parts of a feature crate
 
-| Folder | What goes there |
-| --- | --- |
-| `core/` | Types and rules. No I/O, so tests need no database. |
-| `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers |
-| `outbound/` | What the feature calls: the database and outside services |
+Each gets the same parts, for example in `api/crates/music/src/`.
+
+| Part | What goes there | What it may not name |
+| --- | --- | --- |
+| `core/` | Types and rules. No I/O, so tests need no database. | Any framework, `kamille-platform`, the other parts, the clock |
+| `outbound/` | What the feature calls: the database and outside services. It returns the types of `core` and the `Error` of `platform`. | HTTP types, `inbound`, `service` |
+| `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
+| `service.rs` | What `api/server` calls as a library. | The same as `inbound`, and also HTTP types and `inbound` |
+
+- **Typed data crosses from one part to another**, not JSON that is read back by the names
+  of its keys. JSON is made in one place: where the answer is.
+- **The caller passes the time.** `core` takes `now` as an argument. Read the clock after
+  the slow reads, right before the call.
+- **Queries go through [database.rs](../api/crates/platform/src/database.rs)** in
+  `platform`: `rows` for a SeaORM query and `scalar` for the answer of an SQL function.
+  Both follow `DATABASE_PREPARED_STATEMENTS`. A query that forgets it fails for everyone
+  whose database is behind a pooler, and no test here has one.
+- **An entity names only columns that the reader may see.** A test in `database.rs`
+  compares every file in `src/outbound/entities` of every crate with
+  [reader.json](../api/reader.json).
+
+Code that combines several reads goes
+
+1. into the handler, while only that handler needs it
+2. into a function beside the handlers, in `inbound`, when several of them need it
+3. into `service.rs`, when `api/server` calls it. It takes the pools and returns data or an
+   `Error`, never a response, because only the caller knows what a failure means there. The
+   dashboard, for example, shows its other shelves when `dashboard_music` fails.
+
+What can be decided from data that is already read goes to `core` in every case.
+
+### How the move goes
 
 - **It stays one program to deploy.** `api/server` puts the features together.
 - **Traits only in front of outside services**, so that a test can replace them.
   Code that uses the database calls it directly.
 - **SQL functions stay, called with SQLx.** Plain reads move to SeaORM over time.
   [music](../api/crates/music/src/outbound/reads.rs) is the first: SeaORM builds the
-  query and SQLx runs it, so `DATABASE_PREPARED_STATEMENTS` still counts.
+  query, so the compiler checks its columns, and SQLx runs it.
 - **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
   crates would depend on each other.
 - **A move changes no behavior.** Routes, answers and settings stay the same.
