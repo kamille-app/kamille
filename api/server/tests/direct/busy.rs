@@ -231,10 +231,17 @@ pub async fn run(person: &Person<'_>) {
     let locked = [water(keys[0]), start(keys[1]), entry(), editor()].map(send);
     waiting(&writer, 5, &tool).await;
     let full = [water(keys[2]), start(keys[3]), entry(), editor()].map(send);
+    // What Kamille keeps of Spotify comes over the same connections.
+    let music = [
+        person.get(Way::App, "music/connection"),
+        person.get(Way::App, "music/summary"),
+        person.get(Way::Web, "integrations/spotify/data"),
+    ]
+    .map(send);
     // The tools are not reached: who is asking cannot be looked up either.
     let asked = send(assistant());
 
-    for reply in locked.into_iter().chain(full) {
+    for reply in locked.into_iter().chain(full).chain(music) {
         come_back(reply.await.unwrap()).await;
     }
     let reply = asked.await.unwrap();

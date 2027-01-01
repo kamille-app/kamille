@@ -11,7 +11,13 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use kamille_platform::{contract::Contract, input::AppInput, reply::ApiError, request::Writer};
+use kamille_platform::{
+    contract::{Contract, Repeat},
+    database::Error,
+    input::AppInput,
+    reply::ApiError,
+    request::Writer,
+};
 use kamille_shared::auth::User;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -22,6 +28,11 @@ mod sharing;
 
 type Params = Vec<(String, String)>;
 type Read = AppInput<false, false>;
+
+/// A repeat is always safe: most of these only read, and a change has a key.
+fn failure(error: Error) -> ApiError {
+    ApiError::mobile(error).repeat(Repeat::Safe)
+}
 
 pub fn app_routes() -> Router<PgPool> {
     Router::new()
@@ -47,7 +58,7 @@ async fn connection(
 ) -> Result<Response, ApiError> {
     let writer = writer.ok_or(ApiError::Mobile)?;
     let status = music_status(&writer, &user.id).await;
-    Ok(Json(status.map_err(ApiError::mobile)?).into_response())
+    Ok(Json(status.map_err(failure)?).into_response())
 }
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {
@@ -63,7 +74,7 @@ async fn open(pool: &PgPool, writer: Writer, user: &User) -> Result<Cache, Respo
     let Some(writer) = writer.0 else {
         return Err(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
     };
-    let failed = |error| ApiError::mobile(error).into_response();
+    let failed = |error| failure(error).into_response();
     if let Some(cache) = Cache::load(writer, &user.id).await.map_err(failed)? {
         return Ok(cache);
     }
@@ -91,7 +102,7 @@ fn not_connected() -> Response {
 
 // Discard the entire result if the connection changed during a multi-batch read.
 async fn present(cache: &Cache, body: Value) -> Result<Response, ApiError> {
-    if !cache.current().await.map_err(ApiError::mobile)? {
+    if !cache.current().await.map_err(failure)? {
         return Ok(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
     }
     Ok(Json(body).into_response())
