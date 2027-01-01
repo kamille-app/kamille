@@ -475,8 +475,8 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,004 | 392 | 4: books, social, identity |
-| Books | 4,286 | 560 | 9: connections, watching, imports, social |
+| Connections | 2,080 | 1,110 | 3: social, identity |
+| Books | 4,217 | 2,227 | 8: watching, imports, social |
 | Watching | 5,029 | 2,048 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |

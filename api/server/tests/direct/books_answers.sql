@@ -1,13 +1,14 @@
--- Five accounts for books_answers.rs: one with a full shelf and a library at Hardcover,
+-- Six accounts for books_answers.rs: one with a full shelf and a library at Hardcover,
 -- a friend whose library is being read, a stranger who only follows the first one and has
--- to connect again, one whose last sync failed, and one with nothing. No other test uses or
+-- to connect again, one whose last sync failed, one whose last sync never
+-- ended, and one with nothing. No other test uses or
 -- changes them, and every title is made up.
 -- Every time has a fixed distance to `newest`. Most distances differ, so that an answer
 -- shows which row it came from. Days of reading are fixed, and no row depends on today.
 SET timezone='UTC';
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT id,'Name of '||id,id,id||'@example.test',true,now(),now()
-FROM unnest(ARRAY['books-reader','books-friend','books-stranger','books-failed','books-empty']) id;
+FROM unnest(ARRAY['books-reader','books-friend','books-stranger','books-failed','books-empty','books-interrupted']) id;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
 SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
 FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.id LIKE 'books-%';
@@ -59,7 +60,7 @@ CREATE FUNCTION pg_temp.entry(person integer,n integer) RETURNS uuid LANGUAGE sq
  $$ SELECT ('be'||person||'00000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid $$;
 CREATE FUNCTION pg_temp.read(person integer,n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS
  $$ SELECT ('b5'||person||'00000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid $$;
-CREATE TEMP TABLE people(person,who) AS VALUES(1,'books-reader'),(2,'books-friend'),(3,'books-stranger'),(4,'books-failed');
+CREATE TEMP TABLE people(person,who) AS VALUES(1,'books-reader'),(2,'books-friend'),(3,'books-stranger'),(4,'books-failed'),(6,'books-interrupted');
 
 -- `added` and `updated` are minutes before the newest. 5 and 6 have the same title, finish
 -- and time of the last change. 7 and 8 were added at one moment, and 13 a microsecond
@@ -149,7 +150,8 @@ FROM clock c CROSS JOIN (VALUES
  (1,5,40,'error','scheduled','never-return','{"v":1,"changes":[{"kind":"book","added":3,"failed":1}]}',3,1),
  (2,1,-4320,'running','manual',NULL,NULL,NULL,NULL),
  (3,1,50,'error','scheduled','never-return',NULL,NULL,1),
- (4,1,60,'error','scheduled','never-return','{"v":1,"changes":[]}',0,1)
+ (4,1,60,'error','scheduled','never-return','{"v":1,"changes":[]}',0,1),
+ (6,1,70,'running','scheduled',NULL,NULL,NULL,NULL)
 ) r(person,k,ago,status,trigger,error,summary,changes,failed) JOIN linked l USING(person);
 
 -- What the test asks the database itself, so that it does not trust the answers for it.
