@@ -834,8 +834,9 @@ code behind them moves. A small server on this machine plays the service:
   `Line` in [database/line.rs](../api/crates/platform/src/database/line.rs) stands between the
   job and the database, and cuts the next connection that says certain words. It does so before
   the database gets the last one, or after it has done the work and only the answer is missing.
-  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) shows both, and what another
-  process can do meanwhile.
+  [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
+  another process do something meanwhile. A service tells it only what differs, as
+  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
