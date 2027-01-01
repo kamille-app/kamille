@@ -14,7 +14,7 @@ use chrono::{DateTime, Days, Duration, NaiveDate, NaiveDateTime, NaiveTime, Time
 use kamille_platform::{integration_key::Key, outside};
 use regex::{Captures, Regex};
 use serde_json::{Map, Value, json};
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{PgPool, Row, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap},
     env,
@@ -596,6 +596,13 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
         }
     }
     server.abort();
+    // Behind a transaction pooler the next statement may come to another connection. These
+    // jobs do not follow the setting yet. Turn this around as soon as they do.
+    if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
+        let kept = "SELECT count(*) FROM pg_prepared_statements";
+        let kept = sqlx::raw_sql(kept).fetch_one(&worker).await.unwrap();
+        assert_ne!(kept.get::<i64, _>(0), 0, "nothing stays prepared any more");
+    }
     assert!(
         differ.is_empty(),
         "The jobs ask or leave something else. Compare {} in src/jobs/health_answers.",
