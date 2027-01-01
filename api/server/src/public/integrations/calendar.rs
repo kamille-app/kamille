@@ -63,16 +63,9 @@ pub(super) async fn events(
         ));
     }
     let stored = zones::stored_zone(&pool, &user.id).await.map_err(db)?;
-    let zone = match crate::viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
+    let zone = crate::viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
         .await
-        .map_err(db)?
-    {
-        Some(tz) => tz,
-        None => crate::viewer_zone(&pool, None, stored.as_deref())
-            .await
-            .map_err(db)?
-            .unwrap_or_else(|| "UTC".into()),
-    };
+        .map_err(db)?;
     Ok(Json(
         page(
             writer.0.as_ref().ok_or_else(unavailable)?,

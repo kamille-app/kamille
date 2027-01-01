@@ -98,16 +98,9 @@ fn bad() -> ApiError {
 
 async fn timezone(pool: &PgPool, user: &str, requested: Option<&str>) -> Result<String, ApiError> {
     let stored = zones::stored_zone(pool, user).await.map_err(failed)?;
-    if let Some(zone) = crate::viewer_zone(pool, requested, stored.as_deref())
+    crate::viewer_zone(pool, requested, stored.as_deref())
         .await
-        .map_err(failed)?
-    {
-        return Ok(zone);
-    }
-    Ok(crate::viewer_zone(pool, None, stored.as_deref())
-        .await
-        .map_err(failed)?
-        .unwrap_or_else(|| "UTC".into()))
+        .map_err(failed)
 }
 
 fn operation(user: &User) -> Extension<crate::write_auth::VerifiedWrite> {

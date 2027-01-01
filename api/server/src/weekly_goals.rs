@@ -112,12 +112,9 @@ pub(crate) async fn load(
     if todoist && !allow_linked {
         return Ok(None);
     }
-    let Some(zone) = viewer_zone(pool, param(params, "timeZone"), prefs["timezone"].as_str())
+    let zone = viewer_zone(pool, param(params, "timeZone"), prefs["timezone"].as_str())
         .await
-        .map_err(failed)?
-    else {
-        return Ok(None);
-    };
+        .map_err(failed)?;
     let today: NaiveDate = sqlx::query_scalar("SELECT (now() AT TIME ZONE $1)::date")
         .bind(&zone)
         .persistent(*PREPARE)
@@ -230,13 +227,6 @@ pub(crate) async fn summary(
     let zone = viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
         .await
         .map_err(failed)?;
-    let zone = match zone {
-        Some(zone) => zone,
-        None => viewer_zone(&pool, None, stored.as_deref())
-            .await
-            .map_err(failed)?
-            .unwrap_or_else(|| "UTC".into()),
-    };
     // postgres.js leaves int8 counts and numeric volume as strings. Count
     // the filtered rows even on an empty page, then enrich just that page.
     let (total, sync, _, items) = sqlx::query_as::<_, (i64, Value, bool, Value)>(
