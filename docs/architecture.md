@@ -403,10 +403,10 @@ a new name.
    [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
    [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
    fails when one has no handler or did not run. An outside service has a local stand-in
-   there: wrap its address in `service`. A feature crate has its own
-   function of that name, as in
-   [the music jobs](../api/crates/music/src/inbound/jobs/spotify/mod.rs), and the
-   rehearsal sets where it points.
+   there: write its address as
+   `kamille_platform::outside::service("https://…")`. In a normal build that is the
+   address itself. `python3 scripts/outside.py` fails when an address is written
+   without it and is not on its list of exceptions.
 
 The rehearsal compares the installed schedules with the registry. **Do not simply edit
 an existing schedule.** The API refuses to start if Redis has another definition under the

@@ -1,6 +1,7 @@
 //! The API encrypted the request for exactly one user, operation and ticket.
 //! Discard the packet on claim and store only a fresh encryption of the key.
 use super::*;
+use kamille_platform::outside;
 
 fn grant(key: &Key, job: &Value) -> Option<String> {
     let raw = key.open(job["cipher"].as_str()?, job["nonce"].as_str()?)?;
@@ -69,7 +70,12 @@ pub(in crate::jobs) async fn drain(db: &PgPool) -> Result<bool, ()> {
             .ok()
             .map(|_| json!({"result":"ok"}))
     } else {
-        verify(&Key::load().ok_or(())?, &job, "https://api.hevyapp.com").await
+        verify(
+            &Key::load().ok_or(())?,
+            &job,
+            outside::service("https://api.hevyapp.com"),
+        )
+        .await
     };
     let saved: bool = sqlx::query_scalar("SELECT public.kamille_worker_hevy_link($1,$2)")
         .bind(ticket)

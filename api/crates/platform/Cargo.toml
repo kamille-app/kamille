@@ -9,6 +9,9 @@ license = "AGPL-3.0-only"
 # Lets a test build the session of a request without a sign-in. Only the
 # [dev-dependencies] of a crate may turn it on.
 test-sessions = []
+# Asks a local stand-in and never an outside service. Only scripts/queue-maintenance.sh
+# and the lints turn it on, through the feature of api/server.
+queue-rehearsal = []
 
 [dependencies]
 kamille-shared = { workspace = true }

@@ -14,22 +14,13 @@ use bullmq::{Queue, job_scheduler::RepeatOptions, types::JobState};
 use chrono::Datelike;
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
-    net::SocketAddr,
-    sync::{Mutex, OnceLock},
+    sync::Mutex,
 };
 use tokio::{io::AsyncReadExt, net::TcpListener, time::Instant};
 use uuid::Uuid;
 
-static STAND_IN: OnceLock<SocketAddr> = OnceLock::new();
-pub(super) fn stand_in() -> SocketAddr {
-    // Without a stand-in nothing answers on this port.
-    *STAND_IN.get_or_init(|| ([127, 0, 0, 1], 1).into())
-}
-/// The stand-in keeps the name of the service as the first part of the path.
-pub(super) fn service(address: &'static str) -> &'static str {
-    let rest = address.strip_prefix("https://").unwrap();
-    String::leak(format!("http://{}/{rest}", stand_in()))
-}
+// Calendar still asks for it in jobs/mod.rs.
+pub(super) use kamille_platform::outside::service;
 
 const MAIL: &str = "POST mail.invalid/messages";
 /// Takes the place of the sender of summaries, which stays off in this process.
@@ -1090,8 +1081,7 @@ async fn every_job_has_a_consumer() {
     let caught = trap().await;
     let outside = Arc::new(Outside::default());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    STAND_IN.set(listener.local_addr().unwrap()).unwrap();
-    kamille_music::REHEARSAL.set(service).unwrap();
+    kamille_platform::outside::stand_in_at(listener.local_addr().unwrap());
     let app = Router::new().fallback(answer).with_state(outside.clone());
     let services = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 
