@@ -11,6 +11,15 @@ const AGAIN: &str =
 const EXPIRED: &str =
     "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')+interval '4 minutes'";
 
+/// The person connects again, and the exchange with Hardcover is done. The sync that this asks
+/// for would run beside the one of the scenario, so it is left out.
+const RECONNECTED: &str = r#"INSERT INTO kamille_api_provider_jobs(id,user_id,provider,operation,claimed)
+     VALUES('a0000000-0000-4000-8000-000000000001','me','hardcover','link',true);
+    SELECT kamille_worker_library_connect('a0000000-0000-4000-8000-000000000001',jsonb_build_object('profile','29','seconds',3600,
+     'access',access_token_enc,'iv',access_token_iv,'refresh',refresh_token_enc,'nonce',refresh_token_iv,
+     'type','Bearer','scope','write:library write:reviews')) FROM integration_credentials;
+    DELETE FROM kamille_api_sync_jobs"#;
+
 fn one(_: usize) -> Vec<Value> {
     vec![row(101, json!({}))]
 }
@@ -495,10 +504,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         setup: "",
         steps: &[(Poll, ""), (Poll, AGAIN)],
         shelf: one,
-        other: |ask| {
-            let again = "UPDATE integration_credentials SET id=gen_random_uuid()";
-            (ask.step == 0).then(|| Meanwhile(again, library(ask, one(0))))
-        },
+        other: |ask| (ask.step == 0).then(|| Meanwhile(RECONNECTED, library(ask, one(0)))),
     },
     Scenario {
         name: "the same when there is more to ask for before anything is stored",
@@ -506,9 +512,8 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         steps: &[(Poll, "")],
         shelf: |_| vec![row(101, json!({"read_count":1}))],
         other: |ask| {
-            let again = "UPDATE integration_credentials SET id=gen_random_uuid()";
             let more = vec![row(101, json!({"read_count":1}))];
-            Some(Meanwhile(again, library(ask, more)))
+            Some(Meanwhile(RECONNECTED, library(ask, more)))
         },
     },
     Scenario {
@@ -517,7 +522,8 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         steps: &[(Poll, "")],
         shelf: one,
         other: |ask| {
-            let gone = "UPDATE integration_accounts SET status='revoked' WHERE user_id='me'; DELETE FROM integration_credentials";
+            let gone = "INSERT INTO kamille_api_provider_jobs(id,user_id,provider,operation) VALUES(gen_random_uuid(),'me','hardcover','unlink');
+                SELECT kamille_worker_library_ticket()";
             Some(Meanwhile(gone, library(ask, one(0))))
         },
     },

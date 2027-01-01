@@ -684,5 +684,9 @@ async fn answers_stay_the_same() {
             .await;
     }
     rows(&mut answers, &setup, &failed).await;
+    sqlx::query("SELECT books_test.leave()")
+        .execute(&setup.auth)
+        .await
+        .unwrap();
     answers.compare("books", include_str!("books_answers.json"));
 }

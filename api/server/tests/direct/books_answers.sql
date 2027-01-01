@@ -166,6 +166,10 @@ CREATE FUNCTION books_test.rows(person text) RETURNS jsonb LANGUAGE sql STABLE S
   'syncs asked for',(SELECT jsonb_agg(j.reason) FROM public.kamille_api_sync_jobs j JOIN public.integration_accounts a ON a.id=j.account_id WHERE a.user_id=person),
   'receipts',(SELECT jsonb_agg(jsonb_build_object('key',k.key,'status',k.status,'result',k.result) ORDER BY k.key) FROM public.api_idempotency_keys k WHERE k.user_id=person),
   'streak',(SELECT jsonb_agg(d.day) FROM public.streak_days d WHERE d.user_id=person)) $$;
+-- What waits for a worker. A later part of ci.sh expects only its own.
+CREATE FUNCTION books_test.leave() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ DELETE FROM public.kamille_api_media_jobs WHERE user_id LIKE 'books-%';
+ DELETE FROM public.kamille_api_sync_jobs j USING public.integration_accounts a WHERE a.id=j.account_id AND a.user_id LIKE 'books-%' $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA books_test FROM PUBLIC;
 GRANT USAGE ON SCHEMA books_test TO kamille_parity_auth;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA books_test TO kamille_parity_auth;

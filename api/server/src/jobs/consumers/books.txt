@@ -687,25 +687,44 @@ The poll
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
   hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","refresh_token_enc":"me-refresh","updated_at":"2026-01-01T00:00:00"}
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","raw":{"expires_in":3600,"scope":"write:library write:reviews"},"refresh_token_enc":"me-refresh","token_type":"Bearer","updated_at":"<now>"}
   - integration_credentials <keys of account of me>
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","error":"Reconnected","finished_at":"<now>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  problems so far {"hardcover-poll":1}
 The poll
-  hardcover-poll {} {} on try 1 returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  problems so far {"hardcover-poll":1}
 # the same when there is more to ask for before anything is stored
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
   hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","refresh_token_enc":"me-refresh","updated_at":"2026-01-01T00:00:00"}
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","raw":{"expires_in":3600,"scope":"write:library write:reviews"},"refresh_token_enc":"me-refresh","token_type":"Bearer","updated_at":"<now>"}
   - integration_credentials <keys of account of me>
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","error":"Reconnected","finished_at":"<now>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  problems so far {"hardcover-poll":1}
 # a person who disconnects during a sync
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
   hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  ~ integration_accounts <account of me> {"status":"revoked"}
+  ~ integration_accounts <account of me> {"status":"revoked","updated_at":"<now>"}
   - integration_credentials <keys of account of me>
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+  - integration_sync_state <state of account of me>
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","error":"Disconnected","finished_at":"<now>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  problems so far {"hardcover-poll":1}
 # a book without a title, a book to read again, and a list that lacks one
 The poll
   asks GetLibraryChanges {"after":"2026-01-20T00:00:00Z","afterId":1,"limit":25,"userId":29} Bearer me-access

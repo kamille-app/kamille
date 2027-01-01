@@ -61,8 +61,7 @@ pub struct Outside {
     sent: Mutex<Vec<String>>,
     /// Whether the person put the GitHub app on a repository.
     pub installed: AtomicBool,
-    /// What Hardcover says about books, for the test that asks. It gets the token and the
-    /// request and returns what to note of it and the reply.
+    /// Hardcover, for the test that asks it about books.
     pub books: OnceLock<Books>,
 }
 impl Outside {
