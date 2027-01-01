@@ -1,9 +1,9 @@
 //! Every answer about activity on GitHub, whole, for an account with activity, one that
 //! is still being read, one whose connection ended, and one without any. The routes that
-//! connect and sync are the same for every service. They are tested in `connections`.
+//! connect are the same for every service. They are tested in `connections`.
 use super::{
     Answers, Setup,
-    productivity::{self, Day, Step, send},
+    productivity::{self, Day, Step, note, send},
 };
 use crate::direct_sharing::{Person, Way, body};
 use chrono::{DateTime, Datelike, NaiveDate, TimeDelta, Utc};
@@ -145,5 +145,19 @@ async fn answers_stay_the_same() {
     answers.reads(&READS, str::to_owned).await;
     send(&mut answers, &people, &day, steps()).await;
     answers.reads(&READS[..3], str::to_owned).await;
+    // Not for the connected ones: the worker of the server takes up their sync at once.
+    let path = "integrations/github/sync";
+    let sync = (Way::Web, Method::POST, path, None, Value::Null);
+    send(&mut answers, &[&ended, &none], &day, vec![sync]).await;
+    let waits: Option<String> = sqlx::query_scalar("SELECT github_test.sync_of($1)")
+        .bind(ended.id)
+        .fetch_one(&setup.auth)
+        .await
+        .unwrap();
+    note(
+        &mut answers,
+        "The worker gets for github-ended",
+        json!(waits),
+    );
     answers.compare("github", include_str!("github_answers.json"));
 }

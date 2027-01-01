@@ -70,3 +70,11 @@ SELECT 'github-full','pull-'||n,CASE WHEN n=12 THEN 'repo-3' ELSE 'repo-1' END,n
 INSERT INTO public.github_pull_requests(user_id,pr_id,repo_id,number,title,state,opened_at,remote_updated_at,created_at,updated_at)
 VALUES ('github-ended','pull-1','repo-1',1,'never-return','open','2026-02-01',now(),now(),now());
 DROP TABLE clock,people;
+-- The sync that waits for the worker.
+CREATE SCHEMA github_test;
+GRANT USAGE ON SCHEMA github_test TO kamille_parity_auth;
+CREATE FUNCTION github_test.sync_of(person text) RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT reason FROM public.kamille_api_sync_jobs j JOIN public.integration_accounts a ON a.id=j.account_id WHERE a.user_id=person AND a.provider_slug='github'
+$$;
+REVOKE ALL ON FUNCTION github_test.sync_of(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION github_test.sync_of(text) TO kamille_parity_auth;

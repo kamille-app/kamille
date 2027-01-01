@@ -853,6 +853,11 @@ async fn answers_stay_the_same() {
     (setup, todoist) = start().await;
     on(&todoist);
     ask(&mut answers, &todoist, &[&linked], changes()).await;
+    // This server has no credentials of its own for Todoist, so it does not offer a sync.
+    let path = "integrations/todoist/sync";
+    let sync = (Way::Web, Method::POST, path, None, Value::Null);
+    let sync = vec![(sync, vec![])];
+    ask(&mut answers, &todoist, &[&linked], sync).await;
     for person in [&linked, &other, &ended] {
         left(&mut answers, &auth, person).await;
     }

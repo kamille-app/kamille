@@ -1877,5 +1877,28 @@
     },
     "request": "github-none GET /api/integrations/github/sharing",
     "status": 200
+  },
+  {
+    "body": {
+      "runId": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sync",
+    "status": 202
+  },
+  {
+    "body": {
+      "error": "Service not connected"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sync",
+    "status": 400
+  },
+  {
+    "The worker gets for github-ended": "manual"
   }
 ]

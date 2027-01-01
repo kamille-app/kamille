@@ -10947,6 +10947,16 @@
     ]
   },
   {
+    "body": {
+      "error": "Provider not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/integrations/todoist/sync",
+    "status": 404
+  },
+  {
     "todoist-linked has": {
       "comments": [
         {
