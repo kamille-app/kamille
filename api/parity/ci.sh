@@ -55,7 +55,7 @@ SELECT current_database() = 'kamille_api_test'
    AND current_user = 'kamille_parity_owner'
    AND current_setting('server_version_num')::int / 10000 = 16
    AND to_regnamespace('kamille_auth') IS NULL
-   AND NOT EXISTS (SELECT FROM pg_database WHERE datname='kamille_parity_jobs')
+   AND NOT EXISTS (SELECT FROM pg_database WHERE datname IN ('kamille_parity_jobs','kamille_parity_connections'))
    AND NOT EXISTS (SELECT FROM pg_roles WHERE starts_with(rolname, 'kamille_parity_') AND rolname<>current_user)
    AND NOT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace = 'public'::regnamespace)
    AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN (
@@ -78,8 +78,11 @@ push_password=$("${clean[@]}" openssl rand -hex 24)
 CREATE ROLE kamille_parity_jobs LOGIN PASSWORD :'jobs';
 CREATE ROLE kamille_parity_push LOGIN PASSWORD :'push';
 CREATE DATABASE kamille_parity_jobs TEMPLATE kamille_api_test;
+CREATE DATABASE kamille_parity_connections TEMPLATE kamille_api_test;
 SQL
-"${psql_ci[@]}" -d "${owner_url%/*}/kamille_parity_jobs" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+for name in kamille_parity_jobs kamille_parity_connections; do
+  "${psql_ci[@]}" -d "${owner_url%/*}/$name" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+done
 "${clean[@]}" bun --no-env-file api/grants.ts | "${owner[@]}"
 "${clean[@]}" bun --no-env-file api/writer-grants.ts | "${owner[@]}"
 
@@ -193,7 +196,7 @@ SQL
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
 cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
-  --bin kamille-api --lib --test public_api --test native_auth \
+  --bin kamille-api --lib --test public_api --test native_auth --test connections \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
   "${clean[@]}" bun --no-env-file -e '
@@ -206,6 +209,7 @@ test_binary() {
 }
 public_test=$(test_binary public_api)
 identity_test=$(test_binary native_auth)
+connections_test=$(test_binary connections)
 library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
@@ -219,6 +223,8 @@ require_test() {
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
+require_test "$connections_test" a_sync_is_one_job
+require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced
@@ -301,6 +307,18 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
 touch "$scratch/done"
 wait "$runner"
 runner=
+# The connected services, with a stand-in for each, in a database without other fixtures.
+connections_url="${owner_url%/*}/kamille_parity_connections"
+for grants in api/grants.ts api/writer-grants.ts; do
+  "${clean[@]}" bun --no-env-file "$grants" | "${psql_ci[@]}" -d "$connections_url"
+done
+"${psql_ci[@]}" -d "$connections_url" -f api/grants/auth.sql
+scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
+  AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
+  WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
+  PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
+  PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$scratch/kamille-api" \
+  "$connections_test" --ignored --test-threads=1
 # The synthetic consumer has stopped. The unlink should time out locally.
 "${owner[@]}" <<'SQL'
 SET timezone='UTC';
