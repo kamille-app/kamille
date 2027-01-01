@@ -184,11 +184,15 @@ fn picture_opt_out_only_skips_the_dedicated_queue() {
     }
 }
 
-/// Every background job with its queue, and its schedule (UTC) with the number of
-/// attempts. Adding, moving or removing one changes this list too, and with it the rehearsal of every job.
+/// Name, queue and, for a scheduled job, its pattern (UTC) and number of attempts.
+#[cfg(test)]
+type Listed = (&'static str, &'static str, Option<(&'static str, u32)>);
+
+/// Every background job. Adding, moving or removing one changes this list too, and
+/// with it the rehearsal of every job.
 #[cfg(test)]
 #[rustfmt::skip]
-pub(super) const JOBS: [(&str, &str, Option<(&str, u32)>); 34] = [
+pub(super) const JOBS: [Listed; 34] = [
     ("summary-emails", "kamille", Some(("0 * * * *", 3))),
     ("spotify-poll", "kamille", Some(("*/30 * * * *", 1))),
     ("hevy-poll", "kamille", Some(("10,40 * * * *", 1))),
