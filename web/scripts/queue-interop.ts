@@ -149,7 +149,14 @@ try {
     } finally {
       await continuation.close();
     }
-    await everyJob();
+    await jobsTest("every_job_has_a_consumer", "km_consumers", 2, {
+      MEDIA_CATALOG_COVERS_DAILY: "1",
+    });
+    await jobsTest("books::books_jobs_answer", "km_books_jobs", 3, {
+      MEDIA_CATALOG_COVERS_DAILY: "72",
+      MEDIA_CATALOG_HARDCOVER_DAILY: "72",
+      HARDCOVER_CATALOG_TOKEN: "catalogue",
+    });
   }
   await test();
 } finally {
@@ -157,18 +164,24 @@ try {
   redis.kill();
 }
 /**
- * Every job of the registry through the workers of a complete installation. The
- * outside services are local, and all other requests go to a proxy that the test
- * watches. The environment has nothing of the caller's.
+ * A test of jobs.rs/consumers through the workers of a complete installation, with a
+ * database and a part of Redis of its own. The outside services are local, and all other
+ * requests go to a proxy that the test watches. The environment has nothing of the
+ * caller's.
  */
-async function everyJob() {
+async function jobsTest(
+  test: string,
+  name: string,
+  redisDatabase: number,
+  settings: Record<string, string>
+) {
   const { PROBE_PG_PORT, PROBE_PG_PASSWORD, PROBE_PUSH_PASSWORD } = process.env;
-  const { PGHOST, PGPORT } = process.env;
+  const { PGHOST, PGPORT, PROBE_OWNER_URL } = process.env;
   assert(PGHOST && /^\/tmp\/km-queue\.[a-zA-Z0-9]+$/.test(PGHOST));
   assert.equal(PGPORT, PROBE_PG_PORT);
   const proxy = `http://127.0.0.1:${await freePort()}`;
   const database = (role: string, secret?: string) =>
-    `postgres://km_test_${role}:${secret}@127.0.0.1:${PGPORT}/km_consumers`;
+    `postgres://km_test_${role}:${secret}@127.0.0.1:${PGPORT}/${name}`;
   const services = ["HARDCOVER", "TODOIST", "WHOOP", "STRAVA", "SPOTIFY"];
   const clients = [...services, "GOOGLE_CALENDAR", "GITHUB_APP"].flatMap(
     (name) => [
@@ -183,7 +196,7 @@ async function everyJob() {
     "scripts/fixture-test.sh",
     [
       "kamille-api",
-      "every_job_has_a_consumer",
+      test,
       "--features",
       "queue-rehearsal",
       "--lib",
@@ -204,11 +217,12 @@ async function everyJob() {
         ...Object.fromEntries(switches.map((k) => [`KAMILLE_RUST_${k}`, "1"])),
         KAMILLE_JOBS_DATABASE_URL: database("worker", PROBE_PG_PASSWORD),
         KAMILLE_PUSH_DATABASE_URL: database("push", PROBE_PUSH_PASSWORD),
-        REDIS_URL: `redis://:${password}@127.0.0.1:${port}/2`,
+        JOBS_OWNER_URL: `${PROBE_OWNER_URL}/${name}`,
+        REDIS_URL: `redis://:${password}@127.0.0.1:${port}/${redisDatabase}`,
         EMAIL_DELIVERY: "off",
         PROBLEM_ALERTS_EMAIL: "off",
         INTEGRATIONS_KMS_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        MEDIA_CATALOG_COVERS_DAILY: "1",
+        ...settings,
         GITHUB_APP_SLUG: "fixture",
         ...Object.fromEntries(clients),
         APNS_KEY: privateKey

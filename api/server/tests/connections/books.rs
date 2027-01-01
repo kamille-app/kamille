@@ -417,7 +417,7 @@ async fn own(site: &Site, notes: &mut Notes) {
         (920_003, json!({"status":"want_to_read","date":null})),
         (920_004, json!({"status":"want_to_read","date":null})),
         (910_008, json!({"status":"read","date":null})),
-        // Removed while it was read. The website takes it back, and the app does not.
+        // Removed, with a read still open. The website resumes that one, the app refuses.
         (910_007, json!({"status":"read","date":"2026-03-02"})),
     ] {
         notes

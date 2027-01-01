@@ -399,6 +399,7 @@ createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
 createdb -T postgres km_consumers
 psql -X -v ON_ERROR_STOP=1 -d km_consumers -f api/parity/consumers.sql
+createdb -T postgres km_books_jobs
 createdb -T postgres km_hevy
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-export.sql
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-import.sql
@@ -445,7 +446,8 @@ psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
  cargo test --locked -p kamille-api --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
-PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts
+PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" \
+ PROBE_OWNER_URL="${migration_url%/*}" bun --no-env-file web/scripts/queue-interop.ts
 # -b shows the statement that failed.
 psql -X -b -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
 psql -X -b -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
