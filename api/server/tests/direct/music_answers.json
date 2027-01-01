@@ -1,6 +1,8 @@
 [
   {
-    "body": null,
+    "body": {
+      "error": "Unauthorized"
+    },
     "headers": {
       "content-type": "application/json"
     },
@@ -126,6 +128,113 @@
       },
       "lists": [
         {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
           "album": {
             "expiresAt": {
               "milliseconds": "<newest +5760 min>"
@@ -170,101 +279,6 @@
           },
           "albumId": "Album1",
           "artistIds": [
-            "Artist1"
-          ],
-          "artists": [
-            {
-              "expiresAt": {
-                "milliseconds": "<newest +8640 min>"
-              },
-              "id": "Artist1",
-              "image": "https://example.test/elodie",
-              "name": "Élodie",
-              "url": "https://open.spotify.com/artist/Artist1"
-            }
-          ],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Song3",
-          "list": "track",
-          "name": "Čas",
-          "range": "medium_term",
-          "url": "https://open.spotify.com/track/Song3"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist2",
-          "list": "artist",
-          "name": "Björn",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist2"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "long_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "artists": [],
-          "count": 7,
-          "description": "Slow songs",
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListA",
-          "image": "https://example.test/zulu",
-          "list": "playlist",
-          "name": "Zulu",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListA"
-        },
-        {
-          "artists": [],
-          "count": 2,
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListB",
-          "list": "playlist",
-          "name": "Alpha",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListB"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "album": {
-            "expiresAt": {
-              "milliseconds": "<newest +8640 min>"
-            },
-            "id": "Album1",
-            "image": "https://example.test/first",
-            "name": "First Album",
-            "url": "https://open.spotify.com/album/Album1"
-          },
-          "albumId": "Album1",
-          "artistIds": [
             "Artist1",
             "Artist2"
           ],
@@ -295,18 +309,6 @@
           "name": "Aurora",
           "range": "short_term",
           "url": "https://open.spotify.com/track/Song1"
-        },
-        {
-          "artists": [],
-          "count": 40,
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "ListC",
-          "list": "playlist",
-          "name": "From a friend",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListC"
         },
         {
           "album": {
@@ -602,6 +604,113 @@
       },
       "lists": [
         {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
           "album": {
             "expiresAt": {
               "milliseconds": "<newest +5760 min>"
@@ -646,101 +755,6 @@
           },
           "albumId": "Album1",
           "artistIds": [
-            "Artist1"
-          ],
-          "artists": [
-            {
-              "expiresAt": {
-                "milliseconds": "<newest +8640 min>"
-              },
-              "id": "Artist1",
-              "image": "https://example.test/elodie",
-              "name": "Élodie",
-              "url": "https://open.spotify.com/artist/Artist1"
-            }
-          ],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Song3",
-          "list": "track",
-          "name": "Čas",
-          "range": "medium_term",
-          "url": "https://open.spotify.com/track/Song3"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist2",
-          "list": "artist",
-          "name": "Björn",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist2"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "long_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "artists": [],
-          "count": 7,
-          "description": "Slow songs",
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListA",
-          "image": "https://example.test/zulu",
-          "list": "playlist",
-          "name": "Zulu",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListA"
-        },
-        {
-          "artists": [],
-          "count": 2,
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListB",
-          "list": "playlist",
-          "name": "Alpha",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListB"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "album": {
-            "expiresAt": {
-              "milliseconds": "<newest +8640 min>"
-            },
-            "id": "Album1",
-            "image": "https://example.test/first",
-            "name": "First Album",
-            "url": "https://open.spotify.com/album/Album1"
-          },
-          "albumId": "Album1",
-          "artistIds": [
             "Artist1",
             "Artist2"
           ],
@@ -771,18 +785,6 @@
           "name": "Aurora",
           "range": "short_term",
           "url": "https://open.spotify.com/track/Song1"
-        },
-        {
-          "artists": [],
-          "count": 40,
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "ListC",
-          "list": "playlist",
-          "name": "From a friend",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListC"
         },
         {
           "album": {
@@ -906,6 +908,113 @@
       },
       "lists": [
         {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
           "album": {
             "expiresAt": {
               "milliseconds": "<newest +5760 min>"
@@ -950,101 +1059,6 @@
           },
           "albumId": "Album1",
           "artistIds": [
-            "Artist1"
-          ],
-          "artists": [
-            {
-              "expiresAt": {
-                "milliseconds": "<newest +8640 min>"
-              },
-              "id": "Artist1",
-              "image": "https://example.test/elodie",
-              "name": "Élodie",
-              "url": "https://open.spotify.com/artist/Artist1"
-            }
-          ],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Song3",
-          "list": "track",
-          "name": "Čas",
-          "range": "medium_term",
-          "url": "https://open.spotify.com/track/Song3"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist2",
-          "list": "artist",
-          "name": "Björn",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist2"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "long_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "artists": [],
-          "count": 7,
-          "description": "Slow songs",
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListA",
-          "image": "https://example.test/zulu",
-          "list": "playlist",
-          "name": "Zulu",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListA"
-        },
-        {
-          "artists": [],
-          "count": 2,
-          "expiresAt": {
-            "milliseconds": "<newest +8640 min>"
-          },
-          "id": "ListB",
-          "list": "playlist",
-          "name": "Alpha",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListB"
-        },
-        {
-          "artists": [],
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "Artist1",
-          "image": "https://example.test/elodie",
-          "list": "artist",
-          "name": "Élodie",
-          "range": "short_term",
-          "url": "https://open.spotify.com/artist/Artist1"
-        },
-        {
-          "album": {
-            "expiresAt": {
-              "milliseconds": "<newest +8640 min>"
-            },
-            "id": "Album1",
-            "image": "https://example.test/first",
-            "name": "First Album",
-            "url": "https://open.spotify.com/album/Album1"
-          },
-          "albumId": "Album1",
-          "artistIds": [
             "Artist1",
             "Artist2"
           ],
@@ -1075,18 +1089,6 @@
           "name": "Aurora",
           "range": "short_term",
           "url": "https://open.spotify.com/track/Song1"
-        },
-        {
-          "artists": [],
-          "count": 40,
-          "expiresAt": {
-            "milliseconds": "<newest +4320 min>"
-          },
-          "id": "ListC",
-          "list": "playlist",
-          "name": "From a friend",
-          "range": "all",
-          "url": "https://open.spotify.com/playlist/ListC"
         },
         {
           "album": {
