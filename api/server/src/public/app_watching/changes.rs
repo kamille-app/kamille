@@ -553,6 +553,22 @@ mod tests {
         );
     }
     #[test]
+    fn a_diary_change_names_the_version_it_expects() {
+        let id = Uuid::new_v4();
+        let entry = json!({"id":id,"titleId":id,"watchedOn":null,"titleVersion":4,"version":9});
+        for (action, fields, expected) in [
+            ("watching.log", entry, 4),
+            (
+                "watching.editLog",
+                json!({"rating":1,"version":5,"titleVersion":9}),
+                5,
+            ),
+        ] {
+            let saved = prepare(action, fields.as_object().unwrap(), "").unwrap();
+            assert_eq!(saved["expectedVersion"], expected);
+        }
+    }
+    #[test]
     fn rejects_lost_dates_and_invalid_edits() {
         for invalid in [
             json!({"isWatched":true}),
