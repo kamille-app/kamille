@@ -8,7 +8,7 @@ pub(super) mod plays;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sea_orm::{EntityName, EntityTrait, IdenStatic, Iterable};
+    use sea_orm::{EntityTrait, IdenStatic, Iterable};
     use serde_json::Value;
 
     /// One column too many, and a whole query fails for lack of rights.
