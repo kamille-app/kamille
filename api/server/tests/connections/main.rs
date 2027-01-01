@@ -220,6 +220,81 @@ async fn a_sync_is_one_job() {
     assert_eq!(*site.lost.lock().unwrap(), 0);
 }
 
+/// The database as a sync leaves it that Spotify told to wait, and until when.
+async fn told_to_wait(site: &Site, who: &str, minutes: i32) -> String {
+    sqlx::query_scalar(
+        "WITH t AS (SELECT floor(extract(epoch FROM now()+$2*interval '1 minute')*1000)::bigint ms)
+         UPDATE public.integration_sync_state s SET last_status='error',last_error='Spotify HTTP 429. Please try later.',
+           cursor=jsonb_build_object('retryAt',t.ms) FROM t,public.integration_accounts a
+         WHERE a.id=s.account_id AND a.user_id=$1 AND a.provider_slug='spotify'
+         RETURNING to_char(to_timestamp(t.ms/1000.0) AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"')",
+    )
+    .bind(who)
+    .bind(minutes)
+    .fetch_one(&site.owner)
+    .await
+    .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn a_sync_says_when_spotify_wants_a_wait() {
+    let site = Site::start(false).await;
+    let web = "POST /api/integrations/spotify/sync";
+    let app = "POST /api/v1/connections/spotify/sync";
+    let wait = |headers: &reqwest::header::HeaderMap| -> u32 {
+        headers["retry-after"].to_str().unwrap().parse().unwrap()
+    };
+    let sentence = |words| format!("Spotify asked Kamille to wait. Try again in {words}.");
+
+    told_to_wait(&site, "web", 42).await;
+    let (status, headers, body) = site.ask("web", web).await;
+    let seconds = wait(&headers);
+    assert!((2400..=2520).contains(&seconds), "{seconds}");
+    let expected = json!({"retryAfter":seconds,"error":sentence("42 minutes")});
+    assert_eq!((status, body), (429, expected));
+    assert_eq!(site.jobs().await, [], "nothing would start");
+    // The wait of one person is not that of another, and it ends.
+    told_to_wait(&site, "web", -1).await;
+    assert_eq!(site.ask("web", web).await.0, 202);
+    let queued = site.jobs().await;
+    assert_eq!(queued.len(), 1);
+
+    // Spotify refuses the very sync that the app asked for. No worker runs here, so this
+    // does what it would.
+    let reply = tokio::spawn(site.request("app", app).send());
+    let until = Instant::now() + Duration::from_secs(5);
+    while site.jobs().await.len() == 1 {
+        assert!(Instant::now() < until, "the app queues no sync");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let until = told_to_wait(&site, "app", 150).await;
+    sqlx::query("WITH j AS (DELETE FROM public.kamille_api_sync_jobs j USING public.integration_accounts a
+          WHERE a.id=j.account_id AND a.user_id='app' RETURNING j.account_id,clock_timestamp() AT TIME ZONE 'UTC' at)
+        INSERT INTO public.integration_sync_runs(account_id,status,trigger,error,started_at,finished_at,created_at,updated_at)
+          SELECT account_id,'error','manual','Spotify HTTP 429. Please try later.',at,at,at,at FROM j")
+        .execute(&site.owner)
+        .await
+        .unwrap();
+    let reply = reply.await.unwrap().unwrap();
+    assert_eq!(reply.status(), 429);
+    let seconds = wait(reply.headers());
+    assert!((8880..=9000).contains(&seconds), "{seconds}");
+    let expected =
+        json!({"error":{"code":"rate_limited","message":sentence("3 hours"),"canSyncAt":until}});
+    assert_eq!(reply.json::<Value>().await.unwrap(), expected);
+    // From now on it is refused at once, on the screen for music too.
+    for route in [app, "POST /api/v1/music/sync"] {
+        let (status, headers, body) = site.ask("app", route).await;
+        assert_eq!((status, &body), (429, &expected), "{route}");
+        assert!(wait(&headers) <= seconds, "{route}");
+    }
+    assert_eq!(site.jobs().await, queued);
+    let (_, _, body) = site.ask("app", "GET /api/v1/music/connection").await;
+    assert_eq!(body["canSyncAt"], until);
+    assert_eq!(site.outside.take(), [""; 0]);
+}
+
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn a_disconnect_removes_what_is_promised() {

@@ -5,6 +5,8 @@ mod calendar;
 
 use super::{
     Writer,
+    app_connections::sync::Wait,
+    contract::Repeat,
     crypto::Key,
     input::Input,
     lane::{self, Missed},
@@ -182,6 +184,11 @@ async fn sync(
     const UNAVAILABLE: ApiError =
         ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Sync unavailable");
     let db = writer.0.as_ref().ok_or(UNAVAILABLE)?;
+    let wait = Wait::of(db, &user.id, provider).await;
+    let wait = wait.map_err(|e| ApiError::database(e, "Could not request sync"));
+    if let Some(wait) = wait.map_err(|e| e.repeat(Repeat::Safe))? {
+        return Ok(wait.web());
+    }
     let result = match queue(db, &user.id, provider, false).await {
         Ok(result) => result,
         Err(Missed::Busy) => {
