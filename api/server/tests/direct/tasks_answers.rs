@@ -78,7 +78,7 @@ const WEB: [&str; 62] = [
 ];
 
 /// What the app reads.
-const APP: [&str; 61] = [
+const APP: [&str; 59] = [
     "tasks/today",
     "tasks/today?timeZone=Europe/Nowhere",
     "tasks/upcoming",
@@ -136,9 +136,7 @@ const APP: [&str; 61] = [
     "tasks/statistics?interval=year&from=x",
     "tasks/productivity",
     "tasks/view-options",
-    "tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
     "tasks/quick-add?text=Stretch%20every%20day%20at%207am%20%23nowhere%20@new&ignore=recurrence:every%20day%20at%207am",
-    "tasks/quick-add?text=Stretch%20every%20day%20at%207am",
     "tasks/quick-add",
 ];
 
@@ -774,11 +772,13 @@ async fn answers_stay_the_same() {
     answers.reads(&all(Way::App, &APP), fill).await;
     // Not for an account without a zone, which has another day than the fixture.
     let from = |path| (Way::App, Method::GET, path, None, Value::Null);
-    let starts = [
+    let dated = [
         "tasks/upcoming?days=2&from=TODAY+2",
         "tasks/upcoming?from=TODAY-1",
+        "tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
+        "tasks/quick-add?text=Stretch%20every%20day%20at%207am",
     ];
-    send(&mut answers, &people[..2], &day, starts.map(from).to_vec()).await;
+    send(&mut answers, &people[..2], &day, dated.map(from).to_vec()).await;
     let mut cursors = ["", "", ""].map(str::to_owned);
     sync(&mut answers, &people, &mut cursors).await;
 

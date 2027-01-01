@@ -11940,141 +11940,6 @@
   },
   {
     "body": {
-      "due": {
-        "date": "<today +1>",
-        "recurrence": null,
-        "time": "18:00",
-        "timeZone": null
-      },
-      "labels": [
-        "quick"
-      ],
-      "matches": [
-        {
-          "end": 21,
-          "start": 9,
-          "text": "tomorrow 6pm",
-          "type": "date"
-        },
-        {
-          "end": 28,
-          "start": 22,
-          "text": "#House",
-          "type": "project"
-        },
-        {
-          "end": 35,
-          "start": 29,
-          "text": "@quick",
-          "type": "label"
-        },
-        {
-          "end": 38,
-          "start": 36,
-          "text": "p2",
-          "type": "priority"
-        }
-      ],
-      "priority": 2,
-      "projectId": "PROJECT2",
-      "title": "Call Ann"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-full GET /api/v1/tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
-    "status": 200
-  },
-  {
-    "body": {
-      "due": {
-        "date": "<today +1>",
-        "recurrence": null,
-        "time": "18:00",
-        "timeZone": null
-      },
-      "labels": [
-        "quick"
-      ],
-      "matches": [
-        {
-          "end": 21,
-          "start": 9,
-          "text": "tomorrow 6pm",
-          "type": "date"
-        },
-        {
-          "end": 28,
-          "start": 22,
-          "text": "#House",
-          "type": "project"
-        },
-        {
-          "end": 35,
-          "start": 29,
-          "text": "@quick",
-          "type": "label"
-        },
-        {
-          "end": 38,
-          "start": 36,
-          "text": "p2",
-          "type": "priority"
-        }
-      ],
-      "priority": 2,
-      "projectId": "PROJECT22",
-      "title": "Call Ann"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-other GET /api/v1/tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
-    "status": 200
-  },
-  {
-    "body": {
-      "due": {
-        "date": "<today>",
-        "recurrence": null,
-        "time": "18:00",
-        "timeZone": null
-      },
-      "labels": [
-        "quick"
-      ],
-      "matches": [
-        {
-          "end": 21,
-          "start": 9,
-          "text": "tomorrow 6pm",
-          "type": "date"
-        },
-        {
-          "end": 35,
-          "start": 29,
-          "text": "@quick",
-          "type": "label"
-        },
-        {
-          "end": 38,
-          "start": 36,
-          "text": "p2",
-          "type": "priority"
-        }
-      ],
-      "priority": 2,
-      "projectId": null,
-      "title": "Call Ann #House"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-none GET /api/v1/tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
-    "status": 200
-  },
-  {
-    "body": {
       "due": null,
       "labels": [
         "new"
@@ -12143,87 +12008,6 @@
       "content-type": "application/json"
     },
     "request": "tasks-none GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am%20%23nowhere%20@new&ignore=recurrence:every%20day%20at%207am",
-    "status": 200
-  },
-  {
-    "body": {
-      "due": {
-        "date": "<today>",
-        "recurrence": "every day at 7am",
-        "time": "07:00",
-        "timeZone": null
-      },
-      "labels": [],
-      "matches": [
-        {
-          "end": 24,
-          "start": 8,
-          "text": "every day at 7am",
-          "type": "recurrence"
-        }
-      ],
-      "priority": null,
-      "projectId": null,
-      "title": "Stretch"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-full GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am",
-    "status": 200
-  },
-  {
-    "body": {
-      "due": {
-        "date": "<today>",
-        "recurrence": "every day at 7am",
-        "time": "07:00",
-        "timeZone": null
-      },
-      "labels": [],
-      "matches": [
-        {
-          "end": 24,
-          "start": 8,
-          "text": "every day at 7am",
-          "type": "recurrence"
-        }
-      ],
-      "priority": null,
-      "projectId": null,
-      "title": "Stretch"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-other GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am",
-    "status": 200
-  },
-  {
-    "body": {
-      "due": {
-        "date": "<today -1>",
-        "recurrence": "every day at 7am",
-        "time": "07:00",
-        "timeZone": null
-      },
-      "labels": [],
-      "matches": [
-        {
-          "end": 24,
-          "start": 8,
-          "text": "every day at 7am",
-          "type": "recurrence"
-        }
-      ],
-      "priority": null,
-      "projectId": null,
-      "title": "Stretch"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "tasks-none GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am",
     "status": 200
   },
   {
@@ -12388,6 +12172,154 @@
     },
     "request": "tasks-other GET /api/v1/tasks/upcoming?from=TODAY-1",
     "status": 422
+  },
+  {
+    "body": {
+      "due": {
+        "date": "<today +1>",
+        "recurrence": null,
+        "time": "18:00",
+        "timeZone": null
+      },
+      "labels": [
+        "quick"
+      ],
+      "matches": [
+        {
+          "end": 21,
+          "start": 9,
+          "text": "tomorrow 6pm",
+          "type": "date"
+        },
+        {
+          "end": 28,
+          "start": 22,
+          "text": "#House",
+          "type": "project"
+        },
+        {
+          "end": 35,
+          "start": 29,
+          "text": "@quick",
+          "type": "label"
+        },
+        {
+          "end": 38,
+          "start": 36,
+          "text": "p2",
+          "type": "priority"
+        }
+      ],
+      "priority": 2,
+      "projectId": "PROJECT2",
+      "title": "Call Ann"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-full GET /api/v1/tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
+    "status": 200
+  },
+  {
+    "body": {
+      "due": {
+        "date": "<today +1>",
+        "recurrence": null,
+        "time": "18:00",
+        "timeZone": null
+      },
+      "labels": [
+        "quick"
+      ],
+      "matches": [
+        {
+          "end": 21,
+          "start": 9,
+          "text": "tomorrow 6pm",
+          "type": "date"
+        },
+        {
+          "end": 28,
+          "start": 22,
+          "text": "#House",
+          "type": "project"
+        },
+        {
+          "end": 35,
+          "start": 29,
+          "text": "@quick",
+          "type": "label"
+        },
+        {
+          "end": 38,
+          "start": 36,
+          "text": "p2",
+          "type": "priority"
+        }
+      ],
+      "priority": 2,
+      "projectId": "PROJECT22",
+      "title": "Call Ann"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-other GET /api/v1/tasks/quick-add?text=Call%20Ann%20tomorrow%206pm%20%23House%20@quick%20p2",
+    "status": 200
+  },
+  {
+    "body": {
+      "due": {
+        "date": "<today>",
+        "recurrence": "every day at 7am",
+        "time": "07:00",
+        "timeZone": null
+      },
+      "labels": [],
+      "matches": [
+        {
+          "end": 24,
+          "start": 8,
+          "text": "every day at 7am",
+          "type": "recurrence"
+        }
+      ],
+      "priority": null,
+      "projectId": null,
+      "title": "Stretch"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-full GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am",
+    "status": 200
+  },
+  {
+    "body": {
+      "due": {
+        "date": "<today>",
+        "recurrence": "every day at 7am",
+        "time": "07:00",
+        "timeZone": null
+      },
+      "labels": [],
+      "matches": [
+        {
+          "end": 24,
+          "start": 8,
+          "text": "every day at 7am",
+          "type": "recurrence"
+        }
+      ],
+      "priority": null,
+      "projectId": null,
+      "title": "Stretch"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-other GET /api/v1/tasks/quick-add?text=Stretch%20every%20day%20at%207am",
+    "status": 200
   },
   {
     "body": {
