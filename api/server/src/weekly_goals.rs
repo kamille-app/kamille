@@ -274,7 +274,7 @@ pub(crate) async fn summary(
                      count(*) OVER (PARTITION BY date_trunc('milliseconds',start_time)) > 1 AS tied
                 FROM whoop_cycles
                WHERE user_id=$1 AND local_date=((a.start_time AT TIME ZONE 'UTC') AT TIME ZONE $9)::date
-               ORDER BY recovery_score IS NULL AND nullif(strain,'NaN'::numeric) IS NULL,start_time DESC LIMIT 1
+               ORDER BY recovery_score IS NULL AND nullif(strain,'NaN'::numeric) IS NULL,start_time DESC,id LIMIT 1
           ) w ON true"#
     )
     .bind(&user.id).bind(from).bind(to).bind(source).bind(sport)

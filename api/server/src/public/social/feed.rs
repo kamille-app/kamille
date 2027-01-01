@@ -204,7 +204,7 @@ pub(in crate::public) async fn enrich(
             SELECT DISTINCT ON (c.local_date) c.local_date,c.recovery_score,c.strain
             FROM public.whoop_cycles c JOIN wanted w ON c.local_date=w.day
             WHERE c.user_id=$1 AND (c.recovery_score IS NOT NULL OR c.strain IS NOT NULL)
-            ORDER BY c.local_date,c.start_time DESC
+            ORDER BY c.local_date,c.start_time DESC,c.id
         ) SELECT coalesce(jsonb_object_agg(instant,jsonb_build_object('recoveryScore',c.recovery_score,'strain',c.strain::float8)),'{}'::jsonb)
             FROM unnest($2::text[]) AS t(instant) JOIN cycles c ON c.local_date=(instant::timestamptz AT TIME ZONE $3)::date"#)
             .bind(viewer).bind(instants).bind(zone).persistent(*PREPARE).fetch_one(reader).await.map_err(failed)?;

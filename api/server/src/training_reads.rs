@@ -2,11 +2,11 @@
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use icu_collator::{Collator, CollatorBorrowed};
 use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use std::{cmp::Ordering, collections::HashMap};
@@ -19,6 +19,7 @@ use crate::{
     js_trim,
     pagination::{invalid, is_timestamp, param},
     parse_uuid,
+    public::Writer,
 };
 
 pub fn routes() -> Router<PgPool> {
@@ -49,29 +50,14 @@ impl Position {
             .then_some(pos)
     }
 
-    // On tied timestamps, only use byte ordering where it agrees with
-    // localeCompare("en"). Check the cursor as well as adjacent sorted rows.
-    fn needs_locale(&self, other: &Self) -> bool {
-        let simple = |s: &str| s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b' ');
-        self.last == other.last
-            && self.name != other.name
-            && (!simple(&self.name)
-                || !simple(&other.name)
-                || self.name.eq_ignore_ascii_case(&other.name))
-    }
-
-    fn compare(&self, other: &Self) -> Ordering {
-        let folded = |b: u8| b.to_ascii_lowercase();
+    /// The latest first, then by name in English order. A stable UTF-16 tiebreaker
+    /// also keeps canonically equivalent names on separate pages.
+    fn compare(&self, other: &Self, names: &CollatorBorrowed<'_>) -> Ordering {
         other
             .last
             .cmp(&self.last)
-            .then_with(|| {
-                self.name
-                    .bytes()
-                    .map(folded)
-                    .cmp(other.name.bytes().map(folded))
-            })
-            .then_with(|| self.name.cmp(&other.name))
+            .then_with(|| names.compare(&self.name, &other.name))
+            .then_with(|| self.name.encode_utf16().cmp(other.name.encode_utf16()))
             .then_with(|| self.id.cmp(&other.id))
     }
 }
@@ -84,7 +70,7 @@ struct LinkedSet {
 }
 
 async fn records(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
+    Extension(writer): Extension<Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -111,9 +97,7 @@ async fn records(
         return Ok(invalid(issues));
     };
 
-    if crate::exercise_reads::defer_link(&pool, &user.id, native.as_ref()).await? {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    crate::exercise_reads::link(&pool, &writer, &user.id).await?;
 
     // Group by linked ID, even after a rename or archival. A link can disappear
     // between the preflight above and this statement, so keep the left join.
@@ -136,7 +120,6 @@ async fn records(
     .await
     .map_err(ApiError::mobile)?;
 
-    let direct = native.is_some();
     // First reserve linked groups. Unlinked sets join an exact display-name
     // match or get a separate record with a null id, never a foreign id.
     let mut groups = HashMap::<(Option<Uuid>, String), Vec<LoggedSet>>::new();
@@ -144,9 +127,6 @@ async fn records(
     let mut imported = Vec::new();
     for row in rows {
         let Some(id) = row.exercise_id else {
-            if !direct {
-                return Ok(StatusCode::NO_CONTENT.into_response());
-            }
             imported.push(row.set);
             continue;
         };
@@ -168,27 +148,8 @@ async fn records(
                 .push(set);
         }
     }
-    // English standard collation uses ICU root ordering. A stable UTF-16
-    // tiebreaker also keeps canonically equivalent names on separate pages.
-    let collator = if direct {
-        Some(
-            icu_collator::Collator::try_new(Default::default(), Default::default())
-                .map_err(|_| ApiError::Mobile)?,
-        )
-    } else {
-        None
-    };
-    let compare = |a: &Position, b: &Position| {
-        if let Some(c) = &collator {
-            return b
-                .last
-                .cmp(&a.last)
-                .then_with(|| c.compare(&a.name, &b.name))
-                .then_with(|| a.name.encode_utf16().cmp(b.name.encode_utf16()))
-                .then_with(|| a.id.cmp(&b.id));
-        }
-        a.compare(b)
-    };
+    let names =
+        Collator::try_new(Default::default(), Default::default()).map_err(|_| ApiError::Mobile)?;
     let needle = text.to_lowercase();
     let mut matching = Vec::new();
     for ((id, name), sets) in &groups {
@@ -201,24 +162,14 @@ async fn records(
             name: name.clone(),
             id: id.map(|id| id.to_string()),
         };
-        if let Some(cursor) = &after {
-            if !direct && cursor.needs_locale(&pos) {
-                return Ok(StatusCode::NO_CONTENT.into_response());
-            }
-            if !compare(cursor, &pos).is_lt() {
-                continue;
-            }
+        if let Some(cursor) = &after
+            && !cursor.compare(&pos, &names).is_lt()
+        {
+            continue;
         }
         matching.push((pos, summary));
     }
-    matching.sort_by(|a, b| compare(&a.0, &b.0));
-    if !direct
-        && matching
-            .windows(2)
-            .any(|pair| pair[0].0.needs_locale(&pair[1].0))
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    matching.sort_by(|a, b| a.0.compare(&b.0, &names));
 
     let next = (matching.len() > limit).then(|| matching[limit - 1].0.encode());
     let items: Vec<_> = matching
@@ -275,16 +226,24 @@ mod tests {
     }
 
     #[test]
-    fn records_order_checks_locale_only_for_date_ties() {
+    fn records_are_ordered_by_date_then_by_name_in_english() {
+        let names = Collator::try_new(Default::default(), Default::default()).unwrap();
         let date = Some("2026-12-04T12:34:56.987Z");
-        let curl = position(date, "curl", None);
-        let press = position(date, "Press", None);
-        assert!(curl.compare(&press).is_lt());
-        assert!(!curl.needs_locale(&press));
-        assert!(curl.needs_locale(&position(date, "Curl", None)));
-        assert!(curl.needs_locale(&position(date, "Élévation", None)));
-        assert!(!curl.needs_locale(&position(None, "Élévation", None)));
-        assert!(curl.compare(&position(None, "A", None)).is_lt());
-        assert!(curl.compare(&position(date, "curl", Some("a"))).is_lt());
+        let order = [
+            position(Some("2026-12-05T00:00:00.000Z"), "Zercher", None),
+            position(date, "abs", None),
+            position(date, "curl", None),
+            position(date, "curl", Some("a")),
+            position(date, "Curl", None),
+            position(date, "Élévation", None),
+            position(date, "Press", None),
+            position(None, "A", None),
+        ];
+        for pair in order.windows(2) {
+            let [first, second] = pair else { panic!() };
+            assert!(first.compare(second, &names).is_lt(), "{}", second.name);
+            assert!(second.compare(first, &names).is_gt());
+            assert!(first.compare(first, &names).is_eq());
+        }
     }
 }
