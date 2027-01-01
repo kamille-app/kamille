@@ -51,9 +51,13 @@ async fn unusual_data_has_an_answer() {
         let person = Person::sign_in(&setup.client, &setup.auth, id, 0).await;
         println!("{stored}");
         stored_zone(&person, &reader, shown, same).await;
-        if id == "odd-oslo" {
-            requested_zone(&person, &reader).await;
-            long_search(&person).await;
+        match id {
+            "odd-oslo" => {
+                requested_zone(&person, &reader).await;
+                long_search(&person).await;
+            }
+            "odd-eastern" | "odd-gmt" | "odd-japan" => bare_import(&person).await,
+            _ => {}
         }
     }
     reader.close().await;
@@ -195,4 +199,29 @@ async fn long_search(person: &Person<'_>) {
     assert_eq!(found, json!({"people":[]}));
     let found = body(person.get(Way::App, &format!("people?q={query}")), 200).await;
     assert_eq!(found, json!({"items":[],"nextCursor":null}));
+}
+
+/// What an import lacks counts as 0 in the app, as in the progress on the website.
+async fn bare_import(person: &Person<'_>) {
+    let (number, status, done, total, new) = match person.id {
+        "odd-eastern" => (1, "running", 0, 0, 0),
+        "odd-gmt" => (2, "ready", 0, 0, 1),
+        _ => (3, "done", 0, 4, 3),
+    };
+    let id = format!("0dd20000-0000-4000-8000-{number:012}");
+    let web = body(person.get(Way::Web, &format!("reading/imports/{id}")), 200).await;
+    assert_eq!(web["progress"]["done"], 0);
+    assert_eq!(web["progress"]["total"], 0);
+    let app = body(person.get(Way::App, &format!("books/imports/{id}")), 200).await;
+    assert_eq!(app["status"], status);
+    assert_eq!(app["progress"], json!({"done":done,"total":total}));
+    assert_eq!(app["counts"]["new"], new);
+    assert_eq!(app["counts"]["alreadyAdded"], 0);
+    if status == "done" {
+        assert_eq!(app["result"]["addedCount"], 3);
+        assert_eq!(app["result"]["failedCount"], 0);
+    } else {
+        let current = body(person.get(Way::App, "books/imports/current"), 200).await;
+        assert_eq!(current["import"], app);
+    }
 }

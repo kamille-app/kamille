@@ -36,3 +36,9 @@ INSERT INTO public.fitness_progress_entries(id,user_id,recorded_at,created_at,up
  SELECT ('0dd10000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,id,now()-interval '3 days',now(),now() FROM odd;
 INSERT INTO public.fitness_progress_measurements(entry_id,name,kind,value,unit,created_at)
  SELECT ('0dd10000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'Weight','weight',70,'kg',now() FROM odd;
+-- Imports of books that lack what a newer one has: no progress at all, or only a part of
+-- the result.
+INSERT INTO public.reading_imports(id,user_id,status,rows,progress,summary,created_at,updated_at) VALUES
+ ('0dd20000-0000-4000-8000-000000000001','odd-eastern','running','[]','{}',NULL,now(),now()),
+ ('0dd20000-0000-4000-8000-000000000002','odd-gmt','preview','[{"kind":"new"}]','{}',NULL,now(),now()),
+ ('0dd20000-0000-4000-8000-000000000003','odd-japan','done',NULL,'{"total":4}','{"cursor":4,"imported":3,"failures":[]}',now(),now());
