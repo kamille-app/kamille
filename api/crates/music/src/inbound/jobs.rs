@@ -93,6 +93,7 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
     let targets = worker::targets(db).await?;
     let mut problems = vec![];
     let mut all_started = true;
+    let mut checked = 0;
     for &account in &targets {
         let start = match worker::start(db, account).await {
             Ok(Some(start)) => start,
@@ -104,8 +105,15 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
             }
         };
         let id = start.run;
-        if sync(db, spotify, key, account, start, false).await.is_err() {
+        checked += 1;
+        let ended = sync(db, spotify, key, account, start, false).await;
+        if ended.is_err() {
             problems.push(id);
+        }
+        // Spotify counts the requests of all accounts together. The others come first in
+        // the next poll, because this one has to wait.
+        if matches!(ended, Err(Error::Rate(_))) {
+            break;
         }
     }
     let failed = problems.len();
@@ -116,7 +124,7 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
     if !all_started {
         return Err(Error::Unavailable);
     }
-    Ok(json!({"checked":targets.len(),"failed":failed}))
+    Ok(json!({"checked":checked,"failed":failed}))
 }
 
 /// The next sync that a person asked for.

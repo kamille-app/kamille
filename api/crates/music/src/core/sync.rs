@@ -244,11 +244,14 @@ impl Progress {
     }
     /// What the database stores at the end of the run.
     pub(crate) fn report(&mut self, out: Result<()>, full: bool, now: i64) -> Value {
+        let mut wait = None;
         let code = match out {
             Err(Error::Grant) => "grant",
             Err(Error::Denied(_)) => "denied",
             Err(Error::Rate(seconds)) => {
-                self.cursor.0["retryAt"] = json!(now + 1000 * seconds);
+                let until = now + 1000 * seconds;
+                self.cursor.0["retryAt"] = json!(until);
+                wait = Some(("Spotify", until));
                 "rate"
             }
             Err(_) => "error",
@@ -283,7 +286,11 @@ impl Progress {
         let mut summary = json!({"v":1,"changes":self.changes});
         if !self.waiting.is_empty() {
             summary["waiting"] = json!(self.waiting);
-            self.cursor.0["waiting"] = json!({"what":"Spotify playlist updates","at":self.retry})
+            wait = wait.or(Some(("Spotify playlist updates", self.retry)));
+        }
+        // The connection shows it with the time.
+        if let Some((what, at)) = wait {
+            self.cursor.0["waiting"] = json!({"what":what,"at":at})
         }
         if !self.incomplete.is_empty() {
             summary["incomplete"] = json!(self.incomplete)
@@ -484,6 +491,10 @@ mod tests {
         let report = run.report(Err(Error::Rate(2)), false, 100);
         assert_eq!(report["code"], "rate");
         assert_eq!(report["cursor"]["retryAt"], 2100);
+        assert_eq!(
+            report["cursor"]["waiting"],
+            json!({"what":"Spotify","at":2100})
+        );
         assert_eq!(
             report["summary"]["changes"],
             json!([{"kind":"playlist","failed":1}])
