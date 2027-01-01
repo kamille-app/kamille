@@ -1,0 +1,18 @@
+# phones that were disconnected, of which the database keeps one at first
+ErasePhone returns "failed"
+  - apple_health_connections {"connected_at":"<today -9> 00:00","erase_failures":0,"id":2,"public_id":"<id>"}
+  - apple_health_connections {"connected_at":"<today -9> 00:00","erase_failures":0,"id":3,"public_id":"<id>"}
+  - apple_health_samples {"connection":3,"rows":5001}
+  - apple_health_streams {"connection":3,"rows":250}
+  + apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now>","erase_failures":1,"id":2,"public_id":"<id>"}
+ErasePhone returns {"connections":0,"done":true,"samples":0}
+ErasePhone returns "failed"
+  - apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now>","erase_failures":1,"id":2,"public_id":"<id>"}
+  + apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now +30 min>","erase_failures":6,"id":2,"public_id":"<id>"}
+ErasePhone returns "failed"
+  - apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now +30 min>","erase_failures":6,"id":2,"public_id":"<id>"}
+  + apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now +1440 min>","erase_failures":31,"id":2,"public_id":"<id>"}
+ErasePhone returns {"connections":1,"done":true,"samples":3}
+  - apple_health_connections {"connected_at":"<today -9> 00:00","erase_after":"<now +1440 min>","erase_failures":31,"id":2,"public_id":"<id>"}
+  - apple_health_samples {"connection":2,"rows":3}
+  - apple_health_streams {"connection":2,"rows":1}
