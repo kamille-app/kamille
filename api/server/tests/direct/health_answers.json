@@ -19258,8 +19258,29 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "friend,stranger,empty,ended,full POST /api/v1/fitness/body-check-ins {\"date\":\"2025-03-03\",\"id\":\"MINEd0000-0000-4000-8000-000000000004\",\"measurements\":[],\"photoIds\":[\"FULL60000-0000-4000-8000-000000000007\"]} (key 7)",
+    "request": "friend,stranger,empty,ended POST /api/v1/fitness/body-check-ins {\"date\":\"2025-03-03\",\"id\":\"MINEd0000-0000-4000-8000-000000000005\",\"measurements\":[],\"photoIds\":[\"FULL60000-0000-4000-8000-000000000008\"]} (key 22)",
     "status": 422
+  },
+  {
+    "body": {
+      "date": "2025-03-03",
+      "id": "b51d0000-0000-4000-8000-000000000005",
+      "measurements": [],
+      "notes": null,
+      "photos": [
+        {
+          "id": "<id 51>",
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=4a9733c519ac01b9089fefb3a711322a260ce9364f70b9ab371bfd12eb43270b",
+          "url": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=4a9733c519ac01b9089fefb3a711322a260ce9364f70b9ab371bfd12eb43270b"
+        }
+      ],
+      "source": "manual"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full POST /api/v1/fitness/body-check-ins {\"date\":\"2025-03-03\",\"id\":\"MINEd0000-0000-4000-8000-000000000005\",\"measurements\":[],\"photoIds\":[\"FULL60000-0000-4000-8000-000000000008\"]} (key 22)",
+    "status": 201
   },
   {
     "body": {
@@ -19477,7 +19498,7 @@
       "id": "b54d0000-0000-4000-8000-000000000001",
       "measurements": [
         {
-          "id": "<id 51>",
+          "id": "<id 52>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -19500,7 +19521,7 @@
       "id": "b55d0000-0000-4000-8000-000000000001",
       "measurements": [
         {
-          "id": "<id 52>",
+          "id": "<id 53>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -19523,7 +19544,7 @@
       "id": "b53d0000-0000-4000-8000-000000000001",
       "measurements": [
         {
-          "id": "<id 53>",
+          "id": "<id 54>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -19546,7 +19567,7 @@
       "id": "b52d0000-0000-4000-8000-000000000001",
       "measurements": [
         {
-          "id": "<id 54>",
+          "id": "<id 55>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -19569,7 +19590,7 @@
       "id": "b51d0000-0000-4000-8000-000000000001",
       "measurements": [
         {
-          "id": "<id 55>",
+          "id": "<id 56>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -19611,7 +19632,7 @@
       "id": "b54d0000-0000-4000-8000-000000000003",
       "measurements": [
         {
-          "id": "<id 56>",
+          "id": "<id 57>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -19793,9 +19814,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 57>",
+      "id": "<id 58>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-friend/progress/2027/01/01/<id 58>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-friend/progress/2027/01/01/<id 59>-app-progress-photo.jpg?<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -19809,9 +19830,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 59>",
+      "id": "<id 60>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-stranger/progress/2027/01/01/<id 60>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-stranger/progress/2027/01/01/<id 61>-app-progress-photo.jpg?<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -19825,9 +19846,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 61>",
+      "id": "<id 62>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-empty/progress/2027/01/01/<id 62>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-empty/progress/2027/01/01/<id 63>-app-progress-photo.jpg?<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -19841,9 +19862,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 63>",
+      "id": "<id 64>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-ended/progress/2027/01/01/<id 64>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-ended/progress/2027/01/01/<id 65>-app-progress-photo.jpg?<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -19857,9 +19878,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 65>",
+      "id": "<id 66>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-full/progress/2027/01/01/<id 66>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-full/progress/2027/01/01/<id 67>-app-progress-photo.jpg?<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -20108,7 +20129,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b54d0000-0000-4000-8000-000000000001",
-          "id": "<id 51>",
+          "id": "<id 52>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -20117,7 +20138,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b54d0000-0000-4000-8000-000000000003",
-          "id": "<id 56>",
+          "id": "<id 57>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20126,7 +20147,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 1>",
-          "id": "<id 67>",
+          "id": "<id 68>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20135,7 +20156,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 1>",
-          "id": "<id 68>",
+          "id": "<id 69>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20144,7 +20165,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 1>",
-          "id": "<id 69>",
+          "id": "<id 70>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20153,7 +20174,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 2>",
-          "id": "<id 70>",
+          "id": "<id 71>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20162,7 +20183,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 2>",
-          "id": "<id 71>",
+          "id": "<id 72>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20171,7 +20192,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 2>",
-          "id": "<id 72>",
+          "id": "<id 73>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20180,7 +20201,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 42>",
-          "id": "<id 73>",
+          "id": "<id 74>",
           "kind": "custom",
           "name": "Mood",
           "unit": "of 10",
@@ -20189,7 +20210,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 42>",
-          "id": "<id 74>",
+          "id": "<id 75>",
           "kind": "length",
           "name": "Waist",
           "unit": "cm",
@@ -20198,7 +20219,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 42>",
-          "id": "<id 75>",
+          "id": "<id 76>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20210,7 +20231,7 @@
           "created_at": "<now>",
           "entry_id": "<id 42>",
           "file_id": "b5460000-0000-4000-8000-000000000004",
-          "id": "<id 76>",
+          "id": "<id 77>",
           "order_index": 0
         }
       ],
@@ -20219,14 +20240,14 @@
           "client_request_id": "one",
           "created_at": "<now>",
           "entry_id": "<id 1>",
-          "id": "<id 77>",
+          "id": "<id 78>",
           "request_hash": "bde434c8a3e3f5e05e55fcd14bd31078a66d41518449d058fa7326cf6061a12e"
         },
         {
           "client_request_id": "three",
           "created_at": "<now>",
           "entry_id": "<id 2>",
-          "id": "<id 78>",
+          "id": "<id 79>",
           "request_hash": "f55e15d14a7c9d8d83da58194267656768f96218a3eec1f1e46efe89ffe115cc"
         }
       ],
@@ -20236,7 +20257,7 @@
           "bucket": "images",
           "created_at": "<now>",
           "file_id": "b5460000-0000-4000-8000-000000000007",
-          "id": "<id 79>",
+          "id": "<id 80>",
           "keys": [
             "health/health-friend/7.jpg"
           ],
@@ -20292,7 +20313,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b55d0000-0000-4000-8000-000000000001",
-          "id": "<id 52>",
+          "id": "<id 53>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -20301,7 +20322,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 7>",
-          "id": "<id 80>",
+          "id": "<id 81>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20310,7 +20331,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 7>",
-          "id": "<id 81>",
+          "id": "<id 82>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20319,7 +20340,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 7>",
-          "id": "<id 82>",
+          "id": "<id 83>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20332,7 +20353,7 @@
           "client_request_id": "one",
           "created_at": "<now>",
           "entry_id": "<id 7>",
-          "id": "<id 83>",
+          "id": "<id 84>",
           "request_hash": "bde434c8a3e3f5e05e55fcd14bd31078a66d41518449d058fa7326cf6061a12e"
         }
       ],
@@ -20365,7 +20386,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b53d0000-0000-4000-8000-000000000001",
-          "id": "<id 53>",
+          "id": "<id 54>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -20374,7 +20395,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 10>",
-          "id": "<id 84>",
+          "id": "<id 85>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20383,7 +20404,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 10>",
-          "id": "<id 85>",
+          "id": "<id 86>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20392,7 +20413,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 10>",
-          "id": "<id 86>",
+          "id": "<id 87>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20405,7 +20426,7 @@
           "client_request_id": "one",
           "created_at": "<now>",
           "entry_id": "<id 10>",
-          "id": "<id 87>",
+          "id": "<id 88>",
           "request_hash": "bde434c8a3e3f5e05e55fcd14bd31078a66d41518449d058fa7326cf6061a12e"
         }
       ],
@@ -20466,7 +20487,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b52d0000-0000-4000-8000-000000000001",
-          "id": "<id 54>",
+          "id": "<id 55>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -20475,7 +20496,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 11>",
-          "id": "<id 88>",
+          "id": "<id 89>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20484,7 +20505,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 11>",
-          "id": "<id 89>",
+          "id": "<id 90>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20493,7 +20514,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 11>",
-          "id": "<id 90>",
+          "id": "<id 91>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20502,7 +20523,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 12>",
-          "id": "<id 91>",
+          "id": "<id 92>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20511,7 +20532,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 12>",
-          "id": "<id 92>",
+          "id": "<id 93>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20520,7 +20541,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 12>",
-          "id": "<id 93>",
+          "id": "<id 94>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20533,14 +20554,14 @@
           "client_request_id": "one",
           "created_at": "<now>",
           "entry_id": "<id 11>",
-          "id": "<id 94>",
+          "id": "<id 95>",
           "request_hash": "bde434c8a3e3f5e05e55fcd14bd31078a66d41518449d058fa7326cf6061a12e"
         },
         {
           "client_request_id": "three",
           "created_at": "<now>",
           "entry_id": "<id 12>",
-          "id": "<id 95>",
+          "id": "<id 96>",
           "request_hash": "81a5a4fc1cf2ee55be42479f74bd6791f99ef07a16f12988779875ffe13366e4"
         }
       ],
@@ -20704,6 +20725,14 @@
           "origin": "kamille",
           "provider_data": {},
           "recorded_at": "2025-03-04T12:00:00",
+          "updated_at": "<now>"
+        },
+        {
+          "created_at": "<now>",
+          "id": "b51d0000-0000-4000-8000-000000000005",
+          "origin": "kamille",
+          "provider_data": {},
+          "recorded_at": "2025-03-03T12:00:00",
           "updated_at": "<now>"
         },
         {
@@ -20925,7 +20954,7 @@
         {
           "created_at": "<now>",
           "entry_id": "b51d0000-0000-4000-8000-000000000001",
-          "id": "<id 55>",
+          "id": "<id 56>",
           "kind": "length",
           "name": "Hips",
           "unit": "cm",
@@ -20934,7 +20963,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 17>",
-          "id": "<id 96>",
+          "id": "<id 97>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20943,7 +20972,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 17>",
-          "id": "<id 97>",
+          "id": "<id 98>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20952,7 +20981,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 17>",
-          "id": "<id 98>",
+          "id": "<id 99>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20961,7 +20990,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 18>",
-          "id": "<id 99>",
+          "id": "<id 100>",
           "kind": "custom",
           "name": "ärmel",
           "unit": "x",
@@ -20970,7 +20999,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 18>",
-          "id": "<id 100>",
+          "id": "<id 101>",
           "kind": "length",
           "name": "Zeh",
           "unit": "cm",
@@ -20979,7 +21008,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 18>",
-          "id": "<id 101>",
+          "id": "<id 102>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -20988,7 +21017,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 43>",
-          "id": "<id 102>",
+          "id": "<id 103>",
           "kind": "custom",
           "name": "Mood",
           "unit": "of 10",
@@ -20997,7 +21026,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 43>",
-          "id": "<id 103>",
+          "id": "<id 104>",
           "kind": "length",
           "name": "Waist",
           "unit": "cm",
@@ -21006,7 +21035,7 @@
         {
           "created_at": "<now>",
           "entry_id": "<id 43>",
-          "id": "<id 104>",
+          "id": "<id 105>",
           "kind": "weight",
           "name": "Weight",
           "unit": "kg",
@@ -21023,16 +21052,23 @@
         },
         {
           "created_at": "<now>",
+          "entry_id": "b51d0000-0000-4000-8000-000000000005",
+          "file_id": "b5160000-0000-4000-8000-000000000008",
+          "id": "<id 51>",
+          "order_index": 0
+        },
+        {
+          "created_at": "<now>",
           "entry_id": "<id 43>",
           "file_id": "b5160000-0000-4000-8000-000000000004",
-          "id": "<id 105>",
+          "id": "<id 106>",
           "order_index": 0
         },
         {
           "created_at": "<now>",
           "entry_id": "<id 44>",
           "file_id": "b5160000-0000-4000-8000-000000000007",
-          "id": "<id 106>",
+          "id": "<id 107>",
           "order_index": 0
         }
       ],
@@ -21041,14 +21077,14 @@
           "client_request_id": "one",
           "created_at": "<now>",
           "entry_id": "<id 17>",
-          "id": "<id 107>",
+          "id": "<id 108>",
           "request_hash": "bde434c8a3e3f5e05e55fcd14bd31078a66d41518449d058fa7326cf6061a12e"
         },
         {
           "client_request_id": "three",
           "created_at": "<now>",
           "entry_id": "<id 18>",
-          "id": "<id 108>",
+          "id": "<id 109>",
           "request_hash": "f55e15d14a7c9d8d83da58194267656768f96218a3eec1f1e46efe89ffe115cc"
         }
       ],
@@ -21058,7 +21094,7 @@
           "bucket": "images",
           "created_at": "<now>",
           "file_id": "b5160000-0000-4000-8000-000000000002",
-          "id": "<id 109>",
+          "id": "<id 110>",
           "keys": [
             "health/health-full/2.jpg"
           ],
@@ -21634,7 +21670,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 110>",
+      "connectionId": "<id 111>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -21651,7 +21687,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 111>",
+      "connectionId": "<id 112>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -21668,7 +21704,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 112>",
+      "connectionId": "<id 113>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -21728,7 +21764,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 110>",
+      "connectionId": "<id 111>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -21745,7 +21781,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 111>",
+      "connectionId": "<id 112>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -21762,7 +21798,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 112>",
+      "connectionId": "<id 113>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -22765,7 +22801,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 110>",
+      "connectionId": "<id 111>",
       "isConnected": true,
       "lastBatchAt": "<now>",
       "maxStoredBytes": 2147483648,
@@ -22795,7 +22831,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 111>",
+      "connectionId": "<id 112>",
       "isConnected": true,
       "lastBatchAt": "<now>",
       "maxStoredBytes": 2147483648,
@@ -22825,7 +22861,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 112>",
+      "connectionId": "<id 113>",
       "isConnected": true,
       "lastBatchAt": "<now>",
       "maxStoredBytes": 2147483648,
@@ -23037,7 +23073,7 @@
           "connected_at": "<now>",
           "erase_failures": 0,
           "last_batch_at": "<now>",
-          "public_id": "<id 110>"
+          "public_id": "<id 111>"
         }
       ],
       "apple_health_samples": [
@@ -23181,7 +23217,7 @@
           "connected_at": "<now>",
           "erase_failures": 0,
           "last_batch_at": "<now>",
-          "public_id": "<id 111>"
+          "public_id": "<id 112>"
         }
       ],
       "apple_health_samples": [
@@ -23325,7 +23361,7 @@
           "connected_at": "<now>",
           "erase_failures": 0,
           "last_batch_at": "<now>",
-          "public_id": "<id 112>"
+          "public_id": "<id 113>"
         }
       ],
       "apple_health_samples": [
@@ -23614,7 +23650,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 113>",
+      "connectionId": "<id 114>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -23631,7 +23667,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 114>",
+      "connectionId": "<id 115>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -23648,7 +23684,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 115>",
+      "connectionId": "<id 116>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -23665,7 +23701,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 116>",
+      "connectionId": "<id 117>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,
@@ -23682,7 +23718,7 @@
   {
     "body": {
       "connectedAt": "<now>",
-      "connectionId": "<id 117>",
+      "connectionId": "<id 118>",
       "isConnected": true,
       "lastBatchAt": null,
       "maxStoredBytes": 2147483648,

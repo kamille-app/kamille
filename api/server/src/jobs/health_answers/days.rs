@@ -237,7 +237,7 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "two accounts, of which the first fails twice and then works",
         setup: TWIN,
-        jobs: &[(Poll, ""), (Poll, ""), (Poll, "")],
+        jobs: &[(Poll, ""), (Poll, SEEN), (Poll, "")],
         answer: |ask| match ask.path {
             "recovery" if ask.before == 0 && ask.job < 2 => Some(Status(500)),
             _ => small(ask),

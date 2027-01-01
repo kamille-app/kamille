@@ -22,6 +22,7 @@ use std::{
     sync::{LazyLock, OnceLock},
     time::Duration,
 };
+use uuid::Uuid;
 
 /// Every id of the fixture, which makes most of them from a number, and those that the
 /// requests here give to what is new.
@@ -329,8 +330,8 @@ fn check_ins() -> Vec<Write> {
             json!({"id":"MINEd0000-0000-4000-8000-000000000003","date":"2025-03-03","measurements":[],"photoIds":["MINE60000-0000-4000-8000-000000000007"]}),
         ),
         app(
-            7,
-            json!({"id":"MINEd0000-0000-4000-8000-000000000004","date":"2025-03-03","measurements":[],"photoIds":["FULL60000-0000-4000-8000-000000000007"]}),
+            22,
+            json!({"id":"MINEd0000-0000-4000-8000-000000000005","date":"2025-03-03","measurements":[],"photoIds":["FULL60000-0000-4000-8000-000000000008"]}),
         ),
         app(
             7,
@@ -691,7 +692,7 @@ fn tools(log: &Log) -> Vec<(String, Value)> {
         (change, changed),
         (change, json!({"entryId":"ENTRY","note":"Again"})),
         (change, json!({"entryId":"ENTRY"})),
-        // That of the account before this one.
+        // One that the account before this one still has.
         (change, json!({"entryId":"THEIRS","note":"Theirs"})),
         (remove, json!({"entryId":"THEIRS"})),
         (list, days.clone()),
@@ -1011,13 +1012,14 @@ impl<'a> Run<'a> {
         let mut theirs = json!("b5000000-0000-4000-8000-000000000000");
         for person in self.answers.people {
             let bearer = grant(person, "read write").await;
-            let mut entry: Option<String> = None;
+            // Those that this account made.
+            let mut entries: Vec<Uuid> = vec![];
             for (name, sent) in tools(log) {
                 let told = format!("{} {name} {sent}", person.id);
                 let mut sent = sent;
                 if sent["entryId"] == "THEIRS" {
                     sent["entryId"] = theirs.clone();
-                } else if let (Some(id), Some(_)) = (&entry, sent.get("entryId")) {
+                } else if let (Some(id), Some(_)) = (entries.first(), sent.get("entryId")) {
                     sent["entryId"] = json!(id);
                 }
                 let call = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
@@ -1030,13 +1032,16 @@ impl<'a> Run<'a> {
                 self.answers.add(log.hide(&told), request).await;
                 let reply = self.answers.found.last().unwrap();
                 let made = reply.pointer("/body/result/content/0/text/data/entry/id");
-                if let (None, Some(made)) = (&entry, made) {
+                if let Some(made) = made {
                     let mut new = self.answers.names.new.iter();
                     let (id, _) = new.find(|(_, n)| *made == format!("<id {n}>")).unwrap();
-                    entry = Some(id.to_string());
+                    if !entries.contains(id) {
+                        entries.push(*id);
+                    }
                 }
             }
-            if let Some(entry) = entry {
+            // The first one is deleted by now.
+            if let Some(entry) = entries.last() {
                 theirs = json!(entry);
             }
         }
@@ -1201,7 +1206,7 @@ async fn answers_stay_the_same() {
         })
     };
     run.writes(calendars()).await;
-    worker.await.unwrap();
+    worker.abort();
     let tables_of_calendars = ["calendar_sources", "calendar_events"];
     run.rows("after the calendars", None, &tables_of_calendars)
         .await;

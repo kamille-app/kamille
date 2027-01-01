@@ -100,7 +100,7 @@ INSERT INTO public.storage_files(id,user_id,bucket,region,key,folder,filename,co
 SELECT ('b5'||f.person||'60000-0000-4000-8000-00000000000'||f.n)::uuid,f.owner,'images','auto','health/'||f.owner||'/'||f.n||'.jpg','app/images/progress',f.n||'.jpg',f.type,1000+f.n,
  false,'user_upload',f.status,'s3://images/health/'||f.owner||'/'||f.n,'https://unused.example/health-'||f.owner||'-'||f.n,f.gone,now(),now()
 FROM (VALUES (1,'health-full',1,'image/jpeg','verified',NULL::timestamp),(1,'health-full',2,'image/png','verified',NULL),(1,'health-full',3,'image/jpeg','verified',now()),
- (1,'health-full',4,'image/jpeg','verified',NULL),(1,'health-full',5,'image/jpeg','failed',NULL),(1,'health-full',6,'text/plain','verified',NULL),(1,'health-full',7,'image/jpeg','verified',NULL),
+ (1,'health-full',4,'image/jpeg','verified',NULL),(1,'health-full',5,'image/jpeg','failed',NULL),(1,'health-full',6,'text/plain','verified',NULL),(1,'health-full',7,'image/jpeg','verified',NULL),(1,'health-full',8,'image/jpeg','verified',NULL),
  (4,'health-friend',4,'image/jpeg','verified',NULL),(4,'health-friend',5,'image/jpeg','failed',NULL),(4,'health-friend',7,'image/jpeg','verified',NULL)) f(person,owner,n,type,status,gone);
 INSERT INTO public.storage_file_variants(file_id,variant,bucket,region,key,content_type,size_bytes,s3_uri,http_url,created_at,updated_at)
  VALUES('b5160000-0000-4000-8000-000000000001','medium','images','auto','health/health-full/1-medium.jpg','image/jpeg',100,'s3://images/health/full-medium','https://unused.example/health-full-medium',now(),now());

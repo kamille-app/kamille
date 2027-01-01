@@ -142,6 +142,8 @@ const TWIN: &str = "INSERT INTO \"user\"(id,name,email,created_at,updated_at) VA
     INSERT INTO integration_sync_state SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_sync_state s,twin;
     INSERT INTO integration_credentials SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_credentials s,twin;
     DROP TABLE twin";
+/// The person has seen what they were told, so that it shows when they are told again.
+const SEEN: &str = "UPDATE notifications SET created_at=current_date-1,read_at=current_date-1";
 /// What a new connection changes while a job runs. The two tokens change places, so that
 /// the new ones differ from the old ones.
 const CONNECTED: &str = "UPDATE integration_credentials SET id=gen_random_uuid(),
