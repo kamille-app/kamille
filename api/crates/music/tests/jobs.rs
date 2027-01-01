@@ -269,6 +269,15 @@ const TWIN: &str = "INSERT INTO \"user\"(id,name,email,created_at,updated_at) VA
     INSERT INTO spotify_feed_settings SELECT (jsonb_populate_record(s,jsonb_build_object('account_id',twin.id))).* FROM spotify_feed_settings s,twin;
     INSERT INTO integration_credentials SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_credentials s,twin;
     DROP TABLE twin";
+/// What `kamille_worker_spotify_link` changes for somebody who was connected before. The two
+/// tokens change places, so that the new ones differ from the old ones.
+const CONNECTED: &str = "UPDATE integration_credentials SET id=gen_random_uuid(),
+      access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv,
+      refresh_token_enc=access_token_enc,refresh_token_iv=access_token_iv,
+      expires_at=(now() AT TIME ZONE 'UTC')+interval '1 hour',
+      created_at=now() AT TIME ZONE 'UTC',updated_at=now() AT TIME ZONE 'UTC';
+    DELETE FROM integration_sync_runs;
+    UPDATE integration_sync_state SET last_status=NULL,last_error=NULL,last_full_sync_at=NULL";
 /// Everything that is kept for some time is past it. A person asks for a sync, too.
 const ALL_EXPIRED: &str = "DO $$ DECLARE name text; BEGIN FOR name IN SELECT table_name FROM information_schema.columns
       WHERE table_schema='public' AND table_name LIKE 'spotify_%' AND column_name='expires_at' LOOP
@@ -559,9 +568,9 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "access that another process renews at the same time",
         setup: EXPIRED,
-        jobs: &[(Job::Poll, "")],
-        answer: |ask| match ask.path {
-            "/token" => Some(Meanwhile(
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Meanwhile(
                 "UPDATE integration_credentials SET access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv",
                 json!({"access_token":"late","refresh_token":"lost","expires_in":3600}),
             )),
@@ -574,6 +583,15 @@ const SCENARIOS: &[Scenario] = &[
         jobs: &[(Job::Poll, ""), (Job::Poll, "")],
         answer: |ask| match (ask.path, ask.job) {
             ("/me/tracks", 0) => Some(Meanwhile("DELETE FROM integration_sync_runs", json!({"items":[]}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a person who connects again in the middle of a run, and has other access then",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/tracks", 0) => Some(Meanwhile(CONNECTED, json!({"items":[]}))),
             _ => small(ask),
         },
     },
