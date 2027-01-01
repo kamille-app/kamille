@@ -123,7 +123,7 @@ is missing, the API stops with a message that names it.
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `EMAIL_DELIVERY` | `.env` | No | Compose: `off`. Without: none. With background jobs the API then stops with `set explicit worker EMAIL_DELIVERY mode`, otherwise email is off | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY` |
+| `EMAIL_DELIVERY` | `.env` | No | Compose: `off`. Without: none. With background jobs the API then stops with `set explicit worker EMAIL_DELIVERY mode`, otherwise email is off | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY`. [`demo-seed`](cli.md#fill-an-account-with-demo-data) needs it too, and refuses `live` |
 | `EMAIL_FROM` | `.env.integrations` | For email | None | Sender, for example `Kamille <mail@kamille.example.org>` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` | `.env.integrations` | For email | None | Your Cloudflare account. With wrong values nothing arrives |
 | `EMAIL_ALLOWLIST` | `.env.integrations` | No | Empty | Addresses and domains that may get email in the `allowlist` mode, separated by commas. Empty means nobody |

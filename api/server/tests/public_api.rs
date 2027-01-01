@@ -25,6 +25,8 @@ mod direct_app_tasks;
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
 mod direct_connectors;
+#[path = "direct/demo.rs"]
+mod direct_demo;
 #[path = "direct/filters.rs"]
 mod direct_filters;
 #[path = "direct/fitness.rs"]

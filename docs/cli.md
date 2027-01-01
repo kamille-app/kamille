@@ -127,6 +127,91 @@ stored calendar and its access.
 The commands print what they changed. Kamille keeps no history of operator
 commands.
 
+## Fill an account with demo data
+
+`demo-seed` puts four months of invented data into one account: sleep and
+recovery, workouts, food, recipes, water, measurements, tasks, books, films,
+music, and two friends with posts, likes and comments. Use it to look at the
+app with data in it, to develop, or for screenshots. Create an account for it
+and do not use one that belongs to a person.
+
+```bash
+prompt_password | docker compose run --rm -T cli users create demo@demo.invalid demo Sophie Hartmann
+docker compose run --rm cli demo-seed demo@demo.invalid --time-zone Europe/Berlin
+docker compose run --rm cli demo-seed demo@demo.invalid --refresh
+docker compose run --rm cli demo-seed demo@demo.invalid --remove
+```
+
+- The command prints the account and what it is about to do. It then does all of
+  it or, after an error, nothing.
+- The days count back from today. `--refresh` replaces the data after a while.
+  The same `--seed NUMBER` gives the same data. The default is 1. `--refresh`
+  keeps the number that the data was made with and refuses another one.
+- A second run changes nothing. `--remove` removes what the command added. The
+  time zone stays. **It also takes the person's own changes to demo rows, and any
+  subtasks that they added to demo tasks.** The same goes for their own diary
+  entries, ratings and reviews of a demo film, show or book. `--refresh` removes
+  the same before it adds the data again.
+- **If the nutrition plan came from the demo, all of it goes:** every goal, daily
+  target and weekly check-in, also those that the person set or accepted, and the
+  body data in the plan (sex, birth year, height and activity level). Their own
+  food log and weigh-ins stay. A plan that they had before is not touched.
+- A demo project or section with the person's own tasks or projects stays, and
+  `--refresh` goes on using it. If you add demo data again after `--remove`, use
+  the same `--seed`. Otherwise such a project appears twice.
+- An account with data is refused. `--force` puts the demo data next to it and
+  changes none of it. **The person's real friends then see the invented posts in
+  their feed**: workouts, films, books and recipes are shared with friends.
+- An account with a connected service is always refused. If somebody connects one
+  later, `--refresh` and `--remove` are refused until every service is
+  disconnected on the Integrations page. Better do not connect one to an account
+  with demo data: Todoist would receive the demo tasks and keep them. Hardcover
+  would be sent the demo books with numbers that it does not know, and their
+  ratings and reviews. Whoop replaces the demo recovery.
+- If `EMAIL_DELIVERY` is `live`, the command refuses to run, because real people
+  probably use the installation. `--mail-is-live` confirms that you mean it.
+- Adding demo data changes no other account. The two friends are accounts that
+  the command creates. Nobody can sign in as them.
+- **`--remove` and `--refresh` also delete what other people wrote or liked on the
+  demo workouts**, for example real friends of the person. Their likes and comments
+  on demo films, books and recipes stay in the database, as for any deleted post.
+  Those on a film show again after a `--refresh`.
+- When the account is deleted in the app, its data goes with it, but the two
+  friends and the demo books and films stay. Run `--remove` with the same address
+  afterwards to remove them.
+- Demo books and films are in the catalog that all accounts share, so others
+  can find them in a search. No refresh from TMDB or Hardcover touches them, and
+  an import from Letterboxd never picks or suggests a demo film.
+
+**Whoop and Spotify look connected.** The dashboard, Fitness and Health show
+recovery, and Music shows plays, only for a connected account. These two
+connections are not real: the command stores no keys and asks no service, and
+the app never syncs them. No page shows a time of a last sync, and the command
+says the same when it is done.
+
+**What the server can do with the data later.** The command itself sends no mail
+and contacts no service. Afterwards the background jobs treat the account as any
+other. Where the server sends mail, this is what the demo data can cause:
+
+| What | Can it happen? |
+| --- | --- |
+| Weekly nutrition check-in: mail, push message, notice | No. The invented plan would cause it every week, so the command switches it off in the notification settings. `--remove` puts the setting back. After you switch it on again, it comes, until the next `--refresh`. |
+| The same, with `--force` on an account that has its own nutrition plan | Yes. The command leaves that plan and its settings alone, and the invented food can make its check-in due. **The check-in then calculates from the invented food**, so its new targets are wrong: do not accept them. |
+| Daily, weekly or monthly summary by mail | Only if the account has it switched on. It is off by default. It then contains the invented data. |
+| Mail or notice about likes, comments and friendship of the two invented friends | No. The command creates none, and nobody can sign in as them to cause another. |
+| The same from real people, for example friends of an account with `--force` | Yes, as for any other post. |
+| Mail to the two invented friends | No. Their addresses are not confirmed and cannot receive mail. |
+| Mail or notice about a streak or a weekly goal | No. The app has none. |
+| Mail or notice about a failed sync, or that Whoop or Spotify needs a new sign-in | No. The app never syncs the two demo connections. |
+| Mail about sign-ins and the password of the account | Yes, as for any other account. |
+| A search for product pictures at Open Food Facts | Only with [`KAMILLE_RUST_PICTURES=1`](configuration.md). It sends the names of the invented foods, also again later if there was no picture. After `--remove` it stops. |
+
+Recovery on the dashboard needs no further settings. The Whoop tab, the Music
+page and the two rows on the Integrations page appear only on a server with the
+[Whoop and Spotify settings](integrations.md). Music also needs the
+`INTEGRATIONS_KMS_KEY` of the API. The app shows plays of the last 30 days, so
+refresh the data within that time.
+
 ## Test locally
 
 With PostgreSQL 16 tools on `PATH`, run the following as a non-root user.

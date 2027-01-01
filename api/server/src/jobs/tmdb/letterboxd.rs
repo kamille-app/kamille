@@ -29,6 +29,20 @@ fn normalize(v: &Value) -> String {
         .collect::<Vec<_>>()
         .join(" ")
 }
+/// Nobody watched a film that `kamille demo-seed` invented, so never match or
+/// suggest one. `exact` has only an ID. The same film is among the cached ones,
+/// which also have its number. A real film with the same name then stands alone.
+fn without_demo(mut f: Value) -> Value {
+    let (demo, real): (Vec<_>, Vec<_>) = rows(&f["cached"])
+        .iter()
+        .cloned()
+        .partition(|t| t["tmdb"].as_i64().is_some_and(crate::demo::is_demo_title));
+    if demo.iter().any(|t| t["id"] == f["exact"]) {
+        f["exact"] = Value::Null;
+    }
+    f["cached"] = json!(real);
+    f
+}
 fn known(f: &Value) -> Option<Value> {
     if f["owned"].is_string() {
         return Some(f["owned"].clone());
@@ -143,7 +157,9 @@ impl Import<'_> {
                     .fetch_one(self.db)
                     .await
                     .map_err(|_| ())?;
-            let Some(f) = f else { break };
+            let Some(f) = f.map(without_demo) else {
+                break;
+            };
             let result = if let Some(key) = known(&f) {
                 json!({"decision":"matched","picks":[{"id":key}]})
             } else {
@@ -302,6 +318,34 @@ mod tests {
             .unwrap()
             .push(json!({"id":"another","title":"Cafe and Me"}));
         assert_eq!(known(&f).unwrap(), "movie");
+    }
+    #[test]
+    fn an_invented_film_is_never_matched_or_suggested() {
+        let demo =
+            json!({"id":"demo","kind":"movie","tmdb":2_000_000_001,"year":1922,"title":"Title"});
+        let real = json!({"id":"real","kind":"movie","tmdb":5,"year":1922,"title":"Title"});
+        let film = |cached: Value, exact: Value| {
+            without_demo(
+                json!({"title":"Title","year":1922,"owned":null,"shelf":null,"exact":exact,"cached":cached}),
+            )
+        };
+        // Alone in the catalogue, before and after TMDB has answered.
+        let f = film(json!([demo]), json!("demo"));
+        assert_eq!(known(&f), None);
+        let nothing = classify(&f, Vec::new());
+        assert_eq!(nothing["decision"], "review");
+        assert_eq!(nothing["picks"], json!([]));
+        // Next to a real one, for which the database finds no single title.
+        let f = film(json!([demo, real]), Value::Null);
+        assert_eq!(known(&f), None);
+        let found = classify(&f, Vec::new());
+        assert_eq!(found["decision"], "matched");
+        assert_eq!(found["picks"], json!([real]));
+        // A real one alone stays an immediate match.
+        let f = film(json!([real]), json!("real"));
+        assert_eq!(known(&f).unwrap(), "real");
+        let f = film(Value::Null, Value::Null);
+        assert_eq!(known(&f), None);
     }
     #[test]
     fn unambiguous_year_and_movie_required() {

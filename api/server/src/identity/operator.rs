@@ -55,8 +55,8 @@ pub const FEATURES: [(&str, &str); 2] = [
 
 type Tx<'a> = sqlx::Transaction<'a, sqlx::Postgres>;
 
-/// Lock the account, like sign-in does, and return its id.
-async fn account(tx: &mut Tx<'_>, email: &str) -> Result<String, &'static str> {
+/// Lock the account, like sign-in does, and return its id if there is one.
+pub(super) async fn find(tx: &mut Tx<'_>, email: &str) -> Result<Option<String>, &'static str> {
     let mut users = sqlx::query_scalar::<_, String>(
         r#"SELECT id FROM public."user" WHERE lower(email)=$1 LIMIT 2 FOR UPDATE"#,
     )
@@ -64,11 +64,16 @@ async fn account(tx: &mut Tx<'_>, email: &str) -> Result<String, &'static str> {
     .fetch_all(&mut **tx)
     .await
     .map_err(|_| FAILED)?;
-    match users.len() {
-        0 => Err("No account has this email address."),
-        1 => Ok(users.remove(0)),
-        _ => Err("More than one account has this email address."),
+    if users.len() > 1 {
+        return Err("More than one account has this email address.");
     }
+    Ok(users.pop())
+}
+
+async fn account(tx: &mut Tx<'_>, email: &str) -> Result<String, &'static str> {
+    find(tx, email)
+        .await?
+        .ok_or("No account has this email address.")
 }
 
 /// Make an account an administrator. Returns whether that changed anything, and

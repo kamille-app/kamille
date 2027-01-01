@@ -115,6 +115,9 @@ services:
       KAMILLE_PUBLIC_ORIGIN: ${KAMILLE_PUBLIC_ORIGIN:?}
       KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
       KAMILLE_API_BIND: 127.0.0.1
+      # For demo-seed. The same values as the API has.
+      INTEGRATIONS_KMS_KEY: ${INTEGRATIONS_KMS_KEY:?}
+      EMAIL_DELIVERY: ${EMAIL_DELIVERY:-off}
 
   api:
     image: *api-image

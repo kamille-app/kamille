@@ -1,4 +1,5 @@
 //! Accounts, passwords, sessions and the `/api/auth` routes.
+pub(crate) mod demo_people;
 mod email;
 pub use email::mail::{mail_enabled, validate_mail};
 pub(crate) use email::{Delivery, check_in_email, notification_email, summary_email, worker_alert};

@@ -68,7 +68,7 @@ if [[ $fresh != t ]]; then
   exit 1
 fi
 
-cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
+cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate --bin kamille
 "${clean[@]}" KAMILLE_MIGRATION_DATABASE_URL="$owner_url" api/target/debug/kamille-migrate
 # Run the real scheduler and workers on an empty clone, before any provider
 # accounts are seeded. They must never pick up a fixture and call a provider.
@@ -154,6 +154,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
+"${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/demo.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('hardcover','Hardcover','books','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -207,6 +208,7 @@ library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
 cp api/target/debug/kamille-api "$scratch/kamille-api"
+cp api/target/debug/kamille "$scratch/kamille"
 # An empty libtest filter exits successfully. Fail if feature or test changes
 # would otherwise quietly remove an integration suite from CI.
 require_test() {
@@ -215,6 +217,7 @@ require_test() {
 }
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
+require_test "$public_test" direct_demo::demo_pages_agree_and_the_account_can_be_deleted
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
@@ -254,15 +257,25 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
+# The same encryption key as the server in public_api.rs. Its days count back
+# from today, so fill the account right before the pages are read.
+demo_seed=("${clean[@]}" KAMILLE_MIGRATION_DATABASE_URL="$owner_url" EMAIL_DELIVERY=off
+  INTEGRATIONS_KMS_KEY=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE= "$scratch/kamille" demo-seed demo-seed@example.test)
+"${demo_seed[@]}" >"$scratch/demo-seed" || { cat "$scratch/demo-seed" >&2; exit 1; }
 # One at a time: each of these tests starts the listener on the same port.
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
+  PARITY_DEMO_OUTPUT="$scratch/demo-seed" PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
 touch "$scratch/done"
 wait "$runner"
 runner=
+# The test deleted the account in the app. Nothing of it may be left, and
+# --remove takes the invented friends, books and films.
+"${owner[@]}" -v stage=erased -f api/parity/demo-seed.sql
+"${demo_seed[@]}" --remove
+"${owner[@]}" -v stage=removed -f api/parity/demo-seed.sql
 # The synthetic consumer has stopped. The unlink should time out locally.
 "${owner[@]}" <<'SQL'
 SET timezone='UTC';

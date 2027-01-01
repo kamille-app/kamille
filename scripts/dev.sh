@@ -222,7 +222,7 @@ trap 'exit 143' TERM HUP
 port_is_free "$web_port" ||
   fail "Port $web_port is in use, maybe by this script in another checkout. Stop that first."
 if [[ -n $reset ]]; then
-  wipe ready settings psql.env postgres redis release logs
+  wipe ready settings psql.env cli.env postgres redis release logs
   mkdir "$state/logs"
 fi
 
@@ -276,6 +276,11 @@ record postgres "$(head -n 1 "$state/postgres/postmaster.pid")"
 cat >"$state/psql.env" <<SETTINGS
 export PATH='$postgres':"\$PATH"
 export PGHOST=127.0.0.1 PGPORT=$database_port PGUSER=postgres PGDATABASE=postgres PGPASSWORD=$owner_password
+SETTINGS
+# For the account tool, such as `demo-seed`. See docs/development.md.
+cat >"$state/cli.env" <<SETTINGS
+export KAMILLE_MIGRATION_DATABASE_URL=postgresql://postgres:$owner_password@127.0.0.1:$database_port/postgres
+export BETTER_AUTH_SECRET=$signing_secret INTEGRATIONS_KMS_KEY=$encryption_key EMAIL_DELIVERY=off
 SETTINGS
 owner() { (. "$state/psql.env" && psql -Xqw -v ON_ERROR_STOP=1 "$@"); }
 if [[ ! -f $state/ready ]]; then

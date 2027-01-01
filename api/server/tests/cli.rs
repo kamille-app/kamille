@@ -25,6 +25,9 @@ use std::{
 };
 use tower::ServiceExt;
 
+#[path = "cli/demo.rs"]
+mod demo;
+
 const SECRET: &str = "synthetic-cli-test-auth-signing-secret";
 const EMAIL: &str = "person@example.test";
 const ORIGINAL: &str = "original-fixture";

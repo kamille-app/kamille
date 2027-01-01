@@ -38,6 +38,22 @@ grep -o '[0-9]* is your Kamille code' .dev/logs/api.log | tail -n 1
   empty database.
 - **To look at the database**, run `(. .dev/psql.env && psql)`.
 
+### Fill a local account with sample data
+
+An empty account shows little. While `scripts/dev.sh` runs, create an account as
+above. Then add four months of invented data to it from a second terminal:
+
+```sh
+(. .dev/cli.env && cargo run --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille -- \
+  demo-seed alex@example.com)
+```
+
+Reload the page to see it. Add `--refresh` when the days have become old, or
+`--remove` to take the data away. [Managing accounts](cli.md#fill-an-account-with-demo-data)
+describes what it adds and what it refuses. The Music page stays hidden,
+because the script sets up no Spotify. `.dev/cli.env` holds the settings of
+the running database, and other commands of the account tool work the same way.
+
 ### What the script does
 
 1. It installs the web dependencies and builds the API.
