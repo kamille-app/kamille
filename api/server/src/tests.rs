@@ -51,88 +51,151 @@ fn the_html_parser_logs_only_errors() {
     assert!(logged.would_enable("html5ever::tree_builder", &tracing::Level::ERROR));
 }
 
-/// What a finished check of the writer's permissions says here.
-const CHECKED: Option<&str> = Some("unsafe writer permissions or unavailable schema");
-const SIGNED_IN: &str = "R\0\0\0\x08\0\0\0\0Z\0\0\0\x05I";
+const UNSAFE: Option<&str> = Some("unsafe writer permissions or unavailable schema");
+const UNAVAILABLE: Option<&str> = Some("writer unavailable");
+
+/// What a stand-in for PostgreSQL does with one connection.
+#[derive(Clone, Copy)]
+enum Turn {
+    HangsUp,
+    RefusesLogin(&'static str),
+    RefusesCheck(&'static str),
+    /// The login works, and the check of its permissions says this.
+    Says(bool),
+}
+
+const READY: &str = "Z\0\0\0\x05I";
 
 fn refusal(code: &str) -> String {
-    format!("E\0\0\0\x1cSERROR\0C{code}\0Mrefused\0\0Z\0\0\0\x05I")
+    format!("E\0\0\0\x1cSERROR\0C{code}\0Mrefused\0\0{READY}")
 }
 
-fn writer_url(port: u16) -> String {
-    format!("postgresql://writer:secret@127.0.0.1:{port}/kamille?sslmode=disable")
+/// Read until the message that asks for an answer.
+async fn asked(socket: &mut tokio::net::TcpStream) {
+    use tokio::io::AsyncReadExt;
+    let mut query = vec![];
+    while !query.ends_with(b"S\0\0\0\x04") && socket.read_buf(&mut query).await.unwrap() > 0 {}
 }
 
-/// A stand-in for PostgreSQL. It answers each login after `delay`, and then
-/// refuses the check with the SQLSTATE `check`.
-async fn serve(listener: TcpListener, delay: Duration, login: String, check: &'static str) {
+async fn take_turn(mut socket: tokio::net::TcpStream, delay: Duration, turn: Turn) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    while let Ok((mut socket, _)) = listener.accept().await {
-        let login = login.clone();
-        tokio::spawn(async move {
-            let mut asked = [0; 65536];
-            let _ = socket.read(&mut asked).await;
-            tokio::time::sleep(delay).await;
-            let _ = socket.write_all(login.as_bytes()).await;
-            let _ = socket.read(&mut asked).await;
-            let _ = socket.write_all(refusal(check).as_bytes()).await;
-            while socket.read(&mut asked).await.is_ok_and(|read| read > 0) {}
-        });
+    let mut login = [0; 1024];
+    // The question about TLS comes first.
+    socket.read_exact(&mut login[..8]).await.unwrap();
+    if matches!(turn, Turn::HangsUp) {
+        return;
+    }
+    socket.write_all(b"N").await.unwrap();
+    let _ = socket.read(&mut login).await;
+    tokio::time::sleep(delay).await;
+    if let Turn::RefusesLogin(code) = turn {
+        let _ = socket.write_all(refusal(code).as_bytes()).await;
+        return;
+    }
+    let signed_in = format!("R\0\0\0\x08\0\0\0\0{READY}");
+    let _ = socket.write_all(signed_in.as_bytes()).await;
+    asked(&mut socket).await;
+    let answers = match turn {
+        Turn::Says(safe) => [
+            // One parameter and one column, both boolean.
+            format!(
+                "1\0\0\0\x04t\0\0\0\x0a\0\x01\0\0\0\x10\
+                 T\0\0\0\x1b\0\x01ok\0\0\0\0\0\0\0\0\0\0\x10\0\x01\0\0\0\0\0\0{READY}"
+            ),
+            format!(
+                "2\0\0\0\x04D\0\0\0\x0b\0\x01\0\0\0\x01{}C\0\0\0\x0dSELECT 1\0{READY}",
+                char::from(u8::from(safe))
+            ),
+        ],
+        Turn::RefusesCheck(code) => [refusal(code), String::new()],
+        _ => unreachable!(),
+    };
+    for answer in answers {
+        let _ = socket.write_all(answer.as_bytes()).await;
+        asked(&mut socket).await;
     }
 }
 
-/// How a start with this stand-in ends, and after how long.
+/// How a start ends, after how long and after how many tries. Each connection
+/// takes the next turn, and the last turn repeats.
 async fn start_with(
+    up_after: Duration,
     delay: Duration,
-    login: String,
-    check: &'static str,
-) -> (Option<&'static str>, Duration) {
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let url = writer_url(listener.local_addr().unwrap().port());
-    tokio::spawn(serve(listener, delay, login, check));
-    let start = std::time::Instant::now();
-    (writer_pool(&url, 5).await.err(), start.elapsed())
-}
-
-#[tokio::test]
-async fn a_start_waits_for_a_slow_writer_login() {
-    let delay = Duration::from_millis(3500);
-    let (end, _) = start_with(delay, SIGNED_IN.into(), "42883").await;
-    assert_eq!(end, CHECKED);
-}
-
-#[tokio::test]
-async fn a_start_waits_for_a_database_that_is_not_up_yet() {
+    turns: &'static [Turn],
+) -> (Option<&'static str>, Duration, usize) {
     let socket = tokio::net::TcpSocket::new_v4().unwrap();
     socket.set_reuseaddr(true).unwrap();
     // Taken, but it refuses connections until it listens.
     socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
-    let url = writer_url(socket.local_addr().unwrap().port());
+    let port = socket.local_addr().unwrap().port();
+    let tries = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let taken = tries.clone();
     tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(2500)).await;
+        tokio::time::sleep(up_after).await;
         let listener = socket.listen(8).unwrap();
-        serve(listener, Duration::ZERO, SIGNED_IN.into(), "42883").await;
+        while let Ok((socket, _)) = listener.accept().await {
+            let n = taken.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            tokio::spawn(take_turn(socket, delay, turns[n.min(turns.len() - 1)]));
+        }
     });
-    assert_eq!(writer_pool(&url, 5).await.err(), CHECKED);
+    let url = format!("postgresql://writer:secret@127.0.0.1:{port}/kamille?sslmode=prefer");
+    let start = std::time::Instant::now();
+    let end = writer_pool(&url, 5).await.err();
+    let tries = tries.load(std::sync::atomic::Ordering::Relaxed);
+    (end, start.elapsed(), tries)
+}
+
+const AT_ONCE: Duration = Duration::ZERO;
+
+#[tokio::test]
+async fn a_start_waits_for_a_slow_writer_login() {
+    let slow = Duration::from_millis(3500);
+    let (end, _, tries) = start_with(AT_ONCE, slow, &[Turn::Says(true)]).await;
+    assert_eq!((end, tries), (None, 1));
+}
+
+#[tokio::test]
+async fn a_start_waits_for_a_database_that_is_not_up_yet() {
+    let late = Duration::from_millis(2500);
+    let (end, waited, _) = start_with(late, AT_ONCE, &[Turn::Says(true)]).await;
+    assert_eq!(end, None);
+    assert!(waited >= late);
 }
 
 #[tokio::test]
 async fn a_start_gives_up_on_a_database_that_never_answers() {
-    let (end, waited) = start_with(Duration::from_secs(60), SIGNED_IN.into(), "42883").await;
-    assert_eq!(end, Some("writer unavailable"));
+    let never = Duration::from_secs(60);
+    let (end, waited, _) = start_with(AT_ONCE, never, &[Turn::Says(true)]).await;
+    assert_eq!(end, UNAVAILABLE);
     assert!(waited > database::START / 2 && waited < database::START * 2);
 }
 
 #[tokio::test]
-async fn a_start_tries_a_check_again_that_ran_out_of_time() {
-    let (end, waited) = start_with(Duration::ZERO, SIGNED_IN.into(), "57014").await;
-    assert_eq!(end, Some("writer unavailable"));
-    assert!(waited > database::START / 2);
+async fn a_start_waits_for_a_check_behind_a_lock() {
+    let turns = &[Turn::RefusesCheck("57014"), Turn::Says(true)];
+    let (end, _, tries) = start_with(AT_ONCE, AT_ONCE, turns).await;
+    assert_eq!((end, tries), (None, 2));
 }
 
 #[tokio::test]
-async fn a_start_does_not_wait_for_a_refused_writer_login() {
-    let (end, waited) = start_with(Duration::ZERO, refusal("28P01"), "42883").await;
-    assert_eq!(end, Some("writer unavailable"));
-    assert!(waited < database::START / 2);
+async fn a_start_waits_for_a_proxy_that_hangs_up() {
+    let turns = &[Turn::HangsUp, Turn::Says(true)];
+    let (end, _, tries) = start_with(AT_ONCE, AT_ONCE, turns).await;
+    assert_eq!((end, tries), (None, 2));
+}
+
+/// The second try would work, so these must not get one.
+#[tokio::test]
+async fn a_start_ends_at_once_after_a_final_answer() {
+    for (turns, expected) in [
+        (&[Turn::Says(false), Turn::Says(true)], UNSAFE),
+        (&[Turn::RefusesCheck("42883"), Turn::Says(true)], UNSAFE),
+        (
+            &[Turn::RefusesLogin("28P01"), Turn::Says(true)],
+            UNAVAILABLE,
+        ),
+    ] {
+        let (end, _, tries) = start_with(AT_ONCE, AT_ONCE, turns).await;
+        assert_eq!((end, tries), (expected, 1));
+    }
 }

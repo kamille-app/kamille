@@ -16,7 +16,8 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
     )
 });
 
-/// How long a login may keep trying when the API starts. A request waits less.
+/// How long a login may keep trying when the API starts, with at most half of it
+/// for one try. A request waits less.
 pub const START: Duration = Duration::from_secs(10);
 
 /// Sign in for the first time and `check` what the login may do. A database that
@@ -41,7 +42,11 @@ pub async fn first_login(
         .await;
         // The error itself can name the server or the login.
         let (reason, retry) = match result {
-            Ok(Ok(safe)) => return Some(safe),
+            Ok(Ok(true)) => return Some(true),
+            Ok(Ok(false)) => {
+                tracing::error!(login, "database login has unexpected rights");
+                return Some(false);
+            }
             Ok(Err(sqlx::Error::Io(e))) => (e.kind().to_string(), true),
             Ok(Err(sqlx::Error::Database(e))) => {
                 let code = e.code().unwrap_or_default();
@@ -50,6 +55,8 @@ pub async fn first_login(
                 let retry = busy.iter().any(|class| code.starts_with(class));
                 (format!("SQLSTATE {code}"), retry)
             }
+            // A proxy whose database is down hangs up before it answers about TLS.
+            Ok(Err(sqlx::Error::Protocol(_))) if !signed_in => ("unexpected answer".into(), true),
             Ok(Err(sqlx::Error::Tls(_))) => ("TLS failed".into(), false),
             Ok(Err(_)) => ("unexpected answer".into(), false),
             Err(_) => ("no answer in time".into(), true),
