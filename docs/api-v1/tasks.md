@@ -231,6 +231,14 @@ not answer, it sends the new tasks and the completions of repeating tasks once m
 skips what it already has. Kamille first looks at what Todoist has for those repeating tasks: one
 that was completed or moved there in the meantime is not completed again.
 
+**When a change could not be sent for about two weeks**, for example because Todoist was not
+reachable, Kamille first reads what Todoist has and then follows the rule above: a change that is
+still the later one is sent, and new tasks that did arrive are not added twice. A change that gave
+way, or that Todoist does not accept, is listed in the
+[sync history](connections.md#get-apiv1connectionssyncsserviceincludelimitcursor) as
+"1 task couldn't be sent to Todoist". One that Todoist does not accept stays in Kamille. It is tried
+three times, and again when it is changed or with "Sync now".
+
 ### Not here
 
 Calendar events, which the website shows in Today and Upcoming, are not part of this API.
