@@ -14,7 +14,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    database::PREPARE, diary_mutations::valid_field, mobile_key, parse_uuid,
+    database::{BUSY, PREPARE, state},
+    diary_mutations::valid_field,
+    mobile_key, parse_uuid,
     write_auth::VerifiedWrite,
 };
 
@@ -102,6 +104,7 @@ fn failure(code: Option<&str>) -> Response {
     let (status, reason) = match code {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -169,7 +172,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }

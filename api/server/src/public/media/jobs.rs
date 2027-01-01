@@ -46,7 +46,8 @@ pub(super) async fn run(
                 .persistent(*PREPARE)
                 .fetch_one(pool)
                 .await
-                .map_err(database)?
+                // The worker has the job, and may have finished it.
+                .map_err(|e| saved(ApiError::database(e, "Failed to update media")))?
         else {
             continue;
         };
@@ -69,6 +70,17 @@ pub(super) async fn run(
         return Err(response);
     }
     Err(unavailable())
+}
+
+/// A job that only stores something in the catalogue. It can be asked for again.
+pub(super) async fn fetch(
+    pool: &PgPool,
+    user: &str,
+    action: &str,
+    payload: Value,
+) -> Result<Value, Response> {
+    let reply = run(pool, user, action, payload).await;
+    reply.map_err(|r| Contract::Web.repeat(r, Repeat::Safe))
 }
 
 fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {

@@ -12,7 +12,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +96,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -149,7 +154,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }

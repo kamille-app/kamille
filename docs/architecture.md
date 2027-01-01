@@ -147,14 +147,19 @@ it is a 500 and is logged.
   before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
   id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
   the rest: it has no `Retry-After` and says that part may have been saved.
+- **Reads share one layer**, `reads` in [mod.rs](../api/server/src/public/mod.rs), which says
+  `Repeat::Safe` for every GET under it. Put a GET there only when a second one does no harm. One
+  that saves something harmless, such as newer details of a film, is fine. The callback of a
+  sign-in or a connection is not: its code works once. The layer replaces what the handler says
+  itself, so a GET that needs `CheckFirst` must stay outside.
 - **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
   the result again: that part is left out. Assistants repeat a call that fails, often with a new
   `clientRequestId`, and would save it twice.
 
-Tasks, food, recipes, workouts, social pages, notifications, the account and uploads do this, and
-so do the session check and the access check of the assistants. The other features, also music,
-still answer 500 in most places. They follow one by one, most of them when they move to
-[their own crate](#where-it-is-going).
+Tasks, food, recipes, workouts, social pages, notifications, the account, uploads, books, films
+and shows with their imports do this, and so do the session check and the access check of the
+assistants. The other features, also music, still answer 500 in most places. They follow one by
+one, most of them when they move to [their own crate](#where-it-is-going).
 
 ### SQL in the repository
 

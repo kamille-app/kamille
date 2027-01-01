@@ -14,6 +14,9 @@ pub(super) fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 pub(super) fn api_error(err: Response) -> Response {
+    if contract::busy(&err).is_some() {
+        return Contract::App.busy(Repeat::Safe);
+    }
     match err.status() {
         StatusCode::TOO_MANY_REQUESTS => Contract::App.limited(
             err.headers()
@@ -133,7 +136,7 @@ pub(in crate::public) async fn ensure(
     id: Uuid,
 ) -> Result<(), Response> {
     let (kind,key,known,stale)=sqlx::query_as::<_,(String,i32,bool,bool)>("SELECT kind,tmdb_id,detail_fetched_at IS NOT NULL,coalesce(detail_fetched_at<timezone('utc',now())-CASE WHEN kind='tv' AND tv_status IN ('Returning Series','In Production') THEN interval '1 day' ELSE interval '30 days' END,true) FROM public.screen_titles WHERE id=$1")
- .bind(id).persistent(*crate::database::PREPARE).fetch_optional(reader).await.map_err(|_|unavailable())?.ok_or_else(||not_found("Title not found."))?;
+ .bind(id).persistent(*crate::database::PREPARE).fetch_optional(reader).await.map_err(|e|crate::ApiError::mobile(e).repeat(Repeat::Safe).into_response())?.ok_or_else(||not_found("Title not found."))?;
     if !known {
         screens::check(reader, user).await.map_err(api_error)?;
         native
@@ -141,6 +144,7 @@ pub(in crate::public) async fn ensure(
             .await
             .map_err(|e| match e {
                 Error::Missing => not_found("Title not found."),
+                Error::Waited => Contract::App.busy(Repeat::Safe),
                 _ => unavailable(),
             })?;
     } else if stale && screens::check(reader, user).await.is_ok() {

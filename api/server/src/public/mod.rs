@@ -115,7 +115,11 @@ pub fn router(
         )
         .merge(uploads::routes())
         .merge(picture_changes::routes())
-        .merge(media::routes().layer(Extension(pool.clone())))
+        .merge(
+            media::routes()
+                .layer(Extension(pool.clone()))
+                .route_layer(middleware::from_fn(reads::<false>)),
+        )
         .merge(kamille_music::web_routes())
         .merge(fitness::routes())
         .merge(
@@ -192,7 +196,7 @@ pub fn router(
                 )
                 .route_layer(middleware::from_fn(reads::<true>)),
         )
-        .merge(app_books::routes())
+        .merge(app_books::routes().route_layer(middleware::from_fn(reads::<true>)))
         .merge(app_connections::routes())
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         .merge(app_home::routes())
@@ -200,7 +204,7 @@ pub fn router(
         .merge(app_nutrition::routes())
         .merge(app_social::routes())
         .merge(app_tasks::routes())
-        .merge(app_watching::routes())
+        .merge(app_watching::routes().route_layer(middleware::from_fn(reads::<true>)))
         .route(
             "/api/v1/fitness/preferences",
             get(mobile::fitness_preferences),
@@ -264,7 +268,11 @@ pub fn router(
     })
 }
 
-/// A read saves nothing. So when the database was busy, it can be sent again.
+/// A GET here can be sent again without harm when the database was busy. Some do
+/// save something, such as empty settings, newer details of a film or a longer
+/// session, but twice is the same as once. Do not put a GET under this that
+/// completes a sign-in or a connection. It also replaces what a handler says itself, so a
+/// GET that has to say `CheckFirst` must stay outside.
 async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
     let read = request.method().is_safe();
     let reply = next.run(request).await;
