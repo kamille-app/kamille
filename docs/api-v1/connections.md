@@ -166,6 +166,8 @@ It also comes when Spotify refuses the very sync that was asked for. Show the `m
 until `canSyncAt`, and do not try again by yourself: Kamille goes on by itself after that. A 429 without
 `canSyncAt` is the minute between two syncs.
 
+<!-- example: sync-waiting -->
+
 ```json
 {
   "error": {
