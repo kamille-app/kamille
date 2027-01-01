@@ -283,9 +283,7 @@ impl Food<'_> {
             .map_err(
                 |e| match e.as_database_error().and_then(|d| d.code()).as_deref() {
                     Some("K0009") => stale(),
-                    Some("K0005" | "23505") => {
-                        refused("That clientRequestId was already used. Use a new one.")
-                    }
+                    Some("K0005" | "23505") => refused(contract::REUSED_ID),
                     _ => unread(ApiError::mobile(e), invalid),
                 },
             )

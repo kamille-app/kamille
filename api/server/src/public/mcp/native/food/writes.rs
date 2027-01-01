@@ -38,9 +38,7 @@ fn failed(error: sqlx::Error) -> Value {
     }
 }
 fn conflict() -> Value {
-    refused(
-        "clientRequestId was already used for another nutrition change. Send a new clientRequestId.",
-    )
+    refused(contract::REUSED_ID)
 }
 
 // Match stableJson in muse/nutrition.ts, including explicitly undefined

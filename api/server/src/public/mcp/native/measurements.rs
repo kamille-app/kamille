@@ -81,7 +81,7 @@ pub(super) async fn run(
         return refused("Check the date and measurement values.");
     };
     if let Some(err) = data["error"].as_str() {
-        return refused(err);
+        return reported(err);
     }
     let imperial = account.profile["weightUnit"] == "lbs";
     let msg = if log {

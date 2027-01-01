@@ -150,6 +150,7 @@ pub async fn run(person: &Person<'_>) {
     )
     .await;
     saved(person, &bearer).await;
+    reused(person, &bearer).await;
     signed_in(person).await;
 }
 
@@ -184,21 +185,72 @@ async fn signed_in(person: &Person<'_>) {
     }
 }
 
+/// The result of a tool.
+async fn tool(person: &Person<'_>, bearer: &str, name: &str, sent: Value) -> Value {
+    let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+        "params":{"name":name,"arguments":sent}});
+    let request = person.client.post(format!("{URL}/mcp"));
+    let request = request
+        .header("accept", "application/json, text/event-stream")
+        .bearer_auth(bearer)
+        .json(&sent);
+    let mut reply = check(request, 200).await.json::<Value>().await.unwrap();
+    reply["result"].take()
+}
+
+/// An ID that comes again with other fields may have been meant as a repeat, so
+/// the refusal says how to repeat the call. Some of these come from SQL.
+async fn reused(person: &Person<'_>, bearer: &str) {
+    let day = "2026-03-06";
+    let weight = |value: u8| json!([{"name":"Weight","kind":"weight","unit":"kg","value":value}]);
+    for (name, first, second) in [
+        (
+            "log_water",
+            json!({"localDate":day,"loggedHour":9,"volumeMl":250}),
+            json!({"localDate":day,"loggedHour":9,"volumeMl":300}),
+        ),
+        (
+            "save_recipe",
+            json!({"name":"One","servings":2,"ingredients":["x"],"onlyMe":true}),
+            json!({"name":"Two","servings":2,"ingredients":["x"],"onlyMe":true}),
+        ),
+        (
+            "log_activity",
+            json!({"sport":"walk","startTime":"2026-03-06T08:00:00Z","durationSec":600}),
+            json!({"sport":"walk","startTime":"2026-03-06T08:00:00Z","durationSec":900}),
+        ),
+        (
+            "log_measurements",
+            json!({"recordedOn":day,"measurements":weight(70)}),
+            json!({"recordedOn":day,"measurements":weight(71)}),
+        ),
+    ] {
+        let send = async |mut sent: Value| {
+            sent["clientRequestId"] = json!("used again");
+            tool(person, bearer, name, sent).await
+        };
+        let saved = send(first.clone()).await;
+        assert!(saved["isError"] != true, "{name}: {saved}");
+        let refused = send(second).await;
+        assert_eq!(refused["isError"], true, "{name}");
+        let text = refused["content"][0]["text"].as_str().unwrap();
+        assert!(
+            text.contains("send the same fields again"),
+            "{name}: {text}"
+        );
+        let repeated = send(first).await;
+        assert!(repeated["isError"] != true, "{name}: {repeated}");
+    }
+}
+
 /// The tools save something and then cannot read it again. An error would make
 /// the assistant repeat them, so the answer is that it is saved.
 async fn saved(person: &Person<'_>, bearer: &str) {
     let day = "2026-03-05";
     let call = async |name: &str, sent: Value| {
-        let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
-            "params":{"name":name,"arguments":sent}});
-        let request = person.client.post(format!("{URL}/mcp"));
-        let request = request
-            .header("accept", "application/json, text/event-stream")
-            .bearer_auth(bearer)
-            .json(&sent);
-        let reply = check(request, 200).await.json::<Value>().await.unwrap();
-        assert!(reply["result"]["isError"] != true, "{name}: {reply}");
-        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        let reply = tool(person, bearer, name, sent).await;
+        assert!(reply["isError"] != true, "{name}: {reply}");
+        let text = reply["content"][0]["text"].as_str().unwrap();
         // The data is JSON in a marked block.
         let data = text.lines().find(|l| l.starts_with('{')).unwrap();
         let data = serde_json::from_str::<Value>(data).unwrap();

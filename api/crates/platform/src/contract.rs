@@ -44,6 +44,10 @@ impl Repeat {
     }
 }
 
+/// The refusal of a `clientRequestId` that came with other fields before. It may
+/// have been meant as a repeat, and a new ID would then save a duplicate.
+pub const REUSED_ID: &str = "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId.";
+
 /// Whether a response says that the database was busy. An `ApiError` that
 /// nobody has given a `Repeat` counts as `CheckFirst`.
 pub fn busy(response: &Response) -> Option<Repeat> {
