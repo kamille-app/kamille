@@ -17,6 +17,7 @@ checks above could not see it.
 Only the server knows the queue library, so no crate may name it.
 Each table, view and SQL function belongs to one feature, and only its crate names it.
 Only the sign-in check may say that a request comes from a signed-in session.
+A feature connects, disconnects and switches only its own services, listed in SERVICES.
 
 A feature crate can have exceptions in a layers.toml beside its Cargo.toml. Each names
 what breaks the rule and why, and one that nothing needs is an error:
@@ -99,6 +100,18 @@ IMPURE_TOKIO = {"net", "fs", "process", "full"}
 SIGNED_IN = "after_sign_in"
 SIGN_IN_CHECK = {"api/crates/platform/src/request.rs", "api/server/src/public/mod.rs"}
 TEST_SESSIONS = "test-sessions"
+# The services whose connection a feature may change through kamille_platform::connections.
+# Only kamille-connections may take one by its name, from the address of a request.
+SERVICES = {
+    "kamille-music": ("Spotify",),
+    "kamille-books": ("Hardcover",),
+    "kamille-health": ("GoogleCalendar", "Whoop"),
+    "kamille-fitness": ("Hevy", "Strava", "Whoop"),
+    "kamille-productivity": ("Github", "Todoist"),
+}
+EVERY_SERVICE = "kamille-connections"
+SERVICE = "ConnectedService|ConnectionSwitch"
+OTHER_SERVICE_NAME = re.compile(rf"\b({SERVICE})\s*(?:>|as\b)|\btype\s+\w+\s*=[^;]*\b({SERVICE})\b")
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
@@ -258,8 +271,11 @@ def check(root):
                 errors.append(f"{file} is in none of the layers {', '.join(sorted(LAYERS))}")
             for used in MOVED.findall(code):
                 errors.append(f"{file} must not take code from elsewhere with {''.join(used)}")
-            for used in RENAMED_ROOT.findall(code):
+            for used in RENAMED_ROOT.findall(code) + OTHER_SERVICE_NAME.findall(code):
                 found[file, "".join(used)] = "must not be passed on or renamed"
+            for (*_, kind), used, _ in names(code, SERVICE):
+                if name != EVERY_SERVICE and not used.startswith(SERVICES.get(name, "-")):
+                    found[file, f"{kind}::{used}"] = "a feature changes only its own services"
             own = {*root_names(path, source, code)}
             runs = {name for _, name, _ in names(code, "sea_orm")} & {"Database"}
             for used in {*UNPREPARED.findall(code), *runs}:
@@ -462,6 +478,15 @@ def self_test():
         (platform, 'bullmq-official = "1"', "kamille-platform must not depend on bullmq-official"),
         (inbound, "\nfn a(_: bullmq::Job) {}", f"{inbound} must not name bullmq"),
         (inbound, "\n// bullmq runs this", None),
+        (outbound, "\nfn a() { (ConnectedService::Spotify, ConnectionSwitch::SpotifyPlaylists) }", None),
+        (outbound, "\nfn a() { ConnectedService::Strava }", f"{outbound} -> ConnectedService::Strava"),
+        (outbound, "\nuse connections::ConnectionSwitch::{Hevy, SpotifyPlaylists};", "Switch::Hevy"),
+        (outbound, "\nuse connections::ConnectedService::*;", "ConnectedService::*"),
+        (outbound, "\nfn a() { ConnectedService::from_slug(slug) }", "ConnectedService::from_slug"),
+        (outbound, "\nuse connections::ConnectedService as Service;", f"{outbound} -> ConnectedS"),
+        (outbound, "\ntype Service = connections::ConnectedService;", f"{outbound} -> ConnectedS"),
+        (outbound, "\nfn a() { <ConnectedService>::Strava }", f"{outbound} -> ConnectedS"),
+        (outbound, "\nfn a(service: ConnectedService) { job(service) }", None),
     ]
     layer, other = "api/crates/music/src", "api/crates/social/src/outbound"
     shared_sql = "kamille-social -> public.plays: kamille-music names it too"

@@ -18,9 +18,9 @@ The API runs the scheduler, Redis consumers and database work queues.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
-  or the database, such as pool checks, request input, HTTP replies and time zone
-  lookups. It also has the site's origins and the encryption of stored provider
-  tokens.
+  or the database, such as pool checks, request input and HTTP replies. It also has the
+  site's origins, the encryption of stored provider tokens, and what many features
+  read: the time zone, the settings and the connected services of an account.
 
 In the crate of a feature, `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client, the clock or

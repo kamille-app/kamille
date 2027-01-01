@@ -16,6 +16,8 @@ use crate::{
     zone_shape,
 };
 
+use kamille_platform::contract::Repeat;
+
 type Params = Vec<(String, String)>;
 
 pub(crate) async fn mobile(
@@ -45,7 +47,7 @@ pub(crate) async fn direct_week(
         issues.push(json!({"path":"date","message":"date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31"}));
     }
     let zone = param(params, "timeZone");
-    let db_error = |e| ApiError::mobile(e).into_response();
+    let db_error = |e| ApiError::mobile(e).repeat(Repeat::Safe).into_response();
     if let Some(z)=zone
         && (!zone_shape(z) || !sqlx::query_scalar::<_,bool>(
             "SELECT EXISTS(SELECT FROM pg_timezone_names WHERE lower(name)=lower($1) AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%')")

@@ -6,7 +6,7 @@ pub(super) mod jobs;
 pub(super) mod preview;
 pub(super) mod screens;
 mod watch;
-use super::{Writer, files, input::Input};
+use super::{Contract, Repeat, Writer, contract, files, input::Input};
 use crate::{
     ApiError, User, book_connection::HardcoverContext, catalog_search, database::PREPARE,
     import_states, js_trim, pagination::param, parse_uuid, web_watching,
@@ -65,8 +65,16 @@ fn invalid() -> Response {
 fn unavailable() -> Response {
     ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Media service unavailable").into_response()
 }
+/// For a statement that comes before a change, or is the change. So a busy
+/// database saved nothing.
 fn database(e: sqlx::Error) -> Response {
-    ApiError::database(e, "Failed to update media").into_response()
+    let failed = ApiError::database(e, "Failed to update media");
+    failed.repeat(Repeat::Safe).into_response()
+}
+/// The change is saved and only its answer cannot be read. These routes have no
+/// key, so a repeat could save it twice.
+fn saved(e: ApiError) -> Response {
+    e.repeat(Repeat::CheckFirst).into_response()
 }
 fn positive(v: &Value) -> Option<i32> {
     i32::try_from(v.as_i64()?).ok().filter(|x| *x > 0)
@@ -133,5 +141,5 @@ fn fields(v: &Value, names: &str) -> Value {
 async fn day(reader: &PgPool, user: &str) -> Result<chrono::NaiveDate, Response> {
     super::account_day(reader, user)
         .await
-        .map_err(IntoResponse::into_response)
+        .map_err(|e| e.repeat(Repeat::Safe).into_response())
 }

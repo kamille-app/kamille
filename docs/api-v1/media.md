@@ -2376,7 +2376,8 @@ such film, or the row is `unreadable`. **409 `import_not_ready`** and `import_st
 `start` has no body and no `Idempotency-Key`. **200** with the import, now `running`; the same when it
 was started before. **409 `import_not_ready`**: it is still `matching`, or it failed. **409
 `hardcover_not_connected`** and `hardcover_reconnect`, for books. **503
-`unavailable`**: it was not started. Try again.
+`unavailable`**: it may have been started all the same. Send the request again: an import starts only
+once, and the answer is then the import as it is, so `running` or already `done`.
 
 `DELETE` answers **204**. **409 `import_running`** while it is `running`, and **409 `import_started`** once it
 is `done`. What was added stays.

@@ -1,5 +1,6 @@
 //! HTTP replies and errors in the shapes the web and mobile clients expect.
 use crate::{
+    connections::Undone,
     contract::{Contract, Repeat},
     database::{Error, is_busy, log},
     lane::Missed,
@@ -70,6 +71,24 @@ impl ApiError {
             Self::Waited(None) => Self::Busy(Contract::App, repeat),
             Self::Busy(contract, _) => Self::Busy(contract, repeat),
             other => other,
+        }
+    }
+}
+
+/// The answers of the website. The app mostly looks only at whether there is one.
+impl From<Undone> for ApiError {
+    fn from(undone: Undone) -> Self {
+        match undone {
+            Undone::Busy => Self::Web(
+                StatusCode::CONFLICT,
+                "Another connection change is in progress",
+            ),
+            Undone::Hidden => Self::not_found("Provider not found"),
+            Undone::Unavailable => Self::Web(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Service temporarily unavailable",
+            ),
+            Undone::Database(error) => Self::database(error, "Could not update integration"),
         }
     }
 }

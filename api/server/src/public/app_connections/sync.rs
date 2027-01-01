@@ -120,18 +120,13 @@ async fn request(
         let status = kamille_music::music_status(&writer, &user.id).await;
         return Ok(Json(status.map_err(unseen)?).into_response());
     }
-    let Some(mut connection) = mobile_settings::direct_connections(
-        &reader,
-        &user.id,
-        provider_headers(),
-        Some(&writer),
-        &[slug],
-    )
-    .await
-    // The sync goes on, and a repeat would ask for another one.
-    .map_err(|e| e.repeat(Repeat::CheckFirst))?
-    .into_iter()
-    .find(|v| v["service"] == slug) else {
+    let Some(mut connection) = super::details(&reader, &writer, &user.id, &[slug])
+        .await
+        // The sync goes on, and a repeat would ask for another one.
+        .map_err(|e| e.repeat(Repeat::CheckFirst))?
+        .into_iter()
+        .find(|v| v["service"] == slug)
+    else {
         return Ok(refusal(surface, slug, "missing", None));
     };
     if !connection["canSync"].as_bool().unwrap_or(false) {

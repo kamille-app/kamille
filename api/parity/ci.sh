@@ -55,7 +55,7 @@ SELECT current_database() = 'kamille_api_test'
    AND current_user = 'kamille_parity_owner'
    AND current_setting('server_version_num')::int / 10000 = 16
    AND to_regnamespace('kamille_auth') IS NULL
-   AND NOT EXISTS (SELECT FROM pg_database WHERE datname='kamille_parity_jobs')
+   AND NOT EXISTS (SELECT FROM pg_database WHERE datname IN ('kamille_parity_jobs','kamille_parity_connections'))
    AND NOT EXISTS (SELECT FROM pg_roles WHERE starts_with(rolname, 'kamille_parity_') AND rolname<>current_user)
    AND NOT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace = 'public'::regnamespace)
    AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN (
@@ -78,8 +78,11 @@ push_password=$("${clean[@]}" openssl rand -hex 24)
 CREATE ROLE kamille_parity_jobs LOGIN PASSWORD :'jobs';
 CREATE ROLE kamille_parity_push LOGIN PASSWORD :'push';
 CREATE DATABASE kamille_parity_jobs TEMPLATE kamille_api_test;
+CREATE DATABASE kamille_parity_connections TEMPLATE kamille_api_test;
 SQL
-"${psql_ci[@]}" -d "${owner_url%/*}/kamille_parity_jobs" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+for name in kamille_parity_jobs kamille_parity_connections; do
+  "${psql_ci[@]}" -d "${owner_url%/*}/$name" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+done
 "${clean[@]}" bun --no-env-file api/grants.ts | "${owner[@]}"
 "${clean[@]}" bun --no-env-file api/writer-grants.ts | "${owner[@]}"
 
@@ -193,7 +196,7 @@ SQL
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
 cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
-  --bin kamille-api --lib --test public_api --test native_auth \
+  --bin kamille-api --lib --test '*' \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
   "${clean[@]}" bun --no-env-file -e '
@@ -206,6 +209,7 @@ test_binary() {
 }
 public_test=$(test_binary public_api)
 identity_test=$(test_binary native_auth)
+connections_test=$(test_binary connections)
 library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
@@ -219,6 +223,8 @@ require_test() {
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
+require_test "$connections_test" a_sync_is_one_job
+require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced
@@ -239,23 +245,49 @@ for file in api/server/tests/direct/*_answers.*; do
   name=$(basename "${file%_answers.*}")
   require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
 done
-# The ignored tests of every crate beside the server. Those in a module `database` run
-# here, before the API changes a row of the fixtures. Any other one has to be in the queue
-# rehearsal. So no crate can have a test that nothing runs.
+# The ignored tests of every crate beside the server. Those of the library in a module
+# `database` run here, before the API changes a row of the fixtures. Any other one has to
+# be in the queue rehearsal, and one of the folder `tests` with `--test FILE`. The names
+# come from the built tests, and their number has to be the one in the source. So no
+# crate can have a test that nothing runs.
+crate_tests() {
+  "${clean[@]}" bun --no-env-file -e '
+    const rows = (await Bun.stdin.text()).trim().split("\n").map(line => JSON.parse(line));
+    for (const r of rows)
+      if (r.reason === "compiler-artifact" && r.profile.test && r.executable &&
+        r.target.src_path.includes(`/api/crates/${process.argv[1]}/tests/`))
+        console.log(r.target.name, r.executable);
+  ' "$1" <"$scratch/build.jsonl"
+}
+ignored_tests() { "${clean[@]}" "$1" --ignored --list | sed -n 's/: test$//p'; }
+marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null || true; } | wc -l; }
+# Each command of the rehearsal in one line, without those that are commented out.
+rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
+rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
 for folder in api/crates/*/; do
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
-  ignored=$("${clean[@]}" "$feature_test" --ignored --list | sed -n 's/: test$//p')
-  marked=$( { grep -rE '^[[:space:]]*#\[ignore' "$folder" --include='*.rs' || true; } | wc -l)
-  if (( $(grep -c . <<<"$ignored") != marked )); then
-    echo "kamille-$crate marks $((marked)) tests with #[ignore], but its library has: $ignored" >&2
+  ignored=$(ignored_tests "$feature_test")
+  if (( $(grep -c . <<<"$ignored") != $(marked "${folder}src") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] than its library has: $ignored" >&2
     exit 1
   fi
   for name in $ignored; do
-    [[ ::$name == *::database::* ]] ||
-      grep -qF "fixture-test.sh kamille-$crate ${name##*::} " scripts/queue-maintenance.sh ||
+    [[ ::$name == *::database::* ]] || rehearsed "$crate ${name##*::}" ||
       { echo "No script runs $name of kamille-$crate. Move it into a module named database." >&2; exit 1; }
   done
+  outside=0
+  while read -r file binary; do
+    for name in $(ignored_tests "$binary"); do
+      outside=$((outside + 1))
+      rehearsed "$crate $name( .*)? --test $file" ||
+        { echo "No script runs $name in tests/$file.rs of kamille-$crate." >&2; exit 1; }
+    done
+  done < <(crate_tests "$crate")
+  if (( outside != $(marked "${folder}tests") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] in tests/ than were built: $outside" >&2
+    exit 1
+  fi
   [[ $'\n'$ignored == *[$'\n':]database::* ]] || continue
   for prepared in on off; do
     scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
@@ -294,6 +326,18 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
 touch "$scratch/done"
 wait "$runner"
 runner=
+# The connected services, with a stand-in for each, in a database without other fixtures.
+connections_url="${owner_url%/*}/kamille_parity_connections"
+for grants in api/grants.ts api/writer-grants.ts; do
+  "${clean[@]}" bun --no-env-file "$grants" | "${psql_ci[@]}" -d "$connections_url"
+done
+"${psql_ci[@]}" -d "$connections_url" -f api/grants/auth.sql
+scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
+  AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
+  WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
+  PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
+  PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$scratch/kamille-api" \
+  "$connections_test" --ignored --test-threads=1
 # The synthetic consumer has stopped. The unlink should time out locally.
 "${owner[@]}" <<'SQL'
 SET timezone='UTC';

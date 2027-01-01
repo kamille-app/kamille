@@ -1,6 +1,6 @@
 //! Token-client shelf, reading history, Hardcover and Goodreads imports.
 mod shelf;
-use super::{Contract, Writer, effects::AppInput};
+use super::{Contract, Repeat, Writer, contract, effects::AppInput};
 use crate::{User, import_states};
 use axum::{
     Extension, Router,
@@ -96,6 +96,14 @@ fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
+/// The same for a failed step, unless the database was only busy.
+fn unread(e: Response) -> Response {
+    match contract::busy(&e) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
+    }
+}
+
 // A read answers 204 when it cannot finish without provider access.
 async fn complete_read(route: MatchedPath, mut req: Request, next: Next) -> Response {
     if matches!(
@@ -149,6 +157,17 @@ fn change<const KEY: bool, const BODY: bool>(
             unavailable()
         },
     )
+    .route_layer(middleware::map_response(
+        move |reply: Response| async move {
+            // A sync says it itself, because a repeat asks for another one. The rest
+            // has an `Idempotency-Key`, or starts an import that can only start once.
+            if action == "books.sync" {
+                reply
+            } else {
+                Contract::App.repeat(reply, Repeat::Safe)
+            }
+        },
+    ))
 }
 
 #[cfg(test)]

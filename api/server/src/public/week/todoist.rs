@@ -3,6 +3,7 @@
 pub(in crate::public) mod client;
 mod fill;
 mod stats;
+use super::{Contract, Repeat};
 use crate::{ApiError, User, database::PREPARE, pagination::param};
 use axum::{
     Json,
@@ -87,6 +88,8 @@ pub(in crate::public) async fn read(
 
 pub(in crate::public) fn goal_error(error: Error) -> Response {
     let (status, body) = match error {
+        // Goals are set, so the same ones can be sent again.
+        Error::Waited => return Contract::Web.busy(Repeat::Safe),
         Error::Reconnect => (
             StatusCode::CONFLICT,
             json!({"error":"Reconnect Todoist to change goals","code":"reconnect"}),

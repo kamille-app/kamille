@@ -6,6 +6,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use kamille_platform::preferences;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
@@ -151,16 +152,17 @@ pub(crate) async fn progress(
     let rows = entries(&pool, &user.id, None, None, limit, (page - 1) * limit)
         .await
         .map_err(failed)?;
-    let (total, imperial) = sqlx::query_as::<_, (i64, bool)>(
-        "SELECT count(*), EXISTS(SELECT 1 FROM user_preferences
-                WHERE user_id = $1 AND fitness_weight_unit = 'lbs')
-           FROM fitness_progress_entries WHERE user_id = $1 AND deleted_at IS NULL",
+    let total = sqlx::query_scalar::<_, i64>(
+        "SELECT count(*) FROM fitness_progress_entries WHERE user_id = $1 AND deleted_at IS NULL",
     )
     .bind(&user.id)
     .persistent(*crate::database::PREPARE)
     .fetch_one(&pool)
     .await
     .map_err(failed)?;
+    let imperial = preferences::uses_pounds(&pool, &user.id)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to list fitness progress"))?;
     let pages = (total + limit - 1) / limit;
     let mut items: Vec<_> = rows.iter().map(|entry| entry.web(imperial)).collect();
     if rows.iter().any(|e| e.needs_bun) {

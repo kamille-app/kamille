@@ -10,6 +10,7 @@ use axum::{
     http::{HeaderMap, header},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use kamille_platform::zones;
 use serde::{Deserialize, Serialize};
 use std::net::IpAddr;
 
@@ -205,12 +206,11 @@ pub(in crate::public) async fn activities(
 // Aggregate on the server. Repository names, account identity and private
 // metadata must never be part of a viewer's response.
 pub(crate) async fn github(reader: &PgPool, owner: &str) -> Result<Option<Value>, ApiError> {
+    let failed = |e| ApiError::database(e, "Failed to load profile totals");
+    let today = zones::account_day(reader, owner).await.map_err(failed)?;
     let result:Option<Value>=sqlx::query_scalar(r#"
         WITH calendar AS (
-          SELECT (now() AT TIME ZONE coalesce((
-            SELECT z.name FROM user_preferences p JOIN pg_timezone_names z ON lower(z.name)=lower(p.preferences->>'timezone')
-             WHERE p.user_id=$1 LIMIT 1
-          ),'UTC'))::date AS today
+          SELECT $2::date AS today
         ), windows AS (
           SELECT 'week' AS key,date_trunc('week',today)::date AS since,today FROM calendar
           UNION ALL SELECT 'last30Days',today-29,today FROM calendar
@@ -228,7 +228,7 @@ pub(crate) async fn github(reader: &PgPool, owner: &str) -> Result<Option<Value>
           WHERE EXISTS (SELECT FROM public.kamille_api_github_sharing WHERE user_id=$1 AND share_totals)
           GROUP BY w.key
         ) SELECT CASE WHEN sum(count)>0 THEN jsonb_object_agg(key,value) END FROM totals"#)
-        .bind(owner).persistent(*PREPARE).fetch_one(reader).await.map_err(|e|ApiError::database(e,"Failed to load profile totals"))?;
+        .bind(owner).bind(today).persistent(*PREPARE).fetch_one(reader).await.map_err(|e|failed(e.into()))?;
     Ok(result)
 }
 

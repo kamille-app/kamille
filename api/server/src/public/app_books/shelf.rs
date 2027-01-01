@@ -212,7 +212,7 @@ fn db(e: sqlx::Error) -> Response {
             Some("K0004") => "not_found",
             Some("K0006") => "read_not_found",
             Some("K0008") => "read_in_progress",
-            _ => "unavailable",
+            _ => return crate::ApiError::mobile(e).into_response(),
         },
     )
 }
@@ -269,7 +269,7 @@ impl Command<'_> {
         if !replay {
             media::jobs::queue(&mut *tx, self.actor, "hardcover-push", json!({}))
                 .await
-                .map_err(|_| unavailable())?;
+                .map_err(unread)?;
         }
         tx.commit().await.map_err(db)?;
         Ok(result)
@@ -306,7 +306,7 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
         Some(
             crate::public::account_day(reader, &user.id)
                 .await
-                .map_err(|_| unavailable())?,
+                .map_err(|e| unread(e.into_response()))?,
         )
     } else {
         None
@@ -325,6 +325,7 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
     if action == "books.status" && result["code"] == "removed" {
         let (id, url) = catalogue.book(&user.id, book).await.map_err(|e| match e {
             kamille_api::jobs::catalogue::Error::Missing => missing(),
+            kamille_api::jobs::catalogue::Error::Waited => Contract::App.busy(Repeat::Safe),
             _ => unavailable(),
         })?;
         result = cmd.execute(writer, Some(id)).await?;
@@ -419,6 +420,7 @@ pub(super) async fn search(
     let hits=match catalogue.search_books(&user.id,q,&catalog_search::normalize(q),shared).await{
  Ok(h)=>h,
  Err(kamille_api::jobs::catalogue::Error::Busy)=>return Ok((StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Try searching again in a minute."}}))).into_response()),
+ Err(kamille_api::jobs::catalogue::Error::Waited)=>return Ok(Contract::App.busy(Repeat::Safe)),
  Err(_)=>return Ok(unavailable())
  };
     let ids: Vec<_> = hits

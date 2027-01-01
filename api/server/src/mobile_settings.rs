@@ -2,10 +2,10 @@
 //! email from the session and resolves pictures under the same user.
 use axum::{
     Json,
-    http::HeaderMap,
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
+use kamille_platform::connections::{Connection, connections};
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgPool};
 
@@ -13,8 +13,6 @@ use crate::{
     ApiError, User,
     account::{AccountStorage, storage_of},
     database::PREPARE,
-    fitness_connections::stored_strava,
-    health_reads::app_origin,
     js_trim,
     mobile::fitness_preferences_of,
     not_found, notice_settings, nutrition,
@@ -127,33 +125,6 @@ pub(crate) async fn direct_me(
     Ok(Json(result).into_response())
 }
 
-/// Which services this server is set up for, in the order GitHub,
-/// Hardcover and Google Calendar, which the app never lists.
-#[derive(Clone, Copy)]
-struct Configured {
-    github: bool,
-    hardcover: bool,
-}
-
-fn configured(headers: &HeaderMap) -> Option<Configured> {
-    let bits = headers.get("x-kamille-providers")?.as_bytes();
-    (bits.len() == 3 && bits.iter().all(|b| matches!(b, b'0' | b'1'))).then(|| Configured {
-        github: bits[0] == b'1',
-        hardcover: bits[1] == b'1',
-    })
-}
-
-/// `connections` in Settings has no field for reading a service again.
-fn settings_connection(item: Value) -> Value {
-    let Value::Object(mut item) = item else {
-        return item;
-    };
-    for key in ["isSyncing", "canSync", "canSyncAt", "erasedOnDisconnect"] {
-        item.remove(key);
-    }
-    Value::Object(item)
-}
-
 // Friends are stored as `followers`.
 fn audience(stored: &Value) -> &Value {
     static FRIENDS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| json!("friends"));
@@ -252,14 +223,14 @@ fn privacy(saved: &Saved, watching: &Value, recipes: &Value) -> Value {
 }
 
 pub(crate) async fn direct_privacy(pool: PgPool, user: User) -> Result<Value, ApiError> {
-    let mut response = settings_body(pool, user, vec![]).await?;
+    let mut response = settings_body(pool, user, &[]).await?;
     Ok(response["privacy"].take())
 }
 
 async fn settings_body(
     pool: PgPool,
     user: User,
-    connections: Vec<Value>,
+    connections: &[Connection],
 ) -> Result<Value, ApiError> {
     let saved = sqlx::query_as::<_, Saved>(
         "SELECT s.profile_visibility,
@@ -310,7 +281,7 @@ async fn settings_body(
         "weather": {"place": place},
         "fitness": fitness,
         "nutrition": {"fluidGoalMl": saved.fluid_goal.unwrap_or_else(|| json!(2500))},
-        "connections": connections.into_iter().map(settings_connection).collect::<Vec<_>>(),
+        "connections": connections.iter().map(Connection::brief).collect::<Vec<_>>(),
         "storage": storage(files),
     }))
 }
@@ -318,117 +289,14 @@ async fn settings_body(
 pub(crate) async fn direct_settings(
     pool: PgPool,
     user: User,
-    headers: HeaderMap,
     account: &Value,
 ) -> Result<Json<Value>, ApiError> {
-    let connections = direct_connections(&pool, &user.id, headers, None, &[]).await?;
-    let mut result = settings_body(pool, user, connections).await?;
+    let connections = connections(&pool, &user.id, &[])
+        .await
+        .map_err(ApiError::mobile)?;
+    let mut result = settings_body(pool, user, &connections).await?;
     result["account"] = json!({"email":account["email"].as_str().ok_or(ApiError::Mobile)?,"isEmailVerified":account["emailVerified"]==true});
     Ok(Json(result))
-}
-
-/// The full connection page also has sync deadlines and Strava deletion counts.
-pub(crate) async fn direct_connections(
-    pool: &PgPool,
-    user: &str,
-    headers: HeaderMap,
-    writer: Option<&PgPool>,
-    services: &[&str],
-) -> Result<Vec<Value>, ApiError> {
-    let setup = configured(&headers).ok_or(ApiError::Mobile)?;
-    let entries=sqlx::query_as::<_,(String,String,String,Option<chrono::NaiveDateTime>,Option<String>,Option<chrono::NaiveDateTime>,Option<chrono::NaiveDateTime>)>(
-        "SELECT p.slug,p.display_name,
-         CASE WHEN NOT p.enabled OR (p.slug='hardcover' AND NOT $3) THEN 'unavailable'
-           ELSE coalesce(a.settings_state,'not_connected') END,
-         a.last_synced_at,a.settings_problem,a.running_since,a.last_manual
-         FROM public.integration_providers p LEFT JOIN public.kamille_api_service_connections a
-           ON a.provider_slug=p.slug AND a.user_id=$1
-         WHERE p.deleted_at IS NULL AND p.slug IN ('hevy','strava','whoop','spotify','todoist','hardcover','github')
-           AND (p.slug<>'github' OR $2)")
-        .bind(user).bind(setup.github).bind(setup.hardcover).persistent(*PREPARE)
-        .fetch_all(pool).await.map_err(ApiError::mobile)?;
-    let origin = app_origin();
-    let mut connections = Vec::new();
-    for (slug, name, state, synced, reason, running, manual) in entries {
-        if !services.is_empty() && !services.contains(&slug.as_str()) {
-            continue;
-        }
-        // A single-service response (for example a Whoop detail) must
-        // still carry a connection object even if the service is unavailable.
-        let ready = crate::public::integrations::configured(&slug) && state != "unavailable";
-        if !ready && services.len() != 1 {
-            continue;
-        }
-        let state = if ready {
-            state
-        } else {
-            "unavailable".to_owned()
-        };
-        let linked = !matches!(state.as_str(), "not_connected" | "unavailable");
-        let error = service_message(&name, &state, reason.as_deref());
-        let last = synced.filter(|_| linked).map(|t| {
-            t.and_utc()
-                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
-        });
-        let mut item = json!({"service":slug,"name":name,"state":state,"lastSyncedAt":last,
-            "error":error,"manageUrl":format!("{origin}/dashboard/integrations#{slug}")});
-        if let Some(writer) = writer {
-            let now = chrono::Utc::now().naive_utc();
-            let allowed = linked && state != "needs_reconnect";
-            item["isSyncing"] =
-                json!(linked && running.is_some_and(|s| s > now - chrono::Duration::minutes(15)));
-            item["canSync"] = json!(allowed);
-            item["canSyncAt"] = json!(
-                manual
-                    .and_then(|t| t.checked_add_signed(chrono::Duration::minutes(1)))
-                    .filter(|&t| allowed && t > now)
-                    .map(|t| t
-                        .and_utc()
-                        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true))
-            );
-            if allowed && slug == "spotify" {
-                let status = sqlx::query_scalar::<_, Option<Value>>(
-                    "SELECT public.kamille_api_music_cache($1,NULL,'connection',NULL,NULL,0,0)",
-                )
-                .bind(user)
-                .persistent(*PREPARE)
-                .fetch_one(writer)
-                .await
-                .map_err(ApiError::mobile)?;
-                if let Some(status) = status {
-                    item["canSyncAt"] = status["canSyncAt"].clone();
-                }
-            }
-            item["erasedOnDisconnect"] = if linked && slug == "strava" {
-                stored_strava(pool, user).await.map_err(ApiError::mobile)?
-            } else {
-                Value::Null
-            };
-        }
-        connections.push(((!linked, name.to_lowercase()), item));
-    }
-    connections.sort_by(|a, b| a.0.cmp(&b.0));
-    Ok(connections.into_iter().map(|(_, v)| v).collect())
-}
-
-// Never echo provider errors, including unknown or partial sync messages.
-pub(crate) fn service_message(name: &str, state: &str, reason: Option<&str>) -> Option<String> {
-    let code = match state {
-        "needs_reconnect" => "auth",
-        "rate_limited" => "limited",
-        "sync_failed" => reason.unwrap_or(""),
-        _ => return None,
-    };
-    Some(match code {
-        "auth" => format!("{name} needs to be reconnected."),
-        "limited" => format!("{name} asked Kamille to slow down. Kamille tries again later."),
-        "interrupted" => "The sync was interrupted. Kamille tries again on the next sync.".into(),
-        "busy" => "Another sync was already running.".into(),
-        "cancelled" => format!("{name} was disconnected during the sync."),
-        "offline" => format!("{name} didn't respond. Kamille tries again on the next sync."),
-        "configuration" => format!("{name} sync isn't set up on this server."),
-        _ => "The sync failed. Kamille tries again on the next sync.".into(),
-    })
 }
 
 #[cfg(test)]
@@ -474,35 +342,7 @@ mod tests {
     }
 
     #[test]
-    fn setup_is_three_exact_flags() {
-        let read = |value: Option<&str>| {
-            let mut headers = HeaderMap::new();
-            if let Some(value) = value {
-                headers.insert("x-kamille-providers", value.parse().unwrap());
-            }
-            configured(&headers).map(|c| (c.github, c.hardcover))
-        };
-        for bad in [None, Some(""), Some("11"), Some("012"), Some("true")] {
-            assert_eq!(read(bad), None);
-        }
-        assert_eq!(read(Some("100")), Some((true, false)));
-        assert_eq!(read(Some("010")), Some((false, true)));
-    }
-
-    #[test]
-    fn settings_leave_out_sync_fields_and_name_every_group() {
-        let item = json!({
-            "service":"hevy", "name":"Hevy", "state":"connected", "lastSyncedAt":null,
-            "isSyncing":false, "canSync":true, "canSyncAt":null, "error":null,
-            "manageUrl":"https://app.test/dashboard/integrations#hevy"
-        });
-        assert_eq!(
-            settings_connection(item),
-            json!({
-                "service":"hevy", "name":"Hevy", "state":"connected", "lastSyncedAt":null,
-                "error":null, "manageUrl":"https://app.test/dashboard/integrations#hevy"
-            })
-        );
+    fn followers_are_friends() {
         assert_eq!(audience(&json!("followers")), "friends");
         assert_eq!(audience(&json!("private")), "private");
     }

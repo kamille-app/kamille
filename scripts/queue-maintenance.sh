@@ -338,6 +338,19 @@ BEGIN
  ASSERT (SELECT access='refused' FROM public.spotify_playlist_reads WHERE playlist_id='z');
 END $verify$;
 SQL
+createdb -T postgres km_spotify_jobs
+psql -X -v ON_ERROR_STOP=1 -d km_spotify_jobs <<'SQL'
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
+ VALUES('spotify','Spotify','music','oauth',now(),now()) ON CONFLICT DO NOTHING;
+SQL
+# Once more without insights, and as behind a pooler that keeps no prepared statements.
+for setting in on off; do
+ SPOTIFY_INSIGHTS=$setting DATABASE_PREPARED_STATEMENTS=$setting SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
+  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  JOBS_OWNER_URL="${migration_url%/*}/km_spotify_jobs" \
+  JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_spotify_jobs" \
+  scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
+done
 createdb -T postgres km_strava
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'
 INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('strava','Fixture','strava@example.invalid',now(),now());
@@ -427,14 +440,15 @@ BEGIN
 END $verify$;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
-# Build before starting the 20-second admission clock on manual mail.
+# Build before the workers and their clocks start.
 (cd api && cargo build --locked -p kamille-api --example queue_probe &&
  cargo test --locked -p kamille-api --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
 PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts
-psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
-psql -X -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
+# -b shows the statement that failed.
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
 
 psql -X -v ON_ERROR_STOP=1 -d km_github <<'SQL'
 DO $test$

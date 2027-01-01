@@ -44,7 +44,7 @@ but so far only music has moved into its own.
 | [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature that has not moved yet. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates](../api/crates) | One crate for each feature, such as [music](../api/crates/music/src/lib.rs): its routes, queries and jobs. The first lines of `lib.rs` say what it holds, and whether it is still empty. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and the reads that many features share: time zones, settings and connected services. |
 
 Most features are still files in `api/server/src`.
 
@@ -72,9 +72,8 @@ which crate may use which.
   [data that two features read](#data-that-two-features-read).
 
 An exception to the rules for feature crates goes in a `layers.toml` beside the `Cargo.toml`
-of the crate, with a reason, as in [music](../api/crates/music/layers.toml). One that is no
-longer needed fails the check. The other rules have no exceptions. Only the jobs of music
-still need one, until they are sorted too.
+of the crate, with a reason. The first lines of the script show the form. One that is no
+longer needed fails the check. The other rules have no exceptions. Music needs none any more.
 
 ### How a request travels
 
@@ -152,15 +151,21 @@ it is a 500 and is logged.
   before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
   id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
   the rest: it has no `Retry-After` and says that part may have been saved.
+- **Reads share one layer**, `reads` in [mod.rs](../api/server/src/public/mod.rs), which says
+  `Repeat::Safe` for every GET under it. Put a GET there only when a second one does no harm. One
+  that saves something harmless, such as newer details of a film, is fine. The callback of a
+  sign-in or a connection is not: its code works once. The layer replaces what the handler says
+  itself, so a GET that needs `CheckFirst` must stay outside.
 - **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
   the result again: that part is left out. Assistants repeat a call that fails, often with a new
   `clientRequestId`, and would save it twice.
 
-Tasks, food, recipes, workouts, music, social pages, notifications, the account and uploads do
-this, and so do the session check and the access check of the assistants. The other features still
-answer 500 in most places. They follow one by one, most of them when they move to
-[their own crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test
-that asks every route without a database, as in [music](../api/crates/music/tests/busy.rs).
+Tasks, food, recipes, workouts, music, books, films and shows with their imports, social pages,
+notifications, the account, uploads, weather, and the dashboard's week with its goals do this, and
+so do the session check and the access check of the assistants. The other features still answer 500
+in most places. They follow one by one, most of them when they move to [their own
+crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test that asks every
+route without a database, as in [music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository
 
@@ -198,7 +203,7 @@ lost if Redis does not answer.
 A job that syncs a connected service works in short steps: take the work from the database,
 call the service without an open transaction, store the result. Each step names its run or
 its lease, so a job that lost its turn cannot save an old answer. Read
-[jobs/spotify/mod.rs](../api/crates/music/src/inbound/jobs/spotify/mod.rs) as an example.
+[the sync of music](../api/crates/music/src/inbound/jobs/run.rs) as an example.
 [Background jobs](rust-jobs.md) describes every queue, job and flag.
 
 ### Outside services
@@ -210,7 +215,7 @@ Each client is next to the code that uses it. There is no common client yet.
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
-| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
+| Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
 | Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
@@ -346,7 +351,19 @@ SQL functions. The others get the data in the first of these ways that fits:
    to the feature whose answer it is. That crate gets an exception for each name that it does
    not own, with the reason. Read a view of the owner rather than its tables.
 3. **Nobody owns it**, such as the time zone of an account. Then one function in `platform`
-   reads it, and the feature crates do not name it.
+   reads it, and the feature crates do not name it:
+   - [zones.rs](../api/crates/platform/src/zones.rs): the zone and the day of an account
+   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings
+   - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
+     switches, and the jobs that connect and disconnect them. A feature may change only its own
+     services. `SERVICES` in the layer check lists them.
+
+   Three features still name `user_preferences`, so two of them will need an exception:
+   - Nutrition reads it inside the queries for the day, the water, the plan and the
+     expenditure, and fitness with the rest timer in
+     [mobile.rs](../api/server/src/mobile.rs). Reading it first would be one more query.
+   - Identity reads the choice of notifications in
+     [account.rs](../api/server/src/public/account.rs). No other feature asks for it.
 
 Three files combine so many features that they **stay in `api/server`** for good:
 
@@ -367,15 +384,14 @@ For the moves of fitness and productivity this means:
 - **Until a feature is sorted**, the three files read its tables themselves. The layer check
   allows that, because it does not ask the server. When its queries go to `outbound/`, each
   part becomes a function in its `service.rs`, and the file here puts the parts together.
-- **A crate cannot call the server.** Fitness, connections and productivity use
-  `direct_connections` and `service_message` from `mobile_settings.rs` today. Both leave that
-  file before the first of the three moves.
+- **A crate cannot call the server.** What a feature needs from there moves to `platform` or
+  `shared` before the feature does.
 
 A change works the same way. If one change touches the data of two features, one SQL function
 makes it, and the feature of the route owns that function.
 
 `crate-layers.py` fails if two crates name the same table, view or function and not exactly
-one of them does so without an exception. Expect such exceptions: about 40 names are used by
+one of them does so without an exception. Expect such exceptions: about 25 names are used by
 two or more features, most of them by the feed and the statistics. An exception that is not
 needed yet fails too, so the second of two moves can only add it after the first is on `main`.
 The check reads only the text of the SQL in
@@ -569,7 +585,10 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 
 `api/parity/ci.sh` has two halves. The first runs the HTTP tests in
 [tests/public_api.rs](../api/server/tests/public_api.rs), the sign-in tests and the database
-tests of every feature crate. It also compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
+tests of every feature crate. In [tests/connections/](../api/server/tests/connections/main.rs)
+it starts the program with its workers on a database of its own and lets a local stand-in
+answer for the connected services. That test compares the whole database before and after a
+disconnect with what the privacy page promises. It also compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
 second takes away one right, index or trigger at a time and expects `/readyz` to answer 503.
 
 ### Run one alone
@@ -614,6 +633,7 @@ files has no test. Run it on the old code twice and commit the result.
   stays recognizable in later answers.
 - If two runs still differ after that, the code promises no order there. Sort that list in
   the test.
+- Jobs need a test of their own, see [Jobs that call a service](#jobs-that-call-a-service).
 
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
@@ -678,3 +698,102 @@ error that is not in the `enum` goes up whole, so that a busy database stays one
   [CI](../.github/workflows/ci.yml).
 - **Tests that notice nothing.** Before you trust a new test, break the code on purpose: drop a
   filter, turn an order around. If the test still passes, its rows are too alike.
+
+### Jobs that call a service
+
+A job has no answer to store. What counts is what it asks the service and what it leaves in
+the database.
+
+**Write the test on the old code**, as in [tests/jobs.rs](../api/crates/music/tests/jobs.rs).
+It calls the functions that the server calls, such as `poll`, so it does not change when the
+code behind them moves. A small server on this machine plays the service:
+`outside::stand_in_at` sends the requests of the job there.
+
+- **Store every request** in its order, with its query, its form and the token it came with.
+  The token shows whether a renewed one is used.
+- **Store every row** of every table that the jobs write, after each job and not only at the
+  end. Leave out nothing because it looks dull: the history of the runs, the notifications
+  and the time of the next try hold most of what a mistake changes.
+- **Make it the same in every run.** Open what is encrypted, because each run encrypts anew.
+  Write times as the distance to the start, and mark those that come from the clock: they are
+  right only to the minute. Write one line for each request and row, and one line for a table
+  that did not change, so that people can read the difference.
+- **Commit it before anything moves**, with what the old code does, and never touch the stored
+  file during the move. Only then a reviewer can trust that nothing changed.
+- **Give each way to fail a situation of its own**: access that ends before and during a run,
+  access that is refused, too many requests on a later page, an answer that makes no sense or
+  leads somewhere else, two accounts of which the first fails, rows that have expired, and
+  nobody to sync. Let something happen in the database in the middle, too: another process
+  renews the token, or the person connects again. Always let one or two more jobs follow,
+  because how the next run goes on is the hard part.
+- **Run it in the queue rehearsal**, on its own copy of the database, with `fixture-test.sh` and
+  `--test jobs`. `api/parity/ci.sh` fails if nothing runs it. Run a part of it again with
+  `DATABASE_PREPARED_STATEMENTS=off` and look that nothing stays prepared. That finds a query
+  that forgets the setting, also one in a helper of `platform` such as `prune`.
+
+**Then break the old code on purpose**, once for each rule that you find while you read it, and
+run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a
+situation that was too simple:
+
+| The mistake that passed | Why | What helped |
+| --- | --- | --- |
+| Playlists in the wrong order | They came in the right order already | One of every kind, in the opposite order |
+| A refused one is never asked again | Its time to wait never passed | SQL between two jobs that moves the time |
+| A sync by hand waits like a scheduled one | Only the liked songs were waiting then | The same with a playlist |
+| It begins again instead of going on | It stopped on page two, where both ask for the same pages | A stop on page three |
+| A failed one is read twice in a run | Three failures ended the run before that | A single failure |
+
+If the stored rows show a bug, keep it in the move. List each one in the pull request, with the
+situation that holds it in place. Fix it afterwards in a pull request of its own, where the
+stored file shows what changes.
+
+**Sort it like this:**
+
+| Part | Where |
+| --- | --- |
+| A trait in front of the service, what it can be asked for, and the errors that the job tells apart | `core/`, as in [spotify.rs](../api/crates/music/src/core/spotify.rs) |
+| What to keep of an answer, what comes next, what the run reports | `core/`. Time and encryption come as arguments. Here the fields of the service have their names: which of them count is a rule. |
+| The client, the addresses, and what each status means | `outbound/`, as in [spotify.rs](../api/crates/music/src/outbound/spotify.rs) |
+| The types of the SQL answers, all in one file | `core/`, as in [answers.rs](../api/crates/music/src/core/answers.rs), because rules need them |
+| The SQL functions | `outbound/`, as in [worker.rs](../api/crates/music/src/outbound/worker.rs) |
+| The order of the steps, the pauses and the time limit | `inbound/jobs/`. A test with the trait and a paused clock needs no service and no database. |
+
+**Give every SQL answer a type.** The [helpers](#the-parts-of-a-feature-crate) are the same as
+for routes:
+
+| The function returns | Call |
+| --- | --- |
+| `jsonb`, which can be `NULL` | `scalar` with `Option<Value>`, then `serde_json::from_value` into a struct |
+| `SETOF uuid` | `scalar` and `fetch_all` |
+| Something that the job does not use, such as a `boolean` | `command` |
+| `jsonb`, of which only `NULL` matters | Like the first, into `IgnoredAny` from `serde`. Never `command`. |
+
+**A step that answers `NULL` has saved nothing**, because the run is over or the person has
+connected again. So every step checks the answer, even if it needs nothing from it. `command`
+would hide that, and the job would go on for a run that is no longer its own. This is the
+easiest mistake to copy. In music two functions of the run take every step, and both fail on
+`NULL`:
+
+```rust
+// The answer matters. Its type is in core/answers.rs.
+let page: Page = self.step("page", json!({"playlist":id,"offset":offset,"entries":entries})).await?;
+// The answer does not matter, but the turn does.
+self.tell("refuse", json!({"playlist":id,"snapshot":snapshot})).await?;
+```
+
+**The answer comes after the change is saved.** If a claim or the start of a run does not fit
+its type, the job is gone or the run stays open, and nobody does the work. So only what the job
+cannot do without is required there. Read the SQL for each field:
+
+- A comparison with an empty column is `null` and not `false`, so it is an `Option<bool>`.
+- `jsonb_object_agg` without rows is `null` and not `{}`. `jsonb_agg` is the same, unless
+  `coalesce` is around it.
+- Some functions answer `{}` when there is nothing to say. Give the fields a default.
+- A default alone does not accept `null`. `or_empty` in `answers.rs` does both.
+- What the job itself stored earlier, such as where to go on, may come from an older version.
+  Keep that as JSON in a type that reads each part with a default, and never refuse it.
+- A time that only goes back to the database stays text. Parsing it can lose digits.
+
+**Keep errors of the database apart from those of the service** in new code. Music has one
+`Unavailable` for both, as before the move. So it cannot tell a database that was busy for
+three seconds from a service that is down, and treats both like a playlist that failed.

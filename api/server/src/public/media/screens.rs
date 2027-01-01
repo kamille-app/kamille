@@ -11,6 +11,7 @@ pub(super) fn error(e: Error) -> Response {
     match e {
         Error::Missing => missing("Title not found"),
         Error::Busy => message(StatusCode::TOO_MANY_REQUESTS, "Too many requests"),
+        Error::Waited => Contract::Web.busy(Repeat::Safe),
         _ => unavailable(),
     }
 }

@@ -62,7 +62,8 @@ async fn match_rows(session: &mut Session<'_>, packet: &Value) -> Result<Value, 
         let platform = if key == "bookId" {
             let data = session
                 .query(include_str!("platform.graphql"), json!({}))
-                .await?;
+                .await
+                .map_err(|_| ())?;
             let Some(platform) = rows(&data, "platforms")?
                 .iter()
                 .find(|v| text(&v["name"]).is_some_and(|s| s.eq_ignore_ascii_case("goodreads")))
@@ -86,7 +87,7 @@ async fn match_rows(session: &mut Session<'_>, packet: &Value) -> Result<Value, 
             } else {
                 ("editions", json!({"isbns":chunk,"limit":limit}))
             };
-            let data = session.query(query, vars).await?;
+            let data = session.query(query, vars).await.map_err(|_| ())?;
             let results = rows(&data, collection)?;
             if results.len() >= limit && chunk.len() > 1 {
                 let (left, right) = chunk.split_at(chunk.len().div_ceil(2));
@@ -124,7 +125,8 @@ async fn details(
             include_str!("books.graphql"),
             json!({"ids":ids,"limit":ids.len()}),
         )
-        .await?;
+        .await
+        .map_err(|_| ())?;
     for book in rows(&data, "books")? {
         let Some(key) = id(&book["id"]).filter(|key| ids.contains(key)) else {
             continue;
