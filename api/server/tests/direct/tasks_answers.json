@@ -5638,6 +5638,16 @@
       "viewOptions": [
         {
           "groupedBy": null,
+          "label": "deep",
+          "priority": null,
+          "showCompleted": false,
+          "sortOrder": "asc",
+          "sortedBy": "deadline",
+          "version": 5,
+          "viewKey": "filter:FILTER1"
+        },
+        {
+          "groupedBy": null,
           "label": null,
           "priority": null,
           "showCompleted": true,
@@ -5645,26 +5655,6 @@
           "sortedBy": "alphabetically",
           "version": 1,
           "viewKey": "inbox"
-        },
-        {
-          "groupedBy": "project",
-          "label": "quick",
-          "priority": 4,
-          "showCompleted": false,
-          "sortOrder": null,
-          "sortedBy": null,
-          "version": 2,
-          "viewKey": "today"
-        },
-        {
-          "groupedBy": "priority",
-          "label": null,
-          "priority": 1,
-          "showCompleted": false,
-          "sortOrder": "asc",
-          "sortedBy": "due_date",
-          "version": 3,
-          "viewKey": "project:PROJECT2"
         },
         {
           "groupedBy": "label",
@@ -5677,14 +5667,24 @@
           "viewKey": "label:quick"
         },
         {
-          "groupedBy": null,
-          "label": "deep",
+          "groupedBy": "priority",
+          "label": null,
           "priority": null,
           "showCompleted": false,
+          "sortOrder": null,
+          "sortedBy": null,
+          "version": 8,
+          "viewKey": "label:unknown"
+        },
+        {
+          "groupedBy": "priority",
+          "label": null,
+          "priority": 1,
+          "showCompleted": false,
           "sortOrder": "asc",
-          "sortedBy": "deadline",
-          "version": 5,
-          "viewKey": "filter:FILTER1"
+          "sortedBy": "due_date",
+          "version": 3,
+          "viewKey": "project:PROJECT2"
         },
         {
           "groupedBy": "priority",
@@ -5707,14 +5707,14 @@
           "viewKey": "project:PROJECT22"
         },
         {
-          "groupedBy": "priority",
-          "label": null,
-          "priority": null,
+          "groupedBy": "project",
+          "label": "quick",
+          "priority": 4,
           "showCompleted": false,
           "sortOrder": null,
           "sortedBy": null,
-          "version": 8,
-          "viewKey": "label:unknown"
+          "version": 2,
+          "viewKey": "today"
         }
       ]
     },
@@ -20698,15 +20698,15 @@
   {
     "body": {
       "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+        "code": "not_allowed",
+        "message": "This task can't be completed."
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "tasks-full POST /api/v1/tasks/TASK14/complete {\"version\":2} (key 24)",
-    "status": 500
+    "status": 409
   },
   {
     "body": {
@@ -23943,7 +23943,7 @@
           "sortOrder": null,
           "sortedBy": null,
           "version": 1,
-          "viewKey": "upcoming"
+          "viewKey": "inbox"
         },
         {
           "groupedBy": null,
@@ -23963,7 +23963,7 @@
           "sortOrder": null,
           "sortedBy": null,
           "version": 1,
-          "viewKey": "inbox"
+          "viewKey": "upcoming"
         }
       ]
     },
@@ -24012,8 +24012,8 @@
     "body": {
       "filters": [
         {
-          "color": "blue",
-          "id": "FILTER52",
+          "color": "red",
+          "id": "FILTER51",
           "isFavorite": false,
           "itemOrder": 0,
           "name": "Same",
@@ -24021,8 +24021,8 @@
           "version": 1
         },
         {
-          "color": "red",
-          "id": "FILTER51",
+          "color": "blue",
+          "id": "FILTER52",
           "isFavorite": false,
           "itemOrder": 0,
           "name": "Same",
@@ -24045,7 +24045,7 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": null,
-          "content": "Alike 56",
+          "content": "Alike 54",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
@@ -24059,7 +24059,7 @@
             "timezone": null
           },
           "duration": null,
-          "id": "TASK56",
+          "id": "TASK54",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24113,7 +24113,7 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": null,
-          "content": "Alike 54",
+          "content": "Alike 56",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
@@ -24127,7 +24127,7 @@
             "timezone": null
           },
           "duration": null,
-          "id": "TASK54",
+          "id": "TASK56",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24147,7 +24147,7 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": null,
-          "content": "Alike 53",
+          "content": "Alike 51",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
@@ -24161,7 +24161,7 @@
             "timezone": null
           },
           "duration": null,
-          "id": "TASK53",
+          "id": "TASK51",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24215,7 +24215,7 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": null,
-          "content": "Alike 51",
+          "content": "Alike 53",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
@@ -24229,7 +24229,7 @@
             "timezone": null
           },
           "duration": null,
-          "id": "TASK51",
+          "id": "TASK53",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24256,22 +24256,22 @@
     "body": {
       "tasks": [
         {
-          "as before": "TASK56"
+          "as before": "TASK54"
         },
         {
           "as before": "TASK55"
         },
         {
-          "as before": "TASK54"
+          "as before": "TASK56"
         },
         {
-          "as before": "TASK53"
+          "as before": "TASK51"
         },
         {
           "as before": "TASK52"
         },
         {
-          "as before": "TASK51"
+          "as before": "TASK53"
         }
       ]
     },
@@ -24289,14 +24289,14 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": "2026-03-04T08:00:00.000Z",
-          "content": "Alike 57",
+          "content": "Alike 59",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
           "description": "",
           "due": null,
           "duration": null,
-          "id": "TASK57",
+          "id": "TASK59",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24343,14 +24343,14 @@
           "childOrder": 0,
           "commentCount": 0,
           "completedAt": "2026-03-04T08:00:00.000Z",
-          "content": "Alike 59",
+          "content": "Alike 57",
           "createdAt": "<newest -2600 min>",
           "dayOrder": -1,
           "deadline": null,
           "description": "",
           "due": null,
           "duration": null,
-          "id": "TASK59",
+          "id": "TASK57",
           "isCollapsed": false,
           "isUncompletable": false,
           "labels": [],
@@ -24380,18 +24380,6 @@
           "canUndo": true,
           "closed": true,
           "completedAt": "2026-03-04T08:00:00.000Z",
-          "content": "Alike 57",
-          "due": null,
-          "id": "DONE77",
-          "nextDue": null,
-          "projectId": "PROJECT51",
-          "source": "app",
-          "taskId": "TASK57"
-        },
-        {
-          "canUndo": true,
-          "closed": true,
-          "completedAt": "2026-03-04T08:00:00.000Z",
           "content": "Alike 59",
           "due": null,
           "id": "DONE79",
@@ -24411,6 +24399,18 @@
           "projectId": "PROJECT51",
           "source": "app",
           "taskId": "TASK58"
+        },
+        {
+          "canUndo": true,
+          "closed": true,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 57",
+          "due": null,
+          "id": "DONE77",
+          "nextDue": null,
+          "projectId": "PROJECT51",
+          "source": "app",
+          "taskId": "TASK57"
         }
       ]
     },
@@ -24434,8 +24434,8 @@
       },
       "filters": [
         {
-          "color": "blue",
-          "id": "FILTER52",
+          "color": "red",
+          "id": "FILTER51",
           "isFavorite": false,
           "name": "Same",
           "order": 0,
@@ -24443,8 +24443,8 @@
           "version": 1
         },
         {
-          "color": "red",
-          "id": "FILTER51",
+          "color": "blue",
+          "id": "FILTER52",
           "isFavorite": false,
           "name": "Same",
           "order": 0,
@@ -24498,7 +24498,7 @@
             "timeZone": null
           },
           "duration": null,
-          "id": "TASK56",
+          "id": "TASK54",
           "isCompletable": true,
           "isCompleted": false,
           "labels": [],
@@ -24511,7 +24511,7 @@
             "completed": 0,
             "total": 0
           },
-          "title": "Alike 56",
+          "title": "Alike 54",
           "updatedAt": "<newest -2600 min>",
           "version": 1
         },
@@ -24560,7 +24560,7 @@
             "timeZone": null
           },
           "duration": null,
-          "id": "TASK54",
+          "id": "TASK56",
           "isCompletable": true,
           "isCompleted": false,
           "labels": [],
@@ -24573,7 +24573,7 @@
             "completed": 0,
             "total": 0
           },
-          "title": "Alike 54",
+          "title": "Alike 56",
           "updatedAt": "<newest -2600 min>",
           "version": 1
         }
@@ -24593,7 +24593,7 @@
             "timeZone": null
           },
           "duration": null,
-          "id": "TASK53",
+          "id": "TASK51",
           "isCompletable": true,
           "isCompleted": false,
           "labels": [],
@@ -24606,7 +24606,7 @@
             "completed": 0,
             "total": 0
           },
-          "title": "Alike 53",
+          "title": "Alike 51",
           "updatedAt": "<newest -2600 min>",
           "version": 1
         },
@@ -24655,7 +24655,7 @@
             "timeZone": null
           },
           "duration": null,
-          "id": "TASK51",
+          "id": "TASK53",
           "isCompletable": true,
           "isCompleted": false,
           "labels": [],
@@ -24668,7 +24668,7 @@
             "completed": 0,
             "total": 0
           },
-          "title": "Alike 51",
+          "title": "Alike 53",
           "updatedAt": "<newest -2600 min>",
           "version": 1
         }
@@ -24689,13 +24689,13 @@
           "date": "<today>",
           "tasks": [
             {
-              "as before": "TASK53"
+              "as before": "TASK51"
             },
             {
               "as before": "TASK52"
             },
             {
-              "as before": "TASK51"
+              "as before": "TASK53"
             }
           ]
         },
@@ -24755,13 +24755,13 @@
       "nextFrom": null,
       "overdue": [
         {
-          "as before": "TASK56"
+          "as before": "TASK54"
         },
         {
           "as before": "TASK55"
         },
         {
-          "as before": "TASK54"
+          "as before": "TASK56"
         }
       ],
       "timeZone": "<zone>",
@@ -24775,28 +24775,157 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "completion": {
+        "canUndo": true,
+        "closed": true,
+        "completedAt": "<now>",
+        "content": "Alike 51",
+        "due": {
+          "date": "<today>",
+          "string": null,
+          "time": null
+        },
+        "id": "<id 49>",
+        "nextDue": null,
+        "projectId": "PROJECT51",
+        "source": "app",
+        "taskId": "TASK51"
+      },
+      "task": {
+        "checked": true,
+        "childOrder": 0,
+        "commentCount": 0,
+        "completedAt": "<now>",
+        "content": "Alike 51",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "<today>",
+          "isRecurring": false,
+          "lang": "en",
+          "string": "<today>",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK51",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT51",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 2
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "tasks-alike POST /api/tasks/TASK51/close",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "completion": {
+        "canUndo": true,
+        "closed": true,
+        "completedAt": "<now>",
+        "content": "Alike 52",
+        "due": {
+          "date": "<today>",
+          "string": null,
+          "time": null
+        },
+        "id": "<id 50>",
+        "nextDue": null,
+        "projectId": "PROJECT51",
+        "source": "app",
+        "taskId": "TASK52"
+      },
+      "task": {
+        "checked": true,
+        "childOrder": 0,
+        "commentCount": 0,
+        "completedAt": "<now>",
+        "content": "Alike 52",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "<today>",
+          "isRecurring": false,
+          "lang": "en",
+          "string": "<today>",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK52",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT51",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 2
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "tasks-alike POST /api/tasks/TASK52/close {\"forever\":true}",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
       "task": {
-        "as before": "TASK51"
+        "checked": false,
+        "childOrder": 0,
+        "commentCount": 0,
+        "completedAt": null,
+        "content": "Alike 51",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "<today>",
+          "isRecurring": false,
+          "lang": "en",
+          "string": "<today>",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK51",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT51",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 3
       }
     },
     "headers": {
@@ -24814,7 +24943,7 @@
           "date": "<today>",
           "time": null
         },
-        "id": "<id 49>",
+        "id": "<id 51>",
         "isNextDuePending": false,
         "nextDue": null,
         "projectId": "PROJECT51",
@@ -24872,14 +25001,14 @@
             "string": null,
             "time": null
           },
-          "id": "<id 49>",
+          "id": "<id 51>",
           "nextDue": null,
           "projectId": "PROJECT51",
           "source": "app",
           "taskId": "TASK53"
         },
         {
-          "as before": "DONE77"
+          "as before": "<id 50>"
         }
       ]
     },

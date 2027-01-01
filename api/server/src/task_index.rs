@@ -159,7 +159,7 @@ pub(crate) async fn load_list(
         }
         scope => {
             let order = if completed {
-                "t.completed_at DESC LIMIT 100"
+                "t.completed_at DESC, t.id DESC LIMIT 100"
             } else {
                 "t.child_order, t.created_at, t.id"
             };
@@ -267,7 +267,7 @@ pub(crate) async fn overview(
               'filters', coalesce((SELECT json_agg(json_build_object(
                     'id', id, 'name', name, 'query', query, 'color', color, 'order', item_order,
                     'isFavorite', is_favorite, 'version', version
-                ) ORDER BY item_order, name, created_at) FROM task_filters WHERE user_id = $1 AND deleted_at IS NULL), '[]'::json),
+                ) ORDER BY item_order, name, created_at, id) FROM task_filters WHERE user_id = $1 AND deleted_at IS NULL), '[]'::json),
               'counts', (SELECT json_build_object(
                     'overdue', count(*) FILTER (WHERE t.due_date < $2),
                     'today', count(*) FILTER (WHERE t.due_date = $2),

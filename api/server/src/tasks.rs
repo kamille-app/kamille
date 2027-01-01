@@ -69,7 +69,7 @@ pub(crate) async fn filters(
         "SELECT id, name, query, color, item_order, is_favorite, version
            FROM task_filters
           WHERE user_id = $1 AND deleted_at IS NULL
-          ORDER BY item_order, name, created_at",
+          ORDER BY item_order, name, created_at, id",
     )
     .bind(&user.id)
     .persistent(*crate::database::PREPARE)
@@ -106,7 +106,8 @@ pub(crate) async fn view_options(
         "SELECT view_key, grouped_by, sorted_by, sort_order, show_completed,
                 priority_filter AS priority, label_filter AS label, version
            FROM task_view_options
-          WHERE user_id = $1",
+          WHERE user_id = $1
+          ORDER BY view_key COLLATE \"C\"",
     )
     .bind(&user.id)
     .persistent(*crate::database::PREPARE)

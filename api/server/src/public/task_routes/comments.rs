@@ -2,10 +2,11 @@
 //! comments. A provider command key survives both an OAuth retry and a lost reply.
 use super::*;
 use crate::public::week::todoist::client::{Error, Token, outcome};
+use chrono::Utc;
 use kamille_api::todoist_note::note;
 use kamille_platform::outside;
 use sha2::{Digest, Sha256};
-use tokio::time::{Duration, timeout};
+use tokio::time::{Duration, Instant, timeout, timeout_at};
 use url::Url;
 
 const RECONNECT: &str = "Reconnect Todoist to see new comments and add your own.";
@@ -134,6 +135,17 @@ fn endpoint(id: &str) -> Result<Url, Error> {
         .push(id);
     Ok(url)
 }
+/// The comment that Todoist answers with, if it is the one that was asked for.
+fn shown(reply: &Value, remote: &str, scope: &Value) -> Result<Value, Error> {
+    note(reply)
+        .filter(|n| {
+            n["deleted"] == false
+                && n["id"] == remote
+                && n["task"] == scope["task"]
+                && n["at"].is_string()
+        })
+        .ok_or(Error::Unreachable)
+}
 impl Thread<'_> {
     async fn query(&self, action: &str, payload: Value, app: bool) -> Result<Value, Response> {
         let db = self.db.clone();
@@ -241,8 +253,10 @@ impl Thread<'_> {
         content: &str,
         command: Uuid,
     ) -> Result<Value, Error> {
+        // Half a second less than the whole change gets, so that the answer knows what was saved.
+        let end = Instant::now() + Duration::from_secs(7);
         let mut token = self.token(scope).await?;
-        let remote = if action == "add" {
+        if action == "add" {
             let temp = placeholder(command);
             let commands=json!([{"type":"note_add","uuid":command,"temp_id":temp,"args":{"item_id":scope["task"],"content":content}}]).to_string();
             let reply = token
@@ -253,20 +267,30 @@ impl Thread<'_> {
                 })
                 .await?;
             outcome(&reply, &command.to_string())?;
-            reply["temp_id_mapping"][temp.to_string()]
+            let remote = reply["temp_id_mapping"][temp.to_string()]
                 .as_str()
-                .ok_or(Error::Unreachable)?
-                .to_owned()
-        } else {
-            scope["remote"]
-                .as_str()
-                .ok_or(Error::Unreachable)?
-                .to_owned()
-        };
-        let url = endpoint(&remote)?;
+                .ok_or(Error::Unreachable)?;
+            let read = async {
+                let url = endpoint(remote)?;
+                let reply = token
+                    .request(self.db, self.user, |c| {
+                        c.get(url.clone()).timeout(Duration::from_secs(2))
+                    })
+                    .await?;
+                shown(&reply, remote, scope)
+            };
+            // Todoist has the comment now, and a repeat could add another one. So nothing that
+            // fails from here on may ask for that. The next read brings Todoist's own version.
+            return Ok(match timeout_at(end, read).await {
+                Ok(Ok(note)) => note,
+                _ => json!({"id":remote,"task":scope["task"],"deleted":false,"content":content,
+                    "author":scope["uid"],"at":Utc::now(),"attachment":null}),
+            });
+        }
+        let remote = scope["remote"].as_str().ok_or(Error::Unreachable)?;
+        let url = endpoint(remote)?;
         let reply = token
             .request(self.db, self.user, |c| match action {
-                "add" => c.get(url.clone()).timeout(Duration::from_secs(2)),
                 "edit" => c.post(url.clone()).json(&json!({"content":content})),
                 _ => c.delete(url.clone()),
             })
@@ -274,14 +298,7 @@ impl Thread<'_> {
         if action == "delete" {
             return Ok(Value::Null);
         }
-        note(&reply)
-            .filter(|n| {
-                n["deleted"] == false
-                    && n["id"] == remote
-                    && n["task"] == scope["task"]
-                    && n["at"].is_string()
-            })
-            .ok_or(Error::Unreachable)
+        shown(&reply, remote, scope)
     }
 
     pub(in crate::public) async fn write(
