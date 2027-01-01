@@ -216,12 +216,11 @@ pub(super) async fn read(
             item["day"] = json!(day)
         }
     }
-    let signer = Writer(Some(writer.clone()));
     let mut items = vec![];
     for row in workouts.iter().chain(&updates) {
         let mut post = project(row, viewer).ok_or_else(unavailable)?;
         if post["type"] == "book" {
-            files::book_cover(signer.0.as_ref(), viewer, &mut post["content"]).await
+            files::book_cover(Some(writer), viewer, &mut post["content"]).await
         }
         items.push(post)
     }
@@ -239,7 +238,7 @@ pub(super) async fn read(
     } else {
         json!({"items":items,"nextCursor":next})
     };
-    pictures::resolve(&signer, viewer, Json(out).into_response())
+    pictures::resolve(writer, viewer, Json(out).into_response())
         .await
         .map_err(unread)
 }

@@ -5,7 +5,6 @@ use crate::{
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
@@ -64,7 +63,8 @@ pub(crate) async fn list(
     let mut parts = key.split(':');
     let kind = parts.next().ok_or_else(missing)?;
     if matches!(kind, "spotify-playlist" | "github-week") {
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        // The caller answers these itself.
+        return Err(missing());
     }
     let id = Uuid::parse_str(parts.next().ok_or_else(missing)?).map_err(|_| missing())?;
     let event = parts.next();

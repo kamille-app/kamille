@@ -3,7 +3,7 @@
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::{StatusCode, Uri},
+    http::Uri,
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDateTime;
@@ -43,7 +43,6 @@ pub(crate) struct Comment {
     pub(crate) id: Uuid,
     user_id: String,
     author_name: String,
-    needs_bun: bool,
     body: String,
     likes_count: i32,
     liked: bool,
@@ -76,7 +75,6 @@ impl Comment {
 }
 
 pub(crate) async fn list(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -85,14 +83,8 @@ pub(crate) async fn list(
 ) -> Result<Response, ApiError> {
     let mobile = uri.path().starts_with("/api/v1/");
     let (activity, limit, offset, after) = if mobile {
-        let Some((kind, id)) = raw.split_once(':') else {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        };
-        if !kind.eq_ignore_ascii_case("workout") || id.contains('%') {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        }
-        // parsePostId checks the UUID shape only, unlike assertUuid on the web.
-        let Some(activity) = Uuid::parse_str(id).ok().filter(|_| id.len() == 36) else {
+        // The caller sends only the posts of workouts here.
+        let Some(activity) = raw.split_once(':').and_then(|(_, id)| parse_uuid(id)) else {
             return Ok(not_found("Post not found."));
         };
         let (limit, after) = match mobile_page(&params, position, Vec::new()) {
@@ -119,7 +111,6 @@ pub(crate) async fn list(
            SELECT (
              SELECT coalesce(json_agg(item), '[]'::json) FROM (
                SELECT c.id, c.user_id, c.author_name, c.body,
-                      (c.has_picture AND NOT $7) AS needs_bun,
                       coalesce(to_char(c.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), '') AS created_at,
                       coalesce(to_char(c.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), '') AS updated_at,
                       greatest(0, c.likes_count - (
@@ -152,7 +143,6 @@ pub(crate) async fn list(
     .bind(id)
     .bind(limit as i64 + i64::from(mobile))
     .bind(offset)
-    .bind(direct.is_some())
     .persistent(*crate::database::PREPARE)
     .fetch_optional(&pool)
     .await
@@ -172,10 +162,6 @@ pub(crate) async fn list(
     };
     let more = rows.len() > limit;
     rows.truncate(limit);
-    // The extra row is never presented. The caller resolves pictures.
-    if rows.iter().any(|c| c.needs_bun) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     if mobile {
         let next = rows
             .last()

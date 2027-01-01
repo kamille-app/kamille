@@ -143,6 +143,9 @@ fn operation<const KEY: bool, const BODY: bool>(
             let Some(writer) = writer.0 else {
                 return unavailable();
             };
+            if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
+                return unavailable();
+            }
             let charge = match action {
                 "social.addComment" | "social.editComment" => {
                     reserve(&user.id, Kind::Comment, &mut params)
@@ -151,18 +154,16 @@ fn operation<const KEY: bool, const BODY: bool>(
                 "social.report" => reserve(&user.id, Kind::Report, &mut params),
                 _ => None,
             };
-            let jobs = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-            let response = if jobs
-                && matches!(
-                    action,
-                    "social.post" | "social.feed" | "social.profilePosts"
-                ) {
+            let response = if matches!(
+                action,
+                "social.post" | "social.feed" | "social.profilePosts"
+            ) {
                 posts::read(&reader, &writer, &user.id, action, &params, &input.query)
                     .await
                     .unwrap_or_else(|e| e)
-            } else if jobs && let Some(cmd) = relationships::command(action) {
+            } else if let Some(cmd) = relationships::command(action) {
                 relationships::apply(&writer, &user.id, cmd, &params, input.receipt).await
-            } else if jobs && matches!(action, "social.addComment" | "social.editComment") {
+            } else if matches!(action, "social.addComment" | "social.editComment") {
                 comments::Context {
                     reader: &reader,
                     writer: &writer,
@@ -172,7 +173,7 @@ fn operation<const KEY: bool, const BODY: bool>(
                 .change(action == "social.addComment", &input.fields, input.receipt)
                 .await
                 .unwrap_or_else(|r| r)
-            } else if jobs && action == "social.report" {
+            } else if action == "social.report" {
                 social::app_report(
                     &reader,
                     &writer,
@@ -193,13 +194,12 @@ fn operation<const KEY: bool, const BODY: bool>(
     )
 }
 
-// The shared queries return 204 for a page requiring picture signing, a
-// provider lookup or an update comment. Only the workers can show those.
+/// A read that chooses whom the viewer may see, and then their pictures.
 fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> MethodRouter<PgPool> {
     get(read).route_layer(middleware::from_fn(
         move |Extension(writer): Extension<Writer>,
               Extension(user): Extension<User>,
-              mut req: Request,
+              req: Request,
               next: Next| async move {
             if action == "social.people"
                 && search_counts(req.uri().query().unwrap_or_default())
@@ -207,17 +207,13 @@ fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> Meth
             {
                 return response;
             }
-            let native = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-            if native {
-                req.extensions_mut().insert(social_reads::Direct);
-            }
             let response = next.run(req).await;
-            if native && response.status() == StatusCode::OK {
-                let shown = pictures::resolve(&writer, &user.id, response).await;
+            // A server that cannot save cannot sign a picture either.
+            if let Some(writer) = &writer.0
+                && response.status() == StatusCode::OK
+            {
+                let shown = pictures::resolve(writer, &user.id, response).await;
                 return again(shown.unwrap_or_else(unread));
-            }
-            if response.status() == StatusCode::NO_CONTENT {
-                return unavailable();
             }
             again(response)
         },
@@ -386,47 +382,16 @@ async fn delete_comment(
     let Some(writer) = writer.0 else {
         return unavailable();
     };
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        let context = comments::Context {
-            reader: &reader,
-            writer: &writer,
-            user: &user,
-            params: &params,
-        };
-        return again(context.react(None).await.unwrap_or_else(|r| r));
+    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
+        return unavailable();
     }
-    if let (Some(activity), Some(comment)) = (
-        params.get("postId").and_then(|id| workout(id)),
-        params.get("commentId").and_then(|id| parse_uuid(id)),
-    ) {
-        let result = sqlx::query_scalar::<_, Value>(
-            "SELECT public.kamille_api_write_comment($1,$2,'delete',$3,$4,NULL,NULL,NULL,NULL)",
-        )
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .bind(activity)
-        .bind(comment)
-        .persistent(*PREPARE)
-        .fetch_one(&writer)
-        .await;
-        match result {
-            Ok(value) if value["commentsCount"].is_u64() => {
-                return StatusCode::NO_CONTENT.into_response();
-            }
-            // No deletion occurred. The mobile contract distinguishes an
-            // already absent comment from one belonging to somebody else.
-            Ok(value) if value == json!({"code":"unexecuted"}) => (),
-            Ok(_) => return unavailable(),
-            Err(e) => {
-                return match e.as_database_error().and_then(|d| d.code()).as_deref() {
-                    Some("K0006") => not_found("Post not found."),
-                    Some("K0004") => not_found("Comment not found."),
-                    _ => again(ApiError::mobile(e).into_response()),
-                };
-            }
-        }
-    }
-    unavailable()
+    let context = comments::Context {
+        reader: &reader,
+        writer: &writer,
+        user: &user,
+        params: &params,
+    };
+    again(context.react(None).await.unwrap_or_else(|r| r))
 }
 
 #[cfg(test)]
@@ -470,7 +435,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn native_reads_validate_before_loading_and_deferred_reads_cannot_leak_a_204() {
+    async fn reads_validate_before_loading_and_the_rest_needs_a_writer() {
         let app = offline().await;
         for (path, field) in [
             ("blocked-people?cursor=bad", "cursor"),
@@ -491,15 +456,22 @@ mod tests {
             send(&app, "GET", "people?q=%40a", false).await,
             (StatusCode::OK, json!({"items":[],"nextCursor":null}))
         );
-        assert_eq!(
-            send(&app, "GET", "profiles/x", false).await.0,
-            StatusCode::NOT_FOUND
-        );
+        for path in [
+            "profiles/x",
+            "posts/workout%3Ax/comments",
+            "posts/x/comments",
+        ] {
+            assert_eq!(
+                send(&app, "GET", path, false).await.0,
+                StatusCode::NOT_FOUND,
+                "{path}"
+            );
+        }
         for path in [
             "feed",
             "posts/id",
             "profiles/me/posts",
-            "posts/book%3Aid/comments",
+            "posts/book%3A438c220f-9f3c-419a-a530-ccccac55c42d%3Afinished/comments",
         ] {
             assert_eq!(
                 send(&app, "GET", path, false).await.0,
@@ -507,6 +479,26 @@ mod tests {
                 "{path}"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn a_server_without_a_writer_shows_people_without_their_pictures() {
+        let shown = json!({"items":[{"user":{"id":"someone","avatarUrl":null}}]});
+        let answer = shown.clone();
+        let app = Router::new()
+            .route(
+                "/api/v1/friends",
+                page("social.friends", || async { Json(answer) }),
+            )
+            .layer(Extension(Writer(None)))
+            .layer(Extension(User {
+                id: "social-viewer".into(),
+            }))
+            .with_state(PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap());
+        assert_eq!(
+            send(&app, "GET", "friends", false).await,
+            (StatusCode::OK, shown)
+        );
     }
 
     #[tokio::test]
