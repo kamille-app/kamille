@@ -768,7 +768,10 @@ pub(crate) mod direct {
             false,
         )
         .await
-        .map_err(|_| ApiError::Mobile)?;
+        .map_err(|e| match e {
+            ApiError::Waited(_) => ApiError::Waited(None),
+            _ => ApiError::Mobile,
+        })?;
         let mut avatars = std::collections::HashMap::new();
         for (owner, url) in urls {
             avatars.insert(
