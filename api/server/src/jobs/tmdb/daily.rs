@@ -226,7 +226,7 @@ pub(in crate::jobs) async fn run(db: &PgPool, push: &Queue, send: bool) -> Resul
         if !matches!(
             timeout(
                 Duration::from_secs(2),
-                super::super::social::alert(push, &item)
+                super::super::push::alert(push, &item)
             )
             .await,
             Ok(Ok(()))

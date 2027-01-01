@@ -1,9 +1,12 @@
 //! Public metadata only. No reading entries, linked account tokens or
 //! provider response bodies are ever sent to BullMQ or written to logs.
 pub(super) mod account;
-pub(super) mod imports;
 pub(super) mod interactive;
 pub(super) mod library;
+
+// imports
+pub(super) mod imports;
+
 use kamille_platform::{catalogue, outside};
 use reqwest::{Client, header::HeaderMap};
 use serde_json::{Value, json};
