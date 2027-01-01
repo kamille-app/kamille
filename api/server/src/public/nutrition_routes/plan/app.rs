@@ -83,7 +83,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
     let query = url::form_urlencoded::parse(input.query.as_bytes())
         .into_owned()
         .collect::<Vec<_>>();
-    let (date, _) = crate::day_for(reader, user, param(&query, "timeZone"))
+    let (date, _) = crate::mobile_day(reader, user, param(&query, "timeZone"))
         .await
         .map_err(|r| {
             if r.status() == StatusCode::NO_CONTENT {

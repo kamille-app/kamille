@@ -22,7 +22,7 @@ use sqlx::{FromRow, PgPool};
 use crate::{
     ApiError, User,
     database::PREPARE,
-    day_for,
+    day_for, mobile_day,
     pagination::{invalid, param},
 };
 
@@ -265,7 +265,7 @@ pub(crate) async fn expenditure<const DIRECT: bool>(
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, Response> {
     let requested = param(&params, "timeZone");
-    let (today, zone) = day_for(&pool, &user.id, requested).await?;
+    let (today, zone) = mobile_day(&pool, &user.id, requested).await?;
     let from = match param(&params, "from") {
         None => today - Days::new(29),
         Some(raw) => {

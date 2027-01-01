@@ -249,15 +249,16 @@ impl Poll {
         } else {
             &self.status
         };
-        let total = p["total"].as_i64()?;
-        let done = if ready { total } else { p["done"].as_i64()? };
-        let counts = self.counts.as_ref()?;
+        // An import can lack any of these. The website counts from 0 then too.
+        let total = number(p, "total");
+        let done = if ready { total } else { number(p, "done") };
+        let counts = self.counts.as_ref().unwrap_or(&Value::Null);
         let (added, already, needs, invalid, result) = if over && self.summary.is_some() {
-            let imported = summary["imported"].as_i64()?;
-            let failed = summary["failed"].as_i64()?;
-            let already = summary["already"].as_i64()?;
-            let needs = summary["unmatched"].as_i64()?;
-            let invalid = summary["invalid"].as_i64()?;
+            let imported = number(summary, "imported");
+            let failed = number(summary, "failed");
+            let already = number(summary, "already");
+            let needs = number(summary, "unmatched");
+            let invalid = number(summary, "invalid");
             (
                 imported + failed,
                 already,

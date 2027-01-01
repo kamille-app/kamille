@@ -4,10 +4,7 @@ use crate::{
     reply::{ApiError, invalid},
     zones,
 };
-use axum::{
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use axum::response::{IntoResponse, Response};
 use chrono::NaiveDate;
 use kamille_shared::pagination::param;
 use serde_json::json;
@@ -43,9 +40,7 @@ pub async fn day_for(
     user: &str,
     requested: Option<&str>,
 ) -> Result<(NaiveDate, String), Response> {
-    let day = zones::day_for(pool, user, requested).await;
-    day.map_err(failed)?
-        .ok_or_else(|| StatusCode::NO_CONTENT.into_response())
+    zones::day_for(pool, user, requested).await.map_err(failed)
 }
 
 pub async fn mobile_day(

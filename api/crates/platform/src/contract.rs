@@ -33,10 +33,17 @@ impl Contract {
             Self::Web
         }
     }
+    /// A handler answers 204 for what it could not finish, and that must not look like
+    /// success. A read never means an empty answer, and neither does a PUT or PATCH, which
+    /// answers with what it changed, perhaps after it was saved. A POST or DELETE can mean
+    /// it, so there only the header of an unfinished change tells.
     pub fn business_response(self, method: Method, response: Response) -> Response {
-        // A 204 from a read means that this service could not finish it. Never
-        // publish it as success.
-        if method == Method::GET && response.status() == StatusCode::NO_CONTENT {
+        let unfinished = matches!(method, Method::GET | Method::PUT | Method::PATCH)
+            || response
+                .headers()
+                .get("x-kamille-write")
+                .is_some_and(|value| value == "unexecuted");
+        if unfinished && response.status() == StatusCode::NO_CONTENT {
             self.error(StatusCode::SERVICE_UNAVAILABLE)
         } else {
             response
@@ -116,14 +123,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn read_handoffs_fail_closed_without_changing_empty_write_responses() {
+    fn what_was_not_finished_never_looks_like_success() {
+        let empty = || StatusCode::NO_CONTENT.into_response();
+        let marked = || (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]);
         for contract in [Contract::Web, Contract::App] {
-            let empty = || StatusCode::NO_CONTENT.into_response();
-            let read = contract.business_response(Method::GET, empty());
-            assert_eq!(read.status(), StatusCode::SERVICE_UNAVAILABLE);
-            assert_eq!(read.headers()[header::CONTENT_TYPE], "application/json");
-            let write = contract.business_response(Method::DELETE, empty());
-            assert_eq!(write.status(), StatusCode::NO_CONTENT);
+            let refused = |method: Method, response: Response| {
+                let response = contract.business_response(method, response);
+                assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+                assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
+                assert!(!response.headers().contains_key("x-kamille-write"));
+            };
+            for method in [Method::GET, Method::PUT, Method::PATCH] {
+                refused(method, empty());
+            }
+            for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
+                refused(method, marked().into_response());
+            }
+        }
+    }
+
+    #[test]
+    fn an_intended_empty_answer_stays() {
+        for contract in [Contract::Web, Contract::App] {
+            for method in [Method::POST, Method::DELETE, Method::OPTIONS] {
+                let empty = StatusCode::NO_CONTENT.into_response();
+                let response = contract.business_response(method, empty);
+                assert_eq!(response.status(), StatusCode::NO_CONTENT);
+            }
+            let saved = Json(json!({"id":1})).into_response();
+            let response = contract.business_response(Method::PATCH, saved);
+            assert_eq!(response.status(), StatusCode::OK);
         }
     }
 }
