@@ -385,6 +385,20 @@ jobs_of spotify spotify_jobs
 # social
 
 # health
+# Each test takes the stand-in and the proxy for its whole process, so each runs alone. The
+# first run is followed by one without the services.
+health_jobs() {
+ local proxy
+ # A request that is for none of the stand-ins ends here.
+ proxy=$(free_port)
+ local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
+ WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
+  GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || "$@"
+}
+jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
 
 # fitness
 
