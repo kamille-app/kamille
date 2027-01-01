@@ -247,6 +247,10 @@ const NO_FEED: &str =
 const RETRY_NOW: &str = "UPDATE integration_sync_state SET last_full_sync_at=NULL,cursor=cursor-'retryAt';
     UPDATE spotify_playlist_reads SET retry_at=now()-interval '1 minute' WHERE retry_at IS NOT NULL";
 
+/// Everything that failed is due again.
+const ONE_EXPIRED: &str = "UPDATE integration_sync_state SET last_full_sync_at=NULL;
+    UPDATE spotify_playlist_reads SET retry_at=now()-interval '1 minute' WHERE retry_at IS NOT NULL;
+    UPDATE spotify_playlist_reads SET refresh_at=now()-interval '1 minute' WHERE playlist_id='Expired'";
 /// The unfinished one has lost the page that it got.
 const EVERY_STATE: &str = "UPDATE integration_sync_state SET last_full_sync_at=NULL;
     UPDATE spotify_playlist_reads SET retry_at=now()-interval '1 minute' WHERE playlist_id='Refused';
@@ -364,6 +368,32 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "playlists that fail every time, and others that still get their turn",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, ONE_EXPIRED), (Job::Poll, ONE_EXPIRED)],
+        answer: |ask| match ask.path {
+            "/me/playlists" => {
+                let lists = ["Changed", "Expired", "One", "Two", "Three", "Four"];
+                let lists = lists.map(|id| {
+                    let changed = id == "Changed" && ask.job > 0;
+                    playlist(id, "me", if changed { ["second", "third"][ask.job - 1] } else { "first" })
+                });
+                let mut lists = Vec::from(lists);
+                // First those that work, so that they are read once. Later last.
+                if ask.job > 0 {
+                    lists.reverse();
+                }
+                page(lists, false)
+            }
+            "/playlists/Changed/items" | "/playlists/Expired/items" => {
+                page(vec![json!({"item":song("A"),"added_at":ask.ago(30)})], false)
+            }
+            path if path.starts_with("/playlists/") => Some(Status(500)),
+            "/me/tracks" => page(vec![json!({"item":song(["B", "C", "D"][ask.job]),"added_at":ask.ago(30)})], false),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a changed playlist that fails, waiting for it, and then by hand",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, FULL_AGAIN), (Job::Drain, ASKED)],
@@ -377,9 +407,9 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
-        name: "a shared playlist that fails once",
+        name: "a new shared playlist that fails once, and then by hand",
         setup: "",
-        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Drain, ASKED), (Job::Poll, FULL_AGAIN)],
         answer: |ask| match ask.path {
             "/playlists/Mine/items" if ask.job == 0 => Some(Status(500)),
             _ => small(ask),
