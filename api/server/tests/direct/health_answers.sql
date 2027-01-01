@@ -146,7 +146,7 @@ INSERT INTO public.fitness_progress_photos(id,entry_id,file_id,order_index,creat
 
 -- The place changed on February 10, and before the first one that one counts. The friend
 -- lives where the first account lived, so both read the same days. No day is missing
--- but one, and the last one is a forecast that is fresh for a long time.
+-- but one. Of the last two, one is a forecast that is fresh for a long time, and one is old.
 INSERT INTO public.weather_locations(id,user_id,effective_from,name,latitude_tenths,longitude_tenths,created_at,updated_at) VALUES
  ('b5180000-0000-4000-8000-000000000001','health-full','2025-01-15','Full Hill',604,53,'2025-01-01','2025-01-01'),
  ('b5180000-0000-4000-8000-000000000002','health-full','2025-02-10','Full Harbour',599,107,'2025-01-01','2025-01-01'),
@@ -156,7 +156,8 @@ SELECT p.lat,p.lon,day::date,p.base+extract(day FROM day)/10,p.base-extract(day 
  CASE WHEN extract(day FROM day)=9 THEN NULL ELSE p.base END,true,now()
 FROM (VALUES(604,53,4),(599,107,-6)) p(lat,lon,base) CROSS JOIN generate_series(timestamp '2025-02-07','2025-02-13','1 day') day;
 INSERT INTO public.weather_days(latitude_tenths,longitude_tenths,date,temperature_max_c,temperature_min_c,precipitation_mm,weather_code,final,fetched_at) VALUES
- (604,53,'2025-01-02',1.5,-1.5,2.25,61,true,now()),(599,107,'2025-02-14',0,-0.05,0,3,false,now()+interval '1 day');
+ (604,53,'2025-01-02',1.5,-1.5,2.25,61,true,now()),(599,107,'2025-02-14',0,-0.05,0,3,false,now()+interval '1 day'),
+ (599,107,'2025-02-16',7,6,0,3,false,now()-interval '1 day');
 
 -- The phone. One type comes in two units, and one has nothing left.
 WITH c AS (INSERT INTO public.apple_health_connections(public_id,user_id,connected_at,last_batch_at)

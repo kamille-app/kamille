@@ -2,15 +2,19 @@
 //! one whose connections ended, one with nothing, a friend of the first, a stranger and
 //! without a sign-in. Where a page also shows other features, only the part of health.
 //!
-//! The weather comes from outside. The server asks for it through a proxy that hangs up,
-//! and what it asked for is stored too. The search for a place goes past a proxy, so
-//! nothing here searches for one with more than one letter.
+//! The weather and the search for a place come from outside. A server here answers for
+//! them, and what it was asked for is stored too.
 use super::{super::ORIGIN, Answers, Setup, URL, database};
 use crate::{
     direct_connector_handshake::grant,
-    direct_reads::trap,
     direct_sharing::{Person, Way},
     start_behind,
+};
+use axum::{
+    Json, Router,
+    extract::{Request, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
 };
 use chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, SecondsFormat, Timelike, Utc};
 use regex::{Captures, Regex};
@@ -18,8 +22,9 @@ use reqwest::{Method, RequestBuilder};
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use std::{
+    collections::BTreeMap,
     fmt::Write as _,
-    sync::{LazyLock, OnceLock},
+    sync::{Arc, LazyLock, Mutex, OnceLock},
     time::Duration,
 };
 use uuid::Uuid;
@@ -1100,11 +1105,98 @@ async fn newest(full: &Person<'_>) -> DateTime<Utc> {
     phone["lastBatchAt"].as_str().unwrap().parse().unwrap()
 }
 
-/// What the server asked others for since the last time, in the order of the text.
-fn outside(asked: &std::sync::Mutex<Vec<String>>) -> Value {
+/// What the server asked others for.
+type Asked = Arc<Mutex<Vec<Value>>>;
+
+/// For the weather and the places, and the proxy for every other request.
+async fn others() -> (String, Asked) {
+    let asked = Asked::default();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    let app = Router::new().fallback(other).with_state(asked.clone());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    (address, asked)
+}
+
+/// Only what `SKY` asks for gets an answer. The numbers show the place.
+async fn other(State(asked): State<Asked>, request: Request) -> Response {
+    let (method, uri) = (request.method(), request.uri());
+    let address = uri.to_string();
+    let address = address.trim_start_matches('/').split('?').next().unwrap();
+    let query = url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes());
+    let query: BTreeMap<_, _> = query.into_owned().collect();
+    let today = Utc::now().date_naive();
+    let named = query.iter().map(|(name, value)| {
+        let day = value
+            .parse::<NaiveDate>()
+            .map(|day| (day - today).num_days());
+        let value = match day {
+            Ok(0) => "<today>".to_owned(),
+            Ok(1) => "<tomorrow>".to_owned(),
+            _ => value.clone(),
+        };
+        (name.clone(), json!(value))
+    });
+    let named: Map<String, Value> = named.collect();
+    asked
+        .lock()
+        .unwrap()
+        .push(json!({"request":format!("{method} {address}"),"query":named}));
+
+    if query.get("name").is_some_and(|name| name == "Quiet Bay") {
+        return Json(json!({"results":[
+            {"id":1,"name":" Quiet Bay ","admin1":"Quiet Bay","country":"Norway","latitude":60.449,"longitude":-5.05},
+            {"id":2,"name":"Bay","latitude":0,"longitude":180},
+            {"id":3,"name":"Nowhere","latitude":91,"longitude":1},
+        ]}))
+        .into_response();
+    }
+    let day = |name| query.get(name)?.parse::<NaiveDate>().ok();
+    let (Some(start), Some(end)) = (day("start_date"), day("end_date")) else {
+        return StatusCode::BAD_GATEWAY.into_response();
+    };
+    match start.to_string().as_str() {
+        "2025-02-05" | "2025-02-15" => {}
+        "2025-01-25" => tokio::time::sleep(Duration::from_secs(5)).await,
+        _ if start == today + Days::new(1) => {}
+        _ => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+    // A day more on both ends than was asked for.
+    let days = (start - Days::new(1)).iter_days();
+    let days: Vec<_> = days.take_while(|day| *day <= end + Days::new(1)).collect();
+    let number = |name: &str| query[name].parse::<f64>().unwrap();
+    let all = |value: f64| vec![value; days.len()];
+    Json(json!({"utc_offset_seconds":0,"daily":{
+        "time":days,"weather_code":all(2.6),"temperature_2m_max":all(number("latitude")),
+        "temperature_2m_min":all(number("longitude")),"precipitation_sum":all(0.5)}}))
+    .into_response()
+}
+
+/// What needs an answer from outside. After a failure the server waits a minute before it
+/// asks for the same days again.
+const SKY: &[(Way, &str)] = &[
+    // Days are missing in both places, and the second time none is.
+    (Way::Web, "weather?start=2025-02-05&end=2025-02-15"),
+    (Way::Web, "weather?start=2025-02-05&end=2025-02-15"),
+    (Way::Web, "weather?start=TOMORROW&end=TOMORROW"),
+    // The service refuses. The page shows the reading that is old, if there is one.
+    (Way::Web, "weather?start=2025-01-20&end=2025-01-21"),
+    (Way::Web, "weather?start=2025-01-20&end=2025-01-21"),
+    (Way::Web, "weather?start=2025-02-16&end=2025-02-17"),
+    (Way::Web, "weather/places?q=%20Quiet%20Bay"),
+    (Way::Web, "weather/places?q=Another"),
+    (Way::App, "settings/weather/places?q=Quiet%20Bay"),
+    (Way::App, "settings/weather/places?q=Another"),
+];
+/// The answer comes only after the page has given up waiting for it.
+const SLOW: (Way, &str) = (Way::Web, "weather?start=2025-01-25&end=2025-01-25");
+
+/// What the server asked others for since the last time. Two accounts may do so in either
+/// order.
+fn outside(asked: &Asked) -> Value {
     let mut asked = std::mem::take(&mut *asked.lock().unwrap());
-    asked.sort();
-    json!(asked)
+    asked.sort_by_cached_key(Value::to_string);
+    json!({"request":"outside asked","body":asked})
 }
 
 #[tokio::test]
@@ -1115,7 +1207,7 @@ async fn answers_stay_the_same() {
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
     BEGAN.set(Utc::now()).unwrap();
-    let (proxy, asked) = trap().await;
+    let (proxy, asked) = others().await;
     let client = super::client();
     let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
     let server = start_behind(&client, &auth, false, Some(&proxy)).await;
@@ -1148,7 +1240,9 @@ async fn answers_stay_the_same() {
 
     let fill = |path: &str| {
         let chart = "from=2025-02-16T05:00:00Z&to=2025-02-21T04:59:59Z&tz=America%2FNew_York";
-        path.replace("TODAY", &Utc::now().date_naive().to_string())
+        let today = Utc::now().date_naive();
+        path.replace("TODAY", &today.to_string())
+            .replace("TOMORROW", &(today + Days::new(1)).to_string())
             .replace("FULL", "b51")
             .replace("CHART", chart)
             .replace("DAY", "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTgiXQ")
@@ -1156,9 +1250,23 @@ async fn answers_stay_the_same() {
     };
     asked.lock().unwrap().clear();
     run.answers.reads(READS, fill).await;
-    let found = json!({"request":"outside asked","body":outside(&asked)});
-    run.answers.found.push(found);
+    run.answers.found.push(outside(&asked));
     run.answers.people = full;
+    for read in SKY {
+        run.answers.reads(&[*read], fill).await;
+        run.answers.found.push(outside(&asked));
+    }
+    run.answers.reads(&[SLOW], fill).await;
+    run.answers.found.push(outside(&asked));
+    for _ in 0..100 {
+        let days = full[0].get(SLOW.0, SLOW.1).send().await.unwrap();
+        let days: Value = days.json().await.unwrap();
+        if days["days"] != json!([]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    run.answers.reads(&[SLOW], fill).await;
     run.answers.reads(REFUSED, fill).await;
     run.answers.reads(MORE, fill).await;
     run.answers.people = &everybody;
@@ -1251,7 +1359,7 @@ async fn answers_stay_the_same() {
     }
     run.nobody_sees_full();
     run.share();
-    assert_eq!(outside(&asked), json!([]));
+    assert_eq!(outside(&asked)["body"], json!([]));
     let stored = include_str!("health_answers.json");
     run.answers.compare("health", stored);
 }

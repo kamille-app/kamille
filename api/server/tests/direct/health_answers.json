@@ -6685,11 +6685,583 @@
   },
   {
     "body": [
-      "CONNECT api.open-meteo.com:443 HTTP/1.1",
-      "CONNECT api.open-meteo.com:443 HTTP/1.1",
-      "CONNECT archive-api.open-meteo.com:443 HTTP/1.1"
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-02-14",
+          "latitude": "60.4",
+          "longitude": "5.3",
+          "start_date": "2025-02-14",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      },
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "<today>",
+          "latitude": "59.9",
+          "longitude": "10.7",
+          "start_date": "<today>",
+          "timezone": "auto"
+        },
+        "request": "GET api.open-meteo.com/v1/forecast"
+      },
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "<today>",
+          "latitude": "60.4",
+          "longitude": "5.3",
+          "start_date": "<today>",
+          "timezone": "auto"
+        },
+        "request": "GET api.open-meteo.com/v1/forecast"
+      }
     ],
     "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "2025-02-05",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 60.4,
+          "temperatureMinC": 5.3,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-06",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 60.4,
+          "temperatureMinC": 5.3,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-07",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": 4.7,
+          "temperatureMinC": 3.3,
+          "weatherCode": 4
+        },
+        {
+          "date": "2025-02-08",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": 4.8,
+          "temperatureMinC": 3.2,
+          "weatherCode": 4
+        },
+        {
+          "date": "2025-02-09",
+          "kind": "observed",
+          "precipitationMm": null,
+          "temperatureMaxC": 4.9,
+          "temperatureMinC": 3.1,
+          "weatherCode": null
+        },
+        {
+          "date": "2025-02-10",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -5,
+          "temperatureMinC": -7,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-11",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.9,
+          "temperatureMinC": -7.1,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-12",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.8,
+          "temperatureMinC": -7.2,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-13",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.7,
+          "temperatureMinC": -7.3,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-14",
+          "kind": "forecast",
+          "precipitationMm": 0,
+          "temperatureMaxC": 0,
+          "temperatureMinC": -0.05,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-15",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 59.9,
+          "temperatureMinC": 10.7,
+          "weatherCode": 3
+        }
+      ],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-02-05&end=2025-02-15",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-02-06",
+          "latitude": "60.4",
+          "longitude": "5.3",
+          "start_date": "2025-02-05",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      },
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-02-15",
+          "latitude": "59.9",
+          "longitude": "10.7",
+          "start_date": "2025-02-15",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "2025-02-05",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 60.4,
+          "temperatureMinC": 5.3,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-06",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 60.4,
+          "temperatureMinC": 5.3,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-07",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": 4.7,
+          "temperatureMinC": 3.3,
+          "weatherCode": 4
+        },
+        {
+          "date": "2025-02-08",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": 4.8,
+          "temperatureMinC": 3.2,
+          "weatherCode": 4
+        },
+        {
+          "date": "2025-02-09",
+          "kind": "observed",
+          "precipitationMm": null,
+          "temperatureMaxC": 4.9,
+          "temperatureMinC": 3.1,
+          "weatherCode": null
+        },
+        {
+          "date": "2025-02-10",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -5,
+          "temperatureMinC": -7,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-11",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.9,
+          "temperatureMinC": -7.1,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-12",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.8,
+          "temperatureMinC": -7.2,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-13",
+          "kind": "observed",
+          "precipitationMm": 0.3,
+          "temperatureMaxC": -4.7,
+          "temperatureMinC": -7.3,
+          "weatherCode": -6
+        },
+        {
+          "date": "2025-02-14",
+          "kind": "forecast",
+          "precipitationMm": 0,
+          "temperatureMaxC": 0,
+          "temperatureMinC": -0.05,
+          "weatherCode": 3
+        },
+        {
+          "date": "2025-02-15",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 59.9,
+          "temperatureMinC": 10.7,
+          "weatherCode": 3
+        }
+      ],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-02-05&end=2025-02-15",
+    "status": 200
+  },
+  {
+    "body": [],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "<today>",
+          "kind": "forecast",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 59.9,
+          "temperatureMinC": 10.7,
+          "weatherCode": 3
+        }
+      ],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=TOMORROW&end=TOMORROW",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "<tomorrow>",
+          "latitude": "59.9",
+          "longitude": "10.7",
+          "start_date": "<tomorrow>",
+          "timezone": "auto"
+        },
+        "request": "GET api.open-meteo.com/v1/forecast"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-01-20&end=2025-01-21",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-01-21",
+          "latitude": "60.4",
+          "longitude": "5.3",
+          "start_date": "2025-01-20",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-01-20&end=2025-01-21",
+    "status": 200
+  },
+  {
+    "body": [],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "2025-02-16",
+          "kind": "forecast",
+          "precipitationMm": 0,
+          "temperatureMaxC": 7,
+          "temperatureMinC": 6,
+          "weatherCode": 3
+        }
+      ],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-02-16&end=2025-02-17",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-02-17",
+          "latitude": "59.9",
+          "longitude": "10.7",
+          "start_date": "2025-02-16",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "places": [
+        {
+          "latitude": 60.4,
+          "longitude": -5.0,
+          "name": "Quiet Bay",
+          "region": "Norway"
+        },
+        {
+          "latitude": 0.0,
+          "longitude": 180.0,
+          "name": "Bay",
+          "region": null
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather/places?q=%20Quiet%20Bay",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "count": "6",
+          "format": "json",
+          "language": "en",
+          "name": "Quiet Bay"
+        },
+        "request": "GET geocoding-api.open-meteo.com/v1/search"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "error": "Place search is unavailable right now"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather/places?q=Another",
+    "status": 502
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "count": "6",
+          "format": "json",
+          "language": "en",
+          "name": "Another"
+        },
+        "request": "GET geocoding-api.open-meteo.com/v1/search"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "latitude": 60.4,
+          "longitude": -5,
+          "name": "Quiet Bay",
+          "region": "Norway"
+        },
+        {
+          "latitude": 0,
+          "longitude": 180,
+          "name": "Bay",
+          "region": null
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/settings/weather/places?q=Quiet%20Bay",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "count": "6",
+          "format": "json",
+          "language": "en",
+          "name": "Quiet Bay"
+        },
+        "request": "GET geocoding-api.open-meteo.com/v1/search"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "The place search did not answer."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/settings/weather/places?q=Another",
+    "status": 503
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "count": "6",
+          "format": "json",
+          "language": "en",
+          "name": "Another"
+        },
+        "request": "GET geocoding-api.open-meteo.com/v1/search"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "refreshing": true,
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-01-25&end=2025-01-25",
+    "status": 200
+  },
+  {
+    "body": [
+      {
+        "query": {
+          "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+          "end_date": "2025-01-25",
+          "latitude": "60.4",
+          "longitude": "5.3",
+          "start_date": "2025-01-25",
+          "timezone": "auto"
+        },
+        "request": "GET archive-api.open-meteo.com/v1/archive"
+      }
+    ],
+    "request": "outside asked"
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "2025-01-25",
+          "kind": "observed",
+          "precipitationMm": 0.5,
+          "temperatureMaxC": 60.4,
+          "temperatureMinC": 5.3,
+          "weatherCode": 3
+        }
+      ],
+      "location": {
+        "name": "Full Harbour"
+      },
+      "temperatureUnit": "c"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/weather?start=2025-01-25&end=2025-01-25",
+    "status": 200
   },
   {
     "body": {

@@ -103,12 +103,14 @@ enum Reply {
     Broken,
     /// Nothing until the job gives up.
     Slow,
+    /// A good answer, but only after the job has to have given up.
+    Late(Value),
     /// An answer that sends the job somewhere else.
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(&'static str, Value),
 }
-use Reply::{Broken, Data, Meanwhile, Moved, Refused, Slow, Status, Wait};
+use Reply::{Broken, Data, Late, Meanwhile, Moved, Refused, Slow, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -172,9 +174,10 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
     let path = [
         "api.prod.whoop.com/developer/v2/",
         "www.googleapis.com/calendar/v3/",
+        "api.open-meteo.com/v1/",
     ];
     let path = path.iter().find_map(|base| address.strip_prefix(base));
-    // Both have only one other address, which gives tokens.
+    // The first two have only one other address, which gives tokens.
     let path = path.unwrap_or("token");
     let form: BTreeMap<String, String> = url::form_urlencoded::parse(body.as_bytes())
         .into_owned()
@@ -216,6 +219,10 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
         Slow => {
             tokio::time::sleep(std::time::Duration::from_secs(20)).await;
             Response::new(Body::empty())
+        }
+        Late(data) => {
+            tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+            axum::Json(data).into_response()
         }
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
         Meanwhile(sql, data) => {
@@ -575,8 +582,7 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
     let worker = connect("JOBS_WORKER_URL").await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     outside::stand_in_at(listener.local_addr().unwrap());
-    // The weather has no stand-in. Its requests end at this proxy, and so would any other
-    // one that leaves the machine.
+    // A request that leaves the machine ends at this proxy.
     let proxy = super::consumers::trap().await;
     let service: Service = (Arc::default(), owner.clone());
     let app = Router::new().fallback(stand_in);
