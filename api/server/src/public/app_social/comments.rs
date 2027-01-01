@@ -50,7 +50,7 @@ impl Context<'_> {
             .await
             .map_err(|e| match e {
                 ApiError::Web(StatusCode::NOT_FOUND, _) => post_missing(),
-                _ => unavailable(),
+                e => unread(e),
             })?;
         Ok(d)
     }
@@ -172,7 +172,7 @@ impl Context<'_> {
             Json(item).into_response(),
         )
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(unread)?;
         if r["code"] == "version_conflict" {
             let bytes = axum::body::to_bytes(rendered.into_body(), 131072)
                 .await
@@ -204,7 +204,7 @@ impl Context<'_> {
             let id = id.ok_or_else(missing)?;
             if !crate::mobile_social::workout_visible(self.reader, actor, activity)
                 .await
-                .map_err(|_| unavailable())?
+                .map_err(|e| unread(ApiError::mobile(e)))?
             {
                 return Err(post_missing());
             }

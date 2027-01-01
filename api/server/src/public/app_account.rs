@@ -5,7 +5,8 @@ mod update;
 mod writes;
 
 use super::{
-    AppSession, Bucket, Contract, Limits, Repeat, Writer, effects::AppInput, input::invalid,
+    AppSession, Bucket, Contract, Limits, Repeat, Writer, contract, effects::AppInput,
+    input::invalid,
 };
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 use axum::{
@@ -57,6 +58,13 @@ pub(super) fn routes() -> Router<PgPool> {
 
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
+}
+/// The same for a step of a change with an `Idempotency-Key`, or of a read.
+fn unread(e: ApiError) -> Response {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
+    }
 }
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {

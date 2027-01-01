@@ -39,7 +39,8 @@ impl Command<'_> {
                     "This Idempotency-Key belongs to another request.",
                 )
             } else {
-                ApiError::mobile(e).into_response()
+                // Every picture command has an `Idempotency-Key`.
+                ApiError::mobile(e).repeat(Repeat::Safe).into_response()
             }
         })?;
         match result["code"].as_str() {
@@ -157,6 +158,23 @@ pub(in crate::public) fn upload_response(receipt: &Value, mime: &str, size: u64)
     )
 }
 
+fn refused(e: ApiError) -> Response {
+    match e {
+        e if uploads::held(&e) => problem(StatusCode::CONFLICT, "in_progress", uploads::CHECKING),
+        ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
+            StatusCode::CONFLICT,
+            "not_uploaded",
+            "The picture has not arrived yet. Send it first.",
+        ),
+        ApiError::Web(StatusCode::BAD_REQUEST, _) => problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "picture_rejected",
+            "The picture cannot be used.",
+        ),
+        e => unread(e),
+    }
+}
+
 pub(super) async fn change<const BODY: bool>(
     State(reader): State<PgPool>,
     Extension(writer): Extension<Writer>,
@@ -205,23 +223,12 @@ pub(super) async fn change<const BODY: bool>(
                 return Contract::App.limited(wait);
             }
             if let Err(e) = uploads::verify(pool, &user, id).await {
-                return match e {
-                    ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
-                        StatusCode::CONFLICT,
-                        "not_uploaded",
-                        "The picture has not arrived yet. Send it first.",
-                    ),
-                    ApiError::Web(StatusCode::BAD_REQUEST, _) => problem(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "picture_rejected",
-                        "The picture cannot be used.",
-                    ),
-                    _ => unavailable(),
-                };
+                return refused(e);
             }
         }
-        let Ok(snapshot) = picture_changes::prepared(pool, &user.id, id, show).await else {
-            return unavailable();
+        let snapshot = match picture_changes::prepared(pool, &user.id, id, show).await {
+            Ok(snapshot) => snapshot,
+            Err(e) => return unread(e),
         };
         reply = match cmd
             .submit(Some(id), json!({"show":show,"snapshot":snapshot}))
@@ -239,5 +246,23 @@ pub(super) async fn change<const BODY: bool>(
         _ => return unavailable(),
     };
     picture_changes::hide(pool, &user.id, &reply["hidden"]).await;
+    let response = Contract::App.repeat(response, Repeat::Safe);
     writes::replay(response, reply["replayed"] == true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    #[test]
+    fn a_picture_that_is_still_held_is_not_sent_again_at_once() {
+        let busy = |repeat| refused(ApiError::Busy(Contract::Web, repeat));
+        let held = busy(Repeat::CheckFirst);
+        assert_eq!(held.status(), StatusCode::CONFLICT);
+        assert!(!held.headers().contains_key(RETRY_AFTER));
+        let free = busy(Repeat::Safe);
+        assert_eq!(free.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(free.headers()[RETRY_AFTER], "5");
+    }
 }

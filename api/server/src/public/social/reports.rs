@@ -66,7 +66,9 @@ pub(super) async fn report(
     }
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     let start = Instant::now();
-    let data = prepare(&reader, writer, &user, input.fields, start).await?;
+    let data = prepare(&reader, writer, &user, input.fields, start)
+        .await
+        .map_err(|e| e.repeat(Repeat::Safe))?;
     let kind = data["kind"].as_str().ok_or_else(invalid)?;
     let result: Value = sqlx::query_scalar("SELECT public.kamille_api_social_report($1,$2,$3)")
         .bind(&user.id)
@@ -75,7 +77,7 @@ pub(super) async fn report(
         .persistent(*PREPARE)
         .fetch_one(writer)
         .await
-        .map_err(|e| ApiError::database(e, "Failed to submit report"))?;
+        .map_err(|e| ApiError::database(e, "Failed to submit report").repeat(Repeat::Safe))?;
     match result["code"].as_str() {
         Some("missing") => Err(missing(kind, start).await),
         Some("self") => Err(ApiError::Web(
@@ -207,9 +209,10 @@ pub(in crate::public) async fn app_report(
         Err(ApiError::Web(StatusCode::BAD_REQUEST, _)) => {
             return invalid(true, "target", "Invalid report");
         }
+        Err(e @ (ApiError::Waited(_) | ApiError::Busy(..))) => return e.into_response(),
         Err(_) => return failed(),
     };
-    let Ok(mut result) = sqlx::query_scalar::<_, Value>(
+    let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_app_report($1,$2,$3,$4,$5,$6,$7)",
     )
     .bind(&user.id)
@@ -221,9 +224,10 @@ pub(in crate::public) async fn app_report(
     .bind(delay)
     .persistent(*PREPARE)
     .fetch_one(writer)
-    .await
-    else {
-        return failed();
+    .await;
+    let mut result = match result {
+        Ok(v) => v,
+        Err(e) => return ApiError::mobile(e).into_response(),
     };
     match result["code"].as_str() {
         Some("missing") => {

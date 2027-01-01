@@ -4,7 +4,7 @@
 SET TIME ZONE 'UTC';
 BEGIN;
 INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
- SELECT n,'Fixture',n||'@example.invalid',n='digest' OR n LIKE 'summary-%',now(),now()
+ SELECT n,CASE n WHEN 'fan' THEN 'Fan' WHEN 'friend' THEN 'Friend' ELSE 'Fixture' END,n||'@example.invalid',n='digest' OR n LIKE 'summary-%',now(),now()
  FROM unnest(ARRAY['owner','phone','friend','fan','digest','summary-1','summary-2','synced','polled-1','polled-2','polled-3','polled-4']) n;
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  SELECT p,p,'fixture','oauth',now(),now()
