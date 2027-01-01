@@ -231,10 +231,16 @@ not answer, it sends the new tasks and the completions of repeating tasks once m
 skips what it already has. Kamille first looks at what Todoist has for those repeating tasks: one
 that was completed or moved there in the meantime is not completed again.
 
+**A project, section or parent task that was deleted in Kamille** comes back when a task was added
+to it in Todoist after that. What was added before goes with it. When it was moved in Kamille, the
+new task goes along.
+
 **When a change could not be sent for about two weeks**, for example because Todoist was not
-reachable, Kamille first reads what Todoist has and then follows the rule above: a change that is
-still the later one is sent, and new tasks that did arrive are not added twice. A change that gave
-way, or that Todoist does not accept, is listed in the
+reachable, Kamille first reads what Todoist has and compares the two field by field. What was
+changed later stays, here or there, and is sent if Todoist does not have it. New tasks and
+completions that did arrive are not sent twice. A task that was deleted in Kamille and changed in
+Todoist after that comes back, as a new task. A change that gave way, or that Todoist does not
+accept, is listed in the
 [sync history](connections.md#get-apiv1connectionssyncsserviceincludelimitcursor) as
 "1 task couldn't be sent to Todoist". One that Todoist does not accept stays in Kamille. It is tried
 three times, and again when it is changed or with "Sync now".

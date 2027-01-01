@@ -170,7 +170,7 @@ fn commands(row: &Value, state: &Value, reference: &str, rows: &[Value]) -> Resu
     Ok(cmds)
 }
 
-fn plan(rows: &[Value], cursor: &Value, manual: bool) -> Result<Value, ()> {
+pub(super) fn plan(rows: &[Value], cursor: &Value, manual: bool) -> Result<Value, ()> {
     let planned = Utc::now().to_rfc3339();
     let mut refs = HashMap::new();
     for row in rows {

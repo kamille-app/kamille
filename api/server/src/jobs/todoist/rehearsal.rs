@@ -147,8 +147,9 @@ struct Service {
     down: bool,
     /// The status of a command, by the start of its type.
     refuse: Option<(&'static str, u16)>,
-    /// What changed there, for the next read.
+    /// What changed there, for the next read, and everything it has.
     news: Value,
+    all: Value,
 }
 async fn answer(
     State(service): State<Arc<Mutex<Service>>>,
@@ -158,6 +159,9 @@ async fn answer(
     let Some(commands) = form.get("commands") else {
         service.seen.push(Value::Null);
         let mut data = std::mem::take(&mut service.news);
+        if form["sync_token"] == "*" {
+            data = service.all.clone();
+        }
         if data.is_null() {
             data = json!({"full_sync":false});
         }
@@ -212,9 +216,9 @@ impl Account {
             service,
         };
         // Everything is the same on both sides.
-        account.service.lock().unwrap().news = json!({"full_sync":true,"user":{"id":300},
- "projects":[{"id":"in","inbox_project":true,"name":"Inbox"}],"sections":[],"labels":[],"filters":[],"notes":[],"view_options":[],
- "items":[{"id":"1","content":"One","project_id":"in"},{"id":"2","content":"Two","project_id":"in"},
+        account.service.lock().unwrap().all = json!({"full_sync":true,"user":{"id":300},
+ "projects":[{"id":"in","inbox_project":true,"name":"Inbox"},{"id":"shed","name":"Shed"}],"sections":[],"labels":[],"filters":[],"notes":[],"view_options":[],
+ "items":[{"id":"4","content":"Rake","project_id":"shed"},{"id":"1","content":"One","project_id":"in"},{"id":"2","content":"Two","project_id":"in"},
  {"id":"3","content":"Water","project_id":"in","due":{"date":"2026-12-01","string":"every day","is_recurring":true}}]});
         assert!(account.sync().await.is_ok());
         assert_eq!(account.seen(), [Value::Null]);
@@ -333,6 +337,7 @@ async fn todoist_old_changes() {
             "One here",
             "Paint",
             "Plant",
+            "Rake",
             "Two there",
             "Water 2026-12-03"
         ])
@@ -381,4 +386,81 @@ async fn todoist_old_changes() {
     early.seen();
     assert!(early.sync().await.is_ok());
     assert_eq!(early.seen(), [Value::Null]);
+}
+
+/// The batch arrived and only the answer did not. The person went on here.
+#[tokio::test]
+#[ignore = "temporary test database and local provider only"]
+async fn todoist_old_changes_and_newer_ones() {
+    let account = Account::new("td-newer").await;
+    let edit = async |set: &str, content: &str| {
+        account.sql(&format!("UPDATE public.tasks SET {set},version=version+1,updated_at=now() WHERE user_id=$1 AND content='{content}'")).await;
+    };
+    let add = async |content: &str, parent: &str| {
+        account.sql(&format!("INSERT INTO public.tasks(user_id,project_id,parent_task_id,content,created_at,updated_at) SELECT user_id,project_id,id,'{content}',now(),now() FROM public.tasks WHERE user_id=$1 AND content='{parent}'")).await;
+    };
+    add("Call", "One").await;
+    add("Call", "Two").await;
+    edit("checked=true,completed_at=now()", "One").await;
+    edit("priority=4", "Two").await;
+    account.sql("INSERT INTO public.task_completions(user_id,task_id,content,completed_at,due_date,due_string,next_due_date,closed,created_at) SELECT user_id,id,content,clock_timestamp(),due_date,due_string,'2026-12-02',false,clock_timestamp() FROM public.tasks WHERE user_id=$1 AND content='Water'").await;
+    edit("due_date='2026-12-02'", "Water").await;
+    account.service.lock().unwrap().down = true;
+    assert!(account.sync().await.is_err());
+    account.age(14).await;
+    account.seen();
+
+    edit("checked=false,completed_at=NULL", "One").await;
+    edit("priority=1", "Two").await;
+    edit("description='Two glasses'", "Water").await;
+    account.sql("UPDATE public.task_projects SET deleted_at=now()-interval '5 days',version=version+1,updated_at=now() WHERE user_id=$1 AND name='Shed'").await;
+    account.sql("UPDATE public.tasks SET deleted_at=now()-interval '5 days',version=version+1,updated_at=now() WHERE user_id=$1 AND content='Rake'").await;
+    let arrived = chrono::Utc::now() - chrono::Duration::days(14) + chrono::Duration::seconds(5);
+    let later = chrono::Utc::now() - chrono::Duration::days(1);
+    {
+        let mut service = account.service.lock().unwrap();
+        service.down = false;
+        let items = json!([
+ {"id":"1","content":"One","project_id":"in","checked":true,"completed_at":arrived,"updated_at":arrived},
+ {"id":"2","content":"Two","project_id":"in","priority":4,"updated_at":arrived},
+ {"id":"3","content":"Water","project_id":"in","updated_at":arrived,"due":{"date":"2026-12-03","string":"every day","is_recurring":true}},
+ {"id":"5","content":"Call","project_id":"in","parent_id":"2","updated_at":arrived},
+ {"id":"6","content":"Call","project_id":"in","parent_id":"1","updated_at":arrived},
+ {"id":"7","content":"Shovel","project_id":"shed","updated_at":later}]);
+        service.news = json!({"full_sync":false,"items":items});
+        // The project did not change, so only a full read has it.
+        service.all["items"] = items;
+        let rake = json!({"id":"4","content":"Rake","project_id":"shed"});
+        service.all["items"].as_array_mut().unwrap().push(rake);
+    }
+    assert_eq!(account.sync().await.unwrap()["pushFailed"], 0);
+    let seen = account.seen();
+    assert_eq!(seen.len(), 3);
+    assert!(seen[0].is_null() && seen[1].is_null());
+    let mut sent: Vec<_> = array(&seen[2])
+        .iter()
+        .map(|cmd| format!("{} {}", text(&cmd["type"]).unwrap(), cmd["args"]))
+        .collect();
+    sent.sort();
+    assert_eq!(
+        sent,
+        [
+            r#"item_delete {"id":"4"}"#,
+            r#"item_uncomplete {"id":"1"}"#,
+            r#"item_update {"description":"Two glasses","id":"3"}"#,
+            r#"item_update {"id":"2","priority":1}"#,
+        ]
+    );
+    let tasks = account.value("SELECT jsonb_agg(concat_ws(' ',t.content,t.due_date,t.description,up.content,p.name) ORDER BY t.content,up.content) FROM public.tasks t JOIN public.task_projects p ON p.id=t.project_id AND p.deleted_at IS NULL LEFT JOIN public.tasks up ON up.id=t.parent_task_id WHERE t.user_id=$1 AND t.deleted_at IS NULL AND NOT t.checked");
+    let list = tasks.await.to_string().replace("  ", " ");
+    assert_eq!(
+        list,
+        r#"["Call One Inbox","Call Two Inbox","One Inbox","Shovel Shed","Two Inbox","Water 2026-12-03 Two glasses Inbox"]"#
+    );
+    let calls = "SELECT jsonb_object_agg(up.content,l.remote_id) FROM public.tasks t JOIN public.tasks up ON up.id=t.parent_task_id JOIN public.todoist_links l ON l.local_id=t.id WHERE t.user_id=$1";
+    assert_eq!(account.value(calls).await, json!({"One":"6","Two":"5"}));
+
+    // Both sides are the same now.
+    assert_eq!(account.sync().await.unwrap()["pushed"], 0);
+    assert_eq!(account.seen(), [Value::Null]);
 }

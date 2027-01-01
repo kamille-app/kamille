@@ -25,7 +25,7 @@ pub(super) fn ordered<'a>(rows: &'a [Value], parent: &str) -> Result<Vec<&'a Val
     }
     Ok(result)
 }
-fn instant(v: &Value) -> Option<DateTime<Utc>> {
+pub(super) fn instant(v: &Value) -> Option<DateTime<Utc>> {
     let s = text(v)?;
     s.parse().ok().or_else(|| format!("{s}Z").parse().ok())
 }
@@ -44,82 +44,232 @@ fn take(local: &Value, raw: &Value, incoming: &Value) -> bool {
         || remote.is_none()
         || remote >= instant(&local["updated_at"])
 }
-fn lookup(map: &HashMap<(&str, String), String>, k: &str, key: &Value) -> Result<Value, ()> {
-    if key.is_null() {
-        return Ok(Value::Null);
+/// Where an item belongs here.
+#[derive(Clone, Default)]
+struct Place {
+    project: Option<String>,
+    section: Option<String>,
+    parent: Option<String>,
+}
+struct Plan<'a> {
+    data: &'a Value,
+    /// The items here before the pull, and where each is during it.
+    rows: HashMap<&'a str, &'a Value>,
+    places: HashMap<String, Place>,
+    /// The id here of an item of Todoist, and the other way round. One that
+    /// Todoist does not have goes by its own.
+    links: HashMap<(&'static str, String), String>,
+    refs: HashMap<String, String>,
+    /// Items that go with what they belong to, which was deleted here.
+    left: HashSet<(&'static str, String)>,
+    edits: Vec<Value>,
+}
+fn list(kind: &str) -> &'static str {
+    match kind {
+        "project" => "projects",
+        "section" => "sections",
+        "label" => "labels",
+        "filter" => "filters",
+        _ => "items",
     }
-    Ok(json!(map.get(&(k, remote_id(key).ok_or(())?)).ok_or(())?))
 }
-/// Whether this is the new item of an old batch whose answer never came.
-fn arrived(kind: &str, write: &Value, incoming: &Value, ids: &HashMap<String, String>) -> bool {
-    let mut sent = write["remoteState"].clone();
-    push::resolve(&mut sent, &["projectId"], ids);
-    let name = if kind == "task" { "content" } else { "name" };
-    text(&sent[name]).map(str::trim) == text(&incoming[name])
-        && sent["projectId"] == incoming["projectId"]
-}
-/// Whether Todoist's version replaces a change that it never had.
-fn lost(
-    kind: &str,
-    local: &Value,
-    before: &Value,
-    incoming: &Value,
-    refs: &HashMap<String, String>,
-) -> bool {
-    let Ok(Value::Object(now)) = state::local(kind, local, refs) else {
-        return false;
-    };
-    now.iter()
-        .any(|(k, v)| *v != before[k] && *v != incoming[k])
-}
-/// `old` is a batch that may not be sent again: see `flush`. It tells which
-/// unknown items of Todoist are the ones it created, and which repeating tasks it
-/// already completed.
-fn plan(rows: &[Value], data: &Value, old: &Value) -> Result<Vec<Value>, ()> {
-    let writes = array(&old["writes"])
-        .iter()
-        .filter(|w| !array(&w["requires"]).is_empty())
-        .filter_map(|w| Some(((text(&w["kind"])?, text(&w["localId"])?), w)))
-        .collect::<HashMap<_, _>>();
-    let closed = array(&old["commands"])
-        .iter()
-        .filter(|cmd| cmd["type"] == "item_close")
-        .filter_map(|cmd| remote_id(&cmd["args"]["id"]))
-        .collect::<HashSet<_>>();
-    let mut ids = HashMap::new();
-    let mut refs = HashMap::new();
-    let mut links = HashMap::new();
-    let mut locals = HashMap::new();
-    for row in rows {
-        let k = text(&row["kind"]).ok_or(())?;
-        let key = text(&row["id"]).ok_or(())?;
-        locals.insert(key, row);
-        if let Some(r) = remote_id(&row["remote"]) {
-            refs.insert(key.to_owned(), r.clone());
-            links.insert((k, r), key.to_owned());
+impl<'a> Plan<'a> {
+    fn new(rows: &'a [Value], data: &'a Value) -> Result<Self, ()> {
+        let mut plan = Self {
+            data,
+            rows: HashMap::new(),
+            places: HashMap::new(),
+            links: HashMap::new(),
+            refs: HashMap::new(),
+            left: HashSet::new(),
+            edits: vec![],
+        };
+        for row in rows {
+            let kind = text(&row["kind"]).ok_or(())?;
+            let kind = KINDS.into_iter().find(|k| *k == kind).ok_or(())?;
+            let key = text(&row["id"]).ok_or(())?;
+            plan.rows.insert(key, row);
+            let id = |k: &str| text(&row[k]).map(str::to_owned);
+            let place = Place {
+                project: id("project_id"),
+                section: id("section_id"),
+                parent: id(if kind == "project" {
+                    "parent_project_id"
+                } else {
+                    "parent_task_id"
+                }),
+            };
+            plan.places.insert(key.to_owned(), place);
+            let remote = remote_id(&row["remote"]);
+            plan.refs.insert(
+                key.to_owned(),
+                remote.clone().unwrap_or_else(|| key.to_owned()),
+            );
+            if let Some(remote) = remote {
+                plan.links.insert((kind, remote), key.to_owned());
+            }
         }
+        Ok(plan)
     }
-    let mut edits = vec![];
+    fn link(&mut self, kind: &'static str, remote: &str, id: &str) {
+        self.links.insert((kind, remote.to_owned()), id.to_owned());
+        self.refs.insert(id.to_owned(), remote.to_owned());
+    }
+    fn deleted(&self, id: &str) -> Option<&'a Value> {
+        let row = self.rows.get(id)?;
+        (!row["deleted_at"].is_null()).then_some(*row)
+    }
+    /// Todoist's place. What was deleted of it here comes back for a later change,
+    /// or with `force` for any. None when the item goes with what was deleted.
+    fn place(
+        &mut self,
+        kind: &'static str,
+        raw: &Value,
+        incoming: &Value,
+        force: bool,
+    ) -> Result<Option<Place>, ()> {
+        let belongs = [
+            ("project", &incoming["projectId"]),
+            ("section", &incoming["sectionId"]),
+            (kind, &incoming["parentId"]),
+        ];
+        let belongs = belongs.map(|(kind, id)| remote_id(id).map(|id| (kind, id)));
+        let time = instant(&raw["updated_at"]).or_else(|| instant(&raw["added_at"]));
+        for key in belongs.iter().flatten() {
+            if self.left.contains(key) {
+                return Ok(None);
+            }
+            let id = self.links.get(key).ok_or(())?;
+            if let Some(row) = self.deleted(id)
+                && !force
+                && time.is_some()
+                && time <= instant(&row["deleted_at"])
+            {
+                return Ok(None);
+            }
+        }
+        for (kind, remote) in belongs.iter().flatten() {
+            if self
+                .deleted(&self.links[&(*kind, remote.clone())])
+                .is_some()
+                && !self.restore(kind, remote, true)?
+            {
+                return Ok(None);
+            }
+        }
+        let [project, section, parent] = belongs.map(|key| key.map(|key| self.links[&key].clone()));
+        Ok(Some(Place {
+            project,
+            section,
+            parent,
+        }))
+    }
+    /// A change here may have moved what the item belongs to. It goes along,
+    /// because a section and a parent are always in the same project.
+    fn fit(&self, kind: &str, id: &str, mut place: Place) -> Place {
+        let mut above = place.parent.clone();
+        for _ in 0..self.places.len() {
+            let Some(next) = above else { break };
+            if next == id {
+                place.parent = None;
+                break;
+            }
+            above = self.places.get(&next).and_then(|p| p.parent.clone());
+        }
+        if kind != "task" {
+            return place;
+        }
+        let home = |id: &Option<String>| self.places.get(id.as_deref()?);
+        if let Some(parent) = home(&place.parent)
+            && parent.project != place.project
+        {
+            place.project = parent.project.clone();
+            place.section = parent.section.clone();
+        }
+        if let Some(section) = home(&place.section)
+            && section.project != place.project
+        {
+            if place.parent.is_none() {
+                place.project = section.project.clone();
+            } else {
+                place.section = None;
+            }
+        }
+        place
+    }
+    #[expect(clippy::too_many_arguments)]
+    fn save(
+        &mut self,
+        kind: &'static str,
+        id: &str,
+        remote: &str,
+        state: &Value,
+        raw: &Value,
+        version: &Value,
+        place: Place,
+        lost: bool,
+    ) {
+        let place = self.fit(kind, id, place);
+        self.edits.push(json!({"kind":kind,"id":id,"action":"save","remote":remote,"state":state,"raw":raw,
+ "version":version,"at":instant(&raw["updated_at"]),"project":place.project,"parent":place.parent,"section":place.section,"lost":lost}));
+        self.places.insert(id.to_owned(), place);
+    }
+    /// Keep an item that was deleted here. It comes back as a new one, because the
+    /// deleted one stays deleted. False when Todoist does not show it.
+    fn restore(&mut self, kind: &'static str, remote: &str, force: bool) -> Result<bool, ()> {
+        let raw = array(&self.data[list(kind)])
+            .iter()
+            .find(|raw| remote_id(&raw["id"]).as_deref() == Some(remote));
+        let Some(raw) = raw.filter(|raw| raw["is_deleted"] != true) else {
+            // Only a full read has the items without a change.
+            return if self.data["full_sync"] == true {
+                Ok(false)
+            } else {
+                Err(())
+            };
+        };
+        let incoming = state::remote(kind, raw)?;
+        let row = self.rows[self.links[&(kind, remote.to_owned())].as_str()];
+        let Some(place) = self.place(kind, raw, &incoming, force)? else {
+            return Ok(false);
+        };
+        self.edits.push(json!({"kind":kind,"id":row["id"],"action":"drop","remote":remote,"version":row["version"]}));
+        let id = Uuid::new_v4().to_string();
+        self.link(kind, remote, &id);
+        self.save(
+            kind,
+            &id,
+            remote,
+            &incoming,
+            raw,
+            &Value::Null,
+            place,
+            false,
+        );
+        Ok(true)
+    }
+}
+pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Value>, ()> {
+    let mut old = old::Old::new(batch);
+    let mut plan = Plan::new(rows, data)?;
     let mut deletes = vec![];
     let mut claimed = HashSet::new();
-    for (kind, list) in KINDS
-        .into_iter()
-        .zip(["projects", "labels", "filters", "sections", "items"])
-    {
+    for kind in KINDS {
+        let list = list(kind);
         let mut present = HashSet::new();
         for raw in ordered(array(&data[list]), "parent_id")? {
             let remote = remote_id(&raw["id"]).ok_or(())?;
             present.insert(remote.clone());
             let key = (kind, remote.clone());
-            let current = links
+            let current = plan
+                .links
                 .get(&key)
-                .and_then(|local| locals.get(local.as_str()).copied());
+                .and_then(|local| plan.rows.get(local.as_str()).copied());
             if raw["is_deleted"] == true {
                 if let Some(v) = current
                     && v["is_inbox"] != true
                 {
-                    let write = writes.get(&(kind, text(&v["id"]).unwrap_or_default()));
-                    let lost = write.is_some_and(|w| w["drop"] != true);
+                    let lost = v["deleted_at"].is_null() && old.write(kind, v).is_some();
                     deletes.push(json!({"action":"remove","kind":kind,"id":v["id"],"remote":remote,"version":v["version"],"lost":lost}));
                 }
                 continue;
@@ -138,60 +288,79 @@ fn plan(rows: &[Value], data: &Value, old: &Value) -> Result<Vec<Value>, ()> {
                                     text(&v["name"]).map(str::to_lowercase)
                                         == text(&incoming["name"]).map(str::to_lowercase)
                                 }
-                                _ => writes
-                                    .get(&(kind, text(&v["id"]).unwrap_or_default()))
-                                    .is_some_and(|w| arrived(kind, w, &incoming, &ids)),
+                                _ => old.created(kind, v, &incoming),
                             }
                     })
                 })
                 .unwrap_or(&Value::Null);
+            if !local["deleted_at"].is_null() {
+                if old.outlives(kind, local, raw, &incoming) {
+                    plan.restore(kind, &remote, false)?;
+                }
+                continue;
+            }
             let lid = text(&local["id"])
                 .map(str::to_owned)
                 .unwrap_or_else(|| Uuid::new_v4().to_string());
             claimed.insert(lid.clone());
-            links.insert(key, lid.clone());
-            let mut lose = false;
-            if let Some(write) = writes.get(&(kind, lid.as_str())) {
-                let mut linked = local.clone();
-                let mut before = local["before"].clone();
-                let create = local["remote"].is_null();
-                if create {
-                    linked["remote"] = json!(remote);
-                    before = write["remoteState"].clone();
-                    push::resolve(&mut before, &["projectId", "sectionId", "parentId"], &ids);
-                    ids.insert(
-                        text(&write["remoteRef"]).ok_or(())?.to_owned(),
-                        remote.clone(),
-                    );
-                    refs.insert(lid.clone(), remote.clone());
-                }
-                // The completion of the batch, or the same one made in Todoist. A later
-                // completion here is another one.
-                let done = closed.contains(&remote)
-                    && local["deleted_at"].is_null()
-                    && local["waiting"] == write["syncedAt"]
-                    && before["due"] != incoming["due"];
-                if done {
-                    if let Ok(now) = state::local(kind, local, &refs) {
-                        before["due"] = now["due"].clone();
-                    }
-                } else if !take(&linked, raw, &incoming) {
-                    if create {
-                        // Changed here since. The push sends only the difference.
-                        edits.push(json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":incoming,
- "version":0,"at":instant(&raw["updated_at"]),"syncedAt":write["syncedAt"]}));
-                    }
-                    continue;
-                }
-                lose = lost(kind, local, &before, &incoming, &refs);
-            } else if !take(local, raw, &incoming) {
+            plan.link(kind, &remote, &lid);
+            let write = old.write(kind, local);
+            let settled = if let Some(write) = write {
+                old.linked(write, &remote);
+                let now = state::local(kind, local, &plan.refs)?;
+                Some(old.settle(write, local, now, raw, &incoming))
+            } else if take(local, raw, &incoming) {
+                None
+            } else {
+                continue;
+            };
+            // Todoist's version is what the next push compares with.
+            let rest = settled.as_ref().filter(|s| s.keeps).map(|s| {
+                json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":incoming,
+ "version":0,"at":instant(&raw["updated_at"]),"syncedAt":s.synced})
+            });
+            if let Some(settled) = &settled
+                && settled.keeps
+                && !settled.takes
+            {
+                plan.edits.extend(rest);
                 continue;
             }
-            let project = lookup(&links, "project", &incoming["projectId"])?;
-            let parent = lookup(&links, kind, &incoming["parentId"])?;
-            let section = lookup(&links, "section", &incoming["sectionId"])?;
-            edits.push(json!({"kind":kind,"id":lid,"action":"save","remote":remote,"state":incoming,"raw":raw,
- "version":local["version"],"at":instant(&raw["updated_at"]),"project":project,"parent":parent,"section":section,"lost":lose}));
+            let stays = settled.as_ref().is_some_and(|s| s.stays);
+            let place = if stays {
+                Some(plan.places[&lid].clone())
+            } else {
+                plan.place(kind, raw, &incoming, !local.is_null())?
+            };
+            let Some(place) = place else {
+                plan.links.remove(&key);
+                plan.left.insert(key);
+                continue;
+            };
+            let mut raw = raw.clone();
+            let (state, lost) = match &settled {
+                Some(settled) => (&settled.state, settled.lost),
+                None => (&incoming, false),
+            };
+            // The words of the fields that stay.
+            if state["due"] != incoming["due"] {
+                raw["due"] = json!({"string":local["due_string"],"lang":local["due_lang"]});
+                raw["wallZone"] = local["due_timezone"].clone();
+            }
+            if state["deadline"] != incoming["deadline"] {
+                raw["deadline"] = json!({"lang":local["deadline_lang"]});
+            }
+            plan.save(
+                kind,
+                &lid,
+                &remote,
+                state,
+                &raw,
+                &local["version"],
+                place,
+                lost,
+            );
+            plan.edits.extend(rest);
         }
         if kind == "filter" && data["full_sync"] == true && data[list].is_array() {
             for row in rows.iter().filter(|r| {
@@ -201,8 +370,8 @@ fn plan(rows: &[Value], data: &Value, old: &Value) -> Result<Vec<Value>, ()> {
             }
         }
     }
-    edits.extend(deletes.into_iter().rev());
-    Ok(edits)
+    plan.edits.extend(deletes.into_iter().rev());
+    Ok(plan.edits)
 }
 fn checkpoint(cursor: &Value, data: &Value) -> Result<Value, ()> {
     let mut next = cursor.clone();
@@ -295,7 +464,7 @@ impl Run<'_> {
                     self.failed += 1;
                     self.counts[index][4] += 1;
                 }
-                if edit["action"] == "ack" {
+                if matches!(text(&edit["action"]), Some("ack" | "drop")) {
                     continue;
                 }
                 let col = if edit["action"] == "remove" {
@@ -340,106 +509,5 @@ mod tests {
             &json!({"updated_at":"2026-12-01T12:00:00Z"}),
             &json!({})
         ));
-    }
-    /// An old batch with one change of each kind, and what Todoist has by now.
-    fn old() -> (Vec<Value>, Value) {
-        let due = |day: &str| json!({"date":day,"time":null,"repeat":"every day"});
-        let task = |content: &str| {
-            json!({"content":content,"description":"","projectId":"p","sectionId":null,
- "parentId":null,"priority":1,"labels":[],"due":null,"deadline":null,"duration":null,"checked":false,"childOrder":0})
-        };
-        let row = |id: &str, content: &str| {
-            json!({"kind":"task","id":id,"version":2,"content":content,"description":"","project_id":"home",
- "priority":1,"labels":[],"checked":false,"child_order":0,"updated_at":"2026-12-01T12:00:00"})
-        };
-        let mut edited = row("edited", "Here");
-        edited["remote"] = json!("1");
-        edited["linked"] = json!(1);
-        edited["before"] = task("Before");
-        let mut daily = row("daily", "Daily");
-        daily["remote"] = json!("2");
-        daily["linked"] = json!(1);
-        daily["before"] = task("Daily");
-        daily["before"]["due"] = due("2026-12-01");
-        daily["due_date"] = json!("2026-12-02");
-        daily["due_string"] = json!("every day");
-        daily["due_is_recurring"] = json!(true);
-        daily["waiting"] = json!("2026-12-01T12:00:00+00:00");
-        let project =
-            json!({"kind":"project","id":"home","version":1,"linked":1,"remote":"p","name":"Home"});
-        let rows = vec![project, edited, daily, row("new", "New")];
-        let write = |id: &str, reference: &str, state: Value| {
-            json!({"kind":"task","localId":id,"remoteRef":reference,"localVersion":2,"remoteState":state,
- "requires":["u"],"drop":false,"syncedAt":"2026-12-01T12:00:00+00:00"})
-        };
-        let batch = json!({"commands":[{"type":"item_close","args":{"id":"2"}}],"writes":[
-            write("edited", "1", task("Here")), write("daily", "2", task("Daily")), write("new", "temp", task("New"))]});
-        (rows, batch)
-    }
-    fn item(id: &str, content: &str, at: &str) -> Value {
-        json!({"id":id,"content":content,"project_id":"p","updated_at":at})
-    }
-    fn read(rows: &[Value], batch: &Value, item: Value) -> Vec<Value> {
-        plan(rows, &json!({"items":[item]}), batch).unwrap()
-    }
-    #[test]
-    fn an_old_batch_knows_the_items_it_created() {
-        let (mut rows, batch) = old();
-        let sent = item("3", "New", "2026-12-01T12:00:05Z");
-        let edits = read(&rows, &batch, sent.clone());
-        assert_eq!(edits.len(), 1);
-        assert_eq!(edits[0]["id"], "new");
-        assert_eq!(edits[0]["action"], "save");
-        assert_eq!(edits[0]["lost"], false);
-
-        // A change since then stays, and the push sends the difference.
-        rows[3]["content"] = json!("New and changed");
-        rows[3]["version"] = json!(3);
-        rows[3]["updated_at"] = json!("2026-12-10T12:00:00");
-        let edits = read(&rows, &batch, sent);
-        assert_eq!(edits[0]["id"], "new");
-        assert_eq!(edits[0]["action"], "ack");
-        assert_eq!(edits[0]["version"], 0);
-
-        // Another item, or the same words without an old batch.
-        let other = item("4", "Another", "2026-12-01T12:00:05Z");
-        assert_ne!(read(&rows, &batch, other)[0]["id"], "new");
-        let same = item("3", "New and changed", "2026-12-01T12:00:05Z");
-        assert_ne!(read(&rows, &Value::Null, same)[0]["id"], "new");
-    }
-    #[test]
-    fn an_old_change_gives_way_only_to_a_later_one() {
-        let (rows, batch) = old();
-        let earlier = item("1", "There", "2026-11-30T12:00:00Z");
-        assert!(read(&rows, &batch, earlier).is_empty());
-        let later = item("1", "There", "2026-12-05T12:00:00Z");
-        let edits = read(&rows, &batch, later);
-        assert_eq!(edits[0]["action"], "save");
-        assert_eq!(edits[0]["lost"], true);
-        // It arrived, only the answer did not.
-        let arrived = item("1", "Here", "2026-12-01T12:00:05Z");
-        assert_eq!(read(&rows, &batch, arrived)[0]["lost"], false);
-        let gone = json!({"id":"1","is_deleted":true});
-        let edits = read(&rows, &batch, gone);
-        assert_eq!(edits[0]["action"], "remove");
-        assert_eq!(edits[0]["lost"], true);
-    }
-    #[test]
-    fn an_old_completion_of_a_repeating_task_counts_once() {
-        let (mut rows, batch) = old();
-        let daily = |day: &str| {
-            let mut daily = item("2", "Daily", "2026-12-01T12:00:05Z");
-            daily["due"] = json!({"date":day,"string":"every day","is_recurring":true});
-            daily
-        };
-        // Changed here since, so Todoist's version is not the later one.
-        rows[2]["updated_at"] = json!("2026-12-10T12:00:00");
-        assert!(read(&rows, &batch, daily("2026-12-01")).is_empty());
-        let edits = read(&rows, &batch, daily("2026-12-03"));
-        assert_eq!(edits[0]["action"], "save");
-        assert_eq!(edits[0]["lost"], false);
-        // Completed here once more: that one still has to be sent.
-        rows[2]["waiting"] = json!("2026-12-10T12:00:00+00:00");
-        assert!(read(&rows, &batch, daily("2026-12-03")).is_empty());
     }
 }
