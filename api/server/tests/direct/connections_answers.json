@@ -7989,26 +7989,18 @@
   },
   {
     "body": {
-      "changes": null,
-      "connection": {
-        "canSync": true,
+      "error": {
         "canSyncAt": "<newest +40 min>",
-        "erasedOnDisconnect": null,
-        "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
-        "isSyncing": true,
-        "lastSyncedAt": "<newest -204 min>",
-        "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
-        "name": "Spotify",
-        "service": "spotify",
-        "state": "rate_limited"
-      },
-      "problems": null
+        "code": "rate_limited",
+        "message": "Spotify asked Kamille to wait. Try again in 24 hours."
+      }
     },
     "headers": {
-      "content-type": "application/json"
+      "content-type": "application/json",
+      "retry-after": "86400"
     },
     "request": "connections-failing POST /api/v1/connections/spotify/sync",
-    "status": 200
+    "status": 429
   },
   {
     "body": {
@@ -8047,7 +8039,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +18 min>",
+        "canSyncAt": "<newest +17 min>",
         "erasedOnDisconnect": null,
         "error": "GitHub asked Kamille to slow down. Kamille tries again later.",
         "isSyncing": false,
@@ -8199,7 +8191,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +20 min>",
+        "canSyncAt": "<newest +19 min>",
         "erasedOnDisconnect": {
           "deletedWorkoutCount": 0,
           "photoCount": 0,
@@ -8314,7 +8306,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +22 min>",
+        "canSyncAt": "<newest +21 min>",
         "erasedOnDisconnect": null,
         "error": "Hevy asked Kamille to slow down. Kamille tries again later.",
         "isSyncing": false,
@@ -8369,7 +8361,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +23 min>",
+        "canSyncAt": "<newest +22 min>",
         "erasedOnDisconnect": {
           "deletedWorkoutCount": 0,
           "photoCount": 0,
@@ -8428,7 +8420,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +24 min>",
+        "canSyncAt": "<newest +23 min>",
         "erasedOnDisconnect": null,
         "error": null,
         "isSyncing": false,
@@ -8522,7 +8514,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +25 min>",
+        "canSyncAt": "<newest +24 min>",
         "error": "The sync was interrupted. Kamille tries again on the next sync.",
         "isSyncing": false,
         "lastSyncedAt": "<newest -402 min>",
@@ -8570,7 +8562,7 @@
   {
     "body": {
       "canReadLikedSongs": false,
-      "canSyncAt": "<newest +26 min>",
+      "canSyncAt": "<newest +25 min>",
       "historyDays": 30,
       "isSyncing": false,
       "lastSyncedAt": "<newest -404 min>",
@@ -8714,7 +8706,6 @@
       "connections-failing github sync, manual",
       "connections-failing hardcover sync, manual",
       "connections-failing hevy sync, manual",
-      "connections-failing spotify sync, manual",
       "connections-failing strava sync, manual",
       "connections-failing whoop sync, manual",
       "connections-full spotify sync, manual",
@@ -9472,7 +9463,7 @@
       "items": [
         {
           "canSync": true,
-          "canSyncAt": "<newest +18 min>",
+          "canSyncAt": "<newest +17 min>",
           "erasedOnDisconnect": null,
           "error": "GitHub asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
@@ -9484,7 +9475,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +19 min>",
+          "canSyncAt": "<newest +18 min>",
           "erasedOnDisconnect": null,
           "error": "The sync failed. Kamille tries again on the next sync.",
           "isSyncing": false,
@@ -9511,7 +9502,7 @@
           "canSyncAt": "<newest +40 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
-          "isSyncing": true,
+          "isSyncing": false,
           "lastSyncedAt": "<newest -204 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
           "name": "Spotify",
@@ -9520,7 +9511,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +20 min>",
+          "canSyncAt": "<newest +19 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -9660,7 +9651,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +25 min>",
+          "canSyncAt": "<newest +24 min>",
           "erasedOnDisconnect": null,
           "error": "The sync was interrupted. Kamille tries again on the next sync.",
           "isSyncing": false,
@@ -9672,7 +9663,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +22 min>",
+          "canSyncAt": "<newest +21 min>",
           "erasedOnDisconnect": null,
           "error": "Hevy asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
@@ -9684,7 +9675,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +26 min>",
+          "canSyncAt": "<newest +25 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify was disconnected during the sync.",
           "isSyncing": false,
@@ -9696,7 +9687,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +23 min>",
+          "canSyncAt": "<newest +22 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -9712,7 +9703,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +24 min>",
+          "canSyncAt": "<newest +23 min>",
           "erasedOnDisconnect": null,
           "error": null,
           "isSyncing": false,
@@ -9832,12 +9823,12 @@
         {
           "changes": "1 change added, 2 updated",
           "error": null,
-          "finishedAt": "<newest +27 min>",
+          "finishedAt": "<newest +26 min>",
           "id": "<id 7>",
           "problems": null,
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +26 min>",
+          "startedAt": "<newest +25 min>",
           "status": "done"
         },
         {
@@ -9984,57 +9975,46 @@
         {
           "changes": "3 contributions added",
           "error": null,
-          "finishedAt": "<newest +28 min>",
+          "finishedAt": "<newest +27 min>",
           "id": "<id 11>",
           "problems": "2 contributions couldn't be imported",
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +27 min>",
+          "startedAt": "<newest +26 min>",
           "status": "done"
         },
         {
           "changes": null,
           "error": "The sync failed. Kamille tries again on the next sync.",
-          "finishedAt": "<newest +21 min>",
+          "finishedAt": "<newest +20 min>",
           "id": "<id 12>",
           "problems": null,
           "provider": "whoop",
           "providerName": "Whoop",
-          "startedAt": "<newest +20 min>",
+          "startedAt": "<newest +19 min>",
           "status": "failed"
         },
         {
           "changes": null,
           "error": "The sync failed. Kamille tries again on the next sync.",
-          "finishedAt": "<newest +19 min>",
+          "finishedAt": "<newest +18 min>",
           "id": "<id 13>",
           "problems": null,
           "provider": "hardcover",
           "providerName": "Hardcover",
-          "startedAt": "<newest +18 min>",
+          "startedAt": "<newest +17 min>",
           "status": "failed"
         },
         {
           "changes": "3 contributions added",
           "error": null,
-          "finishedAt": "<newest +18 min>",
+          "finishedAt": "<newest +17 min>",
           "id": "<id 14>",
           "problems": "2 contributions couldn't be imported",
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +17 min>",
-          "status": "done"
-        },
-        {
-          "changes": null,
-          "error": null,
-          "finishedAt": null,
-          "id": "<id 15>",
-          "problems": null,
-          "provider": "spotify",
-          "providerName": "Spotify",
           "startedAt": "<newest +16 min>",
-          "status": "running"
+          "status": "done"
         },
         {
           "changes": null,
@@ -10080,10 +10060,6 @@
           "slug": "hardcover"
         },
         {
-          "name": "Spotify",
-          "slug": "spotify"
-        },
-        {
           "name": "Strava",
           "slug": "strava"
         },
@@ -10107,7 +10083,7 @@
           "changes": "1 change added, 2 updated",
           "error": null,
           "finishedAt": "<newest +15 min>",
-          "id": "<id 16>",
+          "id": "<id 15>",
           "problems": null,
           "provider": "strava",
           "providerName": "Strava",
@@ -10118,7 +10094,7 @@
           "changes": "1 change added, 2 updated",
           "error": null,
           "finishedAt": "<newest +13 min>",
-          "id": "<id 17>",
+          "id": "<id 16>",
           "problems": null,
           "provider": "spotify",
           "providerName": "Spotify",
@@ -10195,33 +10171,22 @@
         {
           "changes": "1 change added, 2 updated",
           "error": null,
-          "finishedAt": "<newest +29 min>",
-          "id": "<id 18>",
+          "finishedAt": "<newest +28 min>",
+          "id": "<id 17>",
           "problems": null,
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +28 min>",
-          "status": "done"
-        },
-        {
-          "changes": "1 change added, 2 updated",
-          "error": null,
-          "finishedAt": "<newest +26 min>",
-          "id": "<id 19>",
-          "problems": null,
-          "provider": "spotify",
-          "providerName": "Spotify",
-          "startedAt": "<newest +25 min>",
+          "startedAt": "<newest +27 min>",
           "status": "done"
         },
         {
           "changes": "1 change added, 2 updated",
           "error": null,
           "finishedAt": "<newest +25 min>",
-          "id": "<id 20>",
+          "id": "<id 18>",
           "problems": null,
-          "provider": "hardcover",
-          "providerName": "Hardcover",
+          "provider": "spotify",
+          "providerName": "Spotify",
           "startedAt": "<newest +24 min>",
           "status": "done"
         },
@@ -10229,10 +10194,10 @@
           "changes": "1 change added, 2 updated",
           "error": null,
           "finishedAt": "<newest +24 min>",
-          "id": "<id 21>",
+          "id": "<id 19>",
           "problems": null,
-          "provider": "whoop",
-          "providerName": "Whoop",
+          "provider": "hardcover",
+          "providerName": "Hardcover",
           "startedAt": "<newest +23 min>",
           "status": "done"
         },
@@ -10240,22 +10205,33 @@
           "changes": "1 change added, 2 updated",
           "error": null,
           "finishedAt": "<newest +23 min>",
-          "id": "<id 22>",
+          "id": "<id 20>",
+          "problems": null,
+          "provider": "whoop",
+          "providerName": "Whoop",
+          "startedAt": "<newest +22 min>",
+          "status": "done"
+        },
+        {
+          "changes": "1 change added, 2 updated",
+          "error": null,
+          "finishedAt": "<newest +22 min>",
+          "id": "<id 21>",
           "problems": null,
           "provider": "strava",
           "providerName": "Strava",
-          "startedAt": "<newest +22 min>",
+          "startedAt": "<newest +21 min>",
           "status": "done"
         },
         {
           "changes": "1 workout for Hevy sent to Hevy",
           "error": null,
-          "finishedAt": "<newest +22 min>",
-          "id": "<id 23>",
+          "finishedAt": "<newest +21 min>",
+          "id": "<id 22>",
           "problems": "1 workout for Hevy couldn't be sent to Hevy",
           "provider": "hevy",
           "providerName": "Hevy",
-          "startedAt": "<newest +21 min>",
+          "startedAt": "<newest +20 min>",
           "status": "done"
         },
         {
@@ -12409,12 +12385,12 @@
         {
           "changes": "1 change added, 2 updated",
           "error": null,
-          "finishedAt": "<newest +27 min>",
+          "finishedAt": "<newest +26 min>",
           "id": "<id 7>",
           "problems": null,
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +26 min>",
+          "startedAt": "<newest +25 min>",
           "status": "done"
         },
         {
@@ -13397,7 +13373,7 @@
           "canSyncAt": "<newest +40 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
-          "isSyncing": true,
+          "isSyncing": false,
           "lastSyncedAt": "<newest -204 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
           "name": "Spotify",
@@ -13406,7 +13382,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +20 min>",
+          "canSyncAt": "<newest +19 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -13534,7 +13510,7 @@
       "items": [
         {
           "canSync": true,
-          "canSyncAt": "<newest +22 min>",
+          "canSyncAt": "<newest +21 min>",
           "erasedOnDisconnect": null,
           "error": "Hevy asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
@@ -13546,7 +13522,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +26 min>",
+          "canSyncAt": "<newest +25 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify was disconnected during the sync.",
           "isSyncing": false,
@@ -13558,7 +13534,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +23 min>",
+          "canSyncAt": "<newest +22 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -13586,7 +13562,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +24 min>",
+          "canSyncAt": "<newest +23 min>",
           "erasedOnDisconnect": null,
           "error": null,
           "isSyncing": false,
@@ -13755,7 +13731,7 @@
           "displayName": "Todoist",
           "docsUrl": null,
           "enabled": true,
-          "id": "<id 24>",
+          "id": "<id 23>",
           "oauthScopes": null,
           "slug": "todoist",
           "updatedAt": "<a time>",
@@ -13892,7 +13868,7 @@
       },
       "connection": {
         "canSync": true,
-        "canSyncAt": "<newest +31 min>",
+        "canSyncAt": "<newest +30 min>",
         "erasedOnDisconnect": null,
         "error": "Todoist didn't respond. Kamille tries again on the next sync.",
         "isSyncing": false,
@@ -15386,7 +15362,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +30 min>",
+          "canSyncAt": "<newest +29 min>",
           "erasedOnDisconnect": null,
           "error": null,
           "isSyncing": false,
@@ -15446,7 +15422,7 @@
       "items": [
         {
           "canSync": true,
-          "canSyncAt": "<newest +20 min>",
+          "canSyncAt": "<newest +19 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -15598,7 +15574,7 @@
       "items": [
         {
           "canSync": true,
-          "canSyncAt": "<newest +23 min>",
+          "canSyncAt": "<newest +22 min>",
           "erasedOnDisconnect": {
             "deletedWorkoutCount": 0,
             "photoCount": 0,
@@ -15614,7 +15590,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +31 min>",
+          "canSyncAt": "<newest +30 min>",
           "erasedOnDisconnect": null,
           "error": "Todoist didn't respond. Kamille tries again on the next sync.",
           "isSyncing": false,
@@ -15626,7 +15602,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +24 min>",
+          "canSyncAt": "<newest +23 min>",
           "erasedOnDisconnect": null,
           "error": null,
           "isSyncing": false,
@@ -15758,23 +15734,23 @@
         {
           "changes": "1 change added, 2 updated",
           "error": null,
-          "finishedAt": "<newest +30 min>",
-          "id": "<id 25>",
+          "finishedAt": "<newest +29 min>",
+          "id": "<id 24>",
           "problems": null,
           "provider": "todoist",
           "providerName": "Todoist",
-          "startedAt": "<newest +29 min>",
+          "startedAt": "<newest +28 min>",
           "status": "done"
         },
         {
           "changes": "1 change added, 2 updated",
           "error": null,
-          "finishedAt": "<newest +27 min>",
+          "finishedAt": "<newest +26 min>",
           "id": "<id 7>",
           "problems": null,
           "provider": "github",
           "providerName": "GitHub",
-          "startedAt": "<newest +26 min>",
+          "startedAt": "<newest +25 min>",
           "status": "done"
         },
         {

@@ -192,7 +192,6 @@ fn synced(person: &str, service: &str) -> Option<(&'static str, Value, Value)> {
         ),
         (FAILING, "hardcover") => ("error", counts, Value::Null),
         (FAILING, "hevy") => return None,
-        (FAILING, "spotify") => ("running", Value::Null, Value::Null),
         (FAILING, "strava") => ("ok", Value::Null, Value::Null),
         (FAILING, "whoop") => ("lost", Value::Null, Value::Null),
         (OLDER, "hevy") => (
