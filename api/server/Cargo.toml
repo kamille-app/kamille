@@ -17,6 +17,7 @@ queue-rehearsal = [
   "kamille-imports/queue-rehearsal",
   "kamille-music/queue-rehearsal",
   "kamille-nutrition/queue-rehearsal",
+  "kamille-platform/queue-rehearsal",
   "kamille-productivity/queue-rehearsal",
   "kamille-social/queue-rehearsal",
   "kamille-watching/queue-rehearsal",

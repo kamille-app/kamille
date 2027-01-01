@@ -496,10 +496,16 @@ a new name.
    in `others` or in a function of its own. That part of the
    [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
    fails when one has no handler or did not run. An outside service has a local stand-in
-   there: wrap its address in `service`. A feature crate has its own
-   function of that name, as in
-   [the music jobs](../api/crates/music/src/inbound/jobs/spotify/mod.rs), and the
-   rehearsal sets where it points.
+   there: write its address as
+   `kamille_platform::outside::service("https://…")`. In a normal build that is the
+   address itself. `python3 scripts/outside.py` fails when an address is written
+   without it and is not on its list of exceptions.
+
+   To start the real program against a stand-in, build it with `queue-rehearsal` and set
+   `KAMILLE_REHEARSAL_STAND_IN` to the stand-in's address, such as `127.0.0.1:4000`. Only
+   an address of the same machine is accepted, and if a proxy is set too, `NO_PROXY` has
+   to list that address. Without the setting nothing answers. A build without the feature
+   does not know the setting, and a release build with the feature does not compile.
 
 In a feature crate the handler is a plain function that takes the pool and the data of the job.
 It does not know the queue. If it has to add another job or send a push message, it returns what
@@ -624,7 +630,8 @@ files has no test. Run it on the old code twice and commit the result.
 | Place | What | If you forget |
 | --- | --- | --- |
 | `Cargo.toml` of the crate | What the files use, and `test-sessions` of `platform` for tests | It does not compile |
-| `queue-rehearsal` of the crate | Nothing, unless a job calls an outside service. Then the rehearsal gives the job the address of a stand-in. Follow `REHEARSAL` in [music](../api/crates/music/src/inbound/jobs/spotify/mod.rs). | The queue rehearsal does not compile |
+| `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
+| [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
 | [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401 |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. | It does not compile, or the queue rehearsal fails |

@@ -2098,6 +2098,7 @@ name = "kamille-books"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2106,6 +2107,7 @@ name = "kamille-connections"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2114,6 +2116,7 @@ name = "kamille-fitness"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2122,6 +2125,7 @@ name = "kamille-health"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2130,6 +2134,7 @@ name = "kamille-identity"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2138,6 +2143,7 @@ name = "kamille-imports"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2168,6 +2174,7 @@ name = "kamille-nutrition"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2199,6 +2206,7 @@ name = "kamille-productivity"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2219,6 +2227,7 @@ name = "kamille-social"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 
@@ -2227,6 +2236,7 @@ name = "kamille-watching"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "kamille-platform",
  "sqlx",
 ]
 

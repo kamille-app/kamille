@@ -6,7 +6,7 @@ use crate::{
     integration_key::Key,
     todoist_refresh::{Claim, HANDOVER, POLL, SETTLE, claim, turn},
 };
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use reqwest::Client;
 use tokio::time::{Instant, sleep, timeout};
 
@@ -18,7 +18,7 @@ impl Transport {
     pub(super) fn new() -> Result<Self, ()> {
         Ok(Self {
             client: client().ok_or(())?,
-            origin: crate::jobs::service("https://api.todoist.com").into(),
+            origin: outside::service("https://api.todoist.com").into(),
         })
     }
     #[cfg(feature = "queue-rehearsal")]
