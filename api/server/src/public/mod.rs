@@ -46,9 +46,6 @@ pub(crate) mod app_imports;
 mod app_social;
 pub(crate) mod social;
 
-// health
-mod weather;
-
 // fitness
 pub(crate) mod app_fitness;
 mod fitness;
@@ -168,12 +165,6 @@ fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<P
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         // The server itself
         .merge(week::routes().route_layer(middleware::from_fn(reads::<false>)))
-        // health
-        .merge(
-            weather::routes()
-                .route("/api/settings/weather", get(settings::weather))
-                .route_layer(middleware::from_fn(reads::<false>)),
-        )
         // The server itself
         .route(
             "/api/notifications/read",
@@ -234,7 +225,7 @@ fn phone(access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         // The server itself
         .merge(app_home::routes())
-        .merge(features::app())
+        .merge(features::app(access))
         // nutrition
         .merge(app_nutrition::routes().route_layer(middleware::from_fn(reads::<true>)))
         // social

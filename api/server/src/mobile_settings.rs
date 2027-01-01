@@ -16,7 +16,7 @@ use crate::{
     js_trim,
     mobile::fitness_preferences_of,
     not_found, notice_settings, nutrition,
-    settings::{Fitness, Social, Weather},
+    settings::{Fitness, Social},
     watching,
 };
 
@@ -53,13 +53,8 @@ fn profile(id: &str, row: Profile) -> Value {
     }
     .response()
     .settings;
-    let temperature = Weather {
-        temperature_unit: row.temperature,
-        fitness_distance_unit: row.distance.clone(),
-        ..Default::default()
-    }
-    .response()
-    .temperature_unit;
+    let temperature =
+        kamille_health::temperature_unit(row.temperature.as_deref(), row.distance.as_deref());
     let units = Fitness {
         fitness_weight_unit: row.weight,
         fitness_distance_unit: row.distance,
