@@ -4603,16 +4603,6 @@
   },
   {
     "body": {
-      "error": "Unknown service"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-full GET /api/integrations/sync-history?provider=google-calendar",
-    "status": 400
-  },
-  {
-    "body": {
       "error": "Invalid sync history query"
     },
     "headers": {
@@ -4822,7 +4812,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full GET /api/v1/connections/syncs?service=google-calendar",
+    "request": "connections-full GET /api/v1/connections/syncs?service=other",
     "status": 422
   },
   {
@@ -7481,32 +7471,6 @@
   {
     "body": {
       "viewerState": {
-        "canViewActivities": false,
-        "isOwner": false,
-        "relationship": "none"
-      }
-    },
-    "headers": {
-      "content-type": "application/json",
-      "cross-origin-resource-policy": "same-origin"
-    },
-    "request": "connections-failing GET /api/social/profile/connections-full",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": null,
-      "relationship": "none"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing GET /api/v1/profiles/connections-full",
-    "status": 200
-  },
-  {
-    "body": {
-      "viewerState": {
         "canViewActivities": true,
         "isOwner": false,
         "relationship": "friends"
@@ -7569,45 +7533,6 @@
       "content-type": "application/json"
     },
     "request": "connections-full GET /api/v1/profiles/connections-failing",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": {
-        "last30Days": {
-          "comments": 0,
-          "commits": 12,
-          "issuesOpened": 0,
-          "prsClosed": 0,
-          "prsMerged": 0,
-          "prsOpened": 0,
-          "reviews": 0
-        }
-      },
-      "viewerState": {
-        "canViewActivities": true,
-        "isOwner": true,
-        "relationship": "self"
-      }
-    },
-    "headers": {
-      "content-type": "application/json",
-      "cross-origin-resource-policy": "same-origin"
-    },
-    "request": "connections-failing GET /api/social/profile/connections-failing",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": {
-        "contributionsLast30Days": 12
-      },
-      "relationship": "self"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing GET /api/v1/profiles/connections-failing",
     "status": 200
   },
   {
@@ -7703,32 +7628,6 @@
   },
   {
     "body": {
-      "viewerState": {
-        "canViewActivities": false,
-        "isOwner": false,
-        "relationship": "none"
-      }
-    },
-    "headers": {
-      "content-type": "application/json",
-      "cross-origin-resource-policy": "same-origin"
-    },
-    "request": "connections-failing GET /api/social/profile/connections-full",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": null,
-      "relationship": "none"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing GET /api/v1/profiles/connections-full",
-    "status": 200
-  },
-  {
-    "body": {
       "github": {
         "last30Days": {
           "comments": 0,
@@ -7805,45 +7704,6 @@
       "content-type": "application/json"
     },
     "request": "connections-full GET /api/v1/profiles/connections-failing",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": {
-        "last30Days": {
-          "comments": 0,
-          "commits": 12,
-          "issuesOpened": 0,
-          "prsClosed": 0,
-          "prsMerged": 0,
-          "prsOpened": 0,
-          "reviews": 0
-        }
-      },
-      "viewerState": {
-        "canViewActivities": true,
-        "isOwner": true,
-        "relationship": "self"
-      }
-    },
-    "headers": {
-      "content-type": "application/json",
-      "cross-origin-resource-policy": "same-origin"
-    },
-    "request": "connections-failing GET /api/social/profile/connections-failing",
-    "status": 200
-  },
-  {
-    "body": {
-      "github": {
-        "contributionsLast30Days": 12
-      },
-      "relationship": "self"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing GET /api/v1/profiles/connections-failing",
     "status": 200
   },
   {
@@ -8152,118 +8012,6 @@
   },
   {
     "body": {
-      "changes": {
-        "addedCount": 3,
-        "unchangedCount": 1,
-        "updatedCount": 2
-      },
-      "connection": {
-        "canSync": true,
-        "canSyncAt": "<newest +18 min>",
-        "erasedOnDisconnect": null,
-        "error": "GitHub asked Kamille to slow down. Kamille tries again later.",
-        "isSyncing": false,
-        "lastSyncedAt": "<newest -201 min>",
-        "manageUrl": "https://kamille.app/dashboard/integrations#github",
-        "name": "GitHub",
-        "service": "github",
-        "state": "rate_limited"
-      },
-      "problems": "2 contributions couldn't be imported"
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/github/sync",
-    "status": 200
-  },
-  {
-    "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/hardcover/sync",
-    "status": 503
-  },
-  {
-    "body": {
-      "changes": {
-        "addedCount": 0,
-        "unchangedCount": 0,
-        "updatedCount": 0
-      },
-      "connection": {
-        "canSync": true,
-        "canSyncAt": "<newest +20 min>",
-        "erasedOnDisconnect": {
-          "deletedWorkoutCount": 0,
-          "photoCount": 0,
-          "workoutCount": 0
-        },
-        "error": "Strava asked Kamille to slow down. Kamille tries again later.",
-        "isSyncing": false,
-        "lastSyncedAt": "<newest -205 min>",
-        "manageUrl": "https://kamille.app/dashboard/integrations#strava",
-        "name": "Strava",
-        "service": "strava",
-        "state": "rate_limited"
-      },
-      "problems": null
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/strava/sync",
-    "status": 200
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_connected",
-        "message": "Todoist is not connected.",
-        "service": "todoist"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/todoist/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "needs_reconnect",
-        "message": "Whoop needs to be reconnected.",
-        "service": "whoop"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/whoop/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_found",
-        "message": "There is no such connection."
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-failing POST /api/v1/connections/google-calendar/sync",
-    "status": 404
-  },
-  {
-    "body": {
       "error": {
         "code": "not_connected",
         "message": "GitHub is not connected.",
@@ -8289,6 +8037,33 @@
     },
     "request": "connections-friend POST /api/v1/connections/github/sync",
     "status": 409
+  },
+  {
+    "body": {
+      "changes": {
+        "addedCount": 3,
+        "unchangedCount": 1,
+        "updatedCount": 2
+      },
+      "connection": {
+        "canSync": true,
+        "canSyncAt": "<newest +18 min>",
+        "erasedOnDisconnect": null,
+        "error": "GitHub asked Kamille to slow down. Kamille tries again later.",
+        "isSyncing": false,
+        "lastSyncedAt": "<newest -201 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#github",
+        "name": "GitHub",
+        "service": "github",
+        "state": "rate_limited"
+      },
+      "problems": "2 contributions couldn't be imported"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-failing POST /api/v1/connections/github/sync",
+    "status": 200
   },
   {
     "body": {
@@ -8321,112 +8096,15 @@
   {
     "body": {
       "error": {
-        "code": "needs_reconnect",
-        "message": "Strava needs to be reconnected.",
-        "service": "strava"
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-ended POST /api/v1/connections/strava/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_connected",
-        "message": "Strava is not connected.",
-        "service": "strava"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-friend POST /api/v1/connections/strava/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_connected",
-        "message": "Todoist is not connected.",
-        "service": "todoist"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-ended POST /api/v1/connections/todoist/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_connected",
-        "message": "Todoist is not connected.",
-        "service": "todoist"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-friend POST /api/v1/connections/todoist/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "needs_reconnect",
-        "message": "Whoop needs to be reconnected.",
-        "service": "whoop"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-ended POST /api/v1/connections/whoop/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_connected",
-        "message": "Whoop is not connected.",
-        "service": "whoop"
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-friend POST /api/v1/connections/whoop/sync",
-    "status": 409
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_found",
-        "message": "There is no such connection."
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-ended POST /api/v1/connections/google-calendar/sync",
-    "status": 404
-  },
-  {
-    "body": {
-      "error": {
-        "code": "not_found",
-        "message": "There is no such connection."
-      }
-    },
-    "headers": {
-      "content-type": "application/json"
-    },
-    "request": "connections-friend POST /api/v1/connections/google-calendar/sync",
-    "status": 404
+    "request": "connections-failing POST /api/v1/connections/hardcover/sync",
+    "status": 503
   },
   {
     "body": {
@@ -8482,6 +8160,149 @@
       "content-type": "application/json"
     },
     "request": "connections-friend POST /api/v1/connections/spotify/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "needs_reconnect",
+        "message": "Strava needs to be reconnected.",
+        "service": "strava"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-ended POST /api/v1/connections/strava/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_connected",
+        "message": "Strava is not connected.",
+        "service": "strava"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-friend POST /api/v1/connections/strava/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "changes": {
+        "addedCount": 0,
+        "unchangedCount": 0,
+        "updatedCount": 0
+      },
+      "connection": {
+        "canSync": true,
+        "canSyncAt": "<newest +20 min>",
+        "erasedOnDisconnect": {
+          "deletedWorkoutCount": 0,
+          "photoCount": 0,
+          "workoutCount": 0
+        },
+        "error": "Strava asked Kamille to slow down. Kamille tries again later.",
+        "isSyncing": false,
+        "lastSyncedAt": "<newest -205 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+        "name": "Strava",
+        "service": "strava",
+        "state": "rate_limited"
+      },
+      "problems": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-failing POST /api/v1/connections/strava/sync",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_connected",
+        "message": "Todoist is not connected.",
+        "service": "todoist"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-ended POST /api/v1/connections/todoist/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_connected",
+        "message": "Todoist is not connected.",
+        "service": "todoist"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-friend POST /api/v1/connections/todoist/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_connected",
+        "message": "Todoist is not connected.",
+        "service": "todoist"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-failing POST /api/v1/connections/todoist/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "needs_reconnect",
+        "message": "Whoop needs to be reconnected.",
+        "service": "whoop"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-ended POST /api/v1/connections/whoop/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_connected",
+        "message": "Whoop is not connected.",
+        "service": "whoop"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-friend POST /api/v1/connections/whoop/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "needs_reconnect",
+        "message": "Whoop needs to be reconnected.",
+        "service": "whoop"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-failing POST /api/v1/connections/whoop/sync",
     "status": 409
   },
   {
@@ -8872,6 +8693,19 @@
     },
     "request": "connections-friend POST /api/v1/books/sync",
     "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "There is no such connection."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-friend POST /api/v1/connections/other/sync",
+    "status": 404
   },
   {
     "workers were asked for": [
@@ -11532,6 +11366,45 @@
       ],
       "x-content-type-options": "nosniff"
     },
+    "request": "connections-friend GET /api/integrations/strava/connect",
+    "status": 302
+  },
+  {
+    "headers": {
+      "cache-control": "private, no-store",
+      "location": "/dashboard/integrations?error=strava",
+      "referrer-policy": "no-referrer",
+      "set-cookie": [
+        "strava_oauth_state=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure"
+      ],
+      "x-content-type-options": "nosniff"
+    },
+    "request": "connections-friend GET /api/integrations/strava/callback?code=ok&state=STATE&scope=read,activity:read_all",
+    "status": 302
+  },
+  {
+    "headers": {
+      "cache-control": "private, no-store",
+      "location": "/dashboard/integrations?error=strava",
+      "referrer-policy": "no-referrer",
+      "set-cookie": [
+        "strava_oauth_state=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure"
+      ],
+      "x-content-type-options": "nosniff"
+    },
+    "request": "connections-friend GET /api/integrations/strava/callback?code=ok&state=STATE&scope=read,activity:read_all",
+    "status": 302
+  },
+  {
+    "headers": {
+      "cache-control": "private, no-store",
+      "location": "https://www.strava.com/oauth/authorize?client_id=synthetic-id&redirect_uri=https%3A%2F%2Fkamille.app%2Fapi%2Fintegrations%2Fstrava%2Fcallback&response_type=code&scope=read%2Cactivity%3Aread_all&approval_prompt=force&state=<state of 64 characters>",
+      "referrer-policy": "no-referrer",
+      "set-cookie": [
+        "strava_oauth_state=<state of 64 characters>; HttpOnly; Path=/; Max-Age=600; SameSite=Lax; Secure"
+      ],
+      "x-content-type-options": "nosniff"
+    },
     "request": "connections-friend GET /api/integrations/strava/connect (same-origin)",
     "status": 302
   },
@@ -11572,6 +11445,9 @@
     ]
   },
   {
+    "step": "A key of Hevy"
+  },
+  {
     "body": {
       "success": true
     },
@@ -11608,7 +11484,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full POST /api/integrations/hevy/connect {\"key\":\"synthetic-ok\"}",
+    "request": "connections-full POST /api/integrations/hevy/connect {\"apiKey\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
     "status": 400
   },
   {
@@ -11618,7 +11494,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full POST /api/integrations/hevy/connect {\"apiKey\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "request": "connections-full POST /api/integrations/hevy/connect {\"key\":\"synthetic-ok\"}",
     "status": 400
   },
   {
@@ -11688,7 +11564,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full PUT /api/v1/fitness/connections/hevy {\"key\":\"synthetic-ok\"}",
+    "request": "connections-full PUT /api/v1/fitness/connections/hevy {\"apiKey\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
     "status": 422
   },
   {
@@ -11707,7 +11583,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full PUT /api/v1/fitness/connections/hevy {\"apiKey\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+    "request": "connections-full PUT /api/v1/fitness/connections/hevy {\"key\":\"synthetic-ok\"}",
     "status": 422
   },
   {
@@ -11743,7 +11619,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full POST /api/integrations/connect/strava null",
+    "request": "connections-full POST /api/integrations/connect/strava",
     "status": 501
   },
   {
@@ -11763,7 +11639,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "connections-full POST /api/integrations/connect/other null",
+    "request": "connections-full POST /api/integrations/connect/other",
     "status": 404
   },
   {
@@ -12851,6 +12727,562 @@
       "connections-full whoop unlink",
       "connections-full whoop unlink"
     ]
+  },
+  {
+    "step": "The database is busy"
+  },
+  {
+    "body": {
+      "error": "Failed to fetch accounts"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/accounts",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Failed to fetch providers"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/providers",
+    "status": 500
+  },
+  {
+    "body": {
+      "available": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Failed to load GitHub sharing"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/github/sharing",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Failed to count Strava data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/strava/stored",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Couldn't load sync history"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/sync-history",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Could not update integration"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/strava/connect",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/connections",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/connections/syncs",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/fitness/connections",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/fitness/connections/whoop/syncs",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "5"
+    },
+    "request": "connections-full GET /api/v1/books/syncs",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "5"
+    },
+    "request": "connections-full GET /api/v1/settings",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": "Sync unavailable"
+    },
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "5"
+    },
+    "request": "connections-full POST /api/integrations/strava/sync",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": "Could not update integration"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full POST /api/integrations/disconnect/strava",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Could not update integration"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full POST /api/integrations/github/sharing",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": "Could not update integration"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full PATCH /api/integrations/hevy/settings",
+    "status": 500
+  },
+  {
+    "body": "",
+    "headers": {
+      "location": "/dashboard/productivity?tab=github"
+    },
+    "request": "connections-full GET /api/integrations/github/setup?installation_id=1&setup_action=install",
+    "status": 302
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "retry-after": "5"
+    },
+    "request": "connections-full POST /api/v1/connections/strava/sync",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full DELETE /api/v1/connections/github",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full DELETE /api/v1/connections/spotify",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full DELETE /api/v1/fitness/connections/hevy",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full DELETE /api/v1/fitness/connections/strava",
+    "status": 503
+  },
+  {
+    "workers were asked for": []
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/accounts",
+    "status": 401
+  },
+  {
+    "body": {
+      "accounts": [
+        {
+          "externalAccountId": null,
+          "id": "cc110000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -101 min>",
+          "provider": {
+            "category": "tasks",
+            "displayName": "GitHub",
+            "slug": "github"
+          },
+          "providerSlug": "github",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": null
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc120000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -102 min>",
+          "provider": {
+            "category": "reading",
+            "displayName": "Hardcover",
+            "slug": "hardcover"
+          },
+          "providerSlug": "hardcover",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": null
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc130000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -103 min>",
+          "provider": {
+            "category": "fitness",
+            "displayName": "Hevy",
+            "slug": "hevy"
+          },
+          "providerSlug": "hevy",
+          "settings": {
+            "sendWorkouts": false
+          },
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": null
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc140000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -104 min>",
+          "provider": {
+            "category": "media",
+            "displayName": "Spotify",
+            "slug": "spotify"
+          },
+          "providerSlug": "spotify",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok",
+            "waiting": {
+              "at": "<newest +40 min>",
+              "what": "Playlists"
+            }
+          },
+          "syncContinuesAt": null
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc150000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -105 min>",
+          "provider": {
+            "category": "fitness",
+            "displayName": "Strava",
+            "slug": "strava"
+          },
+          "providerSlug": "strava",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": "<newest +30 min>",
+          "syncIsCatchingUp": true
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc160000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": "<newest -106 min>",
+          "provider": {
+            "category": "tasks",
+            "displayName": "Todoist",
+            "slug": "todoist"
+          },
+          "providerSlug": "todoist",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": null
+        },
+        {
+          "externalAccountId": null,
+          "id": "cc170000-0000-4000-8000-000000000000",
+          "lastError": null,
+          "lastSyncedAt": null,
+          "provider": {
+            "category": "health",
+            "displayName": "Whoop",
+            "slug": "whoop"
+          },
+          "providerSlug": "whoop",
+          "settings": {},
+          "status": "connected",
+          "sync": {
+            "lastError": null,
+            "lastStatus": "ok"
+          },
+          "syncContinuesAt": null,
+          "syncIsCatchingUp": true
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/integrations/accounts",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/connections",
+    "status": 401
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "canSync": true,
+          "canSyncAt": null,
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": true,
+          "lastSyncedAt": "<newest -101 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": null,
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": true,
+          "lastSyncedAt": "<newest -102 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": "<newest +1 min>",
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": "<newest -103 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": "<newest +12 min>",
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": "<newest -104 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": "<newest +14 min>",
+          "erasedOnDisconnect": {
+            "deletedWorkoutCount": 2,
+            "photoCount": 1,
+            "workoutCount": 4
+          },
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": "<newest -105 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": "<newest +16 min>",
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "connected"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/connections",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/sharing",
+    "status": 401
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "connections-full GET /api/integrations/github/sharing",
+    "status": 200
   },
   {
     "step": "Todoist is set up, and GitHub and Hardcover are not"

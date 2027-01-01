@@ -196,6 +196,8 @@ pub(super) async fn drain(db: &PgPool) -> Result<bool, ()> {
     }
     Ok(true)
 }
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 #[cfg(test)]
 mod tests {
     use super::*;

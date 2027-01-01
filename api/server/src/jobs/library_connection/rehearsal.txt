@@ -1,0 +1,719 @@
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"old access","account_id":"them at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"old access","account_id":"them at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"them at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"them at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"them at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"them at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + reading_links {"created_at":"<start -10 min>","id":"<id>","kind":"entry","local_version":1,"remote_id":"4","synced_at":"<start -10 min>","user_id":"me"}
+  + reading_links {"created_at":"<start -10 min>","id":"<id>","kind":"entry","local_version":1,"remote_id":"4","synced_at":"<start -10 min>","user_id":"them"}
+  + todoist_links {"created_at":"<start -10 min>","id":"<id>","kind":"task","local_version":1,"remote_id":"5","synced_at":"<start -10 min>","user_id":"me"}
+  + todoist_links {"created_at":"<start -10 min>","id":"<id>","kind":"task","local_version":1,"remote_id":"5","synced_at":"<start -10 min>","user_id":"them"}
+  + notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+  + notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"them"}
+  + notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+  + notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"them"}
+# hardcover: a first connection
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at hardcover","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at hardcover","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"new"}
+# hardcover: the same person connects again
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# hardcover: nothing is sent that waits
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"since":"old"},"id":"<id>","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# hardcover: somebody else there, as text
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"9","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  - reading_links {"created_at":"<start -10 min>","id":"<id>","kind":"entry","local_version":1,"remote_id":"4","synced_at":"<start -10 min>","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# hardcover: connected again after the end
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","deleted_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# hardcover: an answer with little in it
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at hardcover","provider_slug":"hardcover","scopes":["read:me:content","read:library","write:library","write:reviews","read:catalog"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"read:me:content read:library write:library write:reviews read:catalog"},"refresh_token":"new refresh","token_type":"Bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at hardcover","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"new"}
+# todoist: a first connection
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at todoist","provider_slug":"todoist","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at todoist","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"new"}
+# todoist: the same person connects again
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12}},"id":"<id>","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# todoist: nothing is sent that waits
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# todoist: somebody else there, as text
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"9","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  - todoist_links {"created_at":"<start -10 min>","id":"<id>","kind":"task","local_version":1,"remote_id":"5","synced_at":"<start -10 min>","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"5","kind":"comments_of_thread","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"<id>","kind":"task","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# todoist: connected again after the end
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","deleted_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# todoist: an answer with little in it
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at todoist","provider_slug":"todoist","scopes":["data:read_write","data:delete","project:delete"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"data:read_write,data:delete,project:delete"},"refresh_token":"new refresh","token_type":"Bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at todoist","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"new"}
+# todoist: a key that does not end, and none to renew it
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at todoist","provider_slug":"todoist","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at todoist","created_at":"<start +0 min>","expires_at":"<start +5256000 min>","id":"<id>","kind":"oauth","raw":{"expires_in":315360000,"scope":"one,two  three"},"token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at todoist","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"new"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+# hardcover: no errors
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at hardcover","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at hardcover","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"new"}
+# hardcover: no keys
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+# hardcover: nobody
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+# todoist: no keys
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+# todoist: nobody
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+# todoist: a name instead of a number, as long as it may be
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","id":"new at todoist","provider_slug":"todoist","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at todoist","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"new"}
+# tickets that are not right
+todoist, for somebody else:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, of another ticket:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, for the other service:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+hardcover, for the other service:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+todoist, to disconnect:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, without a person:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, without a code:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, with a line in the code:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, with a long code:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+hardcover, without the secret of the browser:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+hardcover, with a short secret:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+hardcover, with a long secret:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+hardcover, with a strange secret:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+todoist, that nobody can read:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+todoist, with no text:
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+# todoist: a code as long as it may be
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵🎵","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + integration_accounts {"created_at":"<start +0 min>","external_account_id":"7","id":"new at todoist","provider_slug":"todoist","scopes":["one","two","three"],"settings":{},"status":"connected","updated_at":"<start +0 min>","user_id":"new"}
+  + integration_credentials {"access_token":"new access","account_id":"new at todoist","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  + integration_sync_state {"account_id":"new at todoist","created_at":"<start +0 min>","id":"<id>","mode":"manual","updated_at":"<start +0 min>"}
+  + kamille_api_sync_jobs {"account_id":"new at todoist","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"new"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"new"}
+# no ticket
+The worker returns Ok(false)
+# the oldest ticket first, and none of these: another service, another step, taken, answered, or too old
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.hardcover.app/oauth2/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start -0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  - kamille_api_provider_jobs {"claimed":false,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","provider":"todoist","user_id":"me"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+The worker returns Ok(false)
+# another process has the first ticket
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.hardcover.app/oauth2/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(false)
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  - kamille_api_provider_jobs {"claimed":false,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","provider":"todoist","user_id":"me"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+# hardcover: the end, and once more
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.hardcover.app/oauth2/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+# hardcover: the end when it does not answer as it should
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.hardcover.app/oauth2/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.hardcover.app/oauth2/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"them"}
+  - integration_credentials {"access_token":"old access","account_id":"them at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"them at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"them at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"them"}
+# hardcover: nobody is connected
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"missing"},"provider":"hardcover","user_id":"new"}
+# hardcover: no key, and a deleted one
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"them"}
+  - integration_credentials {"access_token":"old access","account_id":"them at hardcover","created_at":"<start -10 min>","deleted_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"them at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"them at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"them"}
+# hardcover: a key that nobody can read
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"<nobody can read it>","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+# hardcover: a connection that was deleted
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"missing"},"provider":"hardcover","user_id":"me"}
+# todoist: the end, and once more
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+# todoist: the end when it does not answer as it should
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"them"}
+  - integration_credentials {"access_token":"old access","account_id":"them at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"them at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"them at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"them"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"them"}
+# todoist: nobody is connected
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"missing"},"provider":"todoist","user_id":"new"}
+# todoist: no key, and a deleted one
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"connected","updated_at":"<start -10 min>","user_id":"them"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"8","id":"them at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"them"}
+  - integration_credentials {"access_token":"old access","account_id":"them at todoist","created_at":"<start -10 min>","deleted_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"them at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"them at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"them at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"them"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"them"}
+# todoist: a key that nobody can read
+The worker returns Ok(true)
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"<nobody can read it>","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
+# todoist: a connection that was deleted
+The worker returns Ok(true)
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"missing"},"provider":"todoist","user_id":"me"}
+# todoist: meanwhile the page stopped waiting
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start -1 min>","id":"<id>","operation":"link","provider":"todoist","user_id":"me"}
+# todoist: meanwhile another worker answered
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+# todoist: meanwhile the account was deleted
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","finished_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"ok","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  - reading_links {"created_at":"<start -10 min>","id":"<id>","kind":"entry","local_version":1,"remote_id":"4","synced_at":"<start -10 min>","user_id":"me"}
+  - todoist_links {"created_at":"<start -10 min>","id":"<id>","kind":"task","local_version":1,"remote_id":"5","synced_at":"<start -10 min>","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:todoist","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# hardcover: a slow visit that is still in time
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at hardcover","last_synced_at":"<start -10 min>","provider_slug":"hardcover","scopes":["one","two","three"],"settings":{"kept":true},"status":"connected","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at hardcover","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  + integration_credentials {"access_token":"new access","account_id":"me at hardcover","created_at":"<start +0 min>","expires_at":"<start +120 min>","id":"<id>","kind":"oauth","raw":{"expires_in":7200,"scope":"one,two  three"},"refresh_token":"new refresh","token_type":"bearer","updated_at":"<start +0 min>"}
+  - integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  + integration_sync_state {"account_id":"me at hardcover","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","mode":"polling","updated_at":"<start +0 min>"}
+  - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Reconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  + kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":0,"available_at":"<start +0 min>","generation":"<id>","reason":"manual","requested_at":"<start +0 min>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start -1 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
+# todoist: the database is busy when the keys are there, and then not
+The worker returns Err(())
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","provider":"todoist","user_id":"me"}
+The worker returns Ok(false)
+# todoist: the database is busy at the end of a connection, and then not
+The worker returns Err(())
+  + kamille_api_provider_jobs {"claimed":false,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
+  - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
+  + integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"revoked","updated_at":"<start +0 min>","user_id":"me"}
+  - integration_credentials {"access_token":"old access","account_id":"me at todoist","created_at":"<start -10 min>","expires_at":"<start -10 min>","id":"<id>","kind":"oauth","refresh_token":"old refresh","updated_at":"<start -10 min>"}
+  - integration_sync_state {"account_id":"me at todoist","created_at":"<start -10 min>","cursor":{"pendingPush":{"x":12},"since":"old"},"id":"<id>","last_error":"Connect again","last_full_sync_at":"<start -10 min>","last_incremental_sync_at":"<start -10 min>","last_status":"error","mode":"polling","updated_at":"<start -10 min>"}
+  - integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
+  + integration_sync_runs {"account_id":"me at todoist","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
+  - kamille_api_sync_jobs {"account_id":"me at todoist","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
+  - kamille_api_provider_jobs {"claimed":false,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","provider":"todoist","user_id":"me"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  + task_sync_log {"changed_at":"<start +0 min>","key":"","kind":"all_comments","user_id":"me"}
