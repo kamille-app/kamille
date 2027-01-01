@@ -213,7 +213,7 @@ The sync history, newest first. Finished syncs are kept for 30 days.
       "status": "failed",
       "changes": null,
       "problems": null,
-      "error": "Hevy didn't respond. Kamille tries again on the next sync."
+      "error": "The sync failed. Kamille tries again on the next sync."
     }
   ],
   "nextCursor": null

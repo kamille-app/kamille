@@ -7847,7 +7847,7 @@
       "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
       "name": "Hardcover",
       "service": "hardcover",
-      "state": "connected"
+      "state": "sync_failed"
     },
     "headers": {
       "content-type": "application/json"
@@ -7872,6 +7872,25 @@
       "content-type": "application/json"
     },
     "request": "books-empty GET /api/v1/books/connection",
+    "status": 200
+  },
+  {
+    "body": {
+      "canSearch": true,
+      "canSync": true,
+      "canSyncAt": null,
+      "error": "The sync was interrupted. Kamille tries again on the next sync.",
+      "isSyncing": false,
+      "lastSyncedAt": "<newest -6000 min>",
+      "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+      "name": "Hardcover",
+      "service": "hardcover",
+      "state": "sync_failed"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/v1/books/connection",
     "status": 200
   },
   {
@@ -7926,6 +7945,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null
@@ -8014,6 +8042,27 @@
     "body": {
       "items": [
         {
+          "changes": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
+          "finishedAt": null,
+          "id": "b9600000-0000-4000-8000-000000000001",
+          "problems": null,
+          "startedAt": "<newest -70 min>",
+          "status": "failed"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/v1/books/syncs",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
           "changes": "1 book added, 2 updated, 1 sent to Hardcover, 1 reading session removed, 2 sent to Hardcover",
           "error": null,
           "finishedAt": "<newest -9 min>",
@@ -8057,6 +8106,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null
@@ -8139,6 +8197,27 @@
       "content-type": "application/json"
     },
     "request": "books-empty GET /api/v1/books/syncs?include=all",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "changes": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
+          "finishedAt": null,
+          "id": "b9600000-0000-4000-8000-000000000001",
+          "problems": null,
+          "startedAt": "<newest -70 min>",
+          "status": "failed"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/v1/books/syncs?include=all",
     "status": 200
   },
   {
@@ -8234,6 +8313,25 @@
       "content-type": "application/json"
     },
     "request": "books-empty GET /api/v1/books/syncs?include=none",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "include must be changes or all",
+            "path": "include"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/v1/books/syncs?include=none",
     "status": 422
   },
   {
@@ -8420,6 +8518,19 @@
   },
   {
     "body": {
+      "books": {
+        "finished": [],
+        "reading": []
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/v1/home/media",
+    "status": 200
+  },
+  {
+    "body": {
       "error": "Unauthorized"
     },
     "headers": {
@@ -8598,6 +8709,21 @@
   },
   {
     "body": {
+      "books": {
+        "finished": [],
+        "reading": []
+      },
+      "hardcover": true,
+      "syncedAt": "<newest -6000 min>"
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "books-interrupted GET /api/dashboard/media",
+    "status": 200
+  },
+  {
+    "body": {
       "error": "Unauthorized"
     },
     "headers": {
@@ -8654,6 +8780,16 @@
       "content-type": "application/json"
     },
     "request": "books-empty GET /api/reading/catalog",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-interrupted GET /api/reading/catalog",
     "status": 200
   },
   {
@@ -8727,6 +8863,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null

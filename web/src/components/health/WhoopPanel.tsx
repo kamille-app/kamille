@@ -18,7 +18,7 @@ import { formatAppCalendarDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 type WhoopWorkout = {
-  id: string;
+  id?: string | null;
   sportName: string | null;
   strain: number | null;
   start: string;

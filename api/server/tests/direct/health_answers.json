@@ -437,6 +437,10 @@
               "sportName": "Full walking",
               "start": "2025-02-17",
               "strain": null
+            },
+            {
+              "sportName": "Full without an id",
+              "start": "2025-02-17T23:00:00Z"
             }
           ]
         },

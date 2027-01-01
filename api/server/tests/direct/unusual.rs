@@ -60,6 +60,7 @@ async fn unusual_data_has_an_answer() {
             "odd-oslo" => {
                 requested_zone(&person, &reader).await;
                 long_search(&person).await;
+                same_names(&person).await;
                 odd_comments(&person).await;
                 // This changes the stored zone, so it comes last.
                 saved_zone(&person).await;
@@ -76,6 +77,38 @@ async fn unusual_data_has_an_answer() {
     let person = Person::sign_in(&setup.client, &setup.auth, "odd-together", 0).await;
     together(&person).await;
     one_start(&person).await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-notes", 0).await;
+    long_notes(&person).await;
+    same_exercises(&person).await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-content", 0).await;
+    unreadable_workout(&person).await;
+}
+
+/// A running workout shows at most 4,000 units of its notes, and no half of a character.
+async fn long_notes(person: &Person<'_>) {
+    let app = body(person.get(Way::App, "fitness/live-workout"), 200).await;
+    assert_eq!(app["workout"]["title"], "Now");
+    assert_eq!(app["workout"]["notes"], "n".repeat(3999));
+}
+
+async fn unreadable_workout(person: &Person<'_>) {
+    let app = body(person.get(Way::App, "fitness/live-workout"), 409).await;
+    assert_eq!(app["error"]["code"], "conflict");
+    assert_eq!(app["error"]["message"], "Could not load this workout.");
+    let web = body(person.get(Way::Web, "fitness/live"), 409).await;
+    assert_eq!(web["error"], "Could not load this workout");
+}
+
+/// Exercises of one workout whose names differ only in case have one order on the website.
+async fn same_exercises(person: &Person<'_>) {
+    let web = body(person.get(Way::Web, "fitness/exercises"), 200).await;
+    let list = web["exercises"].as_array().unwrap();
+    let found: Vec<_> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();
+    let expected = [
+        "Samecurl", "sAmecurl", "saMecurl", "samEcurl", "sameCurl", "samecUrl", "samecuRl",
+        "samecurL",
+    ];
+    assert_eq!(found, expected);
 }
 
 /// A winter week, those with the clock changes in America and in Europe, the ones after
@@ -213,7 +246,7 @@ async fn together(person: &Person<'_>) {
     }
 }
 
-/// Of two WHOOP cycles that began together, the first id counts everywhere.
+/// Of WHOOP cycles that began together, the first id counts everywhere.
 async fn one_start(person: &Person<'_>) {
     for (way, path, score) in [
         (Way::App, "health/days?limit=1", "/items/0/recoveryPercent"),
@@ -232,6 +265,20 @@ async fn one_start(person: &Person<'_>) {
     ] {
         let found = body(person.get(way, path), 200).await;
         assert_eq!(found.pointer(score), Some(&json!(10)), "{path}: {found}");
+    }
+    // The day is also beside each workout of it.
+    for (way, path, score) in [
+        (Way::Web, "fitness/summary?tz=UTC", "recoveryScore"),
+        (Way::App, "fitness/workouts", "recoveryPercent"),
+        (Way::Web, "feed", "recoveryScore"),
+        (Way::App, "feed", "recoveryPercent"),
+    ] {
+        let found = body(person.get(way, path), 200).await;
+        let items = found["items"].as_array().unwrap().iter();
+        let content = |item: &'_ Value| item.get("content").unwrap_or(item).clone();
+        let scores = items.map(|item| content(item)["whoop"][score].clone());
+        let scores: Vec<Value> = scores.filter(|score| !score.is_null()).collect();
+        assert_eq!(scores, [10, 10], "{path}: {found}");
     }
 }
 
@@ -285,6 +332,19 @@ async fn long_search(person: &Person<'_>) {
     assert_eq!(found, json!({"people":[]}));
     let found = body(person.get(Way::App, &format!("people?q={query}")), 200).await;
     assert_eq!(found, json!({"items":[],"nextCursor":null}));
+}
+
+/// Usernames that differ only in case match equally well. They still have one order, and
+/// the same eight of nine are shown.
+async fn same_names(person: &Person<'_>) {
+    let web = body(person.get(Way::Web, "social/search?q=samename"), 200).await;
+    let app = body(person.get(Way::App, "people?q=samename"), 200).await;
+    let expected: Vec<_> = (1..=8).map(|n| format!("twin-{n}")).collect();
+    for list in [&web["people"], &app["items"]] {
+        let list = list.as_array().unwrap();
+        let found: Vec<_> = list.iter().map(|p| &p["user"]["id"]).collect();
+        assert_eq!(json!(found), json!(expected));
+    }
 }
 
 /// What an import lacks counts as 0 in the app, as in the progress on the website.

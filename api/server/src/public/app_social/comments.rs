@@ -166,13 +166,9 @@ impl Context<'_> {
             .await?;
         let mut rows = self.rows(&d, Some(id), None, 1).await?;
         let item = rows.pop().ok_or_else(missing)?.mobile(&self.user.id);
-        let rendered = pictures::resolve(
-            &Writer(Some(self.writer.clone())),
-            &self.user.id,
-            Json(item).into_response(),
-        )
-        .await
-        .map_err(unread)?;
+        let rendered = pictures::resolve(self.writer, &self.user.id, Json(item).into_response())
+            .await
+            .map_err(unread)?;
         if r["code"] == "version_conflict" {
             let bytes = axum::body::to_bytes(rendered.into_body(), 131072)
                 .await
@@ -212,7 +208,7 @@ impl Context<'_> {
  SELECT blocked_id AS id FROM public.user_blocks WHERE blocker_id=$1
  UNION SELECT blocker_id FROM public.user_blocks WHERE blocked_id=$1
  )
- SELECT c.id,c.user_id,c.author_name,c.body,false AS needs_bun,
+ SELECT c.id,c.user_id,c.author_name,c.body,
  to_char(c.created_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
  to_char(c.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at,
  greatest(0,c.likes_count-(SELECT count(*) FROM public.comment_likes l WHERE l.comment_id=c.id AND l.user_id IN (SELECT id FROM blocked)))::int AS likes_count,
@@ -226,7 +222,7 @@ impl Context<'_> {
  SELECT blocked_id AS id FROM public.user_blocks WHERE blocker_id=$1
  UNION SELECT blocker_id FROM public.user_blocks WHERE blocked_id=$1
  )
- SELECT c.id,c.user_id,c.author_name,c.body,false AS needs_bun,
+ SELECT c.id,c.user_id,c.author_name,c.body,
  to_char(c.created_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
  to_char(c.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at,
  (SELECT count(*)::int FROM public.feed_update_comment_likes l WHERE l.comment_id=c.id AND l.user_id NOT IN (SELECT id FROM blocked)) AS likes_count,
@@ -254,20 +250,18 @@ pub(super) async fn list(
     Query(query): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     let raw = params.get("postId").cloned().unwrap_or_default();
-    let jobs = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-    if !jobs || workout(&raw).is_some() {
-        return comment_reads::list(
-            jobs.then_some(Extension(social_reads::Direct)),
-            State(reader),
-            Extension(user),
-            uri,
-            Path(raw),
-            Query(query),
-        )
-        .await;
+    if workout(&raw).is_some() {
+        return comment_reads::list(State(reader), Extension(user), uri, Path(raw), Query(query))
+            .await;
     }
     let Some(writer) = writer.0 else {
-        return Ok(unavailable());
+        // Only the comments on an update need the writer.
+        let update = update_key(&raw.to_ascii_lowercase()).is_some();
+        return Ok(if update {
+            unavailable()
+        } else {
+            post_missing()
+        });
     };
     let ctx = Context {
         reader: &reader,

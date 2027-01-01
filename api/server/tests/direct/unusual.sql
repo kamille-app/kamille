@@ -20,6 +20,10 @@ INSERT INTO odd_run VALUES
  ('2026-07-01 02:30'),('2026-07-01 15:30'),('2026-07-01 21:30'),('2026-07-01 22:30'),('2026-07-01 23:30');
 INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
  SELECT id,id,id||'@example.test',true,now(),now() FROM odd;
+-- Nine usernames that differ only in case. The last one comes first in the table.
+INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
+ SELECT 'twin-'||n,'Twin '||n,overlay('samename' PLACING upper(substr('samename',n,1)) FROM n FOR 1),'twin-'||n||'@example.test',true,now(),now()
+ FROM generate_series(9,1,-1) n;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
  SELECT o.id,o.id,o.id,'credential',a.password,now(),now() FROM odd o, public.account a WHERE a.id='auth-parity';
 INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
@@ -82,11 +86,31 @@ INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,st
  SELECT ('0dd50000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'odd-together','manual',sport,sport||' '||n,'private','active',at,now(),now()
  FROM (VALUES (4,'ride',timestamp '2026-05-11 18:00'),(3,'run','2026-05-11 18:00'),(2,'walk','2026-05-11 08:00:00.2'),(1,'run','2026-05-11 08:00:00.7'),
   (6,'strength','2026-05-12 08:00'),(5,'run','2026-05-12 08:00'),(8,'strength','2026-05-13 08:00'),(7,'strength','2026-05-13 08:00')) w(n,sport,at);
--- Two WHOOP cycles of one day began together, and the second id is stored first.
+-- Three WHOOP cycles of one day began together. The first id is stored between the others,
+-- so neither end of an index gives it by chance.
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  VALUES('whoop','Whoop','fitness','oauth',now(),now()) ON CONFLICT(slug) DO NOTHING;
 INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
  VALUES('odd-together','whoop','connected',now(),now());
 INSERT INTO public.whoop_cycles(id,user_id,external_id,start_time,end_time,timezone_offset,local_date,strain_state,recovery_state,recovery_score,created_at,updated_at)
  SELECT ('0dd60000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'odd-together',n::text,'2026-05-12 05:00','2026-05-13 05:00','+00:00','2026-05-12','SCORED','SCORED',n*10,now(),now()
- FROM (VALUES(2),(1)) c(n);
+ FROM (VALUES(3),(1),(2)) c(n);
+-- Two people in the middle of a workout. The first has older notes that are too long, with
+-- a character of two units across the limit, and lifted eight exercises whose names differ
+-- only in case. Nothing can read what the second one has done so far.
+INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
+ SELECT id,id,id||'@example.test',true,now(),now() FROM unnest(ARRAY['odd-notes','odd-content']) id;
+INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
+ SELECT n,n,n,'credential',a.password,now(),now() FROM unnest(ARRAY['odd-notes','odd-content']) n, public.account a WHERE a.id='auth-parity';
+INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,start_time,created_at,updated_at) VALUES
+ ('0dd70000-0000-4000-8000-000000000001','odd-notes','manual','strength','Now','private','active',now(),now(),now()),
+ ('0dd70000-0000-4000-8000-000000000002','odd-content','manual','strength','Now','private','active',now(),now(),now()),
+ ('0dd70000-0000-4000-8000-000000000003','odd-notes','manual','strength','Before','private','active','2026-05-11 08:00',now(),now());
+INSERT INTO public.fitness_live_workouts(user_id,title,notes,started_at,activity_id,document,updated_at) VALUES
+ ('odd-notes','Now',repeat('n',3999)||'💪 and more',now(),'0dd70000-0000-4000-8000-000000000001','{"exercises":[]}',now()),
+ ('odd-content','Now',NULL,now(),'0dd70000-0000-4000-8000-000000000002','{"exercises":"none"}',now());
+INSERT INTO public.exercises(id,user_id,source,external_id,name,tracking_type,created_at,updated_at)
+ VALUES('0dd70000-0000-4000-8000-000000000004','odd-notes','custom','curl','Curl','weight_reps',now(),now());
+INSERT INTO public.activity_sets(activity_id,order_index,exercise_name,exercise_id,reps,weight_kg)
+ SELECT '0dd70000-0000-4000-8000-000000000003',n,overlay('samecurl' PLACING upper(substr('samecurl',n,1)) FROM n FOR 1),'0dd70000-0000-4000-8000-000000000004',5,20+n
+ FROM generate_series(1,8) n;

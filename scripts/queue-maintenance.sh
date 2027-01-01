@@ -443,6 +443,15 @@ jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_rene
 # nutrition
 
 # productivity
+# The test starts a Redis of its own, for the jobs that add another one to the queue.
+productivity_jobs() {
+ EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off \
+  KAMILLE_RUST_TODOIST=1 KAMILLE_RUST_GITHUB_SYNC=1 GITHUB_APP_SLUG=example \
+  TODOIST_CLIENT_ID=todoist-id TODOIST_CLIENT_SECRET=todoist-secret \
+  GITHUB_APP_CLIENT_ID=github-id GITHUB_APP_CLIENT_SECRET=github-secret \
+  scripts/fixture-test.sh kamille-api productivity_jobs --features queue-rehearsal --lib
+}
+jobs_of productivity productivity_jobs
 
 # identity
 

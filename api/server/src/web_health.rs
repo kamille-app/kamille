@@ -70,13 +70,13 @@ async fn whoop(
                  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(workouts) = 'array'
                                                 THEN workouts ELSE '[]'::jsonb END)
                       WITH ORDINALITY AS w(item, ord)
-                WHERE jsonb_typeof(item) = 'object' AND item ? 'id'
+                WHERE jsonb_typeof(item) = 'object'
              ), '[]'::jsonb)
            ), (
              SELECT count(*)
                FROM jsonb_array_elements(CASE WHEN jsonb_typeof(workouts) = 'array'
                                               THEN workouts ELSE '[]'::jsonb END) AS item
-              WHERE item ? 'id' AND EXISTS (
+              WHERE EXISTS (
                 SELECT FROM unnest(ARRAY['id','sportName','strain','start','end']) AS key
                  WHERE jsonb_typeof(item->key) IN ('array','object'))
            )
