@@ -50,6 +50,8 @@ enum Job {
     PollBeside,
     /// A sync that the person asked for.
     Drain,
+    /// The same on a server that has lost its encryption key.
+    DrainWithoutKey,
     Link,
 }
 
@@ -522,6 +524,16 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "a playlist that goes on, and then access to it stays refused",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, FULL_AGAIN)],
+        answer: |ask| match (ask.path, ask.job, ask.query("offset")) {
+            ("/playlists/Mine/items", 0, "2") => Some(Wait(Some("1"))),
+            ("/playlists/Mine/items", 1, "0") => Some(Status(401)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a play from a playlist that cannot be looked up",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
@@ -556,6 +568,12 @@ const SCENARIOS: &[Scenario] = &[
             ("/me/top/artists", 2) => Some(Data(json!({"items":[{"id":"Nameless"}]}))),
             _ => small(ask),
         },
+    },
+    Scenario {
+        name: "a sync by hand without the encryption key",
+        setup: "",
+        jobs: &[(Job::DrainWithoutKey, ASKED), (Job::Drain, ASKED)],
+        answer: small,
     },
     Scenario {
         name: "nobody asked, or the account has no credentials",
@@ -776,6 +794,7 @@ impl Times {
     }
 }
 
+const KEY: &str = "INTEGRATIONS_KMS_KEY";
 fn key() -> Key {
     Key::load().unwrap()
 }
@@ -930,6 +949,14 @@ async fn play(
                 result
             }
             Job::Drain => kamille_music::drain(worker).await.map(Value::from),
+            Job::DrainWithoutKey => {
+                let key = env::var(KEY).unwrap();
+                // SAFETY: the test has one thread, and nothing else runs on it now.
+                unsafe { env::remove_var(KEY) };
+                let result = kamille_music::drain(worker).await.map(Value::from);
+                unsafe { env::set_var(KEY, key) };
+                result
+            }
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };
         let mut asked = {

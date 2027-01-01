@@ -1,5 +1,8 @@
-mod calendar;
 mod oauth;
+
+// health
+mod calendar;
+
 use super::{
     Writer,
     crypto::Key,

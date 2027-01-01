@@ -1,7 +1,9 @@
 //! What the background jobs of several features share.
-use crate::database::scalar;
+use crate::database::{command, scalar};
+use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::env;
+use std::{env, time::Duration};
+use tokio::time::timeout;
 use uuid::Uuid;
 
 /// Delete old rows by one of the rules in `kamille_worker_prune`, in at most
@@ -53,4 +55,76 @@ pub async fn poll_problem(db: &PgPool, provider: &str, problems: Vec<Uuid>) -> R
         }
     }
     Ok(())
+}
+
+/// Record that a job failed for good, and alert the administrators. Only for a name on
+/// the server's list of jobs: it is stored and mailed as it is.
+pub async fn record_problem(db: &PgPool, name: &str) {
+    let recorded = command("SELECT public.kamille_worker_failed($1)")
+        .bind(name)
+        .execute(db);
+    if !matches!(timeout(Duration::from_secs(2), recorded).await, Ok(Ok(_))) {
+        tracing::warn!(job = name, "could not record terminal failure");
+        return;
+    }
+    let sent = crate::mail::worker_alert(db, name);
+    if !matches!(timeout(Duration::from_secs(10), sent).await, Ok(Ok(()))) {
+        tracing::warn!(job = name, "could not confirm worker alert delivery");
+    }
+}
+
+/// Queue the push messages of a notification, one for each device. `add` puts the data
+/// of one in the queue, which only the server has. One that fails does not stop the others.
+#[expect(
+    clippy::result_unit_err,
+    reason = "callers only need to know that it failed"
+)]
+pub async fn alert<F>(item: &Value, add: impl Fn(Value) -> F) -> Result<(), ()>
+where
+    F: Future<Output = Result<(), ()>>,
+{
+    let Some(devices) = item["devices"].as_array().filter(|d| !d.is_empty()) else {
+        return Ok(());
+    };
+    let id = |v: &Value| v.as_str().ok_or(())?.parse::<Uuid>().map_err(|_| ());
+    let notice = id(&item["notice"])?;
+    let at = item["at"].as_i64().ok_or(())?;
+    let mut failed = false;
+    for device in devices {
+        let device = id(device)?;
+        failed |= add(json!({"deviceId":device,"notificationId":notice,"at":at}))
+            .await
+            .is_err();
+    }
+    if failed { Err(()) } else { Ok(()) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{cell::RefCell, future::ready};
+
+    #[tokio::test]
+    async fn a_device_that_fails_does_not_stop_the_others() {
+        let [notice, a, b] = [1, 2, 3].map(Uuid::from_u128);
+        let asked = RefCell::new(vec![]);
+        let item = |devices: Value| json!({"notice":notice,"at":5,"devices":devices});
+        let result = alert(&item(json!([a, b])), |data| {
+            asked.borrow_mut().push(data);
+            ready(if asked.borrow().len() == 1 {
+                Err(())
+            } else {
+                Ok(())
+            })
+        })
+        .await;
+        assert_eq!(result, Err(()));
+        let message = |device| json!({"deviceId":device,"notificationId":notice,"at":5});
+        assert_eq!(asked.take(), [message(a), message(b)]);
+        let add = |_| ready(Ok(()));
+        assert_eq!(alert(&item(json!([a])), add).await, Ok(()));
+        // Without a device nothing else is looked at.
+        assert_eq!(alert(&json!({"devices":[]}), add).await, Ok(()));
+        assert_eq!(alert(&json!({"devices":[a],"at":5}), add).await, Err(()));
+    }
 }

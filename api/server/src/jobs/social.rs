@@ -1,11 +1,8 @@
 //! Commit the inbox and email rate limits before best-effort fanout. Never
 //! replay the event after a network error. The bell remains authoritative.
 use crate::identity::{Delivery, notification_email};
-use bullmq::{
-    Queue,
-    types::{BackoffStrategy, RemoveOnFinish},
-};
-use serde_json::{Value, json};
+use bullmq::Queue;
+use serde_json::Value;
 use sqlx::PgPool;
 use std::time::Duration;
 use unicode_normalization::UnicodeNormalization;
@@ -210,34 +207,6 @@ async fn email(mail: &Value) -> Result<(), ()> {
     }
 }
 
-pub(super) async fn alert(push: &Queue, item: &Value) -> Result<(), ()> {
-    let Some(devices) = item["devices"].as_array().filter(|d| !d.is_empty()) else {
-        return Ok(());
-    };
-    let notice = item["notice"]
-        .as_str()
-        .ok_or(())?
-        .parse::<Uuid>()
-        .map_err(|_| ())?;
-    let at = item["at"].as_i64().ok_or(())?;
-    let mut failed = false;
-    for device in devices {
-        let device = device.as_str().ok_or(())?.parse::<Uuid>().map_err(|_| ())?;
-        failed |= push
-            .add(
-                "push-alert",
-                json!({"deviceId":device,"notificationId":notice,"at":at}),
-            )
-            .attempts(6)
-            .backoff(BackoffStrategy::Custom("asked".into()))
-            .remove_on_complete(RemoveOnFinish::Count(100))
-            .remove_on_fail(RemoveOnFinish::Count(200))
-            .await
-            .is_err();
-    }
-    if failed { Err(()) } else { Ok(()) }
-}
-
 pub(super) async fn drain(db: &PgPool, push: &Queue, enabled: bool) -> Result<bool, ()> {
     let cleaned = sqlx::query_scalar::<_, i32>("SELECT public.kamille_worker_social_cleanup()")
         .fetch_one(db)
@@ -256,7 +225,7 @@ pub(super) async fn drain(db: &PgPool, push: &Queue, enabled: bool) -> Result<bo
     };
     let (mail, queued) = tokio::join!(
         email(&item["mail"]),
-        tokio::time::timeout(Duration::from_secs(2), alert(push, &item))
+        tokio::time::timeout(Duration::from_secs(2), super::push::alert(push, &item))
     );
     if mail.is_err() {
         tracing::warn!("social email failed");
@@ -270,6 +239,7 @@ pub(super) async fn drain(db: &PgPool, push: &Queue, enabled: bool) -> Result<bo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     #[test]
     fn email_is_one_line_and_links_are_local() {
         let msg=message(&json!({"kind":"comments","name":" Jane\r\nDoe ","comment":"💚".repeat(150),"subject":{"updateKey":"book:1&x=2"}})).unwrap();
