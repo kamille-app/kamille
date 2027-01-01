@@ -41,6 +41,8 @@ mod books;
 // imports
 
 // social
+#[path = "social_answers.rs"]
+mod social;
 
 // health
 #[path = "health_answers.rs"]
