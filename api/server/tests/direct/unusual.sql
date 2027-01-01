@@ -54,6 +54,8 @@ INSERT INTO public.task_projects(id,user_id,name,is_inbox,created_at,updated_at)
  VALUES('0dd30000-0000-4000-8000-000000000001','odd-cet','Inbox',true,now(),now());
 INSERT INTO public.tasks(id,user_id,project_id,content,checked,completed_at,created_at,updated_at)
  VALUES('0dd30000-0000-4000-8000-000000000002','odd-cet','0dd30000-0000-4000-8000-000000000001','Late task',true,'2026-07-01 22:30','2026-06-30','2026-07-01 22:30');
+INSERT INTO public.tasks(id,user_id,project_id,content,created_at,updated_at)
+ VALUES('0dd30000-0000-4000-8000-000000000003','odd-cet','0dd30000-0000-4000-8000-000000000001','Open task',now(),now());
 -- Comments from a year that no cursor can name, below a workout and below a book.
 INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,start_time,created_at,updated_at)
  VALUES('0dd40000-0000-4000-8000-000000000001','odd-oslo','manual','walk','Walk','private','active','2026-08-01 10:00',now(),now());

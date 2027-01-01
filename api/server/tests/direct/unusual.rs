@@ -64,7 +64,10 @@ async fn unusual_data_has_an_answer() {
                 // This changes the stored zone, so it comes last.
                 saved_zone(&person).await;
             }
-            "odd-cet" => assistant(&person).await,
+            "odd-cet" => {
+                assistant(&person).await;
+                due_zone(&person).await;
+            }
             "odd-eastern" | "odd-gmt" | "odd-japan" => bare_import(&person).await,
             _ => {}
         }
@@ -346,6 +349,50 @@ async fn assistant(person: &Person<'_>) {
             .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
         let told = request.send().await.unwrap().text().await.unwrap();
         assert!(told.contains(time), "{tool}: {told}");
+    }
+}
+
+/// A task keeps the city of its due date's zone too, and refuses a zone that no phone has.
+async fn due_zone(person: &Person<'_>) {
+    let due = |key: &str, zone: &str| json!({"date":"2026-07-02","time":"09:00",(key):zone});
+    for (sent, kept) in [
+        ("CET", Some("Europe/Brussels")),
+        ("wet", Some("Europe/Lisbon")),
+        ("US/Eastern", Some("US/Eastern")),
+        ("Europe/Oslo", Some("Europe/Oslo")),
+        ("Factory", None),
+        ("Mars/Base", None),
+    ] {
+        let status = |good| if kept.is_some() { good } else { 400 };
+        let add = json!({"content":"Web","due":due("timezone", sent)});
+        let web = person.send(Way::Web, Method::POST, "tasks", add);
+        let web = body(web, status(201)).await;
+        let edit = json!({"due":due("timezone", sent)});
+        let path = "tasks/0dd30000-0000-4000-8000-000000000003";
+        let edited = body(
+            person.send(Way::Web, Method::PATCH, path, edit),
+            status(200),
+        )
+        .await;
+        let status = |good| if kept.is_some() { good } else { 422 };
+        let id = uuid::Uuid::new_v4();
+        let add = json!({"id":id,"title":"App","due":due("timeZone", sent)});
+        let app = person.send(Way::App, Method::POST, "tasks", add);
+        let app = body(app, status(201)).await;
+        if let Some(kept) = kept {
+            for task in [&web["task"], &edited["task"]] {
+                assert_eq!(task["due"]["timezone"], kept, "{sent}");
+                assert_eq!(task["due"]["time"], "09:00");
+            }
+            assert_eq!(app["due"]["timeZone"], kept, "{sent}");
+            assert_eq!(app["due"]["time"], "09:00");
+        } else {
+            for no in [web, edited] {
+                let why = &no["details"]["fieldErrors"]["due"][0];
+                assert_eq!(why, "must be an IANA time zone", "{sent}");
+            }
+            assert_eq!(app["error"]["issues"][0]["path"], "due", "{sent}");
+        }
     }
 }
 

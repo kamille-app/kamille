@@ -68,6 +68,7 @@ Summaries and check-ins are due from 07:00 in the person's time zone, also acros
 
 - Polls and most maintenance jobs get one attempt per tick. Summaries and Spotify cleanup get three with exponential delays starting at 30 seconds. [APNs](../api/server/src/jobs/push.rs) allows six attempts with provider-directed delays or a 30-second fallback.
 - Todoist distinguishes edits, webhooks, retries and page opens. It keeps one follow-up during active work. GitHub and Hardcover also coalesce pending work. Badge updates use per-device delays.
+- When the API stops, it takes no new jobs and gives the running ones up to 26 seconds. Work that is cut off is usually done again later, but not always: new tokens of a connected service can be lost then, and the person has to connect again. Compose waits 40 seconds before it ends the API by force. Without Compose, give it the same time. Docker alone waits only 10.
 - Recheck eligibility, account deletion, running syncs, import generations, quotas and delivery windows before sending. A lease alone cannot prevent duplicate external requests after a lost response. Use provider idempotency keys where available and reconcile uncertain sends before resubmitting.
 
 ## Providers and maintenance

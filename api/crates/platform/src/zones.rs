@@ -275,7 +275,13 @@ mod tests {
                 .fetch_all(&pool)
                 .await
                 .unwrap();
-                assert!(used == clock(&pool, name).await, "{name}");
+                assert!(
+                    used == clock(&pool, name).await,
+                    "AT TIME ZONE '{known}' has another clock than the zone {name}. If zone_name did \
+                     not change, the zone data of the database did, so this is no fault in the \
+                     code. Give {name} a city with the same clock in zone_name, and change the \
+                     list of cities below."
+                );
             }
             let cities = [
                 ("CET", "Europe/Brussels"),
@@ -284,7 +290,15 @@ mod tests {
                 ("WET", "Europe/Lisbon"),
             ];
             let renamed: Vec<_> = renamed.iter().map(|(a, b)| (*a, b.as_str())).collect();
-            assert_eq!(renamed, cities);
+            for (name, city) in cities {
+                assert!(
+                    names.iter().any(|known| known == name),
+                    "The zone data of this database has no {name}. That is no fault in the code, \
+                     which uses {city} for it. Some systems keep the old names in a package of \
+                     their own, such as tzdata-legacy: install it where this test runs."
+                );
+            }
+            assert_eq!(renamed, cities, "zone_name has another name for a zone");
             // Some systems have more of these files.
             let files = ["Factory", "localtime", "posixrules"];
             assert!(
