@@ -44,7 +44,7 @@ cd "$dir/app"
 deploy() {
   local status=0
   "${clean[@]}" "PATH=$dir/bin:$PATH" "${@:2}" \
-    KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/$1" \
+    KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$postgres_port/$1" \
     migrate-deploy >"$dir/out" 2>&1 || status=$?
   if grep -qF "$password" "$dir/out"; then echo "Printed a secret" >&2; exit 1; fi
   return "$status"
@@ -88,7 +88,7 @@ rejects 'KAMILLE_JOBS_ROLE and KAMILLE_PUSH_ROLE must differ' fresh KAMILLE_PUSH
 
 # A first install creates the logins. Repeating the deploy step changes nothing.
 "${clean[@]}" "${connection[@]}" "PATH=$dir/bin:$PATH" PGDATABASE=installed \
-  KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/installed" \
+  KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$postgres_port/installed" \
   DB_READER_PASSWORD=r DB_WRITER_PASSWORD=w DB_AUTH_PASSWORD=a DB_JOBS_PASSWORD=j DB_PUSH_PASSWORD=p \
   provision >"$dir/out" 2>&1 || fail "Provisioning failed"
 state installed >"$dir/before"
