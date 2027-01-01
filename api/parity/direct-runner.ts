@@ -33,25 +33,30 @@ while (Date.now() < deadline) {
     assert.equal(accepted, true);
   }
   if (grant) {
-    assert.equal(++links, 1);
-    assert.equal(grant.user, "auth-parity");
+    // direct/connections_answers.rs sends keys that say what Hevy answers.
+    const named = grant.user.startsWith("connections-");
+    assert.ok(named || ++links === 1);
+    assert.ok(named || grant.user === "auth-parity");
     assert.equal(grant.operation, "link");
     const message = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: Buffer.from(grant.nonce, "base64") },
       key,
       Buffer.from(grant.cipher, "base64")
     );
-    assert.deepEqual(JSON.parse(new TextDecoder().decode(message)), {
+    const packet = JSON.parse(new TextDecoder().decode(message));
+    const code = named ? packet.data.code : "synthetic-key";
+    assert.deepEqual(packet, {
       id: grant.id,
-      user: "auth-parity",
+      user: grant.user,
       operation: "link",
       provider: "hevy",
-      data: { code: "synthetic-key" },
+      data: { code },
     });
+    const result = named ? code.replace("synthetic-", "") : "ok";
     // Require the claim to have erased both secrets. No real Hevy account
     // is installed by the synthetic response.
     const acknowledged = await sql`UPDATE public.kamille_api_provider_jobs
-      SET outcome='{"result":"ok"}' WHERE id=${grant.id}::uuid AND claimed
+      SET outcome=jsonb_build_object('result',${result}::text) WHERE id=${grant.id}::uuid AND claimed
       AND cipher IS NULL AND nonce IS NULL AND outcome IS NULL RETURNING id`;
     assert.equal(acknowledged.length, 1);
   }
