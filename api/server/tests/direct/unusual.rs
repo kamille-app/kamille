@@ -77,6 +77,38 @@ async fn unusual_data_has_an_answer() {
     let person = Person::sign_in(&setup.client, &setup.auth, "odd-together", 0).await;
     together(&person).await;
     one_start(&person).await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-notes", 0).await;
+    long_notes(&person).await;
+    same_exercises(&person).await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-content", 0).await;
+    unreadable_workout(&person).await;
+}
+
+/// A running workout shows at most 4,000 units of its notes, and no half of a character.
+async fn long_notes(person: &Person<'_>) {
+    let app = body(person.get(Way::App, "fitness/live-workout"), 200).await;
+    assert_eq!(app["workout"]["title"], "Now");
+    assert_eq!(app["workout"]["notes"], "n".repeat(3999));
+}
+
+async fn unreadable_workout(person: &Person<'_>) {
+    let app = body(person.get(Way::App, "fitness/live-workout"), 409).await;
+    assert_eq!(app["error"]["code"], "conflict");
+    assert_eq!(app["error"]["message"], "Could not load this workout.");
+    let web = body(person.get(Way::Web, "fitness/live"), 409).await;
+    assert_eq!(web["error"], "Could not load this workout");
+}
+
+/// Exercises of one workout whose names differ only in case have one order on the website.
+async fn same_exercises(person: &Person<'_>) {
+    let web = body(person.get(Way::Web, "fitness/exercises"), 200).await;
+    let list = web["exercises"].as_array().unwrap();
+    let found: Vec<_> = list.iter().map(|e| e["name"].as_str().unwrap()).collect();
+    let expected = [
+        "Samecurl", "sAmecurl", "saMecurl", "samEcurl", "sameCurl", "samecUrl", "samecuRl",
+        "samecurL",
+    ];
+    assert_eq!(found, expected);
 }
 
 /// A winter week, those with the clock changes in America and in Europe, the ones after
