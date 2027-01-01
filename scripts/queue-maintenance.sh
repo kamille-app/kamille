@@ -193,8 +193,17 @@ SELECT ('19750000-0000-4000-8000-00000000000'||i)::uuid,'cook','Recipe '||i,2,CA
 FROM generate_series(1,3) i;
 INSERT INTO public.recipe_ingredients(recipe_id,position,text,name,food_name,per_100g,grams,calories_kcal,matched,created_at)
 VALUES ('19750000-0000-4000-8000-000000000001',0,'1 cup rice','rice','private match','{}',40,30,true,now());
+-- A meal and a recipe of an account that only uses the website.
+INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('web-photos','Fixture','web-photos@example.invalid',now(),now());
+INSERT INTO public.nutrition_log_entries(id,user_id,local_date,logged_hour,entry_kind,food_name,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,created_at,updated_at)
+ VALUES('19750000-0000-4000-8000-000000000010','web-photos','2026-01-02',11,'quick_add','Soup',200,20,20,4,2,now(),now());
+INSERT INTO public.recipes(id,user_id,name,servings,visibility,created_at,updated_at)
+ VALUES('19750000-0000-4000-8000-000000000011','web-photos','Soup',2,'private',now(),now());
 SQL
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+  storage=(S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic)
+  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
+    scripts/fixture-test.sh kamille-api web_photos_until_erased --features queue-rehearsal --bin kamille-api
+  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
     KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
@@ -315,7 +324,7 @@ INSERT INTO public.integration_credentials(account_id,kind,access_token_iv,refre
  SELECT id,'oauth','old','AAAAAAAAAAAAAAAA','qM44STgSDkN1K6Oh34D1SLEZyPcJIQxveQ0EPf4EsA==',now(),now() FROM a;
 SQL
 SPOTIFY_INSIGHTS=on PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- scripts/fixture-test.sh kamille-api spotify_round_trip --features queue-rehearsal --lib
+ scripts/fixture-test.sh kamille-music spotify_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_spotify <<'SQL'
 DO $verify$
 BEGIN

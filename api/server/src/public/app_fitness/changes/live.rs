@@ -330,7 +330,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         hash,
         id,
     };
-    let mut tx = writer.begin().await.map_err(|_| unavailable())?;
+    let mut tx = writer.begin().await.map_err(lost)?;
     let receipt = edit.write(&mut tx, op == Finish, &sent).await?;
     if receipt["hevyExport"] == true {
         let activity = receipt["result"]["id"]
@@ -339,9 +339,12 @@ pub(super) async fn apply<const K: bool, const B: bool>(
             .ok_or_else(failed)?;
         crate::public::fitness::effects::job(&mut tx, &user.id, Some(activity), "hevy")
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| match e {
+                crate::ApiError::Busy(..) => e.into_response(),
+                _ => unavailable(),
+            })?;
     }
-    tx.commit().await.map_err(|_| unavailable())?;
+    tx.commit().await.map_err(lost)?;
     let reply = answer(
         if op == Save { Start } else { Log },
         reader,

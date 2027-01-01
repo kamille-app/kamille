@@ -1,0 +1,32 @@
+[package]
+name = "kamille-music"
+edition = "2024"
+version = "0.1.0"
+publish = false
+license = "AGPL-3.0-only"
+
+[features]
+# Only scripts/queue-maintenance.sh prepares the isolated worker database.
+queue-rehearsal = []
+
+[dependencies]
+kamille-platform = { workspace = true }
+kamille-shared = { workspace = true }
+axum = { workspace = true }
+base64 = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+sea-orm = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sqlx = { workspace = true }
+tokio = { workspace = true, features = ["time"] }
+unicode-normalization = { workspace = true }
+url = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+kamille-platform = { workspace = true, features = ["test-sessions"] }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+tower = { workspace = true }

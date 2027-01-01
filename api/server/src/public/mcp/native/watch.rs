@@ -351,7 +351,7 @@ async fn request(db: &PgPool, hash: &str, name: &str, d: &Value) -> Result<Value
                 refused("Could not apply that watch change. Check the title and fields.")
             })?;
     if let Some(msg) = data["error"].as_str() {
-        return Err(refused(msg));
+        return Err(reported(msg));
     }
     Ok(data)
 }

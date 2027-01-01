@@ -6,7 +6,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -60,6 +63,7 @@ fn failure(state: Option<&str>) -> Failure {
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -72,8 +76,7 @@ fn failure(state: Option<&str>) -> Failure {
 }
 
 fn response(result: Result<Value, sqlx::Error>) -> Reply {
-    let value =
-        result.map_err(|e| failure(e.as_database_error().and_then(|db| db.code()).as_deref()))?;
+    let value = result.map_err(|e| failure(state(&e).as_deref()))?;
     if value != json!({"saved":true}) {
         return Err(failure(None));
     }
@@ -239,8 +242,8 @@ mod tests {
             ("K0001", 409, "replay"),
             ("K0002", 409, "idempotency_key_reused"),
             ("22023", 400, "bad_request"),
-            ("57014", 500, "internal_error"),
-            ("55P03", 500, "internal_error"),
+            (BUSY, 503, BUSY),
+            ("40P01", 500, "internal_error"),
             ("K0004", 500, "internal_error"),
         ] {
             let (actual, Json(body)) = failure(Some(state));

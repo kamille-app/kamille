@@ -1,19 +1,100 @@
 use super::{
-    ORIGIN, URL, check,
+    ORIGIN, Server, URL, check,
     direct_sharing::{Person, Way, befriend, body, listed, shared, sign_in, view},
+    start,
 };
 use reqwest::{Method, RequestBuilder};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use std::time::Duration;
 use uuid::Uuid;
 
 /// Each deletes a fixture account of its own. What is left of them in the
 /// database is checked by `erased.sql`, once the server has stopped.
-pub async fn run(auth: &PgPool, owner: &Person<'_>, other: &Person<'_>) {
+pub async fn run(
+    auth: &PgPool,
+    auth_url: &str,
+    server: &mut Server,
+    owner: &Person<'_>,
+    other: &Person<'_>,
+) {
     let web = Person::sign_in(owner.client, auth, "leaving-web", 4).await;
     delete(Way::Web, auth, &web, owner, other).await;
     let app = Person::sign_in(owner.client, auth, "leaving-app", 5).await;
+    stop_midway(auth, auth_url, server, &app, owner).await;
     delete(Way::App, auth, &app, owner, other).await;
+}
+
+/// The server stops in the middle of a deletion. The account can be deleted
+/// again once that one is old enough to have ended.
+async fn stop_midway(
+    auth: &PgPool,
+    auth_url: &str,
+    server: &mut Server,
+    leaving: &Person<'_>,
+    owner: &Person<'_>,
+) {
+    let again = || erase(Way::App, leaving, leaving.id, Some("Café parity 42"));
+    let begun = async || {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM kamille_auth.erasures WHERE outcome IS NULL",
+        )
+        .fetch_one(auth)
+        .await
+        .unwrap()
+    };
+    assert_eq!(begun().await, 0);
+    // Until it stops before the deletion has ended by itself.
+    let stopped = async {
+        while begun().await == 0 {
+            // Only the last step of a deletion locks the administrator.
+            let mut held = auth.begin().await.unwrap();
+            sqlx::query(r#"SELECT 1 FROM public."user" WHERE id='fixture-sole-admin' FOR UPDATE"#)
+                .fetch_one(&mut *held)
+                .await
+                .unwrap();
+            let request = tokio::spawn(again().send());
+            while !request.is_finished() && begun().await == 0 {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            server.0.kill().unwrap();
+            server.0.wait().unwrap();
+            let _ = request.await.unwrap();
+            held.rollback().await.unwrap();
+            // PostgreSQL first has to notice that nobody waits for the last step.
+            while sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT FROM pg_stat_activity WHERE application_name='kamille-auth')",
+            )
+            .fetch_one(auth)
+            .await
+            .unwrap()
+            {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            *server = start(leaving.client, auth_url, false).await;
+        }
+    };
+    // One round takes seconds. This only ends a test that would never end.
+    let limit = Duration::from_secs(300);
+    tokio::time::timeout(limit, stopped)
+        .await
+        .expect("the server did not stop in the middle of a deletion");
+    let refused = body(again(), 409).await;
+    assert_eq!(refused["error"]["code"], "in_progress");
+    let web = erase(Way::Web, leaving, leaving.id, Some("Café parity 42"));
+    let web = body(web, 409).await;
+    assert_eq!(web["code"], "in_progress");
+    assert_eq!(web["error"], refused["error"]["message"]);
+    assert_eq!(view(owner, leaving).await, shared(leaving));
+    let aged: i64 = sqlx::query_scalar("SELECT sharing_test.age_deletions('11 minutes')")
+        .fetch_one(auth)
+        .await
+        .unwrap();
+    assert_eq!(aged, 1);
+    // The tries after this count from the start.
+    server.0.kill().unwrap();
+    server.0.wait().unwrap();
+    *server = start(leaving.client, auth_url, false).await;
 }
 
 fn erase(way: Way, person: &Person<'_>, name: &str, password: Option<&str>) -> RequestBuilder {
@@ -170,6 +251,25 @@ async fn delete(
         };
         assert_eq!(*given, code);
     }
+    assert_eq!(view(owner, leaving).await, shared(leaving));
+
+    // The deletion waits too long: before it begins for the account itself, and
+    // after that for the administrator, whom only its last step locks.
+    let (locked, again, text) = match way {
+        Way::Web => (leaving.id, true, "Nothing was wrong"),
+        Way::App => ("fixture-sole-admin", false, "may already be disconnected"),
+    };
+    let mut held = auth.begin().await.unwrap();
+    sqlx::query(r#"SELECT 1 FROM public."user" WHERE id=$1 FOR UPDATE"#)
+        .bind(locked)
+        .fetch_one(&mut *held)
+        .await
+        .unwrap();
+    let request = erase(way, leaving, leaving.id, Some(password));
+    let waited = check(request, 503).await;
+    held.rollback().await.unwrap();
+    assert_eq!(waited.headers().contains_key("retry-after"), again);
+    assert!(waited.text().await.unwrap().contains(text));
     assert_eq!(view(owner, leaving).await, shared(leaving));
 
     let name = format!(" @{} ", leaving.id.to_uppercase());

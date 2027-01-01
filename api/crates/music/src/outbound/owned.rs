@@ -1,18 +1,11 @@
-//! Read only live Spotify cache metadata. The caller verifies the same
-//! connection before resolving encrypted details. No provider requests.
-use crate::{ApiError, User, database::PREPARE};
-use axum::{Extension, Json, extract::State};
-use serde_json::Value;
-use sqlx::PgPool;
+//! Which songs are on most of a person's own playlists.
+use crate::core::insights::Owned;
+use kamille_platform::database::{Error, scalar};
+use sqlx::{PgPool, types::Json};
 
-fn failure(e: sqlx::Error) -> ApiError {
-    ApiError::database(e, "Spotify request failed.")
-}
-
-pub(crate) async fn insights(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Json<Value>, ApiError> {
+/// The caller checks that the connection is still the same before it reads the
+/// encrypted details. This is SQL because of its aggregates.
+pub(crate) async fn owned(pool: &PgPool, user: &str) -> Result<Owned, Error> {
     // One snapshot for both totals and membership. Keep fifty candidates:
     // only the first ten with unexpired album and song details are rendered.
     let sql =
@@ -34,11 +27,6 @@ pub(crate) async fn insights(
              'id',song_id,'count',n,'playlists',held,'expiresAt',floor(extract(epoch FROM expiry)*1000))
              ORDER BY n DESC,last_added DESC NULLS LAST,song_id) FROM ranked),'[]'::jsonb)
          ) FROM own";
-    let value = sqlx::query_scalar::<_, Value>(sql)
-        .bind(user.id)
-        .persistent(*PREPARE)
-        .fetch_one(&pool)
-        .await
-        .map_err(failure)?;
-    Ok(Json(value))
+    let Json(owned) = scalar(sql).bind(user).fetch_one(pool).await?;
+    Ok(owned)
 }

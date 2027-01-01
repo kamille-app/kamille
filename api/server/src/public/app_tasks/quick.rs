@@ -1,7 +1,7 @@
 mod calendar;
 pub(in crate::public) mod repeat;
 use super::*;
-use crate::{database::PREPARE, mobile_day, pagination::invalid};
+use crate::{ApiError, database::PREPARE, mobile_day, pagination::invalid};
 use chrono::NaiveDate;
 use repeat::Repeat;
 use serde_json::Value;
@@ -42,6 +42,15 @@ pub(super) async fn get(
     }
 }
 
+/// Nothing is saved here, except an inbox for an account that has none.
+fn unread(e: ApiError) -> Response {
+    use crate::public::{Repeat, contract};
+    match contract::busy(&e.into_response()) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
 pub(in crate::public) async fn resolve(
     pool: &PgPool,
     user: &User,
@@ -56,27 +65,18 @@ pub(in crate::public) async fn resolve(
     let inbox = sqlx::query_scalar::<_, bool>(
         "SELECT EXISTS(SELECT FROM task_projects WHERE user_id=$1 AND is_inbox AND deleted_at IS NULL)",
     );
-    match inbox
-        .bind(&user.id)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await
-    {
-        Ok(true) => {}
-        Ok(false) if task_reads::ensure_inbox(writer, user).await.is_ok() => {}
-        _ => return Err(unavailable()),
+    let failed = |e| unread(ApiError::mobile(e));
+    let inbox = inbox.bind(&user.id).persistent(*PREPARE);
+    if !inbox.fetch_one(pool).await.map_err(failed)? {
+        task_reads::ensure_inbox(writer, user)
+            .await
+            .map_err(unread)?;
     }
-    let Ok(mut projects) = projects
-        .bind(&user.id)
-        .persistent(*PREPARE)
-        .fetch_all(pool)
-        .await
-    else {
-        return Err(unavailable());
-    };
+    let projects = projects.bind(&user.id).persistent(*PREPARE);
+    let mut projects = projects.fetch_all(pool).await.map_err(failed)?;
     projects.sort_by_key(|(_, p)| std::cmp::Reverse(p.encode_utf16().count()));
-    let Ok(labels)=sqlx::query_scalar::<_,String>("SELECT name FROM task_labels WHERE user_id=$1 AND deleted_at IS NULL ORDER BY item_order,name")
-        .bind(&user.id).persistent(*PREPARE).fetch_all(pool).await else{return Err(unavailable());};
+    let labels=sqlx::query_scalar::<_,String>("SELECT name FROM task_labels WHERE user_id=$1 AND deleted_at IS NULL ORDER BY item_order,name")
+        .bind(&user.id).persistent(*PREPARE).fetch_all(pool).await.map_err(failed)?;
     Ok(parse(text, day, &projects, &labels, ignored))
 }
 

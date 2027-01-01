@@ -24,7 +24,6 @@ mod fitness;
 pub(crate) mod integrations;
 mod mcp;
 mod media;
-mod music;
 mod oauth;
 mod picture_changes;
 mod pictures;
@@ -62,12 +61,12 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, patch},
 };
-use kamille_api::identity::{Identity, Session};
+use kamille_api::identity::{CheckError, Identity, Session};
 use kamille_api::jobs::Runtime;
 pub(crate) use kamille_platform::request::Writer;
 // Handlers reach these by their earlier paths.
 use kamille_platform::{
-    contract::Contract,
+    contract::{self, Contract, Repeat},
     input::{self, self as effects},
     request::{AppSession, SignIn},
 };
@@ -117,7 +116,7 @@ pub fn router(
         .merge(uploads::routes())
         .merge(picture_changes::routes())
         .merge(media::routes().layer(Extension(pool.clone())))
-        .merge(music::routes())
+        .merge(kamille_music::web_routes())
         .merge(fitness::routes())
         .merge(
             account::routes()
@@ -147,10 +146,6 @@ pub fn router(
         .route(
             "/api/integrations/apple-health",
             get(crate::connection_reads::apple_health),
-        )
-        .route(
-            "/api/integrations/spotify/feed",
-            get(crate::connection_details::spotify_feed),
         )
         .merge(task_api())
         .merge(nutrition_routes::routes())
@@ -195,6 +190,7 @@ pub fn router(
         .merge(app_connections::routes())
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         .merge(app_home::routes())
+        .merge(kamille_music::app_routes())
         .merge(app_nutrition::routes())
         .merge(app_social::routes())
         .merge(app_tasks::routes())
@@ -301,6 +297,14 @@ async fn connected(
     check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
+/// For a page that also works without a session, when the check of one failed.
+fn unchecked(e: CheckError, otherwise: crate::ApiError) -> crate::ApiError {
+    match e {
+        CheckError::Busy => crate::ApiError::Busy(Contract::Web, Repeat::Safe),
+        _ => otherwise,
+    }
+}
+
 struct Principal<const APP: bool> {
     session: Session,
     cookies: HeaderMap,
@@ -331,7 +335,11 @@ impl<const APP: bool> FromRequestParts<Access> for Principal<APP> {
                     ),
             )
             .await
-            .map_err(|_| contract.error(StatusCode::SERVICE_UNAVAILABLE))?;
+            .map_err(|e| match e {
+                // The request has not reached its route yet.
+                CheckError::Busy => contract.busy(Repeat::Safe),
+                _ => contract.error(StatusCode::SERVICE_UNAVAILABLE),
+            })?;
         let Some((session, cookies, profile)) = result else {
             let peer = parts
                 .extensions

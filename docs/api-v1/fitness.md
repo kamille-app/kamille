@@ -1837,8 +1837,10 @@ its route, elevation and photos, for one that was changed there. What it had is 
   about 10 seconds instead.
 - **429** after 10 in 15 minutes, for all workouts together. Strava allows Kamille as a whole only so
   many requests, so do this only when the person asks.
-- **503** `unavailable`: Strava did not answer, or asked Kamille to slow down. Nothing goes on; the
-  person can [try again later](../api-v1.md#when-a-503-says-when).
+- **503** `unavailable`: Strava did not answer or asked Kamille to slow down, or Kamille is busy.
+  The refresh can have begun and go on by itself, so load the workout again after about 10 seconds.
+  If nothing is new after a minute, the person can
+  [try again](../api-v1.md#when-a-503-says-when).
 
 ## Changing routines
 

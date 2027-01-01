@@ -40,6 +40,41 @@ fn last_admin() -> Response {
     )
 }
 
+pub const UNFINISHED: &str = "An earlier try to delete your account has not finished. Your connected services and AI connectors may already be disconnected. Wait ten minutes, then try again.";
+
+fn unclear() -> ErasureOutcome {
+    tracing::warn!("an account deletion had begun and could not be confirmed");
+    ErasureOutcome::Unclear
+}
+
+/// Whether this is the only deletion of the account.
+async fn submit(
+    tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
+    uid: &str,
+    sid: &str,
+) -> Result<bool, CheckError> {
+    let binding: Option<Vec<u8>> =
+        sqlx::query_scalar("SELECT kamille_auth.erasure_binding($1,$2,$3)")
+            .bind(uid)
+            .bind(sid)
+            .bind(id)
+            .fetch_one(&mut **tx)
+            .await?;
+    let binding = binding.ok_or(CheckError::Unavailable)?;
+    let row = sqlx::query(
+        "INSERT INTO kamille_auth.erasures(id,user_id,session_id,binding)
+         VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+    )
+    .bind(id)
+    .bind(uid)
+    .bind(sid)
+    .bind(binding)
+    .execute(&mut **tx)
+    .await?;
+    Ok(row.rows_affected() == 1)
+}
+
 /// A deletion request has no transferable proof. Each transport authenticates
 /// its own token again and renders only the result of the shared operation.
 pub enum ErasureOutcome {
@@ -50,6 +85,11 @@ pub enum ErasureOutcome {
     Expired,
     LastAdmin,
     Failed,
+    /// An earlier one of this account has no end yet.
+    Running,
+    /// It had begun, and how it ended is not known. Most likely the account is
+    /// still there, but its services may be disconnected.
+    Unclear,
 }
 
 impl Identity {
@@ -97,10 +137,17 @@ impl Identity {
             ).into_response(),
             ErasureOutcome::Expired => expired(),
             ErasureOutcome::LastAdmin => last_admin(),
-            ErasureOutcome::Failed => return Err(CheckError::Unavailable),
+            ErasureOutcome::Running => refusal(StatusCode::CONFLICT, "in_progress", UNFINISHED),
+            ErasureOutcome::Failed | ErasureOutcome::Unclear => refusal(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "unavailable",
+                "We could not confirm that your account was deleted. Some connected services may already be disconnected. Reload this page. If you are signed out, your account was deleted. If not, try again.",
+            ),
         })
     }
 
+    /// An error means that the deletion has not begun: nothing of the account
+    /// has changed. Once it has begun, there is always an outcome.
     async fn erase_current(
         self: &Arc<Self>,
         session: Option<Session>,
@@ -166,20 +213,21 @@ impl Identity {
                 .execute(&mut *tx)
                 .await?;
         }
-        let row = sqlx::query(
-            "INSERT INTO kamille_auth.erasures(id,user_id,session_id,binding)
-             SELECT $1,$2,$3,b FROM kamille_auth.erasure_binding($2,$3,$1) b
-             WHERE b IS NOT NULL ON CONFLICT DO NOTHING",
-        )
-        .bind(id)
-        .bind(uid)
-        .bind(sid)
-        .execute(&mut *tx)
-        .await?;
-        if row.rows_affected() != 1 {
-            return Err(CheckError::Unavailable);
+        if !submit(&mut tx, id, uid, sid).await? {
+            // An earlier one has no outcome: it is still running, or its process
+            // stopped. Every claim first removes the records that are older than
+            // ten minutes, and nothing runs that long. This one claims nothing.
+            sqlx::query("SELECT kamille_auth.erase_account($1,'claim')")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            if !submit(&mut tx, id, uid, sid).await? {
+                return Ok(ErasureOutcome::Running);
+            }
         }
-        if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
+        let native = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
+        let mut verified = false;
+        if native {
             let claim: String = sqlx::query_scalar("SELECT kamille_auth.erase_account($1,'claim')")
                 .bind(id)
                 .fetch_one(&mut *tx)
@@ -190,31 +238,40 @@ impl Identity {
                 "claimed" => {}
                 _ => return Err(CheckError::Unavailable),
             }
-            let verified: bool =
+            verified =
                 sqlx::query_scalar(r#"SELECT email_verified FROM public."user" WHERE id=$1"#)
                     .bind(uid)
                     .fetch_one(&mut *tx)
                     .await?;
-            tx.commit().await?;
+        }
+        match tx.commit().await.map_err(CheckError::from) {
+            Ok(()) => {}
+            Err(CheckError::Busy) => return Err(CheckError::Busy),
+            // The connection was lost, perhaps after it was saved.
+            Err(_) => return Ok(unclear()),
+        }
+        if native {
             // Keep the claim alive if the phone loses its HTTP connection.
             let auth = self.clone();
             let uid = uid.to_owned();
-            return tokio::spawn(
-                async move { auth.complete_claim(id, &uid, &email, verified).await },
-            )
-            .await
-            .map_err(|_| CheckError::Unavailable)?;
+            let ended =
+                tokio::spawn(async move { auth.complete_claim(id, &uid, &email, verified).await });
+            return Ok(match ended.await {
+                Ok(Ok(outcome)) => outcome,
+                _ => unclear(),
+            });
         }
-        tx.commit().await?;
         // No retries of the deletion after an ambiguous provider response.
         let start = Instant::now();
         while start.elapsed() < Duration::from_secs(30) {
             tokio::time::sleep(Duration::from_millis(250)).await;
-            let state: Option<String> =
-                sqlx::query_scalar("SELECT outcome FROM kamille_auth.erasures WHERE id=$1")
-                    .bind(id)
-                    .fetch_one(&self.pool)
-                    .await?;
+            let state = sqlx::query_scalar::<_, Option<String>>(
+                "SELECT outcome FROM kamille_auth.erasures WHERE id=$1",
+            )
+            .bind(id)
+            .fetch_one(&self.pool)
+            .await;
+            let Ok(state) = state else { break };
             match state.as_deref() {
                 None => continue,
                 Some("deleted") => return Ok(ErasureOutcome::Deleted),
@@ -224,7 +281,7 @@ impl Identity {
                 _ => break,
             }
         }
-        Err(CheckError::Unavailable)
+        Ok(unclear())
     }
     async fn complete_claim(
         &self,

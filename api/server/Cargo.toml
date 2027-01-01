@@ -8,9 +8,10 @@ license = "AGPL-3.0-only"
 
 [features]
 # Only scripts/queue-maintenance.sh prepares the isolated worker database.
-queue-rehearsal = []
+queue-rehearsal = ["kamille-music/queue-rehearsal"]
 
 [dependencies]
+kamille-music = { workspace = true }
 kamille-platform = { workspace = true }
 kamille-shared = { workspace = true }
 askama = { version = "0.15", default-features = false, features = ["derive", "std", "urlencode"] }
@@ -26,7 +27,7 @@ aws-credential-types = "1"
 ipnet = "2"
 rand = "0.8"
 url = { workspace = true }
-sea-orm = { version = "1.1.20", default-features = false, features = ["macros", "with-chrono", "sqlx-postgres", "runtime-tokio-rustls"] }
+sea-orm = { workspace = true }
 hmac = "0.12"
 percent-encoding = "2"
 scrypt = { version = "0.11", default-features = false }

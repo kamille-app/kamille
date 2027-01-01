@@ -21,6 +21,8 @@ mod direct_app_nutrition;
 mod direct_app_smoke;
 #[path = "direct/app_tasks.rs"]
 mod direct_app_tasks;
+#[path = "direct/busy.rs"]
+mod direct_busy;
 #[path = "direct/connector_handshake.rs"]
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
@@ -35,6 +37,8 @@ mod direct_limits;
 mod direct_media;
 #[path = "direct/music.rs"]
 mod direct_music;
+#[path = "direct/music_answers.rs"]
+mod direct_music_answers;
 #[path = "direct/nutrition.rs"]
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
@@ -551,8 +555,8 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_sharing::end(&owner, &friend, &other).await;
     drop(server);
-    let server = start(&client, &auth_url, false).await;
-    direct_account_deletion::run(&pool, &owner, &other).await;
+    let mut server = start(&client, &auth_url, false).await;
+    direct_account_deletion::run(&pool, &auth_url, &mut server, &owner, &other).await;
     direct_task_order::run(&owner, &other).await;
     direct_connector_handshake::run(&owner, &other).await;
     drop(server);
@@ -573,9 +577,11 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
+    direct_busy::run(&other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;
+    direct_music_answers::run(&client, &pool).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),

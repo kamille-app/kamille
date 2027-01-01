@@ -931,7 +931,8 @@ Tier 1. Search by name. `q` is 2 to 100 characters once trimmed.
 | `sources[].status` | text | no   | `answered`, also when it found nothing. `no_answer`: it was down or too slow. `not_asked`: the account's 30 searches of this minute are used up, so only stored foods are shown |
 
 **When any `status` is not `answered`, show that some results may be missing.** Do so for a
-`status` you do not know too. The answer is a 200 all the same: this route never sends 503.
+`status` you do not know too. The answer is a 200 all the same: an outside database that is
+down never makes it a 503.
 Searching again helps after a minute for `not_asked`. After `no_answer` it asks the database
 that did not answer once more.
 

@@ -2,6 +2,10 @@
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::Value;
 
+/// Stored data that does not have the expected form.
+#[derive(Debug)]
+pub struct Malformed;
+
 /// The items of an array. Anything else has none.
 pub fn rows(value: &Value) -> &[Value] {
     value.as_array().map(Vec::as_slice).unwrap_or_default()

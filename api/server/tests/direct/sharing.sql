@@ -189,6 +189,20 @@ END $$;
 REVOKE ALL ON FUNCTION sharing_test.tables_without(text) FROM PUBLIC;
 GRANT USAGE ON SCHEMA sharing_test TO kamille_parity_auth;
 GRANT EXECUTE ON FUNCTION sharing_test.tables_without(text) TO kamille_parity_auth;
+-- Lets nobody read a table until the transaction ends.
+CREATE FUNCTION sharing_test.hold(place text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ EXECUTE format('LOCK TABLE public.%I IN ACCESS EXCLUSIVE MODE',place);
+END $$;
+REVOKE ALL ON FUNCTION sharing_test.hold(text) FROM PUBLIC;
+-- Makes the deletions without an outcome older.
+CREATE FUNCTION sharing_test.age_deletions(by interval) RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH aged AS (UPDATE kamille_auth.erasures SET created_at=created_at-by WHERE outcome IS NULL RETURNING 1)
+ SELECT count(*) FROM aged
+$$;
+REVOKE ALL ON FUNCTION sharing_test.age_deletions(interval) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.age_deletions(interval) TO kamille_parity_auth;
+GRANT EXECUTE ON FUNCTION sharing_test.hold(text) TO kamille_parity_auth;
 -- A list with a section, and one task of someone else, for the order of tasks.
 INSERT INTO public.task_projects(id,user_id,name,created_at,updated_at) VALUES
  ('d1000000-0000-4000-8000-000000000002','sharing-owner','List',now(),now()),

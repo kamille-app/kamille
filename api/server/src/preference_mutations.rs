@@ -5,7 +5,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    write_auth::VerifiedWrite,
+};
 
 const EMAIL: &[&str] = &[
     "follows",
@@ -59,6 +62,7 @@ fn failure(state: Option<&str>) -> Failure {
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -77,8 +81,7 @@ fn response(
     mobile: bool,
     valid_web: fn(&Value) -> bool,
 ) -> Reply {
-    let value =
-        result.map_err(|e| failure(e.as_database_error().and_then(|db| db.code()).as_deref()))?;
+    let value = result.map_err(|e| failure(state(&e).as_deref()))?;
     let valid = if mobile {
         value.as_object().is_some_and(|o| o.len() == 3)
             && value["status"] == 200

@@ -4,7 +4,7 @@ use super::super::bootstrap::Account;
 use super::*;
 use axum::http::HeaderMap;
 use chrono::{DateTime, Utc};
-use kamille_api::identity::{CheckError, ErasureOutcome, Identity};
+use kamille_api::identity::{CheckError, ERASURE_UNFINISHED, ErasureOutcome, Identity};
 
 fn confirmation(me: &Value) -> Option<(&str, bool)> {
     match me["username"].as_str().filter(|s| !s.is_empty()) {
@@ -140,6 +140,16 @@ fn answer(outcome: Result<ErasureOutcome, CheckError>) -> Response {
             "internal_error",
             "Your account was not deleted. Your connected services and AI connectors may already be disconnected. Try again, or write to us.",
         ),
+        Ok(ErasureOutcome::Running) => {
+            problem(StatusCode::CONFLICT, "in_progress", ERASURE_UNFINISHED)
+        }
+        Ok(ErasureOutcome::Unclear) => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "unavailable",
+            "We could not confirm that your account was deleted. Your connected services and AI connectors may already be disconnected. Try again in a moment.",
+        ),
+        // The deletion has not begun.
+        Err(CheckError::Busy) => Contract::App.busy(Repeat::Safe),
         Err(CheckError::Unauthorized) => Contract::App.error(StatusCode::UNAUTHORIZED),
         Err(_) => unavailable(),
     }
@@ -204,6 +214,9 @@ mod tests {
             answer(Err(CheckError::Unauthorized)).headers()[header::WWW_AUTHENTICATE],
             "Bearer"
         );
+        let busy = answer(Err(CheckError::Busy));
+        assert_eq!(busy.status(), 503);
+        assert_eq!(busy.headers()[header::RETRY_AFTER], "5");
         assert_eq!(
             answer(Ok(ErasureOutcome::RateLimited(5))).headers()[header::RETRY_AFTER],
             "5"
@@ -214,9 +227,12 @@ mod tests {
             (ErasureOutcome::Expired, 403, "recent_sign_in_required"),
             (ErasureOutcome::LastAdmin, 409, "last_admin"),
             (ErasureOutcome::Failed, 500, "internal_error"),
+            (ErasureOutcome::Running, 409, "in_progress"),
+            (ErasureOutcome::Unclear, 503, "unavailable"),
         ] {
             let response = answer(Ok(outcome));
             assert_eq!(response.status(), status);
+            assert!(!response.headers().contains_key(header::RETRY_AFTER));
             let bytes = axum::body::to_bytes(response.into_body(), 2048)
                 .await
                 .unwrap();
