@@ -146,7 +146,22 @@ The [GitHub poll](../api/server/src/jobs/github.rs) needs `GITHUB_APP_CLIENT_ID`
 
 A page and its resume position commit together under the current credential identity. The limits are 12 provider requests for a manual sync and 40 for a background job. The next job continues after two seconds or waits for the provider reset. Repository discovery saves the installation and page across budget interruptions. Only the latest 20 pull request titles are retained at run completion. The offline rehearsal forces a rejected access token, token rotation, a rate-limited private history page and a listing that spans multiple runs.
 
-[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull. Confirm a private book, a reading session, an edit and a delete against a test account before allowing live writes.
+[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
+
+One book never holds up the others:
+
+| Case | What the sync does |
+| --- | --- |
+| Removed here and gone at Hardcover | It is done. |
+| Changed here and gone at Hardcover | It is added there again, with all its reads. The same for a single read. |
+| Hardcover merged the book into another one | The change goes to the same entry of the shelf. The book here changes when the whole shelf is read, at least once a day. |
+| Hardcover answers and refuses a change, or has no such book | The sync is done, and its history says how many could not be sent. The same change is tried again after a day, after another change of it, or when the person asks for a sync. |
+| Hardcover refuses five or more in one sync | Everything else is sent, and then the sync fails. |
+| No usable answer: no connection, a time limit, an error of the server, too many requests, a refused token | The sync fails, and ends after the fifth. |
+
+Hardcover answers an addition with the same errors when it has no such book and when it breaks. So after such an answer the worker asks for the book itself.
+
+Confirm a private book, a reading session, an edit and a delete against a test account before allowing live writes.
 
 [Goodreads and StoryGraph](../api/server/src/jobs/hardcover/imports.rs) use `KAMILLE_RUST_BOOK_IMPORTS=1` with `KAMILLE_RUST_JOBS=1`. Configure `HARDCOVER_CLIENT_ID`, `HARDCOVER_CLIENT_SECRET` and `INTEGRATIONS_KMS_KEY` for connected users and `HARDCOVER_CATALOG_TOKEN` for unconnected readers. Match 200 rows and import 250 rows per job, with only user and import IDs in Redis. The credential row stays locked through OAuth rotation. Preview and import batches commit their progress with their changes. Review any stranded running imports if Redis is unavailable during continuation dispatch.
 

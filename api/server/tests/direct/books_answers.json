@@ -7926,6 +7926,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null
@@ -8057,6 +8066,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null
@@ -8727,6 +8745,15 @@
           "problems": "1 book couldn't be imported",
           "startedAt": "<newest -40 min>",
           "status": "failed"
+        },
+        {
+          "changes": "1 book sent to Hardcover",
+          "error": null,
+          "finishedAt": "<newest -49 min>",
+          "id": "b9100000-0000-4000-8000-000000000006",
+          "problems": "2 books couldn't be sent to Hardcover, 1 reading session couldn't be sent to Hardcover",
+          "startedAt": "<newest -50 min>",
+          "status": "done"
         }
       ],
       "nextCursor": null

@@ -2,25 +2,55 @@
 //! response. Never use an ID from an unscoped mutation as proof of ownership.
 use super::*;
 
+/// Why something was not sent.
+enum Problem {
+    /// There was no usable answer, or something changed here meanwhile. The sync failed.
+    Failed,
+    /// Hardcover answered, and does not take this one. The others are sent.
+    Refused,
+    /// The book is no longer on the shelf there.
+    NoBook,
+    /// The book is, and this read of it is not.
+    NoRead,
+}
+impl From<()> for Problem {
+    fn from(_: ()) -> Self {
+        Self::Failed
+    }
+}
+/// From so many on it is more than a problem of single books.
+const REFUSALS: u64 = 5;
+
 #[derive(Default)]
 struct Budget {
     writes: u16,
     deletes: u16,
     bulk: u16,
+    /// Every book that was gone is there again.
+    added: bool,
 }
-fn response<'a>(v: &'a Value, key: &str, expected: Option<i32>) -> Result<&'a Value, ()> {
+fn response<'a>(v: &'a Value, key: &str, expected: Option<i32>) -> Result<&'a Value, Problem> {
     let r = &v[key];
-    let n = id(&r["id"]).ok_or(())?;
+    let n = id(&r["id"]).ok_or(Problem::Refused)?;
     if expected.is_some_and(|e| e != n) || (!r["error"].is_null() && r["error"] != "") {
-        return Err(());
+        return Err(Problem::Refused);
     }
     Ok(r)
+}
+/// Whether an entry of the shelf is of this book. When two books become one at Hardcover, the
+/// entry gets the number of the other one, or its book says which one that is. Its own number
+/// stays, and the next time that the whole shelf is read, the book here changes too.
+fn is_of(entry: &Value, book: Option<i32>) -> bool {
+    let merged = !entry["merged_at"].is_null();
+    id(&entry["book_id"]) == book
+        || id(&entry["book"]["canonical_id"]) == book
+        || merged && id(&entry["original_book_id"]) == book
 }
 fn field_changes(a: &Value, b: &Value) -> bool {
     a["review"] != b["review"] || a["reviewHasSpoilers"] != b["reviewHasSpoilers"]
 }
 impl Run<'_> {
-    async fn current(&mut self, row: &Value, book: bool) -> Result<Value, ()> {
+    async fn current(&mut self, row: &Value, book: bool) -> Result<Value, Problem> {
         let parent = if book { &row["remote"] } else { &row["parent"] };
         let create = book && parent.is_null();
         let data = if create {
@@ -38,10 +68,11 @@ impl Run<'_> {
         };
         match data["user_books"].as_array().ok_or(())?.as_slice() {
             [] if create => Ok(Value::Null),
+            [] => Err(Problem::NoBook),
             [v] if id(&v["user_id"]) == Some(self.profile)
                 && id(&v["id"]).is_some()
                 && (create || id(&v["id"]) == id(parent))
-                && (!book || id(&v["book_id"]) == id(&row["book"])) =>
+                && (!book || is_of(v, id(&row["book"]))) =>
             {
                 let mut item = v.clone();
                 if !book {
@@ -49,8 +80,70 @@ impl Run<'_> {
                 }
                 Ok(item)
             }
-            _ => Err(()),
+            _ => Err(Problem::Refused),
         }
+    }
+    /// Whether the book that could not be added does not exist. Hardcover gives the same errors
+    /// for that and when it breaks, so ask for the book itself. Without any answer it is clear.
+    async fn no_such_book(&mut self, book: &Value) -> Result<bool, ()> {
+        if !self.client.objected {
+            return Ok(false);
+        }
+        let data = self
+            .query(
+                include_str!("../books.graphql"),
+                json!({"ids":[book],"limit":1}),
+            )
+            .await?;
+        let found = data["books"].as_array().ok_or(())?;
+        Ok(found
+            .first()
+            .is_none_or(|found| !found["canonical_id"].is_null()))
+    }
+    /// Forget that this is at Hardcover too. It is new there after that.
+    async fn unlink(&self, row: &Value, book: bool) -> Result<Value, ()> {
+        let kind = if book { "entry" } else { "session" };
+        self.step("ack", json!({"kind":kind,"local":row["local"],"expected":row["remote"],"version":row["version"],"deleted":true}))
+            .await?;
+        let mut new = row.clone();
+        new["remote"] = Value::Null;
+        new["before"] = Value::Null;
+        Ok(new)
+    }
+    /// Send one change. What is gone at Hardcover is done if it was removed here as well, and
+    /// otherwise added again, because the change here is not there yet. Returns the book if
+    /// it has to be added before this read of it.
+    async fn deliver(
+        &mut self,
+        row: &Value,
+        book: bool,
+        budget: &mut Budget,
+        review: bool,
+    ) -> Result<Option<Value>, Problem> {
+        let gone = match self.transmit(row, book, budget, review).await {
+            Ok(()) => return Ok(None),
+            Err(problem @ (Problem::NoBook | Problem::NoRead)) => problem,
+            Err(problem) => return Err(problem),
+        };
+        if matches!(gone, Problem::NoBook) && !book && row["deleted"] != true {
+            if budget.added {
+                return Err(Problem::Failed);
+            }
+            let found = self
+                .step("local", json!({"remote":row["parent"],"aliases":[]}))
+                .await?;
+            let parent = &found["entry"];
+            // An earlier read of it was here already.
+            if parent.is_null() {
+                return Ok(None);
+            }
+            return Ok(Some(self.unlink(parent, true).await?));
+        }
+        let new = self.unlink(row, book).await?;
+        if row["deleted"] != true {
+            self.transmit(&new, book, budget, review).await?;
+        }
+        Ok(None)
     }
     async fn transmit(
         &mut self,
@@ -58,7 +151,7 @@ impl Run<'_> {
         book: bool,
         budget: &mut Budget,
         review: bool,
-    ) -> Result<(), ()> {
+    ) -> Result<(), Problem> {
         let local = &row["state"];
         let creating = row["remote"].is_null();
         let bulk = book && creating && row["imported"] == true;
@@ -86,8 +179,11 @@ impl Run<'_> {
                 }
             });
             let read = matches.next().cloned().unwrap_or_default();
-            if matches.next().is_some() || (!creating && read.is_null()) {
-                return Err(());
+            if matches.next().is_some() {
+                return Err(Problem::Refused);
+            }
+            if !creating && read.is_null() {
+                return Err(Problem::NoRead);
             }
             read
         };
@@ -128,6 +224,7 @@ impl Run<'_> {
             self.sent[index] += 1;
             return Ok(());
         }
+        let there = id(&remote["book_id"]).or(id(&row["book"]));
         let mut object = write(local, &prior, book, key.is_none(), review);
         let mut saved = remote;
         if object != json!({}) {
@@ -164,20 +261,23 @@ impl Run<'_> {
             } else {
                 budget.writes += 1
             }
-            let data = self.query(doc, args).await?;
+            let data = match self.query(doc, args).await {
+                Err(()) if book && key.is_none() && self.no_such_book(&row["book"]).await? => {
+                    return Err(Problem::Refused);
+                }
+                answer => answer?,
+            };
             let result = response(&data, name, key)?;
             saved = result[if book { "user_book" } else { "user_book_read" }].clone();
             if id(&saved["id"]) != id(&result["id"]) {
-                return Err(());
+                return Err(Problem::Refused);
             }
             self.sent[index] += 1;
         }
         let n = id(&saved["id"]).ok_or(())?;
         let actual = if book {
-            if id(&saved["user_id"]) != Some(self.profile)
-                || id(&saved["book_id"]) != id(&row["book"])
-            {
-                return Err(());
+            if id(&saved["user_id"]) != Some(self.profile) || id(&saved["book_id"]) != there {
+                return Err(Problem::Refused);
             }
             entry(&saved).ok_or(())?
         } else {
@@ -210,9 +310,9 @@ impl Run<'_> {
             let item = &response(&data, "update_user_book", Some(n))?["user_book"];
             if id(&item["user_id"]) != Some(self.profile)
                 || id(&item["id"]) != Some(n)
-                || id(&item["book_id"]) != id(&row["book"])
+                || id(&item["book_id"]) != there
             {
-                return Err(());
+                return Err(Problem::Refused);
             }
             let actual = entry(item).ok_or(())?;
             check["dirty"] = json!(field_changes(local, &actual));
@@ -227,17 +327,45 @@ impl Run<'_> {
         let review = self.grant["scopes"]
             .as_array()
             .is_some_and(|v| v.iter().any(|s| s == "write:reviews"));
-        for kind in ["entry", "session"] {
-            let out = self.step("outbox", json!({"kind":kind})).await?;
-            for row in out.as_array().ok_or(())? {
-                if self.requests >= 399 {
-                    break;
+        let entries = self.step("outbox", json!({"kind":"entry"})).await?;
+        self.each(&entries, true, &mut budget, review).await?;
+        let reads = self.step("outbox", json!({"kind":"session"})).await?;
+        let again = self.each(&reads, false, &mut budget, review).await?;
+        if !again.is_empty() {
+            self.each(&json!(again), true, &mut budget, review).await?;
+            let reads = self.step("outbox", json!({"kind":"session"})).await?;
+            budget.added = true;
+            self.each(&reads, false, &mut budget, review).await?;
+        }
+        // The rest is sent before that, so that removals hold up nothing behind them.
+        if self.refused.iter().sum::<u64>() >= REFUSALS {
+            return Err(());
+        }
+        Ok(())
+    }
+    /// Returns the books to add again.
+    async fn each(
+        &mut self,
+        rows: &Value,
+        book: bool,
+        budget: &mut Budget,
+        review: bool,
+    ) -> Result<Vec<Value>, ()> {
+        let mut again = vec![];
+        for row in rows.as_array().ok_or(())? {
+            if self.requests >= 399 {
+                break;
+            }
+            if self.was_refused(row) {
+                continue;
+            }
+            match self.deliver(row, book, budget, review).await {
+                Ok(parent) => again.extend(parent),
+                Err(Problem::Refused) => {
+                    self.refused[usize::from(!book)] += 1;
+                    self.keep_refusal(row);
                 }
-                if self
-                    .transmit(row, kind == "entry", &mut budget, review)
-                    .await
-                    .is_err()
-                {
+                Err(_) => {
                     self.failed += 1;
                     if self.failed >= 5 {
                         return Err(());
@@ -245,7 +373,31 @@ impl Run<'_> {
                 }
             }
         }
-        Ok(())
+        Ok(again)
+    }
+    /// What Hardcover refused is tried again after a day, after another change of it here, or
+    /// when the person asks for a sync. Until then the history has it only once.
+    fn was_refused(&self, row: &Value) -> bool {
+        let Some(last) = text(&row["local"]).and_then(|local| self.cursor["refused"].get(local))
+        else {
+            return false;
+        };
+        last["version"] == row["version"]
+            && !self.asked
+            && within_a_day(&last["at"], &self.grant["started"])
+    }
+    fn keep_refusal(&mut self, row: &Value) {
+        let Some(local) = text(&row["local"]) else {
+            return;
+        };
+        let started = &self.grant["started"];
+        let mut all = self.cursor["refused"]
+            .as_object()
+            .cloned()
+            .unwrap_or_default();
+        all.retain(|_, last| within_a_day(&last["at"], started));
+        all.insert(local.into(), json!({"version":row["version"],"at":started}));
+        self.cursor["refused"] = json!(all);
     }
 }
 #[test]
