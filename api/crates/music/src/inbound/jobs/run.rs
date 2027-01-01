@@ -59,13 +59,15 @@ impl<'a, S: Spotify> Run<'a, S> {
         }
     }
     /// Tells the database something, for as long as this run is the current one.
-    pub(super) async fn step<T: DeserializeOwned>(&self, op: &str, mut data: Value) -> Result<T> {
+    pub(super) async fn step<T: DeserializeOwned>(&self, op: &str, data: Value) -> Result<T> {
+        self.try_step(op, data).await?.ok_or(Error::Unavailable)
+    }
+    /// Tells a step that failed from one that came too late, which is None.
+    async fn try_step<T: DeserializeOwned>(&self, op: &str, mut data: Value) -> Result<Option<T>> {
         data["run"] = json!(self.start.run);
         data["credential"] = json!(self.start.credential);
         data["days"] = json!(self.days);
-        worker::call(self.db, self.account, op, data)
-            .await?
-            .ok_or(Error::Unavailable)
+        worker::call(self.db, self.account, op, data).await
     }
     /// The same when the answer does not matter.
     pub(super) async fn tell(&self, op: &str, data: Value) -> Result<()> {
@@ -83,10 +85,23 @@ impl<'a, S: Spotify> Run<'a, S> {
         let new = self.spotify.grant(Grant::Refresh(&token)).await?;
         let mut d = encrypt(self.key, &new, Some(&token))?;
         d["old"] = json!(stored.iv);
-        self.tell("renew", d).await?;
+        self.save(d).await?;
         Ok(text(&new["access_token"])
             .ok_or(Error::Unavailable)?
             .to_owned())
+    }
+    /// Saves renewed tokens, at the third try if need be. Spotify ends a refresh token when it
+    /// gives a new one. Without the new one the person would have to connect again.
+    async fn save(&self, tokens: Value) -> Result<()> {
+        for _ in 0..2 {
+            let saved = self.try_step::<IgnoredAny>("renew", tokens.clone()).await;
+            if let Ok(saved) = saved {
+                // Nothing when the run has lost its turn. Trying again would not help.
+                return saved.map(|_| ()).ok_or(Error::Unavailable);
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+        self.tell("renew", tokens).await
     }
     /// Asks Spotify for something. Once the time of the run counts, a scheduled one leaves
     /// room between two requests.
