@@ -161,11 +161,11 @@ it is a 500 and is logged.
   `clientRequestId`, and would save it twice.
 
 Tasks, food, recipes, workouts, music, books, films and shows with their imports, social pages,
-notifications, the account and uploads do this, and so do the session check and the access check of
-the assistants. The other features still answer 500 in most places. They follow one by one, most of
-them when they move to [their own crate](#where-it-is-going). A crate has one function for it in
-`inbound`, and a test that asks every route without a database, as in
-[music](../api/crates/music/tests/busy.rs).
+notifications, the account, uploads, weather, and the dashboard's week with its goals do this, and
+so do the session check and the access check of the assistants. The other features still answer 500
+in most places. They follow one by one, most of them when they move to [their own
+crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test that asks every
+route without a database, as in [music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository
 

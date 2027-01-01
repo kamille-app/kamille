@@ -237,7 +237,7 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
     writer.close().await;
 }
 
-fn keyed(
+pub fn keyed(
     person: &Person<'_>,
     key: Uuid,
     method: Method,

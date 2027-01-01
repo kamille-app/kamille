@@ -210,8 +210,8 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION sharing_test.hold_changes(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sharing_test.hold_changes(text) TO kamille_parity_auth;
--- Everything an account has in the tables of `busy_people.rs` and `busy_media.rs`,
--- to compare. What others did to it is in there too: its notifications, and what the
+-- Everything an account has in the tables of `busy_people.rs`, `busy_media.rs` and
+-- `busy_week.rs`, to compare. What others did to it is in there too: its notifications, and what the
 -- worker would make notifications of. It stays, because the worker of these tests has a
 -- database of its own (api/parity/ci.sh).
 CREATE FUNCTION sharing_test.owned(person text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
@@ -222,13 +222,13 @@ DECLARE
 BEGIN
  FOR place IN SELECT * FROM (VALUES
   ('activities','user_id'),('activity_comments','user_id'),('activity_likes','user_id'),
-  ('api_idempotency_keys','user_id'),('follow_requests','follower_id'),('follows','follower_id'),
+  ('api_idempotency_keys','user_id'),('bowel_movements','user_id'),('follow_requests','follower_id'),('follows','follower_id'),
   ('kamille_api_media_jobs','user_id'),('kamille_api_social_effects','recipient_id'),
   ('notifications','user_id'),('push_devices','user_id'),('reading_entries','user_id'),
   ('reading_imports','user_id'),('reading_sessions','user_id'),('storage_files','user_id'),('user','id'),
   ('user_blocks','blocker_id'),('user_preferences','user_id'),('user_reports','reporter_id'),
   ('user_social_settings','user_id'),('watch_entries','user_id'),('watch_logs','user_id'),
-  ('watching_imports','user_id')) t(name,owner) LOOP
+  ('watching_imports','user_id'),('weather_locations','user_id')) t(name,owner) LOOP
   EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)),''[]'') FROM public.%I t WHERE %I=$1',place.name,place.owner)
     INTO part USING person;
   result:=result||jsonb_build_object(place.name,part);

@@ -1,7 +1,7 @@
 pub(super) mod todoist;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod whoop_days;
-use super::{Writer, input::Input};
+use super::{Contract, Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, pagination::param, training_week, weekly_goals};
 use axum::{
     Extension, Json, Router,
@@ -149,7 +149,10 @@ async fn counter(
             .persistent(*PREPARE)
             .fetch_one(writer.0.as_ref().ok_or_else(unavailable)?)
             .await
-            .map_err(|e| ApiError::database(e, "Failed to save dashboard counter"))?;
+            // One statement, and the ID from the page logs an entry only once.
+            .map_err(|e| {
+                ApiError::database(e, "Failed to save dashboard counter").repeat(Repeat::Safe)
+            })?;
     Ok(match reply["code"].as_str() {
         Some("not_found") => StatusCode::NOT_FOUND,
         Some("conflict") => StatusCode::CONFLICT,
@@ -183,6 +186,8 @@ async fn change(
         Some(Value::Object(input.fields)),
     )
     .await
+    // The same change again sets the same goal, also in Todoist.
+    .map_err(|e| e.repeat(Repeat::Safe))
 }
 
 async fn goals(

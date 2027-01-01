@@ -319,8 +319,8 @@ impl Thread<'_> {
                                 Error::Reconnect => "reconnect",
                                 Error::Refused if delete => "delete_refused",
                                 Error::Refused => "refused",
-                                Error::Unreachable if delete => "delete_offline",
-                                Error::Unreachable => "offline",
+                                Error::Unreachable | Error::Waited if delete => "delete_offline",
+                                Error::Unreachable | Error::Waited => "offline",
                             },
                         ));
                     }

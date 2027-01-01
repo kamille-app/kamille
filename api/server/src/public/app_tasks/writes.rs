@@ -1,5 +1,5 @@
 use super::*;
-use crate::{js_trim, parse_uuid};
+use crate::{js_trim, parse_uuid, public::contract::Repeat};
 use axum::routing::{delete, patch, post, put};
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -217,7 +217,8 @@ async fn write<const BODY: bool>(
     };
     // Goals wait for Todoist and would hold up other changes. They lock no tasks.
     if action == "tasks.editGoals" {
-        return work.await;
+        // Each has a key, also when only the answer could not be read.
+        return Contract::App.repeat(work.await, Repeat::Safe);
     }
     lane::run(&owner, work).await.unwrap_or_else(Missed::app)
 }
