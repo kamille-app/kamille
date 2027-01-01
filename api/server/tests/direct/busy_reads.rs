@@ -18,16 +18,19 @@ pub async fn run(person: &Person<'_>) {
         .await
         .unwrap();
     let any = Uuid::new_v4();
-    let [file, post, entry] = [
+    let [file, post, entry, food] = [
         format!("files/{any}/view"),
         format!("posts/workout:{any}"),
         format!("nutrition/entries/{any}/picture-candidates?q=rice"),
+        format!("nutrition/foods/{any}"),
     ];
     let tables = [
         "account",
         "activities",
+        "nutrition_foods",
         "nutrition_log_entries",
         "nutrition_meal_photo_uploads",
+        "nutrition_profiles",
         "screen_titles",
         "storage_files",
     ];
@@ -36,7 +39,11 @@ pub async fn run(person: &Person<'_>) {
         (Way::Web, file.as_str()),
         (Way::App, "feed?timeZone=UTC"),
         (Way::App, entry.as_str()),
+        (Way::App, "nutrition/expenditure"),
+        (Way::App, food.as_str()),
+        (Way::App, "nutrition/foods/barcode/4006381333931"),
         (Way::App, "nutrition/photo-uploads"),
+        (Way::App, "nutrition/plan"),
         (Way::App, post.as_str()),
         (Way::App, "profiles/sharing-owner/posts"),
         (Way::App, "settings/account-deletion"),
