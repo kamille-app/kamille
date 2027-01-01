@@ -563,6 +563,9 @@ Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/me/top/tracks?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/top/artists?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/playlists?limit=50&offset=0","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/One/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/Two/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/Three/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
@@ -574,10 +577,10 @@ Poll returns {"checked":1,"failed":0}
   spotify_list_entries as before
   spotify_playlist_owners as before
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"Four","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"One","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"Three","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"Two","snapshot_id":"first"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"liked-songs","snapshot_id":"0:"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"One","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Three","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Two","retry_at":"<start ~-1 min>","snapshot_id":"first"}
   spotify_playlist_snapshots as before
   spotify_feed_settings as before
 # playlists that fail every time, and others that still get their turn
@@ -639,10 +642,10 @@ Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/playlists/Four/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Changed/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Expired/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
-  {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Three/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Two/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/One/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
   integration_sync_state as before
@@ -667,13 +670,19 @@ Poll returns {"checked":1,"failed":0}
   spotify_list_entries {"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"One","list":"playlist","position":3,"range":"all"}
   spotify_list_entries {"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"Three","list":"playlist","position":1,"range":"all"}
   spotify_list_entries {"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"Two","list":"playlist","position":2,"range":"all"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List Changed","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"Changed"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List Expired","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"Expired"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List Four","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"Four"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List One","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"One"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List Three","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"Three"}
+  spotify_playlist_owners {"details":{"image":"https://example.test/list","name":"List Two","ownerId":"me","ownerName":"Name of me"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","owner":"you","playlist_id":"Two"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Changed","refresh_at":"<start ~+43200 min>","snapshot_id":"second"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Expired","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"liked-songs","refresh_at":"<start ~+43200 min>","snapshot_id":"1:C@<start -30 min>@track"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Four","retry_at":"<start ~+60 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"One","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Three","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Two","retry_at":"<start ~-1 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"One","retry_at":"<start ~+60 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Three","retry_at":"<start ~+60 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Two","retry_at":"<start ~+60 min>","snapshot_id":"first"}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track","playlist_id":"Changed","position":0,"staged":false}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track","playlist_id":"Expired","position":0,"staged":false}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"C","kind":"track","playlist_id":"liked-songs","position":0,"staged":false}
@@ -692,14 +701,15 @@ Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/me/playlists?limit=50&offset=0","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Changed/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Expired/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
-  {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Four/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Three/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/playlists/Two/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/One/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
   integration_sync_state as before
-  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Some Spotify playlists could not be updated","failed_count":3,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[{"failed":3,"kind":"playlist"}],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Some Spotify playlists could not be updated","failed_count":4,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[{"failed":4,"kind":"playlist"}],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   integration_sync_runs {"change_count":6,"created_at":"<start ~+0 min>","error":"Some Spotify playlists could not be updated","failed_count":3,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":6},"status":"error","summary":{"changes":[{"added":6,"failed":3,"kind":"playlist"}],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   integration_sync_runs {"change_count":6,"created_at":"<start ~+0 min>","error":"Some Spotify playlists could not be updated","failed_count":4,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":6},"status":"error","summary":{"changes":[{"failed":4,"kind":"playlist","updated":6}],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   spotify_items {"details":{"albumId":"AlbumA","artistIds":["Band","ArtistA"],"name":"Song A"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track"}
@@ -719,13 +729,14 @@ Poll returns {"checked":1,"failed":0}
   spotify_items {"details":{"image":"https://example.test/singer","name":"Singer of D"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"ArtistD","kind":"artist"}
   spotify_items {"details":{"name":"The Band"},"expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"Band","kind":"artist"}
   spotify_list_entries as before
+  spotify_playlist_owners as before
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Changed","refresh_at":"<start ~+43200 min>","snapshot_id":"third"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Expired","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"liked-songs","refresh_at":"<start ~+43200 min>","snapshot_id":"1:D@<start -30 min>@track"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Four","retry_at":"<start ~-1 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Four","retry_at":"<start ~+60 min>","snapshot_id":"first"}
   spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"One","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Three","retry_at":"<start ~-1 min>","snapshot_id":"first"}
-  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Two","retry_at":"<start ~-1 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Three","retry_at":"<start ~+60 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Two","retry_at":"<start ~+60 min>","snapshot_id":"first"}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track","playlist_id":"Changed","position":0,"staged":false}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track","playlist_id":"Expired","position":0,"staged":false}
   spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"D","kind":"track","playlist_id":"liked-songs","position":0,"staged":false}
@@ -916,6 +927,8 @@ Drain returns true
   {"request":"GET /api.spotify.com/v1/me/top/tracks?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/top/artists?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/playlists?limit=50&offset=0","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/Mine/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/Mine/items?limit=100&offset=2&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
@@ -926,7 +939,11 @@ Drain returns true
   spotify_items as before
   spotify_list_entries as before
   spotify_playlist_owners as before
-  spotify_playlist_reads as before
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"liked-songs","snapshot_id":"0:"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":3,"playlist_id":"Mine","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
+  spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"A","kind":"track","playlist_id":"Mine","position":0,"staged":false}
+  spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"B","kind":"track","playlist_id":"Mine","position":1,"staged":false}
+  spotify_playlist_tracks {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_id":"C","kind":"track","playlist_id":"Mine","position":2,"staged":false}
   spotify_playlist_snapshots as before
   spotify_playlist_updates as before
   spotify_playlist_additions as before
@@ -943,15 +960,16 @@ Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
-  integration_sync_state {"created_at":"<start +0 min>","cursor":{"after":0,"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+60 min>"},"what":"Spotify playlist updates"}},"id":"<id>","last_full_sync_at":"<start ~+0 min>","last_incremental_sync_at":"<start ~+0 min>","last_status":"ok","mode":"polling","updated_at":"<start ~+0 min>"}
-  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1,"waiting":["playlist"]},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  integration_sync_state as before
   integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1,"waiting":["playlist"]},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   integration_sync_runs {"change_count":1,"created_at":"<start ~+0 min>","error":"Some Spotify playlists could not be updated","failed_count":1,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":1},"status":"error","summary":{"changes":[{"added":1,"failed":1,"kind":"playlist"}],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   spotify_items as before
   spotify_list_entries as before
   spotify_playlist_owners as before
   spotify_playlist_reads as before
+  spotify_playlist_tracks as before
   spotify_playlist_snapshots as before
   spotify_playlist_updates as before
   spotify_playlist_additions as before
@@ -1074,6 +1092,7 @@ Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/me/top/tracks?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/top/artists?limit=50&time_range=long_term","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/playlists?limit=50&offset=0","token":"Bearer first"}
+  {"request":"GET /api.spotify.com/v1/playlists/Unfinished/items?limit=100&offset=0&additional_types=track,episode","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/tracks?limit=50&offset=0","token":"Bearer first"}
   integration_accounts as before
   integration_credentials as before
@@ -1084,7 +1103,13 @@ Poll returns {"checked":1,"failed":0}
   spotify_items as before
   spotify_list_entries as before
   spotify_playlist_owners as before
-  spotify_playlist_reads as before
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":0,"playlist_id":"liked-songs","snapshot_id":"0:"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Changed","refresh_at":"<start ~+43200 min>","snapshot_id":"second"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Expired","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"New","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Refused","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Same","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
+  spotify_playlist_reads {"access":"ok","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","item_count":1,"playlist_id":"Unfinished","refresh_at":"<start ~+43200 min>","snapshot_id":"first"}
   spotify_playlist_tracks as before
   spotify_playlist_snapshots as before
   spotify_feed_settings as before
