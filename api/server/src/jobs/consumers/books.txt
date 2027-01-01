@@ -117,12 +117,13 @@ The poll
 # more books than one page has
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  asks KamilleReads {"after":20115,"limit":100,"userBookId":1201} Bearer me-access
   asks KamilleLibrary {"after":1225,"limit":25,"userId":29} Bearer me-access
   hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
   ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
   ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1226"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":26,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":26,"failed":0,"requests":2,"sent":0},"status":"ok","summary":{"changes":[{"added":26,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":42,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":42,"failed":0,"requests":3,"sent":0},"status":"ok","summary":{"changes":[{"added":26,"kind":"book","removed":0,"sent":0,"updated":0},{"added":16,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
   + books <book 201> {"authors":["Author 201"],"default_edition_id":5201,"details_fetched_at":"<now>","hardcover_book_id":201,"page_count":301,"title":"Book 201","updated_at":"<now>"}
   + books <book 202> {"authors":["Author 202"],"default_edition_id":5202,"details_fetched_at":"<now>","hardcover_book_id":202,"page_count":302,"title":"Book 202","updated_at":"<now>"}
   + books <book 203> {"authors":["Author 203"],"default_edition_id":5203,"details_fetched_at":"<now>","hardcover_book_id":203,"page_count":303,"title":"Book 203","updated_at":"<now>"}
@@ -175,6 +176,22 @@ The poll
   + reading_entries <book 224 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 224>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
   + reading_entries <book 225 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 225>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
   + reading_entries <book 226 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 226>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_sessions <read 20101 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20102 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20103 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20104 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20105 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20106 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20107 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20108 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20109 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20110 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20111 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20112 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20113 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20114 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20115 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
+  + reading_sessions <read 20116 of me> {"entry_id":"<book 201 of me>","finished_on":"2026-01-03","started_on":"2026-01-02","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1}
   + reading_links <link of book 201 of me> {"kind":"entry","local_id":"<book 201 of me>","local_version":1,"remote_id":"1201","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
   + reading_links <link of book 202 of me> {"kind":"entry","local_id":"<book 202 of me>","local_version":1,"remote_id":"1202","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
   + reading_links <link of book 203 of me> {"kind":"entry","local_id":"<book 203 of me>","local_version":1,"remote_id":"1203","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
@@ -201,6 +218,22 @@ The poll
   + reading_links <link of book 224 of me> {"kind":"entry","local_id":"<book 224 of me>","local_version":1,"remote_id":"1224","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
   + reading_links <link of book 225 of me> {"kind":"entry","local_id":"<book 225 of me>","local_version":1,"remote_id":"1225","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
   + reading_links <link of book 226 of me> {"kind":"entry","local_id":"<book 226 of me>","local_version":1,"remote_id":"1226","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20101 of me> {"kind":"session","local_id":"<read 20101 of me>","local_version":1,"remote_id":"20101","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20102 of me> {"kind":"session","local_id":"<read 20102 of me>","local_version":1,"remote_id":"20102","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20103 of me> {"kind":"session","local_id":"<read 20103 of me>","local_version":1,"remote_id":"20103","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20104 of me> {"kind":"session","local_id":"<read 20104 of me>","local_version":1,"remote_id":"20104","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20105 of me> {"kind":"session","local_id":"<read 20105 of me>","local_version":1,"remote_id":"20105","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20106 of me> {"kind":"session","local_id":"<read 20106 of me>","local_version":1,"remote_id":"20106","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20107 of me> {"kind":"session","local_id":"<read 20107 of me>","local_version":1,"remote_id":"20107","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20108 of me> {"kind":"session","local_id":"<read 20108 of me>","local_version":1,"remote_id":"20108","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20109 of me> {"kind":"session","local_id":"<read 20109 of me>","local_version":1,"remote_id":"20109","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20110 of me> {"kind":"session","local_id":"<read 20110 of me>","local_version":1,"remote_id":"20110","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20111 of me> {"kind":"session","local_id":"<read 20111 of me>","local_version":1,"remote_id":"20111","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20112 of me> {"kind":"session","local_id":"<read 20112 of me>","local_version":1,"remote_id":"20112","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20113 of me> {"kind":"session","local_id":"<read 20113 of me>","local_version":1,"remote_id":"20113","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20114 of me> {"kind":"session","local_id":"<read 20114 of me>","local_version":1,"remote_id":"20114","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20115 of me> {"kind":"session","local_id":"<read 20115 of me>","local_version":1,"remote_id":"20115","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of read 20116 of me> {"kind":"session","local_id":"<read 20116 of me>","local_version":1,"remote_id":"20116","remote_state":{"editionId":null,"finishPrecision":null,"finishedOn":"2026-01-03","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-01-02"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
 # two shelves that do not know of each other, when a person asks for a sync
 A sync that the person asks for
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
@@ -428,8 +461,9 @@ A push
   asks KamilleBooksOnShelf {"bookIds":[164],"limit":2,"userId":29} Bearer me-access
   asks KamilleInsertUserBook {"object":{"book_id":164,"date_added":"2026-01-01","privacy_setting_id":3,"status_id":3}} Bearer me-access
   asks KamilleUpdateUserBook {"id":1164,"object":{"review_has_spoilers":false,"review_markdown":"Mine"}} Bearer me-access
+  asks KamilleBooksOnShelf {"bookIds":[165],"limit":2,"userId":29} Bearer me-access
   hardcover-push {"userId":"me"} {} on try 1 fails: Hardcover push failed
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":2,"error":"Hardcover sync failed","failed_count":4,"finished_at":"<now>","started_at":"<now>","stats":{"changes":2,"failed":4,"requests":9,"sent":2},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":2,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":2,"error":"Hardcover sync failed","failed_count":5,"finished_at":"<now>","started_at":"<now>","stats":{"changes":2,"failed":5,"requests":10,"sent":2},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":2,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
   + reading_links <link of book 164 of me> {"kind":"entry","local_id":"<book 164 of me>","local_version":2,"remote_id":"1164","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
   problems so far {"hardcover-push":1}
 # pushes that come during a sync
@@ -658,6 +692,13 @@ The poll
   + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
 The poll
   hardcover-poll {} {} on try 1 returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+# the same when there is more to ask for before anything is stored
+The poll
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","refresh_token_enc":"me-refresh","updated_at":"2026-01-01T00:00:00"}
+  - integration_credentials <keys of account of me>
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
 # a person who disconnects during a sync
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
@@ -871,6 +912,139 @@ The next batch of the catalogue
   media-catalog-warm {} {} on try 1 returns {"covers":"idle","hardcover":"waiting","tmdb":"disabled"}
 The next batch of the catalogue
   media-catalog-warm {} {} on try 1 returns {"covers":"idle","hardcover":"waiting","tmdb":"disabled"}
+# a person connects for the first time
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer new-access
+  asks KamilleBooksOnShelf {"bookIds":[102],"limit":2,"userId":29} Bearer new-access
+  asks KamilleInsertUserBook {"object":{"book_id":102,"date_added":"2026-01-01","privacy_setting_id":3,"rating":4.0,"status_id":3}} Bearer new-access
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  + integration_accounts <account of me> {"external_account_id":"29","last_synced_at":"<now>","provider_slug":"hardcover","scopes":["read:library","write:library"],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
+  + integration_credentials <keys of account of me> {"access_token_enc":"new-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","raw":{"expires_in":3600,"scope":"read:library, write:library"},"refresh_token_enc":"new-refresh","token_type":"bearer","updated_at":"<now>"}
+  + integration_sync_state <state of account of me> {"account_id":"<account of me>","cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"manual","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":2,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":2,"failed":0,"requests":3,"sent":1},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":1,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of book 102 of me> {"kind":"entry","local_id":"<book 102 of me>","local_version":3,"remote_id":"1102","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":4.0,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+# the same account connects again, and then another one
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer new-access
+  ~ integration_accounts <account of me> {"last_error":null,"last_synced_at":"<now>","scopes":["read:library","write:library"],"status":"connected","updated_at":"<now>"}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"new-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","raw":{"expires_in":3600,"scope":"read:library, write:library"},"refresh_token_enc":"new-refresh","token_type":"bearer","updated_at":"<now>"}
+  - integration_credentials <keys of account of me>
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-20T00:00:00Z|1"},"last_error":null,"last_full_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":0,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  ~ reading_links <link of book 101 of me> {"synced_at":"<now>"}
+  - notifications <notice 2>
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer other-access
+  asks token {"grant_type":"refresh_token","refresh_token":"other-refresh"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleLibrary {"after":0,"limit":25,"userId":30} Bearer other-access
+  ~ integration_accounts <account of me> {"external_account_id":"30","last_synced_at":"<now>","scopes":["read:me:content","read:library","write:library","write:reviews","read:catalog"],"updated_at":"<now>"}
+  + integration_credentials <keys of account of me again again> {"access_token_enc":"other-access","account_id":"<account of me>","expires_at":"<now>","kind":"oauth","raw":{"expires_in":60,"scope":"read:me:content read:library write:library write:reviews read:catalog"},"refresh_token_enc":"other-refresh","token_type":"Bearer","updated_at":"<now>"}
+  - integration_credentials <keys of account of me again>
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":0,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  + reading_links <link of book 101 of me again> {"kind":"entry","local_id":"<book 101 of me>","local_version":3,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  - reading_links <link of book 101 of me>
+  + kamille_api_provider_jobs <ticket 2> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+# a connection that Hardcover does not confirm
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 2> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 3> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 4> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 5> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 6> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  + kamille_api_provider_jobs <ticket 7> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 8> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 9> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 10> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 11> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 12> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  + kamille_api_provider_jobs <ticket 13> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+# a packet that is not of this person or not of Hardcover
+A new connection with {"user":"twin"}
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"provider":"todoist"}
+  + kamille_api_provider_jobs <ticket 2> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"operation":"unlink"}
+  + kamille_api_provider_jobs <ticket 3> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"id":"another"}
+  + kamille_api_provider_jobs <ticket 4> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"data":{"code":"once"}}
+  + kamille_api_provider_jobs <ticket 5> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"data":{"code":"once","verifier":"short"}}
+  + kamille_api_provider_jobs <ticket 6> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"data":{"code":"once","verifier":"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"}}
+  + kamille_api_provider_jobs <ticket 7> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"data":{"code":"","verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"}}
+  + kamille_api_provider_jobs <ticket 8> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+A new connection with {"data":{"code":"on\nce","verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"}}
+  + kamille_api_provider_jobs <ticket 9> {"claimed":true,"operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+# a person disconnects, twice, and then while Hardcover is away
+The end of the connection
+  asks revoke {"token":"me-access","token_type_hint":"access_token"} Basic Zml4dHVyZTpmaXh0dXJl
+  ~ integration_accounts <account of me> {"status":"revoked","updated_at":"<now>"}
+  - integration_credentials <keys of account of me>
+  - integration_sync_state <state of account of me>
+  + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The end of the connection
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  + kamille_api_provider_jobs <ticket 2> {"claimed":true,"operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+A new connection
+  asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
+  asks KamilleMe null Bearer new-access
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer new-access
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","scopes":["read:library","write:library"],"status":"connected","updated_at":"<now>"}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"new-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","raw":{"expires_in":3600,"scope":"read:library, write:library"},"refresh_token_enc":"new-refresh","token_type":"bearer","updated_at":"<now>"}
+  + integration_sync_state <state of account of me again> {"account_id":"<account of me>","cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"manual","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":0,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  ~ reading_links <link of book 101 of me> {"synced_at":"<now>"}
+  + kamille_api_provider_jobs <ticket 3> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+The end of the connection
+  asks revoke {"token":"new-access","token_type_hint":"access_token"} Basic Zml4dHVyZTpmaXh0dXJl
+  ~ integration_accounts <account of me> {"status":"revoked","updated_at":"<now>"}
+  - integration_credentials <keys of account of me again>
+  - integration_sync_state <state of account of me again>
+  + kamille_api_provider_jobs <ticket 4> {"claimed":true,"operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
 # what the operations are
 query GetLibraryChanges( $userId: Int! $after: timestamptz = "1970-01-01T00:00:00Z" $afterId: Int = 0 $limit: Int = 25 ) { user_books( where: { user_id: { _eq: $userId } _or: [ { updated_at: { _gt: $after } } { updated_at: { _eq: $after }, id: { _gt: $afterId } } ] } order_by: [{ updated_at: asc }, { id: asc }] limit: $limit ) { id book_id edition_id status_id rating review review_markdown review_has_spoilers private_notes owned privacy_setting_id date_added updated_at merged_at original_book_id read_count book { id title subtitle slug pages audio_seconds release_year cached_image canonical_id default_physical_edition_id default_cover_edition_id default_ebook_edition_id default_audio_edition_id default_physical_edition { id isbn_10 isbn_13 pages audio_seconds } default_cover_edition { id image { url } } featured_book_series { position details series { name } } contributions(order_by: { id: asc }, limit: 8) { contribution author { name } } } user_book_reads(order_by: { id: asc }, limit: 15) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } }
 query GetLibraryIds($userId: Int!, $after: Int!, $limit: Int!) { user_books( where: { user_id: { _eq: $userId }, id: { _gt: $after } } order_by: { id: asc } limit: $limit ) { id } }
@@ -883,6 +1057,7 @@ mutation KamilleDeleteUserBookRead($id: Int!) { delete_user_book_read(id: $id) {
 mutation KamilleInsertUserBook($object: UserBookCreateInput!) { insert_user_book(object: $object) { error id user_book { id user_id book_id status_id rating review review_markdown review_has_spoilers private_notes owned privacy_setting_id date_added updated_at edition_id user_book_reads(order_by: { id: asc }, limit: 15) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } } }
 mutation KamilleInsertUserBookRead($userBookId: Int!, $read: DatesReadInput!) { insert_user_book_read(user_book_id: $userBookId, user_book_read: $read) { error id user_book_read { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } }
 query KamilleLibrary($userId: Int!, $limit: Int!, $after: Int!) { user_books( where: { user_id: { _eq: $userId }, id: { _gt: $after } } order_by: { id: asc } limit: $limit ) { id book_id edition_id status_id rating review review_markdown review_has_spoilers private_notes owned privacy_setting_id date_added updated_at merged_at original_book_id read_count book { id title subtitle slug pages audio_seconds release_year cached_image canonical_id default_physical_edition_id default_cover_edition_id default_ebook_edition_id default_audio_edition_id default_physical_edition { id isbn_10 isbn_13 pages audio_seconds } default_cover_edition { id image { url } } featured_book_series { position details series { name } } contributions(order_by: { id: asc }, limit: 8) { contribution author { name } } } user_book_reads(order_by: { id: asc }, limit: 15) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } }
+query KamilleMe { me(limit: 1) { id } }
 query KamilleReads($userBookId: Int!, $limit: Int!, $after: Int!) { user_book_reads( where: { user_book_id: { _eq: $userBookId }, id: { _gt: $after } } order_by: { id: asc } limit: $limit ) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } }
 query KamilleShelfByIds($userId: Int!, $ids: [Int!]!, $limit: Int!) { user_books( where: { user_id: { _eq: $userId }, id: { _in: $ids } } limit: $limit ) { id book_id edition_id status_id rating review review_markdown review_has_spoilers private_notes owned privacy_setting_id date_added updated_at merged_at original_book_id read_count book { id title subtitle slug pages audio_seconds release_year cached_image canonical_id default_physical_edition_id default_cover_edition_id default_ebook_edition_id default_audio_edition_id default_physical_edition { id isbn_10 isbn_13 pages audio_seconds } default_cover_edition { id image { url } } featured_book_series { position details series { name } } contributions(order_by: { id: asc }, limit: 8) { contribution author { name } } } user_book_reads(order_by: { id: asc }, limit: 15) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } }
 query KamilleShelfSnapshot($userId: Int!, $ids: [Int!]!) { user_books(where: { user_id: { _eq: $userId }, id: { _in: $ids } }) { id user_id book_id status_id rating review review_markdown review_has_spoilers private_notes owned privacy_setting_id date_added updated_at edition_id user_book_reads(order_by: { id: asc }, limit: 15) { id edition_id started_at finished_at finished_at_precision paused_at progress progress_pages progress_seconds } } }

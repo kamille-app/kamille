@@ -375,6 +375,32 @@ jobs_of spotify spotify_jobs
 # connections
 
 # books
+# The real workers run these jobs, so they need a Redis of their own. Other requests than
+# those to the stand-in go to a port where the test only notes them.
+books_jobs() (
+ # These jobs do not follow the setting yet, so the second run would be the first one again.
+ [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=$(free_port)
+ proxy=http://127.0.0.1:$(free_port)
+ mkdir "$dir/books"
+ printf 'requirepass %s\n' "$password" > "$dir/books/redis.conf"
+ redis-server "$dir/books/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/books" --save '' --appendonly no > "$dir/books/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$dir/books/log" redis_answers
+ export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
+ KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+  KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
+  REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
+  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HARDCOVER_CLIENT_ID=fixture HARDCOVER_CLIENT_SECRET=fixture \
+  HARDCOVER_CATALOG_TOKEN=catalogue MEDIA_CATALOG_COVERS_DAILY=72 MEDIA_CATALOG_HARDCOVER_DAILY=72 \
+  scripts/fixture-test.sh kamille-api books_jobs_answer --features queue-rehearsal --lib
+ finished
+)
+jobs_of books books_jobs
 
 # watching
 
@@ -441,7 +467,6 @@ createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
 createdb -T postgres km_consumers
 psql -X -v ON_ERROR_STOP=1 -d km_consumers -f api/parity/consumers.sql
-createdb -T postgres km_books_jobs
 createdb -T postgres km_hevy
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-export.sql
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-import.sql
@@ -488,8 +513,7 @@ psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
  cargo test --locked -p kamille-api --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
-PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" \
- PROBE_OWNER_URL="${migration_url%/*}" bun --no-env-file web/scripts/queue-interop.ts
+PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts
 # -b shows the statement that failed.
 psql -X -b -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
 psql -X -b -v ON_ERROR_STOP=1 -f api/parity/push-check.sql

@@ -763,6 +763,19 @@
               "progressSeconds": null,
               "startedOn": "2024-03-03",
               "version": 1
+            },
+            {
+              "editionId": 8805,
+              "entryId": "be200000-0000-4000-8000-000000000005",
+              "finishPrecision": 1,
+              "finishedOn": "2022-12-31",
+              "id": "b5200000-0000-4000-8000-000000000004",
+              "pausedOn": null,
+              "progressPages": null,
+              "progressPercent": null,
+              "progressSeconds": null,
+              "startedOn": "2022-12-30",
+              "version": 1
             }
           ],
           "status": "read",
@@ -1540,6 +1553,19 @@
               "progressPercent": null,
               "progressSeconds": null,
               "startedOn": "2024-03-03",
+              "version": 1
+            },
+            {
+              "editionId": 8805,
+              "entryId": "be200000-0000-4000-8000-000000000005",
+              "finishPrecision": 1,
+              "finishedOn": "2022-12-31",
+              "id": "b5200000-0000-4000-8000-000000000004",
+              "pausedOn": null,
+              "progressPages": null,
+              "progressPercent": null,
+              "progressSeconds": null,
+              "startedOn": "2022-12-30",
               "version": 1
             }
           ],
@@ -2936,6 +2962,17 @@
               "progressPercent": 100,
               "startedOn": "2024-03-03",
               "version": 1
+            },
+            {
+              "currentPage": null,
+              "currentSeconds": null,
+              "finishedOn": "2022-12-31",
+              "finishedOnPrecision": "day",
+              "id": "b5200000-0000-4000-8000-000000000004",
+              "pausedOn": null,
+              "progressPercent": 100,
+              "startedOn": "2022-12-30",
+              "version": 1
             }
           ],
           "review": "The friend keeps this",
@@ -3420,6 +3457,17 @@
               "pausedOn": null,
               "progressPercent": 100,
               "startedOn": "2024-03-03",
+              "version": 1
+            },
+            {
+              "currentPage": null,
+              "currentSeconds": null,
+              "finishedOn": "2022-12-31",
+              "finishedOnPrecision": "day",
+              "id": "b5200000-0000-4000-8000-000000000004",
+              "pausedOn": null,
+              "progressPercent": 100,
+              "startedOn": "2022-12-30",
               "version": 1
             }
           ],
@@ -4031,6 +4079,17 @@
           "pausedOn": null,
           "progressPercent": 100,
           "startedOn": "2024-03-03",
+          "version": 1
+        },
+        {
+          "currentPage": null,
+          "currentSeconds": null,
+          "finishedOn": "2022-12-31",
+          "finishedOnPrecision": "day",
+          "id": "b5200000-0000-4000-8000-000000000004",
+          "pausedOn": null,
+          "progressPercent": 100,
+          "startedOn": "2022-12-30",
           "version": 1
         }
       ],
@@ -6708,6 +6767,51 @@
   },
   {
     "body": {
+      "averageRating": null,
+      "finishedCount": 0,
+      "pageCount": 0,
+      "readingCount": 3,
+      "startedCount": 1,
+      "year": 2022
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-reader GET /api/v1/books/stats?year=2022",
+    "status": 200
+  },
+  {
+    "body": {
+      "averageRating": 1.0,
+      "finishedCount": 1,
+      "pageCount": 150,
+      "readingCount": 1,
+      "startedCount": 1,
+      "year": 2022
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-friend GET /api/v1/books/stats?year=2022",
+    "status": 200
+  },
+  {
+    "body": {
+      "averageRating": null,
+      "finishedCount": 0,
+      "pageCount": 0,
+      "readingCount": 0,
+      "startedCount": 0,
+      "year": 2022
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-empty GET /api/v1/books/stats?year=2022",
+    "status": 200
+  },
+  {
+    "body": {
       "error": {
         "code": "invalid_request",
         "issues": [
@@ -6829,6 +6933,11 @@
       "interval": "week",
       "series": [
         {
+          "date": "2022-12-26",
+          "finishedCount": 1,
+          "pageCount": 150
+        },
+        {
           "date": "2024-03-04",
           "finishedCount": 2,
           "pageCount": 560
@@ -6836,11 +6945,11 @@
       ],
       "to": "<today>",
       "totals": {
-        "averageRating": 1.75,
-        "finishedCount": 2,
-        "pageCount": 560,
+        "averageRating": 1.5,
+        "finishedCount": 3,
+        "pageCount": 710,
         "readingCount": 1,
-        "startedCount": 3
+        "startedCount": 4
       }
     },
     "headers": {
@@ -10637,6 +10746,32 @@
         {
           "author": {
             "avatarUrl": null,
+            "displayName": "Name of books-friend",
+            "id": "books-friend",
+            "username": "books-friend"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ed Elm",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "finished",
+            "rating": null,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Elm Garden"
+          },
+          "day": "2022-12-31",
+          "id": "book:b5200000-0000-4000-8000-000000000004:finished",
+          "isLiked": false,
+          "isOwn": true,
+          "likeCount": 0,
+          "postedAt": "<newest -496 min>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
             "displayName": "Name of books-reader",
             "id": "books-reader",
             "username": "books-reader"
@@ -10658,6 +10793,32 @@
           "isOwn": false,
           "likeCount": 0,
           "postedAt": "<newest -990 min>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
+            "displayName": "Name of books-friend",
+            "id": "books-friend",
+            "username": "books-friend"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ed Elm",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "started",
+            "rating": null,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Elm Garden"
+          },
+          "day": "2022-12-30",
+          "id": "book:b5200000-0000-4000-8000-000000000004:started",
+          "isLiked": false,
+          "isOwn": true,
+          "likeCount": 0,
+          "postedAt": "<newest -996 min>",
           "type": "book"
         }
       ],
@@ -10941,6 +11102,28 @@
         },
         {
           "authorAvatarUrl": null,
+          "authorName": "Name of books-friend",
+          "authorUsername": "books-friend",
+          "authors": "Ed Elm",
+          "commentsCount": 0,
+          "coverUrl": null,
+          "day": "2022-12-31",
+          "didUserLike": false,
+          "entryId": "be200000-0000-4000-8000-000000000005",
+          "event": "finished",
+          "id": "book:b5200000-0000-4000-8000-000000000004:finished",
+          "likesCount": 0,
+          "rating": null,
+          "review": null,
+          "reviewHasSpoilers": false,
+          "shelf": "read",
+          "sortAt": "<newest -496 min>",
+          "title": "Elm Garden",
+          "type": "book",
+          "userId": "books-friend"
+        },
+        {
+          "authorAvatarUrl": null,
           "authorName": "Name of books-reader",
           "authorUsername": "books-reader",
           "authors": "Hal Hazel",
@@ -10960,6 +11143,28 @@
           "title": "Hazel Garden",
           "type": "book",
           "userId": "books-reader"
+        },
+        {
+          "authorAvatarUrl": null,
+          "authorName": "Name of books-friend",
+          "authorUsername": "books-friend",
+          "authors": "Ed Elm",
+          "commentsCount": 0,
+          "coverUrl": null,
+          "day": "2022-12-30",
+          "didUserLike": false,
+          "entryId": "be200000-0000-4000-8000-000000000005",
+          "event": "started",
+          "id": "book:b5200000-0000-4000-8000-000000000004:started",
+          "likesCount": 0,
+          "rating": null,
+          "review": null,
+          "reviewHasSpoilers": false,
+          "shelf": "read",
+          "sortAt": "<newest -996 min>",
+          "title": "Elm Garden",
+          "type": "book",
+          "userId": "books-friend"
         }
       ]
     },
@@ -12587,6 +12792,17 @@
         {
           "currentPage": null,
           "currentSeconds": null,
+          "finishedOn": "2022-12-31",
+          "finishedOnPrecision": "day",
+          "id": "b5200000-0000-4000-8000-000000000004",
+          "pausedOn": null,
+          "progressPercent": 100,
+          "startedOn": "2022-12-30",
+          "version": 1
+        },
+        {
+          "currentPage": null,
+          "currentSeconds": null,
           "finishedOn": null,
           "finishedOnPrecision": null,
           "id": "<id 3>",
@@ -14147,6 +14363,83 @@
       "addedAt": "<newest -130 min>",
       "audioSeconds": null,
       "authors": [
+        "Ned Nettle"
+      ],
+      "coverId": null,
+      "coverUrl": null,
+      "currentPage": null,
+      "currentSeconds": null,
+      "hardcoverUrl": "https://hardcover.app/books/nettle-garden",
+      "id": "880013",
+      "isOwned": false,
+      "isSyncedWithHardcover": false,
+      "isbn13": null,
+      "lastFinishedOn": null,
+      "lastFinishedOnPrecision": null,
+      "pageCount": 40,
+      "privateNotes": null,
+      "progressPercent": 0,
+      "rating": null,
+      "reads": [
+        {
+          "currentPage": null,
+          "currentSeconds": null,
+          "finishedOn": null,
+          "finishedOnPrecision": null,
+          "id": "b5100000-0000-4000-8000-000000000014",
+          "pausedOn": null,
+          "progressPercent": 0,
+          "startedOn": "2024-12-31",
+          "version": 1
+        }
+      ],
+      "review": null,
+      "reviewHasSpoilers": false,
+      "series": null,
+      "status": "did_not_finish",
+      "subtitle": null,
+      "title": "Nettle Garden",
+      "version": 3,
+      "visibility": "friends",
+      "year": 2013
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-reader PATCH /api/v1/books/880013 {\"visibility\":\"friends\"} (key 4)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Book not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-friend PATCH /api/v1/books/880013 {\"visibility\":\"friends\"} (key 4)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Book not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-empty PATCH /api/v1/books/880013 {\"visibility\":\"friends\"} (key 4)",
+    "status": 404
+  },
+  {
+    "body": {
+      "addedAt": "<newest -130 min>",
+      "audioSeconds": null,
+      "authors": [
         "May Maple"
       ],
       "coverId": null,
@@ -15583,12 +15876,12 @@
           "review_has_spoilers": false,
           "status": "did_not_finish",
           "updated_at": "<now>",
-          "version": 2,
-          "visibility": "private"
+          "version": 3,
+          "visibility": "followers"
         }
       ],
       "other jobs": 0,
-      "pushes": 17,
+      "pushes": 18,
       "receipts": [
         {
           "key": "b0000000-0000-4000-8000-000000000000",
@@ -15674,6 +15967,11 @@
           "key": "b1000000-0000-4000-8000-000000000003",
           "result": null,
           "status": 200
+        },
+        {
+          "key": "b1000000-0000-4000-8000-000000000004",
+          "result": null,
+          "status": 200
         }
       ],
       "sessions": [
@@ -15706,6 +16004,21 @@
           "started_on": null,
           "updated_at": "<newest -498 min>",
           "version": 2
+        },
+        {
+          "deleted_at": "<now>",
+          "edition_id": 8802,
+          "entry_id": "be100000-0000-4000-8000-000000000002",
+          "finish_precision": null,
+          "finished_on": null,
+          "id": "b5100000-0000-4000-8000-000000000016",
+          "paused_on": null,
+          "progress_pages": 999,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2024-03-10",
+          "updated_at": "<newest -484 min>",
+          "version": 1
         },
         {
           "deleted_at": null,
@@ -15937,13 +16250,13 @@
           "edition_id": 8813,
           "entry_id": "be100000-0000-4000-8000-000000000013",
           "finish_precision": 1,
-          "finished_on": "2024-03-11",
+          "finished_on": "2024-03-10",
           "id": "b5100000-0000-4000-8000-000000000015",
           "paused_on": null,
           "progress_pages": null,
           "progress_percent": null,
           "progress_seconds": null,
-          "started_on": "2024-03-10",
+          "started_on": "2024-03-09",
           "updated_at": "<newest -485 min>",
           "version": 1
         }
@@ -16098,6 +16411,21 @@
           "progress_seconds": null,
           "started_on": "2024-03-03",
           "updated_at": "<newest -497 min>",
+          "version": 1
+        },
+        {
+          "deleted_at": null,
+          "edition_id": 8805,
+          "entry_id": "be200000-0000-4000-8000-000000000005",
+          "finish_precision": 1,
+          "finished_on": "2022-12-31",
+          "id": "b5200000-0000-4000-8000-000000000004",
+          "paused_on": null,
+          "progress_pages": null,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2022-12-30",
+          "updated_at": "<newest -496 min>",
           "version": 1
         },
         {
@@ -16743,12 +17071,12 @@
           "review_has_spoilers": false,
           "status": "did_not_finish",
           "updated_at": "<now>",
-          "version": 2,
-          "visibility": "private"
+          "version": 3,
+          "visibility": "followers"
         }
       ],
       "other jobs": 0,
-      "pushes": 18,
+      "pushes": 19,
       "receipts": [
         {
           "key": "b0000000-0000-4000-8000-000000000000",
@@ -16839,6 +17167,11 @@
           "key": "b1000000-0000-4000-8000-000000000003",
           "result": null,
           "status": 200
+        },
+        {
+          "key": "b1000000-0000-4000-8000-000000000004",
+          "result": null,
+          "status": 200
         }
       ],
       "sessions": [
@@ -16871,6 +17204,21 @@
           "started_on": null,
           "updated_at": "<now>",
           "version": 3
+        },
+        {
+          "deleted_at": "<now>",
+          "edition_id": 8802,
+          "entry_id": "be100000-0000-4000-8000-000000000002",
+          "finish_precision": null,
+          "finished_on": null,
+          "id": "b5100000-0000-4000-8000-000000000016",
+          "paused_on": null,
+          "progress_pages": 999,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2024-03-10",
+          "updated_at": "<newest -484 min>",
+          "version": 1
         },
         {
           "deleted_at": null,
@@ -17102,13 +17450,13 @@
           "edition_id": 8813,
           "entry_id": "be100000-0000-4000-8000-000000000013",
           "finish_precision": 1,
-          "finished_on": "2024-03-11",
+          "finished_on": "2024-03-10",
           "id": "b5100000-0000-4000-8000-000000000015",
           "paused_on": null,
           "progress_pages": null,
           "progress_percent": null,
           "progress_seconds": null,
-          "started_on": "2024-03-10",
+          "started_on": "2024-03-09",
           "updated_at": "<newest -485 min>",
           "version": 1
         }
@@ -17263,6 +17611,21 @@
           "progress_seconds": null,
           "started_on": "2024-03-03",
           "updated_at": "<newest -497 min>",
+          "version": 1
+        },
+        {
+          "deleted_at": null,
+          "edition_id": 8805,
+          "entry_id": "be200000-0000-4000-8000-000000000005",
+          "finish_precision": 1,
+          "finished_on": "2022-12-31",
+          "id": "b5200000-0000-4000-8000-000000000004",
+          "paused_on": null,
+          "progress_pages": null,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2022-12-30",
+          "updated_at": "<newest -496 min>",
           "version": 1
         },
         {
@@ -17931,6 +18294,84 @@
     },
     "request": "books-empty PATCH /api/reading/entries/be100000-0000-4000-8000-000000000004 {\"rating\":4.6} (no key)",
     "status": 400
+  },
+  {
+    "body": {
+      "entry": {
+        "addedAt": "<newest -130 min>",
+        "book": {
+          "audioSeconds": null,
+          "authors": [
+            "Ned Nettle"
+          ],
+          "coverFileId": null,
+          "coverSourceUrl": null,
+          "coverUrl": null,
+          "defaultEditionId": 8813,
+          "hardcoverBookId": 880013,
+          "id": "bb000000-0000-4000-8000-000000000013",
+          "isbn10": null,
+          "isbn13": null,
+          "pageCount": 40,
+          "seriesName": null,
+          "seriesPosition": null,
+          "slug": "nettle-garden",
+          "subtitle": null,
+          "title": "Nettle Garden",
+          "year": 2013
+        },
+        "hardcoverLinked": false,
+        "id": "be100000-0000-4000-8000-000000000013",
+        "owned": false,
+        "privateNotes": null,
+        "rating": 4.0,
+        "review": null,
+        "reviewHasSpoilers": false,
+        "sessions": [
+          {
+            "editionId": 8813,
+            "entryId": "be100000-0000-4000-8000-000000000013",
+            "finishPrecision": null,
+            "finishedOn": null,
+            "id": "b5100000-0000-4000-8000-000000000014",
+            "pausedOn": null,
+            "progressPages": null,
+            "progressPercent": null,
+            "progressSeconds": null,
+            "startedOn": "2024-12-31",
+            "version": 1
+          }
+        ],
+        "status": "did_not_finish",
+        "version": 4,
+        "visibility": "followers"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-reader PATCH /api/reading/entries/be100000-0000-4000-8000-000000000013 {\"rating\":4.0000000001} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Book not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-friend PATCH /api/reading/entries/be100000-0000-4000-8000-000000000013 {\"rating\":4.0000000001} (no key)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Book not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "books-empty PATCH /api/reading/entries/be100000-0000-4000-8000-000000000013 {\"rating\":4.0000000001} (no key)",
+    "status": 404
   },
   {
     "body": {
@@ -19337,17 +19778,17 @@
           "import_source": null,
           "owned": false,
           "private_notes": null,
-          "rating": null,
+          "rating": 4.0,
           "review": null,
           "review_has_spoilers": false,
           "status": "read",
           "updated_at": "<now>",
-          "version": 3,
-          "visibility": "private"
+          "version": 5,
+          "visibility": "followers"
         }
       ],
       "other jobs": 0,
-      "pushes": 33,
+      "pushes": 35,
       "receipts": [
         {
           "key": "b0000000-0000-4000-8000-000000000000",
@@ -19438,6 +19879,11 @@
           "key": "b1000000-0000-4000-8000-000000000003",
           "result": null,
           "status": 200
+        },
+        {
+          "key": "b1000000-0000-4000-8000-000000000004",
+          "result": null,
+          "status": 200
         }
       ],
       "sessions": [
@@ -19470,6 +19916,21 @@
           "started_on": null,
           "updated_at": "<now>",
           "version": 3
+        },
+        {
+          "deleted_at": "<now>",
+          "edition_id": 8802,
+          "entry_id": "be100000-0000-4000-8000-000000000002",
+          "finish_precision": null,
+          "finished_on": null,
+          "id": "b5100000-0000-4000-8000-000000000016",
+          "paused_on": null,
+          "progress_pages": 999,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2024-03-10",
+          "updated_at": "<newest -484 min>",
+          "version": 1
         },
         {
           "deleted_at": null,
@@ -19761,13 +20222,13 @@
           "edition_id": 8813,
           "entry_id": "be100000-0000-4000-8000-000000000013",
           "finish_precision": 1,
-          "finished_on": "2024-03-11",
+          "finished_on": "2024-03-10",
           "id": "b5100000-0000-4000-8000-000000000015",
           "paused_on": null,
           "progress_pages": null,
           "progress_percent": null,
           "progress_seconds": null,
-          "started_on": "2024-03-10",
+          "started_on": "2024-03-09",
           "updated_at": "<newest -485 min>",
           "version": 1
         }
@@ -19922,6 +20383,21 @@
           "progress_seconds": null,
           "started_on": "2024-03-03",
           "updated_at": "<newest -497 min>",
+          "version": 1
+        },
+        {
+          "deleted_at": null,
+          "edition_id": 8805,
+          "entry_id": "be200000-0000-4000-8000-000000000005",
+          "finish_precision": 1,
+          "finished_on": "2022-12-31",
+          "id": "b5200000-0000-4000-8000-000000000004",
+          "paused_on": null,
+          "progress_pages": null,
+          "progress_percent": null,
+          "progress_seconds": null,
+          "started_on": "2022-12-30",
+          "updated_at": "<newest -496 min>",
           "version": 1
         },
         {
@@ -20104,7 +20580,7 @@
           "pageCount": 40,
           "privateNotes": null,
           "progressPercent": 100,
-          "rating": null,
+          "rating": 4.0,
           "reads": [
             {
               "currentPage": null,
@@ -20124,8 +20600,8 @@
           "status": "read",
           "subtitle": null,
           "title": "Nettle Garden",
-          "version": 3,
-          "visibility": "private",
+          "version": 5,
+          "visibility": "friends",
           "year": 2013
         },
         {
@@ -20573,6 +21049,17 @@
             {
               "currentPage": null,
               "currentSeconds": null,
+              "finishedOn": "2022-12-31",
+              "finishedOnPrecision": "day",
+              "id": "b5200000-0000-4000-8000-000000000004",
+              "pausedOn": null,
+              "progressPercent": 100,
+              "startedOn": "2022-12-30",
+              "version": 1
+            },
+            {
+              "currentPage": null,
+              "currentSeconds": null,
               "finishedOn": null,
               "finishedOnPrecision": null,
               "id": "<id 3>",
@@ -20836,7 +21323,7 @@
       ],
       "to": "<today where the reader lives>",
       "totals": {
-        "averageRating": 3.5,
+        "averageRating": 3.6,
         "finishedCount": 10,
         "pageCount": 1600,
         "readingCount": 4,
@@ -20855,6 +21342,11 @@
       "interval": "week",
       "series": [
         {
+          "date": "2022-12-26",
+          "finishedCount": 1,
+          "pageCount": 150
+        },
+        {
           "date": "2024-03-04",
           "finishedCount": 2,
           "pageCount": 560
@@ -20863,10 +21355,10 @@
       "to": "<today>",
       "totals": {
         "averageRating": 1.0,
-        "finishedCount": 2,
-        "pageCount": 560,
+        "finishedCount": 3,
+        "pageCount": 710,
         "readingCount": 2,
-        "startedCount": 4
+        "startedCount": 5
       }
     },
     "headers": {
@@ -20930,7 +21422,7 @@
             "finishedOn": "2025-01-02",
             "finishedOnPrecision": "day",
             "id": "880013",
-            "rating": null,
+            "rating": 4.0,
             "title": "Nettle Garden"
           },
           {
@@ -21082,6 +21574,58 @@
           "isOwn": false,
           "likeCount": 0,
           "postedAt": "<now>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
+            "displayName": "Name of books-reader",
+            "id": "books-reader",
+            "username": "books-reader"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ned Nettle",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "finished",
+            "rating": 4.0,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Nettle Garden"
+          },
+          "day": "2025-01-02",
+          "id": "book:b5100000-0000-4000-8000-000000000014:finished",
+          "isLiked": false,
+          "isOwn": false,
+          "likeCount": 0,
+          "postedAt": "<now>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
+            "displayName": "Name of books-reader",
+            "id": "books-reader",
+            "username": "books-reader"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ned Nettle",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "started",
+            "rating": null,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Nettle Garden"
+          },
+          "day": "2024-12-30",
+          "id": "book:b5100000-0000-4000-8000-000000000014:started",
+          "isLiked": false,
+          "isOwn": false,
+          "likeCount": 0,
+          "postedAt": "<newest -986 min>",
           "type": "book"
         },
         {
@@ -21373,6 +21917,32 @@
         {
           "author": {
             "avatarUrl": null,
+            "displayName": "Name of books-friend",
+            "id": "books-friend",
+            "username": "books-friend"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ed Elm",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "finished",
+            "rating": null,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Elm Garden"
+          },
+          "day": "2022-12-31",
+          "id": "book:b5200000-0000-4000-8000-000000000004:finished",
+          "isLiked": false,
+          "isOwn": true,
+          "likeCount": 0,
+          "postedAt": "<newest -496 min>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
             "displayName": "Name of books-reader",
             "id": "books-reader",
             "username": "books-reader"
@@ -21394,6 +21964,32 @@
           "isOwn": false,
           "likeCount": 0,
           "postedAt": "<newest -990 min>",
+          "type": "book"
+        },
+        {
+          "author": {
+            "avatarUrl": null,
+            "displayName": "Name of books-friend",
+            "id": "books-friend",
+            "username": "books-friend"
+          },
+          "commentCount": 0,
+          "content": {
+            "authors": "Ed Elm",
+            "coverId": null,
+            "coverUrl": null,
+            "event": "started",
+            "rating": null,
+            "review": null,
+            "reviewHasSpoilers": false,
+            "title": "Elm Garden"
+          },
+          "day": "2022-12-30",
+          "id": "book:b5200000-0000-4000-8000-000000000004:started",
+          "isLiked": false,
+          "isOwn": true,
+          "likeCount": 0,
+          "postedAt": "<newest -996 min>",
           "type": "book"
         }
       ],

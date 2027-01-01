@@ -738,8 +738,7 @@ impl Stage {
         // The requests come first, although only the rows give them their names.
         self.lines.splice(first..first, log);
     }
-    /// What the website leaves for the worker when a person connects or disconnects. A new
-    /// connection also asks for a sync.
+    /// What the website leaves for the worker when a person connects or disconnects.
     async fn ticket(&self, id: uuid::Uuid, operation: &str, packet: Option<Value>) {
         let sealed = packet.map(|packet| self.key.seal(&packet.to_string()).unwrap());
         let (cipher, nonce) = sealed.unzip();
@@ -751,12 +750,18 @@ impl Stage {
             .execute(&self.rehearsal.owner)
             .await
             .unwrap();
-        self.empty("kamille_api_provider_jobs WHERE outcome IS NULL")
+        let waiting = "kamille_api_provider_jobs WHERE outcome IS NULL";
+        self.empty(waiting).await;
+        // A connection is gone before Hardcover hears of it, so let somebody without one leave
+        // after that. And a new one asks for a sync, which ends before the next one starts.
+        self.sql("INSERT INTO public.kamille_api_provider_jobs(id,user_id,provider,operation) VALUES(gen_random_uuid(),'last','todoist','unlink')")
             .await;
-        // Leaving needs no answer, so its request may still be on its way.
-        if operation == "unlink" {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-        }
+        self.empty(waiting).await;
+        self.sql("DELETE FROM public.kamille_api_provider_jobs WHERE user_id='last';
+            INSERT INTO public.kamille_api_sync_jobs(account_id,generation,reason)
+             SELECT id,gen_random_uuid(),'manual' FROM public.integration_accounts
+             WHERE user_id='last' AND EXISTS(SELECT FROM public.integration_accounts WHERE user_id='me' AND status='connected')")
+            .await;
         self.empty("kamille_api_sync_jobs").await;
     }
     /// Wait until a pump has taken every row.
@@ -822,7 +827,7 @@ impl Stage {
 #[ignore = "isolated database, local Redis and local services only"]
 async fn books_jobs_answer() {
     assert!(schedules::standalone());
-    only_here("/3", "/km_books_jobs");
+    only_here("/0", "/km_books_jobs");
     let owner: url::Url = env::var("JOBS_OWNER_URL").unwrap().parse().unwrap();
     assert_eq!(
         (owner.host_str(), owner.path()),
@@ -881,6 +886,7 @@ async fn books_jobs_answer() {
         lines: vec![],
     };
     let mut found = String::new();
+    // To look at some of them quickly. With it, the test never passes.
     let only = env::var("BOOKS_ONLY").ok();
     for scenario in SCENARIOS.iter().filter(|s| {
         only.as_ref()

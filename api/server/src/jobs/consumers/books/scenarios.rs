@@ -493,18 +493,22 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "a person who connects again during a sync",
         setup: "",
-        steps: &[(Poll, ""), (Poll, AGAIN), (Poll, AGAIN)],
-        // At last there is more to ask for before anything is stored.
-        shelf: |step| {
-            vec![row(
-                101,
-                json!({"read_count":if step == 2 { 1 } else { 0 }}),
-            )]
-        },
+        steps: &[(Poll, ""), (Poll, AGAIN)],
+        shelf: one,
         other: |ask| {
             let again = "UPDATE integration_credentials SET id=gen_random_uuid()";
-            let shelf = || vec![row(101, json!({"read_count":ask.step / 2}))];
-            (ask.step != 1).then(|| Meanwhile(again, library(ask, shelf())))
+            (ask.step == 0).then(|| Meanwhile(again, library(ask, one(0))))
+        },
+    },
+    Scenario {
+        name: "the same when there is more to ask for before anything is stored",
+        setup: "",
+        steps: &[(Poll, "")],
+        shelf: |_| vec![row(101, json!({"read_count":1}))],
+        other: |ask| {
+            let again = "UPDATE integration_credentials SET id=gen_random_uuid()";
+            let more = vec![row(101, json!({"read_count":1}))];
+            Some(Meanwhile(again, library(ask, more)))
         },
     },
     Scenario {
@@ -698,8 +702,8 @@ pub(super) const SCENARIOS: &[Scenario] = &[
             UPDATE integration_accounts SET status='error',last_error='Reconnect Hardcover' WHERE user_id='me';
             UPDATE integration_sync_state SET last_status='error',last_error='Reconnect Hardcover',last_full_sync_at='2026-01-19',
                 cursor='{"complete":true,"since":"2026-01-20T00:00:00Z|1","refetchIds":[]}' WHERE cursor IS NULL;
-            INSERT INTO notifications(user_id,type,title,dedupe_key,created_at) VALUES('me','system','Reconnect','reconnect:hardcover',now()),
-                ('me','system','Another','reconnect:another',now())"#,
+            INSERT INTO notifications(user_id,kind,data,dedupe_key,created_at)
+                SELECT 'me','reconnectNeeded','{}','reconnect:'||provider,now() FROM unnest(ARRAY['hardcover','another']) provider"#,
         steps: &[(Connect("{}"), ""), (Connect("{}"), "")],
         shelf: one,
         other: |ask| match ask.step {
