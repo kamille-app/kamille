@@ -608,13 +608,19 @@ impl Test {
             .await;
 
         // The keys are lost then. The page says that it failed when it stops waiting.
-        self.start("todoist: the database is busy when the keys are there, and then not")
+        for service in SERVICES {
+            self.start(&format!(
+                "{service}: the database is busy when the keys are there, and then not"
+            ))
             .await;
-        let person = || person("todoist", 7);
-        let busy = Locked("SELECT FROM integration_accounts FOR UPDATE", person());
-        self.link("me", "todoist", [Data(keys(json!({}))), busy])
-            .await;
-        self.run([]).await;
+            let busy = Locked(
+                "SELECT FROM integration_accounts FOR UPDATE",
+                person(service, 7),
+            );
+            self.link("me", service, [Data(keys(json!({}))), busy])
+                .await;
+            self.run([]).await;
+        }
         self.start("todoist: the database is busy at the end of a connection, and then not")
             .await;
         let other = hold(&self.owner, "SELECT FROM integration_accounts FOR UPDATE").await;
