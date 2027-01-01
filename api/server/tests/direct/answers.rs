@@ -40,6 +40,10 @@ mod music;
 // fitness
 
 // nutrition
+#[path = "nutrition_answers.rs"]
+mod nutrition;
+#[path = "nutrition_plan_answers.rs"]
+mod nutrition_plan;
 
 // productivity
 
