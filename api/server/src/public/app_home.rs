@@ -6,6 +6,7 @@ use axum::{
     Extension, Router,
     extract::{Query, State},
     http::{HeaderMap, StatusCode, Uri},
+    middleware,
     response::{IntoResponse, Response},
     routing::{get, post},
 };
@@ -16,9 +17,10 @@ type Read = AppInput<false, false>;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .route("/api/v1/about", get(crate::about::about))
         .route("/api/v1/home", get(home))
         .route("/api/v1/home/media", get(media))
+        .route_layer(middleware::from_fn(super::reads::<true>))
+        .route("/api/v1/about", get(crate::about::about))
         .route("/api/v1/github/activity", get(github))
         .route("/api/v1/music/sync", post(sync))
 }

@@ -1,6 +1,6 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
-use super::{Writer, input::Input};
+use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, settings, web_date};
 use axum::{
     Extension, Json, Router,
@@ -35,8 +35,13 @@ fn writer(w: &Writer) -> Result<&PgPool, ApiError> {
         "Weather unavailable",
     ))
 }
+/// The same change again sets the same place and unit, also when it was saved and
+/// only the answer could not be read.
+fn again(e: ApiError) -> ApiError {
+    e.repeat(Repeat::Safe)
+}
 fn db(e: sqlx::Error) -> ApiError {
-    ApiError::database(e, "Could not save weather")
+    again(ApiError::database(e, "Could not save weather"))
 }
 type Reply = Result<Json<settings::WeatherResponse>, ApiError>;
 async fn save(
@@ -107,7 +112,9 @@ async fn save(
             .map_err(db)?;
     }
     tx.commit().await.map_err(db)?;
-    settings::weather(State(pool), Extension(user)).await
+    settings::weather(State(pool), Extension(user))
+        .await
+        .map_err(again)
 }
 async fn clear(
     State(pool): State<PgPool>,
@@ -121,7 +128,9 @@ async fn clear(
         .fetch_one(writer(&w)?)
         .await
         .map_err(db)?;
-    settings::weather(State(pool), Extension(user)).await
+    settings::weather(State(pool), Extension(user))
+        .await
+        .map_err(again)
 }
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
