@@ -114,6 +114,12 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     if let Some(verifier) = form.get("code_verifier") {
         sent += &format!(" for {}", URL_SAFE_NO_PAD.encode(Sha256::digest(verifier)));
     }
+    // The key of the installation, and what somebody searches for.
+    if route.starts_with("GET api.themoviedb.org/") {
+        let query = parts.uri.query().unwrap_or_default();
+        outside.sent.lock().unwrap().push(format!("{sent}?{query}"));
+        return super::films::tmdb(query);
+    }
     outside.sent.lock().unwrap().push(sent);
     if form.get("grant_type").map(String::as_str) != Some("refresh_token")
         && form.contains_key("code")
@@ -298,6 +304,7 @@ impl Site {
             .env("BETTER_AUTH_SECRET", SECRET)
             .env("INTEGRATIONS_KMS_KEY", KEY)
             .env("GITHUB_APP_SLUG", "kamille-test")
+            .env("TMDB_API_READ_ACCESS_TOKEN", "synthetic-films")
             .env("S3_BUCKET", "images")
             .env("S3_REGION", "auto")
             .env("S3_ENDPOINT", "https://storage.example.test")
