@@ -375,6 +375,8 @@ END $verify$;
 SQL
 createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
+createdb -T postgres km_consumers
+psql -X -v ON_ERROR_STOP=1 -d km_consumers -f api/parity/consumers.sql
 createdb -T postgres km_hevy
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-export.sql
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-import.sql

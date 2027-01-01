@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, SPEED_TEST_TIMEOUT } from "@/test/growth";
 import {
   GOODREADS_COLUMNS,
   GOODREADS_CSV_MAX_BYTES,
@@ -228,50 +229,71 @@ describe("Goodreads CSV", () => {
     expect(tagged?.review).toMatch(/Good\.$/);
   });
 
-  it("cleans a whole file of tags that never end in one pass", () => {
-    // Reading on from each `<` takes seconds for one cell: minutes for these.
-    const cells = ["<i ", "<b ", "<", "<br ", "&lt;", "<i </p>"].map((part) =>
-      part.repeat(Math.floor(GOODREADS_RAW_TEXT_MAX / part.length))
-    );
-    for (let pass = 0; pass < 15; pass += 1) {
-      for (const cell of cells) {
-        goodreadsRichText(cell);
+  it(
+    "cleans a whole file of tags that never end in one pass",
+    () => {
+      // Reading on from each `<` takes seconds for one cell: minutes for a file.
+      for (const part of ["<i ", "<b ", "<", "<br ", "&lt;", "<i </p>"]) {
+        const count = Math.floor(GOODREADS_RAW_TEXT_MAX / part.length / 16);
+        expectLinearTime(
+          part,
+          (times) => part.repeat(count * times),
+          goodreadsRichText
+        );
       }
-    }
-  }, 60_000);
+    },
+    SPEED_TEST_TIMEOUT
+  );
 
-  it("reads a cell in time that grows with its length", () => {
-    const pairs = "< >".repeat(Math.floor(GOODREADS_RAW_TEXT_MAX / 3));
-    const cells: [string, string | null][] = [
-      ["<".repeat(200_000), "<".repeat(200_000)],
-      ["<i ".repeat(100_000), "<i ".repeat(100_000).trim()],
-      ["&lt;".repeat(100_000), "<".repeat(100_000)],
-      [`${"<i ".repeat(100_000)}>`, null],
-      [`${"<a href=".repeat(50_000)}>`, null],
-      [`<i${" ".repeat(200_000)}`, "<i"],
-      [`</p>${" ".repeat(200_000)}x`, "x"],
-      [pairs, pairs],
-      ["<!--".repeat(100_000), "<!--".repeat(100_000)],
-      ["<!---->".repeat(57_000), null],
-      [`${"<!--".repeat(99_000)}-->`, null],
-    ];
-    // Processor time of this process, so a busy machine does not count. All
-    // of it takes well under a second; reading on from each `<` took 30.
-    const before = process.cpuUsage();
-    for (const [raw, expected] of cells) {
-      const text = goodreadsRichText(raw);
-      // Compared here: a failed `toBe` would print the whole cell.
-      expect(expected === null || text === expected).toBe(true);
-    }
-    const { user, system } = process.cpuUsage(before);
-    expect((user + system) / 1e6).toBeLessThan(10);
+  it(
+    "reads a cell in time that grows with its length",
+    () => {
+      // Reading on from each `<` took 30 seconds for the longest of these.
+      const growing: ((times: number) => string)[] = [
+        (times) => "<".repeat(12_500 * times),
+        (times) => "<i ".repeat(6_250 * times),
+        (times) => "&lt;".repeat(6_250 * times),
+        (times) => `${"<i ".repeat(6_250 * times)}>`,
+        (times) => `${"<a href=".repeat(3_125 * times)}>`,
+        (times) => `<i${" ".repeat(12_500 * times)}`,
+        (times) => `</p>${" ".repeat(12_500 * times)}x`,
+        (times) => "< >".repeat(2_000 * times),
+        (times) => "<!--".repeat(6_250 * times),
+        (times) => "<!---->".repeat(3_500 * times),
+        (times) => `${"<!--".repeat(6_250 * times)}-->`,
+      ];
+      for (const make of growing) {
+        expectLinearTime(`${make(1).slice(0, 10)}…`, make, goodreadsRichText);
+      }
 
-    // Text now, not tags, so it counts towards the limit for a review.
-    const [parsed] = parseGoodreadsCsv(csv([row({ "My Review": pairs })]));
-    expect(parsed?.invalidReason).toBe(
-      "My Review is longer than 20,000 characters"
-    );
-  }, 120_000);
+      const pairs = "< >".repeat(Math.floor(GOODREADS_RAW_TEXT_MAX / 3));
+      const cells: [string, string | null][] = [
+        ["<".repeat(200_000), "<".repeat(200_000)],
+        ["<i ".repeat(100_000), "<i ".repeat(100_000).trim()],
+        ["&lt;".repeat(100_000), "<".repeat(100_000)],
+        [`${"<i ".repeat(100_000)}>`, null],
+        [`${"<a href=".repeat(50_000)}>`, null],
+        [`<i${" ".repeat(200_000)}`, "<i"],
+        [`</p>${" ".repeat(200_000)}x`, "x"],
+        [pairs, pairs],
+        ["<!--".repeat(100_000), "<!--".repeat(100_000)],
+        ["<!---->".repeat(57_000), null],
+        [`${"<!--".repeat(99_000)}-->`, null],
+      ];
+      for (const [raw, expected] of cells) {
+        const text = goodreadsRichText(raw);
+        // Compared here: a failed `toBe` would print the whole cell.
+        expect(expected === null || text === expected).toBe(true);
+      }
+
+      // Text now, not tags, so it counts towards the limit for a review.
+      const [parsed] = parseGoodreadsCsv(csv([row({ "My Review": pairs })]));
+      expect(parsed?.invalidReason).toBe(
+        "My Review is longer than 20,000 characters"
+      );
+    },
+    SPEED_TEST_TIMEOUT
+  );
 
   it("holds no more rows than it may have", () => {
     const header = GOODREADS_COLUMNS.join(",");

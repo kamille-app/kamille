@@ -42,7 +42,7 @@ Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
 | --- | --- |
 | [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, HTTP replies, time zones, the encryption key and the public address. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
 
 Most features are still files in `api/server/src`.
 
@@ -61,10 +61,13 @@ which crate may use which.
 - A feature crate may use both, but no other feature.
 - In a feature crate `src/core` knows no framework, no database and no
   `kamille-platform`. `src/outbound` does not know `src/inbound`.
+- Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
+  A test uses `AppSession::for_tests()`.
 
-An exception goes in [layers.toml](../api/layers.toml) with a reason. One that is
-no longer needed fails the check. There is no feature crate yet, so today only the
-rules for `shared` and `platform` have something to check.
+An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
+with a reason. One that is no longer needed fails the check. The other rules have no
+exceptions. There is no feature crate yet, so the rules for them have nothing to check
+today.
 
 ### How a request travels
 
@@ -84,14 +87,14 @@ Start with `router` and `boundary` in
 4. **Limits.** [limits.rs](../api/server/src/public/limits.rs) counts reads and
    writes per account in memory, and signed-out requests per network. Some routes
    have a limit of their own.
-5. **Input.** Many writes take `Input` ([input.rs](../api/server/src/public/input.rs))
-   or `AppInput` ([effects.rs](../api/server/src/public/effects.rs)), which check the size
+5. **Input.** Many writes take `Input` ([input.rs](../api/crates/platform/src/input.rs))
+   or `AppInput` ([app.rs](../api/crates/platform/src/input/app.rs)), which check the size
    and the JSON. Older handlers check the body themselves. Changes from the app carry an
    `Idempotency-Key`: the same request again gives the same result without doing the change
    again, and the same key with other content is refused.
 6. **Turn.** One account changes its tasks one request at a time, except for comments and
    goals. With `Input` and `AppInput`, one `Idempotency-Key` also runs once at a time. The
-   others wait up to five seconds in [lane.rs](../api/server/src/public/lane.rs), before they
+   others wait up to five seconds in [lane.rs](../api/crates/platform/src/lane.rs), before they
    take a database connection that all accounts share. After that the answer is 503. A task
    change that waits too long in the database gets the same answer.
 7. **Handler.** It reads through the reader login, or through a function if the reader may
@@ -338,12 +341,17 @@ a new name.
 2. Add its handler where [jobs/mod.rs](../api/server/src/jobs/mod.rs) compares job names.
    For other jobs, also add the name to `record_problem`, or its failures are recorded as `unknown`.
 3. To start it from a request, store the work to do through an SQL function and pick it up in a pump.
-4. Describe it in [background jobs](rust-jobs.md) and test it in the
-   [queue rehearsal](../scripts/queue-maintenance.sh).
+4. Add it to the list of jobs at the end of
+   [schedules.rs](../api/server/src/jobs/schedules.rs). `cargo test` fails without it.
+5. Describe it in [background jobs](rust-jobs.md) and give it a turn in
+   [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
+   [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
+   fails when one has no handler or did not run. An outside service has a local stand-in
+   there: wrap its address in `service`.
 
-The rehearsal compares the installed schedules with the registry. A job without a
-handler fails only when it runs. **Do not simply edit an existing schedule.** The API
-refuses to start if Redis has another definition under the same ID.
+The rehearsal compares the installed schedules with the registry. **Do not simply edit
+an existing schedule.** The API refuses to start if Redis has another definition under the
+same ID.
 
 ### A setting
 
@@ -410,6 +418,10 @@ second takes away one right, index or trigger at a time and expects `/readyz` to
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
 - **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
   Both build on data that earlier steps left.
+
+A web test must not compare its own time with the clock: a busy machine is many times slower.
+To keep code from getting slow on long input, compare two sizes with
+[growth.ts](../web/src/test/growth.ts). To wait for the page, use `findBy…` or `waitFor`.
 
 `cargo test` skips the tests marked `#[ignore]`, because they need a database that one of
 the scripts prepares. A passing `cargo test` therefore says nothing about a query.

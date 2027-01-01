@@ -267,7 +267,7 @@ async fn deletion_info(
             "Could not load account information.",
         )
     };
-    let until = chrono::DateTime::from_timestamp_millis(sign.until).ok_or_else(unavail)?;
+    let until = chrono::DateTime::from_timestamp_millis(sign.until()).ok_or_else(unavail)?;
     let confirm = me["username"]
         .as_str()
         .filter(|v| !v.is_empty())
@@ -332,5 +332,5 @@ async fn erase(
         )
             .into_response();
     }
-    identity.erase_self(headers,&user.id,&sign.id,expected,password).await.unwrap_or_else(|_|(StatusCode::SERVICE_UNAVAILABLE,Json(json!({"code":"unavailable","error":"Could not check your account. Please try again."}))).into_response())
+    identity.erase_self(headers,&user.id,sign.id(),expected,password).await.unwrap_or_else(|_|(StatusCode::SERVICE_UNAVAILABLE,Json(json!({"code":"unavailable","error":"Could not check your account. Please try again."}))).into_response())
 }
