@@ -158,6 +158,7 @@ for file in api/server/tests/direct/*_answers.sql; do
 done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
+"${owner[@]}" -f api/server/tests/direct/unusual.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
 "${owner[@]}" <<'SQL'
 INSERT INTO integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
@@ -221,11 +222,13 @@ require_test() {
 }
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
+require_test "$public_test" direct_unusual::unusual_data_has_an_answer
 require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
+require_test "$connections_test" films::a_search_shows_what_tmdb_finds
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced

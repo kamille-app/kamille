@@ -227,9 +227,7 @@ fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> Meth
 fn search_counts(query: &str) -> bool {
     url::form_urlencoded::parse(query.as_bytes())
         .find(|(k, _)| k == "q")
-        .is_some_and(|(_, q)| {
-            !q.contains('\0') && !matches!(people_search::normalize(&q), Ok(None))
-        })
+        .is_some_and(|(_, q)| !q.contains('\0') && people_search::normalize(&q).is_some())
 }
 
 fn wait_seconds(user: &str, kind: Kind) -> Option<u64> {

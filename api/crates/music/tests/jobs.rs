@@ -80,6 +80,8 @@ enum Reply {
     Refused(u16, Value),
     /// Too many requests, and what `Retry-After` says.
     Wait(Option<&'static str>),
+    /// Too many requests of one kind by all accounts together, and no time in the answer.
+    Full,
     Broken,
     /// An answer that sends the job somewhere else.
     Moved(&'static str),
@@ -89,7 +91,7 @@ enum Reply {
     /// one step waits.
     Beside(&'static str, Value),
 }
-use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
+use Reply::{Beside, Broken, Data, Full, Meanwhile, Moved, Refused, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -251,6 +253,11 @@ const FULL_AGAIN: &str =
     "UPDATE integration_sync_state SET last_full_sync_at=NULL,cursor=cursor-'retryAt'";
 const ASKED: &str = "INSERT INTO kamille_api_sync_jobs(account_id,generation,reason)
     SELECT id,gen_random_uuid(),'manual' FROM integration_accounts";
+/// Somebody asks who does not know of any wait yet.
+const ONE_ASKS: &str = "UPDATE integration_sync_state SET cursor='{}' WHERE account_id IN
+      (SELECT id FROM integration_accounts WHERE user_id='me');
+    INSERT INTO kamille_api_sync_jobs(account_id,generation,reason)
+    SELECT id,gen_random_uuid(),'manual' FROM integration_accounts WHERE user_id='me'";
 const EXPIRED: &str =
     "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')-interval '1 minute'";
 const NO_FEED: &str =
@@ -427,6 +434,15 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "too many requests, and a time that is years away",
+        setup: "",
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" => Some(Wait(Some("2000000000"))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "three new playlists that fail, waiting for them, and then again",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, RETRY_NOW)],
@@ -553,6 +569,25 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "songs that came and went before too many requests end the run",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/playlists", _) => {
+                let version = ["first", "second"][ask.job];
+                page(vec![playlist("Other", "them", version), playlist("Busy", "them", version)], false)
+            }
+            ("/playlists/Busy/items", 1) => Some(Wait(Some("7200"))),
+            ("/playlists/Other/items", job) => {
+                let songs = [vec!["A", "B"], vec!["B", "C", "D"]][job].clone();
+                let row = |id| json!({"item":song(id),"added_at":ask.ago(30)});
+                page(songs.into_iter().map(row).collect(), false)
+            }
+            ("/playlists/Busy/items", _) => page(vec![], false),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a play from a playlist that cannot be looked up",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
@@ -606,6 +641,15 @@ const SCENARIOS: &[Scenario] = &[
         jobs: &[(Job::PollBeside, ""), (Job::PollBeside, FULL_AGAIN)],
         answer: |ask| match ask.path {
             "/me/player/recently-played" if ask.job == 0 => Some(Status(500)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "two accounts, of which the first one asks too often",
+        setup: TWIN,
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job, ask.before) {
+            ("/me/player/recently-played", 0, 0) => Some(Wait(Some("7200"))),
             _ => small(ask),
         },
     },
@@ -712,6 +756,16 @@ const SCENARIOS: &[Scenario] = &[
             _ => None,
         },
     },
+    // It has to be the last one: after it this process asks Spotify nothing more.
+    Scenario {
+        name: "two accounts, when Spotify refuses one kind of request to all",
+        setup: TWIN,
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Drain, ONE_ASKS)],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" => Some(Full),
+            _ => small(ask),
+        },
+    },
 ];
 fn null_song() -> Value {
     json!({"id":null})
@@ -777,6 +831,10 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
                 headers.insert("retry-after", time.parse().unwrap());
             }
             reply
+        }
+        Full => {
+            let data = json!({"error":{"status":429,"reason":"QUOTA_EXCEEDED"}});
+            (StatusCode::TOO_MANY_REQUESTS, axum::Json(data)).into_response()
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),

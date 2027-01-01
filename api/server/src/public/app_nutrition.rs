@@ -257,7 +257,8 @@ async fn read(
             "/api/v1/nutrition/plan" => {
                 let Some(db) = writer.0 else { return paused() };
                 let today =
-                    match crate::day_for(&reader.0, &user.id, param(&query.0, "timeZone")).await {
+                    match crate::mobile_day(&reader.0, &user.id, param(&query.0, "timeZone")).await
+                    {
                         Ok((today, _)) => today,
                         Err(r) => return r,
                     };
