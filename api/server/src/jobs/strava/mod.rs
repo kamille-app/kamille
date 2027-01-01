@@ -11,10 +11,15 @@ fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }
 use crate::{identity::notification_email, integration_key::Key};
-use kamille_platform::settings;
+use kamille_platform::{
+    jobs::tokens::{Ended, Locked, Saved, Saves},
+    settings,
+};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool};
+use sqlx::{
+    PgConnection, PgPool, Postgres, Transaction, postgres::PgArguments, query::QueryScalar,
+};
 use std::time::Duration;
 use uuid::Uuid;
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -53,14 +58,63 @@ async fn read(mut r: Response) -> Result<Value> {
     }
     serde_json::from_slice(&buf).map_err(|_| Error::Failed)
 }
-async fn call(c: &mut PgConnection, account: Uuid, op: &str, data: Value) -> Result<Value> {
-    sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_strava($1,$2,$3)")
+type Statement = QueryScalar<'static, Postgres, Option<Value>, PgArguments>;
+fn statement(account: Uuid, op: &'static str, data: Value) -> Statement {
+    sqlx::query_scalar("SELECT public.kamille_worker_strava($1,$2,$3)")
         .bind(account)
         .bind(op)
         .bind(data)
-        .fetch_one(c)
-        .await?
-        .ok_or(Error::Stale)
+}
+async fn call(c: &mut PgConnection, account: Uuid, op: &'static str, data: Value) -> Result<Value> {
+    let answer = statement(account, op, data).fetch_one(c).await?;
+    answer.ok_or(Error::Stale)
+}
+/// What every step of a run tells besides its data: which run it is for.
+fn packet(claim: &Value, mut data: Value) -> Value {
+    data.as_object_mut()
+        .unwrap()
+        .extend(claim.as_object().unwrap().clone());
+    data
+}
+/// The last step of a run: `finish`, or `error`. The database takes no tokens of the run
+/// after it.
+async fn end(
+    db: &PgPool,
+    account: Uuid,
+    op: &'static str,
+    mut data: Value,
+    ended: &Ended,
+) -> Result<Value> {
+    data["run"] = json!(ended.run());
+    let mut c = db.acquire().await?;
+    call(&mut c, account, op, data).await
+}
+/// One try to save renewed tokens. The first one gets the transaction in which the old ones
+/// were read, and keeps the account locked. `old` and `new` are the `iv` of the two access
+/// tokens.
+async fn renew(
+    db: PgPool,
+    held: Option<Transaction<'static, Postgres>>,
+    account: Uuid,
+    tokens: Value,
+    old: String,
+    new: String,
+) -> Result<Saved> {
+    let mut tx = match held {
+        Some(tx) => tx,
+        None => db.begin().await?,
+    };
+    let saved = match call(&mut tx, account, "renew", tokens.clone()).await {
+        Ok(_) => Saved::Done,
+        Err(Error::Stale) => match call(&mut tx, account, "read", tokens).await {
+            Ok(stored) => Saved::compare(text(&stored["iv"]), &old, &new),
+            Err(Error::Stale) => Saved::Lost,
+            Err(e) => return Err(e),
+        },
+        Err(e) => return Err(e),
+    };
+    tx.commit().await?;
+    Ok(saved)
 }
 struct Run<'a, S: Covers> {
     db: &'a PgPool,
@@ -71,43 +125,53 @@ struct Run<'a, S: Covers> {
     requests: i64,
     failures: u8,
     access: String,
+    saves: &'a mut Saves,
 }
 impl<S: Covers> Run<'_, S> {
-    fn packet(&self, mut data: Value) -> Value {
-        data.as_object_mut()
-            .unwrap()
-            .extend(self.claim.as_object().unwrap().clone());
-        data
-    }
-    async fn step(&self, op: &str, data: Value) -> Result<Value> {
+    async fn step(&self, op: &'static str, data: Value) -> Result<Value> {
         let mut c = self.db.acquire().await?;
-        call(&mut c, self.account, op, self.packet(data)).await
+        call(&mut c, self.account, op, packet(&self.claim, data)).await
     }
-    async fn token(&self, rejected: Option<&str>) -> Result<String> {
-        let mut tx = self.db.begin().await?;
-        let v = call(&mut tx, self.account, "read", self.claim.clone()).await?;
-        let key = &self.api.key;
-        let open = |k: &str, iv: &str| {
-            key.open(
-                text(&v[k]).ok_or(Error::Auth)?,
-                text(&v[iv]).ok_or(Error::Auth)?,
-            )
-            .ok_or(Error::Failed)
-        };
-        if v["fresh"] == true {
-            let token = open("access", "iv")?;
-            if Some(token.as_str()) != rejected {
-                return Ok(token);
+    async fn token(&mut self, rejected: Option<&str>) -> Result<String> {
+        // Once more when another process was faster, because its tokens are there then.
+        for _ in 0..2 {
+            let read = statement(self.account, "read", self.claim.clone());
+            let (locked, v) = Locked::read(self.db, read).await?;
+            let v = v.ok_or(Error::Stale)?;
+            let key = &self.api.key;
+            let open = |k: &str, iv: &str| {
+                key.open(
+                    text(&v[k]).ok_or(Error::Auth)?,
+                    text(&v[iv]).ok_or(Error::Auth)?,
+                )
+                .ok_or(Error::Failed)
+            };
+            if v["fresh"] == true {
+                let token = open("access", "iv")?;
+                if Some(token.as_str()) != rejected {
+                    return Ok(token);
+                }
+            }
+            let refresh = open("refresh", "nonce")?;
+            // The save could not find what to replace without it.
+            let old = text(&v["iv"]).ok_or(Error::Auth)?.to_owned();
+            let t = self.api.refresh(&refresh).await?;
+            let mut update = self.api.seal(&t)?;
+            let new = text(&update["iv"]).ok_or(Error::Failed)?.to_owned();
+            update["old"] = json!(old);
+            let (db, account) = (self.db.clone(), self.account);
+            let update = packet(&self.claim, update);
+            let attempt = move |held| {
+                let (update, old, new) = (update.clone(), old.clone(), new.clone());
+                renew(db.clone(), held, account, update, old, new)
+            };
+            match self.saves.save("Strava", Some(locked), attempt).await? {
+                Saved::Done => return Ok(text(&t["access_token"]).ok_or(Error::Auth)?.to_owned()),
+                Saved::Newer => {}
+                Saved::Lost => return Err(Error::Failed),
             }
         }
-        let refresh = open("refresh", "nonce")?;
-        let t = self.api.refresh(&refresh).await?;
-        let mut update = self.api.seal(&t)?;
-        update["old"] = v["iv"].clone();
-        call(&mut tx, self.account, "renew", self.packet(update)).await?;
-        let token = text(&t["access_token"]).ok_or(Error::Auth)?;
-        tx.commit().await?;
-        Ok(token.to_owned())
+        Err(Error::Failed)
     }
     async fn get(&mut self, path: &str) -> Result<Value> {
         for attempt in 0..2 {
@@ -129,7 +193,8 @@ impl<S: Covers> Run<'_, S> {
                     return Ok(v);
                 }
                 401 if attempt == 0 => {
-                    self.access = self.token(Some(&self.access)).await?;
+                    let rejected = self.access.clone();
+                    self.access = self.token(Some(&rejected)).await?;
                 }
                 429 => return Err(Error::Rate),
                 403 | 404 => {
@@ -140,26 +205,6 @@ impl<S: Covers> Run<'_, S> {
             }
         }
         Err(Error::Failed)
-    }
-    async fn fail(&self, e: Error) -> Result<()> {
-        let code = match e {
-            Error::Auth => "auth",
-            Error::Rate => "rate",
-            Error::Stale => return Ok(()),
-            _ => "failure",
-        };
-        let result = self.step("error", json!({"code":code})).await?;
-        if let Some(to) = text(&result["to"]) {
-            let _ = notification_email(
-                to,
-                "Strava sync failed",
-                "Kamille could not sync Strava. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
-        }
-        Ok(())
     }
 }
 fn counts() -> Value {
@@ -247,6 +292,28 @@ fn grant_lost(body: &Value) -> bool {
 }
 /// How long one run may take.
 const RUN: Duration = Duration::from_secs(720);
+/// Records that a run has failed, and tells the person.
+async fn fail(db: &PgPool, account: Uuid, claim: &Value, e: Error, ended: &Ended) -> Result<()> {
+    let code = match e {
+        Error::Auth => "auth",
+        Error::Rate => "rate",
+        Error::Stale => return Ok(()),
+        _ => "failure",
+    };
+    let data = packet(claim, json!({"code":code}));
+    let result = end(db, account, "error", data, ended).await?;
+    if let Some(to) = text(&result["to"]) {
+        let _ = notification_email(
+            to,
+            "Strava sync failed",
+            "Kamille could not sync Strava. Check the connection and try again.",
+            "View connections",
+            &format!("{}/dashboard/integrations", crate::origin::public()),
+        )
+        .await;
+    }
+    Ok(())
+}
 async fn execute(
     db: &PgPool,
     store: &impl Covers,
@@ -256,21 +323,33 @@ async fn execute(
     left: &mut i64,
     time: Duration,
 ) -> Result<()> {
+    let cursor = claim["cursor"].take();
+    let claim = json!({"credential":claim["credential"],"run":claim["run"]});
+    let id = serde_json::from_value(claim["run"].clone()).map_err(|_| Error::Failed)?;
+    let mut saves = Saves::of(id);
     let mut job = Run {
         db,
         store,
         api,
         account,
-        claim: json!({"credential":claim["credential"],"run":claim["run"]}),
+        claim: claim.clone(),
         requests: 0,
         failures: 0,
         access: String::new(),
+        saves: &mut saves,
     };
-    let result = tokio::time::timeout(time, job.sync(claim["cursor"].take(), left))
+    let result = tokio::time::timeout(time, job.sync(cursor, left))
         .await
         .unwrap_or(Err(Error::Failed));
+    let ended = saves.close().await;
+    let result = match result {
+        Ok(report) => end(db, account, "finish", packet(&claim, report), &ended)
+            .await
+            .map(|_| ()),
+        Err(e) => Err(e),
+    };
     if let Err(e) = result {
-        job.fail(e).await?;
+        fail(db, account, &claim, e, &ended).await?;
         if e == Error::Rate {
             note_wait(db, account).await?;
         }
@@ -383,6 +462,7 @@ async fn refresh_one(
     store: &impl Covers,
     api: &Provider,
     claim: &Value,
+    saves: &mut Saves,
 ) -> Result<Value> {
     let account = serde_json::from_value(claim["account"].clone()).map_err(|_| Error::Failed)?;
     let id = text(&claim["id"]).ok_or(Error::Failed)?;
@@ -395,6 +475,7 @@ async fn refresh_one(
         requests: 0,
         failures: 0,
         access: String::new(),
+        saves,
     };
     let known = job.step("known", json!({})).await?;
     job.access = job.token(None).await?;
@@ -429,15 +510,22 @@ async fn refresh_claimed(
     mut claim: Value,
     time: Duration,
 ) -> std::result::Result<(), ()> {
-    if let Some(api) = api
-        && let Ok(Ok(result)) =
-            tokio::time::timeout(time, refresh_one(db, store, api, &claim)).await
-    {
-        claim
-            .as_object_mut()
-            .unwrap()
-            .extend(result.as_object().unwrap().clone());
+    let lease = serde_json::from_value(claim["lease"].clone()).map_err(|_| ())?;
+    let mut saves = Saves::of(lease);
+    if let Some(api) = api {
+        let job = refresh_one(db, store, api, &claim, &mut saves);
+        if let Ok(Ok(result)) = tokio::time::timeout(time, job).await {
+            claim
+                .as_object_mut()
+                .unwrap()
+                .extend(result.as_object().unwrap().clone());
+        }
     }
+    end_refresh(db, claim, saves.close().await).await
+}
+/// The lease ends with this, and the database takes no tokens of the job after it.
+async fn end_refresh(db: &PgPool, mut claim: Value, ended: Ended) -> std::result::Result<(), ()> {
+    claim["lease"] = json!(ended.run());
     let end = sqlx::query(REFRESH).bind(claim).execute(db).await;
     end.map(|_| ()).map_err(|_| ())
 }
