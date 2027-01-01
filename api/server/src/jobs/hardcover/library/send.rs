@@ -104,12 +104,16 @@ impl Run<'_> {
             .first()
             .is_none_or(|found| !found["canonical_id"].is_null()))
     }
+    /// Whether so much was gone that the answers are rather wrong.
+    pub(super) fn too_much_gone(&self) -> bool {
+        self.gone > GONE
+    }
     /// Forget that this is at Hardcover too. It is new there after that.
     async fn unlink(&mut self, row: &Value, book: bool) -> Result<Value, Problem> {
-        if self.gone >= GONE {
+        self.gone += 1;
+        if self.too_much_gone() {
             return Err(Problem::TooMuchGone);
         }
-        self.gone += 1;
         let kind = if book { "entry" } else { "session" };
         self.step("ack", json!({"kind":kind,"local":row["local"],"expected":row["remote"],"version":row["version"],"deleted":true}))
             .await?;
@@ -237,7 +241,8 @@ impl Run<'_> {
         let there = id(&remote["book_id"]).or(id(&row["book"]));
         let mut object = write(local, &prior, book, key.is_none(), review);
         let mut saved = remote;
-        if object != json!({}) {
+        let writing = object != json!({});
+        if writing {
             let (doc, args, name) = match (book, key) {
                 (true, None) => {
                     object["book_id"] = row["book"].clone();
@@ -282,7 +287,6 @@ impl Run<'_> {
             if id(&saved["id"]) != id(&result["id"]) {
                 return Err(Problem::Refused);
             }
-            self.sent[index] += 1;
             if book && key.is_none() {
                 self.added.extend(id(&saved["id"]));
             }
@@ -333,6 +337,10 @@ impl Run<'_> {
             check["remoteAt"] = item["updated_at"].clone();
             self.step("ack", check).await?;
         }
+        // Only now: what Hardcover refuses or answers wrongly is not sent as well.
+        if writing {
+            self.sent[index] += 1;
+        }
         Ok(())
     }
     pub(super) async fn send(&mut self) -> Result<(), ()> {
@@ -343,11 +351,12 @@ impl Run<'_> {
         let entries = self.step("outbox", json!({"kind":"entry"})).await?;
         self.each(&entries, true, &mut budget, review).await?;
         let reads = self.step("outbox", json!({"kind":"session"})).await?;
-        let again = self.each(&reads, false, &mut budget, review).await?;
-        if !again.is_empty() {
+        let mut again = self.each(&reads, false, &mut budget, review).await?;
+        // Each round has found another book gone, so `GONE` ends this.
+        while !again.is_empty() {
             self.each(&json!(again), true, &mut budget, review).await?;
             let reads = self.step("outbox", json!({"kind":"session"})).await?;
-            self.each(&reads, false, &mut budget, review).await?;
+            again = self.each(&reads, false, &mut budget, review).await?;
         }
         // The rest is sent before that, so that removals hold up nothing behind them.
         if self.refused.iter().sum::<u64>() >= REFUSALS {
