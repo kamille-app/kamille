@@ -84,7 +84,7 @@ async fn week(
         .map(crate::web_date)
         .transpose()
         .map_err(|s| ApiError::Web(StatusCode::BAD_REQUEST, s))?;
-    let Some((today, mut result)) = training_week::load(
+    let Some((today, zone, mut result)) = training_week::load(
         &pool,
         &user.id,
         requested,
@@ -102,7 +102,6 @@ async fn week(
         .as_str()
         .and_then(|v| v.parse::<NaiveDate>().ok())
         .ok_or_else(unavailable)?;
-    let zone = result["timeZone"].as_str().ok_or_else(unavailable)?;
     let counters =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_api_week_counters($1,$2,$3)")
             .bind(&user.id)
@@ -251,8 +250,7 @@ async fn save(
     let stored = zones::stored_zone(reader, &user.id).await.map_err(failed)?;
     let zone = crate::viewer_zone(reader, param(params, "timeZone"), stored.as_deref())
         .await
-        .map_err(failed)?
-        .ok_or_else(invalid)?;
+        .map_err(failed)?;
     let day: NaiveDate = sqlx::query_scalar("SELECT (now() AT TIME ZONE $1)::date")
         .bind(zone)
         .persistent(*PREPARE)

@@ -65,6 +65,8 @@ mod direct_task_limits;
 mod direct_task_order;
 #[path = "direct/tasks.rs"]
 mod direct_tasks;
+#[path = "direct/unusual.rs"]
+mod direct_unusual;
 #[path = "direct/uploads.rs"]
 mod direct_uploads;
 #[path = "direct/week.rs"]

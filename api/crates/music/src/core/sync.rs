@@ -209,6 +209,9 @@ impl Cursor {
 pub(crate) struct Progress {
     pub cursor: Cursor,
     pub changes: Vec<Change>,
+    /// Songs that came into playlists and left them. It counts at once, because too many
+    /// requests or the end of the time can stop the run at any playlist.
+    pub songs: Change,
     /// Plays that were known already.
     pub skipped: u64,
     /// Playlists that could not be read.
@@ -223,6 +226,10 @@ impl Progress {
         Self {
             cursor,
             changes: vec![],
+            songs: Change {
+                kind: "playlist_song".into(),
+                ..Change::default()
+            },
             skipped: 0,
             failed: BTreeSet::new(),
             incomplete: BTreeSet::new(),
@@ -237,16 +244,20 @@ impl Progress {
     }
     /// What the database stores at the end of the run.
     pub(crate) fn report(&mut self, out: Result<()>, full: bool, now: i64) -> Value {
+        let mut wait = None;
         let code = match out {
             Err(Error::Grant) => "grant",
             Err(Error::Denied(_)) => "denied",
-            Err(Error::Rate(seconds)) => {
-                self.cursor.0["retryAt"] = json!(now + 1000 * seconds);
+            Err(Error::Rate(seconds) | Error::Quota(seconds)) => {
+                let until = now + 1000 * seconds;
+                self.cursor.0["retryAt"] = json!(until);
+                wait = Some(("Spotify", until));
                 "rate"
             }
             Err(_) => "error",
             Ok(()) => "ok",
         };
+        self.changes.push(std::mem::take(&mut self.songs));
         if !self.failed.is_empty() {
             let failed = self.failed.len() as u64;
             if let Some(change) = self.changes.iter_mut().find(|v| v.kind == "playlist") {
@@ -275,7 +286,11 @@ impl Progress {
         let mut summary = json!({"v":1,"changes":self.changes});
         if !self.waiting.is_empty() {
             summary["waiting"] = json!(self.waiting);
-            self.cursor.0["waiting"] = json!({"what":"Spotify playlist updates","at":self.retry})
+            wait = wait.or(Some(("Spotify playlist updates", self.retry)));
+        }
+        // The connection shows it with the time.
+        if let Some((what, at)) = wait {
+            self.cursor.0["waiting"] = json!({"what":what,"at":at})
         }
         if !self.incomplete.is_empty() {
             summary["incomplete"] = json!(self.incomplete)
@@ -293,8 +308,6 @@ pub(crate) struct Pass {
     /// Pages that are kept for the liked songs.
     pub reserve: usize,
     pub feed_pages: usize,
-    pub added: u64,
-    pub removed: u64,
     /// Whether the feed has the additions of every shared playlist.
     pub feed_complete: bool,
     /// Failures in a row.
@@ -307,8 +320,6 @@ impl Pass {
             pages: 60,
             reserve: if library { 5 } else { 0 },
             feed_pages: 100,
-            added: 0,
-            removed: 0,
             feed_complete: true,
             errors: 0,
         }
@@ -460,8 +471,8 @@ mod tests {
             change("play", 3, 0),
             change("ranking", 0, 0),
             change("playlist", 1, 1),
-            change("playlist_song", 7, 0),
         ];
+        run.songs.added = 7;
         run.failed.insert("A".into());
         run.incomplete.insert("liked_song");
         run.wait("playlist", 900);
@@ -480,6 +491,10 @@ mod tests {
         let report = run.report(Err(Error::Rate(2)), false, 100);
         assert_eq!(report["code"], "rate");
         assert_eq!(report["cursor"]["retryAt"], 2100);
+        assert_eq!(
+            report["cursor"]["waiting"],
+            json!({"what":"Spotify","at":2100})
+        );
         assert_eq!(
             report["summary"]["changes"],
             json!([{"kind":"playlist","failed":1}])
