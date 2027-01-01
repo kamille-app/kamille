@@ -471,6 +471,11 @@
     "status": 200
   },
   {
+    "The worker gets": [
+      "todoist-open"
+    ]
+  },
+  {
     "body": {
       "comments": [
         {
@@ -558,6 +563,11 @@
     "status": 200
   },
   {
+    "The worker gets": [
+      "todoist-open"
+    ]
+  },
+  {
     "body": {
       "revision": 0
     },
@@ -566,6 +576,11 @@
     },
     "request": "todoist-linked GET /api/tasks/changes",
     "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-open"
+    ]
   },
   {
     "body": {
@@ -9040,9 +9055,6 @@
           "task": "task-3"
         }
       ],
-      "effects": [
-        "todoist-open"
-      ],
       "karma days": [
         [
           "<today -20>",
@@ -10984,9 +10996,6 @@
           "task": "task-1"
         }
       ],
-      "effects": [
-        "todoist-open"
-      ],
       "karma days": [
         [
           "<today -20>",
@@ -11010,9 +11019,6 @@
   {
     "todoist-other has": {
       "comments": [],
-      "effects": [
-        "todoist-open"
-      ],
       "karma days": [
         [
           "<today -20>",
@@ -11040,9 +11046,6 @@
           "task": "task-1"
         }
       ],
-      "effects": [
-        "todoist-open"
-      ],
       "karma days": [
         [
           "<today -20>",
@@ -11058,6 +11061,644 @@
         ]
       ]
     }
+  },
+  {
+    "body": {
+      "task": {
+        "checked": false,
+        "childOrder": 103,
+        "commentCount": 0,
+        "completedAt": null,
+        "content": "For Todoist",
+        "createdAt": "<now>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": null,
+        "duration": null,
+        "id": "<id 38>",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT101",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 1
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks {\"content\":\"For Todoist\"}",
+    "status": 201
+  },
+  {
+    "The worker gets": [
+      "todoist-open",
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "task": {
+        "checked": false,
+        "childOrder": 102,
+        "commentCount": 0,
+        "completedAt": null,
+        "content": "Too new",
+        "createdAt": "<newest -1 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "<today>",
+          "isRecurring": false,
+          "lang": "en",
+          "string": "<today>",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK102",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 2,
+        "projectId": "PROJECT101",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked PATCH /api/tasks/TASK102 {\"priority\":2}",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "code": "version_conflict",
+      "error": "This changed since you loaded it. Refresh and try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked PATCH /api/tasks/TASK102 {\"expectedVersion\":1,\"priority\":3}",
+    "status": 409
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "checked": false,
+          "childOrder": 1,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Rake the leaves",
+          "createdAt": "<newest -2 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "TASK103",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT102",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2 min>",
+          "version": 2
+        },
+        {
+          "checked": false,
+          "childOrder": 2,
+          "commentCount": 6,
+          "completedAt": null,
+          "content": "Plant the bulbs",
+          "createdAt": "<newest +0 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK101",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT102",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest +0 min>",
+          "version": 2
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/reorder {\"taskIds\":[\"TASK103\",\"TASK101\"]}",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "completionIds": [],
+      "done": 1,
+      "failed": 0,
+      "skipped": 0,
+      "subtasksKept": 0
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/bulk {\"action\":\"priority\",\"priority\":4,\"taskIds\":[\"TASK102\"]}",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "completionIds": [],
+      "done": 0,
+      "failed": 0,
+      "skipped": 1,
+      "subtasksKept": 0
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/bulk {\"action\":\"priority\",\"priority\":4,\"taskIds\":[\"TASK102\"]}",
+    "status": 200
+  },
+  {
+    "body": {
+      "project": {
+        "childOrder": 102,
+        "color": "red",
+        "createdAt": "<newest -798 min>",
+        "defaultOrder": 0,
+        "description": "",
+        "id": "PROJECT102",
+        "isArchived": false,
+        "isCollapsed": false,
+        "isFavorite": false,
+        "isInbox": false,
+        "name": "Garden",
+        "openTaskCount": 0,
+        "parentProjectId": null,
+        "updatedAt": "<now>",
+        "version": 2,
+        "viewStyle": "list"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked PATCH /api/tasks/projects/PROJECT102 {\"color\":\"red\"}",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "label": {
+        "color": "charcoal",
+        "id": "<id 39>",
+        "isFavorite": false,
+        "itemOrder": 0,
+        "name": "for-todoist",
+        "version": 1
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/labels {\"name\":\"for-todoist\"}",
+    "status": 201
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "viewOptions": {
+        "groupedBy": null,
+        "label": null,
+        "priority": null,
+        "showCompleted": false,
+        "sortOrder": "desc",
+        "sortedBy": "priority",
+        "version": 1,
+        "viewKey": "today"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked PUT /api/tasks/view-options {\"groupedBy\":null,\"label\":null,\"priority\":null,\"showCompleted\":false,\"sortOrder\":\"desc\",\"sortedBy\":\"priority\",\"viewKey\":\"today\"}",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "commentCount": 0,
+      "completedAt": null,
+      "createdAt": "<now>",
+      "dayOrder": -1,
+      "deadline": null,
+      "description": "",
+      "due": null,
+      "duration": null,
+      "id": "OWN98",
+      "isCompletable": true,
+      "isCompleted": false,
+      "labels": [],
+      "order": 104,
+      "parentId": null,
+      "priority": 4,
+      "projectId": "PROJECT101",
+      "sectionId": null,
+      "subtaskCount": {
+        "completed": 0,
+        "total": 0
+      },
+      "title": "For Todoist, from the app",
+      "updatedAt": "<now>",
+      "version": 1
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks {\"id\":\"OWN98\",\"title\":\"For Todoist, from the app\"} (key 21)",
+    "status": 201
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "as before": "OWN98"
+    },
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
+    },
+    "request": "todoist-linked POST /api/v1/tasks {\"id\":\"OWN98\",\"title\":\"For Todoist, from the app\"} (key 21)",
+    "status": 201
+  },
+  {
+    "body": {
+      "completion": {
+        "canUndo": true,
+        "completedAt": "<now>",
+        "due": null,
+        "id": "<id 40>",
+        "isNextDuePending": false,
+        "nextDue": null,
+        "projectId": "PROJECT101",
+        "taskId": "OWN98",
+        "title": "For Todoist, from the app"
+      },
+      "task": {
+        "commentCount": 0,
+        "completedAt": "<now>",
+        "createdAt": "<now>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": null,
+        "duration": null,
+        "id": "OWN98",
+        "isCompletable": true,
+        "isCompleted": true,
+        "labels": [],
+        "order": 104,
+        "parentId": null,
+        "priority": 4,
+        "projectId": "PROJECT101",
+        "sectionId": null,
+        "subtaskCount": {
+          "completed": 0,
+          "total": 0
+        },
+        "title": "For Todoist, from the app",
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/OWN98/complete {\"version\":1} (key 22)",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -1 min>",
+          "dayOrder": 1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK102",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 102,
+          "parentId": null,
+          "priority": 1,
+          "projectId": "PROJECT101",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Too new",
+          "updatedAt": "<now>",
+          "version": 3
+        },
+        {
+          "commentCount": 6,
+          "completedAt": null,
+          "createdAt": "<newest +0 min>",
+          "dayOrder": 2,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK101",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 2,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT102",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Plant the bulbs",
+          "updatedAt": "<newest +0 min>",
+          "version": 2
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/reorder-day {\"taskIds\":[\"TASK102\",\"TASK101\"]} (key 23)",
+    "status": 200
+  },
+  {
+    "body": {
+      "changed": 1,
+      "completionIds": [],
+      "failed": 0,
+      "message": null,
+      "skipped": 0,
+      "subtasksKept": 0
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/bulk {\"action\":\"priority\",\"priority\":3,\"taskIds\":[\"TASK102\"]} (key 24)",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "color": "blue",
+      "createdAt": "<newest -798 min>",
+      "description": "",
+      "id": "PROJECT102",
+      "isArchived": false,
+      "isCollapsed": false,
+      "isFavorite": false,
+      "isInbox": false,
+      "name": "Garden",
+      "order": 102,
+      "parentId": null,
+      "updatedAt": "<now>",
+      "version": 3,
+      "viewStyle": "list"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked PATCH /api/v1/tasks/projects/PROJECT102 {\"color\":\"blue\",\"version\":2} (key 25)",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "deleted": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked DELETE /api/tasks/TASK103",
+    "status": 200
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
+  },
+  {
+    "body": {
+      "comments": [],
+      "cursor": {
+        "cursor": [
+          "tasks-sync",
+          "account",
+          "run",
+          "since",
+          "snapshot"
+        ]
+      },
+      "deleted": {
+        "commentIds": [],
+        "filterIds": [],
+        "labelIds": [],
+        "projectIds": [],
+        "sectionIds": [],
+        "taskIds": [
+          "TASK103"
+        ]
+      },
+      "filters": [],
+      "hasMore": false,
+      "labels": [
+        {
+          "color": "charcoal",
+          "id": "<id 39>",
+          "isFavorite": false,
+          "name": "for-todoist",
+          "order": 0,
+          "version": 1
+        }
+      ],
+      "projects": [
+        {
+          "as before": "PROJECT102"
+        }
+      ],
+      "reset": false,
+      "sections": [],
+      "tasks": [
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -1 min>",
+          "dayOrder": 1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK102",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 102,
+          "parentId": null,
+          "priority": 3,
+          "projectId": "PROJECT101",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Too new",
+          "updatedAt": "<now>",
+          "version": 4
+        },
+        {
+          "as before": "TASK101"
+        },
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<now>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "<id 38>",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 103,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT101",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "For Todoist",
+          "updatedAt": "<now>",
+          "version": 1
+        },
+        {
+          "as before": "OWN98"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked GET /api/v1/tasks/sync (since those changes)",
+    "status": 200
   },
   {
     "body": {
@@ -11137,7 +11778,7 @@
         "createdAt": "<now>",
         "defaultOrder": 0,
         "description": "",
-        "id": "<id 38>",
+        "id": "<id 41>",
         "isArchived": false,
         "isCollapsed": false,
         "isFavorite": false,
@@ -11155,6 +11796,11 @@
     },
     "request": "todoist-small POST /api/tasks/projects {\"name\":\"Third\"}",
     "status": 201
+  },
+  {
+    "The worker gets": [
+      "todoist-push"
+    ]
   },
   {
     "body": {
@@ -11307,15 +11953,12 @@
     "status": 400
   },
   {
-    "todoist-other has effects": [
-      "todoist-hook",
-      "todoist-open"
+    "The worker gets for todoist-other": [
+      "todoist-hook"
     ]
   },
   {
-    "todoist-ended has effects": [
-      "todoist-open"
-    ]
+    "The worker gets for todoist-ended": []
   },
   {
     "Todoist answers": [
@@ -11782,7 +12425,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 39>"
+              "uuid": "<id 42>"
             }
           ]
         },
@@ -11818,7 +12461,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 40>"
+              "uuid": "<id 43>"
             }
           ]
         },
@@ -11853,7 +12496,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 41>"
+              "uuid": "<id 44>"
             }
           ]
         },
@@ -11992,7 +12635,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 42>"
+              "uuid": "<id 45>"
             }
           ]
         },
@@ -12111,7 +12754,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 43>"
+              "uuid": "<id 46>"
             }
           ]
         },

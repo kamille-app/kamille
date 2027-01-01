@@ -270,7 +270,7 @@ fn web_steps() -> Vec<Step> {
         post("tasks/reorder", json!({"taskIds":["TASK1","TASK5"]})),
         post(
             "tasks/reschedule",
-            json!({"taskIds":["TASK19","TASK20","TASK31"],"date":"TODAY+1","today":"TODAY"}),
+            json!({"taskIds":["TASK19","TASK26","TASK20","TASK31"],"date":"TODAY+1","today":"TODAY"}),
         ),
         post("tasks/reschedule", json!({"taskIds":["TASK19"]})),
         post(
@@ -291,7 +291,7 @@ fn web_steps() -> Vec<Step> {
         ),
         post(
             "tasks/bulk",
-            json!({"action":"labels","taskIds":["TASK21","TASK5"],"addLabels":["fast"],"removeLabels":["deep"]}),
+            json!({"action":"labels","taskIds":["TASK21","TASK5"],"addLabels":["fast"],"removeLabels":["DEEP"]}),
         ),
         post(
             "tasks/bulk",

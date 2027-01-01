@@ -327,6 +327,10 @@ async fn ask(answers: &mut Answers<'_>, todoist: &Todoist, people: &[&Person<'_>
             if !asked.is_empty() {
                 note(answers, "Todoist was asked", json!(asked));
             }
+            let noted = noted(&todoist.auth, person.id).await;
+            if !noted.is_empty() {
+                note(answers, "The worker gets", json!(noted));
+            }
             let left = std::mem::take(&mut *todoist.next.lock().unwrap());
             assert!(
                 left.is_empty(),
@@ -337,6 +341,15 @@ async fn ask(answers: &mut Answers<'_>, todoist: &Todoist, people: &[&Person<'_>
             );
         }
     }
+}
+
+/// What the worker has to do for a person, noted since the last look.
+async fn noted(auth: &PgPool, person: &str) -> Vec<String> {
+    sqlx::query_scalar("SELECT productivity_test.noted($1)")
+        .bind(person)
+        .fetch_all(auth)
+        .await
+        .unwrap()
 }
 
 /// What the database has of a person afterwards.
@@ -583,6 +596,77 @@ fn changes() -> Vec<Ask> {
     ]
 }
 
+/// A change of each kind, which the worker then has to send to Todoist.
+fn pushes() -> Vec<Ask> {
+    let web = |method: Method, path, sent| ((Way::Web, method, path, None, sent), vec![]);
+    let app = |method: Method, path, key, sent| ((Way::App, method, path, Some(key), sent), vec![]);
+    let (post, patch, delete) = (|| Method::POST, || Method::PATCH, || Method::DELETE);
+    vec![
+        web(post(), "tasks", json!({"content":"For Todoist"})),
+        web(patch(), "tasks/TASK102", json!({"priority":2})),
+        web(
+            patch(),
+            "tasks/TASK102",
+            json!({"priority":3,"expectedVersion":1}),
+        ),
+        web(
+            post(),
+            "tasks/reorder",
+            json!({"taskIds":["TASK103","TASK101"]}),
+        ),
+        web(
+            post(),
+            "tasks/bulk",
+            json!({"action":"priority","taskIds":["TASK102"],"priority":4}),
+        ),
+        web(
+            post(),
+            "tasks/bulk",
+            json!({"action":"priority","taskIds":["TASK102"],"priority":4}),
+        ),
+        web(patch(), "tasks/projects/PROJECT102", json!({"color":"red"})),
+        web(post(), "tasks/labels", json!({"name":"for-todoist"})),
+        web(
+            Method::PUT,
+            "tasks/view-options",
+            json!({"viewKey":"today","groupedBy":null,"sortedBy":"priority","sortOrder":"desc","showCompleted":false,"priority":null,"label":null}),
+        ),
+        app(
+            post(),
+            "tasks",
+            21,
+            json!({"id":"OWN98","title":"For Todoist, from the app"}),
+        ),
+        app(
+            post(),
+            "tasks",
+            21,
+            json!({"id":"OWN98","title":"For Todoist, from the app"}),
+        ),
+        app(post(), "tasks/OWN98/complete", 22, json!({"version":1})),
+        app(
+            post(),
+            "tasks/reorder-day",
+            23,
+            json!({"taskIds":["TASK102","TASK101"]}),
+        ),
+        app(
+            post(),
+            "tasks/bulk",
+            24,
+            json!({"action":"priority","taskIds":["TASK102"],"priority":3}),
+        ),
+        app(
+            patch(),
+            "tasks/projects/PROJECT102",
+            25,
+            json!({"version":2,"color":"blue"}),
+        ),
+        // Its comments go with it.
+        web(delete(), "tasks/TASK103", Value::Null),
+    ]
+}
+
 /// An account on a small plan, which was never asked for its karma.
 fn small() -> Vec<Ask> {
     let web = |method: Method, path, sent| ((Way::Web, method, path, None, sent), vec![]);
@@ -679,15 +763,11 @@ async fn hooks(answers: &mut Answers<'_>, auth: &PgPool) {
             .await;
     }
     for person in ["todoist-other", "todoist-ended"] {
-        let left: Value = sqlx::query_scalar("SELECT productivity_test.left_by($1)")
-            .bind(person)
-            .fetch_one(auth)
-            .await
-            .unwrap();
+        let noted = noted(auth, person).await;
         note(
             answers,
-            &format!("{person} has effects"),
-            left["effects"].clone(),
+            &format!("The worker gets for {person}"),
+            json!(noted),
         );
     }
 }
@@ -736,6 +816,13 @@ async fn earlier(answers: &mut Answers<'_>, todoist: &Todoist, person: &Person<'
     .await;
 }
 
+/// Where the sync of the app is, after everything until now.
+async fn synced(person: &Person<'_>) -> String {
+    let page = body(person.get(Way::App, "tasks/sync?limit=500"), 200).await;
+    assert_eq!(page["hasMore"], false);
+    page["cursor"].as_str().unwrap().to_owned()
+}
+
 async fn newest(person: &Person<'_>, day: &Day) -> DateTime<Utc> {
     let path = day.fill(0, "tasks/TASK101");
     let task = body(person.get(Way::App, &path), 200).await;
@@ -769,6 +856,11 @@ async fn answers_stay_the_same() {
     for person in [&linked, &other, &ended] {
         left(&mut answers, &auth, person).await;
     }
+    let cursor = synced(&linked).await;
+    ask(&mut answers, &todoist, &[&linked], pushes()).await;
+    let path = format!("tasks/sync?cursor={cursor}");
+    let name = "todoist-linked GET /api/v1/tasks/sync (since those changes)".into();
+    answers.add(name, linked.get(Way::App, &path)).await;
     ask(&mut answers, &todoist, &[&quiet], small()).await;
     hooks(&mut answers, &auth).await;
 

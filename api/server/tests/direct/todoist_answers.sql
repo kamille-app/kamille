@@ -104,15 +104,18 @@ CREATE SCHEMA productivity_test;
 GRANT USAGE ON SCHEMA productivity_test TO kamille_parity_auth;
 CREATE FUNCTION productivity_test.left_by(person text) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT jsonb_build_object(
-  'effects',(SELECT coalesce(jsonb_agg(action ORDER BY action),'[]') FROM public.kamille_api_effects WHERE user_id=person),
   'comments',(SELECT coalesce(jsonb_agg(jsonb_build_object('id',id,'remote',remote_id,'task',remote_task_id,'content',content,'author',posted_uid) ORDER BY remote_task_id,posted_at,remote_id),'[]')
     FROM public.todoist_comments WHERE user_id=person),
   'karma days',(SELECT coalesce(jsonb_agg(jsonb_build_array(day,karma) ORDER BY day),'[]') FROM public.todoist_karma_days WHERE user_id=person AND karma<>100),
   'week log',(SELECT stats->'weekLog' FROM public.todoist_productivity WHERE user_id=person))
 $$;
+-- What a request noted for the worker, which then starts from nothing again.
+CREATE FUNCTION productivity_test.noted(person text) RETURNS SETOF text LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH gone AS (DELETE FROM public.kamille_api_effects WHERE user_id=person RETURNING action) SELECT action FROM gone ORDER BY action
+$$;
 -- A sync that saves a comment while a request waits for Todoist.
 CREATE FUNCTION productivity_test.meanwhile(person text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
  UPDATE public.todoist_comments SET content='Saved meanwhile' WHERE user_id=person AND remote_id='note-1'
 $$;
-REVOKE ALL ON FUNCTION productivity_test.left_by(text),productivity_test.meanwhile(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION productivity_test.left_by(text),productivity_test.meanwhile(text) TO kamille_parity_auth;
+REVOKE ALL ON FUNCTION productivity_test.left_by(text),productivity_test.noted(text),productivity_test.meanwhile(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION productivity_test.left_by(text),productivity_test.noted(text),productivity_test.meanwhile(text) TO kamille_parity_auth;
