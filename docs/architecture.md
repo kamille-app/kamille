@@ -90,7 +90,7 @@ Start with `router` and `boundary` in
    and `/readyz`, work without a session.
 3. **Sign-in.** `authenticated` asks [identity](../api/server/src/identity/mod.rs)
    for the session. The web uses only the cookie, the app only the bearer token.
-4. **Limits.** [limits.rs](../api/server/src/public/limits.rs) counts reads and
+4. **Limits.** [limits.rs](../api/crates/platform/src/limits.rs) counts reads and
    writes per account in memory, and signed-out requests per network. Some routes
    have a limit of their own.
 5. **Input.** Many writes take `Input` ([input.rs](../api/crates/platform/src/input.rs))
@@ -406,12 +406,73 @@ A change works the same way. If one change touches the data of two features, one
 makes it, and the feature of the route owns that function.
 
 `crate-layers.py` fails if two crates name the same table, view or function and not exactly
-one of them does so without an exception. Expect such exceptions: about 25 names are used by
+one of them does so without an exception. Expect such exceptions: about 30 names are used by
 two or more features, most of them by the feed and the statistics. An exception that is not
 needed yet fails too, so the second of two moves can only add it after the first is on `main`.
 The check reads only the text of the SQL in
 `src`, not what an SQL function does inside, and it leaves out the tests in modules named
 `database` and `rehearsal`.
+
+### What belongs where
+
+These were open, because the code is used by two features or lies beside that of another one.
+They are decided:
+
+| What | Where it belongs |
+| --- | --- |
+| The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
+| The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
+| The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
+| The client and the tokens for Todoist in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Productivity |
+| Saving the place for the weather, in [writes.rs](../api/server/src/public/app_account/writes.rs) | Health |
+| What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
+| Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
+| The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
+
+Books, watching and imports have files of their own in
+[public/media/](../api/server/src/public/media.rs). What all three need is in `platform`:
+[media_changes.rs](../api/crates/platform/src/media_changes.rs) reads the fields of a change
+and words the refusals.
+
+### Which features can move at the same time
+
+Those of one wave. They hardly use each other, and what they share is in `platform` or
+decided above. A wave starts when the one before is on `main`, because it asks those features
+for data.
+
+| Wave | Features | Names in SQL that two of them have |
+| --- | --- | --- |
+| 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. `user_preferences`: productivity and nutrition. |
+| 2 | Watching, fitness, identity | `storage_files`: fitness and identity |
+| 3 | Imports, social | `screen_titles` |
+
+**Most of the work comes before the move.** Only music has stored answers and a test for its
+jobs. Every other feature needs [both](#how-to-move-a-feature) before any of its code moves.
+They only add files, so they can be written for all features at once.
+
+#### What is left to move
+
+[features.py](../scripts/features.py) prints this table. Replace it after a move.
+`python3 scripts/features.py books` lists the files of one feature, what they take from other
+files of the server and who takes something from them.
+
+| Feature | Lines | Lines of tests | Names in SQL that another feature has too |
+| --- | --- | --- | --- |
+| Connections | 2,672 | 477 | 4: books, social, identity |
+| Books | 4,206 | 538 | 9: connections, watching, imports, social |
+| Watching | 5,784 | 2,787 | 9: books, imports, social, nutrition |
+| Imports | 3,503 | 1,059 | 6: books, watching, social |
+| Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
+| Health | 2,782 | 746 | 3: social, fitness, identity |
+| Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
+| Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
+| Productivity | 13,115 | 2,167 | 2: social, nutrition, identity |
+| Identity | 6,644 | 2,676 | 7: connections, social, health, fitness, nutrition, productivity |
+
+It counts only `api/server`, so the lines go down with every move. For comparison, music had
+about 5,300. A module counts for the feature in the comment above its `mod` line, such as
+`// books`. If one file holds modules of two features, write such comments there too. The script
+does not see what an SQL function does inside.
 
 ### How the move goes
 
@@ -656,7 +717,8 @@ files has no test. Run it on the old code twice and commit the result.
 
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
-1. List who uses the feature: routes, jobs, other features. What another feature needs too
+1. List who uses the feature: routes, jobs, other features. `scripts/features.py NAME`
+   [starts that list](#what-is-left-to-move). What another feature needs too
    goes to `platform` or `shared` first, in a pull request of its own.
 2. Split the files that hold two features, still inside `api/server`.
 3. Move the files into `inbound/` of the crate with `git mv`. It is there already, empty, and

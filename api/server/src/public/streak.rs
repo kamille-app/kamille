@@ -2,8 +2,6 @@
 //! successful change, outside the business transaction.
 use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, Json, extract::State, http::Method};
-use chrono::NaiveDate;
-use kamille_platform::zones;
 use regex::RegexSet;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -47,12 +45,6 @@ pub(super) fn counts(method: &Method, path: &str) -> bool {
         return matches!(tail.split('/').collect::<Vec<_>>().as_slice(), ["imports", id, "confirm"] if !id.is_empty());
     }
     !path.is_empty() && !EXCLUDED.is_match(path)
-}
-
-pub(crate) async fn account_day(pool: &PgPool, user_id: &str) -> Result<NaiveDate, ApiError> {
-    zones::account_day(pool, user_id)
-        .await
-        .map_err(|e| ApiError::database(e, "Could not determine the account day"))
 }
 
 pub(super) async fn read(

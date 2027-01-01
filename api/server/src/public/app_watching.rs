@@ -30,7 +30,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(crate::media_reads::routes())
         .route(
             "/api/v1/watching/statistics",
-            get(crate::media_stats::watching),
+            get(crate::watch_stats::watching),
         )
         .route(
             "/api/v1/watching/search",

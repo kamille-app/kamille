@@ -4,10 +4,8 @@
 // The server itself, or several features
 mod activity_stats;
 mod area_reads;
-mod catalog_search;
 mod file_reads;
 mod home_media;
-mod media_stats;
 mod mobile;
 mod mobile_home;
 mod mobile_settings;
@@ -23,15 +21,16 @@ mod weekly_goals;
 mod writer_db;
 
 // connections
-mod book_connection;
 mod connection_reads;
 mod integration_directory;
 mod oauth_redirect;
-mod stored_reads;
 mod sync_history;
 
 // books
+mod book_connection;
 mod book_details;
+mod book_stats;
+mod catalog_search;
 mod mobile_books;
 mod reading;
 
@@ -41,9 +40,11 @@ mod film_credits;
 mod media_reads;
 mod mobile_watching;
 mod mobile_watching_mutations;
+mod screen_search;
 mod screen_titles;
 mod top_picks;
 mod watch_delete;
+mod watch_stats;
 mod watching;
 mod web_watching;
 
@@ -82,6 +83,7 @@ mod live_workout;
 mod mobile_fitness;
 mod routine_editor;
 mod routine_mutations;
+mod stored_reads;
 mod training_reads;
 mod web_analytics;
 mod workout_delete;
