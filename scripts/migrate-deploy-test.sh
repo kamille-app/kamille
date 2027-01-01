@@ -2,6 +2,7 @@
 # Rehearse migrate-deploy on a disposable cluster. Ignore existing database settings.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/ports.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -16,13 +17,12 @@ cleanup() {
   rm -rf -- "$dir"
 }
 trap cleanup EXIT
-port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
 password=$(openssl rand -hex 24)
 printf '%s\n' "$password" >"$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" -A scram-sha-256 -E UTF8 --no-locale >/dev/null
-pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -p $port -c unix_socket_directories=''" -w start >/dev/null
+start_postgres "$dir/db" "$dir/log" "-c unix_socket_directories=''" env >/dev/null
 clean=(env -i LC_ALL=C PGCONNECT_TIMEOUT=5)
-connection=(PGHOST=127.0.0.1 "PGPORT=$port" PGUSER=postgres "PGPASSWORD=$password")
+connection=(PGHOST=127.0.0.1 "PGPORT=$postgres_port" PGUSER=postgres "PGPASSWORD=$password")
 sql() { "${clean[@]}" "${connection[@]}" "PATH=$PATH" PGDATABASE="$1" psql -XAtqw -v ON_ERROR_STOP=1 "${@:2}"; }
 
 # Lay out the files as in the API image.
