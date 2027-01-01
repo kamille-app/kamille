@@ -274,8 +274,8 @@ pub async fn remove(key: &str) -> Result<(), Error> {
     object(Method::DELETE, key).await.map(|_| ())
 }
 
-/// The address of a file for a browser, and how long it may keep the answer.
-#[derive(Debug)]
+/// The address of a file for a browser, and how long it may keep the answer. Whoever has
+/// the address can open the file, so there is no `Debug` that could bring it into a log.
 pub struct Link {
     pub url: String,
     pub public: bool,
