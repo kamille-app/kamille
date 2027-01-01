@@ -319,11 +319,18 @@ CREATE ROLE kamille_parity_fixture LOGIN PASSWORD :'fixture';
 GRANT EXECUTE ON FUNCTION public.kamille_worker_hevy_claim_link(),
  public.kamille_worker_summary_request(uuid,jsonb) TO kamille_parity_fixture;
 GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
+-- For direct/connections_answers.rs, which plays the workers and the operator.
+GRANT SELECT(user_id,provider,operation) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
+GRANT SELECT, DELETE ON public.kamille_api_sync_jobs TO kamille_parity_fixture;
+GRANT SELECT(id,user_id,provider_slug), UPDATE(status) ON public.integration_accounts TO kamille_parity_fixture;
+GRANT INSERT ON public.integration_sync_runs TO kamille_parity_fixture;
+GRANT SELECT(slug), UPDATE(enabled,deleted_at) ON public.integration_providers TO kamille_parity_fixture;
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
 # One at a time: each of these tests starts the listener on the same port.
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
+  FIXTURE_PARITY_DB_PASSWORD="$fixture_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \

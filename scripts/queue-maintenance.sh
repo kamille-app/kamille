@@ -375,6 +375,8 @@ spotify_jobs() {
 jobs_of spotify spotify_jobs
 
 # connections
+HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
+ jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
 
 # books
 # The real workers run these jobs, so they need a Redis of their own. Other requests than
