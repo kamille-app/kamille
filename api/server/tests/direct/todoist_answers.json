@@ -13085,5 +13085,277 @@
     },
     "request": "todoist-goals GET /api/weekly-goals",
     "status": 200
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "nothing"
+    ]
+  },
+  {
+    "body": {
+      "code": "todoist_failed",
+      "error": "Todoist didn't save the comment. Try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and read too late\"}",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and read too late",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 47>",
+              "type": "note_add",
+              "uuid": "<id 48>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-6",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      {
+        "id": "another"
+      }
+    ]
+  },
+  {
+    "body": {
+      "code": "todoist_failed",
+      "error": "Todoist didn't save the comment. Try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and something else read\"}",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and something else read",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 49>",
+              "type": "note_add",
+              "uuid": "<id 50>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-7",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "error": "Comment not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and not there yet\"}",
+    "status": 404
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and not there yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 51>",
+              "type": "note_add",
+              "uuid": "<id 52>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-8",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 500"
+    ]
+  },
+  {
+    "body": {
+      "error": {
+        "code": "todoist_unavailable",
+        "message": "Todoist didn't save the comment. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Saved for the app, but not read\"} (key 31)",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved for the app, but not read",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 53>",
+              "type": "note_add",
+              "uuid": "<id 54>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-9",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "body": {
+      "error": {
+        "code": "todoist_unavailable",
+        "message": "Todoist didn't save the comment. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Saved for the app, but not read\"} (key 31)",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved for the app, but not read",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 53>",
+              "type": "note_add",
+              "uuid": "<id 54>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-10",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      {
+        "results": [
+          {
+            "content": "Saved, and read too late",
+            "id": "new-6",
+            "posted_at": "2026-03-04T10:00:00Z",
+            "posted_uid": "person-1",
+            "task_id": "task-3"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "body": {
+      "comments": [
+        {
+          "attachment": null,
+          "content": "Saved, and read too late",
+          "id": "<id 55>",
+          "mine": true,
+          "postedAt": "2026-03-04T10:00:00.000Z"
+        }
+      ],
+      "notice": null,
+      "todoist": "ready"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked GET /api/tasks/TASK103/comments",
+    "status": 200
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {
+          "limit": "200",
+          "task_id": "task-3"
+        },
+        "request": "GET comments",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
   }
 ]

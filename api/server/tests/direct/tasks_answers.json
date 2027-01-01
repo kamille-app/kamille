@@ -5638,16 +5638,6 @@
       "viewOptions": [
         {
           "groupedBy": null,
-          "label": "deep",
-          "priority": null,
-          "showCompleted": false,
-          "sortOrder": "asc",
-          "sortedBy": "deadline",
-          "version": 5,
-          "viewKey": "filter:FILTER1"
-        },
-        {
-          "groupedBy": null,
           "label": null,
           "priority": null,
           "showCompleted": true,
@@ -5655,6 +5645,26 @@
           "sortedBy": "alphabetically",
           "version": 1,
           "viewKey": "inbox"
+        },
+        {
+          "groupedBy": "project",
+          "label": "quick",
+          "priority": 4,
+          "showCompleted": false,
+          "sortOrder": null,
+          "sortedBy": null,
+          "version": 2,
+          "viewKey": "today"
+        },
+        {
+          "groupedBy": "priority",
+          "label": null,
+          "priority": 1,
+          "showCompleted": false,
+          "sortOrder": "asc",
+          "sortedBy": "due_date",
+          "version": 3,
+          "viewKey": "project:PROJECT2"
         },
         {
           "groupedBy": "label",
@@ -5667,24 +5677,14 @@
           "viewKey": "label:quick"
         },
         {
-          "groupedBy": "priority",
-          "label": null,
+          "groupedBy": null,
+          "label": "deep",
           "priority": null,
           "showCompleted": false,
-          "sortOrder": null,
-          "sortedBy": null,
-          "version": 8,
-          "viewKey": "label:unknown"
-        },
-        {
-          "groupedBy": "priority",
-          "label": null,
-          "priority": 1,
-          "showCompleted": false,
           "sortOrder": "asc",
-          "sortedBy": "due_date",
-          "version": 3,
-          "viewKey": "project:PROJECT2"
+          "sortedBy": "deadline",
+          "version": 5,
+          "viewKey": "filter:FILTER1"
         },
         {
           "groupedBy": "priority",
@@ -5707,14 +5707,14 @@
           "viewKey": "project:PROJECT22"
         },
         {
-          "groupedBy": "project",
-          "label": "quick",
-          "priority": 4,
+          "groupedBy": "priority",
+          "label": null,
+          "priority": null,
           "showCompleted": false,
           "sortOrder": null,
           "sortedBy": null,
-          "version": 2,
-          "viewKey": "today"
+          "version": 8,
+          "viewKey": "label:unknown"
         }
       ]
     },
@@ -23930,6 +23930,963 @@
       "content-type": "application/json"
     },
     "request": "tasks-other GET /api/v1/tasks/sync (page 1)",
+    "status": 200
+  },
+  {
+    "body": {
+      "viewOptions": [
+        {
+          "groupedBy": null,
+          "label": null,
+          "priority": null,
+          "showCompleted": false,
+          "sortOrder": null,
+          "sortedBy": null,
+          "version": 1,
+          "viewKey": "upcoming"
+        },
+        {
+          "groupedBy": null,
+          "label": null,
+          "priority": null,
+          "showCompleted": false,
+          "sortOrder": null,
+          "sortedBy": null,
+          "version": 1,
+          "viewKey": "today"
+        },
+        {
+          "groupedBy": null,
+          "label": null,
+          "priority": null,
+          "showCompleted": false,
+          "sortOrder": null,
+          "sortedBy": null,
+          "version": 1,
+          "viewKey": "inbox"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks/view-options",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "groupBy": null,
+          "label": null,
+          "priority": null,
+          "showCompleted": false,
+          "sortBy": null,
+          "sortOrder": null,
+          "view": "inbox",
+          "viewId": null
+        },
+        {
+          "groupBy": null,
+          "label": null,
+          "priority": null,
+          "showCompleted": false,
+          "sortBy": null,
+          "sortOrder": null,
+          "view": "today",
+          "viewId": null
+        },
+        {
+          "as before": "upcoming "
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/v1/tasks/view-options",
+    "status": 200
+  },
+  {
+    "body": {
+      "filters": [
+        {
+          "color": "blue",
+          "id": "FILTER52",
+          "isFavorite": false,
+          "itemOrder": 0,
+          "name": "Same",
+          "query": "today",
+          "version": 1
+        },
+        {
+          "color": "red",
+          "id": "FILTER51",
+          "isFavorite": false,
+          "itemOrder": 0,
+          "name": "Same",
+          "query": "today",
+          "version": 1
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks/filters",
+    "status": 200
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 56",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today -1>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK56",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 55",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today -1>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK55",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 54",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today -1>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK54",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 53",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK53",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 52",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK52",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Alike 51",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "isRecurring": false,
+            "lang": "en",
+            "string": "<today>",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK51",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks?view=today&today=TODAY",
+    "status": 200
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "as before": "TASK56"
+        },
+        {
+          "as before": "TASK55"
+        },
+        {
+          "as before": "TASK54"
+        },
+        {
+          "as before": "TASK53"
+        },
+        {
+          "as before": "TASK52"
+        },
+        {
+          "as before": "TASK51"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks?view=upcoming&today=TODAY",
+    "status": 200
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "checked": true,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 57",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "TASK57",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": true,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 58",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "TASK58",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": true,
+          "childOrder": 0,
+          "commentCount": 0,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 59",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "TASK59",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks?view=inbox&completed=true",
+    "status": 200
+  },
+  {
+    "body": {
+      "completions": [
+        {
+          "canUndo": true,
+          "closed": true,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 57",
+          "due": null,
+          "id": "DONE77",
+          "nextDue": null,
+          "projectId": "PROJECT51",
+          "source": "app",
+          "taskId": "TASK57"
+        },
+        {
+          "canUndo": true,
+          "closed": true,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 59",
+          "due": null,
+          "id": "DONE79",
+          "nextDue": null,
+          "projectId": "PROJECT51",
+          "source": "app",
+          "taskId": "TASK59"
+        },
+        {
+          "canUndo": true,
+          "closed": true,
+          "completedAt": "2026-03-04T08:00:00.000Z",
+          "content": "Alike 58",
+          "due": null,
+          "id": "DONE78",
+          "nextDue": null,
+          "projectId": "PROJECT51",
+          "source": "app",
+          "taskId": "TASK58"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks/completions",
+    "status": 200
+  },
+  {
+    "body": {
+      "counts": {
+        "openByProject": [
+          {
+            "open": 6,
+            "project": "PROJECT51"
+          }
+        ],
+        "overdue": 3,
+        "today": 3
+      },
+      "filters": [
+        {
+          "color": "blue",
+          "id": "FILTER52",
+          "isFavorite": false,
+          "name": "Same",
+          "order": 0,
+          "query": "today",
+          "version": 1
+        },
+        {
+          "color": "red",
+          "id": "FILTER51",
+          "isFavorite": false,
+          "name": "Same",
+          "order": 0,
+          "query": "today",
+          "version": 1
+        }
+      ],
+      "labels": [],
+      "projects": [
+        {
+          "color": "charcoal",
+          "createdAt": "<newest -2600 min>",
+          "description": "",
+          "id": "PROJECT51",
+          "isArchived": false,
+          "isCollapsed": false,
+          "isFavorite": false,
+          "isInbox": true,
+          "name": "Inbox",
+          "order": 0,
+          "parentId": null,
+          "updatedAt": "<newest -2600 min>",
+          "version": 1,
+          "viewStyle": "list"
+        }
+      ],
+      "sections": [],
+      "timeZone": "<zone>",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/v1/tasks/overview",
+    "status": 200
+  },
+  {
+    "body": {
+      "overdue": [
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK56",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 56",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK55",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 55",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today -1>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK54",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 54",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        }
+      ],
+      "tasks": [
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK53",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 53",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK52",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 52",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "<today>",
+            "recurrence": null,
+            "time": null,
+            "timeZone": null
+          },
+          "duration": null,
+          "id": "TASK51",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 0,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT51",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Alike 51",
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        }
+      ],
+      "timeZone": "<zone>",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/v1/tasks/today",
+    "status": 200
+  },
+  {
+    "body": {
+      "days": [
+        {
+          "date": "<today>",
+          "tasks": [
+            {
+              "as before": "TASK53"
+            },
+            {
+              "as before": "TASK52"
+            },
+            {
+              "as before": "TASK51"
+            }
+          ]
+        },
+        {
+          "date": "<today +1>",
+          "tasks": []
+        },
+        {
+          "date": "<today +2>",
+          "tasks": []
+        },
+        {
+          "date": "<today +3>",
+          "tasks": []
+        },
+        {
+          "date": "<today +4>",
+          "tasks": []
+        },
+        {
+          "date": "<today +5>",
+          "tasks": []
+        },
+        {
+          "date": "<today +6>",
+          "tasks": []
+        },
+        {
+          "date": "<today +7>",
+          "tasks": []
+        },
+        {
+          "date": "<today +8>",
+          "tasks": []
+        },
+        {
+          "date": "<today +9>",
+          "tasks": []
+        },
+        {
+          "date": "<today +10>",
+          "tasks": []
+        },
+        {
+          "date": "<today +11>",
+          "tasks": []
+        },
+        {
+          "date": "<today +12>",
+          "tasks": []
+        },
+        {
+          "date": "<today +13>",
+          "tasks": []
+        }
+      ],
+      "nextFrom": null,
+      "overdue": [
+        {
+          "as before": "TASK56"
+        },
+        {
+          "as before": "TASK55"
+        },
+        {
+          "as before": "TASK54"
+        }
+      ],
+      "timeZone": "<zone>",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/v1/tasks/upcoming?from=TODAY",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike POST /api/tasks/TASK51/close",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike POST /api/tasks/TASK52/close {\"forever\":true}",
+    "status": 503
+  },
+  {
+    "body": {
+      "task": {
+        "as before": "TASK51"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike POST /api/tasks/TASK51/reopen",
+    "status": 200
+  },
+  {
+    "body": {
+      "completion": {
+        "canUndo": true,
+        "completedAt": "<now>",
+        "due": {
+          "date": "<today>",
+          "time": null
+        },
+        "id": "<id 49>",
+        "isNextDuePending": false,
+        "nextDue": null,
+        "projectId": "PROJECT51",
+        "taskId": "TASK53",
+        "title": "Alike 53"
+      },
+      "task": {
+        "commentCount": 0,
+        "completedAt": "<now>",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "<today>",
+          "recurrence": null,
+          "time": null,
+          "timeZone": null
+        },
+        "duration": null,
+        "id": "TASK53",
+        "isCompletable": true,
+        "isCompleted": true,
+        "labels": [],
+        "order": 0,
+        "parentId": null,
+        "priority": 4,
+        "projectId": "PROJECT51",
+        "sectionId": null,
+        "subtaskCount": {
+          "completed": 0,
+          "total": 0
+        },
+        "title": "Alike 53",
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike POST /api/v1/tasks/TASK53/complete {\"version\":1} (key 1)",
+    "status": 200
+  },
+  {
+    "body": {
+      "completions": [
+        {
+          "canUndo": true,
+          "closed": true,
+          "completedAt": "<now>",
+          "content": "Alike 53",
+          "due": {
+            "date": "<today>",
+            "string": null,
+            "time": null
+          },
+          "id": "<id 49>",
+          "nextDue": null,
+          "projectId": "PROJECT51",
+          "source": "app",
+          "taskId": "TASK53"
+        },
+        {
+          "as before": "DONE77"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-alike GET /api/tasks/completions?limit=2",
     "status": 200
   }
 ]
