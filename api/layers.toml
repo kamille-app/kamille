@@ -13,61 +13,16 @@
 #   to = "sqlx"
 #   reason = "The row type moves to outbound with the next query."
 
-# kamille-music is new. Its files came from the server as they were.
-[[allow]]
-from = "api/crates/music/src/inbound/feed.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/owned.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/connection.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/web.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/web/cache.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/web/playlists.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/app.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/app/listening.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
-[[allow]]
-from = "api/crates/music/src/inbound/app/playlists.rs"
-to = "sqlx"
-reason = "The queries move to outbound next."
-
+# The jobs of kamille-music came from the server as they were and are not sorted yet.
 [[allow]]
 from = "api/crates/music/src/inbound/jobs/spotify/mod.rs"
 to = "sqlx"
-reason = "The queries move to outbound next."
+reason = "The queries move to outbound with the jobs."
 
 [[allow]]
 from = "api/crates/music/src/inbound/jobs/spotify/mod.rs"
 to = "reqwest"
-reason = "The Spotify client moves to outbound next."
+reason = "The Spotify client moves to outbound with the jobs."
 
 [[allow]]
 from = "api/crates/music/src/inbound/jobs/spotify/catalog.rs"

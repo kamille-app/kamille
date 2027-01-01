@@ -2094,6 +2094,8 @@ dependencies = [
  "kamille-shared",
  "regex",
  "reqwest",
+ "sea-orm",
+ "sea-query-binder",
  "serde",
  "serde_json",
  "sqlx",

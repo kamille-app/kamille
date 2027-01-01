@@ -2,39 +2,40 @@
 //! The worker still owns provider requests and refreshes. No raw account
 //! identifiers, grant scopes or encrypted rows reach the web response.
 use crate::{
-    ApiError, User,
-    database::PREPARE,
-    inbound::feed::spotify_feed,
-    json::{iso_millis, rows},
-    pagination::param,
+    core::{
+        listening::{dashboard_track, image},
+        playlists::{LIKED, liked},
+        time::{cursor, expiry, now},
+    },
+    outbound::{Error, cache::Cache, reads},
 };
 use axum::{
     Extension, Json, Router,
-    extract::{Path, Query, State},
+    extract::{Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
 };
-use chrono::{DateTime, SecondsFormat, Utc};
-use kamille_platform::{integration_key::Key, request::Writer, settings};
+use chrono::{SecondsFormat, Utc};
+use kamille_platform::{reply::ApiError, request::Writer};
+use kamille_shared::{auth::User, json::rows, pagination::param};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::collections::{HashMap, HashSet};
 
-pub(super) mod cache;
+mod feed;
 mod insights;
-pub(super) mod playlists;
-use cache::{Cache, Resources};
+mod playlists;
 
-pub(super) const LIKED: &str = "liked-songs";
-const DAY: i64 = 86_400_000;
 const FAILED: &str = "Spotify request failed.";
 type Params = Vec<(String, String)>;
 type Web = Result<Response, ApiError>;
 
 pub fn web_routes() -> Router<PgPool> {
     Router::new()
-        .route("/api/integrations/spotify/feed", get(spotify_feed))
+        .route(
+            "/api/integrations/spotify/feed",
+            get(feed::read).post(feed::change),
+        )
         .route("/api/integrations/spotify/data", get(data))
         .route(
             "/api/integrations/spotify/insights",
@@ -49,41 +50,21 @@ pub fn web_routes() -> Router<PgPool> {
             get(playlists::search),
         )
 }
-fn failed() -> ApiError {
-    ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, FAILED)
+fn failure(error: Error) -> ApiError {
+    match error {
+        Error::Database(error) => ApiError::database(error, FAILED),
+        Error::Unusable => ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, FAILED),
+    }
 }
-fn db(e: sqlx::Error) -> ApiError {
-    ApiError::database(e, FAILED)
+/// The cache of a connected account.
+async fn open(writer: Writer, user: &str) -> Result<Option<Cache>, ApiError> {
+    let pool = writer
+        .0
+        .ok_or(ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, FAILED))?;
+    Cache::load(pool, user).await.map_err(failure)
 }
 fn enabled() -> bool {
     std::env::var("SPOTIFY_INSIGHTS").as_deref() != Ok("off")
-}
-pub(super) fn days() -> Result<i32, ApiError> {
-    settings::spotify_retention_days().map_err(|_| failed())
-}
-pub(super) fn now() -> i64 {
-    Utc::now().timestamp_millis()
-}
-pub(super) fn expiry(v: &Value) -> i64 {
-    v["expiresAt"].as_i64().unwrap_or(0)
-}
-pub(super) fn cursor(value: &str) -> Option<(DateTime<Utc>, Option<&str>)> {
-    static ISO: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
-        regex::Regex::new(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-5][0-9](\.[0-9]+)?Z$")
-            .unwrap()
-    });
-    let (time, track) = match value.split_once('_') {
-        None => (value, None),
-        Some((t, id)) if !id.is_empty() && id.bytes().all(|b| b.is_ascii_alphanumeric()) => {
-            (t, Some(id))
-        }
-        _ => return None,
-    };
-    if !ISO.is_match(time) {
-        return None;
-    }
-    let ms = DateTime::parse_from_rfc3339(time).ok()?.timestamp_millis();
-    Some((DateTime::<Utc>::from_timestamp_millis(ms)?, track))
 }
 async fn data(
     State(pool): State<PgPool>,
@@ -91,34 +72,23 @@ async fn data(
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
 ) -> Web {
-    let (before, track) = match param(&params, "before") {
+    let before = match param(&params, "before") {
         Some(raw) => {
-            let (at, id) =
-                cursor(raw).ok_or(ApiError::Web(StatusCode::BAD_REQUEST, "Invalid date"))?;
-            (Some(at), id)
+            Some(cursor(raw).ok_or(ApiError::Web(StatusCode::BAD_REQUEST, "Invalid date"))?)
         }
-        None => (None, None),
+        None => None,
     };
-    let Some(cache) = Cache::load(writer, &user.id).await? else {
+    let Some(cache) = open(writer, &user.id).await? else {
         return Ok(Json(Value::Null).into_response());
     };
-    let recent = sqlx::query_as::<_, (DateTime<Utc>, String, DateTime<Utc>)>(
-        "SELECT played_at,track_id,expires_at FROM public.kamille_api_music_plays
-           WHERE user_id=$1 AND binding=$2 AND played_at>$3
-             AND ($4::timestamptz IS NULL OR played_at<$4 OR (played_at=$4 AND track_id<$5))
-           ORDER BY played_at DESC,track_id DESC LIMIT 101",
-    )
-    .bind(&user.id)
-    .bind(&cache.binding)
-    .bind(Utc::now() - chrono::Duration::days(cache.days.into()))
-    .bind(before)
-    .bind(track)
-    .persistent(*PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(db)?;
-    let entries = cache.fetch("lists", None, None, 0).await?;
-    let read = cache.read(&pool, LIKED).await?;
+    let since = Utc::now() - chrono::Duration::days(cache.days.into());
+    let recent = reads::plays(&pool, &user.id, &cache.binding, since, before, 101)
+        .await
+        .map_err(failure)?;
+    let entries = cache.fetch("lists", None, None, 0).await.map_err(failure)?;
+    let read = reads::playlist(&pool, &user.id, &cache.binding, LIKED)
+        .await
+        .map_err(failure)?;
     let assets = cache
         .resources(
             recent
@@ -127,7 +97,8 @@ async fn data(
                 .map(|r| r.1.as_str())
                 .chain(rows(&entries).iter().filter_map(|r| r["id"].as_str())),
         )
-        .await?;
+        .await
+        .map_err(failure)?;
     // Page by stored plays, even if one of the displayed songs lacks details.
     let next = (recent.len() > 100).then(|| {
         format!(
@@ -166,46 +137,25 @@ async fn data(
             Some(item)
         })
         .collect::<Vec<_>>();
-    let mut liked = cache.liked(&read);
+    let mut liked = liked(&read, cache.ttl());
     liked["needsLibraryAccess"] = json!(!cache.library);
     liked["list"] = json!("playlist");
     liked["range"] = json!("all");
-    if !cache.current().await? {
+    if !cache.current().await.map_err(failure)? {
         return Ok(Json(Value::Null).into_response());
     }
     Ok(Json(json!({"next":next,"plays":plays,"lists":lists,"likedSongs":liked,"days":cache.days,"insights":enabled()})).into_response())
 }
-fn image(value: &Value) -> Option<String> {
-    let url = url::Url::parse(value.as_str()?).ok()?;
-    (url.scheme() == "https").then(|| url.into())
-}
-fn dashboard_track(song: Value) -> Value {
-    let artists = rows(&song["artists"])
-        .iter()
-        .filter_map(|a| a["name"].as_str())
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join(", ");
-    json!({"id":song["id"],"name":song["name"],"url":song["url"],"imageUrl":image(&song["album"]["image"]),"artists":artists})
-}
 /// The music of the dashboard, or null without a connection.
 pub async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Result<Value, ApiError> {
-    let Some(cache) = Cache::load(writer, user).await? else {
+    let Some(cache) = open(writer, user).await? else {
         return Ok(Value::Null);
     };
-    let recent = sqlx::query_as::<_, (DateTime<Utc>, String, DateTime<Utc>)>(
-        "SELECT played_at,track_id,expires_at FROM public.kamille_api_music_plays
-           WHERE user_id=$1 AND binding=$2 AND played_at>$3 ORDER BY played_at DESC LIMIT 12",
-    )
-    .bind(user)
-    .bind(&cache.binding)
-    .bind(Utc::now() - chrono::Duration::days(cache.days.into()))
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await
-    .map_err(db)?;
-    let entries = cache.fetch("lists", None, None, 0).await?;
+    let since = Utc::now() - chrono::Duration::days(cache.days.into());
+    let recent = reads::plays(pool, user, &cache.binding, since, None, 12)
+        .await
+        .map_err(failure)?;
+    let entries = cache.fetch("lists", None, None, 0).await.map_err(failure)?;
     let top = |kind: &str| {
         rows(&entries)
             .iter()
@@ -225,7 +175,7 @@ pub async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Resul
                 .filter_map(|r| r["id"].as_str()),
         )
         .collect::<Vec<_>>();
-    let assets = cache.load_items(ids, true).await?;
+    let assets = cache.load_items(ids, true).await.map_err(failure)?;
     let recent = recent
         .into_iter()
         .filter_map(|(at, id, end)| {
@@ -253,28 +203,8 @@ pub async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Resul
         .take(3)
         .map(dashboard_track)
         .collect::<Vec<_>>();
-    if !cache.current().await? {
+    if !cache.current().await.map_err(failure)? {
         return Ok(Value::Null);
     }
     Ok(json!({"recent":recent,"topArtists":artists,"topTracks":tracks}))
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn plays_cursor_preserves_ties_and_legacy_time_only() {
-        let stamp = "2024-02-29T23:59:59.1234567Z";
-        let (date, track) = cursor(stamp).unwrap();
-        assert_eq!(date.timestamp_subsec_micros(), 123000);
-        assert_eq!(track, None);
-        assert_eq!(cursor(&format!("{stamp}_A123")).unwrap().1, Some("A123"));
-        for bad in [
-            "2025-02-29T12:00:00Z",
-            "2025-01-01T00:00:60Z",
-            "2025-01-01T00:00:00+02:00",
-            "2025-01-01T00:00:00Z_bad_id",
-        ] {
-            assert!(cursor(bad).is_none());
-        }
-    }
 }

@@ -3,8 +3,10 @@
 
 kamille-shared stays pure, kamille-platform builds only on it, and in a feature
 crate src/core knows no framework and no kamille-platform, whose types come from
-one, and src/outbound does not know src/inbound. src/inbound holds the handlers and
-jobs and leaves queries and requests to outside services to src/outbound.
+one, and src/outbound does not know src/inbound. src/core names nothing of its own
+crate but itself, or an alias in lib.rs could bring a framework in. src/inbound holds
+the handlers and jobs, and leaves queries and requests to outside services to
+src/outbound: of sqlx it may name only PgPool.
 Only the sign-in check may say that a request comes from a signed-in session.
 Exceptions live in api/layers.toml. An exception that nothing needs is an error.
 Run --self-test to check the rules themselves.
@@ -22,8 +24,12 @@ SHARED, PLATFORM = "kamille-shared", "kamille-platform"
 # Matches both the crate names (sea-orm) and the paths in code (sea_orm).
 OUTSIDE = r"(?:axum|hyper|sqlx|sea[-_]orm|reqwest|redis|aws)(?:[-_]\w+)*"
 IMPURE = re.compile(rf"{OUTSIDE}|tower(?:-\w+)*")
-# What src/inbound leaves to src/outbound. It may hold a pool and pass it on.
-REACHES_OUT = re.compile(r"\b(?:sqlx(?=\s*::\s*(?:\{[^}]*\b)?(?:query|raw_sql))|sea_orm\b|reqwest\b)")
+# src/inbound holds the pools of the routes and jobs, and only passes them on.
+# Every other way to run a query needs another name from sqlx, or one of these calls.
+REACHES_OUT = re.compile(
+    r"\b(sqlx)\b(?!\s*::\s*PgPool\b)|\b(sea_orm|reqwest)\b"
+    r"|\.\s*((?:try_)?(?:begin|acquire))(?:_\w+)?\s*\("
+)
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
 # Where kamille-platform defines the call, and the sign-in check that makes it.
 SIGNED_IN = "after_sign_in"
@@ -33,7 +39,7 @@ COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
 # A path from the crate root or a parent, up to its first name or its group.
-LOCAL = re.compile(r"\b(?:(?:crate|super)\s*::\s*)+(?:(\w+)|\{)")
+LOCAL = re.compile(r"\b((?:(?:crate|super)\s*::\s*)+)(?:(\w+|\*)|\{)")
 
 
 def dependencies(manifest, common):
@@ -49,21 +55,31 @@ def dependencies(manifest, common):
 
 
 def local_names(code):
-    """Yield the first name of each crate:: or super:: path, looking inside groups."""
+    """Yield the start and the first name of each crate:: or super:: path, looking inside groups."""
     for match in LOCAL.finditer(code):
-        if match[1]:
-            yield match[1]
+        start = re.findall(r"\w+", match[1])
+        if match[2]:
+            yield start, match[2]
             continue
         depth, item = 1, ""
         for char in code[match.end():]:
             depth += (char == "{") - (char == "}")
             if depth == 0 or (depth == 1 and char == ","):
-                yield re.match(r"\s*(\w*)", item)[1]
+                yield start, re.match(r"\s*(\w*|\*)", item)[1]
                 item = ""
                 if depth == 0:
                     break
             else:
                 item += char
+
+
+def outside_core(path, folder, code):
+    """Yield the names that a file of src/core takes from the crate root, except core itself."""
+    module = [part for part in path.relative_to(folder / "src").with_suffix("").parts if part != "mod"]
+    for start, name in local_names(code):
+        # A module inside the file is one step deeper, so for it this is stricter than needed.
+        if name not in ("", "core") and (start[0] == "crate" or len(start) >= len(module)):
+            yield name
 
 
 def layer_files(crate, layer):
@@ -113,17 +129,19 @@ def check(root):
         for path in layer_files(folder, "inbound"):
             file = path.relative_to(root).as_posix()
             for used in REACHES_OUT.findall(COMMENT_OR_TEXT.sub(" ", path.read_text())):
-                found[file, used] = "inbound must leave queries and requests to outbound"
+                found[file, "".join(used)] = "inbound must leave queries and requests to outbound"
         for layer in ("core", "outbound"):
             for path in layer_files(folder, layer):
                 file = path.relative_to(root).as_posix()
                 code = COMMENT_OR_TEXT.sub(" ", path.read_text())
-                names = set(local_names(code))
+                names = {name for _, name in local_names(code)}
                 if "inbound" in names:
                     found[file, "inbound"] = f"{layer} must not know this layer"
                 if layer == "core":
                     if "outbound" in names:
                         found[file, "outbound"] = "core must not know this layer"
+                    for name in {*outside_core(path, folder, code)} - {"inbound", "outbound"}:
+                        found[file, name] = "core may name only crate::core from its own crate"
                     for used in re.findall(rf"\b(?:{OUTSIDE}|kamille_platform)\b", code):
                         found[file, used] = "core must not know the outside world"
 
@@ -173,11 +191,19 @@ def self_test():
         (core, "\nuse kamille_platform::reply::ApiError;", f"{core} -> kamille_platform"),
         (core, "\nuse crate::{core::{a, b}, outbound::read};", f"{core} -> outbound"),
         (core, "\nuse super::super::inbound::page;", f"{core} -> inbound"),
+        (core, "\nuse crate::ApiError;", f"{core} -> ApiError"),
+        (core, "\nuse crate::{core::play::{Play, Song}, Pool};", f"{core} -> Pool"),
+        (core, "\nuse crate::*;", f"{core} -> *"),
+        (core, "\nuse super::ApiError;", f"{core} -> ApiError"),
         (outbound, "\nuse crate::inbound::page;", f"{outbound} -> inbound"),
         (inbound, "\nfn a() { sqlx::query_scalar(SQL); }", f"{inbound} -> sqlx"),
         (inbound, "\nuse sqlx::{PgPool, query};", f"{inbound} -> sqlx"),
         (inbound, "\nuse reqwest::Client;", f"{inbound} -> reqwest"),
-        (inbound, "\nuse sqlx::{PgPool, Row};", None),
+        (inbound, "\nuse sqlx::PgPool;\nfn a(pool: &sqlx::PgPool) { read(pool) }", None),
+        (inbound, "\nuse sqlx::QueryBuilder;", f"{inbound} -> sqlx"),
+        (inbound, "\nuse sqlx::Executor;\nfn a() { pool.execute(SQL); }", f"{inbound} -> sqlx"),
+        (inbound, "\nfn a() { pool.begin().await; }", f"{inbound} -> begin"),
+        (inbound, "\nfn a() { pool\n  .try_acquire(); }", f"{inbound} -> try_acquire"),
         (inbound, "\nfn a() { AppSession::after_sign_in(id, 0); }", f"{inbound} must not call"),
         (inbound, "\n// after_sign_in is not for this file", None),
         (music, 'kamille-shared = { features = ["test-sessions"] }', "only in [dev-dependencies]"),
