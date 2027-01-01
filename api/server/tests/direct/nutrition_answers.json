@@ -2726,6 +2726,36 @@
   },
   {
     "body": {
+      "items": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/nutrition/foods/usual?date=2021-03-13&hour=8",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/nutrition/foods/usual?date=2021-03-13&hour=8",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/nutrition/foods/usual?date=2021-03-13&hour=8",
+    "status": 200
+  },
+  {
+    "body": {
       "error": "hour must be from 0 to 23"
     },
     "headers": {
@@ -2821,11 +2851,11 @@
         },
         {
           "food": {
-            "barcode": "0401234567890",
+            "barcode": "00401234567890",
             "brand": "Shared Drinks",
             "caloriesKcal": 42.0,
             "carbsG": 4.2,
-            "externalId": "0401234567890",
+            "externalId": "401234567890",
             "extraNutrients": null,
             "fatG": 1.05,
             "fiberG": 0.53,
@@ -4087,11 +4117,11 @@
           "source": "custom"
         },
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "caloriesKcal": 43.0,
           "carbsG": 4.3,
-          "externalId": "401234567890",
+          "externalId": "0401234567890",
           "extraNutrients": null,
           "fatG": 1.08,
           "fiberG": 0.54,
@@ -4110,11 +4140,11 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "caloriesKcal": 42.0,
           "carbsG": 4.2,
-          "externalId": "0401234567890",
+          "externalId": "401234567890",
           "extraNutrients": null,
           "fatG": 1.05,
           "fiberG": 0.53,
@@ -4187,11 +4217,11 @@
           "source": "custom"
         },
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "caloriesKcal": 43.0,
           "carbsG": 4.3,
-          "externalId": "401234567890",
+          "externalId": "0401234567890",
           "extraNutrients": null,
           "fatG": 1.08,
           "fiberG": 0.54,
@@ -4210,11 +4240,11 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "caloriesKcal": 42.0,
           "carbsG": 4.2,
-          "externalId": "0401234567890",
+          "externalId": "401234567890",
           "extraNutrients": null,
           "fatG": 1.05,
           "fiberG": 0.53,
@@ -4254,11 +4284,11 @@
     "body": {
       "foods": [
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "caloriesKcal": 43.0,
           "carbsG": 4.3,
-          "externalId": "401234567890",
+          "externalId": "0401234567890",
           "extraNutrients": null,
           "fatG": 1.08,
           "fiberG": 0.54,
@@ -4277,11 +4307,11 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "caloriesKcal": 42.0,
           "carbsG": 4.2,
-          "externalId": "0401234567890",
+          "externalId": "401234567890",
           "extraNutrients": null,
           "fatG": 1.05,
           "fiberG": 0.53,
@@ -6200,11 +6230,11 @@
   {
     "body": {
       "food": {
-        "barcode": "0401234567890",
+        "barcode": "00401234567890",
         "brand": "Shared Drinks",
         "caloriesKcal": 42.0,
         "carbsG": 4.2,
-        "externalId": "0401234567890",
+        "externalId": "401234567890",
         "extraNutrients": null,
         "fatG": 1.05,
         "fiberG": 0.53,
@@ -6237,11 +6267,11 @@
   {
     "body": {
       "food": {
-        "barcode": "0401234567890",
+        "barcode": "00401234567890",
         "brand": "Shared Drinks",
         "caloriesKcal": 42.0,
         "carbsG": 4.2,
-        "externalId": "0401234567890",
+        "externalId": "401234567890",
         "extraNutrients": null,
         "fatG": 1.05,
         "fiberG": 0.53,
@@ -6269,11 +6299,11 @@
   {
     "body": {
       "food": {
-        "barcode": "0401234567890",
+        "barcode": "00401234567890",
         "brand": "Shared Drinks",
         "caloriesKcal": 42.0,
         "carbsG": 4.2,
-        "externalId": "0401234567890",
+        "externalId": "401234567890",
         "extraNutrients": null,
         "fatG": 1.05,
         "fiberG": 0.53,
@@ -6296,6 +6326,112 @@
       "content-type": "application/json"
     },
     "request": "diary-other GET /api/nutrition/foods/barcode/401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/nutrition/foods/barcode/0401234567890",
+    "status": 401
+  },
+  {
+    "body": {
+      "food": {
+        "barcode": "0401234567890",
+        "brand": null,
+        "caloriesKcal": 43.0,
+        "carbsG": 4.3,
+        "externalId": "0401234567890",
+        "extraNutrients": null,
+        "fatG": 1.08,
+        "fiberG": 0.54,
+        "fluidMlPer100g": 100.0,
+        "id": "f1660000-0000-4000-8000-000000003003",
+        "lastLogged": null,
+        "name": "Quillon cola, other spelling",
+        "proteinG": 2.15,
+        "servings": [
+          {
+            "gramWeight": 100.0,
+            "isDefault": true,
+            "label": "100 g"
+          }
+        ],
+        "source": "open_food_facts"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/nutrition/foods/barcode/0401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "food": {
+        "barcode": "0401234567890",
+        "brand": null,
+        "caloriesKcal": 43.0,
+        "carbsG": 4.3,
+        "externalId": "0401234567890",
+        "extraNutrients": null,
+        "fatG": 1.08,
+        "fiberG": 0.54,
+        "fluidMlPer100g": 100.0,
+        "id": "f1660000-0000-4000-8000-000000003003",
+        "lastLogged": null,
+        "name": "Quillon cola, other spelling",
+        "proteinG": 2.15,
+        "servings": [
+          {
+            "gramWeight": 100.0,
+            "isDefault": true,
+            "label": "100 g"
+          }
+        ],
+        "source": "open_food_facts"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/nutrition/foods/barcode/0401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "food": {
+        "barcode": "0401234567890",
+        "brand": null,
+        "caloriesKcal": 43.0,
+        "carbsG": 4.3,
+        "externalId": "0401234567890",
+        "extraNutrients": null,
+        "fatG": 1.08,
+        "fiberG": 0.54,
+        "fluidMlPer100g": 100.0,
+        "id": "f1660000-0000-4000-8000-000000003003",
+        "lastLogged": null,
+        "name": "Quillon cola, other spelling",
+        "proteinG": 2.15,
+        "servings": [
+          {
+            "gramWeight": 100.0,
+            "isDefault": true,
+            "label": "100 g"
+          }
+        ],
+        "source": "open_food_facts"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/nutrition/foods/barcode/0401234567890",
     "status": 200
   },
   {
@@ -10260,7 +10396,7 @@
           "source": "custom"
         },
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003003",
@@ -10283,7 +10419,7 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003002",
@@ -10361,7 +10497,7 @@
           "source": "custom"
         },
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003003",
@@ -10384,7 +10520,7 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003002",
@@ -10434,7 +10570,7 @@
     "body": {
       "items": [
         {
-          "barcode": "00401234567890",
+          "barcode": "0401234567890",
           "brand": null,
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003003",
@@ -10457,7 +10593,7 @@
           "source": "open_food_facts"
         },
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003002",
@@ -11502,27 +11638,22 @@
   {
     "body": {
       "barcode": "0401234567890",
-      "brand": "Shared Drinks",
+      "brand": null,
       "fluidMlPer100Grams": 100.0,
-      "id": "f1660000-0000-4000-8000-000000003002",
-      "name": "Quillon cola",
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
       "nutrientsPer100Grams": {
-        "caloriesKcal": 42.0,
-        "carbsGrams": 4.2,
-        "fatGrams": 1.05,
-        "fiberGrams": 0.53,
-        "proteinGrams": 2.1
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
       },
       "recipeId": null,
       "servings": [
         {
-          "grams": 330.0,
-          "isDefault": true,
-          "label": "Can"
-        },
-        {
           "grams": 100.0,
-          "isDefault": false,
+          "isDefault": true,
           "label": "100 g"
         }
       ],
@@ -11537,27 +11668,22 @@
   {
     "body": {
       "barcode": "0401234567890",
-      "brand": "Shared Drinks",
+      "brand": null,
       "fluidMlPer100Grams": 100.0,
-      "id": "f1660000-0000-4000-8000-000000003002",
-      "name": "Quillon cola",
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
       "nutrientsPer100Grams": {
-        "caloriesKcal": 42.0,
-        "carbsGrams": 4.2,
-        "fatGrams": 1.05,
-        "fiberGrams": 0.53,
-        "proteinGrams": 2.1
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
       },
       "recipeId": null,
       "servings": [
         {
-          "grams": 330.0,
-          "isDefault": true,
-          "label": "Can"
-        },
-        {
           "grams": 100.0,
-          "isDefault": false,
+          "isDefault": true,
           "label": "100 g"
         }
       ],
@@ -11572,27 +11698,22 @@
   {
     "body": {
       "barcode": "0401234567890",
-      "brand": "Shared Drinks",
+      "brand": null,
       "fluidMlPer100Grams": 100.0,
-      "id": "f1660000-0000-4000-8000-000000003002",
-      "name": "Quillon cola",
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
       "nutrientsPer100Grams": {
-        "caloriesKcal": 42.0,
-        "carbsGrams": 4.2,
-        "fatGrams": 1.05,
-        "fiberGrams": 0.53,
-        "proteinGrams": 2.1
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
       },
       "recipeId": null,
       "servings": [
         {
-          "grams": 330.0,
-          "isDefault": true,
-          "label": "Can"
-        },
-        {
           "grams": 100.0,
-          "isDefault": false,
+          "isDefault": true,
           "label": "100 g"
         }
       ],
@@ -11602,6 +11723,110 @@
       "content-type": "application/json"
     },
     "request": "diary-other GET /api/v1/nutrition/foods/barcode/401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/nutrition/foods/barcode/0401234567890",
+    "status": 401
+  },
+  {
+    "body": {
+      "barcode": "0401234567890",
+      "brand": null,
+      "fluidMlPer100Grams": 100.0,
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
+      "nutrientsPer100Grams": {
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
+      },
+      "recipeId": null,
+      "servings": [
+        {
+          "grams": 100.0,
+          "isDefault": true,
+          "label": "100 g"
+        }
+      ],
+      "source": "open_food_facts"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/v1/nutrition/foods/barcode/0401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "barcode": "0401234567890",
+      "brand": null,
+      "fluidMlPer100Grams": 100.0,
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
+      "nutrientsPer100Grams": {
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
+      },
+      "recipeId": null,
+      "servings": [
+        {
+          "grams": 100.0,
+          "isDefault": true,
+          "label": "100 g"
+        }
+      ],
+      "source": "open_food_facts"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/v1/nutrition/foods/barcode/0401234567890",
+    "status": 200
+  },
+  {
+    "body": {
+      "barcode": "0401234567890",
+      "brand": null,
+      "fluidMlPer100Grams": 100.0,
+      "id": "f1660000-0000-4000-8000-000000003003",
+      "name": "Quillon cola, other spelling",
+      "nutrientsPer100Grams": {
+        "caloriesKcal": 43.0,
+        "carbsGrams": 4.3,
+        "fatGrams": 1.08,
+        "fiberGrams": 0.54,
+        "proteinGrams": 2.15
+      },
+      "recipeId": null,
+      "servings": [
+        {
+          "grams": 100.0,
+          "isDefault": true,
+          "label": "100 g"
+        }
+      ],
+      "source": "open_food_facts"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/v1/nutrition/foods/barcode/0401234567890",
     "status": 200
   },
   {
@@ -11746,7 +11971,7 @@
     "body": {
       "items": [
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003002",
@@ -18632,11 +18857,11 @@
       "items": [
         {
           "food": {
-            "barcode": "0401234567890",
+            "barcode": "00401234567890",
             "brand": "Shared Drinks",
             "caloriesKcal": 42.0,
             "carbsG": 4.2,
-            "externalId": "0401234567890",
+            "externalId": "401234567890",
             "extraNutrients": null,
             "fatG": 1.05,
             "fiberG": 0.53,
@@ -24741,7 +24966,7 @@
     "body": {
       "items": [
         {
-          "barcode": "0401234567890",
+          "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
           "id": "f1660000-0000-4000-8000-000000003002",

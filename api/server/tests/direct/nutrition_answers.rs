@@ -2,11 +2,9 @@
 //! website shows it, on a calendar that the request names. What looks at the clock is in
 //! `nutrition_plan_answers.rs`. A diary is private, so a friend of its owner and a
 //! stranger ask for the same things and send the same changes.
-use super::{
-    super::{ORIGIN, start_behind},
-    Answers, Setup, URL, Write, client, database,
-};
+use super::{Answers, Setup, URL, Write};
 use crate::{
+    ORIGIN,
     direct_reads::trap,
     direct_sharing::{Person, Way},
 };
@@ -14,7 +12,6 @@ use chrono::{DateTime, Utc};
 use regex::Regex;
 use reqwest::Method;
 use serde_json::{Value, json};
-use sqlx::PgPool;
 use std::{
     collections::BTreeMap,
     sync::{LazyLock, OnceLock},
@@ -90,7 +87,7 @@ fn line(day: &mut Value) {
 }
 
 /// The reads of the website, then those of the app.
-const READS: [(Way, &str); 74] = [
+const READS: [(Way, &str); 77] = [
     (Way::Web, "nutrition/day?date=2021-03-17"),
     (Way::Web, "nutrition/day?date=2021-03-16"),
     (Way::Web, "nutrition/day?date=2021-03-10"),
@@ -115,6 +112,7 @@ const READS: [(Way, &str); 74] = [
     (Way::Web, "nutrition/week"),
     (Way::Web, "nutrition/foods/usual?date=2021-03-17&hour=8"),
     (Way::Web, "nutrition/foods/usual?date=2021-03-17&hour=18"),
+    (Way::Web, "nutrition/foods/usual?date=2021-03-13&hour=8"),
     (Way::Web, "nutrition/foods/usual?date=2021-03-17&hour=08"),
     (Way::Web, "nutrition/foods/usual"),
     (Way::Web, "nutrition/foods/recents"),
@@ -128,6 +126,7 @@ const READS: [(Way, &str); 74] = [
     (Way::Web, "nutrition/foods/search"),
     (Way::Web, "nutrition/foods/barcode/40123455"),
     (Way::Web, "nutrition/foods/barcode/401234567890"),
+    (Way::Web, "nutrition/foods/barcode/0401234567890"),
     (Way::Web, "nutrition/foods/barcode/40999997"),
     (Way::Web, "nutrition/foods/barcode/1234567"),
     (Way::Web, "nutrition/profile"),
@@ -159,6 +158,7 @@ const READS: [(Way, &str); 74] = [
     (Way::App, "nutrition/foods/none"),
     (Way::App, "nutrition/foods/barcode/40123455"),
     (Way::App, "nutrition/foods/barcode/401234567890"),
+    (Way::App, "nutrition/foods/barcode/0401234567890"),
     (Way::App, "nutrition/foods/barcode/40999997"),
     (Way::App, "nutrition/foods/barcode/1234567"),
     (Way::App, "nutrition/foods/recent"),
@@ -558,25 +558,13 @@ fn app() -> Vec<Write> {
     ]
 }
 
-/// A server whose requests to other hosts all go to this address.
-async fn behind(proxy: &str) -> Setup {
-    let client = client();
-    let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let server = start_behind(&client, &auth, false, Some(proxy)).await;
-    Setup {
-        client,
-        auth: PgPool::connect(&auth).await.unwrap(),
-        _server: server,
-    }
-}
-
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn answers_stay_the_same() {
     STARTED.set(Utc::now()).unwrap();
     // A search also asks the public food databases, and here it gets no answer.
     let (proxy, asked) = trap().await;
-    let setup = behind(&proxy).await;
+    let setup = Setup::behind(&proxy).await;
     let client = &setup.client;
     let owner = Person::sign_in(client, &setup.auth, "diary-owner", 1).await;
     let friend = Person::sign_in(client, &setup.auth, "diary-friend", 2).await;
@@ -601,7 +589,7 @@ async fn answers_stay_the_same() {
     }
     // A server counts what comes without a sign-in, and a new one starts at zero.
     drop(setup._server);
-    let setup = behind(&proxy).await;
+    let setup = Setup::behind(&proxy).await;
     let (web, app) = (web(), app());
     let mut routes = BTreeMap::new();
     for (way, method, path, ..) in web.iter().chain(&app) {

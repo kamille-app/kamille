@@ -35,8 +35,8 @@ FROM (VALUES
  ('2001','diary-friend','custom',NULL,'40123455','Quillon oats of the friend',NULL,390,NULL,'[{"label":"Bowl","gramWeight":70,"isDefault":true}]',NULL,NULL,'2021-02-08 08:00'),
  ('2002','diary-friend','custom',NULL,NULL,'Hidden stew of the friend',NULL,140,NULL,'[]',NULL,NULL,'2021-02-09 08:00'),
  ('3001',NULL,'usda','166001','40123455','Quillon oats, shared','Shared Mill',379,NULL,'[{"label":"1 cup","gramWeight":81,"isDefault":true}]','{"sodiumMg":6}',NULL,'2021-02-10 08:00'),
- ('3002',NULL,'open_food_facts','0401234567890','0401234567890','Quillon cola','Shared Drinks',42,100,'[{"label":"Can","gramWeight":330,"isDefault":true}]',NULL,NULL,'2021-02-11 08:00'),
- ('3003',NULL,'open_food_facts','401234567890','00401234567890','Quillon cola, other spelling',NULL,43,100,'[]',NULL,NULL,'2021-02-12 08:00'),
+ ('3002',NULL,'open_food_facts','401234567890','00401234567890','Quillon cola','Shared Drinks',42,100,'[{"label":"Can","gramWeight":330,"isDefault":true}]',NULL,NULL,'2021-02-11 08:00'),
+ ('3003',NULL,'open_food_facts','0401234567890','0401234567890','Quillon cola, other spelling',NULL,43,100,'[]',NULL,NULL,'2021-02-12 08:00'),
  ('3004',NULL,'usda','166004',NULL,'Quillon bread, withdrawn',NULL,265,NULL,'[]',NULL,'2021-03-01 08:00','2021-02-13 08:00')
 ) f(n,owner,source,external,barcode,name,brand,kcal,fluid,servings,extra,deleted,changed);
 -- More foods than one search answers with. The owner's own is older than all of them, and

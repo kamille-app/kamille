@@ -8,7 +8,7 @@
 use super::{
     Server, URL, client, database,
     direct_sharing::{Person, Way},
-    start,
+    start_behind,
 };
 use chrono::{DateTime, Utc};
 use regex::{Captures, Regex};
@@ -67,9 +67,16 @@ pub struct Setup {
 }
 impl Setup {
     pub async fn new() -> Self {
+        Self::start(None).await
+    }
+    /// The same, whose requests to other hosts all go to this address.
+    pub async fn behind(proxy: &str) -> Self {
+        Self::start(Some(proxy)).await
+    }
+    async fn start(proxy: Option<&str>) -> Self {
         let client = client();
         let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-        let server = start(&client, &auth, false).await;
+        let server = start_behind(&client, &auth, false, proxy).await;
         let auth = PgPool::connect(&auth).await.unwrap();
         Self {
             client,
