@@ -29,11 +29,12 @@ struct Service {
 impl Service {
     async fn start() -> Self {
         let password = std::env::var("AUTH_PARITY_DB_PASSWORD").unwrap();
+        let port = std::env::var("PARITY_DB_PORT").unwrap();
         assert!(password.len() == 48 && password.bytes().all(|b| b.is_ascii_hexdigit()));
         let pool = sqlx::postgres::PgPoolOptions::new()
             .max_connections(3)
             .connect(&format!(
-                "postgresql://kamille_parity_auth:{password}@127.0.0.1:55432/kamille_api_test"
+                "postgresql://kamille_parity_auth:{password}@127.0.0.1:{port}/kamille_api_test"
             ))
             .await
             .unwrap();
