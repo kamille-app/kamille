@@ -1,14 +1,38 @@
 //! Spotify's API. Its answers and the addresses in them say who somebody is, so keep
 //! them out of errors and logs.
-use crate::core::spotify::{Error, Grant, Result, Spotify};
+use crate::core::spotify::{Ask, Error, Grant, PAGE, Result, Spotify};
 use kamille_platform::{outside, settings};
-use reqwest::{Client, Response};
+use reqwest::{Client, ClientBuilder, Response};
 use serde_json::Value;
 use std::time::Duration;
 
 impl From<reqwest::Error> for Error {
     fn from(_: reqwest::Error) -> Self {
         Self::Unavailable
+    }
+}
+
+/// It follows no redirect, which could take a token elsewhere, and sends nothing twice.
+fn client() -> ClientBuilder {
+    Client::builder()
+        .timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+}
+fn path(ask: Ask<'_>) -> String {
+    match ask {
+        Ask::Me => "me".into(),
+        Ask::Plays { after } => format!("me/player/recently-played?limit={PAGE}&after={after}"),
+        Ask::Top { kind, range } => format!("me/top/{kind}s?limit={PAGE}&time_range={range}"),
+        Ask::Playlists { offset } => format!("me/playlists?limit={PAGE}&offset={offset}"),
+        Ask::Playlist(id) => format!("playlists/{id}?fields=id,name,images,owner"),
+        Ask::Entries { playlist, offset } => {
+            format!(
+                "playlists/{playlist}/items?limit=100&offset={offset}&additional_types=track,episode"
+            )
+        }
+        Ask::Liked { offset } => format!("me/tracks?limit={PAGE}&offset={offset}"),
+        Ask::Tracks(ids) => format!("tracks?ids={}", ids.join(",")),
     }
 }
 
@@ -26,11 +50,7 @@ impl Api {
             return Ok(None);
         };
         Ok(Some(Self {
-            client: Client::builder()
-                .timeout(Duration::from_secs(15))
-                .redirect(reqwest::redirect::Policy::none())
-                .retry(reqwest::retry::never())
-                .build()?,
+            client: client().build()?,
             id,
             secret,
             token_url: outside::service("https://accounts.spotify.com/api/token").into(),
@@ -41,7 +61,7 @@ impl Api {
     #[cfg(test)]
     pub(crate) fn at(base: &str) -> Self {
         Self {
-            client: Client::builder().no_proxy().build().unwrap(),
+            client: client().no_proxy().build().unwrap(),
             token_url: format!("{base}/token"),
             base: base.into(),
             id: "test".into(),
@@ -71,8 +91,8 @@ impl Spotify for Api {
             .await?;
         read(response, matches!(grant, Grant::Refresh(_))).await
     }
-    async fn get(&self, access: &str, path: &str) -> Result<Value> {
-        let request = self.client.get(format!("{}/{path}", self.base));
+    async fn get(&self, access: &str, ask: Ask<'_>) -> Result<Value> {
+        let request = self.client.get(format!("{}/{}", self.base, path(ask)));
         read(request.bearer_auth(access).send().await?, false).await
     }
 }
@@ -114,18 +134,23 @@ mod tests {
     use serde_json::json;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-    /// Spotify answers this once.
+    /// Spotify answers this, and anything after it with success.
     async fn answering(answer: String) -> Api {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let api = Api::at(&format!("http://{}", listener.local_addr().unwrap()));
         tokio::spawn(async move {
-            let (mut client, _) = listener.accept().await.unwrap();
-            let mut request = vec![0; 4096];
-            let _ = client.read(&mut request).await.unwrap();
-            let length = answer.split_once("\r\n\r\n").unwrap().1.len();
-            let answer = answer.replacen("\r\n", &format!("\r\ncontent-length: {length}\r\n"), 1);
-            // The client may hang up before the end of a long answer.
-            let _ = client.write_all(answer.as_bytes()).await;
+            let mut answers = vec!["HTTP/1.1 200 OK\r\n\r\n{}".to_owned(), answer];
+            while let Some(answer) = answers.pop() {
+                let (mut client, _) = listener.accept().await.unwrap();
+                let mut request = vec![0; 4096];
+                let _ = client.read(&mut request).await.unwrap();
+                let length = answer.split_once("\r\n\r\n").unwrap().1.len();
+                let length = format!("\r\nconnection: close\r\ncontent-length: {length}\r\n");
+                // The client may hang up before the end of a long answer.
+                let _ = client
+                    .write_all(answer.replacen("\r\n", &length, 1).as_bytes())
+                    .await;
+            }
         });
         api
     }
@@ -162,7 +187,7 @@ mod tests {
             ),
         ] {
             let api = answering(format!("HTTP/1.1 {answer}")).await;
-            assert_eq!(api.get("token", "me").await, expected, "{answer:.60}");
+            assert_eq!(api.get("token", Ask::Me).await, expected, "{answer:.60}");
         }
         let refused = format!("HTTP/1.1 400 Bad Request\r\n\r\n{refused}");
         let api = answering(refused.clone()).await;

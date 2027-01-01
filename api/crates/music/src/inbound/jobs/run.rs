@@ -2,11 +2,12 @@
 use super::{now, prune};
 use crate::{
     core::{
-        spotify::{Error, Grant, Result, Spotify, text},
-        sync::{Cursor, Progress, Start},
+        answers::{Start, Tokens},
+        spotify::{Ask, Error, Grant, Result, Spotify, text},
+        sync::{Cursor, Progress},
     },
     outbound::{
-        tokens::{Stored, encrypt},
+        tokens::{access, encrypt, refresh},
         worker,
     },
 };
@@ -71,14 +72,14 @@ impl<'a, S: Spotify> Run<'a, S> {
         self.step::<IgnoredAny>(op, data).await.map(|_| ())
     }
     async fn token(&self, force: bool) -> Result<String> {
-        let stored: Stored = self.step("read", json!({})).await?;
+        let stored: Tokens = self.step("read", json!({})).await?;
         if self.start.credential.is_none() {
             return Err(Error::Grant);
         }
-        if !force && stored.fresh() {
-            return stored.access(self.key);
+        if !force && stored.fresh {
+            return access(self.key, &stored);
         }
-        let token = stored.refresh(self.key)?;
+        let token = refresh(self.key, &stored)?;
         let new = self.spotify.grant(Grant::Refresh(&token)).await?;
         let mut d = encrypt(self.key, &new, Some(&token))?;
         d["old"] = json!(stored.iv);
@@ -87,9 +88,9 @@ impl<'a, S: Spotify> Run<'a, S> {
             .ok_or(Error::Unavailable)?
             .to_owned())
     }
-    /// Reads a path of Spotify. Once the time of the run counts, a scheduled one leaves
+    /// Asks Spotify for something. Once the time of the run counts, a scheduled one leaves
     /// room between two requests.
-    pub(super) async fn get(&mut self, path: &str) -> Result<Value> {
+    pub(super) async fn get(&mut self, ask: Ask<'_>) -> Result<Value> {
         if let Some(deadline) = self.deadline {
             if let Some(until) = self.pause {
                 tokio::time::sleep_until(until).await
@@ -98,21 +99,21 @@ impl<'a, S: Spotify> Run<'a, S> {
                 return Err(Error::Stopped);
             }
         }
-        let result = self.fetch(path).await;
+        let result = self.fetch(ask).await;
         if self.deadline.is_some() && !self.manual {
             self.pause = Some(Instant::now() + Duration::from_millis(400))
         }
         result
     }
-    async fn fetch(&mut self, path: &str) -> Result<Value> {
+    async fn fetch(&mut self, ask: Ask<'_>) -> Result<Value> {
         let access = match &self.access {
             Some(access) => access,
             None => self.access.insert(self.token(false).await?),
         };
-        let v = self.spotify.get(access, path).await;
+        let v = self.spotify.get(access, ask).await;
         if v == Err(Error::Denied(401)) {
             let fresh = self.access.insert(self.token(true).await?);
-            self.spotify.get(fresh, path).await
+            self.spotify.get(fresh, ask).await
         } else {
             v
         }
@@ -161,9 +162,9 @@ mod tests {
         async fn grant(&self, _: Grant<'_>) -> Result<Value> {
             unreachable!()
         }
-        async fn get(&self, access: &str, path: &str) -> Result<Value> {
+        async fn get(&self, access: &str, _: Ask<'_>) -> Result<Value> {
             tokio::time::sleep(Duration::from_millis(100)).await;
-            Ok(json!([access, path]))
+            Ok(json!(access))
         }
     }
 
@@ -181,20 +182,20 @@ mod tests {
             let begin = Instant::now();
             // Before the limit nothing waits.
             for _ in 0..3 {
-                assert_eq!(run.get("me").await, Ok(json!(["token", "me"])));
+                assert_eq!(run.get(Ask::Me).await, Ok(json!("token")));
             }
             assert_eq!(begin.elapsed().as_millis() / 10, 30);
             run.limit();
             let begin = Instant::now();
             let mut count = 0;
-            while run.get("me").await.is_ok() {
+            while run.get(Ask::Me).await.is_ok() {
                 count += 1;
                 if count == 1 {
                     // There is nothing to leave room after yet.
                     assert_eq!(begin.elapsed().as_millis() / 10, 10);
                 }
             }
-            assert_eq!(run.get("me").await, Err(Error::Stopped));
+            assert_eq!(run.get(Ask::Me).await, Err(Error::Stopped));
             assert_eq!((count, begin.elapsed().as_secs()), (requests, seconds));
         }
     }

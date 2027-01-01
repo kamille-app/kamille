@@ -27,11 +27,42 @@ pub(crate) enum Grant<'a> {
     Refresh(&'a str),
 }
 
+/// The most that one answer has of anything but the entries of a playlist.
+pub(crate) const PAGE: usize = 50;
+/// What the jobs read of an account. `outbound` knows where it is.
+#[derive(Copy, Clone, Debug)]
+pub(crate) enum Ask<'a> {
+    Me,
+    /// Plays after this time, in milliseconds.
+    Plays {
+        after: i64,
+    },
+    /// What somebody plays most, of `track` or `artist`.
+    Top {
+        kind: &'static str,
+        range: &'static str,
+    },
+    Playlists {
+        offset: usize,
+    },
+    /// The name and the owner of a playlist.
+    Playlist(&'a str),
+    Entries {
+        playlist: &'a str,
+        offset: usize,
+    },
+    Liked {
+        offset: usize,
+    },
+    /// The details of at most `PAGE` songs.
+    Tracks(&'a [&'a str]),
+}
+
 pub(crate) trait Spotify: Send + Sync {
     /// Exchange a code or a refresh token for new tokens.
     fn grant(&self, grant: Grant<'_>) -> impl Future<Output = Result<Value>> + Send;
-    /// Read one path of the Web API.
-    fn get(&self, access: &str, path: &str) -> impl Future<Output = Result<Value>> + Send;
+    /// Read something with somebody's access token.
+    fn get(&self, access: &str, ask: Ask<'_>) -> impl Future<Output = Result<Value>> + Send;
 }
 
 /// A text that is not empty.

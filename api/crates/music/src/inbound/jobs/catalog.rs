@@ -3,9 +3,9 @@
 use super::{now, run::Run};
 use crate::{
     core::{
+        answers::Change,
         catalog::{Catalog, Plays, is_id},
-        spotify::{Error, Result, Spotify},
-        sync::Change,
+        spotify::{Ask, Error, PAGE, Result, Spotify},
         time::DAY,
     },
     inbound::insights_on,
@@ -24,9 +24,7 @@ impl<S: Spotify> Run<'_, S> {
         let mut after = (now() - i64::from(self.days) * DAY).max(known);
         let mut plays = Plays::new(after, latest);
         for _ in 0..20 {
-            let page = self
-                .get(&format!("me/player/recently-played?limit=50&after={after}"))
-                .await?;
+            let page = self.get(Ask::Plays { after }).await?;
             let Some(next) = plays.add(&page, after, now())? else {
                 break;
             };
@@ -49,10 +47,8 @@ impl<S: Spotify> Run<'_, S> {
     }
     pub(super) async fn playlist_list(&mut self, c: &mut Catalog) -> Result<Vec<Value>> {
         let mut found = vec![];
-        for offset in (0..=100_000).step_by(50) {
-            let page = self
-                .get(&format!("me/playlists?limit=50&offset={offset}"))
-                .await?;
+        for offset in (0..=100_000).step_by(PAGE) {
+            let page = self.get(Ask::Playlists { offset }).await?;
             if !c.playlists(&page, offset, &mut found)? {
                 return Ok(found);
             }
@@ -63,11 +59,9 @@ impl<S: Spotify> Run<'_, S> {
     pub(super) async fn lists(&mut self) -> Result<Vec<Value>> {
         let mut c = Catalog::default();
         for range in ["short_term", "medium_term", "long_term"] {
-            for k in ["track", "artist"] {
-                let page = self
-                    .get(&format!("me/top/{k}s?limit=50&time_range={range}"))
-                    .await?;
-                c.top(k, range, &page)?;
+            for kind in ["track", "artist"] {
+                let page = self.get(Ask::Top { kind, range }).await?;
+                c.top(kind, range, &page)?;
             }
         }
         let list = self.playlist_list(&mut c).await?;
@@ -88,9 +82,9 @@ impl<S: Spotify> Run<'_, S> {
         let skip = json!({"skip":self.progress.cursor.unavailable()});
         let missing: Vec<String> = self.step("missing", skip).await?;
         let ids: Vec<_> = missing.iter().filter(|id| is_id(id)).collect();
-        for chunk in ids.chunks(50) {
+        for chunk in ids.chunks(PAGE) {
             let asked = chunk.iter().map(|id| id.as_str()).collect::<Vec<_>>();
-            let page = match self.get(&format!("tracks?ids={}", asked.join(","))).await {
+            let page = match self.get(Ask::Tracks(&asked)).await {
                 Err(Error::Missing | Error::Denied(403)) => break,
                 v => v?,
             };

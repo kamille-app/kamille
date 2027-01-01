@@ -343,8 +343,9 @@ psql -X -v ON_ERROR_STOP=1 -d km_spotify_jobs <<'SQL'
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  VALUES('spotify','Spotify','music','oauth',now(),now()) ON CONFLICT DO NOTHING;
 SQL
-for insights in on off; do
- SPOTIFY_INSIGHTS=$insights SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
+# Once more without insights, and as behind a pooler that keeps no prepared statements.
+for setting in on off; do
+ SPOTIFY_INSIGHTS=$setting DATABASE_PREPARED_STATEMENTS=$setting SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
   INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
   JOBS_OWNER_URL="${migration_url%/*}/km_spotify_jobs" \
   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_spotify_jobs" \
