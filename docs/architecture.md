@@ -437,10 +437,16 @@ a new name.
    [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
    [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
    fails when one has no handler or did not run. An outside service has a local stand-in
-   there: wrap its address in `service`. A feature crate has its own
-   function of that name, as in
-   [the music jobs](../api/crates/music/src/inbound/jobs/spotify/mod.rs), and the
-   rehearsal sets where it points.
+   there: write its address as
+   `kamille_platform::outside::service("https://…")`. In a normal build that is the
+   address itself. `python3 scripts/outside.py` fails when an address is written
+   without it and is not on its list of exceptions.
+
+   To start the real program against a stand-in, build it with `queue-rehearsal` and set
+   `KAMILLE_REHEARSAL_STAND_IN` to the stand-in's address, such as `127.0.0.1:4000`. Only
+   an address of the same machine is accepted, and if a proxy is set too, `NO_PROXY` has
+   to list that address. Without the setting nothing answers. A build without the feature
+   does not know the setting, and a release build with the feature does not compile.
 
 The rehearsal compares the installed schedules with the registry. **Do not simply edit
 an existing schedule.** The API refuses to start if Redis has another definition under the
@@ -557,8 +563,8 @@ and commit the result.
 | Place | What | If you forget |
 | --- | --- | --- |
 | `api/Cargo.toml`, `api/server/Cargo.toml` | The dependency | It does not compile |
-| `Cargo.toml` of the crate | `test-sessions` of `platform` for tests, and a feature `queue-rehearsal` if a test needs a prepared database or a job calls an outside service | It does not compile, or Clippy warns about the unknown feature |
-| `queue-rehearsal` in `api/server/Cargo.toml` | That feature of the crate, so that the rehearsal can give its jobs the address of a stand-in. Follow `REHEARSAL` in [music](../api/crates/music/src/inbound/jobs/spotify/mod.rs). | The queue rehearsal does not compile |
+| `Cargo.toml` of the crate | `test-sessions` of `platform` for tests, and a feature `queue-rehearsal = ["kamille-platform/queue-rehearsal"]` if a test needs a prepared database. A job gives the address of an outside service to `kamille_platform::outside::service`, and needs no feature for that | It does not compile, or Clippy warns about the unknown feature |
+| `queue-rehearsal` in `api/server/Cargo.toml` | That feature of the crate. Every build of the rehearsals asks only for the one of the server. | The crate's tests with a database are not built |
 | [Dockerfile](../api/Dockerfile) | `COPY` of its `Cargo.toml` | The Compose rehearsal fails |
 | [public/mod.rs](../api/server/src/public/mod.rs) | `merge` of its web routes and of its app routes, each at the old place, because the layers around them differ | `cargo test` fails |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. | It does not compile, or the queue rehearsal fails |

@@ -30,6 +30,7 @@ python3 scripts/rust-notices.py --check --strict
 cargo fmt --manifest-path api/Cargo.toml --all --check
 python3 scripts/crate-layers.py
 python3 scripts/settings.py
+python3 scripts/outside.py
 cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
 cargo test --locked --manifest-path api/Cargo.toml --workspace
 cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored

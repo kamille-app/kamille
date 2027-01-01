@@ -3,6 +3,7 @@
 use super::*;
 use crate::public::week::todoist::client::{Error, Token};
 use chrono::{Days, NaiveDateTime};
+use kamille_platform::outside;
 use tokio::time::{Duration, Instant, timeout_at};
 
 fn text(value: &Value) -> Option<&str> {
@@ -219,8 +220,10 @@ impl Request<'_> {
             let response = timeout_at(
                 deadline,
                 token.request(self.writer, self.owner, |c| {
-                    c.get("https://api.todoist.com/api/v1/activities")
-                        .query(&params)
+                    c.get(outside::service(
+                        "https://api.todoist.com/api/v1/activities",
+                    ))
+                    .query(&params)
                 }),
             )
             .await;

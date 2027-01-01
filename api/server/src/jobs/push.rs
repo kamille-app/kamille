@@ -263,7 +263,7 @@ impl Client {
     #[cfg(all(test, feature = "queue-rehearsal"))]
     fn rehearse(self) -> Self {
         Self {
-            test_endpoint: Some(super::consumers::stand_in()),
+            test_endpoint: Some(kamille_platform::outside::stand_in()),
             http: reqwest::Client::builder()
                 .http2_prior_knowledge()
                 .timeout(Duration::from_secs(10))
