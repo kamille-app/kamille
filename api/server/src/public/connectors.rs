@@ -74,7 +74,7 @@ async fn mint(
     let reauth = || {
         (StatusCode::FORBIDDEN,Json(json!({"error":"Sign in again to create a token.","code":"reauth_required","account":{"userId":user.id,"email":me["email"]}}))).into_response()
     };
-    if sign.until <= chrono::Utc::now().timestamp_millis() {
+    if sign.until() <= chrono::Utc::now().timestamp_millis() {
         return Ok(reauth());
     }
     let mut secret = [0u8; 32];
@@ -86,7 +86,7 @@ async fn mint(
     let result: Value = sqlx::query_scalar("SELECT public.kamille_api_issue_muse($1,$2,$3,$4,$5)")
         .bind(&user.id)
         .bind(Uuid::new_v4())
-        .bind(&sign.id)
+        .bind(sign.id())
         .bind(hash)
         .bind(label)
         .persistent(*PREPARE)

@@ -95,11 +95,7 @@ it("links to Integrations when Spotify is disconnected or needs reconnecting", a
   await renderMusic();
   // The first test also waits for the page's own code to load.
   expect(
-    await screen.findByText(
-      /Connect or reconnect Spotify/,
-      {},
-      { timeout: 5000 }
-    )
+    await screen.findByText(/Connect or reconnect Spotify/)
   ).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Music" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Integrations" })).toHaveAttribute(

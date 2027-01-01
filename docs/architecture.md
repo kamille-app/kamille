@@ -61,10 +61,13 @@ which crate may use which.
 - A feature crate may use both, but no other feature.
 - In a feature crate `src/core` knows no framework, no database and no
   `kamille-platform`. `src/outbound` does not know `src/inbound`.
+- Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
+  A test uses `AppSession::for_tests()`.
 
-An exception goes in [layers.toml](../api/layers.toml) with a reason. One that is
-no longer needed fails the check. There is no feature crate yet, so today only the
-rules for `shared` and `platform` have something to check.
+An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
+with a reason. One that is no longer needed fails the check. The other rules have no
+exceptions. There is no feature crate yet, so the rules for them have nothing to check
+today.
 
 ### How a request travels
 
@@ -410,6 +413,10 @@ second takes away one right, index or trigger at a time and expects `/readyz` to
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
 - **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
   Both build on data that earlier steps left.
+
+A web test must not compare its own time with the clock: a busy machine is many times slower.
+To keep code from getting slow on long input, compare two sizes with
+[growth.ts](../web/src/test/growth.ts). To wait for the page, use `findBy…` or `waitFor`.
 
 `cargo test` skips the tests marked `#[ignore]`, because they need a database that one of
 the scripts prepares. A passing `cargo test` therefore says nothing about a query.

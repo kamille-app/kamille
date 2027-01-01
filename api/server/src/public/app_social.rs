@@ -440,10 +440,7 @@ mod tests {
             .layer(Extension(User {
                 id: "social-viewer".into(),
             }))
-            .layer(Extension(AppSession {
-                id: "social-session".into(),
-                signed_in_at: 1,
-            }))
+            .layer(Extension(AppSession::for_tests()))
     }
 
     async fn send(app: &Router, method: &str, path: &str, key: bool) -> (StatusCode, Value) {

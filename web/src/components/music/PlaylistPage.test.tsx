@@ -63,11 +63,7 @@ async function open(playlist: Partial<PlaylistPage["playlist"]> = {}) {
     );
   });
   // The first test also waits for the page's own code to load.
-  return screen.findByRole(
-    "link",
-    { name: /^Open .+ on Spotify$/ },
-    { timeout: 5000 }
-  );
+  return screen.findByRole("link", { name: /^Open .+ on Spotify$/ });
 }
 
 it("shows the cover, linked to Spotify, and the description", async () => {

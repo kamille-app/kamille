@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { forwardRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -151,7 +151,7 @@ describe("EditRoutineForm", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Duplicate to edit" })
     );
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await waitFor(() => expect(posted).toHaveLength(1));
 
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -169,7 +169,7 @@ describe("EditRoutineForm", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Duplicate to edit" })
     );
-    await vi.waitFor(() => expect(posted).toHaveLength(2));
+    await waitFor(() => expect(posted).toHaveLength(2));
     expect(posted[1]).not.toBe(posted[0]);
   });
 });
