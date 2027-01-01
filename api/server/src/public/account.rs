@@ -82,7 +82,7 @@ async fn notifications(
 ) -> Reply {
     let read = || async {
         sqlx::query_scalar::<_,Value>("SELECT coalesce(preferences->'notifications','{}'::jsonb) FROM public.user_preferences WHERE user_id=$1")
-        .bind(&user.id).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch notification preferences").repeat(Repeat::Safe))
+        .bind(&user.id).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch notification preferences"))
     };
     let stored = if let Some(value) = read().await? {
         value
@@ -261,7 +261,7 @@ async fn deletion_info(
     Extension(sign): Extension<super::SignIn>,
 ) -> Reply {
     let (pw,providers,last):(Option<bool>,Vec<String>,bool)= sqlx::query_as("SELECT has_password, providers, last_admin FROM public.kamille_api_deletion_status WHERE user_id=$1")
-        .bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Could not load account information.").repeat(Repeat::Safe))?;
+        .bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Could not load account information."))?;
     let unavail = || {
         ApiError::Web(
             StatusCode::SERVICE_UNAVAILABLE,

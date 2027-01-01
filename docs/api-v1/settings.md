@@ -263,7 +263,7 @@ was no picture.
 | ------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | 404    | `not_found`        | No such upload of this account. Start a new one                                                                         |
 | 409    | `not_uploaded`     | Send the file, then try again with a new key                                                                            |
-| 409    | `in_progress`      | Wait a few seconds, then try again with a new key                                                                       |
+| 409    | `in_progress`      | Wait a few seconds, then try again with a new key. It can take 2 minutes                                                |
 | 409    | `upload_expired`   | Too late, or the picture was removed or replaced since. Start a new upload                                              |
 | 422    | `picture_rejected` | Not a picture, HEIC, damaged, too many pixels, or not the size that was said. Ask for another. `error.message` says why |
 | 503    | `unavailable`      | Wait a few seconds, then try again. The file does not have to be sent again                                             |

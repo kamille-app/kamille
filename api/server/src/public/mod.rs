@@ -121,7 +121,16 @@ pub fn router(
         .merge(
             account::routes()
                 .layer(Extension(identity.clone()))
-                .layer(Extension(access.limits.clone())),
+                .layer(Extension(access.limits.clone()))
+                .merge(crate::account::routes())
+                .merge(social::routes())
+                .route("/api/notifications", get(crate::notice_reads::list))
+                .route(
+                    "/api/notifications/unread-count",
+                    get(settings::unread_count),
+                )
+                .route("/api/settings/social", get(settings::social))
+                .route_layer(middleware::from_fn(reads::<false>)),
         )
         .route(
             "/api/notifications/summary",
@@ -130,15 +139,12 @@ pub fn router(
         .merge(connectors::routes())
         .merge(integrations::routes().layer(Extension(access.limits.clone())))
         .route("/api/oauth/consent", axum::routing::post(consent::post))
-        .merge(crate::account::routes())
-        .merge(social::routes())
         .merge(week::routes())
         .merge(weather::routes())
         .route(
             "/api/notifications/read",
             axum::routing::post(notifications::read),
         )
-        .route("/api/notifications", get(crate::notice_reads::list))
         .route(
             "/api/integrations/github/sharing",
             get(crate::connection_reads::github_sharing),
@@ -153,12 +159,7 @@ pub fn router(
             "/api/fitness/preferences",
             get(settings::fitness).post(preferences::fitness),
         )
-        .route("/api/settings/social", get(settings::social))
         .route("/api/settings/weather", get(settings::weather))
-        .route(
-            "/api/notifications/unread-count",
-            get(settings::unread_count),
-        )
         .route(
             "/api/settings/notifications",
             patch(preferences::notifications::<false>),
@@ -184,7 +185,12 @@ pub fn router(
         .merge(
             app_account::routes()
                 .layer(Extension(identity.clone()))
-                .layer(Extension(access.limits.clone())),
+                .layer(Extension(access.limits.clone()))
+                .route(
+                    "/api/v1/notifications/unread-count",
+                    get(mobile::unread_count),
+                )
+                .route_layer(middleware::from_fn(reads::<true>)),
         )
         .merge(app_books::routes())
         .merge(app_connections::routes())
@@ -200,10 +206,6 @@ pub fn router(
             get(mobile::fitness_preferences),
         )
         .route(
-            "/api/v1/notifications/unread-count",
-            get(mobile::unread_count),
-        )
-        .route(
             "/api/v1/settings/notifications",
             patch(preferences::notifications::<true>),
         )
@@ -217,10 +219,11 @@ pub fn router(
         ));
 
     let views = Router::new()
-        .route("/api/oauth/consent", get(consent::get))
         .route("/api/files/{fileId}/view", get(files::view))
         .route("/api/profile/address", get(social::address))
         .route("/api/social/profile/{username}", get(social::profile))
+        .route_layer(middleware::from_fn(reads::<false>))
+        .route("/api/oauth/consent", get(consent::get))
         .layer(Extension(pool.clone()))
         .with_state(access.clone());
     let readiness = Arc::new(readiness::Readiness::default());
@@ -259,6 +262,18 @@ pub fn router(
     } else {
         router.layer(middleware::from_fn_with_state(site, browser::serve))
     })
+}
+
+/// A read saves nothing. So when the database was busy, it can be sent again.
+async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
+    let read = request.method().is_safe();
+    let reply = next.run(request).await;
+    let contract = if APP { Contract::App } else { Contract::Web };
+    if read {
+        contract.repeat(reply, Repeat::Safe)
+    } else {
+        reply
+    }
 }
 
 /// Whether each database login still has the rights and schema it needs.

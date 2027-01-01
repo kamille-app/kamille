@@ -10,7 +10,7 @@ use axum::{
 };
 use chrono::{SecondsFormat, Utc};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgExecutor, PgPool};
 use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
@@ -34,6 +34,18 @@ fn processing() -> ApiError {
         "This photo is still being saved. Try again in two minutes.",
     )
 }
+/// For the app, while another check of the file holds it.
+pub(super) const CHECKING: &str =
+    "This is still being checked. Try again in a few seconds. Sometimes it takes two minutes.";
+
+/// Whether `verify` failed because the file is held: by another check, or by this
+/// one, which could not let go of it. A repeat is refused until that has ended.
+pub(super) fn held(e: &ApiError) -> bool {
+    matches!(
+        e,
+        ApiError::Web(StatusCode::CONFLICT, _) | ApiError::Busy(_, Repeat::CheckFirst)
+    )
+}
 fn offline() -> ApiError {
     ApiError::Web(
         StatusCode::SERVICE_UNAVAILABLE,
@@ -42,7 +54,7 @@ fn offline() -> ApiError {
 }
 
 pub(super) async fn record(
-    pool: &PgPool,
+    db: impl PgExecutor<'_>,
     user: &str,
     id: Uuid,
     action: &str,
@@ -57,7 +69,7 @@ pub(super) async fn record(
     .bind(action)
     .bind(data)
     .persistent(*PREPARE)
-    .fetch_one(pool)
+    .fetch_one(db)
     .await
     .map_err(|e| ApiError::database(e, "Failed to save file"))?
     .ok_or_else(missing)

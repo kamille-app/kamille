@@ -134,7 +134,7 @@ async fn pictures(
     }
     let response = next.run(req).await;
     if response.status() != StatusCode::OK {
-        return Ok(Contract::Web.repeat(response, Repeat::Safe));
+        return Ok(response);
     }
     let bad = || {
         ApiError::Web(
@@ -162,8 +162,7 @@ async fn pictures(
             &ids,
             false,
         )
-        .await
-        .map_err(|e| e.repeat(Repeat::Safe))?;
+        .await?;
         for key in keys {
             for item in value
                 .get_mut(key)

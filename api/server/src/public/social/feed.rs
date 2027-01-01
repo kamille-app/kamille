@@ -65,7 +65,7 @@ fn episode_label(episodes: &Value) -> Option<String> {
 }
 
 fn failed(e: sqlx::Error) -> ApiError {
-    ApiError::database(e, "Failed to load feed").repeat(Repeat::Safe)
+    ApiError::database(e, "Failed to load feed")
 }
 
 pub(in crate::public) async fn updates(

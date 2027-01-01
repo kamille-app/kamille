@@ -127,7 +127,7 @@ pub(crate) async fn own_picture(
          FROM public.storage_files f LEFT JOIN public.kamille_api_profile_photos p ON p.user_id=f.user_id
          WHERE f.id=$1 AND f.user_id=$2 AND f.deleted_at IS NULL AND f.status IN ('uploaded','verified')
            AND (p.id IS NULL OR p.file_id=f.id)")
-        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(|e|ApiError::mobile(e).repeat(Repeat::Safe))?;
+        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(ApiError::mobile)?;
     if let Some(public) = visible {
         result["picture"] = json!({"isPublic":public});
         let (small, large) = tokio::join!(
