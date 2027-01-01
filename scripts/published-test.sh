@@ -5,6 +5,7 @@
 # port 8080 and a Docker that offers host networking, like the one in CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/at-exit.sh
 umask 077
 repository=$PWD
 # Any published release with the current networks. The upgrade starts from it.
@@ -45,7 +46,7 @@ cleanup() {
   docker image rm "$project-storage-init" >/dev/null 2>&1 || true
   rm -rf "$scratch"
 }
-trap cleanup EXIT
+at_exit cleanup
 if [[ -n "$(listeners 8080)" ]]; then
   echo 'Port 8080 is in use. The guide needs it, so stop this first:' >&2
   listeners 8080 >&2
@@ -242,3 +243,4 @@ start
 running "$old"
 restored
 echo 'The published images passed installation, upgrade, both TLS proxies and the way back.'
+finished

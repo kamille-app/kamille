@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -28,7 +29,7 @@ cleanup() {
   fi
   rm -rf -- "$scratch"
 }
-trap cleanup EXIT
+at_exit cleanup
 if [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
   echo "Run with --local (full suite) or --direct-only." >&2
   exit 1
@@ -398,6 +399,7 @@ scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::passw
 scripts/ran-tests.sh "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then
+  finished
   exit 0
 fi
 
@@ -630,3 +632,4 @@ SQL
   assert_ready 200
 done
 echo "Verified that a hanging readiness check frees its connection"
+finished
