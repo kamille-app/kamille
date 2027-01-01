@@ -240,7 +240,7 @@
           "settings": {},
           "status": "connected",
           "sync": {
-            "lastError": "The sync failed. Kamille tries again on the next sync.",
+            "lastError": "Spotify asked Kamille to slow down. Kamille tries again later.",
             "lastStatus": "error"
           },
           "syncContinuesAt": null
@@ -942,13 +942,13 @@
           "canSync": true,
           "canSyncAt": null,
           "erasedOnDisconnect": null,
-          "error": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
           "isSyncing": false,
           "lastSyncedAt": "<newest -407 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
           "name": "Whoop",
           "service": "whoop",
-          "state": "connected"
+          "state": "sync_failed"
         }
       ],
       "nextCursor": null
@@ -1350,12 +1350,12 @@
           "state": "sync_failed"
         },
         {
-          "error": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
           "lastSyncedAt": "<newest -407 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
           "name": "Whoop",
           "service": "whoop",
-          "state": "connected"
+          "state": "sync_failed"
         }
       ],
       "github": {
@@ -1703,13 +1703,13 @@
           "canSync": true,
           "canSyncAt": null,
           "erasedOnDisconnect": null,
-          "error": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
           "isSyncing": false,
           "lastSyncedAt": "<newest -407 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
           "name": "Whoop",
           "service": "whoop",
-          "state": "connected"
+          "state": "sync_failed"
         }
       ],
       "nextCursor": null
@@ -6693,7 +6693,7 @@
           "settings": {},
           "status": "connected",
           "sync": {
-            "lastError": "The sync failed. Kamille tries again on the next sync.",
+            "lastError": "Spotify asked Kamille to slow down. Kamille tries again later.",
             "lastStatus": "error"
           },
           "syncContinuesAt": null
@@ -7353,12 +7353,12 @@
           "state": "sync_failed"
         },
         {
-          "error": null,
+          "error": "The sync was interrupted. Kamille tries again on the next sync.",
           "lastSyncedAt": "<newest -407 min>",
           "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
           "name": "Whoop",
           "service": "whoop",
-          "state": "connected"
+          "state": "sync_failed"
         }
       ],
       "github": {
@@ -9003,7 +9003,7 @@
           "settings": {},
           "status": "connected",
           "sync": {
-            "lastError": "The sync failed. Kamille tries again on the next sync.",
+            "lastError": "Spotify asked Kamille to slow down. Kamille tries again later.",
             "lastStatus": "error"
           },
           "syncContinuesAt": null
@@ -9333,8 +9333,8 @@
           "settings": {},
           "status": "connected",
           "sync": {
-            "lastError": "The sync was interrupted",
-            "lastStatus": "error"
+            "lastError": "The sync failed. Kamille tries again on the next sync.",
+            "lastStatus": "ok"
           },
           "syncContinuesAt": null
         }
@@ -10247,8 +10247,8 @@
         },
         {
           "changes": null,
-          "error": "The sync was interrupted. Kamille tries again on the next sync.",
-          "finishedAt": null,
+          "error": "The sync failed. Kamille tries again on the next sync.",
+          "finishedAt": "<newest +22 min>",
           "id": "cc470000-0000-4000-8000-000000000001",
           "problems": null,
           "provider": "whoop",
@@ -15304,8 +15304,8 @@
           "settings": {},
           "status": "connected",
           "sync": {
-            "lastError": "The sync was interrupted",
-            "lastStatus": "error"
+            "lastError": "The sync failed. Kamille tries again on the next sync.",
+            "lastStatus": "ok"
           },
           "syncContinuesAt": null
         }

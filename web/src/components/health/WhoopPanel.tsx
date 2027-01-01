@@ -282,9 +282,9 @@ export function WhoopPanel() {
 
       {data.cycles.map((cycle) => {
         const energy = formatKcal(cycle.kilojoule);
-        const workoutNames = cycle.workouts
-          .map((workout) => workout.sportName)
-          .filter((name): name is string => Boolean(name));
+        const workoutNames = cycle.workouts.map(
+          (workout) => workout.sportName || "workout"
+        );
         return (
           <Card key={cycle.id} tone="hero">
             <CardHeader>

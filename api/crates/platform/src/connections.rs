@@ -191,10 +191,14 @@ pub async fn connections(
     let found: Vec<Connection> = record(
         "SELECT p.slug AS service, p.display_name AS name,
                 CASE WHEN NOT p.enabled OR (p.slug='hardcover' AND NOT $3) THEN 'unavailable'
+                  WHEN d.interrupted AND a.settings_state<>'needs_reconnect' THEN 'sync_failed'
                   ELSE coalesce(a.settings_state,'not_connected') END AS state,
-                a.last_synced_at, a.settings_problem AS problem, a.running_since, a.last_manual
+                a.last_synced_at, a.running_since, a.last_manual,
+                CASE WHEN d.interrupted THEN 'interrupted' ELSE a.settings_problem END AS problem
            FROM public.integration_providers p LEFT JOIN public.kamille_api_service_connections a
              ON a.provider_slug=p.slug AND a.user_id=$1
+           LEFT JOIN public.kamille_api_account_directory d
+             ON d.provider_slug=a.provider_slug AND d.user_id=a.user_id
           WHERE p.deleted_at IS NULL
             AND p.slug IN ('hevy','strava','whoop','spotify','todoist','hardcover','github')
             AND (p.slug<>'github' OR $2)",
@@ -221,6 +225,11 @@ pub async fn connections(
     Ok(connections)
 }
 
+/// A service that got too many requests. The website knows the state by these words.
+pub fn slowed(name: &str) -> String {
+    format!("{name} asked Kamille to slow down. Kamille tries again later.")
+}
+
 /// Why a connection does not work, in a sentence. Never echo provider errors, including
 /// unknown or partial sync messages.
 fn problem(name: &str, state: &str, reason: Option<&str>) -> Option<String> {
@@ -232,7 +241,7 @@ fn problem(name: &str, state: &str, reason: Option<&str>) -> Option<String> {
     };
     Some(match code {
         "auth" => format!("{name} needs to be reconnected."),
-        "limited" => format!("{name} asked Kamille to slow down. Kamille tries again later."),
+        "limited" => slowed(name),
         "interrupted" => "The sync was interrupted. Kamille tries again on the next sync.".into(),
         "busy" => "Another sync was already running.".into(),
         "cancelled" => format!("{name} was disconnected during the sync."),

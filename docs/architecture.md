@@ -834,8 +834,9 @@ code behind them moves. A small server on this machine plays the service:
   `Line` in [database/line.rs](../api/crates/platform/src/database/line.rs) stands between the
   job and the database, and cuts the next connection that says certain words. It does so before
   the database gets the last one, or after it has done the work and only the answer is missing.
-  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) shows both, and what another
-  process can do meanwhile.
+  [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
+  another process do something meanwhile. A service tells it only what differs, as
+  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
@@ -933,9 +934,10 @@ token at once, so one failed save can cost the person the connection. `save` rep
   lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
-  GitHub is the one exception, until a migration changes it: its SQL function checks the run and
-  not the old tokens, and has no step that reads them again. It has at most one open run for each
-  account, and nothing else renews its tokens.
+  Two services are exceptions until a migration changes them, and neither has a step that reads
+  again. The SQL function of GitHub checks the run and not the old tokens. It has at most one
+  open run for each account, and nothing else renews its tokens. That of Google Calendar compares
+  the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for

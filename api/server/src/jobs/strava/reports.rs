@@ -2,7 +2,15 @@
 //! directly and condition any write on the exact report and token generation.
 use super::*;
 use crate::identity::Delivery;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::{
+    sync::atomic::{AtomicBool, Ordering::Relaxed},
+    time::Instant,
+};
+
+/// No other check begins after this time, because every scheduled job waits for this one. While
+/// the database fails, the last check can take 99 seconds more: a save must not be cut off. The
+/// other reports wait for the next poll.
+const PASS: Duration = Duration::from_secs(30);
 async fn report(db: &PgPool, id: Uuid, op: &str, v: &Value) -> Result<Option<Value>> {
     Ok(
         sqlx::query_scalar("SELECT public.kamille_worker_strava_report($1,$2,$3)")
@@ -143,8 +151,9 @@ pub(super) async fn check(db: &PgPool, api: &Provider) -> Result<()> {
         .fetch_all(db)
         .await?;
     let mut errors = 0;
+    let begin = Instant::now();
     for id in ids {
-        if !quota::room(80) || errors >= 3 {
+        if !quota::room(80) || errors >= 3 || begin.elapsed() >= PASS {
             break;
         }
         match probe(db, api, id, &mut Saves::of(id)).await {
