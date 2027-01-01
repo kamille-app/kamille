@@ -181,8 +181,8 @@ NOBODYS = {
     "zone and the day. Add one there if none fits",
 }
 # The first move was made before an exception had to say uses and until. Its reasons end with
-# when, which is enough for what these files named then. While one of them is left, health may
-# also name user_preferences. Remove this with them.
+# when, which is enough for what these files named then. How often is not counted. While one of
+# them is left, health may also name user_preferences. Remove this with them.
 FIRST_MOVE = {
     f"api/crates/health/src/inbound/{file}": names.split()
     for file, names in {
