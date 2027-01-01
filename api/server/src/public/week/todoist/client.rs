@@ -3,7 +3,10 @@
 //! database connection or lock is held while Todoist answers it.
 use crate::{database::PREPARE, public::crypto::Key};
 use kamille_api::todoist_refresh::{HANDOVER, POLL, SETTLE, claim, credential, turn};
-use kamille_platform::{outside, settings};
+use kamille_platform::{
+    database::{BUSY, state},
+    outside, settings,
+};
 use reqwest::{Client, RequestBuilder, StatusCode, redirect::Policy};
 use serde_json::{Value, json};
 use sqlx::{PgExecutor, PgPool};
@@ -17,11 +20,16 @@ pub(in crate::public) enum Error {
     Refused,
     Gone,
     Unreachable,
+    /// The database was busy.
+    Waited,
 }
 use Error::*;
 impl From<sqlx::Error> for Error {
-    fn from(_: sqlx::Error) -> Self {
-        Unreachable
+    fn from(error: sqlx::Error) -> Self {
+        match state(&error).as_deref() {
+            Some(BUSY) => Waited,
+            _ => Unreachable,
+        }
     }
 }
 impl From<reqwest::Error> for Error {
@@ -257,7 +265,7 @@ impl Token {
         // The previous token is spent, so do not give up on a busy database.
         for _ in 0..12 {
             match Self::store(&pool, &user, &key, old, &version, &access, &save).await {
-                Err(Unreachable) => sleep(POLL).await,
+                Err(Unreachable | Waited) => sleep(POLL).await,
                 result => return result,
             }
         }
@@ -376,6 +384,19 @@ mod rehearsal;
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn a_busy_database_is_not_todoist() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let db = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(50))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let key = Key::parse("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap();
+        let read = async || Stored::read(&db, "me", &key, None).await.err();
+        assert_eq!(read().await, Some(Waited));
+        db.close().await;
+        assert_eq!(read().await, Some(Unreachable));
+    }
     #[test]
     fn commands_require_the_same_acknowledgement() {
         let reply = json!({"sync_status":{"a":"ok","b":{"http_code":400},"c":{"http_code":400,"error_extra":{"retry_after":5}}}});

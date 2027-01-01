@@ -29,6 +29,8 @@ mod direct_busy;
 mod direct_busy_media;
 #[path = "direct/busy_people.rs"]
 mod direct_busy_people;
+#[path = "direct/busy_week.rs"]
+mod direct_busy_week;
 #[path = "direct/connector_handshake.rs"]
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
@@ -584,6 +586,7 @@ async fn without_gateway() {
     direct_busy::run(&other).await;
     direct_busy_people::run(&other, &owner).await;
     direct_busy_media::run(&other, &owner).await;
+    direct_busy_week::run(&other, &owner).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;

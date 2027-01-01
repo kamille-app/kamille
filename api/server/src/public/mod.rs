@@ -132,7 +132,10 @@ pub fn router(
         proxies: Arc::new(network::Proxies::load()?),
     };
     let web = Router::new()
-        .route("/api/streak", get(streak::read))
+        .route(
+            "/api/streak",
+            get(streak::read).route_layer(middleware::from_fn(reads::<false>)),
+        )
         .route(
             "/api/integrations/strava/stored",
             get(crate::stored_reads::stored_strava),
@@ -174,9 +177,13 @@ pub fn router(
         // identity
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         // The server itself
-        .merge(week::routes())
+        .merge(week::routes().route_layer(middleware::from_fn(reads::<false>)))
         // health
-        .merge(weather::routes())
+        .merge(
+            weather::routes()
+                .route("/api/settings/weather", get(settings::weather))
+                .route_layer(middleware::from_fn(reads::<false>)),
+        )
         // The server itself
         .route(
             "/api/notifications/read",
@@ -201,8 +208,6 @@ pub fn router(
             "/api/fitness/preferences",
             get(settings::fitness).post(preferences::fitness),
         )
-        // health
-        .route("/api/settings/weather", get(settings::weather))
         // The server itself
         .route(
             "/api/settings/notifications",

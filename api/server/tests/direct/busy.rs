@@ -75,19 +75,20 @@ impl Seen {
     }
 }
 
-/// Sends 15 changes while changes of `tables` have to wait. Five of them wait and
+/// Sends changes while changes of `tables` have to wait. Five of them wait and
 /// take all connections for changes, so that the next five do not even get one.
 /// Each is in both places once. Then all have to work, and nothing may have been
 /// saved before.
-pub async fn turns(
+pub async fn turns<const N: usize>(
     friend: &Person<'_>,
     auth: &PgPool,
     writer: &PgPool,
     tables: &[&str],
-    changes: impl Fn() -> [(u16, RequestBuilder); 15],
+    changes: impl Fn() -> [(u16, RequestBuilder); N],
 ) -> Seen {
     let before = Seen::now(friend, auth).await;
-    for turn in 0..3 {
+    const { assert!(N >= 10 && N.is_multiple_of(5)) };
+    for turn in 0..N / 5 {
         let mut held = auth.begin().await.unwrap();
         for table in tables {
             sqlx::query("SELECT sharing_test.hold_changes($1)")
