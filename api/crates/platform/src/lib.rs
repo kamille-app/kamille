@@ -12,5 +12,4 @@ pub mod origin;
 pub mod reply;
 pub mod request;
 pub mod settings;
-pub mod stats_period;
 pub mod zones;

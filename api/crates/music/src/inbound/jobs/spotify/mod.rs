@@ -7,6 +7,19 @@ use sqlx::PgPool;
 use std::time::Duration;
 use uuid::Uuid;
 
+/// The server's rehearsal of every job sets where its stand-in has an address.
+#[cfg(feature = "queue-rehearsal")]
+pub static REHEARSAL: std::sync::OnceLock<fn(&'static str) -> &'static str> =
+    std::sync::OnceLock::new();
+/// The address of an outside service. Only a rehearsal has another one.
+fn service(address: &'static str) -> &'static str {
+    #[cfg(feature = "queue-rehearsal")]
+    if let Some(stand_in) = REHEARSAL.get() {
+        return stand_in(address);
+    }
+    address
+}
+
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 enum Error {
     Unavailable,
@@ -83,8 +96,8 @@ impl Provider {
             key: Key::load().ok_or(Error::Unavailable)?,
             id,
             secret,
-            token_url: "https://accounts.spotify.com/api/token".into(),
-            base: "https://api.spotify.com/v1".into(),
+            token_url: service("https://accounts.spotify.com/api/token").into(),
+            base: service("https://api.spotify.com/v1").into(),
         }))
     }
     async fn grant(&self, code: &str, refresh: bool) -> Result<Value> {

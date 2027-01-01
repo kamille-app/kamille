@@ -8,13 +8,16 @@ use sqlx::postgres::PgConnectOptions;
 use tower::ServiceExt;
 use uuid::Uuid;
 
-async fn db(name: &str) -> PgPool {
+pub(in crate::public) async fn db(name: &str) -> PgPool {
+    login(name, "KM_MEDIA_PASSWORD").await
+}
+pub(in crate::public) async fn login(name: &str, password: &str) -> PgPool {
     PgPool::connect_with(
         PgConnectOptions::new()
             .host("127.0.0.1")
             .port(std::env::var("KM_MEDIA_PORT").unwrap().parse().unwrap())
             .username(name)
-            .password(&std::env::var("KM_MEDIA_PASSWORD").unwrap())
+            .password(&std::env::var(password).unwrap())
             .database("km_media"),
     )
     .await
@@ -319,7 +322,7 @@ async fn app_media_without_worker() {
     );
     exercise_live(&app).await;
     photo_tickets(&app).await;
-    assert!(storage.load(std::sync::atomic::Ordering::Relaxed) >= 2);
+    assert!(storage.saved.load(std::sync::atomic::Ordering::Relaxed) >= 2);
     nutrition_plan(&app).await;
     let get = |url| send(&app, "GET", url, Value::Null, key, 200);
     let recipe = Uuid::new_v4();
@@ -827,7 +830,7 @@ async fn drink_volume(app: &Router, food: &Value) {
     assert!(send(app, "POST", url, body, Uuid::new_v4(), 201).await["volumeMl"].is_null());
 }
 
-fn png() -> Vec<u8> {
+pub(in crate::public) fn png() -> Vec<u8> {
     let mut out = std::io::Cursor::new(Vec::new());
     image::DynamicImage::new_rgb8(24, 24)
         .write_to(&mut out, image::ImageFormat::Png)
@@ -835,7 +838,7 @@ fn png() -> Vec<u8> {
     out.into_inner()
 }
 
-async fn upload(ticket: &Value) {
+pub(in crate::public) async fn upload(ticket: &Value) {
     let url = crate::public::files::fixture_url(ticket["putUrl"].as_str().unwrap().into());
     reqwest::Client::new()
         .put(url)
@@ -848,22 +851,31 @@ async fn upload(ticket: &Value) {
         .unwrap();
 }
 
-pub(in crate::public) async fn storage() -> std::sync::Arc<std::sync::atomic::AtomicUsize> {
-    use std::sync::{
-        Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
-    };
+/// What the local store holds, by address and with the type of each object.
+#[derive(Default)]
+pub(in crate::public) struct Objects {
+    files: std::sync::Mutex<HashMap<String, (String, Vec<u8>)>>,
+    /// How many clean pictures came.
+    saved: std::sync::atomic::AtomicUsize,
+}
+impl Objects {
+    pub(in crate::public) fn keys(&self) -> Vec<String> {
+        self.files.lock().unwrap().keys().cloned().collect()
+    }
+}
+
+pub(in crate::public) async fn storage() -> std::sync::Arc<Objects> {
+    use std::sync::{Arc, atomic::Ordering};
     let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     crate::public::files::FIXTURE
         .set(socket.local_addr().unwrap())
         .unwrap();
-    let files = Arc::new(Mutex::new(HashMap::<String, (String, Vec<u8>)>::new()));
-    let saved = Arc::new(AtomicUsize::new(0));
-    let count = saved.clone();
+    let objects = Arc::new(Objects::default());
+    let shared = objects.clone();
     let router = Router::new().fallback(move |req: Request| {
-        let files = files.clone();
-        let count = count.clone();
+        let objects = shared.clone();
         async move {
+            let Objects { files, saved } = &*objects;
             assert!(req.uri().query().unwrap().contains("X-Amz-Signature="));
             let path = req.uri().path().to_owned();
             match req.method().as_str() {
@@ -875,7 +887,7 @@ pub(in crate::public) async fn storage() -> std::sync::Arc<std::sync::atomic::At
                             image::guess_format(&bytes).unwrap(),
                             image::ImageFormat::WebP
                         );
-                        count.fetch_add(1, Ordering::Relaxed);
+                        saved.fetch_add(1, Ordering::Relaxed);
                     }
                     files.lock().unwrap().insert(path, (mime, bytes));
                     StatusCode::OK.into_response()
@@ -900,7 +912,7 @@ pub(in crate::public) async fn storage() -> std::sync::Arc<std::sync::atomic::At
         }
     });
     tokio::spawn(async move { axum::serve(socket, router).await.unwrap() });
-    saved
+    objects
 }
 
 async fn connector() {

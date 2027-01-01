@@ -5,6 +5,8 @@ mod inbound;
 mod outbound;
 mod service;
 
+#[cfg(feature = "queue-rehearsal")]
+pub use inbound::jobs::REHEARSAL;
 pub use inbound::{
     app::app_routes,
     jobs::{drain, drain_link, poll},
