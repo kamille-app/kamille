@@ -20,6 +20,10 @@ INSERT INTO odd_run VALUES
  ('2026-07-01 02:30'),('2026-07-01 15:30'),('2026-07-01 21:30'),('2026-07-01 22:30'),('2026-07-01 23:30');
 INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
  SELECT id,id,id||'@example.test',true,now(),now() FROM odd;
+-- Nine usernames that differ only in case. The last one comes first in the table.
+INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
+ SELECT 'twin-'||n,'Twin '||n,overlay('samename' PLACING upper(substr('samename',n,1)) FROM n FOR 1),'twin-'||n||'@example.test',true,now(),now()
+ FROM generate_series(9,1,-1) n;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
  SELECT o.id,o.id,o.id,'credential',a.password,now(),now() FROM odd o, public.account a WHERE a.id='auth-parity';
 INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)

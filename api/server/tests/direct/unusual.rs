@@ -60,6 +60,7 @@ async fn unusual_data_has_an_answer() {
             "odd-oslo" => {
                 requested_zone(&person, &reader).await;
                 long_search(&person).await;
+                same_names(&person).await;
                 odd_comments(&person).await;
                 // This changes the stored zone, so it comes last.
                 saved_zone(&person).await;
@@ -285,6 +286,19 @@ async fn long_search(person: &Person<'_>) {
     assert_eq!(found, json!({"people":[]}));
     let found = body(person.get(Way::App, &format!("people?q={query}")), 200).await;
     assert_eq!(found, json!({"items":[],"nextCursor":null}));
+}
+
+/// Usernames that differ only in case match equally well. They still have one order, and
+/// the same eight of nine are shown.
+async fn same_names(person: &Person<'_>) {
+    let web = body(person.get(Way::Web, "social/search?q=samename"), 200).await;
+    let app = body(person.get(Way::App, "people?q=samename"), 200).await;
+    let expected: Vec<_> = (1..=8).map(|n| format!("twin-{n}")).collect();
+    for list in [&web["people"], &app["items"]] {
+        let list = list.as_array().unwrap();
+        let found: Vec<_> = list.iter().map(|p| &p["user"]["id"]).collect();
+        assert_eq!(json!(found), json!(expected));
+    }
 }
 
 /// What an import lacks counts as 0 in the app, as in the progress on the website.
