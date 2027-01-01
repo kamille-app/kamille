@@ -4,7 +4,7 @@
 //!
 //! The weather and the search for a place come from outside. A server here answers for
 //! them, and what it was asked for is stored too.
-use super::{super::ORIGIN, Answers, Setup, URL, database};
+use super::{super::ORIGIN, Answers, Setup, URL, database, signed_address};
 use crate::{
     direct_connector_handshake::grant,
     direct_sharing::{Person, Way},
@@ -859,8 +859,8 @@ fn each(value: &mut Value) {
         Value::String(text) => {
             if let Some(name) = moment(text) {
                 *text = name;
-            } else if let Some((file, _)) = text.split_once("?X-Amz-") {
-                *text = format!("{file}?<signed>");
+            } else if text.contains("X-Amz-Signature=") {
+                *text = without_upload_day(&signed_address(text));
             }
             *text = LOG.hide(text);
         }
@@ -894,6 +894,16 @@ fn each(value: &mut Value) {
         }
         _ => {}
     }
+}
+
+/// The path of a new file has the day on which the phone asked for the address.
+fn without_upload_day(address: &str) -> String {
+    static DAY: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"/(\d{4})/(\d\d)/(\d\d)/").unwrap());
+    let named = |found: &Captures| {
+        let near = today(&format!("{}-{}-{}", &found[1], &found[2], &found[3]));
+        if near { "/<today>/" } else { &found[0] }.to_owned()
+    };
+    DAY.replace_all(address, named).into_owned()
 }
 
 /// The hash of the third check-in by a tool, which leaves out the day, on a day so far from now.
