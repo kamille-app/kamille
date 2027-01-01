@@ -324,8 +324,9 @@ Recovery, sleep, strain, workouts and body measurements.
 
 If one is missing, Whoop is hidden. Kamille has no Whoop webhook.
 
-**Disconnect** ends the access at Whoop and deletes the synced Whoop data in
-Kamille.
+**Disconnect** deletes the synced Whoop data in Kamille at once and ends the
+access at Whoop. If Whoop or the database does not work at that moment, Kamille
+keeps the keys and tries again twice, within about an hour. Then it deletes them.
 
 ## Webhooks
 

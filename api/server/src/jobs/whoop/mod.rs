@@ -105,6 +105,8 @@ struct Run<'a> {
     account: Uuid,
     claim: Value,
     access: String,
+    /// A new access token whose save has not worked. Nobody else has it.
+    unsaved: Option<String>,
     saves: &'a mut Saves,
 }
 impl Run<'_> {
@@ -144,9 +146,11 @@ impl Run<'_> {
                 let (update, old, new) = (update.clone(), old.clone(), new.clone());
                 renew(db.clone(), held, STEP, account, update, old, new)
             };
+            let token = text(&t["access_token"]).ok_or(Error::Auth)?.to_owned();
+            self.unsaved = Some(token.clone());
             match self.saves.save("WHOOP", Some(locked), attempt).await? {
-                Saved::Done => return Ok(text(&t["access_token"]).ok_or(Error::Auth)?.to_owned()),
-                Saved::Newer => {}
+                Saved::Done => return Ok(token),
+                Saved::Newer => self.unsaved = None,
                 Saved::Lost => return Err(Error::Failed),
             }
         }
@@ -220,29 +224,38 @@ impl Run<'_> {
         let measures = body(self.get("user/measurement/body", &[]).await?);
         Ok(json!({"days":days,"skipped":skipped,"body":measures,"next":w["next"]}))
     }
-    /// Ends the access at WHOOP, if that still works.
+    /// Asks WHOOP to end the access. `Auth` means that there is nothing to ask it with.
     async fn revoke(&mut self) -> Result<()> {
-        if let Ok(access) = self.token(None).await {
-            for attempt in 0..2 {
-                self.step("read", json!({})).await?;
-                let response = self
-                    .api
-                    .client
-                    .delete(format!("{}/developer/v2/user/access", self.api.base))
-                    .bearer_auth(&access)
-                    .timeout(Duration::from_secs(8))
-                    .send()
-                    .await;
-                if response.is_ok_and(|r| !r.status().is_server_error()) || attempt == 1 {
-                    break;
-                }
+        let access = match self.token(None).await {
+            Ok(access) => access,
+            Err(e) => self.unsaved.take().ok_or(e)?,
+        };
+        for attempt in 0..2 {
+            if attempt > 0 {
                 tokio::time::sleep(Duration::from_secs(1)).await;
             }
+            // Somebody who has connected again must not lose the new access.
+            self.step("read", json!({})).await?;
+            let response = self
+                .api
+                .client
+                .delete(format!("{}/developer/v2/user/access", self.api.base))
+                .bearer_auth(&access)
+                .timeout(Duration::from_secs(8))
+                .send()
+                .await;
+            if response.is_ok_and(|r| !r.status().is_server_error() && r.status() != 429) {
+                return Ok(());
+            }
         }
-        Ok(())
+        Err(Error::Failed)
     }
 }
-/// Forgets the access of a person who has disconnected.
+/// How often a disconnect asks WHOOP before Kamille forgets the keys anyway. The next poll is the
+/// next try, so this takes about an hour.
+const TRIES: i64 = 3;
+/// Ends the access of a person who has disconnected, and forgets it. Their days and measurements
+/// are gone already, and they have their answer.
 async fn erase(db: &PgPool, api: &Provider, account: Uuid, claim: &Value) -> Result<()> {
     let mut saves = Saves::of(account);
     let mut job = Run {
@@ -251,10 +264,23 @@ async fn erase(db: &PgPool, api: &Provider, account: Uuid, claim: &Value) -> Res
         account,
         claim: claim.clone(),
         access: String::new(),
+        unsaved: None,
         saves: &mut saves,
     };
-    job.revoke().await?;
+    let asked = job.revoke().await;
     let ended = saves.close().await;
+    match asked {
+        Ok(()) | Err(Error::Auth) => {}
+        Err(Error::Stale) => return Err(Error::Stale),
+        // This can pass, and without the keys nobody could ask again.
+        Err(_) => {
+            let tries = ask(db, account, "retry", claim.clone()).await?;
+            if tries.as_i64().is_some_and(|tries| tries < TRIES) {
+                return Ok(());
+            }
+            tracing::warn!("WHOOP could not be asked to end an access");
+        }
+    }
     end(db, account, "erase", claim.clone(), &ended).await?;
     Ok(())
 }
@@ -277,6 +303,7 @@ async fn execute(
         account,
         claim: claim.clone(),
         access: String::new(),
+        unsaved: None,
         saves: &mut saves,
     };
     let result = match time {
