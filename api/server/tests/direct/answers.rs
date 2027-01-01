@@ -8,7 +8,7 @@
 use super::{
     Server, URL, client, database,
     direct_sharing::{Person, Way},
-    start,
+    start_behind,
 };
 use chrono::{DateTime, Utc};
 use regex::{Captures, Regex};
@@ -40,6 +40,8 @@ mod music;
 // fitness
 
 // nutrition
+#[path = "recipes_answers.rs"]
+mod recipes;
 
 // productivity
 
@@ -48,7 +50,7 @@ mod music;
 /// A fixture puts this text where no answer may show it.
 const SECRET: &str = "never-return";
 
-/// Headers that every answer has.
+/// Headers that nearly every answer has. Where one has another value, it is stored.
 const EVERYWHERE: [(&str, &str); 3] = [
     ("cache-control", "private, no-store"),
     ("referrer-policy", "no-referrer"),
@@ -63,9 +65,16 @@ pub struct Setup {
 }
 impl Setup {
     pub async fn new() -> Self {
+        Self::start(None).await
+    }
+    /// The same, whose requests to other hosts all go to this address.
+    pub async fn behind(proxy: &str) -> Self {
+        Self::start(Some(proxy)).await
+    }
+    async fn start(proxy: Option<&str>) -> Self {
         let client = client();
         let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-        let server = start(&client, &auth, false).await;
+        let server = start_behind(&client, &auth, false, proxy).await;
         let auth = PgPool::connect(&auth).await.unwrap();
         Self {
             client,
@@ -222,7 +231,10 @@ impl<'a> Answers<'a> {
             headers.remove(unimportant);
         }
         for (name, value) in EVERYWHERE {
-            assert_eq!(headers.remove(name).as_deref(), Some(value), "{name}");
+            let found = headers.remove(name).expect(name);
+            if found != value {
+                headers.insert(name.into(), found);
+            }
         }
         if let Some(timing) = headers.get_mut("server-timing") {
             *timing = timing.trim_end_matches(|c: char| !c.is_alphabetic()).into();
