@@ -279,7 +279,8 @@ def mentions(folder, name):
     """Return how often the strings and the SQL of a crate name what is in NOBODYS.
 
     No feature may name it, so every mention counts, wherever it is in a query."""
-    return sum(len(re.findall(rf"\b{name}\b", strings)) for _, strings in sql(folder))
+    texts = (re.sub(r"\\[nrt]", " ", strings) for _, strings in sql(folder))
+    return sum(len(re.findall(rf"\b{name}\b", text, re.I)) for text in texts)
 
 
 def until(entry):
@@ -803,6 +804,9 @@ def self_test():
         'fn a() { format!("SELECT a FROM {}", "user_preferences"); }',
         'const SQL: &str = concat!("SELECT a FROM ", "user_preferences");',
         'fn a() { Alias::new("user_preferences"); }',
+        'const SQL: &str = "SELECT a FROM\\nuser_preferences";',
+        'const SQL: &str = "SELECT a FROM\\tuser_preferences";',
+        'const SQL: &str = "SELECT a FROM USER_PREFERENCES";',
     )]
     more += [
         ({"api/crates/music/sql/wishes.sql": "SELECT a\nFROM user_preferences"}, "no feature names it"),
