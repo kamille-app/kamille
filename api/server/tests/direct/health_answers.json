@@ -11,13 +11,165 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "connected": true,
+      "cycles": [
+        {
+          "avgHr": 64,
+          "endTime": "2025-02-19T05:00:00.000Z",
+          "hrvRmssd": 24.5,
+          "id": "b5420000-0000-4000-8000-000000000001",
+          "inBedMilli": 21600000,
+          "kilojoule": 4000.0,
+          "localDate": "2025-02-18",
+          "maxHr": 154,
+          "napCount": 0,
+          "recoveryScore": 24,
+          "recoveryState": "SCORED",
+          "restingHr": 54,
+          "skinTempC": 34.0,
+          "sleepConsistency": 45.0,
+          "sleepEfficiency": 46.0,
+          "sleepEnd": "2025-02-18T11:10:00.000Z",
+          "sleepPerformance": 44.0,
+          "sleepStart": "2025-02-18T05:10:00.000Z",
+          "sleepState": "SCORED",
+          "spo2": 94.0,
+          "startTime": "2025-02-18T05:00:00.000Z",
+          "stepCount": 4400,
+          "strain": 4.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+01:00",
+          "workouts": []
+        }
+      ],
+      "lastError": null,
+      "lastSyncedAt": "<newest -32 min>",
+      "status": "connected"
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "friend,stranger GET /api/health/whoop",
-    "status": 503
+    "request": "friend GET /api/health/whoop",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "cycles": [
+        {
+          "avgHr": 63,
+          "endTime": "2025-02-20T05:00:00.000Z",
+          "hrvRmssd": 33.5,
+          "id": "b5520000-0000-4000-8000-000000000003",
+          "inBedMilli": null,
+          "kilojoule": 3000.0,
+          "localDate": "2025-02-19",
+          "maxHr": 153,
+          "napCount": 0,
+          "recoveryScore": 43,
+          "recoveryState": "SCORED",
+          "restingHr": 53,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-19T05:00:00.000Z",
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": [
+            {
+              "id": "s-1",
+              "sportName": null,
+              "start": "2025-02-19T10:00:00Z"
+            },
+            {
+              "end": null,
+              "id": "s-2",
+              "sportName": "Stranger rowing",
+              "start": "2025-02-19T11:00:00Z",
+              "strain": null
+            },
+            {
+              "end": "2025-02-19T13:00:00Z",
+              "id": null,
+              "sportName": "Stranger cycling",
+              "start": "2025-02-19T12:00:00Z",
+              "strain": 5.5
+            }
+          ]
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000001",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000002",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        }
+      ],
+      "lastError": null,
+      "lastSyncedAt": "<newest -33 min>",
+      "status": "connected"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/health/whoop",
+    "status": 200
   },
   {
     "body": {
@@ -35,13 +187,52 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "connected": false,
+      "cycles": [
+        {
+          "avgHr": 65,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 48.5,
+          "id": "b5220000-0000-4000-8000-000000000001",
+          "inBedMilli": 25200000,
+          "kilojoule": 8000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 150,
+          "napCount": 0,
+          "recoveryScore": 58,
+          "recoveryState": "SCORED",
+          "restingHr": 57,
+          "skinTempC": 34.0,
+          "sleepConsistency": 78.0,
+          "sleepEfficiency": 79.0,
+          "sleepEnd": "2025-02-17T12:00:00.000Z",
+          "sleepPerformance": 77.0,
+          "sleepStart": "2025-02-17T05:10:00.000Z",
+          "sleepState": "SCORED",
+          "spo2": 95.0,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 4000,
+          "strain": 8.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+01:00",
+          "workouts": [
+            {
+              "id": "e-1",
+              "sportName": "Ended walk",
+              "start": "2025-02-17T14:00:00Z"
+            }
+          ]
+        }
+      ],
+      "lastError": "Whoop needs to be reconnected.",
+      "lastSyncedAt": "<newest -4320 min>",
+      "status": "error"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "ended GET /api/health/whoop",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -2261,13 +2452,120 @@
   },
   {
     "body": {
-      "error": "Dashboard unavailable"
+      "connections": null,
+      "days": [
+        {
+          "date": "2025-02-17",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": {
+              "caloriesBurnedKcal": 1434,
+              "recoveryScore": 46,
+              "sleepPerformance": null,
+              "stepCount": 6600,
+              "strain": 6.5,
+              "timeAsleepMin": null
+            }
+          }
+        },
+        {
+          "date": "2025-02-18",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": null
+          }
+        },
+        {
+          "date": "2025-02-19",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": {
+              "caloriesBurnedKcal": 717,
+              "recoveryScore": 43,
+              "sleepPerformance": null,
+              "stepCount": 3300,
+              "strain": 3.5,
+              "timeAsleepMin": null
+            }
+          }
+        },
+        {
+          "date": "2025-02-20",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": null
+          }
+        },
+        {
+          "date": "2025-02-21",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": null
+          }
+        },
+        {
+          "date": "2025-02-22",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": null
+          }
+        },
+        {
+          "date": "2025-02-23",
+          "privateCounter": {
+            "count": 0,
+            "label": "<private log>",
+            "lastTime": null
+          },
+          "whoop": {
+            "connection": "connected",
+            "signal": null
+          }
+        }
+      ],
+      "summary": {
+        "recovery": {
+          "average": 44.5,
+          "connection": "connected"
+        }
+      },
+      "timeZone": "America/New_York"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "stranger GET /api/training-week?week=2025-02-17&timeZone=America%2FNew_York",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -9843,13 +10141,122 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "connected": true,
+      "cycles": [
+        {
+          "avgHr": 63,
+          "endTime": "2025-02-20T05:00:00.000Z",
+          "hrvRmssd": 33.5,
+          "id": "b5520000-0000-4000-8000-000000000003",
+          "inBedMilli": null,
+          "kilojoule": 3000.0,
+          "localDate": "2025-02-19",
+          "maxHr": 153,
+          "napCount": 0,
+          "recoveryScore": 43,
+          "recoveryState": "SCORED",
+          "restingHr": 53,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-19T05:00:00.000Z",
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": [
+            {
+              "id": "s-1",
+              "sportName": null,
+              "start": "2025-02-19T10:00:00Z"
+            },
+            {
+              "end": null,
+              "id": "s-2",
+              "sportName": "Stranger rowing",
+              "start": "2025-02-19T11:00:00Z",
+              "strain": null
+            },
+            {
+              "end": "2025-02-19T13:00:00Z",
+              "id": null,
+              "sportName": "Stranger cycling",
+              "start": "2025-02-19T12:00:00Z",
+              "strain": 5.5
+            }
+          ]
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000001",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000002",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        }
+      ],
+      "lastError": "Whoop didn't respond. Kamille tries again on the next sync.",
+      "lastSyncedAt": "<newest -33 min>",
+      "status": "connected"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "stranger GET /api/health/whoop after: HTTP 503",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -9910,13 +10317,122 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "connected": true,
+      "cycles": [
+        {
+          "avgHr": 63,
+          "endTime": "2025-02-20T05:00:00.000Z",
+          "hrvRmssd": 33.5,
+          "id": "b5520000-0000-4000-8000-000000000003",
+          "inBedMilli": null,
+          "kilojoule": 3000.0,
+          "localDate": "2025-02-19",
+          "maxHr": 153,
+          "napCount": 0,
+          "recoveryScore": 43,
+          "recoveryState": "SCORED",
+          "restingHr": 53,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-19T05:00:00.000Z",
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": [
+            {
+              "id": "s-1",
+              "sportName": null,
+              "start": "2025-02-19T10:00:00Z"
+            },
+            {
+              "end": null,
+              "id": "s-2",
+              "sportName": "Stranger rowing",
+              "start": "2025-02-19T11:00:00Z",
+              "strain": null
+            },
+            {
+              "end": "2025-02-19T13:00:00Z",
+              "id": null,
+              "sportName": "Stranger cycling",
+              "start": "2025-02-19T12:00:00Z",
+              "strain": 5.5
+            }
+          ]
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000001",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000002",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        }
+      ],
+      "lastError": "Whoop needs to be reconnected.",
+      "lastSyncedAt": "<newest -33 min>",
+      "status": "connected"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "stranger GET /api/health/whoop after: HTTP 401",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -9977,13 +10493,122 @@
   },
   {
     "body": {
-      "error": "Temporarily unavailable."
+      "connected": true,
+      "cycles": [
+        {
+          "avgHr": 63,
+          "endTime": "2025-02-20T05:00:00.000Z",
+          "hrvRmssd": 33.5,
+          "id": "b5520000-0000-4000-8000-000000000003",
+          "inBedMilli": null,
+          "kilojoule": 3000.0,
+          "localDate": "2025-02-19",
+          "maxHr": 153,
+          "napCount": 0,
+          "recoveryScore": 43,
+          "recoveryState": "SCORED",
+          "restingHr": 53,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-19T05:00:00.000Z",
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": [
+            {
+              "id": "s-1",
+              "sportName": null,
+              "start": "2025-02-19T10:00:00Z"
+            },
+            {
+              "end": null,
+              "id": "s-2",
+              "sportName": "Stranger rowing",
+              "start": "2025-02-19T11:00:00Z",
+              "strain": null
+            },
+            {
+              "end": "2025-02-19T13:00:00Z",
+              "id": null,
+              "sportName": "Stranger cycling",
+              "start": "2025-02-19T12:00:00Z",
+              "strain": 5.5
+            }
+          ]
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000001",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        },
+        {
+          "avgHr": 66,
+          "endTime": "2025-02-18T05:00:00.000Z",
+          "hrvRmssd": 36.5,
+          "id": "b5520000-0000-4000-8000-000000000002",
+          "inBedMilli": null,
+          "kilojoule": 6000.0,
+          "localDate": "2025-02-17",
+          "maxHr": 156,
+          "napCount": 0,
+          "recoveryScore": 46,
+          "recoveryState": "SCORED",
+          "restingHr": 56,
+          "skinTempC": null,
+          "sleepConsistency": null,
+          "sleepEfficiency": null,
+          "sleepEnd": null,
+          "sleepPerformance": null,
+          "sleepStart": null,
+          "sleepState": null,
+          "spo2": null,
+          "startTime": "2025-02-17T05:00:00.000Z",
+          "stepCount": 6600,
+          "strain": 6.5,
+          "strainState": "SCORED",
+          "timezoneOffset": "+00:00",
+          "workouts": []
+        }
+      ],
+      "lastError": "The sync failed. Kamille tries again on the next sync.",
+      "lastSyncedAt": "<newest -33 min>",
+      "status": "connected"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "stranger GET /api/health/whoop after: unknown",
-    "status": 503
+    "status": 200
   },
   {
     "body": {

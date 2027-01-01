@@ -184,25 +184,29 @@ async fn stored_zone(person: &Person<'_>, reader: &PgPool, shown: &str, same: &s
 
 /// Workouts that began in one second have the same order on the website and in the app.
 async fn together(person: &Person<'_>) {
-    let app = body(person.get(Way::App, "training-week?date=2026-05-11"), 200).await;
-    let order = json!([[[2, 1, 3, 4], []], [[5], [6]], [[], [7, 8]]]);
     let number = |id: &Value| id.as_str().unwrap()[24..].parse::<u64>().unwrap();
-    let list = |list: &Value, id: &str| -> Value {
-        let list = list.as_array().unwrap().iter();
-        list.map(|workout| number(&workout[id])).collect()
-    };
-    let days = app["days"].as_array().unwrap()[..3].iter();
-    let found: Value = days
-        .map(|day| {
-            json!([
-                list(&day["cardio"], "workoutId"),
-                list(&day["lifting"], "workoutId")
-            ])
-        })
-        .collect();
-    assert_eq!(found, order);
-    let web = person.get(Way::Web, "training-week?week=2026-05-11");
-    body(web, 503).await;
+    for (way, query, cardio, lifting, id) in [
+        (
+            Way::Web,
+            "week",
+            "/cardio/activities",
+            "/lifting/workouts",
+            "id",
+        ),
+        (Way::App, "date", "/cardio", "/lifting", "workoutId"),
+    ] {
+        let path = format!("training-week?{query}=2026-05-11");
+        let week = body(person.get(way, &path), 200).await;
+        let list = |day: &Value, lane: &str| -> Value {
+            let lane = day.pointer(lane).unwrap().as_array().unwrap();
+            lane.iter().map(|workout| number(&workout[id])).collect()
+        };
+        let days = week["days"].as_array().unwrap()[..3].iter();
+        let days: Value = days
+            .map(|day| json!([list(day, cardio), list(day, lifting)]))
+            .collect();
+        assert_eq!(days, json!([[[2, 1, 3, 4], []], [[5], [6]], [[], [7, 8]]]));
+    }
 }
 
 /// The website passes over a zone that it does not know, for the stored one. The app says
