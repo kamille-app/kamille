@@ -3,21 +3,27 @@
     "GET /api/account/delete": 401,
     "POST /api/account/delete": 401,
     "GET /api/account/storage": 401,
+
     "GET /api/activities/{id}/comments": 401,
     "POST /api/activities/{id}/comments": 401,
     "DELETE /api/activities/{id}/comments/{commentId}": 401,
     "DELETE /api/activities/{id}/likes": 401,
     "POST /api/activities/{id}/likes": 401,
     "POST /api/activities/create": 401,
+
     "GET /api/analytics/areas": 401,
     "GET /api/analytics/fitness/overview": 401,
     "GET /api/analytics/fitness/timeseries": 401,
     "GET /api/analytics/fitness/tops": 401,
+
     "GET /api/calendar/events": 401,
+
     "DELETE /api/comments/{id}/likes": 401,
     "POST /api/comments/{id}/likes": 401,
+
     "GET /api/dashboard/bootstrap": 401,
     "GET /api/dashboard/media": 401,
+
     "GET /api/feed": 401,
     "DELETE /api/feed/update-comments/{id}/likes": 401,
     "POST /api/feed/update-comments/{id}/likes": 401,
@@ -26,8 +32,10 @@
     "DELETE /api/feed/updates/{key}/comments/{commentId}": 401,
     "DELETE /api/feed/updates/{key}/likes": 401,
     "POST /api/feed/updates/{key}/likes": 401,
+
     "GET /api/files/{fileId}/view": 404,
     "POST /api/files/toggle-visibility": 401,
+
     "GET /api/fitness/exercises": 401,
     "POST /api/fitness/exercises": 401,
     "GET /api/fitness/exercises/{name}": 401,
@@ -60,7 +68,9 @@
     "POST /api/fitness/workouts/{id}/hevy": 401,
     "POST /api/fitness/workouts/{id}/refresh": 401,
     "POST /api/fitness/workouts/{id}/routine": 401,
+
     "GET /api/health/whoop": 401,
+
     "GET /api/integrations/accounts": 401,
     "DELETE /api/integrations/apple-health": 401,
     "GET /api/integrations/apple-health": 401,
@@ -112,15 +122,19 @@
     "GET /api/integrations/whoop/connect": 401,
     "POST /api/integrations/whoop/disconnect": 401,
     "POST /api/integrations/whoop/sync": 401,
+
     "POST /api/internal/summary-emails": 503,
+
     "DELETE /api/muse/token": 401,
     "GET /api/muse/token": 401,
     "POST /api/muse/token": 401,
+
     "GET /api/notifications": 401,
     "GET /api/notifications/fixture": 404,
     "POST /api/notifications/read": 401,
     "POST /api/notifications/summary": 401,
     "GET /api/notifications/unread-count": 401,
+
     "POST /api/nutrition/check-ins": 401,
     "GET /api/nutrition/day": 401,
     "PATCH /api/nutrition/day": 401,
@@ -161,15 +175,18 @@
     "POST /api/nutrition/water": 401,
     "DELETE /api/nutrition/water/{id}": 401,
     "GET /api/nutrition/week": 401,
+
     "GET /api/oauth/consent": 503,
     "POST /api/oauth/consent": 401,
     "DELETE /api/oauth/grants": 401,
     "GET /api/oauth/grants": 401,
+
     "GET /api/profile/address": 404,
     "GET /api/profile/get-accounts": 401,
     "GET /api/profile/get-picture": 401,
     "POST /api/profile/set-picture": 401,
     "POST /api/profile/update": 401,
+
     "GET /api/reading/catalog": 401,
     "GET /api/reading/entries": 401,
     "POST /api/reading/entries": 401,
@@ -187,6 +204,7 @@
     "GET /api/reading/search": 401,
     "DELETE /api/reading/sessions/{id}": 401,
     "PATCH /api/reading/sessions/{id}": 401,
+
     "GET /api/recipes": 401,
     "POST /api/recipes": 401,
     "DELETE /api/recipes/{id}": 401,
@@ -204,6 +222,7 @@
     "POST /api/recipes/match": 401,
     "GET /api/recipes/sharing": 401,
     "PUT /api/recipes/sharing": 401,
+
     "GET /api/settings/notifications": 401,
     "PATCH /api/settings/notifications": 401,
     "GET /api/settings/social": 401,
@@ -212,6 +231,7 @@
     "DELETE /api/settings/weather": 401,
     "GET /api/settings/weather": 401,
     "PUT /api/settings/weather": 401,
+
     "DELETE /api/social/blocks": 401,
     "GET /api/social/blocks": 401,
     "POST /api/social/blocks": 401,
@@ -226,7 +246,9 @@
     "GET /api/social/profile/{username}": 500,
     "POST /api/social/reports": 401,
     "GET /api/social/search": 401,
+
     "GET /api/streak": 401,
+
     "GET /api/tasks": 401,
     "POST /api/tasks": 401,
     "DELETE /api/tasks/{id}": 401,
@@ -268,10 +290,13 @@
     "PATCH /api/tasks/sections/{id}": 401,
     "GET /api/tasks/view-options": 401,
     "PUT /api/tasks/view-options": 401,
+
     "GET /api/training-week": 401,
     "POST /api/training-week": 401,
+
     "POST /api/uploads/complete": 401,
     "POST /api/uploads/presign": 401,
+
     "GET /api/watching/diary": 401,
     "GET /api/watching/entries": 401,
     "POST /api/watching/entries": 401,
@@ -300,22 +325,28 @@
     "PUT /api/watching/sharing": 401,
     "GET /api/watching/stats": 401,
     "GET /api/watching/titles/{id}": 401,
+
     "GET /api/weather": 401,
     "GET /api/weather/places": 401,
+
     "GET /api/weekly-goals": 401,
     "PATCH /api/weekly-goals": 401
   },
   "v1": {
     "GET /api/v1/about": 401,
+
     "GET /api/v1/ai-apps": 401,
     "DELETE /api/v1/ai-apps/{id}": 401,
+
     "DELETE /api/v1/apple-health": 401,
     "GET /api/v1/apple-health": 401,
     "PUT /api/v1/apple-health": 401,
     "POST /api/v1/apple-health/batches": 401,
+
     "GET /api/v1/blocked-people": 401,
     "DELETE /api/v1/blocked-people/{userId}": 401,
     "PUT /api/v1/blocked-people/{userId}": 401,
+
     "GET /api/v1/books": 401,
     "DELETE /api/v1/books/{id}": 401,
     "GET /api/v1/books/{id}": 401,
@@ -340,13 +371,17 @@
     "GET /api/v1/books/stats": 401,
     "POST /api/v1/books/sync": 401,
     "GET /api/v1/books/syncs": 401,
+
     "GET /api/v1/connections": 401,
     "DELETE /api/v1/connections/{service}": 401,
     "POST /api/v1/connections/{service}/sync": 401,
     "GET /api/v1/connections/syncs": 401,
+
     "GET /api/v1/connector-tokens": 401,
     "DELETE /api/v1/connector-tokens/{id}": 401,
+
     "GET /api/v1/feed": 401,
+
     "GET /api/v1/fitness/body-check-ins": 401,
     "POST /api/v1/fitness/body-check-ins": 401,
     "DELETE /api/v1/fitness/body-check-ins/{id}": 401,
@@ -389,25 +424,32 @@
     "POST /api/v1/fitness/workouts/{id}/refresh": 401,
     "POST /api/v1/fitness/workouts/{id}/retry-hevy-export": 401,
     "POST /api/v1/fitness/workouts/{id}/save-as-routine": 401,
+
     "GET /api/v1/friend-requests": 401,
     "PUT /api/v1/friend-requests/{userId}": 401,
     "POST /api/v1/friend-requests/{userId}/accept": 401,
     "POST /api/v1/friend-requests/{userId}/cancel": 401,
     "POST /api/v1/friend-requests/{userId}/decline": 401,
+
     "GET /api/v1/friends": 401,
     "DELETE /api/v1/friends/{userId}": 401,
+
     "GET /api/v1/github/activity": 401,
+
     "GET /api/v1/health/days": 401,
     "GET /api/v1/health/days/{date}": 401,
     "GET /api/v1/health/statistics": 401,
+
     "GET /api/v1/home": 401,
     "GET /api/v1/home/media": 401,
+
     "GET /api/v1/me": 401,
     "PATCH /api/v1/me": 401,
     "DELETE /api/v1/me/picture": 401,
     "PATCH /api/v1/me/picture": 401,
     "PUT /api/v1/me/picture": 401,
     "POST /api/v1/me/picture-uploads": 401,
+
     "GET /api/v1/music/connection": 401,
     "GET /api/v1/music/feed-sharing": 401,
     "PATCH /api/v1/music/feed-sharing": 401,
@@ -417,9 +459,11 @@
     "GET /api/v1/music/summary": 401,
     "POST /api/v1/music/sync": 401,
     "GET /api/v1/music/top": 401,
+
     "GET /api/v1/notifications": 401,
     "POST /api/v1/notifications/read": 401,
     "GET /api/v1/notifications/unread-count": 401,
+
     "GET /api/v1/nutrition/check-ins": 401,
     "POST /api/v1/nutrition/check-ins/{id}/decision": 401,
     "GET /api/v1/nutrition/custom-foods": 401,
@@ -467,7 +511,9 @@
     "POST /api/v1/nutrition/water": 401,
     "DELETE /api/v1/nutrition/water/{id}": 401,
     "POST /api/v1/nutrition/water/{id}/restore": 401,
+
     "GET /api/v1/people": 401,
+
     "GET /api/v1/posts/{postId}": 401,
     "GET /api/v1/posts/{postId}/comments": 401,
     "POST /api/v1/posts/{postId}/comments": 401,
@@ -477,14 +523,18 @@
     "PUT /api/v1/posts/{postId}/comments/{commentId}/like": 401,
     "DELETE /api/v1/posts/{postId}/like": 401,
     "PUT /api/v1/posts/{postId}/like": 401,
+
     "GET /api/v1/profiles/{username}": 401,
     "GET /api/v1/profiles/{username}/friends": 401,
     "GET /api/v1/profiles/{username}/posts": 401,
+
     "DELETE /api/v1/push/device": 401,
     "GET /api/v1/push/device": 401,
     "PATCH /api/v1/push/device": 401,
     "PUT /api/v1/push/device": 401,
+
     "POST /api/v1/reports": 401,
+
     "GET /api/v1/settings": 401,
     "GET /api/v1/settings/account-deletion": 401,
     "POST /api/v1/settings/account-deletion": 401,
@@ -493,6 +543,7 @@
     "DELETE /api/v1/settings/weather/place": 401,
     "PUT /api/v1/settings/weather/place": 401,
     "GET /api/v1/settings/weather/places": 401,
+
     "POST /api/v1/tasks": 401,
     "DELETE /api/v1/tasks/{id}": 401,
     "GET /api/v1/tasks/{id}": 401,
@@ -541,7 +592,9 @@
     "GET /api/v1/tasks/upcoming": 401,
     "GET /api/v1/tasks/view-options": 401,
     "PUT /api/v1/tasks/view-options": 401,
+
     "GET /api/v1/training-week": 401,
+
     "GET /api/v1/watching/counts": 401,
     "GET /api/v1/watching/diary": 401,
     "POST /api/v1/watching/diary": 401,
@@ -570,8 +623,10 @@
     "PUT /api/v1/watching/titles/{id}/status": 401,
     "GET /api/v1/watching/top-picks": 401,
     "PUT /api/v1/watching/top-picks/{kind}": 401,
+
     "ANY /api/v1": 401,
     "ANY /api/v1/": 401,
+
     "ANY /api/v1/{*path}": 401
   },
   "auth": {
@@ -596,17 +651,20 @@
   },
   "other": {
     "DELETE /mcp": 401,
-    "GET /.well-known/{*path}": 404,
     "GET /mcp": 401,
-    "GET /oauth/authorize": 400,
-    "GET /readyz": 503,
+    "POST /mcp": 401,
+
+    "GET /.well-known/{*path}": 404,
     "OPTIONS /.well-known/{*path}": 204,
+
+    "GET /oauth/authorize": 400,
     "OPTIONS /oauth/register": 204,
     "OPTIONS /oauth/revoke": 204,
     "OPTIONS /oauth/token": 204,
-    "POST /mcp": 401,
     "POST /oauth/register": 400,
     "POST /oauth/revoke": 503,
-    "POST /oauth/token": 503
+    "POST /oauth/token": 503,
+
+    "GET /readyz": 503
   }
 }

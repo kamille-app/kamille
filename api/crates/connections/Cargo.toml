@@ -1,0 +1,15 @@
+[package]
+name = "kamille-connections"
+edition = "2024"
+version = "0.1.0"
+publish = false
+license = "AGPL-3.0-only"
+
+[features]
+# Only scripts/queue-maintenance.sh prepares the isolated worker database.
+queue-rehearsal = ["kamille-platform/queue-rehearsal"]
+
+[dependencies]
+kamille-platform = { workspace = true }
+axum = { workspace = true }
+sqlx = { workspace = true }
