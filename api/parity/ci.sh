@@ -225,6 +225,7 @@ require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_disconnect_removes_what_is_promised
+require_test "$connections_test" books::hardcover_finds_and_adds_books
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery

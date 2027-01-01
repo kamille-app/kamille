@@ -1,0 +1,266 @@
+--- without a token for everybody
+web: GET /api/reading/search?q=heron
+  asked KamilleSearch {"perPage":10,"query":"heron"} web-hardcover-access
+  200 {"results":[{"authors":["Author 2","Another"],"coverUrl":"https://covers.invalid/heron-2","hardcoverId":910002,"pages":220,"title":"Heron Two, revised","year":2002},{"authors":["New"],"coverUrl":null,"hardcoverId":920010,"pages":0,"title":"Heron New","year":4000},{"authors":["Changed"],"coverUrl":null,"hardcoverId":910001,"pages":1,"title":"Heron One of Hardcover","year":null}],"source":"provider"}
+  ~ books "e0000000-0000-4000-8000-000000000002" null {"audio_seconds":7200,"cover_source_url":"https://covers.invalid/heron-2","first_publication_year":2002,"hardcover_slug":"heron-two","series_name":"Birds","series_position":"2.5","subtitle":"A bird"}
+  + books {"authors":["New"],"created_at":"<now>","hardcover_book_id":920010,"id":"<id 1>","page_count":0,"series_name":"Water","series_position":"Book one","title":"Heron New"}
+web: GET /api/reading/search?q=%20Heron%20
+  200 {"results":[{"authors":["New"],"coverUrl":null,"hardcoverId":920010,"pages":0,"title":"Heron New","year":null},{"authors":["Author 1"],"coverUrl":"https://covers.invalid/heron-1","hardcoverId":910001,"pages":100,"title":"Heron One","year":null},{"authors":["Author 2"],"coverUrl":"https://covers.invalid/heron-2","hardcoverId":910002,"pages":200,"title":"Heron Two","year":2002}],"source":"local"}
+web: GET /api/reading/search?q=dozen
+  asked KamilleSearch {"perPage":10,"query":"dozen"} web-hardcover-access
+  200 {"results":[{"authors":[],"coverUrl":null,"hardcoverId":930001,"pages":null,"title":"Dozen 1","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930002,"pages":null,"title":"Dozen 2","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930003,"pages":null,"title":"Dozen 3","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930004,"pages":null,"title":"Dozen 4","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930005,"pages":null,"title":"Dozen 5","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930006,"pages":null,"title":"Dozen 6","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930007,"pages":null,"title":"Dozen 7","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930008,"pages":null,"title":"Dozen 8","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930009,"pages":null,"title":"Dozen 9","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930010,"pages":null,"title":"Dozen 10","year":null}],"source":"provider"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930001,"id":"<id 2>","title":"Dozen 1"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930002,"id":"<id 3>","title":"Dozen 2"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930003,"id":"<id 4>","title":"Dozen 3"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930004,"id":"<id 5>","title":"Dozen 4"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930005,"id":"<id 6>","title":"Dozen 5"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930006,"id":"<id 7>","title":"Dozen 6"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930007,"id":"<id 8>","title":"Dozen 7"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930008,"id":"<id 9>","title":"Dozen 8"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930009,"id":"<id 10>","title":"Dozen 9"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930010,"id":"<id 11>","title":"Dozen 10"}
+web: GET /api/reading/search?q=nothing
+  asked KamilleSearch {"perPage":10,"query":"nothing"} web-hardcover-access
+  200 {"results":[],"source":"provider"}
+web: GET /api/reading/search?q=refused
+  asked KamilleSearch {"perPage":10,"query":"refused"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=limited
+  asked KamilleSearch {"perPage":10,"query":"limited"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=wrong
+  asked KamilleSearch {"perPage":10,"query":"wrong"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=odd
+  asked KamilleSearch {"perPage":10,"query":"odd"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=broken
+  asked KamilleSearch {"perPage":10,"query":"broken"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=moved
+  asked KamilleSearch {"perPage":10,"query":"moved"} web-hardcover-access
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+web: GET /api/reading/search?q=oi
+  asked KamilleSearch {"perPage":10,"query":"oi"} web-hardcover-access
+  200 {"results":[{"authors":["Author 9"],"coverUrl":null,"hardcoverId":910009,"pages":900,"title":"Oi","year":null},{"authors":["Author 10"],"coverUrl":null,"hardcoverId":910010,"pages":1000,"title":"The Oi of Oz","year":null}],"source":"fallback"}
+web: GET /api/reading/search?q=gull
+  asked KamilleSearch {"perPage":10,"query":"gull"} web-hardcover-access
+  200 {"results":[{"authors":["Author 7"],"coverUrl":"https://covers.invalid/gull","hardcoverId":910007,"pages":700,"title":"Gull","year":null},{"authors":["Author 8"],"coverUrl":null,"hardcoverId":910008,"pages":800,"title":"Gull Again","year":null}],"source":"fallback"}
+web: GET /api/reading/search?q=plover
+  200 {"results":[{"authors":["Author 4"],"coverUrl":null,"hardcoverId":910004,"pages":400,"title":"Plover A","year":null},{"authors":["Author 5"],"coverUrl":null,"hardcoverId":910005,"pages":500,"title":"Plover B","year":null},{"authors":["Author 6"],"coverUrl":null,"hardcoverId":910006,"pages":600,"title":"plover c","year":null}],"source":"local"}
+web: GET /api/reading/search?q=978-0000910035
+  200 {"results":[{"authors":["Author 3"],"coverUrl":null,"hardcoverId":910003,"pages":300,"title":"Ibis","year":null}],"source":"local"}
+web: GET /api/reading/search?q=9780000999999
+  asked KamilleSearch {"perPage":10,"query":"9780000999999"} web-hardcover-access
+  200 {"results":[],"source":"provider"}
+web: GET /api/reading/search?q=000091003x
+  200 {"results":[{"authors":["Author 3"],"coverUrl":null,"hardcoverId":910003,"pages":300,"title":"Ibis","year":null}],"source":"local"}
+web: GET /api/reading/search?q=%20
+  400 {"error":"Invalid request data"}
+app: GET /api/v1/books/search?q=heron
+  asked app-hardcover-refresh by the app
+  asked KamilleSearch {"perPage":10,"query":"heron"} app-hardcover-access-2
+  200 {"items":[{"authors":["Author 2","Another"],"coverId":"e300fcebceaae76012b3ad3a44ceebb4","coverUrl":"https://covers.invalid/heron-2","id":"910002","pageCount":220,"status":"did_not_finish","title":"Heron Two, revised","year":2002},{"authors":["New"],"coverId":null,"coverUrl":null,"id":"920010","pageCount":0,"status":null,"title":"Heron New","year":4000},{"authors":["Changed"],"coverId":null,"coverUrl":null,"id":"910001","pageCount":1,"status":"reading","title":"Heron One of Hardcover","year":null}],"nextCursor":null}
+  ~ integration_credentials "<id 12>" null {"access_token_enc":"app-hardcover-access-2","expires_at":"<now +2 h>","raw":{"expires_in":7200,"scope":"read write"},"refresh_token_enc":"app-hardcover-refresh-2","token_type":"Bearer"}
+app: GET /api/v1/books/search?q=%20Heron%20
+  asked KamilleSearch {"perPage":10,"query":"Heron"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=dozen
+  asked KamilleSearch {"perPage":10,"query":"dozen"} app-hardcover-access-2
+  200 {"items":[{"authors":[],"coverId":null,"coverUrl":null,"id":"930001","pageCount":null,"status":null,"title":"Dozen 1","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930002","pageCount":null,"status":null,"title":"Dozen 2","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930003","pageCount":null,"status":null,"title":"Dozen 3","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930004","pageCount":null,"status":null,"title":"Dozen 4","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930005","pageCount":null,"status":null,"title":"Dozen 5","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930006","pageCount":null,"status":null,"title":"Dozen 6","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930007","pageCount":null,"status":null,"title":"Dozen 7","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930008","pageCount":null,"status":null,"title":"Dozen 8","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930009","pageCount":null,"status":null,"title":"Dozen 9","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930010","pageCount":null,"status":null,"title":"Dozen 10","year":null}],"nextCursor":null}
+app: GET /api/v1/books/search?q=nothing
+  asked KamilleSearch {"perPage":10,"query":"nothing"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=refused
+  asked KamilleSearch {"perPage":10,"query":"refused"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=limited
+  asked KamilleSearch {"perPage":10,"query":"limited"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=wrong
+  asked KamilleSearch {"perPage":10,"query":"wrong"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=odd
+  asked KamilleSearch {"perPage":10,"query":"odd"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=broken
+  asked KamilleSearch {"perPage":10,"query":"broken"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=moved
+  asked KamilleSearch {"perPage":10,"query":"moved"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=oi
+  asked KamilleSearch {"perPage":10,"query":"oi"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=gull
+  asked KamilleSearch {"perPage":10,"query":"gull"} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: GET /api/v1/books/search?q=plover
+  asked KamilleSearch {"perPage":10,"query":"plover"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=978-0000910035
+  asked KamilleSearch {"perPage":10,"query":"978-0000910035"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=9780000999999
+  asked KamilleSearch {"perPage":10,"query":"9780000999999"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=000091003x
+  asked KamilleSearch {"perPage":10,"query":"000091003x"} app-hardcover-access-2
+  200 {"items":[],"nextCursor":null}
+app: GET /api/v1/books/search?q=%20
+  422 {"error":{"code":"invalid_request","issues":[{"message":"q must be 1 to 200 characters","path":"q"}],"message":"The request is not valid."}}
+web: GET /api/reading/search?q=plover&source=provider
+  asked KamilleSearch {"perPage":10,"query":"plover"} web-hardcover-access
+  200 {"results":[{"authors":["Author 4"],"coverUrl":null,"hardcoverId":910004,"pages":400,"title":"Plover A","year":null},{"authors":["Author 5"],"coverUrl":null,"hardcoverId":910005,"pages":500,"title":"Plover B","year":null},{"authors":["Author 6"],"coverUrl":null,"hardcoverId":910006,"pages":600,"title":"plover c","year":null}],"source":"provider"}
+web: GET /api/reading/catalog
+  200 {"available":false}
+new: GET /api/reading/search?q=heron
+  409 {"error":"Connect Hardcover to search for books."}
+web: POST /api/reading/entries {"hardcoverBookId":920001,"status":"currently_reading"}
+  asked KamilleBooksByIds {"ids":[920001],"limit":1} web-hardcover-access
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":3600,"authors":["Kit","Kay"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/kestrel","coverUrl":"https://covers.invalid/kestrel","defaultEditionId":8801,"hardcoverBookId":920001,"id":"<id 13>","isbn10":"0000920018","isbn13":"9780000920010","pageCount":310,"seriesName":"Falcons","seriesPosition":"1.5","slug":"kestrel","subtitle":null,"title":"Kestrel","year":2020},"hardcoverLinked":false,"id":"<id 14>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":8801,"entryId":"<id 14>","finishPrecision":null,"finishedOn":null,"id":"<id 15>","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"<today>","version":1}],"status":"currently_reading","version":1,"visibility":"private"}}
+  + books {"audio_seconds":3600,"authors":["Kit","Kay"],"cover_source_url":"https://covers.invalid/kestrel","created_at":"<now>","default_edition_id":8801,"details_fetched_at":"<now>","first_publication_year":2020,"hardcover_book_id":920001,"hardcover_slug":"kestrel","id":"<id 13>","isbn_10":"0000920018","isbn_13":"9780000920010","page_count":310,"series_name":"Falcons","series_position":"1.5","title":"Kestrel"}
+  + reading_entries {"added_at":"<now>","book_id":"<id 13>","created_at":"<now>","id":"<id 14>","owned":false,"review_has_spoilers":false,"status":"currently_reading","user_id":"web","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","edition_id":8801,"entry_id":"<id 14>","id":"<id 15>","started_on":"<today>","user_id":"web","version":1}
+web: POST /api/reading/entries {"hardcoverBookId":920001,"status":"read"}
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":3600,"authors":["Kit","Kay"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/kestrel","coverUrl":"https://covers.invalid/kestrel","defaultEditionId":8801,"hardcoverBookId":920001,"id":"<id 13>","isbn10":"0000920018","isbn13":"9780000920010","pageCount":310,"seriesName":"Falcons","seriesPosition":"1.5","slug":"kestrel","subtitle":null,"title":"Kestrel","year":2020},"hardcoverLinked":false,"id":"<id 14>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":8801,"entryId":"<id 14>","finishPrecision":null,"finishedOn":null,"id":"<id 15>","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"<today>","version":1}],"status":"currently_reading","version":1,"visibility":"private"}}
+web: POST /api/reading/entries {"hardcoverBookId":920002}
+  asked KamilleBooksByIds {"ids":[920002],"limit":1} web-hardcover-access
+  404 {"error":"Book not found"}
+web: POST /api/reading/entries {"hardcoverBookId":920003}
+  asked KamilleBooksByIds {"ids":[920003],"limit":1} web-hardcover-access
+  503 {"error":"Media service unavailable"}
+web: POST /api/reading/entries {"hardcoverBookId":920004}
+  asked KamilleBooksByIds {"ids":[920004],"limit":1} web-hardcover-access
+  503 {"error":"Media service unavailable"}
+web: POST /api/reading/entries {"hardcoverBookId":920005,"status":"read"}
+  asked KamilleBooksByIds {"ids":[920005],"limit":1} web-hardcover-access
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Ed"],"coverFileId":null,"coverSourceUrl":"http://covers.invalid/merlin","coverUrl":null,"defaultEditionId":8805,"hardcoverBookId":920005,"id":"<id 16>","isbn10":null,"isbn13":null,"pageCount":null,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Merlin","year":null},"hardcoverLinked":false,"id":"<id 17>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":8805,"entryId":"<id 17>","finishPrecision":1,"finishedOn":"<today>","id":"<id 18>","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":null,"version":1}],"status":"read","version":1,"visibility":"private"}}
+  + books {"authors":["Ed"],"cover_source_url":"http://covers.invalid/merlin","created_at":"<now>","default_edition_id":8805,"details_fetched_at":"<now>","hardcover_book_id":920005,"id":"<id 16>","title":"Merlin"}
+  + reading_entries {"added_at":"<now>","book_id":"<id 16>","created_at":"<now>","id":"<id 17>","owned":false,"review_has_spoilers":false,"status":"read","user_id":"web","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","edition_id":8805,"entry_id":"<id 17>","finish_precision":1,"finished_on":"<today>","id":"<id 18>","user_id":"web","version":1}
+web: POST /api/reading/entries {"finishedOn":"2026-03-01","hardcoverBookId":910003,"status":"read"}
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Author 3"],"coverFileId":null,"coverSourceUrl":null,"coverUrl":null,"defaultEditionId":8003,"hardcoverBookId":910003,"id":"e0000000-0000-4000-8000-000000000003","isbn10":"000091003X","isbn13":"9780000910035","pageCount":300,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Ibis","year":null},"hardcoverLinked":false,"id":"<id 19>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":8003,"entryId":"<id 19>","finishPrecision":1,"finishedOn":"2026-03-01","id":"<id 20>","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":null,"version":1}],"status":"read","version":1,"visibility":"private"}}
+  + reading_entries {"added_at":"<now>","book_id":"e0000000-0000-4000-8000-000000000003","created_at":"<now>","id":"<id 19>","owned":false,"review_has_spoilers":false,"status":"read","user_id":"web","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","edition_id":8003,"entry_id":"<id 19>","finish_precision":1,"finished_on":"2026-03-01","id":"<id 20>","user_id":"web","version":1}
+web: POST /api/reading/entries {"hardcoverBookId":910002,"status":"paused"}
+  asked KamilleBooksByIds {"ids":[910002],"limit":1} web-hardcover-access
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Author 2"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/heron-2","coverUrl":"https://covers.invalid/heron-2","defaultEditionId":null,"hardcoverBookId":910002,"id":"e0000000-0000-4000-8000-000000000002","isbn10":null,"isbn13":null,"pageCount":222,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Heron Two, complete","year":null},"hardcoverLinked":false,"id":"<id 21>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[],"status":"paused","version":1,"visibility":"private"}}
+  ~ books "e0000000-0000-4000-8000-000000000002" null {"audio_seconds":null,"default_edition_id":null,"details_fetched_at":"<now>","first_publication_year":null,"hardcover_slug":null,"page_count":222,"series_name":null,"series_position":null,"subtitle":null,"title":"Heron Two, complete"}
+  + reading_entries {"added_at":"<now>","book_id":"e0000000-0000-4000-8000-000000000002","created_at":"<now>","id":"<id 21>","owned":false,"review_has_spoilers":false,"status":"paused","user_id":"web","version":1,"visibility":"private"}
+web: POST /api/reading/entries {"hardcoverBookId":910007,"status":"read"}
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Author 7"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/gull","coverUrl":"https://covers.invalid/gull","defaultEditionId":8007,"hardcoverBookId":910007,"id":"e0000000-0000-4000-8000-000000000007","isbn10":null,"isbn13":null,"pageCount":700,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Gull","year":null},"hardcoverLinked":false,"id":"e1000000-0000-4000-8000-000000000005","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":null,"entryId":"e1000000-0000-4000-8000-000000000005","finishPrecision":1,"finishedOn":"<today>","id":"e2000000-0000-4000-8000-000000000005","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-02-01","version":2}],"status":"read","version":2,"visibility":"private"}}
+  ~ reading_entries "e1000000-0000-4000-8000-000000000005" null {"added_at":"<now>","deleted_at":null,"status":"read","version":2}
+  ~ reading_sessions "e2000000-0000-4000-8000-000000000005" null {"finish_precision":1,"finished_on":"<today>","version":2}
+web: POST /api/reading/entries {"hardcoverBookId":910007,"status":"paused"}
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Author 7"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/gull","coverUrl":"https://covers.invalid/gull","defaultEditionId":8007,"hardcoverBookId":910007,"id":"e0000000-0000-4000-8000-000000000007","isbn10":null,"isbn13":null,"pageCount":700,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Gull","year":null},"hardcoverLinked":false,"id":"e1000000-0000-4000-8000-000000000005","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[{"editionId":null,"entryId":"e1000000-0000-4000-8000-000000000005","finishPrecision":1,"finishedOn":"<today>","id":"e2000000-0000-4000-8000-000000000005","pausedOn":null,"progressPages":null,"progressPercent":null,"progressSeconds":null,"startedOn":"2026-02-01","version":2}],"status":"read","version":2,"visibility":"private"}}
+new: POST /api/reading/entries {"hardcoverBookId":920001}
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":3600,"authors":["Kit","Kay"],"coverFileId":null,"coverSourceUrl":"https://covers.invalid/kestrel","coverUrl":"https://covers.invalid/kestrel","defaultEditionId":8801,"hardcoverBookId":920001,"id":"<id 13>","isbn10":"0000920018","isbn13":"9780000920010","pageCount":310,"seriesName":"Falcons","seriesPosition":"1.5","slug":"kestrel","subtitle":null,"title":"Kestrel","year":2020},"hardcoverLinked":false,"id":"<id 22>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[],"status":"want_to_read","version":1,"visibility":"private"}}
+  + reading_entries {"added_at":"<now>","book_id":"<id 13>","created_at":"<now>","id":"<id 22>","owned":false,"review_has_spoilers":false,"status":"want_to_read","user_id":"new","version":1,"visibility":"private"}
+new: POST /api/reading/entries {"hardcoverBookId":920006}
+  503 {"error":"Media service unavailable"}
+app: PUT /api/v1/books/920001/status {"date":"2026-03-01","status":"reading"}
+  201 {"addedAt":"<now>","audioSeconds":3600,"authors":["Kit","Kay"],"coverId":"5e11dfd2ba6c7c42b3d6f09513988d92","coverUrl":"https://covers.invalid/kestrel","currentPage":null,"currentSeconds":null,"hardcoverUrl":"https://hardcover.app/books/kestrel","id":"920001","isOwned":false,"isSyncedWithHardcover":false,"isbn13":"9780000920010","lastFinishedOn":null,"lastFinishedOnPrecision":null,"pageCount":310,"privateNotes":null,"progressPercent":0,"rating":null,"reads":[{"currentPage":null,"currentSeconds":null,"finishedOn":null,"finishedOnPrecision":null,"id":"<id 23>","pausedOn":null,"progressPercent":0,"startedOn":"2026-03-01","version":1}],"review":null,"reviewHasSpoilers":false,"series":{"name":"Falcons","position":"1.5"},"status":"reading","subtitle":null,"title":"Kestrel","version":1,"visibility":"private","year":2020}
+  + reading_entries {"added_at":"<now>","book_id":"<id 13>","created_at":"<now>","id":"<id 24>","owned":false,"review_has_spoilers":false,"status":"currently_reading","user_id":"app","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","edition_id":8801,"entry_id":"<id 24>","id":"<id 23>","started_on":"2026-03-01","user_id":"app","version":1}
+app: PUT /api/v1/books/920001/status {"date":"2026-03-01","status":"reading"}
+  201 {"addedAt":"<now>","audioSeconds":3600,"authors":["Kit","Kay"],"coverId":"5e11dfd2ba6c7c42b3d6f09513988d92","coverUrl":"https://covers.invalid/kestrel","currentPage":null,"currentSeconds":null,"hardcoverUrl":"https://hardcover.app/books/kestrel","id":"920001","isOwned":false,"isSyncedWithHardcover":false,"isbn13":"9780000920010","lastFinishedOn":null,"lastFinishedOnPrecision":null,"pageCount":310,"privateNotes":null,"progressPercent":0,"rating":null,"reads":[{"currentPage":null,"currentSeconds":null,"finishedOn":null,"finishedOnPrecision":null,"id":"<id 23>","pausedOn":null,"progressPercent":0,"startedOn":"2026-03-01","version":1}],"review":null,"reviewHasSpoilers":false,"series":{"name":"Falcons","position":"1.5"},"status":"reading","subtitle":null,"title":"Kestrel","version":1,"visibility":"private","year":2020} idempotency-replayed: true
+app: PUT /api/v1/books/920002/status {"date":null,"status":"want_to_read"}
+  asked KamilleBooksByIds {"ids":[920002],"limit":1} app-hardcover-access-2
+  404 {"error":{"code":"not_found","message":"Book not found."}}
+app: PUT /api/v1/books/920003/status {"date":null,"status":"want_to_read"}
+  asked KamilleBooksByIds {"ids":[920003],"limit":1} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: PUT /api/v1/books/920004/status {"date":null,"status":"want_to_read"}
+  asked KamilleBooksByIds {"ids":[920004],"limit":1} app-hardcover-access-2
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+app: PUT /api/v1/books/910008/status {"date":null,"status":"read"}
+  201 {"addedAt":"<now>","audioSeconds":null,"authors":["Author 8"],"coverId":null,"coverUrl":null,"currentPage":null,"currentSeconds":null,"hardcoverUrl":null,"id":"910008","isOwned":false,"isSyncedWithHardcover":false,"isbn13":null,"lastFinishedOn":null,"lastFinishedOnPrecision":null,"pageCount":800,"privateNotes":null,"progressPercent":100,"rating":null,"reads":[],"review":null,"reviewHasSpoilers":false,"series":null,"status":"read","subtitle":null,"title":"Gull Again","version":1,"visibility":"private","year":null}
+  + reading_entries {"added_at":"<now>","book_id":"e0000000-0000-4000-8000-000000000008","created_at":"<now>","id":"<id 25>","owned":false,"review_has_spoilers":false,"status":"read","user_id":"app","version":1,"visibility":"private"}
+app: PUT /api/v1/books/910007/status {"date":"2026-03-02","status":"read"}
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+web: GET /api/reading/search?q=stale%202
+  asked KamilleSearch {"perPage":10,"query":"stale 2"} web-hardcover-access
+  asked web-hardcover-refresh by the app
+  asked KamilleSearch {"perPage":10,"query":"stale 2"} web-hardcover-access-2
+  200 {"results":[{"authors":[],"coverUrl":null,"hardcoverId":920010,"pages":null,"title":"Heron New","year":null}],"source":"provider"}
+  ~ integration_credentials "<id 26>" null {"access_token_enc":"web-hardcover-access-2","expires_at":"<now +2 h>","raw":{"expires_in":7200,"scope":"read write"},"refresh_token_enc":"web-hardcover-refresh-2","token_type":"Bearer"}
+web: GET /api/reading/search?q=revoked
+  asked KamilleSearch {"perPage":10,"query":"revoked"} web-hardcover-access-2
+  asked web-hardcover-refresh-2 by the app
+  asked KamilleSearch {"perPage":10,"query":"revoked"} web-hardcover-access-3
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+  ~ integration_accounts "a0000000-0000-4000-8000-000000000002" null {"last_error":"Reconnect Hardcover","status":"error"}
+  ~ integration_credentials "<id 26>" null {"access_token_enc":"web-hardcover-access-3","expires_at":"<now +2 h>","refresh_token_enc":"web-hardcover-refresh-3"}
+  + notifications {"created_at":"<now>","data":{"provider":"hardcover"},"dedupe_key":"reconnect:hardcover","id":"<id 27>","kind":"reconnectNeeded","user_id":"web"}
+web: GET /api/reading/search?q=heron
+  409 {"error":"Reconnect Hardcover"}
+app: GET /api/v1/books/search?q=stale%203
+  asked KamilleSearch {"perPage":10,"query":"stale 3"} app-hardcover-access-2
+  asked app-hardcover-refresh-2 by the app
+  asked KamilleSearch {"perPage":10,"query":"stale 3"} app-hardcover-access-3
+  200 {"items":[{"authors":[],"coverId":null,"coverUrl":null,"id":"920010","pageCount":null,"status":null,"title":"Heron New","year":null}],"nextCursor":null}
+  ~ integration_credentials "<id 12>" null {"access_token_enc":"app-hardcover-access-3","expires_at":"<now +2 h>","refresh_token_enc":"app-hardcover-refresh-3"}
+app: GET /api/v1/books/search?q=revoked
+  asked KamilleSearch {"perPage":10,"query":"revoked"} app-hardcover-access-3
+  asked app-hardcover-refresh-3 by the app
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+  ~ integration_accounts "b0000000-0000-4000-8000-000000000002" null {"last_error":"Reconnect Hardcover","status":"error"}
+  + notifications {"created_at":"<now>","data":{"provider":"hardcover"},"dedupe_key":"reconnect:hardcover","id":"<id 28>","kind":"reconnectNeeded","user_id":"app"}
+app: GET /api/v1/books/search?q=heron
+  409 {"error":{"code":"hardcover_reconnect","message":"Hardcover has to be connected again, on the website."}}
+
+--- with a token for everybody
+web: GET /api/reading/catalog
+  200 {"available":true}
+new: GET /api/reading/search?q=dozen
+  asked KamilleSearch {"perPage":10,"query":"dozen"} synthetic-catalogue-token
+  200 {"results":[{"authors":[],"coverUrl":null,"hardcoverId":930001,"pages":null,"title":"Dozen 1","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930002,"pages":null,"title":"Dozen 2","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930003,"pages":null,"title":"Dozen 3","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930004,"pages":null,"title":"Dozen 4","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930005,"pages":null,"title":"Dozen 5","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930006,"pages":null,"title":"Dozen 6","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930007,"pages":null,"title":"Dozen 7","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930008,"pages":null,"title":"Dozen 8","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930009,"pages":null,"title":"Dozen 9","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930010,"pages":null,"title":"Dozen 10","year":null}],"source":"provider"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930001,"id":"<id 1>","title":"Dozen 1"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930002,"id":"<id 2>","title":"Dozen 2"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930003,"id":"<id 3>","title":"Dozen 3"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930004,"id":"<id 4>","title":"Dozen 4"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930005,"id":"<id 5>","title":"Dozen 5"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930006,"id":"<id 6>","title":"Dozen 6"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930007,"id":"<id 7>","title":"Dozen 7"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930008,"id":"<id 8>","title":"Dozen 8"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930009,"id":"<id 9>","title":"Dozen 9"}
+  + books {"authors":[],"created_at":"<now>","hardcover_book_id":930010,"id":"<id 10>","title":"Dozen 10"}
+web: GET /api/reading/search?q=%20DOZEN
+  200 {"results":[{"authors":[],"coverUrl":null,"hardcoverId":930001,"pages":null,"title":"Dozen 1","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930010,"pages":null,"title":"Dozen 10","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930002,"pages":null,"title":"Dozen 2","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930003,"pages":null,"title":"Dozen 3","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930004,"pages":null,"title":"Dozen 4","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930005,"pages":null,"title":"Dozen 5","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930006,"pages":null,"title":"Dozen 6","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930007,"pages":null,"title":"Dozen 7","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930008,"pages":null,"title":"Dozen 8","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930009,"pages":null,"title":"Dozen 9","year":null}],"source":"local"}
+app: GET /api/v1/books/search?q=dozen
+  200 {"items":[{"authors":[],"coverId":null,"coverUrl":null,"id":"930001","pageCount":null,"status":null,"title":"Dozen 1","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930002","pageCount":null,"status":null,"title":"Dozen 2","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930003","pageCount":null,"status":null,"title":"Dozen 3","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930004","pageCount":null,"status":null,"title":"Dozen 4","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930005","pageCount":null,"status":null,"title":"Dozen 5","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930006","pageCount":null,"status":null,"title":"Dozen 6","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930007","pageCount":null,"status":null,"title":"Dozen 7","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930008","pageCount":null,"status":null,"title":"Dozen 8","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930009","pageCount":null,"status":null,"title":"Dozen 9","year":null},{"authors":[],"coverId":null,"coverUrl":null,"id":"930010","pageCount":null,"status":null,"title":"Dozen 10","year":null}],"nextCursor":null}
+app: GET /api/v1/books/search?q=heron
+  asked KamilleSearch {"perPage":10,"query":"heron"} synthetic-catalogue-token
+  200 {"items":[{"authors":["Author 2","Another"],"coverId":"e300fcebceaae76012b3ad3a44ceebb4","coverUrl":"https://covers.invalid/heron-2","id":"910002","pageCount":220,"status":"did_not_finish","title":"Heron Two, revised","year":2002},{"authors":["New"],"coverId":null,"coverUrl":null,"id":"920010","pageCount":0,"status":null,"title":"Heron New","year":4000},{"authors":["Changed"],"coverId":null,"coverUrl":null,"id":"910001","pageCount":1,"status":"reading","title":"Heron One of Hardcover","year":null}],"nextCursor":null}
+  ~ books "e0000000-0000-4000-8000-000000000002" null {"audio_seconds":7200,"cover_source_url":"https://covers.invalid/heron-2","first_publication_year":2002,"hardcover_slug":"heron-two","series_name":"Birds","series_position":"2.5","subtitle":"A bird"}
+  + books {"authors":["New"],"created_at":"<now>","hardcover_book_id":920010,"id":"<id 11>","page_count":0,"series_name":"Water","series_position":"Book one","title":"Heron New"}
+new: GET /api/reading/search?q=heron
+  200 {"results":[{"authors":["New"],"coverUrl":null,"hardcoverId":920010,"pages":0,"title":"Heron New","year":null},{"authors":["Author 1"],"coverUrl":"https://covers.invalid/heron-1","hardcoverId":910001,"pages":100,"title":"Heron One","year":null},{"authors":["Author 2"],"coverUrl":"https://covers.invalid/heron-2","hardcoverId":910002,"pages":200,"title":"Heron Two","year":2002}],"source":"local"}
+web: GET /api/reading/search?q=heron
+  200 {"results":[{"authors":["New"],"coverUrl":null,"hardcoverId":920010,"pages":0,"title":"Heron New","year":null},{"authors":["Author 1"],"coverUrl":"https://covers.invalid/heron-1","hardcoverId":910001,"pages":100,"title":"Heron One","year":null},{"authors":["Author 2"],"coverUrl":"https://covers.invalid/heron-2","hardcoverId":910002,"pages":200,"title":"Heron Two","year":2002}],"source":"local"}
+new: GET /api/reading/search?q=revoked
+  asked KamilleSearch {"perPage":10,"query":"revoked"} synthetic-catalogue-token
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+new: GET /api/reading/search?q=revoked
+  asked KamilleSearch {"perPage":10,"query":"revoked"} synthetic-catalogue-token
+  503 {"error":"Catalogue unavailable right now. Try again shortly."}
+app: GET /api/v1/books/search?q=refused
+  asked KamilleSearch {"perPage":10,"query":"refused"} synthetic-catalogue-token
+  503 {"error":{"code":"unavailable","message":"Temporarily unavailable."}}
+new: POST /api/reading/entries {"hardcoverBookId":920005}
+  asked KamilleBooksByIds {"ids":[920005],"limit":1} synthetic-catalogue-token
+  201 {"entry":{"addedAt":"<now>","book":{"audioSeconds":null,"authors":["Ed"],"coverFileId":null,"coverSourceUrl":"http://covers.invalid/merlin","coverUrl":null,"defaultEditionId":8805,"hardcoverBookId":920005,"id":"<id 12>","isbn10":null,"isbn13":null,"pageCount":null,"seriesName":null,"seriesPosition":null,"slug":null,"subtitle":null,"title":"Merlin","year":null},"hardcoverLinked":false,"id":"<id 13>","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"sessions":[],"status":"want_to_read","version":1,"visibility":"private"}}
+  + books {"authors":["Ed"],"cover_source_url":"http://covers.invalid/merlin","created_at":"<now>","default_edition_id":8805,"details_fetched_at":"<now>","hardcover_book_id":920005,"id":"<id 12>","title":"Merlin"}
+  + reading_entries {"added_at":"<now>","book_id":"<id 12>","created_at":"<now>","id":"<id 13>","owned":false,"review_has_spoilers":false,"status":"want_to_read","user_id":"new","version":1,"visibility":"private"}
+web: POST /api/reading/entries {"hardcoverBookId":920006}
+  asked KamilleBooksByIds {"ids":[920006],"limit":1} synthetic-catalogue-token
+  503 {"error":"Media service unavailable"}
+new: GET /api/reading/search?q=more%20new%2017
+  429 {"error":"Too many book searches. Try again in a minute."}
+app: GET /api/v1/books/search?q=more%20app%2018
+  429 {"error":{"code":"rate_limited","message":"Try searching again in a minute."}} retry-after: 60
+[17, 18] more searches before that
+new: GET /api/reading/search?q=dozen
+  200 {"results":[{"authors":[],"coverUrl":null,"hardcoverId":930001,"pages":null,"title":"Dozen 1","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930010,"pages":null,"title":"Dozen 10","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930002,"pages":null,"title":"Dozen 2","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930003,"pages":null,"title":"Dozen 3","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930004,"pages":null,"title":"Dozen 4","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930005,"pages":null,"title":"Dozen 5","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930006,"pages":null,"title":"Dozen 6","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930007,"pages":null,"title":"Dozen 7","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930008,"pages":null,"title":"Dozen 8","year":null},{"authors":[],"coverUrl":null,"hardcoverId":930009,"pages":null,"title":"Dozen 9","year":null}],"source":"local"}
+

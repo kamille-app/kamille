@@ -3,6 +3,7 @@
 //! local server answers for the services. Every other request ends at a proxy that
 //! counts it. `api/parity/ci.sh` prepares the empty database.
 #![cfg(feature = "queue-rehearsal")]
+mod books;
 mod callbacks;
 mod site;
 use serde_json::{Value, json};

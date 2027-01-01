@@ -21,7 +21,7 @@ use std::{
     env,
     process::{Child, Command, Stdio},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering::Relaxed},
     },
     time::{Duration, Instant},
@@ -57,6 +57,9 @@ pub struct Outside {
     sent: Mutex<Vec<String>>,
     /// Whether the person put the GitHub app on a repository.
     pub installed: AtomicBool,
+    /// What Hardcover says about books, for the test that asks. It gets the token and the
+    /// request and returns what to note of it and the reply.
+    pub books: OnceLock<fn(&str, &Value) -> Option<(String, Response)>>,
 }
 impl Outside {
     pub fn take(&self) -> Vec<String> {
@@ -88,6 +91,21 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         .or(parts.headers.get("api-key").map(|v| v.to_str().unwrap()))
         .unwrap_or_default();
     let route = format!("{}{}", parts.method, parts.uri.path().replacen('/', " ", 1));
+    if parts.uri.path().starts_with("/api.hardcover.app/")
+        && let Some(books) = outside.books.get()
+    {
+        let asked = if form.contains_key("grant_type") {
+            json!(form)
+        } else {
+            json.clone()
+        };
+        let Some((note, reply)) = books(token, &asked) else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        let by = if of_app { " by the app" } else { "" };
+        outside.sent.lock().unwrap().push(format!("{note}{by}"));
+        return reply;
+    }
     let mut sent = format!("{route} {token}{}", if of_app { " by the app" } else { "" });
     if let Some(back) = form.get("redirect_uri") {
         sent += &format!(" from {back}");
@@ -221,6 +239,10 @@ impl Drop for Site {
 impl Site {
     /// Start the program on a database with the data of data.sql.
     pub async fn start(workers: bool) -> Self {
+        Self::start_with(workers, &[]).await
+    }
+    /// The same with more settings.
+    pub async fn start_with(workers: bool, settings: &[(&str, &str)]) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
         sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
@@ -270,7 +292,8 @@ impl Site {
             .env("S3_REGION", "auto")
             .env("S3_ENDPOINT", "https://storage.example.test")
             .env("S3_ACCESS_KEY_ID", "synthetic")
-            .env("S3_SECRET_ACCESS_KEY", "synthetic-only");
+            .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
+            .envs(settings.iter().copied());
         for (name, role, password) in [
             ("DATABASE_URL", "reader", "READER_PARITY_DB_PASSWORD"),
             (
