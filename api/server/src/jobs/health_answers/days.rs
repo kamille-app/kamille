@@ -26,18 +26,33 @@ pub(super) const NOT_SET_UP: Group = Group {
     stored: include_str!("whoop-not-set-up.txt"),
     service: Some("whoop"),
     tables: TABLES,
-    scenarios: &[Scenario {
-        name: "no credentials of the service",
-        setup: "",
-        jobs: &[
-            (Poll, ""),
-            (Drain, ASKED),
-            (Drain, ""),
-            (Link, "code"),
-            (Link, "unlink"),
-        ],
-        answer: |_| None,
-    }],
+    scenarios: &[
+        // The first sync by hand in each group is the start of the process.
+        Scenario {
+            name: "somebody who left, when the program starts without credentials",
+            setup: LEFT,
+            jobs: &[(Drain, "")],
+            answer: |_| None,
+        },
+        Scenario {
+            name: "no credentials of the service",
+            setup: "",
+            jobs: &[
+                (Poll, ""),
+                (Drain, ASKED),
+                (Drain, ""),
+                (Link, "code"),
+                (Link, "unlink"),
+            ],
+            answer: |_| None,
+        },
+        Scenario {
+            name: "somebody who left while there were credentials",
+            setup: LEFT,
+            jobs: &[(Poll, "")],
+            answer: |_| None,
+        },
+    ],
 };
 
 fn page(records: Vec<Value>) -> Option<Reply> {
@@ -207,6 +222,13 @@ const GAP: &str = "UPDATE integration_sync_state SET last_incremental_sync_at=cu
 const DISCONNECTED: &str = "UPDATE integration_accounts SET status='revoked',settings='{\"whoopErasurePending\":\"mark\"}'";
 
 const SCENARIOS: &[Scenario] = &[
+    // Before any other sync by hand, because this is the start of the process.
+    Scenario {
+        name: "somebody who left, when the program starts",
+        setup: LEFT,
+        jobs: &[(Drain, "")],
+        answer: small,
+    },
     Scenario {
         name: "everything, nothing new, and then late scores by hand",
         setup: "INSERT INTO user_preferences(user_id,preferences,created_at,updated_at) VALUES('me','{\"timezone\":\"@zone\"}',now(),now())",
@@ -384,7 +406,7 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
-        name: "somebody who left, and whom the database keeps: three tries, a wait, and then",
+        name: "somebody who left, and whom the database keeps for five polls",
         setup: LEFT_AND_KEPT,
         jobs: &[
             (Poll, ""),
@@ -429,6 +451,18 @@ const SCENARIOS: &[Scenario] = &[
         setup: DAYS,
         jobs: &[(Link, "unlink"), (Link, "unlink"), (Link, "code")],
         answer: small,
+    },
+    Scenario {
+        name: "disconnecting, with a service that does not work at first",
+        setup: DAYS,
+        jobs: &[
+            (Link, "unlink"),
+            (Poll, "UPDATE integration_accounts SET updated_at=updated_at-interval '30 minutes'"),
+        ],
+        answer: |ask| match ask.path {
+            "user/access" if ask.job == 0 => Some(Status(503)),
+            _ => small(ask),
+        },
     },
     Scenario {
         name: "disconnecting what is not connected",

@@ -1,3 +1,10 @@
+# somebody who left, when the program starts
+WhoopDrain returns false
+  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -1> 00:00","user_id":"me"}
+  - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
+  - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
+  + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}
 # everything, nothing new, and then late scores by hand
 WhoopPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   {"query":{"limit":"25","start":"<now -129600 min>"},"request":"GET api.prod.whoop.com/developer/v2/cycle","token":"Bearer first"}
@@ -382,27 +389,26 @@ WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<today -1> 00:00","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
   - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
   + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}
-# somebody who left, and whom the database keeps: three tries, a wait, and then
+# somebody who left, and whom the database keeps for five polls
 WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
+WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -1> 00:00","user_id":"me"}
-  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":1,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
-WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
-WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
-  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
-  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":1,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
-  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":2,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
-WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
-  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
-  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":2,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
   + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"whoop-poll","service":"worker"}
-  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":3,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
+  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -2> 00:00","user_id":"me"}
 WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
-  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":3,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now>","user_id":"me"}
-  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":3,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now -60 min>","user_id":"me"}
+  - app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"whoop-poll","service":"worker"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -2> 00:00","user_id":"me"}
+  + app_problems {"count":2,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"whoop-poll","service":"worker"}
+  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -3> 00:00","user_id":"me"}
 WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
-  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
-  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasureFailures":3,"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<now -60 min>","user_id":"me"}
+  - app_problems {"count":2,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"whoop-poll","service":"worker"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -3> 00:00","user_id":"me"}
+  + app_problems {"count":3,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"whoop-poll","service":"worker"}
+  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -4> 23:00","user_id":"me"}
+WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -4> 23:00","user_id":"me"}
   - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
   - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
   + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}
@@ -479,6 +485,20 @@ WhoopLink returns true
   + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"77","id":"first","provider_slug":"whoop","scopes":["read:recovery","read:cycles","read:workout","read:sleep","read:profile","read:body_measurement","offline"],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
   + integration_credentials {"access_token":"renewed","account_id":"first","created_at":"<now>","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","raw":{"expires_in":3600,"scope":"read:recovery read:cycles read:workout read:sleep read:profile read:body_measurement offline"},"refresh_token":"rotated","token_type":"bearer","updated_at":"<now>"}
   + integration_sync_state {"account_id":"first","created_at":"<now>","id":"<id>","mode":"manual","updated_at":"<now>"}
+# disconnecting, with a service that does not work at first
+WhoopLink returns true
+  2 times {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
+  outcome {"result":"ok"}
+  - fitness_progress_entries {"created_at":"<today -3> 00:00","external_id":"one","id":"<id>","origin":"whoop","provider_data":{},"provider_slug":"whoop","recorded_at":"<today -3> 00:00","updated_at":"<today -3> 00:00","user_id":"me"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"connected","updated_at":"<today -30> 00:00","user_id":"me"}
+  - whoop_cycles {"created_at":"<today -3> 00:00","external_id":"1","id":"<id>","local_date":"<today -3>","naps":[],"start_time":"<today -3> 03:10","strain_state":"SCORED","timezone_offset":"-05:00","updated_at":"<today -3> 00:00","user_id":"me","workouts":[]}
+  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"<id>"},"status":"revoked","updated_at":"<now>","user_id":"me"}
+WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"<id>"},"status":"revoked","updated_at":"<now>","user_id":"me"}
+  - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
+  - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
+  + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}
 # disconnecting what is not connected
 WhoopLink returns true
   outcome {"result":"missing"}

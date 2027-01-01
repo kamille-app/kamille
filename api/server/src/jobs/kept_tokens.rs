@@ -28,6 +28,8 @@ pub(super) enum Fault {
     Lost(Cut),
     /// It ends before the save, and another process has newer tokens then.
     Renewed,
+    /// The person connects again while the service answers.
+    Reconnected,
     /// It ends before the save, and another process keeps the account for five seconds then.
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
@@ -39,8 +41,23 @@ pub(super) enum Fault {
     Overtaken,
     /// The database refuses every save for three seconds, and the connection stays.
     Refusing,
+    /// The same for as long as the situation lasts.
+    Never,
     /// The stored access token has no `iv`, so no save could find what to replace.
     Nameless,
+    /// Another process keeps the account for four seconds from the start, so that the job cannot
+    /// read the tokens.
+    Unread,
+    /// The stored tokens were encrypted with another key.
+    Sealed,
+    /// The person deletes the whole account while the service answers.
+    Deleted,
+    /// The service does not work for so many requests for new tokens. Of the others, so many are
+    /// too many for it.
+    Down {
+        tokens: usize,
+        data: usize,
+    },
 }
 /// Too little for a save while another process has the account.
 pub(super) const SHORT: Duration = Duration::from_secs(2);
@@ -92,8 +109,14 @@ struct Provider {
     /// Another process waits for the account, from the next new tokens on.
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
-    refusing: bool,
-    /// Which token that process finds.
+    refusing: Option<&'static str>,
+    /// How many requests for tokens, and how many others, it does not answer.
+    down: (usize, usize),
+    /// The person connects again, at the next new tokens.
+    reconnects: bool,
+    /// The person deletes the account, at the next new tokens.
+    deletes: bool,
+    /// What that process finds, or what became of the account.
     found: Option<String>,
 }
 #[derive(Clone)]
@@ -128,22 +151,44 @@ impl World {
                 .unwrap();
             let sql = "SELECT access_token_enc,access_token_iv FROM integration_credentials";
             let token: (String, String) = sqlx::query_as(sql).fetch_one(&mut *tx).await.unwrap();
-            world.provider.lock().unwrap().found = key().open(&token.0, &token.1);
+            world.provider.lock().unwrap().found = key()
+                .open(&token.0, &token.1)
+                .map(|token| format!("another process finds {token}"));
         });
         *self.other.lock().unwrap() = Some(other);
         // It has to be there before the job goes on.
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
+    /// The person deletes the whole account. This locks as `erase_account` does, and as briefly.
+    async fn delete(&self) {
+        let mut tx = self.owner.begin().await.unwrap();
+        let mut deleted = Ok(());
+        for sql in [
+            "SET LOCAL lock_timeout='3s'",
+            "SELECT FROM integration_accounts WHERE user_id='me' FOR UPDATE",
+            "DELETE FROM \"user\" WHERE id='me'",
+        ] {
+            if deleted.is_ok() {
+                deleted = sqlx::query(sql).execute(&mut *tx).await.map(|_| ());
+            }
+        }
+        tx.commit().await.unwrap();
+        let found = match deleted {
+            Ok(()) => "the account is deleted",
+            Err(_) => "the account cannot be deleted",
+        };
+        self.provider.lock().unwrap().found = Some(found.into());
+    }
     /// The database gives errors, as a function that fails does.
-    async fn refuse(&self) {
-        sqlx::raw_sql(
-            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '3 seconds' AS until;
+    async fn refuse(&self, time: &str) {
+        sqlx::raw_sql(&format!(
+            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '{time}' AS until;
              CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
                IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;
                RETURN NEW;
              END $$;
-             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()",
-        )
+             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()"
+        ))
         .execute(&self.owner)
         .await
         .unwrap();
@@ -174,12 +219,17 @@ impl World {
              FROM integration_accounts a LEFT JOIN integration_credentials c ON c.account_id=a.id",
             S::LEFT
         );
-        let left = sqlx::query_scalar(&sql).fetch_one(&self.owner).await;
-        let mut left: Value = left.unwrap();
+        let left = sqlx::query_scalar(&sql).fetch_optional(&self.owner).await;
+        let Some(mut left): Option<Value> = left.unwrap() else {
+            return "nothing".into();
+        };
         for kind in ["access", "refresh"] {
             let sealed = left[kind].take();
             let token = sealed[0].as_str().zip(sealed[1].as_str());
-            left[kind] = json!(token.map(|(cipher, iv)| key().open(cipher, iv).unwrap()));
+            left[kind] = json!(token.map(|(cipher, iv)| {
+                let token = key().open(cipher, iv);
+                token.unwrap_or_else(|| "of another key".into())
+            }));
         }
         left.to_string()
     }
@@ -188,11 +238,15 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing) = {
+    let (answer, busy, waiting, refusing, reconnects, deletes) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
         provider.asked.push(format!("new tokens with {refresh}"));
+        if provider.down.0 > 0 {
+            provider.down.0 -= 1;
+            return (StatusCode::SERVICE_UNAVAILABLE, Json(Value::Null));
+        }
         if !known {
             let (status, body) = S::REFUSED;
             let status = StatusCode::from_u16(status).unwrap();
@@ -202,16 +256,41 @@ async fn token<S: Service>(
         let name = provider.renewed.to_string();
         let answer = json!({"access_token":format!("access {name}"),
             "refresh_token":format!("refresh {name}"),"expires_in":21600});
-        provider.newest = name;
+        let reconnects = std::mem::take(&mut provider.reconnects);
+        provider.newest = if reconnects {
+            "of the new connection".into()
+        } else {
+            name
+        };
         let waiting = std::mem::take(&mut provider.waiting);
-        let refusing = std::mem::take(&mut provider.refusing);
-        (answer, provider.busy.take(), waiting, refusing)
+        let refusing = provider.refusing.take();
+        let deletes = std::mem::take(&mut provider.deletes);
+        (
+            answer,
+            provider.busy.take(),
+            waiting,
+            refusing,
+            reconnects,
+            deletes,
+        )
     };
-    if refusing {
-        world.refuse().await;
+    if let Some(time) = refusing {
+        world.refuse(time).await;
     }
     if waiting {
         world.wait().await;
+    }
+    if reconnects {
+        world.store("of the new connection", 6).await;
+        for sql in [
+            "UPDATE integration_credentials SET id=gen_random_uuid()",
+            "UPDATE integration_accounts SET status='connected',settings='{}'",
+        ] {
+            sqlx::query(sql).execute(&world.owner).await.unwrap();
+        }
+    }
+    if deletes {
+        world.delete().await;
     }
     if let Some(time) = busy {
         world.keep(time).await;
@@ -226,6 +305,10 @@ async fn data<S: Service>(
     let path = request.uri().path().trim_start_matches(S::DATA);
     let mut provider = world.provider.lock().unwrap();
     provider.asked.push(format!("{path} with {token}"));
+    if provider.down.1 > 0 {
+        provider.down.1 -= 1;
+        return Err(StatusCode::TOO_MANY_REQUESTS);
+    }
     if token != format!("Bearer access {}", provider.newest) {
         return Err(StatusCode::UNAUTHORIZED);
     }
@@ -256,11 +339,31 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
             .await
             .unwrap();
     }
+    if situation.fault == Fault::Sealed {
+        let other = Key::parse("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=").unwrap();
+        let (refresh, nonce) = other.seal("refresh 0").unwrap();
+        sqlx::query("UPDATE integration_credentials SET refresh_token_enc=$1,refresh_token_iv=$2")
+            .bind(refresh)
+            .bind(nonce)
+            .execute(&world.owner)
+            .await
+            .unwrap();
+    }
     *world.provider.lock().unwrap() = Provider {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
-        refusing: situation.fault == Fault::Refusing,
+        reconnects: situation.fault == Fault::Reconnected,
+        deletes: situation.fault == Fault::Deleted,
+        refusing: match situation.fault {
+            Fault::Refusing => Some("3 seconds"),
+            Fault::Never => Some("1 day"),
+            _ => None,
+        },
+        down: match situation.fault {
+            Fault::Down { tokens, data } => (tokens, data),
+            _ => (0, 0),
+        },
         ..Provider::default()
     };
 }
@@ -273,6 +376,9 @@ async fn play<S: Service>(
     all: &Situation<S::Step>,
 ) -> String {
     prepare::<S>(world, all).await;
+    if all.fault == Fault::Unread {
+        world.keep(Duration::from_secs(4)).await;
+    }
     let cut = match all.fault {
         Fault::Lost(cut) => Some(cut),
         Fault::Renewed | Fault::LostAndBusy | Fault::Overtaken => Some(Cut::Before),
@@ -320,7 +426,7 @@ async fn play<S: Service>(
             other.await.unwrap();
         }
         if let Some(found) = world.provider.lock().unwrap().found.take() {
-            told += &format!("  another process finds {found}\n");
+            told += &format!("  {found}\n");
         }
     }
     told

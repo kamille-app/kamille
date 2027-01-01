@@ -929,6 +929,8 @@ token at once, so one failed save can cost the person the connection. `save` rep
   short transaction of its own. What else the first transaction had changed would be lost then,
   although the tokens are saved. So nothing but that one statement can run in it. The statement
   itself must not change anything.
+  A disconnect is different: it reads the tokens without keeping the lock. The person may be
+  deleting the whole account, and that waits for the lock for three seconds only.
 - **Never write over newer tokens.** The SQL function replaces only the tokens that were read,
   which it knows by the `iv` of the access token. If it changes nothing, the try reads again and
   lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these

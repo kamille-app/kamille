@@ -1,4 +1,5 @@
 use super::*;
+use std::time::SystemTime;
 
 fn grant(key: &Key, j: &Value) -> Option<String> {
     let raw = key.open(j["cipher"].as_str()?, j["nonce"].as_str()?)?;
@@ -75,6 +76,13 @@ async fn replaced(api: &Provider, v: &Value) -> Result<()> {
     Ok(())
 }
 pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
+    if link {
+        disconnect::due(db).await;
+    } else {
+        // WHOOP may take long to answer. A sync by hand can wait for that, and a person who
+        // connects cannot.
+        disconnect::at_start(db).await?;
+    }
     let sql = if link {
         "SELECT public.kamille_worker_whoop_claim_link()"
     } else {
@@ -107,20 +115,29 @@ pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
         Some(api) if j["operation"] == "link" => exchange(api, &j).await.unwrap_or_default(),
         _ => Value::Null,
     };
+    let now = SystemTime::now();
     let extra =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_whoop_link($1,$2)")
             .bind(id)
             .bind(data)
             .fetch_one(db)
             .await?;
-    if let (Some(api), Some(extra)) = (api, extra) {
-        if extra["mark"].is_string() {
-            let account =
-                serde_json::from_value(extra["account"].clone()).map_err(|_| Error::Failed)?;
-            erase(db, &api, account, &extra).await?;
-        } else if extra["refresh"].is_string() && replaced(&api, &extra).await.is_err() {
-            tracing::warn!("Could not revoke previous WHOOP authorization")
+    let Some(extra) = extra else {
+        return Ok(true);
+    };
+    if let Some(mark) = text(&extra["mark"]) {
+        let account =
+            serde_json::from_value(extra["account"].clone()).map_err(|_| Error::Failed)?;
+        disconnect::begin(account, mark, now);
+        match &api {
+            Some(api) => disconnect::finish(db, api, account, mark.into()).await,
+            None => disconnect::forget(db, (account, mark.into()), Saves::none(account)).await,
         }
+    } else if let Some(api) = &api
+        && extra["refresh"].is_string()
+        && replaced(api, &extra).await.is_err()
+    {
+        tracing::warn!("Could not revoke previous WHOOP authorization")
     }
     Ok(true)
 }
