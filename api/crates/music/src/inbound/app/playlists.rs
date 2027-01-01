@@ -2,15 +2,19 @@ use super::*;
 use crate::{
     core::{
         playlists::{
-            LIKED, LIST, TRACKS, decode, encode, liked, playlist, recent_key, track, tracks_state,
+            LIKED, LIST, TRACKS, Track, decode, encode, liked, playlist, recent_key, track,
+            tracks_state,
         },
         search::{fold, words},
-        time::{expiry, now},
     },
     outbound::cache::scan,
 };
 use axum::extract::Path;
-use kamille_platform::reply::{invalid, not_found};
+use chrono::Utc;
+use kamille_platform::{
+    database::Error,
+    reply::{invalid, not_found},
+};
 use kamille_shared::{
     pagination::{cursor_issue, limit, param},
     text::js_trim,
@@ -74,7 +78,7 @@ pub(super) async fn list(
     };
     let metadata = reads::playlists(&pool, &user.id, &cache.binding)
         .await
-        .map_err(failure)?;
+        .map_err(ApiError::mobile)?;
     let assets = cache
         .resources(
             metadata
@@ -83,8 +87,8 @@ pub(super) async fn list(
                 .filter(|id| *id != LIKED),
         )
         .await
-        .map_err(failure)?;
-    let mut hits = HashMap::<String, (usize, Value)>::new();
+        .map_err(ApiError::mobile)?;
+    let mut hits = HashMap::<String, (usize, Track)>::new();
     if !page.words.is_empty() {
         let readable = metadata
             .iter()
@@ -92,41 +96,43 @@ pub(super) async fn list(
             .map(|(id, _)| id.as_str())
             .collect::<std::collections::HashSet<_>>();
         if !readable.is_empty() {
-            scan(&cache, None, &page.words, 0, |id, row| {
-                if readable.contains(id) && row["name"].as_str().is_some_and(|s| !s.is_empty()) {
-                    hits.entry(id.to_owned()).or_insert((0, row)).0 += 1;
+            scan(&cache, None, &page.words, 0, |id, track| {
+                if readable.contains(id) && track.named() {
+                    hits.entry(id.to_owned()).or_insert((0, track)).0 += 1;
                 }
             })
             .await
-            .map_err(failure)?;
+            .map_err(ApiError::mobile)?;
         }
     }
+    let now = Utc::now().timestamp_millis();
     let mut total = 0;
     let mut items = Vec::new();
     for (id, read) in metadata {
         let raw = if id == LIKED {
-            liked(&read, cache.ttl())
-        } else if let Some(item) = assets.get("playlist", &id) {
-            item
+            liked(Some(&read), cache.ttl(), now)
+        } else if let Some(found) = assets.get("playlist", &id, now) {
+            found.item
         } else {
             continue;
         };
-        let Some(mut item) = playlist(&raw, &read, cache.library, false) else {
+        let Some(mut item) = playlist(&raw, &read, cache.library, false, now) else {
             continue;
         };
+        let ready = tracks_state(id == LIKED, cache.library, &read) == "ready";
         // Never reveal even a search match for a playlist whose access ended.
         let hit = hits
             .remove(&id)
-            .filter(|(_, row)| item["tracksState"] == "ready" && expiry(row) > now());
+            .filter(|(_, track)| ready && track.expires_at > now);
         if hit.is_none() && !page.words.is_empty() {
-            let title = fold(item["name"].as_str().unwrap_or_default());
+            let title = fold(&raw.details.name);
             if !page.words.iter().all(|word| title.contains(word)) {
                 continue;
             }
         }
         if total >= page.offset && items.len() < page.limit {
             item["match"] =
-                json!(hit.map(|(count, row)| json!({"count":count,"track":track(&row)})));
+                json!(hit.map(|(count, found)| json!({"count":count,"track":track(&found)})));
             items.push(item);
         }
         total += 1;
@@ -164,35 +170,39 @@ pub(super) async fn detail(
     }
     let read = reads::playlist(&pool, &user.id, &cache.binding, &id)
         .await
-        .map_err(failure)?;
-    let Some(stored) = read["stored"].as_u64() else {
+        .map_err(ApiError::mobile)?;
+    let Some(read) = read else {
         return Ok(missing());
     };
+    let now = Utc::now().timestamp_millis();
     let raw = if id == LIKED {
-        liked(&read, cache.ttl())
+        liked(Some(&read), cache.ttl(), now)
     } else {
-        let assets = cache.resources([id.as_str()]).await.map_err(failure)?;
-        let Some(item) = assets.get("playlist", &id) else {
+        let assets = cache
+            .resources([id.as_str()])
+            .await
+            .map_err(ApiError::mobile)?;
+        let Some(found) = assets.get("playlist", &id, now) else {
             return Ok(missing());
         };
-        item
+        found.item
     };
-    let updating = read["refreshing"] == true || read["count"].as_u64().is_some_and(|n| n > stored);
     let (items, total) = if tracks_state(id == LIKED, cache.library, &read) == "ready" {
-        tracks(&cache, &id, &page, stored as usize)
+        tracks(&cache, &id, &page, read.stored as usize)
             .await
-            .map_err(failure)?
+            .map_err(ApiError::mobile)?
     } else {
         (Vec::new(), 0)
     };
-    let Some(playlist) = playlist(&raw, &read, cache.library, true) else {
+    let now = Utc::now().timestamp_millis();
+    let Some(playlist) = playlist(&raw, &read, cache.library, true, now) else {
         return Ok(missing());
     };
     present(
         &cache,
         json!({
             "playlist": playlist,
-            "isUpdating": updating,
+            "isUpdating": read.updating(),
             "items": items,
             "total": total,
             "nextCursor": page.next(TRACKS, total),
@@ -248,14 +258,9 @@ async fn tracks(
         })
         .await?;
     }
-    Ok((
-        tracks
-            .iter()
-            .filter(|v| expiry(v) > now())
-            .map(track)
-            .collect(),
-        total,
-    ))
+    let now = Utc::now().timestamp_millis();
+    let shown = tracks.iter().filter(|track| track.expires_at > now);
+    Ok((shown.map(track).collect(), total))
 }
 
 #[cfg(test)]

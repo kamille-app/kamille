@@ -11,12 +11,14 @@ pub(super) async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    let connection = reads::sharing(&pool, &user.id).await.map_err(failure)?;
-    Ok(match connection {
-        Some((status, playlists, liked)) if status == "connected" => {
-            Json(sharing_body(playlists, liked)).into_response()
+    let sharing = reads::sharing(&pool, &user.id)
+        .await
+        .map_err(ApiError::mobile)?;
+    Ok(match sharing {
+        Some(sharing) if sharing.status == "connected" => {
+            Json(sharing_body(sharing.switches)).into_response()
         }
-        Some((status, ..)) if status == "error" => reconnect(),
+        Some(sharing) if sharing.status == "error" => reconnect(),
         None => not_connected(),
         _ => StatusCode::NO_CONTENT.into_response(),
     })
@@ -68,7 +70,7 @@ pub(super) async fn change(
                 "This Idempotency-Key belongs to another request.",
             );
         }
-        Err(error) => return failure(error).into_response(),
+        Err(error) => return ApiError::mobile(error).into_response(),
     };
     let mut reply = read(state, user).await.into_response();
     if replayed && reply.status().is_success() {

@@ -1,6 +1,5 @@
 //! Searching songs as people type them: without accents, case or order of words.
-use kamille_shared::json::rows;
-use serde_json::Value;
+use super::playlists::Track;
 use std::sync::LazyLock;
 use unicode_normalization::UnicodeNormalization;
 
@@ -32,16 +31,13 @@ pub(crate) fn words(input: &str) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
-pub(crate) fn matches(view: &Value, words: &[String]) -> bool {
-    let mut text = vec![view["name"].as_str().unwrap_or_default()];
-    text.extend(
-        rows(&view["artists"])
-            .iter()
-            .filter_map(|a| a["name"].as_str()),
-    );
+pub(crate) fn matches(track: &Track, words: &[String]) -> bool {
+    let mut text = vec![track.name.as_deref().unwrap_or_default()];
+    text.extend(track.artists.iter().map(|artist| artist.name.as_str()));
+    let album = track.album.as_ref().map(|album| album.name.as_str());
     text.extend([
-        view["album"]["name"].as_str().unwrap_or_default(),
-        view["show"].as_str().unwrap_or_default(),
+        album.unwrap_or_default(),
+        track.show.as_deref().unwrap_or_default(),
     ]);
     let text = fold(&text.join(" \u{1} "));
     words.iter().all(|w| text.contains(w))
@@ -50,10 +46,15 @@ pub(crate) fn matches(view: &Value, words: &[String]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use crate::core::playlists::Link;
     #[test]
     fn search_words_can_match_different_fields() {
-        let track = json!({"name":"Beyoncé","artists":[{"name":"MØ"}],"album":{"name":"Straße"}});
+        let track = Track {
+            name: Some("Beyoncé".into()),
+            artists: vec![Link::named("MØ".into())],
+            album: Some(Link::named("Straße".into())),
+            ..Default::default()
+        };
         assert!(matches(&track, &words("Beyo\0nce  MO strasse")));
         assert!(!matches(&track, &words("beyonce missing")));
         assert_eq!(

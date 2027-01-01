@@ -1,23 +1,43 @@
 //! What the feed may show, as the website and the app read it.
 use serde_json::{Value, json};
 
-pub(crate) fn feed_body(settings: Option<(bool, Option<bool>)>) -> Value {
-    let (playlists, liked) = settings.unwrap_or_default();
+/// Whether the feed shows playlists and liked songs. Liked songs follow the
+/// playlists until they have a switch of their own.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Switches {
+    pub playlists: bool,
+    pub liked: Option<bool>,
+}
+impl Switches {
+    fn liked(self) -> bool {
+        self.liked.unwrap_or(self.playlists)
+    }
+}
+
+/// The state of a connection, and what it shares.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Sharing {
+    pub status: String,
+    pub switches: Switches,
+}
+
+pub(crate) fn feed_body(connected: Option<Switches>) -> Value {
+    let switches = connected.unwrap_or_default();
     json!({
-        "connected": settings.is_some(),
-        "enabled": playlists,
+        "connected": connected.is_some(),
+        "enabled": switches.playlists,
         "likedSongs": {
-            "enabled": liked.unwrap_or(playlists),
-            "followsPlaylists": liked.is_none()
+            "enabled": switches.liked(),
+            "followsPlaylists": switches.liked.is_none()
         }
     })
 }
 
-pub(crate) fn sharing_body(playlists: bool, liked: Option<bool>) -> Value {
+pub(crate) fn sharing_body(switches: Switches) -> Value {
     json!({
-        "sharesPlaylists": playlists,
-        "sharesLikedSongs": liked.unwrap_or(playlists),
-        "likedSongsFollowPlaylists": liked.is_none(),
+        "sharesPlaylists": switches.playlists,
+        "sharesLikedSongs": switches.liked(),
+        "likedSongsFollowPlaylists": switches.liked.is_none(),
     })
 }
 
@@ -35,7 +55,7 @@ mod tests {
         );
         for playlists in [false, true] {
             for liked in [None, Some(false), Some(true)] {
-                let body = feed_body(Some((playlists, liked)));
+                let body = feed_body(Some(Switches { playlists, liked }));
                 assert_eq!(body["connected"], true);
                 assert_eq!(body["enabled"], playlists);
                 assert_eq!(body["likedSongs"]["enabled"], liked.unwrap_or(playlists));
@@ -48,7 +68,7 @@ mod tests {
     fn only_an_unset_liked_songs_switch_inherits() {
         for playlists in [false, true] {
             for liked in [None, Some(false), Some(true)] {
-                let body = sharing_body(playlists, liked);
+                let body = sharing_body(Switches { playlists, liked });
                 assert_eq!(body["sharesPlaylists"], playlists);
                 assert_eq!(body["sharesLikedSongs"], liked.unwrap_or(playlists));
                 assert_eq!(body["likedSongsFollowPlaylists"], liked.is_none());

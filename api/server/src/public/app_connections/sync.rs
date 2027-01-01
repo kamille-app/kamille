@@ -110,7 +110,8 @@ async fn request(
         }
     };
     if surface == Surface::Music {
-        return kamille_music::music_status(&writer, &user.id).await;
+        let status = kamille_music::music_status(&writer, &user.id).await;
+        return Ok(Json(status.map_err(ApiError::mobile)?).into_response());
     }
     let Some(mut connection) = mobile_settings::direct_connections(
         &reader,

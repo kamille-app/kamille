@@ -18,7 +18,6 @@ chrono = { workspace = true }
 regex = { workspace = true }
 reqwest = { workspace = true }
 sea-orm = { workspace = true }
-sea-query-binder = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true }
