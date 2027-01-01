@@ -1,21 +1,62 @@
 //! Redis/BullMQ maintenance consumers. Never compete with the Bun consumer
 //! of the mixed queue: BullMQ claims the job before it knows its name.
-mod book_cache;
-mod calendar;
+
+// By feature, as in main.rs.
+
+// The server itself, or several features
 pub mod catalogue;
-pub mod check_ins;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod consumers;
-mod covers;
 pub mod effects;
-mod exercise_link;
-mod github;
-mod hardcover;
-mod hevy;
-mod library_connection;
 pub mod push;
 pub mod schedules;
+pub mod storage;
+mod summaries;
+
+// connections
+mod library_connection;
+
+// books
+mod book_cache;
+mod covers;
+mod hardcover;
+
+// watching
+mod tmdb;
+
+// social
 mod social;
+
+// health
+mod calendar;
+mod whoop;
+
+// fitness
+mod exercise_link;
+mod hevy;
+mod strava;
+
+// nutrition
+pub mod check_ins;
+
+// productivity
+mod github;
+mod todoist;
+#[cfg(feature = "queue-rehearsal")]
+pub use todoist::rehearse_refresh;
+
+use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
+use kamille_platform::{
+    jobs::{poll_problem, prune},
+    settings,
+};
+use serde_json::{Value, json};
+use sqlx::{
+    ConnectOptions, PgConnection, PgPool,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
+use std::{env, str::FromStr, sync::Arc, time::Duration};
+use tokio::task::JoinHandle;
 
 pub async fn notify_devices(item: &Value) {
     if !item["devices"].as_array().is_some_and(|d| !d.is_empty())
@@ -37,28 +78,6 @@ pub async fn notify_devices(item: &Value) {
         tracing::warn!("notification push enqueue failed");
     }
 }
-
-pub mod storage;
-mod strava;
-mod summaries;
-mod tmdb;
-mod todoist;
-#[cfg(feature = "queue-rehearsal")]
-pub use todoist::rehearse_refresh;
-mod whoop;
-
-use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
-use kamille_platform::{
-    jobs::{poll_problem, prune},
-    settings,
-};
-use serde_json::{Value, json};
-use sqlx::{
-    ConnectOptions, PgConnection, PgPool,
-    postgres::{PgConnectOptions, PgPoolOptions},
-};
-use std::{env, str::FromStr, sync::Arc, time::Duration};
-use tokio::task::JoinHandle;
 
 // For calendar/client.rs.
 use kamille_platform::outside::service;
@@ -227,12 +246,9 @@ async fn execute(
     conn: &RedisConnectionOptions,
 ) -> Result<Value, ()> {
     match name {
-        "github-poll" => github::poll(db, conn).await,
-        "check-in-notify" => check_ins::run(db, q, plans).await,
+        // The server itself, or several features
         "storage-erasure" => storage::run(db, store).await,
         "notification-prune" => notifications(db).await,
-        "weather-finalize" => weather(db).await,
-        "apple-health-erasure" => erase_health(db).await,
         "idempotency-key-prune" => {
             let deleted = prune(db, "idempotency", 5000, usize::MAX)
                 .await
@@ -252,10 +268,6 @@ async fn execute(
                 .ok();
             Ok(json!({"deleted":deleted,"oauthClients":clients}))
         }
-        "spotify-cleanup" => {
-            prune(db, "spotify", i64::MAX, 1).await.map_err(|_| ())?;
-            Ok(Value::Null)
-        }
         "expired-row-prune" => {
             let mut result = json!({});
             let mut failed = false;
@@ -271,6 +283,18 @@ async fn execute(
             result["jobHistory"] = history(conn).await?;
             if failed { Err(()) } else { Ok(result) }
         }
+        // music
+        "spotify-cleanup" => {
+            prune(db, "spotify", i64::MAX, 1).await.map_err(|_| ())?;
+            Ok(Value::Null)
+        }
+        // health
+        "weather-finalize" => weather(db).await,
+        "apple-health-erasure" => erase_health(db).await,
+        // nutrition
+        "check-in-notify" => check_ins::run(db, q, plans).await,
+        // productivity
+        "github-poll" => github::poll(db, conn).await,
         _ => Err(()),
     }
 }
@@ -285,25 +309,7 @@ async fn report_failure(db: &PgPool, job: &Job, error: &bullmq::Error) {
 }
 
 async fn record_problem(db: &PgPool, name: &str) {
-    let safe = if schedules::native(name)
-        || matches!(
-            name,
-            "media-catalog-warm"
-                | "hardcover-catalog"
-                | "hardcover-covers"
-                | "food-pictures"
-                | "push-alert"
-                | "push-badge"
-                | "check-in-alert"
-                | "github-sync"
-                | "todoist-push"
-                | "hardcover-push"
-                | "hevy-export"
-                | "goodreads-match"
-                | "goodreads-import"
-                | "letterboxd-match"
-                | "letterboxd-import"
-        ) {
+    let safe = if schedules::listed(name) {
         name
     } else {
         "unknown"
@@ -620,68 +626,51 @@ pub async fn launch(
             let plans = plans.clone();
             let conn = conn.clone();
             async move {
-                if hardcover::imports::enabled()
-                    && matches!(job.name(), "goodreads-match" | "goodreads-import")
-                {
-                    let result = hardcover::imports::run(&db, &queue, &push, send_push, &job).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                let event = match job.name() {
+                    // music
+
+                    // connections
+
+                    // books
+                    "hardcover-catalog" => Some(book_cache::run(&db, job.data()).await),
+                    "hardcover-covers" => {
+                        Some(covers::run(&db, &queue, store.as_ref(), job.data()).await)
                     }
-                    return result;
-                }
-                if tmdb::letterboxd::enabled()
-                    && matches!(job.name(), "letterboxd-match" | "letterboxd-import")
-                {
-                    let result = tmdb::letterboxd::run(&db, &queue, &push, send_push, &job).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    "hardcover-push" if hardcover::library::enabled() => {
+                        Some(hardcover::library::push(&db, &queue, job.data()).await)
                     }
-                    return result;
-                }
-                if hardcover::library::enabled() && job.name() == "hardcover-push" {
-                    let result = hardcover::library::push(&db, &queue, job.data()).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    // watching
+
+                    // imports
+                    "goodreads-match" | "goodreads-import" if hardcover::imports::enabled() => {
+                        Some(hardcover::imports::run(&db, &queue, &push, send_push, &job).await)
                     }
-                    return result;
-                }
-                if todoist::enabled() && job.name() == "todoist-push" {
-                    let result = todoist::run(&db, &queue, &job).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    "letterboxd-match" | "letterboxd-import" if tmdb::letterboxd::enabled() => {
+                        Some(tmdb::letterboxd::run(&db, &queue, &push, send_push, &job).await)
                     }
-                    return result;
-                }
-                if hevy::enabled() && job.name() == "hevy-export" {
-                    let result = hevy::run(&db, &queue, job.data()).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    // social
+
+                    // health
+
+                    // fitness
+                    "hevy-export" if hevy::enabled() => {
+                        Some(hevy::run(&db, &queue, job.data()).await)
                     }
-                    return result;
-                }
-                if github::enabled() && job.name() == "github-sync" {
-                    let result = github::run(&db, &queue, job.data()).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    // nutrition
+                    "check-in-alert" => {
+                        Some(check_ins::alert(&db, &push, &mut job, send_push).await)
                     }
-                    return result;
-                }
-                if job.name() == "hardcover-catalog" {
-                    let result = book_cache::run(&db, job.data()).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    // productivity
+                    "github-sync" if github::enabled() => {
+                        Some(github::run(&db, &queue, job.data()).await)
                     }
-                    return result;
-                }
-                if job.name() == "hardcover-covers" {
-                    let result = covers::run(&db, &queue, store.as_ref(), job.data()).await;
-                    if let Err(error) = &result {
-                        report_failure(&db, &job, error).await;
+                    "todoist-push" if todoist::enabled() => {
+                        Some(todoist::run(&db, &queue, &job).await)
                     }
-                    return result;
-                }
-                if job.name() == "check-in-alert" {
-                    let result = check_ins::alert(&db, &push, &mut job, send_push).await;
+                    // identity
+                    _ => None,
+                };
+                if let Some(result) = event {
                     if let Err(error) = &result {
                         report_failure(&db, &job, error).await;
                     }
@@ -694,26 +683,34 @@ pub async fn launch(
                     return Err(error);
                 }
                 let attempt = job.attempts_made() + 1;
-                let result = if name == "summary-emails" {
-                    summaries::poll(&db).await
-                } else if name == "hevy-poll" {
-                    hevy::import::poll(&db).await
-                } else if name == "hardcover-poll" {
-                    hardcover::library::poll(&db, &queue).await
-                } else if name == "todoist-poll" {
-                    todoist::poll(&db).await
-                } else if name == "spotify-poll" {
-                    kamille_music::poll(&db).await
-                } else if name == "strava-poll" {
-                    strava::poll(&db, store.as_ref()).await
-                } else if name == "whoop-poll" {
-                    whoop::poll(&db).await
-                } else if name == "google-calendar-poll" {
-                    calendar::poll(&db).await
-                } else if name == "tmdb-catalog-refresh" {
-                    tmdb::daily::run(&db, &push, send_push).await
-                } else {
-                    execute(plans.as_ref(), &queue, store.as_ref(), name, &db, &conn).await
+                let result = match name {
+                    "summary-emails" => summaries::poll(&db).await,
+                    // music
+                    "spotify-poll" => kamille_music::poll(&db).await,
+                    // connections
+
+                    // books
+                    "hardcover-poll" => hardcover::library::poll(&db, &queue).await,
+                    // watching
+                    "tmdb-catalog-refresh" => tmdb::daily::run(&db, &push, send_push).await,
+                    // imports
+
+                    // social
+
+                    // health
+                    "google-calendar-poll" => calendar::poll(&db).await,
+                    "whoop-poll" => whoop::poll(&db).await,
+                    // fitness
+                    "hevy-poll" => hevy::import::poll(&db).await,
+                    "strava-poll" => strava::poll(&db, store.as_ref()).await,
+                    // nutrition
+
+                    // productivity
+                    "todoist-poll" => todoist::poll(&db).await,
+                    // identity
+
+                    // Small jobs of the server and of several features
+                    _ => execute(plans.as_ref(), &queue, store.as_ref(), name, &db, &conn).await,
                 };
                 tracing::info!(name, attempt, ok = result.is_ok(), "maintenance job");
                 let result = result.map_err(|_| {

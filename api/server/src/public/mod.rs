@@ -1,57 +1,81 @@
 //! The HTTP routes of the API. Only mount handlers whose input and output
 //! match the client contract.
-mod account;
-pub(crate) mod app_account;
-mod app_books;
-mod app_connections;
-pub(crate) mod app_fitness;
+// By feature, as in main.rs.
+
+// The server itself, or several features
 mod app_home;
-pub(crate) mod app_imports;
-pub(crate) mod app_nutrition;
-mod app_social;
-mod app_tasks;
-mod app_watching;
 mod bootstrap;
 mod browser;
-mod connectors;
-mod consent;
-use kamille_api::integration_key as crypto;
 mod external;
+mod features;
 mod files;
-pub(crate) use files::FileStore;
-pub(crate) use files::{book_cover, loadable};
-mod fitness;
-pub(crate) mod integrations;
-mod mcp;
-mod media;
-mod oauth;
-mod picture_changes;
-mod pictures;
-pub(crate) mod social;
-mod streak;
-mod uploads;
-mod weather;
-mod week;
-pub(crate) use streak::account_day;
 #[cfg(test)]
 mod inventory;
-mod lane;
 mod limits;
+mod mcp;
+mod media;
 mod network;
 pub(crate) mod notifications;
-mod nutrition_routes;
 #[cfg(test)]
 mod path_rules;
-pub(crate) use nutrition_routes::food_picture_work;
+mod picture_changes;
+mod pictures;
 mod preferences;
 mod readiness;
+mod streak;
+mod uploads;
+mod week;
+use kamille_api::integration_key as crypto;
+pub(crate) use {
+    files::{FileStore, book_cover, loadable},
+    streak::account_day,
+};
+
+// connections
+mod app_connections;
+pub(crate) mod integrations;
+
+// books
+mod app_books;
+
+// watching
+mod app_watching;
+
+// imports
+pub(crate) mod app_imports;
+
+// social
+mod app_social;
+pub(crate) mod social;
+
+// health
+mod weather;
+
+// fitness
+pub(crate) mod app_fitness;
+mod fitness;
+
+// nutrition
+pub(crate) mod app_nutrition;
+mod nutrition_routes;
+pub(crate) use nutrition_routes::food_picture_work;
+
+// productivity
+mod app_tasks;
+mod lane;
 mod task_reads;
 mod task_routes;
-pub(crate) use task_routes::comments::display as display_comment;
+pub(crate) use task_routes::{comments::display as display_comment, history as task_history};
 
-pub(crate) use task_routes::history as task_history;
+// identity
+mod account;
+pub(crate) mod app_account;
+mod connectors;
+mod consent;
+mod oauth;
 
-use crate::{User, database, mobile, mobile_nutrition, mobile_tasks, settings, task_views, tasks};
+// The modules of one feature are named where they are used.
+use crate::{User, database, mobile, settings};
 use axum::{
     Extension, Router,
     body::{Body, to_bytes},
@@ -89,12 +113,12 @@ fn task_api() -> Router<PgPool> {
     task_routes::routes()
         .route("/api/tasks", get(task_reads::list))
         .route("/api/tasks/projects", get(task_reads::projects))
-        .route("/api/tasks/sections", get(tasks::sections))
-        .route("/api/tasks/search", get(mobile_tasks::web_search))
-        .route("/api/tasks/{id}", get(task_views::task))
-        .route("/api/tasks/labels", get(tasks::labels))
-        .route("/api/tasks/filters", get(tasks::filters))
-        .route("/api/tasks/view-options", get(tasks::view_options))
+        .route("/api/tasks/sections", get(crate::tasks::sections))
+        .route("/api/tasks/search", get(crate::mobile_tasks::web_search))
+        .route("/api/tasks/{id}", get(crate::task_views::task))
+        .route("/api/tasks/labels", get(crate::tasks::labels))
+        .route("/api/tasks/filters", get(crate::tasks::filters))
+        .route("/api/tasks/view-options", get(crate::tasks::view_options))
 }
 
 pub fn router(
@@ -116,14 +140,17 @@ pub fn router(
         .merge(uploads::routes())
         .merge(picture_changes::routes())
         .merge(media::routes().layer(Extension(pool.clone())))
-        .merge(kamille_music::web_routes())
+        .merge(features::web())
+        // fitness
         .merge(fitness::routes())
         .merge(
             account::routes()
                 .layer(Extension(identity.clone()))
                 .layer(Extension(access.limits.clone()))
                 .merge(crate::account::routes())
+                // social
                 .merge(social::routes())
+                // The server itself
                 .route("/api/notifications", get(crate::notice_reads::list))
                 .route(
                     "/api/notifications/unread-count",
@@ -136,30 +163,43 @@ pub fn router(
             "/api/notifications/summary",
             axum::routing::post(external::summary),
         )
+        // identity
         .merge(connectors::routes())
+        // connections
         .merge(integrations::routes().layer(Extension(access.limits.clone())))
+        // identity
         .route("/api/oauth/consent", axum::routing::post(consent::post))
+        // The server itself
         .merge(week::routes())
+        // health
         .merge(weather::routes())
+        // The server itself
         .route(
             "/api/notifications/read",
             axum::routing::post(notifications::read),
         )
+        // connections
         .route(
             "/api/integrations/github/sharing",
             get(crate::connection_reads::github_sharing),
         )
+        // health
         .route(
             "/api/integrations/apple-health",
             get(crate::connection_reads::apple_health),
         )
+        // productivity
         .merge(task_api())
+        // nutrition
         .merge(nutrition_routes::routes())
+        // fitness
         .route(
             "/api/fitness/preferences",
             get(settings::fitness).post(preferences::fitness),
         )
+        // health
         .route("/api/settings/weather", get(settings::weather))
+        // The server itself
         .route(
             "/api/settings/notifications",
             patch(preferences::notifications::<false>),
@@ -192,26 +232,37 @@ pub fn router(
                 )
                 .route_layer(middleware::from_fn(reads::<true>)),
         )
+        // books
         .merge(app_books::routes())
+        // connections
         .merge(app_connections::routes())
+        // fitness
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
+        // The server itself
         .merge(app_home::routes())
-        .merge(kamille_music::app_routes())
+        .merge(features::app())
+        // nutrition
         .merge(app_nutrition::routes())
+        // social
         .merge(app_social::routes())
+        // productivity
         .merge(app_tasks::routes())
+        // watching
         .merge(app_watching::routes())
+        // fitness
         .route(
             "/api/v1/fitness/preferences",
             get(mobile::fitness_preferences),
         )
+        // The server itself
         .route(
             "/api/v1/settings/notifications",
             patch(preferences::notifications::<true>),
         )
+        // nutrition
         .route(
             "/api/v1/nutrition/foods/recent",
-            get(mobile_nutrition::recent_foods),
+            get(crate::mobile_nutrition::recent_foods),
         )
         .route_layer(middleware::from_fn_with_state(
             access.clone(),

@@ -154,7 +154,9 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
 "${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
-"${owner[@]}" -f api/server/tests/direct/music_answers.sql
+for file in api/server/tests/direct/*_answers.sql; do
+  "${owner[@]}" -f "$file"
+done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
@@ -238,6 +240,11 @@ require_test "$parser_test" public::media::imports::letterboxd::tests::letterbox
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
+# Each feature with stored answers has a test that compares them.
+for file in api/server/tests/direct/*_answers.*; do
+  name=$(basename "${file%_answers.*}")
+  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
+done
 # The ignored tests of every crate beside the server. Those in a module `database` run
 # here, before the API changes a row of the fixtures. Any other one has to be in the queue
 # rehearsal. So no crate can have a test that nothing runs.
