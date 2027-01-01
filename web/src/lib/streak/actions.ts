@@ -20,7 +20,7 @@ export const NOT_ACTIONS: readonly RegExp[] = [
   /^apple-health$/,
   /^fitness\/(connections\/.+|preferences)$/,
   /^music\/feed-sharing$/,
-  /^(recipes|watching)\/sharing$/,
+  /^(recipes|travel|watching)\/sharing$/,
   /^tasks\/view-options$/,
   // Reading notifications.
   /^notifications\//,

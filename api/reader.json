@@ -1039,6 +1039,20 @@
   "todoist_karma_days": ["day", "karma", "user_id"],
   "todoist_links": ["created_at", "kind", "local_id", "remote_id", "user_id"],
   "todoist_productivity": ["fetched_at", "stats", "user_id"],
+  "travel_maps": ["user_id", "visibility"],
+  "travel_marks": ["code", "user_id"],
+  "travel_places": [
+    "country",
+    "created_at",
+    "id",
+    "latitude_tenths",
+    "longitude_tenths",
+    "month",
+    "name",
+    "region",
+    "user_id",
+    "year"
+  ],
   "user_blocks": ["blocked_id", "blocker_id"],
   "user_preferences": [
     "fitness_distance_unit",

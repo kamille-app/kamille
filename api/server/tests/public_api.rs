@@ -53,6 +53,8 @@ mod direct_task_limits;
 mod direct_task_order;
 #[path = "direct/tasks.rs"]
 mod direct_tasks;
+#[path = "direct/travel.rs"]
+mod direct_travel;
 #[path = "direct/uploads.rs"]
 mod direct_uploads;
 #[path = "direct/week.rs"]
@@ -545,6 +547,9 @@ async fn without_gateway() {
     direct_account_deletion::run(&pool, &owner, &other).await;
     direct_task_order::run(&owner, &other).await;
     direct_connector_handshake::run(&owner, &other).await;
+    drop(server);
+    let server = start(&client, &auth_url, false).await;
+    direct_travel::run(&owner, &friend, &other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_nutrition::run(&client, cookie, token).await;

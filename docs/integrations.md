@@ -25,7 +25,7 @@ There are three kinds of integration.
 | [TMDB](#films-and-tv-tmdb) | Film and TV search, details and Letterboxd import | An API token |
 | [Hardcover catalogue](#shared-book-search) | Book search and imports without a Hardcover account | An API token |
 | [Food data](#food-data) | Food search and barcodes | Nothing, or a USDA key |
-| [Weather and maps](#weather-and-maps) | Daily weather, route maps | Nothing |
+| [Weather and maps](#weather-and-maps) | Daily weather, route maps, travel map | Nothing |
 
 Mail delivery is described in [public origins](origins.md#email-and-privacy-contacts)
 and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-apns).
@@ -463,6 +463,8 @@ No keys and no settings.
   place's coordinates, rounded to one decimal, and the text of a place search.
 - **Route maps** load their tiles from OpenFreeMap. The person's browser
   contacts it directly.
+- **The travel map** comes with Kamille and loads no tiles. Its place search
+  sends the search text to Open-Meteo. Positions of pins are not sent.
 
 See the [credits and terms](../THIRD_PARTY_NOTICES.md#connected-services) of
 these services.

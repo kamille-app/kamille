@@ -18,6 +18,7 @@ import {
   Sun,
   User,
   Users,
+  MapPinned,
 } from "lucide-react";
 import {
   COMMAND_TABS,
@@ -184,6 +185,13 @@ export const COMMANDS: CommandEntry[] = [
     "letterboxd",
     "watchlist",
     "diary",
+  ]),
+  page("travel", "Travel", "/dashboard/travel", MapPinned, [
+    "map",
+    "places",
+    "countries",
+    "states",
+    "trips",
   ]),
   page("analytics", "Analytics", "/dashboard/analytics", BarChart3, [
     "charts",

@@ -22,6 +22,7 @@ import { Route as DashboardMoviesRouteImport } from './routes/dashboard/movies'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile'
 import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settings'
 import { Route as DashboardSpotifyRouteImport } from './routes/dashboard/spotify'
+import { Route as DashboardTravelRouteImport } from './routes/dashboard/travel'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
@@ -121,6 +122,11 @@ const DashboardSettingsRoute = DashboardSettingsRouteImport.update({
 const DashboardSpotifyRoute = DashboardSpotifyRouteImport.update({
   id: '/spotify',
   path: '/spotify',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardTravelRoute = DashboardTravelRouteImport.update({
+  id: '/travel',
+  path: '/travel',
   getParentRoute: () => DashboardRoute,
 } as any)
 const OauthConsentRoute = OauthConsentRouteImport.update({
@@ -329,6 +335,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/spotify': typeof DashboardSpotifyRoute
+  '/dashboard/travel': typeof DashboardTravelRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
@@ -377,6 +384,7 @@ export interface FileRoutesByTo {
   '/dashboard/movies': typeof DashboardMoviesRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/spotify': typeof DashboardSpotifyRoute
+  '/dashboard/travel': typeof DashboardTravelRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
@@ -428,6 +436,7 @@ export interface FileRoutesById {
   '/dashboard/profile': typeof DashboardProfileRoute
   '/dashboard/settings': typeof DashboardSettingsRouteWithChildren
   '/dashboard/spotify': typeof DashboardSpotifyRoute
+  '/dashboard/travel': typeof DashboardTravelRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
   '/preview/movies': typeof PreviewMoviesRoute
@@ -480,6 +489,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/settings'
     | '/dashboard/spotify'
+    | '/dashboard/travel'
     | '/oauth/consent'
     | '/preview/dashboard'
     | '/preview/movies'
@@ -528,6 +538,7 @@ export interface FileRouteTypes {
     | '/dashboard/movies'
     | '/dashboard/profile'
     | '/dashboard/spotify'
+    | '/dashboard/travel'
     | '/oauth/consent'
     | '/preview/dashboard'
     | '/preview/movies'
@@ -578,6 +589,7 @@ export interface FileRouteTypes {
     | '/dashboard/profile'
     | '/dashboard/settings'
     | '/dashboard/spotify'
+    | '/dashboard/travel'
     | '/oauth/consent'
     | '/preview/dashboard'
     | '/preview/movies'
@@ -722,6 +734,13 @@ declare module '@tanstack/react-router' {
       path: '/spotify'
       fullPath: '/dashboard/spotify'
       preLoaderRoute: typeof DashboardSpotifyRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/travel': {
+      id: '/dashboard/travel'
+      path: '/travel'
+      fullPath: '/dashboard/travel'
+      preLoaderRoute: typeof DashboardTravelRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/oauth/consent': {
@@ -1004,6 +1023,7 @@ interface DashboardRouteChildren {
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardSettingsRoute: typeof DashboardSettingsRouteWithChildren
   DashboardSpotifyRoute: typeof DashboardSpotifyRoute
+  DashboardTravelRoute: typeof DashboardTravelRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
   DashboardFitnessLiveRoute: typeof DashboardFitnessLiveRoute
   DashboardHealthFoodsRoute: typeof DashboardHealthFoodsRoute
@@ -1035,6 +1055,7 @@ const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardSettingsRoute: DashboardSettingsRouteWithChildren,
   DashboardSpotifyRoute: DashboardSpotifyRoute,
+  DashboardTravelRoute: DashboardTravelRoute,
   DashboardIndexRoute: DashboardIndexRoute,
   DashboardFitnessLiveRoute: DashboardFitnessLiveRoute,
   DashboardHealthFoodsRoute: DashboardHealthFoodsRoute,

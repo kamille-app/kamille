@@ -89,6 +89,7 @@ for (const theme of ["light", "dark"] as const) {
           "/dashboard",
           "/dashboard/feed",
           "/dashboard/productivity",
+          "/dashboard/travel",
           "/dashboard/fitness",
           "/dashboard/health",
           "/dashboard/music",

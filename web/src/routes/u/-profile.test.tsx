@@ -52,6 +52,10 @@ vi.mock("@/components/layout/AppShell", () => ({
 
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
+vi.mock("@/components/travel/ProfileTravelMap", () => ({
+  default: ({ username }: { username: string }) => <p>Map of {username}</p>,
+}));
+
 import { Route } from "./$username";
 
 /** Observers that are watching now. `scrollToEnd` tells them all. */
@@ -211,6 +215,17 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+it("has a travel map only when the server says it is shared", async () => {
+  const shared = { ...first, travel: true };
+  serve({ first: () => Response.json(shared) });
+  await renderProfile(shared);
+  expect(await screen.findByText("Map of ada")).toBeInTheDocument();
+  cleanup();
+  serve();
+  await renderProfile();
+  expect(screen.queryByText("Map of ada")).toBeNull();
 });
 
 describe("older activities on a profile", () => {

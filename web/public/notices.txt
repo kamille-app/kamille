@@ -58,6 +58,10 @@ attribution, caching, display and commercial use.
 - Route maps use [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://openmaptiles.org/),
   with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
   Keep the on-map attribution visible.
+- The travel map draws countries and states from
+  [Natural Earth](https://www.naturalearthdata.com/), which is in the public domain.
+  Its place search uses the [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) geocoding API,
+  with data from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Other integrations may display food data from [USDA FoodData Central](https://fdc.nal.usda.gov/),
   weather from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/),
   music data and artwork from [Spotify](https://developer.spotify.com/documentation/design),

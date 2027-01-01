@@ -133,6 +133,9 @@ pub(in crate::public) async fn profile(
     {
         card["github"] = totals;
     }
+    if (is_owner || friend) && crate::public::travel::shared(&reader, &r.user_id).await? {
+        card["travel"] = json!(true);
+    }
     if can_read {
         let limit = social_reads::web_limit(&params);
         let position = param(&params, "cursor")

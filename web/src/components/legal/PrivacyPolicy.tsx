@@ -27,9 +27,10 @@ export function PrivacyPolicy() {
           <a href="#administrators">Administrators</a>.
         </li>
         <li>
-          Workouts, books, films, recipes, and songs and totals from services
-          you connect can be shared with your friends, and workouts can be made
-          public. Some of these are shared with friends until you change it. See{" "}
+          Workouts, books, films, recipes, your travel map, and songs and totals
+          from services you connect can be shared with your friends, and
+          workouts can be made public. Some of these are shared with friends
+          until you change it. See{" "}
           <a href="#who-can-see-what">Who can see what</a>.
         </li>
         <li>
@@ -138,6 +139,12 @@ export function PrivacyPolicy() {
           the places you had before. If you use your browser&apos;s location,
           the browser sends it to our server, which rounds it before storing it.
           Other people cannot see your places.
+        </li>
+        <li>
+          Your travel map: the places you pin, with the name you give them,
+          their position rounded to about 11 km, their country and state, and
+          the year and month if you add them. The countries and states you mark
+          as visited.
         </li>
       </ul>
 
@@ -351,6 +358,11 @@ export function PrivacyPolicy() {
           only you.
         </li>
         <li>
+          <strong>Your travel map</strong> starts as only you. If you share it
+          with friends, they see your places, countries and states on your
+          profile, but not when you were there. Nobody else can see it.
+        </li>
+        <li>
           <strong>GitHub.</strong> Your friends see your totals, such as how
           many commits and reviews you made, on your profile and once a week in
           their Feed. This is on when you connect GitHub. You can turn it off on
@@ -443,8 +455,9 @@ export function PrivacyPolicy() {
         <li>
           <strong>Lookups.</strong> When you search for food, Kamille&apos;s
           server sends your search words or barcode to USDA FoodData Central and
-          Open Food Facts. Film and TV searches go to TMDB, and book searches to
-          Hardcover. These requests come from our server, not your browser.
+          Open Food Facts. Film and TV searches go to TMDB, book searches to
+          Hardcover, and place searches for your travel map to Open-Meteo. These
+          requests come from our server, not your browser.
         </li>
         <li>
           <strong>Weather.</strong> If you set a place for the weather,
@@ -512,8 +525,9 @@ export function PrivacyPolicy() {
           check-ins, food entries, tasks, books and films, are hidden and marked
           as deleted rather than erased. They stay in the database until your
           account is deleted, or, for Strava activities, until you disconnect
-          Strava. Comments you delete are erased. If someone reported a comment
-          before you deleted it, its text stays in the report.
+          Strava. Comments you delete are erased, and so are places you remove
+          from your travel map. If someone reported a comment before you deleted
+          it, its text stays in the report.
         </li>
         <li>
           Profile pictures, progress photos, meal photos, recipe photos and your

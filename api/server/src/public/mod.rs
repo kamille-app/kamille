@@ -30,6 +30,7 @@ mod picture_changes;
 mod pictures;
 pub(crate) mod social;
 mod streak;
+mod travel;
 mod uploads;
 mod weather;
 mod week;
@@ -135,6 +136,7 @@ pub fn router(
         .merge(social::routes())
         .merge(week::routes())
         .merge(weather::routes())
+        .merge(travel::routes())
         .route(
             "/api/notifications/read",
             axum::routing::post(notifications::read),
@@ -371,8 +373,10 @@ impl<const APP: bool> FromRequestParts<Access> for Principal<APP> {
         {
             return Err(contract.limited(wait));
         }
-        if parts.uri.path() == "/api/weather/places"
-            && let Some(wait) = access.limits.hit(Bucket::Places(session.user_id.clone()))
+        if matches!(
+            parts.uri.path(),
+            "/api/weather/places" | "/api/travel/search"
+        ) && let Some(wait) = access.limits.hit(Bucket::Places(session.user_id.clone()))
         {
             return Err(contract.limited(wait));
         }

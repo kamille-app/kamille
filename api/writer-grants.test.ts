@@ -71,6 +71,7 @@ test("grants only schema usage and the exact writer signatures", () => {
     "GRANT EXECUTE ON FUNCTION public.kamille_api_notice_subjects(text, uuid[]) TO kamille_api_writer;",
     "GRANT EXECUTE ON FUNCTION public.kamille_api_resolved_servings(text, uuid, date, integer, jsonb, text[]) TO kamille_api_writer;",
     "GRANT EXECUTE ON FUNCTION public.kamille_api_keep_streak(text, uuid) TO kamille_api_writer;",
+    "GRANT EXECUTE ON FUNCTION public.kamille_api_travel(text, uuid, text, jsonb) TO kamille_api_writer;",
     "GRANT EXECUTE ON FUNCTION public.kamille_api_ensure_inbox(text, uuid) TO kamille_api_writer;",
     "GRANT EXECUTE ON FUNCTION public.kamille_api_mark_notifications_read(text, uuid, boolean, boolean, uuid[]) TO kamille_api_writer;",
     "GRANT EXECUTE ON FUNCTION public.kamille_api_clear_weather(text, uuid, uuid, text) TO kamille_api_writer;",
@@ -225,7 +226,7 @@ test("readiness requires every granted writer with its declared return type", as
   const writers = [
     ...sql.matchAll(/GRANT EXECUTE ON FUNCTION (.+) TO kamille_api_writer;/g),
   ];
-  expect(writers).toHaveLength(197);
+  expect(writers).toHaveLength(198);
   // Direct-only functions can be absent from an older private deployment.
   const normalized = ready.replaceAll(
     /to_regprocedure\(('([^']+)')\)/g,
@@ -1293,6 +1294,15 @@ test("task writes require owner scope and sync triggers", async () => {
     expect(sql).toContain(
       "('public.streak_days'::regclass, 'public.streak_days_pk', ARRAY['user_id','day'], NULL)"
     );
+    for (const [table, keys] of [
+      ["travel_maps", "'user_id'"],
+      ["travel_places", "'id'"],
+      ["travel_marks", "'user_id', 'code'"],
+    ]) {
+      expect(sql).toContain(
+        `('public.${table}'::regclass, 'public.${table}_pkey', ARRAY[${keys}], NULL)`
+      );
+    }
     expect(sql).toContain(
       "('public.task_changes'::regclass, 'public.task_changes_pkey', ARRAY['user_id'], NULL)"
     );

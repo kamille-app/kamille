@@ -55,6 +55,7 @@ const pages = new Set([
   "/dashboard/settings/weather",
   "/dashboard/spotify",
   "/dashboard/tasks",
+  "/dashboard/travel",
 ]);
 
 function dashboard(path: string) {

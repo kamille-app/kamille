@@ -67,6 +67,10 @@ INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) SELECT id,'goo
 INSERT INTO public.weather_locations(user_id,effective_from,name,latitude_tenths,longitude_tenths,created_at,updated_at)
 SELECT id,'2026-03-02','Home of '||id,1,1,now(),now() FROM leaving;
 INSERT INTO public.streak_days(user_id,day) SELECT id,'2026-03-02' FROM leaving;
+INSERT INTO public.travel_maps(user_id) SELECT id FROM leaving;
+INSERT INTO public.travel_marks(user_id,code) SELECT id,'PT' FROM leaving;
+INSERT INTO public.travel_places(id,user_id,name,latitude_tenths,longitude_tenths,created_at,updated_at)
+SELECT pg_temp.ref(n,19),id,'Trip of '||id,1,1,now(),now() FROM leaving;
 INSERT INTO public.profile_pictures(user_id,file_id,created_at,updated_at) SELECT f.user_id,f.id,now(),now() FROM public.storage_files f JOIN leaving l ON l.id=f.user_id;
 INSERT INTO public.session(id,token,user_id,expires_at,created_at,updated_at)
 SELECT 'device-of-'||id,'device-of-'||id,id,now()+interval '1 day',now(),now() FROM leaving;
