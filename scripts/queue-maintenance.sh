@@ -276,8 +276,10 @@ DO $verify$
 BEGIN
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='error');
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='ok');
- ASSERT (SELECT count(*)=3 FROM public.todoist_links WHERE user_id='td-sync');
+ ASSERT (SELECT count(*)=4 FROM public.todoist_links WHERE user_id='td-sync');
  ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_time='12:30:00');
+ -- This zone is stored as a city, so that the time goes back to Todoist unchanged.
+ ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_date='2026-07-02' AND due_time='00:30:00' AND due_timezone='Europe/Brussels');
  ASSERT (SELECT count(*)=1 FROM public.todoist_comments WHERE user_id='td-sync' AND content='note');
  ASSERT (SELECT count(*)=1 FROM public.task_view_options WHERE user_id='td-sync' AND sorted_by='priority');
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);
@@ -373,6 +375,8 @@ spotify_jobs() {
 jobs_of spotify spotify_jobs
 
 # connections
+HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
+ jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
 
 # books
 
@@ -383,6 +387,20 @@ jobs_of spotify spotify_jobs
 # social
 
 # health
+# Each test takes the stand-in and the proxy for its whole process, so each runs alone. The
+# first run is followed by one without the services.
+health_jobs() {
+ local proxy
+ # A request that is for none of the stand-ins ends here.
+ proxy=$(free_port)
+ local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
+ WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
+  GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || "$@"
+}
+jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
 
 # fitness
 

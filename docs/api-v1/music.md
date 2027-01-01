@@ -315,8 +315,9 @@ When Kamille restarts during a sync, `isSyncing` can stay `true` for up to 15 mi
 - 409 `sync_in_progress`: Kamille is reading Spotify already, also when that began less than a
   minute ago. Ask for the connection as above
 - 429 `rate_limited`: less than a minute since the last one, or Spotify asked Kamille to
-  wait. That can be hours. Follow `Retry-After`, and show the time rather than retrying by
-  yourself
+  wait. That can be hours, a day at most, and the error has the time as `canSyncAt` then,
+  [as for all services](connections.md#post-apiv1connectionsservicesync). Follow
+  `Retry-After`, and show the time rather than retrying by yourself
 - 503 `unavailable`: Spotify did not answer, or Kamille is busy. Part may have been read; load
   the screen again. With `Retry-After` the sync did not begin, and you can send it again
 

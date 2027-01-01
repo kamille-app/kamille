@@ -257,7 +257,7 @@ fn reply(what: &str, body: &Value) -> Option<Value> {
 }
 
 /// Note the first line of every request that is not for this machine.
-async fn trap() -> Arc<Mutex<Vec<String>>> {
+pub(super) async fn trap() -> Arc<Mutex<Vec<String>>> {
     let proxy: url::Url = env::var("HTTPS_PROXY").unwrap().parse().unwrap();
     assert_eq!(proxy.host_str(), Some("127.0.0.1"));
     let listener = TcpListener::bind(("127.0.0.1", proxy.port().unwrap()))

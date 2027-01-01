@@ -42,7 +42,8 @@ async fn todoist_round_trip() {
             if form["sync_token"] == "*" {
                 return Ok(Json(
                     json!({"sync_token":"after","full_sync":true,"user":{"id":300},"projects":[{"id":"in","inbox_project":true,"name":"Inbox"}],
- "sections":[],"labels":[],"items":[{"id":"t","content":"item","project_id":"in","due":{"date":"2026-12-01T17:30:00Z","timezone":"America/New_York"}}],
+ "sections":[],"labels":[],"items":[{"id":"t","content":"item","project_id":"in","due":{"date":"2026-12-01T17:30:00Z","timezone":"America/New_York"}},
+ {"id":"s","content":"summer","project_id":"in","due":{"date":"2026-07-01T22:30:00Z","timezone":"CET"}}],
  "filters":[],"notes":[{"id":"n","item_id":"t","content":"note"}],"view_options":[{"view_type":"today","sorted_by":"priority","sort_order":"desc"}]}),
                 ));
             }

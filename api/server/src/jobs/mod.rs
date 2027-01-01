@@ -32,6 +32,8 @@ mod social;
 
 // health
 mod calendar;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod health_answers;
 mod whoop;
 
 // fitness

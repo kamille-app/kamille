@@ -18,6 +18,12 @@ impl Status {
     pub(crate) fn next_sync(self) -> Option<String> {
         self.can_sync_at
     }
+    /// Until when Spotify asked Kamille to wait. No sync starts before that. Without this
+    /// problem `can_sync_at` is only the minute after a sync by hand.
+    pub(crate) fn asked_to_wait(&self) -> Option<&str> {
+        let asked = self.problem.as_deref() == Some("rate_limited");
+        self.can_sync_at.as_deref().filter(|_| asked)
+    }
     fn not_connected() -> Self {
         Self {
             status: "not_connected".into(),
