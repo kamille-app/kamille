@@ -68,8 +68,7 @@ which crate may use which.
 
 An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
 with a reason. One that is no longer needed fails the check. The other rules have no
-exceptions. `music` is the first feature crate. Only its jobs still need an exception,
-until they are sorted too.
+exceptions. `music` is the first feature crate, and needs no exception any more.
 
 ### How a request travels
 
@@ -193,7 +192,7 @@ lost if Redis does not answer.
 A job that syncs a connected service works in short steps: take the work from the database,
 call the service without an open transaction, store the result. Each step names its run or
 its lease, so a job that lost its turn cannot save an old answer. Read
-[jobs/spotify/mod.rs](../api/crates/music/src/inbound/jobs/spotify/mod.rs) as an example.
+[the sync of music](../api/crates/music/src/inbound/jobs/run.rs) as an example.
 [Background jobs](rust-jobs.md) describes every queue, job and flag.
 
 ### Outside services
@@ -203,7 +202,7 @@ Each client is next to the code that uses it. There is no common client yet.
 | Services | Where |
 | --- | --- |
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
-| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
+| Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
@@ -542,6 +541,11 @@ and commit the result.
   answers. Music did not need this. Leave out the headers `date` and `content-length`.
 - If two runs still differ after that, the code promises no order there. Sort that list in
   the test.
+- **Jobs that call an outside service** need the same. Follow
+  [tests/jobs.rs](../api/crates/music/tests/jobs.rs): a stand-in for the service answers by
+  a script, and the test stores every request and every row that is left. Give it a scenario
+  for each way to fail: refused, too many requests in the middle, an answer that makes no
+  sense, and how the next run goes on.
 
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
@@ -573,6 +577,11 @@ types. For a query that moves to SeaORM, first write a test with a real database
 named `database` below `outbound`. Follow
 [reads/database.rs](../api/crates/music/src/outbound/reads/database.rs). `api/parity/ci.sh`
 finds it, and fails if a crate has an ignored test that no script runs.
+
+For jobs, put a trait in front of the service into `core/`, such as
+[Spotify](../api/crates/music/src/core/spotify.rs), and its client into `outbound/`. What a
+step decides goes to `core/`, the SQL functions to `outbound/`, and the order of the steps
+stays in `inbound/jobs/`.
 
 **4. Change behavior last, if at all.** The stored answers have to stay the same in steps 2 and
 3. An answer for a [busy database](#when-the-database-is-busy), for example, comes after them.

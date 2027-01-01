@@ -9,7 +9,7 @@ pub(super) async fn get_insights(
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
 ) -> Web {
-    if !enabled() {
+    if !insights_on() {
         return Ok(Json(Value::Null).into_response());
     }
     let Some(cache) = open(writer, &user.id).await? else {

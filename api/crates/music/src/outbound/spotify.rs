@@ -1,0 +1,174 @@
+//! Spotify's API. Its answers and the addresses in them say who somebody is, so keep
+//! them out of errors and logs.
+use crate::core::spotify::{Error, Grant, Result, Spotify};
+use kamille_platform::{outside, settings};
+use reqwest::{Client, Response};
+use serde_json::Value;
+use std::time::Duration;
+
+impl From<reqwest::Error> for Error {
+    fn from(_: reqwest::Error) -> Self {
+        Self::Unavailable
+    }
+}
+
+pub(crate) struct Api {
+    client: Client,
+    id: String,
+    secret: String,
+    token_url: String,
+    base: String,
+}
+impl Api {
+    /// None without the settings for Spotify.
+    pub(crate) fn configured() -> Result<Option<Self>> {
+        let Some((id, secret)) = settings::credentials("spotify") else {
+            return Ok(None);
+        };
+        Ok(Some(Self {
+            client: Client::builder()
+                .timeout(Duration::from_secs(15))
+                .redirect(reqwest::redirect::Policy::none())
+                .retry(reqwest::retry::never())
+                .build()?,
+            id,
+            secret,
+            token_url: outside::service("https://accounts.spotify.com/api/token").into(),
+            base: outside::service("https://api.spotify.com/v1").into(),
+        }))
+    }
+    /// For a test that answers at this address.
+    #[cfg(test)]
+    pub(crate) fn at(base: &str) -> Self {
+        Self {
+            client: Client::builder().no_proxy().build().unwrap(),
+            token_url: format!("{base}/token"),
+            base: base.into(),
+            id: "test".into(),
+            secret: "test".into(),
+        }
+    }
+}
+impl Spotify for Api {
+    async fn grant(&self, grant: Grant<'_>) -> Result<Value> {
+        let redirect = kamille_platform::origin::callback("spotify");
+        let form = match grant {
+            Grant::Refresh(token) => {
+                vec![("grant_type", "refresh_token"), ("refresh_token", token)]
+            }
+            Grant::Code(code) => vec![
+                ("grant_type", "authorization_code"),
+                ("code", code),
+                ("redirect_uri", redirect.as_str()),
+            ],
+        };
+        let response = self
+            .client
+            .post(&self.token_url)
+            .basic_auth(&self.id, Some(&self.secret))
+            .form(&form)
+            .send()
+            .await?;
+        read(response, matches!(grant, Grant::Refresh(_))).await
+    }
+    async fn get(&self, access: &str, path: &str) -> Result<Value> {
+        let request = self.client.get(format!("{}/{path}", self.base));
+        read(request.bearer_auth(access).send().await?, false).await
+    }
+}
+async fn read(mut r: Response, refresh: bool) -> Result<Value> {
+    let status = r.status().as_u16();
+    if status == 429 {
+        let wait = r
+            .headers()
+            .get("retry-after")
+            .and_then(|s| s.to_str().ok()?.parse::<i64>().ok())
+            .filter(|v| *v > 0 && *v <= i32::MAX as i64)
+            .unwrap_or(60);
+        return Err(Error::Rate(wait));
+    }
+    if status == 404 {
+        return Err(Error::Missing);
+    }
+    let mut bytes = vec![];
+    while let Some(chunk) = r.chunk().await? {
+        if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
+            return Err(Error::Unavailable);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    let data = serde_json::from_slice::<Value>(&bytes).ok();
+    match status {
+        200..=299 => data.ok_or(Error::Unavailable),
+        400..=499 if refresh && data.is_some_and(|v| v["error"] == "invalid_grant") => {
+            Err(Error::Grant)
+        }
+        401 | 403 => Err(Error::Denied(status)),
+        _ => Err(Error::Unavailable),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    /// Spotify answers this once.
+    async fn answering(answer: String) -> Api {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let api = Api::at(&format!("http://{}", listener.local_addr().unwrap()));
+        tokio::spawn(async move {
+            let (mut client, _) = listener.accept().await.unwrap();
+            let mut request = vec![0; 4096];
+            let _ = client.read(&mut request).await.unwrap();
+            let length = answer.split_once("\r\n\r\n").unwrap().1.len();
+            let answer = answer.replacen("\r\n", &format!("\r\ncontent-length: {length}\r\n"), 1);
+            // The client may hang up before the end of a long answer.
+            let _ = client.write_all(answer.as_bytes()).await;
+        });
+        api
+    }
+
+    #[tokio::test]
+    async fn each_answer_has_one_meaning() {
+        let wait = |header: &str| format!("429 Too Many Requests\r\n{header}\r\n");
+        let refused = r#"{"error":"invalid_grant"}"#;
+        for (answer, expected) in [
+            ("200 OK\r\n\r\n{\"id\":1}".to_owned(), Ok(json!({"id":1}))),
+            ("200 OK\r\n\r\n<html>".to_owned(), Err(Error::Unavailable)),
+            (
+                format!("200 OK\r\n\r\n\"{}\"", "x".repeat(8 << 20)),
+                Err(Error::Unavailable),
+            ),
+            (wait("retry-after: 7\r\n"), Err(Error::Rate(7))),
+            (wait("retry-after: -7\r\n"), Err(Error::Rate(60))),
+            (wait("retry-after: soon\r\n"), Err(Error::Rate(60))),
+            (wait(""), Err(Error::Rate(60))),
+            (
+                "401 Unauthorized\r\n\r\n".to_owned(),
+                Err(Error::Denied(401)),
+            ),
+            ("403 Forbidden\r\n\r\n".to_owned(), Err(Error::Denied(403))),
+            ("404 Not Found\r\n\r\n".to_owned(), Err(Error::Missing)),
+            (
+                "302 Found\r\nlocation: /me\r\n\r\n".to_owned(),
+                Err(Error::Unavailable),
+            ),
+            // Only a token that Spotify refuses needs the person.
+            (
+                format!("400 Bad Request\r\n\r\n{refused}"),
+                Err(Error::Unavailable),
+            ),
+        ] {
+            let api = answering(format!("HTTP/1.1 {answer}")).await;
+            assert_eq!(api.get("token", "me").await, expected, "{answer:.60}");
+        }
+        let refused = format!("HTTP/1.1 400 Bad Request\r\n\r\n{refused}");
+        let api = answering(refused.clone()).await;
+        assert_eq!(api.grant(Grant::Refresh("token")).await, Err(Error::Grant));
+        let api = answering(refused).await;
+        let answer = api.grant(Grant::Code("code")).await;
+        assert_eq!(answer, Err(Error::Unavailable));
+    }
+}
