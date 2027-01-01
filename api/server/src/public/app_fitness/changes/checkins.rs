@@ -7,17 +7,20 @@ use crate::{
     not_found,
     public::{Bucket, Limits},
 };
-use kamille_platform::uploads;
+use kamille_platform::{
+    reply::{CHECKING, held},
+    uploads,
+};
 
 fn rejected() -> Response {
     (StatusCode::UNPROCESSABLE_ENTITY,Json(json!({"error":{"code":"photo_rejected","message":"This file is not a photo Kamille can read.","details":{"reason":"unreadable"}}}))).into_response()
 }
 fn checking() -> Response {
-    problem(StatusCode::CONFLICT, "in_progress", uploads::CHECKING)
+    problem(StatusCode::CONFLICT, "in_progress", CHECKING)
 }
 fn refused(e: ApiError) -> Response {
     match e {
-        e if uploads::held(&e) => checking(),
+        e if held(&e) => checking(),
         ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
             StatusCode::CONFLICT,
             "not_uploaded",
@@ -110,8 +113,8 @@ pub(super) async fn apply<const K: bool, const B: bool>(
             match uploads::record(&mut *tx, &user.id, id, "lookup", json!({})).await {
                 Ok(file) if file["status"] == "uploaded" => Some(file["pending"] == true),
                 // It is deleted.
-                Ok(_) | Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => None,
-                Err(e) => return Err(refused(e)),
+                Ok(_) | Err(uploads::Error::Missing) => None,
+                Err(e) => return Err(refused(e.into())),
             }
         } else {
             None
@@ -163,17 +166,18 @@ pub(super) async fn apply<const K: bool, const B: bool>(
     };
     let mut receipt = submit().await?;
     if op == Reserve {
-        return Ok(uploads::answer(
-            &receipt,
-            data["contentType"].as_str().ok_or_else(bad)?,
-            data["sizeBytes"].as_u64().ok_or_else(bad)?,
-        ));
+        let mime = data["contentType"].as_str().ok_or_else(bad)?;
+        let size = data["sizeBytes"].as_u64().ok_or_else(bad)?;
+        let signed = uploads::signed_put(&receipt, mime, size);
+        return Ok(signed.map_or_else(unavailable, IntoResponse::into_response));
     }
     if op == Complete && receipt["prepare"] == true {
         if let Some(seconds) = limits.hit(Bucket::Complete(user.id.clone())) {
             return Err(Contract::App.limited(seconds));
         }
-        let _ = uploads::verify(writer, user, id).await.map_err(refused)?;
+        uploads::verify(writer, user, id)
+            .await
+            .map_err(|e| refused(e.into()))?;
         receipt = submit().await?;
     }
     let mut response = if op == Complete {

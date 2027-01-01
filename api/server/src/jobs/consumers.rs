@@ -293,13 +293,15 @@ impl check_ins::Plans for NoPlans {
     }
 }
 struct NoFiles;
-impl files::Store for NoFiles {
+impl files::Covers for NoFiles {
     async fn cover(&self, _: &str) -> Option<(Value, Vec<u8>)> {
         panic!("no book has a cover")
     }
     async fn upload_cover(&self, _: &str, _: &str, _: Vec<u8>) -> Option<Value> {
         panic!("no book has a cover")
     }
+}
+impl files::Store for NoFiles {
     fn bucket(&self) -> Option<String> {
         Some("test".into())
     }

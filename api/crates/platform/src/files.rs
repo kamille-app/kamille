@@ -8,8 +8,8 @@ use crate::{
 use aws_credential_types::Credentials;
 use aws_sigv4::{
     http_request::{
-        PercentEncodingMode, SignableBody, SignableRequest, SignatureLocation, SigningParams,
-        SigningSettings, UriPathNormalizationMode, sign,
+        PercentEncodingMode, SignableBody, SignableRequest, SignatureLocation, SigningInstructions,
+        SigningParams, SigningSettings, UriPathNormalizationMode, sign,
     },
     sign::v4,
 };
@@ -70,6 +70,15 @@ fn append(mut url: Url, key: &str) -> Option<Url> {
     Some(url)
 }
 
+/// As the signature counts it, where a form writes a space, `*` and `~` in another way.
+fn percent_encoded(value: &str) -> String {
+    url::form_urlencoded::byte_serialize(value.as_bytes())
+        .collect::<String>()
+        .replace('+', "%20")
+        .replace('*', "%2A")
+        .replace("%7E", "~")
+}
+
 impl Storage {
     fn load() -> Option<Self> {
         let var = |name| env::var(name).ok().filter(|v| !v.is_empty());
@@ -112,6 +121,29 @@ impl Storage {
         at: u64,
         ttl: u64,
     ) -> Option<String> {
+        let (mut url, signed) = self.signed(method, key, mime, length, at, ttl)?;
+        let (_, signature) = signed.into_parts();
+        let mut query = url
+            .query()
+            .map_or(String::new(), |query| format!("{query}&"));
+        for (name, value) in &signature {
+            query.extend([name, "=", &percent_encoded(value), "&"]);
+        }
+        query.pop();
+        url.set_query(Some(&query));
+        Some(url.into())
+    }
+
+    /// The address without the signature, and the signature.
+    fn signed(
+        &self,
+        method: &str,
+        key: &str,
+        mime: Option<&str>,
+        length: Option<u64>,
+        at: u64,
+        ttl: u64,
+    ) -> Option<(Url, SigningInstructions)> {
         let mut url = append(append(self.endpoint.clone(), &self.bucket)?, key)?;
         let mut headers = Vec::new();
         let size = length.map(|v| v.to_string());
@@ -153,10 +185,8 @@ impl Storage {
             SignableBody::UnsignedPayload,
         )
         .ok()?;
-        let (_, signature) = sign(req, &params).ok()?.into_parts().0.into_parts();
-        url.query_pairs_mut()
-            .extend_pairs(signature.iter().map(|(name, value)| (*name, value)));
-        Some(url.into())
+        let signed = sign(req, &params).ok()?.into_parts().0;
+        Some((url, signed))
     }
 }
 
@@ -449,8 +479,9 @@ pub enum MoveFailure {
     Retry,
     Unreadable,
 }
-/// What background jobs do with the storage. A test has its own.
-pub trait Store: Send + Sync + 'static {
+/// What the jobs of a feature do with the storage: add a picture from an outside address. A
+/// test has its own.
+pub trait Covers: Send + Sync + 'static {
     fn cover(&self, url: &str) -> impl Future<Output = Option<(Value, Vec<u8>)>> + Send;
     fn upload_cover(
         &self,
@@ -458,6 +489,10 @@ pub trait Store: Send + Sync + 'static {
         mime: &str,
         bytes: Vec<u8>,
     ) -> impl Future<Output = Option<Value>> + Send;
+}
+/// The same with what only the jobs of the server do, for the files of every feature: erase
+/// one, or copy it to a new place.
+pub trait Store: Covers {
     fn bucket(&self) -> Option<String>;
     fn erase(&self, key: &str) -> impl Future<Output = bool> + Send;
     fn copy(
@@ -500,7 +535,7 @@ pub async fn catalog_variants(key: &str, bytes: &[u8], meta: &mut Value) {
         meta[name] = json!(if saved { size } else { 0 });
     }
 }
-impl Store for FileStore {
+impl Covers for FileStore {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         let bytes = fetch::cover(url).await?;
         let mime = match image::guess_format(&bytes).ok()? {
@@ -520,6 +555,8 @@ impl Store for FileStore {
         catalog_variants(key, &bytes, &mut info).await;
         Some(info)
     }
+}
+impl Store for FileStore {
     fn bucket(&self) -> Option<String> {
         Storage::load().map(|s| s.bucket)
     }
@@ -588,5 +625,41 @@ mod tests {
         assert_ne!(put(50), put(51));
         assert!(Url::parse(&put(50)).unwrap().query_pairs().any(|(k,v)| k=="X-Amz-SignedHeaders" && v=="content-length;content-type;host"));
         assert!(s.get("../other/a", "image/jpeg", 1700000000, 120).is_none());
+    }
+
+    /// Also with a key ID or a region that has characters which a form writes differently. No
+    /// check at the start refuses them.
+    #[test]
+    fn an_address_is_written_as_the_signing_library_does() {
+        let odd = [
+            "plain",
+            "a b",
+            "a*b",
+            "a~b",
+            "a+b/c=d%20&e;f,g:h@i",
+            "ä(1)!'<>[]{}|^`?#",
+        ];
+        let requests = [
+            ("GET", Some("image/jpeg"), None),
+            ("PUT", Some("image/png"), Some(50)),
+            ("HEAD", None, None),
+        ];
+        for name in odd {
+            let s = Storage {
+                endpoint: Url::parse("https://storage.example.org").unwrap(),
+                bucket: "images".into(),
+                region: name.into(),
+                credentials: Credentials::new(name, "example-secret", None, None, "test"),
+            };
+            for (method, mime, size) in requests {
+                let at = (1700000000, 120);
+                let (url, signed) = s.signed(method, "a b.jpg", mime, size, at.0, at.1).unwrap();
+                let http = axum::http::Request::builder().uri(url.as_str());
+                let mut http = http.body(()).unwrap();
+                signed.apply_to_request_http1x(&mut http);
+                let url = s.sign(method, "a b.jpg", mime, size, at.0, at.1).unwrap();
+                assert_eq!(url, http.uri().to_string(), "{method} {name}");
+            }
+        }
     }
 }

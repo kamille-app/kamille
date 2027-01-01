@@ -292,7 +292,7 @@ Each gets the same parts, for example in `api/crates/music/src/`.
 | --- | --- | --- |
 | `core/` | Types and rules. No I/O, so tests need no database. | Any framework, `kamille-platform`, the other parts, the clock |
 | `outbound/` | What the feature calls: the database and outside services. It returns the types of `core` and the `Error` of `platform`. | HTTP types, `inbound`, `service` |
-| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
+| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service, a module of `platform` that has one. Of SQLx only `PgPool`. |
 | `service.rs` | What `api/server` calls as a library, such as for the dashboard or an assistant tool. | The same as `inbound`, and also HTTP types and `inbound` |
 
 - **Typed data crosses from `outbound` to `core`.** What an SQL function answers becomes a
@@ -360,7 +360,10 @@ SQL functions. The others get the data in the first of these ways that fits:
      services. `SERVICES` in the layer check lists them.
    - [files.rs](../api/crates/platform/src/files.rs) and
      [uploads.rs](../api/crates/platform/src/uploads.rs): the address of a file that an account
-     may see, and what it sends
+     may see, and what it sends. What they do with a file by its key asks nobody who may see
+     it. `BY_KEY` in the layer check lists which crate may name which of these functions: one
+     whose SQL function checks the account and then gives it the key. Only the server erases
+     and copies the files of every feature.
    - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
    - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
      Hardcover and TMDB say. What is asked there belongs to books and to watching.
@@ -571,6 +574,7 @@ sees only those.
 | --- | --- |
 | A Rust dependency | Run [rust-notices.py](../scripts/rust-notices.py). CI compares the notices. |
 | A file that signs uploads | Update the [web test](../web/src/lib/files/staged-upload.guard.test.ts) that lists those files. |
+| A crate that works on files by their key | Add it to `BY_KEY` in [crate-layers.py](../scripts/crate-layers.py). |
 | A renamed Rust or SQL file | Run the web tests too. Some of them read files in `api/`. |
 | A document or a file that one links to | Run `python3 scripts/doc-links.py`. |
 

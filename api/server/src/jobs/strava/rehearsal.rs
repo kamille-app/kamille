@@ -96,10 +96,7 @@ fn workout() -> Value {
     json!({"id":19,"name":"Trail","start_date":"2026-11-01T11:45:00Z","elapsed_time":3600,"type":"Hike","sport_type":"Hike","map":{"summary_polyline":"example"},"visibility":"only_me","private":true,"total_photo_count":1,"comment_count":1,"kudos_count":1})
 }
 struct Fixture;
-impl Store for Fixture {
-    fn bucket(&self) -> Option<String> {
-        Some("test".into())
-    }
+impl Covers for Fixture {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         assert_eq!(url, "https://example.invalid/file");
         Some((
@@ -110,16 +107,5 @@ impl Store for Fixture {
     async fn upload_cover(&self, key: &str, _: &str, _: Vec<u8>) -> Option<Value> {
         assert!(key.starts_with("users/strava/integration/"));
         Some(json!({"medium":11}))
-    }
-    async fn erase(&self, _: &str) -> bool {
-        unreachable!()
-    }
-    async fn copy(
-        &self,
-        _: &str,
-        _: &str,
-    ) -> std::result::Result<kamille_platform::files::Copies, kamille_platform::files::MoveFailure>
-    {
-        unreachable!()
     }
 }

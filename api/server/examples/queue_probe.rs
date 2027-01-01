@@ -154,9 +154,9 @@ async fn main() -> bullmq::Result<()> {
     Ok(())
 }
 
-use kamille_platform::files::{Copies, MoveFailure, Store};
+use kamille_platform::files::{Copies, Covers, MoveFailure, Store};
 struct FixtureStore;
-impl Store for FixtureStore {
+impl Covers for FixtureStore {
     async fn cover(&self, url: &str) -> Option<(serde_json::Value, Vec<u8>)> {
         assert!(
             url.starts_with("https://example.invalid/cover-")
@@ -184,6 +184,8 @@ impl Store for FixtureStore {
         assert_eq!(bytes, [1, 2, 3]);
         Some(json!({"small":10,"medium":12}))
     }
+}
+impl Store for FixtureStore {
     fn bucket(&self) -> Option<String> {
         Some("test".into())
     }

@@ -3,7 +3,7 @@
 use super::{covers, hardcover};
 use kamille_platform::{
     catalogue::{Catalogue, Error},
-    files::Store,
+    files::Covers,
 };
 use serde_json::Value;
 use uuid::Uuid;
@@ -41,6 +41,6 @@ pub async fn book(
     hardcover::interactive::ensure(catalogue.db(), user, id).await
 }
 
-pub async fn cover(catalogue: &Catalogue, user: &str, id: Uuid, url: String, store: &impl Store) {
+pub async fn cover(catalogue: &Catalogue, user: &str, id: Uuid, url: String, store: &impl Covers) {
     covers::for_shelf(catalogue.db(), store, user, id, url).await;
 }

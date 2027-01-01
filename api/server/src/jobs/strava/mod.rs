@@ -6,7 +6,7 @@ mod quota;
 mod reports;
 mod sync;
 use chrono::{DateTime, Utc};
-use kamille_platform::files::Store;
+use kamille_platform::files::Covers;
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }
@@ -62,7 +62,7 @@ async fn call(c: &mut PgConnection, account: Uuid, op: &str, data: Value) -> Res
         .await?
         .ok_or(Error::Stale)
 }
-struct Run<'a, S: Store> {
+struct Run<'a, S: Covers> {
     db: &'a PgPool,
     api: &'a Provider,
     account: Uuid,
@@ -72,7 +72,7 @@ struct Run<'a, S: Store> {
     failures: u8,
     access: String,
 }
-impl<S: Store> Run<'_, S> {
+impl<S: Covers> Run<'_, S> {
     fn packet(&self, mut data: Value) -> Value {
         data.as_object_mut()
             .unwrap()
@@ -247,7 +247,7 @@ fn grant_lost(body: &Value) -> bool {
 }
 async fn execute(
     db: &PgPool,
-    store: &impl Store,
+    store: &impl Covers,
     api: &Provider,
     account: Uuid,
     mut claim: Value,
@@ -286,7 +286,7 @@ async fn note_wait(db: &PgPool, account: Uuid) -> Result<()> {
         .await?;
     Ok(())
 }
-async fn run(db: &PgPool, store: &impl Store, api: &Provider) -> Result<Value> {
+async fn run(db: &PgPool, store: &impl Covers, api: &Provider) -> Result<Value> {
     reports::check(db, api).await?;
     let mut summary = counts();
     let accounts: Vec<Uuid> =
@@ -340,13 +340,13 @@ async fn run(db: &PgPool, store: &impl Store, api: &Provider) -> Result<Value> {
         .map_err(|_| Error::Failed)?;
     Ok(summary)
 }
-pub(super) async fn poll(db: &PgPool, store: &impl Store) -> std::result::Result<Value, ()> {
+pub(super) async fn poll(db: &PgPool, store: &impl Covers) -> std::result::Result<Value, ()> {
     let Some(api) = configured()? else {
         return Ok(counts());
     };
     run(db, store, &api).await.map_err(|_| ())
 }
-pub(super) async fn drain(db: &PgPool, store: &impl Store) -> std::result::Result<bool, ()> {
+pub(super) async fn drain(db: &PgPool, store: &impl Covers) -> std::result::Result<bool, ()> {
     let Some(api) = configured()? else {
         return Ok(false);
     };
@@ -378,7 +378,7 @@ fn invalid_application_does_not_revoke_the_athlete() {
 mod rehearsal;
 async fn refresh_one(
     db: &PgPool,
-    store: &impl Store,
+    store: &impl Covers,
     api: &Provider,
     claim: &Value,
 ) -> Result<Value> {
@@ -403,7 +403,7 @@ async fn refresh_one(
     }
     Ok(json!({"done":true,"imported":imported,"failed":failed}))
 }
-pub(super) async fn refresh(db: &PgPool, store: &impl Store) -> std::result::Result<bool, ()> {
+pub(super) async fn refresh(db: &PgPool, store: &impl Covers) -> std::result::Result<bool, ()> {
     let sql = "SELECT public.kamille_worker_strava_refresh($1)";
     let Some(mut claim) = sqlx::query_scalar::<_, Option<Value>>(sql)
         .bind(json!({}))

@@ -81,7 +81,7 @@ async fn reserve(
     meta.as_object_mut().unwrap().extend(json!({"category":category,"filename":name,"slug":slug,"contentType":mime,"sizeBytes":size}).as_object().unwrap().clone());
     let file = record(pool, &user.id, id, "reserve", meta)
         .await
-        .map_err(|e| e.repeat(Repeat::Safe))?;
+        .map_err(|e| ApiError::from(e).repeat(Repeat::Safe))?;
     if file["code"] == "unexecuted" {
         return Ok(super::Contract::Web.limited(3600));
     }
@@ -104,5 +104,5 @@ async fn complete(
         .and_then(Value::as_str)
         .and_then(crate::parse_uuid)
         .ok_or_else(rejected)?;
-    verify(pool, &user, id).await
+    Ok(Json(verify(pool, &user, id).await?))
 }

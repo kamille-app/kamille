@@ -70,7 +70,7 @@ fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), Error> {
 
 // Preserve frame data, timing and loop count. Drop comments, arbitrary
 // application extensions, text and bytes following the trailer.
-pub fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
     if !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
         return None;
     }

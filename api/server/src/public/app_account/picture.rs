@@ -1,6 +1,9 @@
 use super::*;
 use crate::public::picture_changes;
-use kamille_platform::uploads;
+use kamille_platform::{
+    reply::{CHECKING, held},
+    uploads,
+};
 
 fn expired() -> Response {
     problem(
@@ -72,7 +75,7 @@ pub(super) async fn reserve(
     };
     let data = match uploads::request(&input.fields, "profile", "picture") {
         Ok(v) => v,
-        Err(e) => return e,
+        Err(unfit) => return unfit.into(),
     };
     let mime = data["contentType"].as_str().unwrap().to_string();
     let size = data["sizeBytes"].as_u64().unwrap();
@@ -87,12 +90,12 @@ pub(super) async fn reserve(
         Ok(r) => r,
         Err(r) => return r,
     };
-    uploads::answer(&receipt, &mime, size)
+    uploads::signed_put(&receipt, &mime, size).map_or_else(unavailable, IntoResponse::into_response)
 }
 
 fn refused(e: ApiError) -> Response {
     match e {
-        e if uploads::held(&e) => problem(StatusCode::CONFLICT, "in_progress", uploads::CHECKING),
+        e if held(&e) => problem(StatusCode::CONFLICT, "in_progress", CHECKING),
         ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
             StatusCode::CONFLICT,
             "not_uploaded",
@@ -155,7 +158,7 @@ pub(super) async fn change<const BODY: bool>(
                 return Contract::App.limited(wait);
             }
             if let Err(e) = uploads::verify(pool, &user, id).await {
-                return refused(e);
+                return refused(e.into());
             }
         }
         let snapshot = match picture_changes::prepared(pool, &user.id, id, show).await {
