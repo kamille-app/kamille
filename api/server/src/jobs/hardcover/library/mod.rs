@@ -253,4 +253,4 @@ pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
 }
 
 #[cfg(all(test, feature = "queue-rehearsal"))]
-mod rehearsal;
+pub(super) mod rehearsal;
