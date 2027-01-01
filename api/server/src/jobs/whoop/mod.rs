@@ -3,7 +3,10 @@ mod connection;
 mod project;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
-use crate::{identity::notification_email, integration_key::Key};
+use crate::{
+    identity::{sync_failed_email, sync_worked},
+    integration_key::Key,
+};
 use kamille_platform::settings;
 use project::{instant, project, text, window};
 use reqwest::{Client, Response};
@@ -182,6 +185,7 @@ impl Run<'_> {
             json!({"days":days,"skipped":skipped,"body":measures,"next":w["next"]}),
         )
         .await?;
+        sync_worked("Whoop", &self.account.to_string());
         Ok(())
     }
     async fn erase(&self) -> Result<()> {
@@ -214,14 +218,7 @@ impl Run<'_> {
         };
         let result = self.step("error", json!({"code":code})).await?;
         if let Some(to) = text(&result["to"]) {
-            let _ = notification_email(
-                to,
-                "Whoop sync failed",
-                "Kamille could not sync Whoop. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            sync_failed_email("Whoop", &self.account.to_string(), to).await;
         }
         Ok(())
     }

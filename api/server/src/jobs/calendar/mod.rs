@@ -6,7 +6,10 @@ mod parse;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 
-use crate::{identity::notification_email, integration_key::Key};
+use crate::{
+    identity::{sync_failed_email, sync_worked},
+    integration_key::Key,
+};
 use chrono::{NaiveDate, Utc};
 use client::Google;
 use serde_json::{Value, json};
@@ -182,14 +185,7 @@ impl Run<'_> {
         };
         let answer = self.step("error", json!({"code":code})).await?;
         if let Some(to) = answer["to"].as_str() {
-            let _ = notification_email(
-                to,
-                "Google Calendar sync failed",
-                "Kamille could not sync Google Calendar. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            sync_failed_email("Google Calendar", &self.account.to_string(), to).await;
         }
         Ok(())
     }
@@ -216,10 +212,10 @@ async fn run_one(
     let result = tokio::time::timeout(Duration::from_secs(12 * 60), job.sync())
         .await
         .unwrap_or(Err(Error::Failed));
-    if let Err(error) = result
-        && error != Error::Overtaken
-    {
-        job.fail(error).await?;
+    match result {
+        Ok(()) => sync_worked("Google Calendar", &account.to_string()),
+        Err(Error::Overtaken) => {}
+        Err(error) => job.fail(error).await?,
     }
     result
 }

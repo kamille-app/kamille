@@ -23,6 +23,15 @@ pub(super) fn record(to: &str, subject: &str, text: &str) {
     }
 }
 
+pub(super) fn subjects(to: &str) -> Vec<String> {
+    let messages = OUTBOX.lock().unwrap();
+    messages
+        .iter()
+        .filter(|(address, ..)| address == to)
+        .map(|(_, subject, _)| subject.clone())
+        .collect()
+}
+
 fn mail(to: &str, fragment: &str) -> (String, String) {
     let mut messages = OUTBOX.lock().unwrap();
     let index = messages
@@ -534,7 +543,22 @@ async fn new_devices_are_announced() {
     let jar = format!("{session}; {adopted}");
     let next = "NewSyntheticPassword885";
     let change = json!({"currentPassword":PASSWORD,"newPassword":next});
+    let (changed, _) = request(&app, "change-password", &jar, Some(change), 200).await;
+    assert!(announced(&email).await.is_empty());
+    let (_, notice) = self::mail(&email, "Your Kamille password was changed");
+    assert!(notice.contains("If you didn't do this, reset your password"));
+    assert!(notice.ends_with(&format!("Sign in: {ORIGIN}")));
+    // Without a notice left for today, the change still goes through.
+    for _ in 0..10 {
+        hit("password-changed", &user, 10, DAY);
+    }
+    let session = cookie(&changed, "better-auth.session_token=");
+    let jar = format!("{session}; {adopted}");
+    let (old, next) = (next, "NewSyntheticPassword886");
+    let change = json!({"currentPassword":old,"newPassword":next});
     request(&app, "change-password", &jar, Some(change), 200).await;
+    assert!(announced(&email).await.is_empty());
+    assert!(!subjects(&email).iter().any(|s| s.contains("was changed")));
     for (device, mails) in [(&adopted, 0), (&first, 1)] {
         request(&app, "sign-in/email", device, login(next), 200).await;
         assert_eq!(announced(&email).await.len(), mails);

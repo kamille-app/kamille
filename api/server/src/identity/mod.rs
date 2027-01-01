@@ -1,7 +1,10 @@
 //! Accounts, passwords, sessions and the `/api/auth` routes.
 mod email;
 pub use email::mail::{mail_enabled, validate_mail};
-pub(crate) use email::{Delivery, check_in_email, notification_email, summary_email, worker_alert};
+pub(crate) use email::{
+    Delivery, check_in_email, notification_email, summary_email, sync_failed_email, sync_worked,
+    worker_alert,
+};
 mod erasure;
 mod legacy_apple;
 pub use erasure::{ErasureOutcome, UNFINISHED as ERASURE_UNFINISHED};

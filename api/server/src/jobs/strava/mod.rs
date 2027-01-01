@@ -10,7 +10,10 @@ use kamille_platform::files::Covers;
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }
-use crate::{identity::notification_email, integration_key::Key};
+use crate::{
+    identity::{sync_failed_email, sync_worked},
+    integration_key::Key,
+};
 use kamille_platform::settings;
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
@@ -150,14 +153,7 @@ impl<S: Covers> Run<'_, S> {
         };
         let result = self.step("error", json!({"code":code})).await?;
         if let Some(to) = text(&result["to"]) {
-            let _ = notification_email(
-                to,
-                "Strava sync failed",
-                "Kamille could not sync Strava. Check the connection and try again.",
-                "View connections",
-                &format!("{}/dashboard/integrations", crate::origin::public()),
-            )
-            .await;
+            sync_failed_email("Strava", &self.account.to_string(), to).await;
         }
         Ok(())
     }
@@ -274,6 +270,8 @@ async fn execute(
         if e == Error::Rate {
             note_wait(db, account).await?;
         }
+    } else {
+        sync_worked("Strava", &account.to_string());
     }
     result
 }
