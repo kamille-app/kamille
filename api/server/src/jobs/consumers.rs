@@ -836,7 +836,7 @@ async fn every_job_has_a_consumer() {
         .unwrap();
 
     let runtimes = [
-        start(Some(NoPlans), NoFiles).await.unwrap(),
+        start(Some(NoPlans), NoFiles, owner.clone()).await.unwrap(),
         push::start(true).await.unwrap(),
         start_pictures(true, |_| async { Ok(json!({"pictures":"fixture"})) })
             .await
