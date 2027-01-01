@@ -13,7 +13,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    js_trim, mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 type Failure = (StatusCode, Json<Value>);
 type Reply = Result<Json<Value>, Failure>;
@@ -30,6 +34,7 @@ fn failure(code: Option<&str>) -> Failure {
         Some("K0005") => (StatusCode::CONFLICT, "request_conflict"),
         Some("K0004" | "K0006") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => return invalid(),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -44,7 +49,7 @@ fn failure(code: Option<&str>) -> Failure {
 fn response(result: Result<Value, sqlx::Error>) -> Reply {
     // No unexecuted marker, even if the connection was lost during dispatch.
     result.map(Json).map_err(|err| {
-        let code = err.as_database_error().and_then(|e| e.code());
+        let code = state(&err);
         failure(code.as_deref())
     })
 }
@@ -534,7 +539,9 @@ mod tests {
             assert_eq!(body, json!({"code":code}));
         }
         let (status, Json(body)) = response(Err(sqlx::Error::PoolTimedOut)).unwrap_err();
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(body, json!({"code":"busy"}));
+        let (status, _) = response(Err(sqlx::Error::PoolClosed)).unwrap_err();
         assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
-        assert_eq!(body, json!({"code":"internal_error"}));
     }
 }

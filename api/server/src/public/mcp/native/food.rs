@@ -2,9 +2,9 @@ mod recipes;
 mod writes;
 use super::*;
 use crate::{
-    User,
+    ApiError, User,
     database::PREPARE,
-    public::{nutrition_routes as routes, streak},
+    public::{contract, nutrition_routes as routes, streak},
 };
 use axum::body::Body;
 use chrono::NaiveDate;
@@ -27,6 +27,30 @@ pub(super) fn handles(name: &str) -> bool {
 }
 fn unavailable() -> Value {
     refused("Could not process this nutrition request. Check the date and fields.")
+}
+/// For a step before anything is saved, and for a photo: it is attached only
+/// once, and another reservation for one does no harm. What is read after a
+/// change is saved never fails the tool, see `seen`.
+fn lost(e: sqlx::Error) -> Value {
+    match state(&e).as_deref() {
+        Some(BUSY) => Repeat::Safe.tool(),
+        _ => unavailable(),
+    }
+}
+/// The same for a step that the routes share.
+fn unread(e: impl IntoResponse, otherwise: fn() -> Value) -> Value {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Repeat::Safe.tool(),
+        None => otherwise(),
+    }
+}
+/// What was read to show beside a change that is saved. The assistant would
+/// repeat a change that is answered with an error, so a failure is only left out.
+fn seen(read: Result<Value>) -> Option<Value> {
+    if read.is_err() {
+        tracing::warn!("a saved change could not be read again");
+    }
+    read.ok()
 }
 fn id(v: &Value) -> Result<Uuid> {
     v.as_str()
@@ -60,6 +84,9 @@ impl Food<'_> {
             .layer(Extension(Writer(Some(self.db.clone()))))
             .with_state(self.reader.clone());
         let res = api.oneshot(req).await.unwrap();
+        if contract::busy(&res).is_some() {
+            return Err(Repeat::Safe.tool());
+        }
         if !res.status().is_success() {
             return Err(refused(match res.status().as_u16() {
                 404 => "Item not found.",
@@ -82,17 +109,17 @@ impl Food<'_> {
         } else {
             streak::account_day(self.reader, self.user)
                 .await
-                .map_err(|_| unavailable())
+                .map_err(|e| unread(e, unavailable))
         }
     }
     async fn day(&self, d: &Value) -> Result<Value> {
         let date = self.date(d).await?;
         let mut day = crate::nutrition_day::web_day(self.reader, self.user, date)
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| unread(e, unavailable))?;
         let photos = routes::day::photos(self.reader, self.user, date)
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| unread(ApiError::mobile(e), unavailable))?;
         let mut linked: HashMap<Value, Vec<Value>> = HashMap::new();
         for p in &photos {
             for key in p["entryIds"].as_array().ok_or_else(unavailable)? {
@@ -133,7 +160,7 @@ impl Food<'_> {
             term,
         )
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(|e| unread(e, unavailable))?;
         Ok(json!({"foods":foods,"sources":sources}))
     }
     async fn reserve(&self, d: &Value) -> Result<Value> {
@@ -152,7 +179,7 @@ impl Food<'_> {
         .persistent(*PREPARE)
         .fetch_all(self.reader)
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(lost)?;
         let date = entries.first().ok_or_else(unavailable)?.1;
         if entries.len() != ids.len() || entries.iter().any(|row| row.1 != date) {
             return Err(refused("Select distinct entries from one day."));
@@ -168,7 +195,7 @@ impl Food<'_> {
         .persistent(*PREPARE)
         .fetch_one(self.reader)
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(lost)?;
         let url = ticket["putUrl"].as_str().ok_or_else(unavailable)?;
         let mime = ticket["headers"]["Content-Type"]
             .as_str()

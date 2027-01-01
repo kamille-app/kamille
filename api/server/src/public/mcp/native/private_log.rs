@@ -47,7 +47,7 @@ pub(super) async fn run(db: &PgPool, hash: &str, name: &str, mut args: Value) ->
         }
     };
     if let Some(message) = result["error"].as_str() {
-        return refused(message);
+        return reported(message);
     }
     let summary = match action {
         "delete" => format!(

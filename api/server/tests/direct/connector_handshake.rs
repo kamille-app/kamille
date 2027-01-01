@@ -30,7 +30,7 @@ pub async fn run(owner: &Person<'_>, other: &Person<'_>) {
 }
 
 /// Approve a public client for a scope and exchange its code.
-async fn grant(person: &Person<'_>, scope: &str) -> String {
+pub async fn grant(person: &Person<'_>, scope: &str) -> String {
     let verifier = "v".repeat(64);
     let back = "http://127.0.0.1/return";
     let approved = json!({

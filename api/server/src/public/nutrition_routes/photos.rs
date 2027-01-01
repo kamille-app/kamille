@@ -63,7 +63,7 @@ fn db(e: sqlx::Error) -> Response {
     if e.as_database_error().and_then(|d| d.code()).as_deref() == Some("K0004") {
         return missing("Food not found");
     }
-    ApiError::database(e, "Failed to save photo").into_response()
+    safe(ApiError::database(e, "Failed to save photo"))
 }
 fn issue(status: StatusCode, code: &str, message: &str) -> Response {
     (status, Json(json!({"code":code,"error":message}))).into_response()
@@ -210,12 +210,16 @@ impl Target {
         Ok(reply)
     }
 
+    /// What a saved change shows.
     async fn view(&self, pool: &PgPool, user: &str) -> Web {
+        let seen = self.find(pool, user).await;
+        seen.map_err(|r| Contract::Web.repeat(r, Repeat::CheckFirst))
+    }
+
+    async fn find(&self, pool: &PgPool, user: &str) -> Web {
         match self {
             Self::Recipe(id) => {
-                let recipe = direct::read(pool, user, *id)
-                    .await
-                    .map_err(IntoResponse::into_response)?;
+                let recipe = direct::read(pool, user, *id).await.map_err(safe)?;
                 if recipe["isOwner"] != true {
                     return Err(missing("Recipe not found"));
                 }
@@ -906,6 +910,8 @@ pub(in crate::public) async fn app_ticket(
         .map_err(|r| {
             if r.status() == StatusCode::GONE {
                 expired()
+            } else if contract::busy(&r).is_some() {
+                r
             } else {
                 crate::not_found("Upload not found.")
             }

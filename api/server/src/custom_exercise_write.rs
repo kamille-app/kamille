@@ -12,7 +12,11 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    js_trim, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -210,6 +214,7 @@ fn failure(code: Option<&str>) -> Failure {
         Some("K0008") => (StatusCode::CONFLICT, "name_taken"),
         Some("K0009") => (StatusCode::FORBIDDEN, "forbidden"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -258,7 +263,7 @@ pub(crate) async fn execute(
     .fetch_one(pool)
     .await
     .map(Json)
-    .map_err(|err| failure(err.as_database_error().and_then(|e| e.code()).as_deref()))
+    .map_err(|err| failure(state(&err).as_deref()))
 }
 
 #[cfg(test)]

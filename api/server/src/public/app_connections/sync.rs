@@ -110,7 +110,8 @@ async fn request(
         }
     };
     if surface == Surface::Music {
-        return super::super::app_home::music_status(&writer, &user.id).await;
+        let status = kamille_music::music_status(&writer, &user.id).await;
+        return Ok(Json(status.map_err(ApiError::mobile)?).into_response());
     }
     let Some(mut connection) = mobile_settings::direct_connections(
         &reader,
@@ -119,7 +120,9 @@ async fn request(
         Some(&writer),
         &[slug],
     )
-    .await?
+    .await
+    // The sync goes on, and a repeat would ask for another one.
+    .map_err(|e| e.repeat(Repeat::CheckFirst))?
     .into_iter()
     .find(|v| v["service"] == slug) else {
         return Ok(refusal(surface, slug, "missing", None));

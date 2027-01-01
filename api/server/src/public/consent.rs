@@ -274,7 +274,7 @@ pub(super) async fn get(
         .identity
         .session_for_request(&headers, false, true)
         .await
-        .map_err(|_| unavailable())?;
+        .map_err(|e| crate::public::unchecked(e, unavailable()))?;
     let identity = session
         .as_ref()
         .map(|(s, _, _)| (s.user_id.as_str(), s.session_id.as_str()));

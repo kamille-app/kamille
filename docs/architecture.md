@@ -36,11 +36,12 @@ mobile app and AI assistants, and it runs the background jobs in the same proces
 
 ### Crates
 
-Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
+Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has four crates.
 
 | Crate | What it holds |
 | --- | --- |
-| [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
+| [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature without a crate. It builds the API, the `kamille` account tool and `kamille-migrate`. |
+| [api/crates/music](../api/crates/music/src/lib.rs) | Listening from Spotify: its routes, queries and sync. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
 | [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
 
@@ -59,15 +60,16 @@ which crate may use which.
 
 - `shared` stays pure. `platform` may use only `shared`.
 - A feature crate may use both, but no other feature.
-- In a feature crate `src/core` knows no framework, no database and no
-  `kamille-platform`. `src/outbound` does not know `src/inbound`.
+- In a feature crate the [parts](#the-parts-of-a-feature-crate) of `src` know only what
+  they may know. For example, `core` does not read the clock, `outbound` does not know
+  HTTP, and `inbound` makes no query.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
 An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
 with a reason. One that is no longer needed fails the check. The other rules have no
-exceptions. There is no feature crate yet, so the rules for them have nothing to check
-today.
+exceptions. `music` is the first feature crate. Only its jobs still need an exception,
+until they are sorted too.
 
 ### How a request travels
 
@@ -128,6 +130,31 @@ that `ready` in `database.rs` names. For those it gets views that leave out what
 see, such as `kamille_api_music_plays`. Some data, such as the feed, is read by the writer
 login through a function.
 
+### When the database is busy
+
+A request can wait too long for a connection, for a lock or for a statement. Those three are
+"busy", and `is_busy` in [database.rs](../api/crates/platform/src/database.rs) knows them.
+Nothing is wrong then, and a second try usually works. Any other database error is a fault:
+it is a 500 and is logged.
+
+- **Code that uses the database returns the error.** It does not turn it into a status, a
+  sentence or an empty result.
+- **The route or the assistant tool answers it**, with `Contract::busy` for the web and the app
+  and `Repeat::tool` for an assistant, all in
+  [contract.rs](../api/crates/platform/src/contract.rs). Never with a bare 500, and never as if
+  the input were wrong.
+- **The caller says whether a repeat is safe**, because only the caller knows what was saved
+  before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
+  id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
+  the rest: it has no `Retry-After` and says that part may have been saved.
+- **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
+  the result again: that part is left out. Assistants repeat a call that fails, often with a new
+  `clientRequestId`, and would save it twice.
+
+Tasks, food, recipes and workouts do this, and so do the session check and the access check of
+the assistants. The other features, also music, still answer 500 in most places. They follow
+one by one, most of them when they move to [their own crate](#where-it-is-going).
+
 ### SQL in the repository
 
 Start with [api/migrations](../api/migrations). `0001_initial.sql` holds the whole
@@ -164,7 +191,7 @@ lost if Redis does not answer.
 A job that syncs a connected service works in short steps: take the work from the database,
 call the service without an open transaction, store the result. Each step names its run or
 its lease, so a job that lost its turn cannot save an old answer. Read
-[jobs/spotify/mod.rs](../api/server/src/jobs/spotify/mod.rs) as an example.
+[jobs/spotify/mod.rs](../api/crates/music/src/inbound/jobs/spotify/mod.rs) as an example.
 [Background jobs](rust-jobs.md) describes every queue, job and flag.
 
 ### Outside services
@@ -173,7 +200,8 @@ Each client is next to the code that uses it. There is no common client yet.
 
 | Services | Where |
 | --- | --- |
-| Strava, Spotify, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
@@ -243,19 +271,47 @@ per feature, in this order:
 10. productivity
 11. identity
 
-Each gets the same three folders, for example in `api/crates/music/src/`.
+### The parts of a feature crate
 
-| Folder | What goes there |
-| --- | --- |
-| `core/` | Types and rules. No I/O, so tests need no database. |
-| `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers |
-| `outbound/` | What the feature calls: the database and outside services |
+Each gets the same parts, for example in `api/crates/music/src/`.
+
+| Part | What goes there | What it may not name |
+| --- | --- | --- |
+| `core/` | Types and rules. No I/O, so tests need no database. | Any framework, `kamille-platform`, the other parts, the clock |
+| `outbound/` | What the feature calls: the database and outside services. It returns the types of `core` and the `Error` of `platform`. | HTTP types, `inbound`, `service` |
+| `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
+| `service.rs` | What `api/server` calls as a library. | The same as `inbound`, and also HTTP types and `inbound` |
+
+- **Typed data crosses from one part to another**, not JSON that is read back by the names
+  of its keys. JSON is made in one place: where the answer is.
+- **The caller passes the time.** `core` takes `now` as an argument. Read the clock after
+  the slow reads, right before the call.
+- **Queries go through [database.rs](../api/crates/platform/src/database.rs)** in
+  `platform`: `rows` for a SeaORM query and `scalar` for the answer of an SQL function.
+  Both follow `DATABASE_PREPARED_STATEMENTS`. A query that forgets it fails for everyone
+  whose database is behind a pooler, and no test here has one.
+- **An entity names only columns that the reader may see.** A test in `database.rs`
+  compares every file in `src/outbound/entities` of every crate with
+  [reader.json](../api/reader.json).
+
+Code that combines several reads goes
+
+1. into the handler, while only that handler needs it
+2. into a function beside the handlers, in `inbound`, when several of them need it
+3. into `service.rs`, when `api/server` calls it. It takes the pools and returns data or an
+   `Error`, never a response, because only the caller knows what a failure means there. The
+   dashboard, for example, shows its other shelves when `dashboard_music` fails.
+
+What can be decided from data that is already read goes to `core` in every case.
+
+### How the move goes
 
 - **It stays one program to deploy.** `api/server` puts the features together.
 - **Traits only in front of outside services**, so that a test can replace them.
   Code that uses the database calls it directly.
 - **SQL functions stay, called with SQLx.** Plain reads move to SeaORM over time.
-  Today only [identity](../api/server/src/identity/mod.rs) uses SeaORM.
+  [music](../api/crates/music/src/outbound/reads.rs) is the first: SeaORM builds the
+  query, so the compiler checks its columns, and SQLx runs it.
 - **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
   crates would depend on each other.
 - **A move changes no behavior.** Routes, answers and settings stay the same.
@@ -347,7 +403,10 @@ a new name.
    [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
    [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
    fails when one has no handler or did not run. An outside service has a local stand-in
-   there: wrap its address in `service`.
+   there: wrap its address in `service`. A feature crate has its own
+   function of that name, as in
+   [the music jobs](../api/crates/music/src/inbound/jobs/spotify/mod.rs), and the
+   rehearsal sets where it points.
 
 The rehearsal compares the installed schedules with the registry. **Do not simply edit
 an existing schedule.** The API refuses to start if Redis has another definition under the

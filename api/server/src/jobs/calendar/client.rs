@@ -6,6 +6,10 @@ use serde_json::Value;
 use std::{collections::BTreeMap, time::Duration};
 use url::Url;
 
+const API: &str = "https://www.googleapis.com/calendar/v3";
+const TOKEN: &str = "https://oauth2.googleapis.com/token";
+const REVOKE: &str = "https://oauth2.googleapis.com/revoke";
+
 pub(super) struct Google {
     http: Client,
     id: String,
@@ -112,19 +116,19 @@ impl Google {
     #[cfg(all(test, feature = "queue-rehearsal"))]
     pub(super) fn fixture(addr: std::net::SocketAddr) -> Self {
         assert!(addr.ip().is_loopback());
-        let mut client = Self::new("fixture".into(), "fixture".into()).unwrap();
-        client.api = Url::parse(&format!("http://{addr}")).unwrap();
-        client.token = client.api.join("/token").unwrap();
-        client.revoke = client.api.join("/revoke").unwrap();
-        client
+        let api = format!("http://{addr}");
+        let token = format!("{api}/token");
+        let revoke = format!("{api}/revoke");
+        Self::new("fixture".into(), "fixture".into(), &api, &token, &revoke).unwrap()
     }
     pub(super) fn configured() -> Result<Option<Self>> {
         let Some((id, secret)) = settings::credentials("google-calendar") else {
             return Ok(None);
         };
-        Self::new(id, secret).map(Some)
+        let [api, token, revoke] = [API, TOKEN, REVOKE].map(crate::jobs::service);
+        Self::new(id, secret, api, token, revoke).map(Some)
     }
-    fn new(id: String, secret: String) -> Result<Self> {
+    fn new(id: String, secret: String, api: &str, token: &str, revoke: &str) -> Result<Self> {
         Ok(Self {
             http: Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -133,9 +137,9 @@ impl Google {
                 .map_err(|_| Error::Failed)?,
             id,
             secret,
-            api: Url::parse("https://www.googleapis.com/calendar/v3").unwrap(),
-            token: Url::parse("https://oauth2.googleapis.com/token").unwrap(),
-            revoke: Url::parse("https://oauth2.googleapis.com/revoke").unwrap(),
+            api: Url::parse(api).unwrap(),
+            token: Url::parse(token).unwrap(),
+            revoke: Url::parse(revoke).unwrap(),
         })
     }
     pub(super) async fn exchange(&self, code: &str, verifier: &str) -> Result<Value> {
@@ -275,7 +279,7 @@ mod tests {
     }
     #[test]
     fn fixed_window_and_escaped_calendar() {
-        let google = Google::new("test".into(), "test".into()).unwrap();
+        let google = Google::new("test".into(), "test".into(), API, TOKEN, REVOKE).unwrap();
         let url = google
             .endpoint(Some("x/y?#"), "2026-12-29".parse().unwrap())
             .unwrap();

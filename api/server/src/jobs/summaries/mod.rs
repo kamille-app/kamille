@@ -1,7 +1,12 @@
 //! Claim a scheduled window only once its content is ready. An ambiguous
 //! provider response must never turn into a second send.
 mod render;
-use crate::identity::{Delivery, summary_email};
+use crate::identity::Delivery;
+#[cfg(not(all(test, feature = "queue-rehearsal")))]
+use crate::identity::summary_email;
+// A rehearsal hands the message to its stand-in. The real sender stays off.
+#[cfg(all(test, feature = "queue-rehearsal"))]
+use super::consumers::summary_email;
 use chrono::{Datelike, Days, NaiveDate, Weekday};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};

@@ -122,7 +122,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         if result["code"] == "unexecuted" {
             let current = crate::recipe_reads::direct::app_decision(reader, user, id, true)
                 .await
-                .map_err(|_| failed())?;
+                .map_err(safe)?;
             return Err((StatusCode::CONFLICT, Json(json!({"error":{"code":"version_conflict","message":"This check-in changed since you saw it. Look at it again.","details":{"current":current}}}))).into_response());
         }
         replay = result["replayed"].as_bool().ok_or_else(failed)?;
@@ -214,6 +214,8 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
                 .map_err(|r| {
                     if r.status().is_client_error() {
                         reject()
+                    } else if contract::busy(&r).is_some() {
+                        r
                     } else {
                         failed()
                     }
@@ -223,7 +225,11 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         crate::expenditure::plan_reads::read(reader, user, date, None, Some(pool)).await?
     };
     if reply.status() != StatusCode::OK {
-        return Err(failed());
+        return Err(if contract::busy(&reply).is_some() {
+            reply
+        } else {
+            failed()
+        });
     }
     if replay {
         reply.headers_mut().insert(

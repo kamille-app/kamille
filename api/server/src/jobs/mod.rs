@@ -38,7 +38,6 @@ pub async fn notify_devices(item: &Value) {
     }
 }
 
-mod spotify;
 pub mod storage;
 mod strava;
 mod summaries;
@@ -712,7 +711,7 @@ pub async fn launch(
                 } else if name == "todoist-poll" {
                     todoist::poll(&db).await
                 } else if name == "spotify-poll" {
-                    spotify::poll(&db).await
+                    kamille_music::poll(&db).await
                 } else if name == "strava-poll" {
                     strava::poll(&db, store.as_ref()).await
                 } else if name == "whoop-poll" {

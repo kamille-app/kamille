@@ -152,7 +152,34 @@ pub(super) fn routes() -> Router<PgPool> {
         )
 }
 
+/// A change has an `Idempotency-Key`, and connecting twice is the same as once.
+/// So a busy database means: send it again. Only a refresh and a sync say it
+/// themselves, because a repeat asks for another one.
 async fn change<const KEY: bool, const BODY: bool>(
+    reader: State<PgPool>,
+    writer: Extension<Writer>,
+    user: Extension<User>,
+    route: (
+        Extension<std::sync::Arc<crate::public::Limits>>,
+        Extension<Operation>,
+    ),
+    uri: Uri,
+    params: Path<HashMap<String, String>>,
+    input: AppInput<KEY, BODY>,
+) -> Response {
+    let op = route.1.0.0;
+    let reply = run(reader, writer, user, route, uri, params, input).await;
+    stated(op, reply)
+}
+
+fn stated(op: Change, reply: Response) -> Response {
+    if matches!(op, Change::Sync | Refresh) {
+        return reply;
+    }
+    Contract::App.repeat(reply, Repeat::Safe)
+}
+
+async fn run<const KEY: bool, const BODY: bool>(
     State(reader): State<PgPool>,
     Extension(Writer(writer)): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -504,6 +531,7 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
         "not_found" => op.missing(),
         "routine_not_found" => crate::not_found("Routine not found."),
         "bad_request" => invalid(true, "", "Invalid fitness data"),
+        crate::database::BUSY => Contract::App.busy(Repeat::Safe),
         _ => failed(),
     })
 }
@@ -626,7 +654,7 @@ async fn preferences<const K: bool, const B: bool>(
                 .ok_or_else(|| invalid(true, "sendWorkoutsToHevy", "Expected a boolean"))
         })
         .transpose()?;
-    let mut tx = writer.begin().await.map_err(|_| unavailable())?;
+    let mut tx = writer.begin().await.map_err(lost)?;
     let r: Value = sqlx::query_scalar(
         "SELECT public.kamille_api_write_fitness_preferences($1,$2,NULL,NULL,NULL,$3,$4,$5)",
     )
@@ -668,7 +696,7 @@ async fn preferences<const K: bool, const B: bool>(
             return Err(failed());
         }
     }
-    tx.commit().await.map_err(|_| unavailable())?;
+    tx.commit().await.map_err(lost)?;
     if !replayed
         && hevy == Some(true)
         && let Ok(redis) = std::env::var("REDIS_URL")
@@ -688,4 +716,24 @@ async fn preferences<const K: bool, const B: bool>(
             .insert("idempotency-replayed", HeaderValue::from_static("true"));
     }
     Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    #[test]
+    fn an_accepted_refresh_or_sync_does_not_ask_for_another() {
+        let accepted = || Contract::App.busy(Repeat::CheckFirst);
+        for op in [Refresh, Change::Sync] {
+            let told = stated(op, accepted());
+            assert_eq!(told.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert!(!told.headers().contains_key(RETRY_AFTER));
+        }
+        // These have a key, or are the same when they are done twice.
+        for op in [Log, Connect] {
+            assert_eq!(stated(op, accepted()).headers()[RETRY_AFTER], "5");
+        }
+    }
 }

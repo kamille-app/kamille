@@ -1,8 +1,13 @@
+use kamille_shared::json::Malformed;
+use sea_orm::{EntityTrait, QueryTrait, Select, sea_query::PostgresQueryBuilder};
+use sea_query_binder::SqlxBinder;
 use sqlx::{
-    ConnectOptions, Connection, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
-    postgres::PgConnectOptions,
+    ConnectOptions, Connection, FromRow, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
+    postgres::{PgArguments, PgConnectOptions, PgRow},
+    query::QueryScalar,
 };
 use std::{
+    borrow::Cow,
     env,
     sync::LazyLock,
     time::{Duration, Instant},
@@ -15,6 +20,81 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
         "off" | "0" | "false" | "no"
     )
 });
+
+/// Why something could not be read or saved.
+#[derive(Debug)]
+pub enum Error {
+    /// The database's own error, whole, so that whoever answers the request can
+    /// tell a busy database from a real failure. Its text can hold what a person
+    /// typed, so never log or send it.
+    Database(sqlx::Error),
+    /// The stored data, the key or a setting cannot be used. Waiting does not help.
+    Unusable,
+}
+impl From<sqlx::Error> for Error {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+impl From<Malformed> for Error {
+    fn from(_: Malformed) -> Self {
+        Self::Unusable
+    }
+}
+
+/// The rows of a query that names its columns. SeaORM builds it, so the compiler
+/// checks them. SQLx runs it, because SeaORM cannot follow `PREPARE`.
+pub async fn rows<E, T>(pool: &PgPool, select: Select<E>) -> Result<Vec<T>, Error>
+where
+    E: EntityTrait,
+    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
+{
+    let (sql, values) = select.into_query().build_sqlx(PostgresQueryBuilder);
+    Ok(sqlx::query_as_with(&sql, values)
+        .persistent(*PREPARE)
+        .fetch_all(pool)
+        .await?)
+}
+
+/// A query for one value, such as the answer of an SQL function. It follows
+/// `PREPARE`, which a plain `sqlx::query_scalar` does not.
+pub fn scalar<'q, T>(sql: &'q str) -> QueryScalar<'q, Postgres, T, PgArguments>
+where
+    (T,): for<'r> FromRow<'r, PgRow>,
+{
+    sqlx::query_scalar(sql).persistent(*PREPARE)
+}
+
+/// Whether a statement only waited too long: for a connection, for a lock
+/// (`55P03`), or until PostgreSQL ended it (`57014`). It saved nothing, and the
+/// transaction around it is undone. Every other error is a real failure.
+pub fn is_busy(error: &sqlx::Error) -> bool {
+    waited_for(error).is_some()
+}
+
+/// What a busy database kept the statement waiting for, in a word for the log.
+pub fn waited_for(error: &sqlx::Error) -> Option<&'static str> {
+    if matches!(error, sqlx::Error::PoolTimedOut) {
+        return Some("connection");
+    }
+    match error.as_database_error()?.code()?.as_ref() {
+        "55P03" => Some("lock"),
+        "57014" => Some("statement"),
+        _ => None,
+    }
+}
+
+/// What `state` says for every error of a busy database.
+pub const BUSY: &str = "busy";
+
+/// The SQLSTATE of an error, or `BUSY`.
+pub fn state(error: &sqlx::Error) -> Option<Cow<'_, str>> {
+    if let Some(waited_for) = waited_for(error) {
+        tracing::warn!(waited_for, "a request waited too long for the database");
+        return Some(BUSY.into());
+    }
+    error.as_database_error()?.code()
+}
 
 /// How long a login may keep trying when the API starts, with at most half of it
 /// for one try. A request waits less.
@@ -135,4 +215,75 @@ pub async fn ready(db: impl PgExecutor<'_>) -> sqlx::Result<bool> {
     .fetch_one(db)
     .await?;
     Ok(ready)
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::{Value, json};
+    use std::{fs, path::Path};
+
+    /// The view and the columns of a file in `src/outbound/entities`. It knows no
+    /// other attributes than these, because one could give a column another name.
+    fn columns(entity: &str) -> Result<(String, Vec<String>), String> {
+        let (_, model) = entity.split_once("DeriveEntityModel").ok_or("no entity")?;
+        let (model, _) = model.split_once("\n}").ok_or("no end")?;
+        let (mut view, mut columns) = (None, vec![]);
+        for line in model.lines().map(str::trim) {
+            let table = "#[sea_orm(schema_name = \"public\", table_name = \"";
+            if let Some(name) = line.strip_prefix(table) {
+                view = name.strip_suffix("\")]").map(str::to_owned);
+            } else if let Some(field) = line.strip_prefix("pub ") {
+                if let Some((name, _)) = field.split_once(':') {
+                    columns.push(name.trim_start_matches("r#").to_owned());
+                }
+            } else if line.starts_with('#')
+                && line != "#[sea_orm(primary_key, auto_increment = false)]"
+            {
+                return Err(format!("{line} is new to this test"));
+            }
+        }
+        Ok((view.ok_or("no view in the schema public")?, columns))
+    }
+
+    /// One column too many, and a whole query fails for lack of rights.
+    #[test]
+    fn the_reader_may_see_every_column_of_every_entity() {
+        let rights: Value = serde_json::from_str(include_str!("../../../reader.json")).unwrap();
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let mut views = vec![];
+        for feature in fs::read_dir(crates).unwrap() {
+            let folder = feature.unwrap().path().join("src/outbound/entities");
+            for file in fs::read_dir(folder).into_iter().flatten() {
+                let file = file.unwrap().path();
+                let found = columns(&fs::read_to_string(&file).unwrap());
+                let (view, columns) = found.unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+                assert!(!columns.is_empty(), "{view}");
+                let allowed = rights[&view].as_array();
+                let allowed = allowed.unwrap_or_else(|| panic!("the reader may not see {view}"));
+                for column in columns {
+                    assert!(allowed.contains(&json!(column)), "{view}.{column}");
+                }
+                views.push(view);
+            }
+        }
+        assert!(views.iter().any(|view| view == "kamille_api_music_plays"));
+    }
+
+    #[test]
+    fn an_entity_it_cannot_read_is_an_error() {
+        let entity = |attribute: &str| {
+            format!(
+                "#[derive(DeriveEntityModel)]\n#[sea_orm(schema_name = \"public\", table_name = \"v\")]\npub struct Model {{\n    {attribute}\n    pub r#type: String,\n    pub b: i32,\n}}\n"
+            )
+        };
+        let plain = columns(&entity("/// Text with a colon: here."));
+        assert_eq!(plain, Ok(("v".into(), vec!["type".into(), "b".into()])));
+        for bad in [
+            entity("#[sea_orm(column_name = \"c\")]"),
+            entity("").replace("public", "private"),
+            entity("").replace("DeriveEntityModel", "Clone"),
+        ] {
+            assert!(columns(&bad).is_err(), "{bad}");
+        }
+    }
 }

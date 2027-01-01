@@ -1,11 +1,12 @@
 //! One task change at a time per account, and one change at a time per
 //! `Idempotency-Key`. The rest wait here, before they take one of the writer
 //! connections that all accounts share.
-use crate::{contract::Contract, reply::ApiError};
-use axum::{
-    http::{StatusCode, header},
-    response::Response,
+use crate::{
+    contract::{Contract, Repeat},
+    database::is_busy,
+    reply::ApiError,
 };
+use axum::{http::StatusCode, response::Response};
 use kamille_shared::auth::User;
 use std::{
     collections::HashMap,
@@ -31,15 +32,12 @@ pub enum Missed {
 }
 
 impl From<sqlx::Error> for Missed {
-    /// A change can also wait in the database: for a connection, or for a lock
-    /// until PostgreSQL ends the wait (`55P03`) or the statement (`57014`).
-    /// That step saved nothing, but one before it can have been committed, or
-    /// accepted by Todoist. The key of the request then makes a repeat safe. A
-    /// route without a key may only say this while nothing is saved.
+    /// A change can also wait in the database. That step saved nothing, but one
+    /// before it can have been committed, or accepted by Todoist. The key of the
+    /// request then makes a repeat safe. A route without a key may only say this
+    /// while nothing is saved.
     fn from(error: sqlx::Error) -> Self {
-        let code = error.as_database_error().and_then(|e| e.code());
-        let waited = matches!(error, sqlx::Error::PoolTimedOut)
-            || matches!(code.as_deref(), Some("55P03" | "57014"));
+        let waited = is_busy(&error);
         ApiError::log_database_error(error);
         if waited { Self::Busy } else { Self::Failed }
     }
@@ -50,10 +48,7 @@ impl Missed {
         if self == Self::Failed {
             return Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR);
         }
-        let mut response = Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
-        let headers = response.headers_mut();
-        headers.insert(header::RETRY_AFTER, WAIT.into());
-        response
+        Contract::App.busy(Repeat::Safe)
     }
 }
 
@@ -120,6 +115,7 @@ pub async fn key(user: Option<&User>, key: Uuid) -> Result<Option<Turn>, Respons
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::http::header;
     use tokio::sync::oneshot;
 
     const LONG: Duration = Duration::from_secs(5);
