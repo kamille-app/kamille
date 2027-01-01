@@ -72,6 +72,7 @@ afterwards. The times are from CI, without building the dependencies.
 | --- | --- | --- |
 | Rust format and lints | `cargo fmt --manifest-path api/Cargo.toml --all --check`<br>`cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings`<br>`cargo clippy --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal --all-targets -- -D warnings` | 1 min |
 | Crate layers | `python3 scripts/crate-layers.py` | 1 s |
+| Addresses of outside services | `python3 scripts/outside.py` | 1 s |
 | Rust tests without a database | `cargo test --locked --manifest-path api/Cargo.toml --workspace` | 1.5 min |
 | Account tool | `cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | 5 s |
 | API with a database | `bash api/parity/ci.sh --local` | 3 min |
@@ -132,9 +133,9 @@ It needs no migration.
   port unless you add `--random-port`.
 - **`api/parity/ci.sh` fails at the start.** It always uses ports 55432, 18080
   and 58085, so you cannot run it twice at the same time.
-- **`No module named 'tomllib'`.** `scripts/crate-layers.py` and `scripts/rust-notices.py`
-  need Python 3.11 or later. The `python3` that comes with macOS is older, so use
-  for example `python3.13`.
+- **`No module named 'tomllib'`.** `scripts/crate-layers.py`, `scripts/rust-notices.py`
+  and `scripts/outside.py` need Python 3.11 or later. The `python3` that comes with macOS
+  is older, so use for example `python3.13`.
 - **PostgreSQL 16 was not found.** Other versions do not work, because the test
   suites and the installation use 16.
 - **`cargo test` passes but a query is wrong.** The tests that need a database

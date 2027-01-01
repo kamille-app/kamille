@@ -60,13 +60,8 @@ use sqlx::{
 use std::{env, str::FromStr, sync::Arc, time::Duration};
 use tokio::task::JoinHandle;
 
-/// The address of an outside service. Only a rehearsal has another one.
-#[cfg(not(all(test, feature = "queue-rehearsal")))]
-const fn service(address: &'static str) -> &'static str {
-    address
-}
-#[cfg(all(test, feature = "queue-rehearsal"))]
-use consumers::service;
+// For calendar/client.rs.
+use kamille_platform::outside::service;
 
 const DAY: u64 = 86_400_000;
 const EXPIRED: [&str; 7] = [

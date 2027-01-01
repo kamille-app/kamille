@@ -8,7 +8,7 @@ license = "AGPL-3.0-only"
 
 [features]
 # Only scripts/queue-maintenance.sh prepares the isolated worker database.
-queue-rehearsal = ["kamille-music/queue-rehearsal"]
+queue-rehearsal = ["kamille-music/queue-rehearsal", "kamille-platform/queue-rehearsal"]
 
 [dependencies]
 kamille-music = { workspace = true }

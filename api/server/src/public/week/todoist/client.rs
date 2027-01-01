@@ -3,7 +3,7 @@
 //! database connection or lock is held while Todoist answers it.
 use crate::{database::PREPARE, public::crypto::Key};
 use kamille_api::todoist_refresh::{HANDOVER, POLL, SETTLE, claim, credential, turn};
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use reqwest::{Client, RequestBuilder, StatusCode, redirect::Policy};
 use serde_json::{Value, json};
 use sqlx::{PgExecutor, PgPool};
@@ -89,7 +89,7 @@ impl Provider {
         let (id, secret) = settings::credentials("todoist").ok_or(Unreachable)?;
         Ok(Self {
             http: transport()?.clone(),
-            url: "https://api.todoist.com/oauth/access_token".into(),
+            url: outside::service("https://api.todoist.com/oauth/access_token").into(),
             id,
             secret,
         })
@@ -324,7 +324,7 @@ impl Token {
         let commands = json!([{"type":kind,"args":args,"uuid":id}]).to_string();
         let reply = self
             .request(pool, user, |c| {
-                c.post("https://api.todoist.com/api/v1/sync")
+                c.post(outside::service("https://api.todoist.com/api/v1/sync"))
                     .form(&[("commands", &commands)])
             })
             .await?;
