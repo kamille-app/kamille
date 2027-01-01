@@ -1,6 +1,6 @@
 use super::{
     check, database,
-    direct_busy::{come_back, waiting},
+    direct_busy::{come_back, hold, reads, turns},
     direct_sharing::{Person, Way, body},
 };
 use reqwest::{Method, RequestBuilder, header};
@@ -26,12 +26,19 @@ const TABLES: [&str; 13] = [
 ];
 
 /// Changes of social pages, notifications, the account and uploads while the
-/// database is busy. Five of them wait for a lock and take all connections for
-/// changes, so that the next five do not even get one. Each is in both places
-/// once.
-pub async fn run(person: &Person<'_>) {
+/// database is busy.
+pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
+    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    sqlx::query("SELECT sharing_test.befriend($1,$2)")
+        .bind(person.id)
+        .bind(friend.id)
+        .execute(&auth)
+        .await
+        .unwrap();
     let keys: [Uuid; 7] = std::array::from_fn(|_| Uuid::new_v4());
-    let post = format!("workout:{}", person.workout(1));
+    let post = format!("workout:{}", friend.workout(1));
     let app = |key: usize, method: Method, path: &str, sent: Value| {
         let mut name = header::HeaderMap::new();
         name.insert("idempotency-key", keys[key].to_string().parse().unwrap());
@@ -44,7 +51,7 @@ pub async fn run(person: &Person<'_>) {
         "startTime":"2026-03-04T08:00:00Z","durationSec":600});
     let about = json!({"target":{"type":"person","userId":"sharing-owner"},
         "reason":"spam","note":null,"alsoBlock":false});
-    let comments = format!("activities/{}/comments", person.workout(1));
+    let comments = format!("activities/{}/comments", friend.workout(1));
     // What each is, when it works, and how it is sent.
     let changes = || -> [(u16, RequestBuilder); 15] {
         [
@@ -97,7 +104,7 @@ pub async fn run(person: &Person<'_>) {
             ),
             (
                 200,
-                app(5, Method::PUT, "blocked-people/sharing-owner", Value::Null),
+                app(5, Method::PUT, "blocked-people/auth-linked", Value::Null),
             ),
             (
                 200,
@@ -122,123 +129,66 @@ pub async fn run(person: &Person<'_>) {
             ),
         ]
     };
-    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
-        .await
-        .unwrap();
     let writer = PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
-    let owned = async || {
-        sqlx::query_scalar::<_, Value>("SELECT sharing_test.owned($1)")
-            .bind(person.id)
-            .fetch_one(&auth)
-            .await
-            .unwrap()
+    let seen = turns(friend, &auth, &writer, &TABLES, changes).await;
+    let more = |id: &str, tables: &[&str]| -> Vec<_> {
+        tables.iter().map(|table| seen.more(id, table)).collect()
     };
-    let before = owned().await;
-    for turn in 0..3 {
-        let mut held = auth.begin().await.unwrap();
-        for table in TABLES {
-            sqlx::query("SELECT sharing_test.hold_changes($1)")
-                .bind(table)
-                .execute(&mut *held)
-                .await
-                .unwrap();
-        }
-        let mut requests: Vec<_> = changes().into_iter().map(|(_, r)| r).collect();
-        requests.rotate_left(turn * 5);
-        requests.truncate(10);
-        let mut replies = Vec::new();
-        for (n, request) in requests.into_iter().enumerate() {
-            replies.push(tokio::spawn(async { request.send().await.unwrap() }));
-            if n == 4 {
-                waiting(&writer, 5, &replies[0]).await;
-            }
-        }
-        for reply in replies {
-            come_back(reply.await.unwrap()).await;
-        }
-        held.rollback().await.unwrap();
-    }
+    let mine = [
+        "activities",
+        "activity_comments",
+        "activity_likes",
+        "follow_requests",
+        "push_devices",
+        "storage_files",
+        "user_blocks",
+        "user_reports",
+    ];
+    assert_eq!(more(person.id, &mine), [1, 2, 1, 1, 1, 2, 1, 1]);
+    // What is queued about the two others: a like, two comments and the report, and
+    // for the second one the request. The worker of these tests has a database of its
+    // own, so it stays queued.
+    let told = [friend.id, "sharing-friend"].map(|id| more(id, &["kamille_api_social_effects"]));
+    assert_eq!(told, [[4], [1]]);
+    assert!(seen.feed_changed());
 
-    // The same requests work afterwards, and none of them was saved before.
-    assert!(owned().await == before, "something was saved");
-    for (status, request) in changes() {
-        let reply = check(request, status).await;
-        let replayed = reply.headers().get("idempotency-replayed");
-        assert!(replayed.is_none_or(|v| v != "true"), "{}", reply.url());
-    }
-    let after = owned().await;
-    for (table, more) in [
-        ("activities", 1),
-        ("activity_comments", 2),
-        ("activity_likes", 1),
-        ("follow_requests", 1),
-        ("push_devices", 1),
-        ("storage_files", 2),
-        ("user_blocks", 1),
-        ("user_reports", 1),
-    ] {
-        let rows = |owned: &Value| owned[table].as_array().unwrap().len();
-        assert_eq!(rows(&after), rows(&before) + more, "{table}");
-    }
-    reads(person, &auth).await;
+    let profile = format!("social/profile/{}", person.id);
+    let file = format!("files/{}/view", Uuid::new_v4());
+    reads(
+        person,
+        &auth,
+        &[
+            "follows",
+            "notifications",
+            "storage_files",
+            "user_preferences",
+            "user_social_settings",
+        ],
+        &[
+            (Way::Web, "feed"),
+            (Way::Web, &profile),
+            (Way::Web, &file),
+            (Way::Web, "social/friends"),
+            (Way::Web, "notifications"),
+            (Way::Web, "notifications/unread-count"),
+            (Way::Web, "settings/social"),
+            (Way::Web, "settings/notifications"),
+            (Way::Web, "account/storage"),
+            (Way::App, "feed?timeZone=UTC"),
+            (Way::App, "friends"),
+            (Way::App, "me"),
+            (Way::App, "settings"),
+            (Way::App, "notifications"),
+            (Way::App, "notifications/unread-count"),
+        ],
+    )
+    .await;
     answer_lost(person, &auth, &post).await;
     still_checked(person, &auth, &writer).await;
     auth.close().await;
     writer.close().await;
-}
-
-/// A read saves nothing, so it always says that it can be sent again.
-async fn reads(person: &Person<'_>, auth: &PgPool) {
-    let mut held = auth.begin().await.unwrap();
-    for table in [
-        "follows",
-        "notifications",
-        "storage_files",
-        "user_preferences",
-        "user_social_settings",
-    ] {
-        sqlx::query("SELECT sharing_test.hold($1)")
-            .bind(table)
-            .execute(&mut *held)
-            .await
-            .unwrap();
-    }
-    let profile = format!("social/profile/{}", person.id);
-    let paths = [
-        (Way::Web, "feed"),
-        (Way::Web, &profile),
-        (Way::Web, "social/friends"),
-        (Way::Web, "notifications"),
-        (Way::Web, "notifications/unread-count"),
-        (Way::Web, "settings/social"),
-        (Way::Web, "settings/notifications"),
-        (Way::Web, "account/storage"),
-        (Way::App, "feed?timeZone=UTC"),
-        (Way::App, "friends"),
-        (Way::App, "me"),
-        (Way::App, "settings"),
-        (Way::App, "notifications"),
-        (Way::App, "notifications/unread-count"),
-    ];
-    let mut wrong = vec![];
-    for some in paths.chunks(4) {
-        let sent = some.iter().map(|(way, path)| {
-            let request = person.get(*way, path);
-            tokio::spawn(async { request.send().await.unwrap() })
-        });
-        for reply in sent.collect::<Vec<_>>() {
-            let reply = reply.await.unwrap();
-            if reply.status() == 503 && reply.headers().contains_key(header::RETRY_AFTER) {
-                come_back(reply).await;
-            } else {
-                wrong.push(format!("{} {}", reply.status(), reply.url()));
-            }
-        }
-    }
-    held.rollback().await.unwrap();
-    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 /// A picture or photo that another request is checking is not refused, and the
@@ -312,11 +262,7 @@ async fn answer_lost(person: &Person<'_>, auth: &PgPool, post: &str) {
         let request = person.send(Way::App, Method::POST, &path, sent);
         request.headers(name.clone())
     };
-    let mut held = auth.begin().await.unwrap();
-    sqlx::query("SELECT sharing_test.hold('profile_pictures')")
-        .execute(&mut *held)
-        .await
-        .unwrap();
+    let held = hold(auth, &["profile_pictures"]).await;
     come_back(comment().send().await.unwrap()).await;
     held.rollback().await.unwrap();
     check(comment(), 201).await;

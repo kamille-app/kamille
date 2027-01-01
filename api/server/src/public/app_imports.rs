@@ -1,13 +1,13 @@
 //! The phone supplies receipt keys for uploads, previews, choices and removal.
 //! Confirmation is keyed by the import's locked state instead.
 use super::{
-    Contract,
+    Contract, Repeat, contract,
     effects::AppInput,
     files,
     input::invalid,
     media::{self, imports},
 };
-use crate::{database::PREPARE, not_found, parse_uuid};
+use crate::{ApiError, database::PREPARE, not_found, parse_uuid};
 use axum::{
     Json,
     body::to_bytes,
@@ -46,7 +46,15 @@ fn db(e: sqlx::Error) -> Response {
     if e.as_database_error().and_then(|e| e.code()).as_deref() == Some("K0002") {
         error("idempotency_key_reused")
     } else {
-        unavailable()
+        ApiError::mobile(e).into_response()
+    }
+}
+/// For a failed step, which still says when the database was only busy. Every
+/// change here has a key, or starts an import that can only start once.
+fn unread(e: Response) -> Response {
+    match contract::busy(&e) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
     }
 }
 pub(crate) fn error(code: &str) -> Response {
@@ -237,7 +245,7 @@ async fn detail(
     } else {
         poll::<false>(reader, actor, Some(id), true, Some(pool)).await
     }
-    .map_err(|_| unavailable())?;
+    .map_err(|e| unread(e.into_response()))?;
     match res.status() {
         StatusCode::OK => Ok(res),
         StatusCode::NO_CONTENT => Err(unavailable()),
@@ -336,11 +344,12 @@ pub(super) async fn run<const K: bool, const B: bool>(
                 {
                     Ok(v) => v,
                     Err(e) => {
-                        let retry = request.submit("prepare", json!({})).await?;
-                        if retry["parse"] == true {
-                            return Err(e);
+                        // What happened to the file matters more than a busy look.
+                        match request.submit("prepare", json!({})).await {
+                            Err(look) if contract::busy(&look).is_none() => return Err(look),
+                            Ok(retry) if retry["parse"] != true => retry,
+                            _ => return Err(e),
                         }
-                        retry
                     }
                 };
             }
@@ -371,7 +380,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
                 .await?;
             let page = crate::import_rows::one(reader, pool, actor, id, books, pos)
                 .await
-                .map_err(|_| unavailable())?;
+                .map_err(|e| unread(e.into_response()))?;
             if page.status() != StatusCode::OK {
                 return Err(unavailable());
             }
@@ -411,7 +420,7 @@ pub(crate) async fn sweep(
             if r.status() == StatusCode::NOT_FOUND {
                 error("not_found")
             } else {
-                unavailable()
+                unread(r)
             }
         })
 }

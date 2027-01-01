@@ -202,6 +202,7 @@ impl UserShelf {
         &self.writer.0.0
     }
 
+    /// The shelf after a change.
     async fn present(&self, id: Option<Uuid>, kind: Option<&str>) -> Result<Response, Response> {
         web_watching::shelf(
             &self.reader,
@@ -213,7 +214,7 @@ impl UserShelf {
             Some(&self.writer),
         )
         .await
-        .map_err(IntoResponse::into_response)
+        .map_err(super::saved)
     }
     async fn mutate(&self, action: &str, id: Uuid, data: Value) -> Result<Value, Response> {
         checked(
@@ -257,7 +258,7 @@ impl UserShelf {
                         .await
                         .map_err(screens::error)?
                 } else {
-                    let row = jobs::run(
+                    let row = jobs::fetch(
                         self.pool(),
                         &self.user,
                         "ensure-title",
@@ -307,7 +308,7 @@ impl UserShelf {
         let lid = uuid(&saved["id"]).ok_or_else(unavailable)?;
         let log = web_watching::one_log(&self.reader, &self.user, &self.writer, lid)
             .await
-            .map_err(IntoResponse::into_response)?;
+            .map_err(super::saved)?;
         if !create {
             return Ok(Json(json!({"log":log})).into_response());
         }
@@ -340,7 +341,7 @@ impl UserShelf {
                 if let Some(native) = &self.native {
                     screens::episodes(&self.reader, native, &self.user, title, &seasons).await?;
                 } else {
-                    jobs::run(
+                    jobs::fetch(
                         self.pool(),
                         &self.user,
                         "ensure-episodes",
@@ -460,7 +461,7 @@ impl UserShelf {
         )?;
         let sharing = crate::watching::sharing_of(&self.reader, &self.user)
             .await
-            .map_err(db)?;
+            .map_err(|e| super::saved(ApiError::database(e, "Failed to load sharing")))?;
         Ok(Json(json!({"sharing":sharing})).into_response())
     }
 }

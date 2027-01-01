@@ -16,6 +16,9 @@ use uuid::Uuid;
 fn invalid(field: &str) -> Response {
     input::invalid(true, field, "Invalid value")
 }
+fn failed(e: sqlx::Error) -> Response {
+    crate::ApiError::mobile(e).into_response()
+}
 fn conflict(code: &str, message: &str) -> Response {
     (
         StatusCode::CONFLICT,
@@ -299,12 +302,12 @@ impl Command<'_> {
                     Some("K0004") => refusal("not_found", log),
                     Some("K0007") => invalid("titleIds"),
                     Some("22023") => invalid("body"),
-                    _ => unavailable(),
+                    _ => failed(e),
                 },
             )
     }
     async fn check_title(&self, reader: &PgPool, native: &Catalogue) -> Result<(), Response> {
-        let (kind,added)=sqlx::query_as::<_,(String,bool)>("SELECT t.kind, EXISTS(SELECT FROM public.watch_entries e WHERE e.title_id=t.id AND e.user_id=$2 AND e.deleted_at IS NULL) FROM public.screen_titles t WHERE t.id=$1").bind(self.id).bind(self.actor).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|unavailable())?.ok_or_else(||refusal("not_found",false))?;
+        let (kind,added)=sqlx::query_as::<_,(String,bool)>("SELECT t.kind, EXISTS(SELECT FROM public.watch_entries e WHERE e.title_id=t.id AND e.user_id=$2 AND e.deleted_at IS NULL) FROM public.screen_titles t WHERE t.id=$1").bind(self.id).bind(self.actor).persistent(*PREPARE).fetch_optional(reader).await.map_err(failed)?.ok_or_else(||refusal("not_found",false))?;
         match self.action {
             "watching.status" => return check_status(&kind, &self.d["status"]),
             "watching.log" if kind == "movie" && self.d.get("seasonNumber").is_some() => {
@@ -321,7 +324,7 @@ impl Command<'_> {
             return Err(refusal("not_added", false));
         }
         catalogue::ensure(reader, self.actor, native, self.id).await?;
-        let exists=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT FROM public.screen_seasons WHERE title_id=$1 AND season_number=$2)").bind(self.id).bind(self.season).persistent(*PREPARE).fetch_one(reader).await.map_err(|_|unavailable())?;
+        let exists=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT FROM public.screen_seasons WHERE title_id=$1 AND season_number=$2)").bind(self.id).bind(self.season).persistent(*PREPARE).fetch_one(reader).await.map_err(failed)?;
         if !exists {
             return Err(not_found("Season not found."));
         }
@@ -437,13 +440,16 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
             .persistent(*PREPARE)
             .fetch_optional(reader)
             .await
-            .map_err(|_| unavailable())?
+            .map_err(failed)?
             {
                 Some(id) => id,
                 None => {
                     screens::check(reader, &user.id).await.map_err(api_error)?;
                     native.title(kind, tmdb, None).await.map_err(|e| match e {
                         kamille_api::jobs::catalogue::Error::Missing => refusal("not_found", false),
+                        kamille_api::jobs::catalogue::Error::Waited => {
+                            Contract::App.busy(Repeat::Safe)
+                        }
                         _ => unavailable(),
                     })?
                 }
