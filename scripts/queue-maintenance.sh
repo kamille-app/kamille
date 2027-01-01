@@ -427,6 +427,11 @@ health_jobs() {
 jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
+# This one has its own provider, and its queries do not follow the setting either.
+whoop_tokens() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of whoop_tokens whoop_tokens scripts/fixture-test.sh kamille-api whoop_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # fitness
 # These queries do not follow the setting, so a second run would be the same.

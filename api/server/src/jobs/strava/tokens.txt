@@ -30,6 +30,20 @@ Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks athlete/activities with Bearer access of another process
   leaves {"access":"access of another process","refresh":"refresh of another process","runs":["ok","ok"],"status":"connected","workouts":1}
+# sync: another process waits for the account
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  asks new tokens with refresh 0
+  asks athlete/activities with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","workouts":1}
+  another process finds access 1
+# sync: the database refuses the save at first
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  asks new tokens with refresh 0
+  asks athlete/activities with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","workouts":1}
+# sync: the stored token has no iv
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  leaves {"access":null,"problem":"Reconnect Strava","refresh":"refresh 0","runs":["error: Reconnect Strava"],"status":"error","workouts":1}
 # sync: the time of the run ends before the save works
 Short: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
   asks new tokens with refresh 0
@@ -46,6 +60,13 @@ Refresh: null
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks athlete/activities with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","refreshed":"failed","runs":["ok"],"status":"connected","workouts":1}
+# one workout: a sync uses the old tokens between two tries
+Refresh: null
+  asks new tokens with refresh 0
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","problem":"Reconnect Strava","refresh":"refresh 0","refreshed":"failed","runs":["error: Reconnect Strava"],"status":"error","workouts":1}
+Sync: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":"access 0","problem":"Reconnect Strava","refresh":"refresh 0","refreshed":"failed","runs":["error: Reconnect Strava"],"status":"error","workouts":1}
 # report: another process has the account
 Check: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks new tokens with refresh 0

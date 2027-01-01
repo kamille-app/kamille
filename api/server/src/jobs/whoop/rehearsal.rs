@@ -56,7 +56,7 @@ async fn whoop_round_trip() {
     };
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     for _ in 0..2 {
-        let stats = run(&db, &api).await.unwrap();
+        let stats = run(&db, &api, RUN).await.unwrap();
         assert_eq!(stats["synced"], 1, "{stats}");
     }
     assert_eq!(count.load(Ordering::SeqCst), 1);
