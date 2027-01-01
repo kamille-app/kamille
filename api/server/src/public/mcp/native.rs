@@ -9,6 +9,7 @@ mod watch;
 mod whoop;
 mod workouts;
 use super::*;
+use crate::database::{BUSY, state};
 use kamille_api::jobs::catalogue::Catalogue;
 use std::sync::LazyLock;
 static CATALOG: LazyLock<Value> =
@@ -39,7 +40,10 @@ impl Account {
         .persistent(*crate::database::PREPARE)
         .fetch_one(db)
         .await
-        .map_err(|_| internal())?
+        .map_err(|e| match state(&e).as_deref() {
+            Some(BUSY) => busy(),
+            _ => internal(),
+        })?
         .ok_or_else(|| unauthorized(true))?;
         Ok(Self {
             id: data["user"].as_str().ok_or_else(internal)?.into(),

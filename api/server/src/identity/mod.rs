@@ -44,7 +44,10 @@ pub enum CheckError {
     Unauthorized,
 }
 impl From<sqlx::Error> for CheckError {
-    fn from(_: sqlx::Error) -> Self {
+    fn from(error: sqlx::Error) -> Self {
+        if kamille_platform::database::is_busy(&error) {
+            return Self::Busy;
+        }
         Self::Unavailable
     }
 }

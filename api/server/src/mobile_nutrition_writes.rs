@@ -1,7 +1,9 @@
 //! The app's meal and food photo changes, which store their receipt with the
 //! change.
 use crate::{
-    database::PREPARE, mobile_key, nutrition_photos, parse_uuid, staged_photo::Photo,
+    database::{BUSY, PREPARE, state},
+    mobile_key, nutrition_photos, parse_uuid,
+    staged_photo::Photo,
     write_auth::VerifiedWrite,
 };
 use axum::{
@@ -142,6 +144,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -195,8 +198,9 @@ pub(crate) async fn write(
     let Some(cmd) = command(&method, &uri, &body) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_mobile_photo($1,$2,$3,$4,$5,$6,$7)",
@@ -214,7 +218,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }
@@ -227,8 +231,8 @@ pub(crate) async fn write(
     };
     // A handoff keeps the operation claim too. Never let Bun go on when the
     // outcome of the commit is unknown.
-    if tx.commit().await.is_err() {
-        return failure(None);
+    if let Err(e) = tx.commit().await {
+        return failure(state(&e).as_deref());
     }
     reply
 }

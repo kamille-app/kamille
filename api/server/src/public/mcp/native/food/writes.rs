@@ -34,7 +34,7 @@ fn failed(error: sqlx::Error) -> Value {
     match error.as_database_error().and_then(|e| e.code()).as_deref() {
         Some("K0005") => conflict(),
         Some("K0004" | "K0006") => refused("The original entry no longer exists."),
-        _ => unavailable(),
+        _ => lost(error),
     }
 }
 fn conflict() -> Value {
@@ -161,12 +161,12 @@ impl Food<'_> {
             fields.insert("kind".into(), json!(&op[4..]));
             let food = entries::resolve(self.reader, self.db, self.user, &fields)
                 .await
-                .map_err(|_| unavailable())?;
+                .map_err(|e| unread(e, unavailable))?;
             let key = Uuid::new_v4();
             let rows = [entries::batch_item(&fields, key, food).ok_or_else(unavailable)?];
             let labels = entries::canonical_labels(self.reader, self.user, &rows, &[key])
                 .await
-                .map_err(|_| unavailable())?;
+                .map_err(|e| unread(e, unavailable))?;
             prepared = Some((key, rows, labels));
             tx = self.db.begin().await.map_err(failed)?;
             prior = self.receipt(&mut tx, "probe", &meta).await?;

@@ -1,5 +1,5 @@
 use super::{
-    Contract, Writer,
+    Contract, Repeat, Writer,
     input::{Input, invalid},
 };
 use crate::{
@@ -34,7 +34,12 @@ fn failure(app: bool, code: &Value) -> Response {
         )
             .into_response();
     }
-    (if app { Contract::App } else { Contract::Web }).error(StatusCode::INTERNAL_SERVER_ERROR)
+    let contract = if app { Contract::App } else { Contract::Web };
+    if code["code"] == crate::database::BUSY {
+        // It sets the same switches again.
+        return contract.busy(Repeat::Safe);
+    }
+    contract.error(StatusCode::INTERNAL_SERVER_ERROR)
 }
 
 pub(super) async fn fitness(
@@ -203,7 +208,9 @@ pub(super) async fn notifications<const APP: bool>(
                 Ok(saved) => {
                     Json(crate::mobile_settings::notifications(saved.flatten())).into_response()
                 }
-                Err(e) => crate::ApiError::mobile(e).into_response(),
+                Err(e) => crate::ApiError::mobile(e)
+                    .repeat(Repeat::Safe)
+                    .into_response(),
             }
         }
     }

@@ -7,7 +7,7 @@ pub(super) mod plan;
 pub(super) mod providers;
 pub(super) mod recipes;
 use super::{
-    Contract, Writer,
+    Contract, Repeat, Writer, contract,
     input::{Input, invalid},
 };
 use crate::{ApiError, User, js_trim, parse_uuid, write_auth::VerifiedWrite};
@@ -86,8 +86,23 @@ fn missing(what: &'static str) -> Response {
 fn failed() -> Response {
     Contract::Web.error(StatusCode::INTERNAL_SERVER_ERROR)
 }
+/// For a step before anything is saved, and for a change that only sets the same
+/// values or IDs again.
+fn safe(e: ApiError) -> Response {
+    e.repeat(Repeat::Safe).into_response()
+}
+/// For the read that answers a saved change, when a repeat would save it twice
+/// or be refused.
+fn check_first(e: ApiError) -> Response {
+    e.repeat(Repeat::CheckFirst).into_response()
+}
+fn busy() -> Response {
+    Contract::Web.busy(Repeat::Safe)
+}
+// The writers behind these answers save everything or nothing.
 fn error((status, _): Failure, name: &'static str) -> Response {
     match status {
+        StatusCode::SERVICE_UNAVAILABLE => busy(),
         StatusCode::NOT_FOUND => missing(name),
         StatusCode::BAD_REQUEST => bad(),
         _ => failed(),
@@ -183,7 +198,7 @@ async fn fluid_goal(
         command(json!({"goalMl":goal})),
     )
     .await
-    .map_err(|_| failed())?;
+    .map_err(|e| error(e, "Fluid goal not found"))?;
     Ok(reply.into_response())
 }
 
@@ -203,7 +218,7 @@ async fn sharing(
         .map_err(|e| error(e, "Recipe sharing not found"))?;
     let sharing = crate::nutrition::sharing_of(&reader, &user.id)
         .await
-        .map_err(|_| failed())?;
+        .map_err(|e| safe(ApiError::database(e, "Failed to load recipe sharing")))?;
     Ok(Json(json!({"sharing":sharing})).into_response())
 }
 
@@ -382,6 +397,7 @@ async fn result(response: Response, missing_text: &'static str) -> Result<Value,
         StatusCode::NOT_FOUND => Err(missing(missing_text)),
         StatusCode::BAD_REQUEST => Err(bad()),
         StatusCode::NO_CONTENT => Err(unavailable()),
+        StatusCode::SERVICE_UNAVAILABLE => Err(busy()),
         _ => Err(failed()),
     }
 }

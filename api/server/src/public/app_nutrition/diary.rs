@@ -56,9 +56,7 @@ async fn entries(
     user: &str,
     items: &[Value],
 ) -> Result<Vec<Value>, Response> {
-    let views = day::pictures(reader, user, items)
-        .await
-        .map_err(|_| failed())?;
+    let views = day::pictures(reader, user, items).await.map_err(lost)?;
     let mut cache = HashMap::new();
     let mut out = Vec::with_capacity(items.len());
     for e in items {
@@ -93,7 +91,7 @@ pub(in crate::public) async fn by_ids(
 ) -> Reply {
     let mut rows = crate::entry_reads::by_id(reader, user, ids)
         .await
-        .map_err(|_| failed())?;
+        .map_err(unread)?;
     let ordered: Vec<_> = ids
         .iter()
         .filter_map(|id| rows.remove(id).flatten())
@@ -113,12 +111,10 @@ pub(super) async fn read(
     Path(raw): Path<String>,
 ) -> Reply {
     let d = date(&raw).ok_or_else(invalid_date)?;
-    let data = web_day(&reader, &user.id, d).await.map_err(|_| failed())?;
+    let data = web_day(&reader, &user.id, d).await.map_err(unread)?;
     let items = data["entries"].as_array().ok_or_else(failed)?;
     let entries = entries(&reader, &writer, &user.id, items).await?;
-    let mut photos = day::photos(&reader, &user.id, d)
-        .await
-        .map_err(|_| failed())?;
+    let mut photos = day::photos(&reader, &user.id, d).await.map_err(lost)?;
     for photo in &mut photos {
         let (full, small) = match file_id(&photo["url"]) {
             Some(id) => links(&writer, &user.id, id).await,
@@ -145,7 +141,7 @@ pub(super) async fn water(reader: &PgPool, user: &str, id: Uuid) -> Reply {
     let water=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('id',id,'date',local_date,
           'time',lpad(logged_hour::text,2,'0')||':'||lpad(logged_minute::text,2,'0'),'volumeMl',volume_ml)
          FROM public.nutrition_water_logs WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL")
-        .bind(user).bind(id).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?
+        .bind(user).bind(id).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?
         .ok_or_else(||crate::not_found("Water log not found."))?;
     Ok(Json(water).into_response())
 }
@@ -153,7 +149,7 @@ pub(super) async fn goal(reader: &PgPool, user: &str) -> Reply {
     let ml=sqlx::query_scalar::<_,f64>("SELECT CASE WHEN jsonb_typeof(goal)='number' AND
         goal BETWEEN '500'::jsonb AND '8000'::jsonb THEN goal::float8 ELSE 2500 END FROM
         (SELECT preferences #> '{nutrition,fluidGoalMl}' AS goal FROM public.user_preferences WHERE user_id=$1) p")
-        .bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?.unwrap_or(2500.);
+        .bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?.unwrap_or(2500.);
     Ok(Json(json!({"goalMl":ml})).into_response())
 }
 

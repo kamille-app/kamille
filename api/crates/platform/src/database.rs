@@ -3,6 +3,7 @@ use sqlx::{
     postgres::PgConnectOptions,
 };
 use std::{
+    borrow::Cow,
     env,
     sync::LazyLock,
     time::{Duration, Instant},
@@ -15,6 +16,26 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
         "off" | "0" | "false" | "no"
     )
 });
+
+/// Whether a statement only waited too long: for a connection, for a lock
+/// (`55P03`), or until PostgreSQL ended it (`57014`). It saved nothing, and the
+/// transaction around it is undone. Every other error is a real failure.
+pub fn is_busy(error: &sqlx::Error) -> bool {
+    let code = error.as_database_error().and_then(|e| e.code());
+    matches!(error, sqlx::Error::PoolTimedOut) || matches!(code.as_deref(), Some("55P03" | "57014"))
+}
+
+/// What `state` says for every error of a busy database.
+pub const BUSY: &str = "busy";
+
+/// The SQLSTATE of an error, or `BUSY`.
+pub fn state(error: &sqlx::Error) -> Option<Cow<'_, str>> {
+    if is_busy(error) {
+        tracing::warn!("a change waited too long for the database");
+        return Some(BUSY.into());
+    }
+    error.as_database_error()?.code()
+}
 
 /// How long a login may keep trying when the API starts, with at most half of it
 /// for one try. A request waits less.

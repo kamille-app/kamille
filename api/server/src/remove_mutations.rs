@@ -6,7 +6,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -45,6 +49,7 @@ fn failure(state: Option<&str>) -> Failure {
     let (status, code) = match state {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -67,7 +72,10 @@ pub(crate) async fn write(
     body: Bytes,
 ) -> Result<Json<Value>, Failure> {
     let ids = command(&body).ok_or_else(|| failure(Some("22023")))?;
-    let mut tx = pool.begin().await.map_err(|_| failure(None))?;
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     let result =
         sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_remove_entries($1, $2, $3)")
             .bind(verified.user_id)
@@ -80,7 +88,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(value, ids.len()),
         Err(error) => {
-            let state = error.as_database_error().and_then(|e| e.code());
+            let state = state(&error);
             tx.rollback().await.map_err(|_| failure(None))?;
             return Err(failure(state.as_deref()));
         }
@@ -89,7 +97,9 @@ pub(crate) async fn write(
         let _ = tx.rollback().await;
         return Err(failure(None));
     };
-    tx.commit().await.map_err(|_| failure(None))?;
+    tx.commit()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     Ok(reply)
 }
 
@@ -246,7 +256,7 @@ mod tests {
             (Some("22023"), 400, "bad_request"),
             (Some("K0004"), 500, "internal_error"),
             (Some("K0007"), 500, "internal_error"),
-            (Some("57014"), 500, "internal_error"),
+            (Some(BUSY), 503, BUSY),
             (None, 500, "internal_error"),
         ] {
             let reply = failure(state).into_response();

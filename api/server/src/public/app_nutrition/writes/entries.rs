@@ -98,7 +98,7 @@ async fn proposed(
                 .map_err(|e| match e.status() {
                     StatusCode::NOT_FOUND => crate::not_found(FOOD),
                     s if s.is_client_error() => bad(),
-                    _ => failed(),
+                    _ => unless_busy(e),
                 })?;
             if let Some(Some(name)) = names.first() {
                 item["servingLabel"] = json!(name);
@@ -144,7 +144,7 @@ pub(super) async fn save<const K: bool, const B: bool>(
     } else {
         None
     };
-    let mut tx = pool.begin().await.map_err(|_| failed())?;
+    let mut tx = pool.begin().await.map_err(lost)?;
     let receipt =
         sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_app_entry($1,$2,$3,$4,$5,$6)")
             .bind(user)
@@ -190,7 +190,7 @@ pub(super) async fn save<const K: bool, const B: bool>(
             return Err(failed());
         }
     }
-    tx.commit().await.map_err(|_| failed())?;
+    tx.commit().await.map_err(lost)?;
     let mut reply = diary::by_ids(reader, writer, user, &[id], false).await?;
     if reply.status() == StatusCode::OK {
         if create {

@@ -305,7 +305,22 @@ fn envelope<const KEY: bool, const BODY: bool>(
     Some(envelope)
 }
 
+/// Every change here has an `Idempotency-Key`, and the two routes without one
+/// save nothing. So a busy database always means: send it again.
 pub(super) async fn write<const KEY: bool, const BODY: bool>(
+    reader: State<PgPool>,
+    writer: Extension<Writer>,
+    user: Extension<User>,
+    path: MatchedPath,
+    params: Path<Params>,
+    uri: Uri,
+    input: AppInput<KEY, BODY>,
+) -> Response {
+    let reply = change(reader, writer, user, path, params, uri, input).await;
+    Contract::App.repeat(reply.unwrap_or_else(|r| r), Repeat::Safe)
+}
+
+async fn change<const KEY: bool, const BODY: bool>(
     State(reader): State<PgPool>,
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -701,6 +716,7 @@ async fn outcome(action: &str, reply: Response) -> Result<Value, Response> {
                 .into_response(),
             _ => crate::not_found(ENTRY),
         },
+        Some(crate::database::BUSY) => Contract::App.busy(Repeat::Safe),
         Some("bad_request" | "invalid") => invalid(true, "", "Invalid nutrition request"),
         _ => failed(),
     })

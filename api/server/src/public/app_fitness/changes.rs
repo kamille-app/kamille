@@ -152,7 +152,25 @@ pub(super) fn routes() -> Router<PgPool> {
         )
 }
 
+/// A change has an `Idempotency-Key`, except those of connections, where twice
+/// is the same as once. So a busy database always means: send it again.
 async fn change<const KEY: bool, const BODY: bool>(
+    reader: State<PgPool>,
+    writer: Extension<Writer>,
+    user: Extension<User>,
+    route: (
+        Extension<std::sync::Arc<crate::public::Limits>>,
+        Extension<Operation>,
+    ),
+    uri: Uri,
+    params: Path<HashMap<String, String>>,
+    input: AppInput<KEY, BODY>,
+) -> Response {
+    let reply = run(reader, writer, user, route, uri, params, input).await;
+    Contract::App.repeat(reply, Repeat::Safe)
+}
+
+async fn run<const KEY: bool, const BODY: bool>(
     State(reader): State<PgPool>,
     Extension(Writer(writer)): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -504,6 +522,7 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
         "not_found" => op.missing(),
         "routine_not_found" => crate::not_found("Routine not found."),
         "bad_request" => invalid(true, "", "Invalid fitness data"),
+        crate::database::BUSY => Contract::App.busy(Repeat::Safe),
         _ => failed(),
     })
 }
@@ -626,7 +645,7 @@ async fn preferences<const K: bool, const B: bool>(
                 .ok_or_else(|| invalid(true, "sendWorkoutsToHevy", "Expected a boolean"))
         })
         .transpose()?;
-    let mut tx = writer.begin().await.map_err(|_| unavailable())?;
+    let mut tx = writer.begin().await.map_err(lost)?;
     let r: Value = sqlx::query_scalar(
         "SELECT public.kamille_api_write_fitness_preferences($1,$2,NULL,NULL,NULL,$3,$4,$5)",
     )
@@ -668,7 +687,7 @@ async fn preferences<const K: bool, const B: bool>(
             return Err(failed());
         }
     }
-    tx.commit().await.map_err(|_| unavailable())?;
+    tx.commit().await.map_err(lost)?;
     if !replayed
         && hevy == Some(true)
         && let Ok(redis) = std::env::var("REDIS_URL")

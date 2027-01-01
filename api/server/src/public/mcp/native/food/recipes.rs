@@ -1,5 +1,5 @@
 use super::*;
-use crate::recipe_reads::direct;
+use crate::{ApiError, recipe_reads::direct};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use routes::recipes::{draft, ingredient::parse, suggestion::grams};
 use tokio::time::{Duration, Instant, timeout_at};
@@ -233,7 +233,7 @@ impl Food<'_> {
             let row:Option<Value>=sqlx::query_scalar("SELECT jsonb_build_object('foodId',id,'foodName',name||coalesce(' ('||nullif(brand,'')||')',''),
                 'source',source,'servings',servings,'per100g',jsonb_build_object('caloriesKcal',calories_kcal,'proteinG',protein_g,'carbsG',carbs_g,'fatG',fat_g,'fiberG',fiber_g))
                 FROM nutrition_foods WHERE id=$1 AND (user_id=$2 OR user_id IS NULL) AND deleted_at IS NULL AND (source<>'recipe' OR external_id IS DISTINCT FROM $3)")
-                .bind(id(food)?).bind(self.user).bind(recipe.map(|k|k.to_string())).persistent(*PREPARE).fetch_optional(self.reader).await.map_err(|_|invalid())?;
+                .bind(id(food)?).bind(self.user).bind(recipe.map(|k|k.to_string())).persistent(*PREPARE).fetch_optional(self.reader).await.map_err(|e|unread(ApiError::mobile(e),invalid))?;
             let row = row.ok_or_else(invalid)?;
             matched = if let Some((amount, source)) = manual
                 .map(|g| (g, "manual"))
@@ -286,14 +286,14 @@ impl Food<'_> {
                     Some("K0005" | "23505") => {
                         refused("That clientRequestId was already used. Use a new one.")
                     }
-                    _ => invalid(),
+                    _ => unread(ApiError::mobile(e), invalid),
                 },
             )
     }
     async fn read(&self, key: Uuid) -> Result<Value> {
         direct::read(self.reader, self.user, key)
             .await
-            .map_err(|_| missing())
+            .map_err(|e| unread(e, missing))
     }
     pub(super) async fn recipe(&self, name: &str, mut d: Value) -> Result<Value> {
         let deadline = Instant::now() + Duration::from_secs(36);
@@ -306,7 +306,7 @@ impl Food<'_> {
                 d["query"].as_str().unwrap_or(""),
             )
             .await
-            .map_err(|_| invalid())?;
+            .map_err(|e| unread(e, invalid))?;
             let items = rows
                 .iter()
                 .take(d["limit"].as_u64().unwrap_or(20) as usize)

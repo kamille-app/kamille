@@ -23,7 +23,7 @@ fn failure(e: sqlx::Error) -> Response {
         Some("22023" | "22003" | "23514") => bad(),
         Some("K0003") => taken(),
         Some("K0004") => missing("Entry not found"),
-        _ => ApiError::database(e, "Failed to save entry").into_response(),
+        _ => safe(ApiError::database(e, "Failed to save entry")),
     }
 }
 
@@ -60,9 +60,7 @@ async fn copy(
     if fields.contains_key("loggedHour") {
         data["loggedHour"] = json!(integer(&fields, "loggedHour", 23).ok_or_else(bad)?);
     }
-    let mut rows = by_id(&reader, &user.id, &ids)
-        .await
-        .map_err(IntoResponse::into_response)?;
+    let mut rows = by_id(&reader, &user.id, &ids).await.map_err(safe)?;
     let mut retries = 0;
     while rows.len() < ids.len() {
         data["copies"] = Value::Array(
@@ -91,9 +89,7 @@ async fn copy(
             // A concurrent copy may win just some target IDs. The writer
             // rolls back every insert on conflict, so retry only missing
             // targets, with a fresh operation and a bounded retry budget.
-            let current = by_id(&reader, &user.id, &ids)
-                .await
-                .map_err(IntoResponse::into_response)?;
+            let current = by_id(&reader, &user.id, &ids).await.map_err(safe)?;
             if current.len() <= rows.len() || (retries >= 2 && current.len() < ids.len()) {
                 return Err(ApiError::Web(
                     StatusCode::CONFLICT,
@@ -394,9 +390,7 @@ pub(in crate::public) async fn canonical_labels(
     rows: &[Value],
     ids: &[Uuid],
 ) -> Result<Vec<Option<String>>, Response> {
-    let existing = by_id(reader, user, ids)
-        .await
-        .map_err(IntoResponse::into_response)?;
+    let existing = by_id(reader, user, ids).await.map_err(safe)?;
     let food_ids = rows
         .iter()
         .filter_map(|r| r["foodId"].as_str().and_then(parse_uuid))

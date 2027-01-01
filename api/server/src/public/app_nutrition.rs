@@ -2,7 +2,10 @@
 //! envelopes, generated identifiers and provider jobs are built here.
 pub(super) mod diary;
 mod writes;
-use super::{Contract, Writer, effects::AppInput, input::invalid, nutrition_routes::providers};
+use super::{
+    Contract, Repeat, Writer, contract, effects::AppInput, input::invalid,
+    nutrition_routes::providers,
+};
 use crate::{User, js_trim, pagination::param, parse_uuid};
 use axum::{
     Extension, Json, Router,
@@ -137,6 +140,21 @@ type Reply = Result<Response, Response>;
 fn failed() -> Response {
     Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR)
 }
+/// A failed step of a change, which still tells when the database was only busy.
+fn lost(e: sqlx::Error) -> Response {
+    crate::ApiError::mobile(e).into_response()
+}
+/// The same for a read that the website shares.
+fn unread(e: crate::ApiError) -> Response {
+    unless_busy(e.into_response())
+}
+fn unless_busy(response: Response) -> Response {
+    if contract::busy(&response).is_some() {
+        response
+    } else {
+        failed()
+    }
+}
 fn paused() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
@@ -164,6 +182,9 @@ pub(crate) async fn recipe_photo(
     tokio::join!(url(None), url(Some("medium")))
 }
 fn lookup_error(mut err: Response, scan: bool) -> Response {
+    if contract::busy(&err).is_some() {
+        return Contract::App.busy(Repeat::Safe);
+    }
     if err.status() == StatusCode::TOO_MANY_REQUESTS {
         let mut r=(err.status(),Json(json!({"error":{"code":"rate_limited","message":"Too many requests. Try again later."}}))).into_response();
         if let Some(wait) = err.headers_mut().remove("retry-after") {
