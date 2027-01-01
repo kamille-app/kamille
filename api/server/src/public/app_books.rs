@@ -4,9 +4,9 @@ use super::{Contract, Repeat, Writer, contract, effects::AppInput};
 use crate::User;
 use axum::{
     Extension, Router,
-    extract::{MatchedPath, Path, Request},
+    extract::Path,
     http::StatusCode,
-    middleware::{self, Next},
+    middleware,
     response::{IntoResponse, Response},
     routing::{MethodFilter, MethodRouter, get, on},
 };
@@ -20,7 +20,6 @@ pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .merge(crate::book_connection::routes())
         .route("/api/v1/books/search", get(shelf::search))
-        .route_layer(middleware::from_fn(complete_read))
         .route(
             "/api/v1/books/syncs",
             get(|state, user, params| {
@@ -72,21 +71,6 @@ fn unread(e: Response) -> Response {
     }
 }
 
-// A read answers 204 when it cannot finish without provider access.
-async fn complete_read(route: MatchedPath, mut req: Request, next: Next) -> Response {
-    if matches!(
-        route.as_str(),
-        "/api/v1/books/connection" | "/api/v1/books/search"
-    ) {
-        req.extensions_mut().insert(super::media::books::context());
-    }
-    let response = next.run(req).await;
-    if response.status() == StatusCode::NO_CONTENT {
-        return unavailable();
-    }
-    response
-}
-
 // The local path commits each change, its receipt and its Hardcover dispatch together.
 fn change<const KEY: bool, const BODY: bool>(
     method: MethodFilter,
@@ -135,7 +119,10 @@ fn change<const KEY: bool, const BODY: bool>(
 mod tests {
     use super::*;
     use crate::public::AppSession;
-    use axum::body::{Body, to_bytes};
+    use axum::{
+        body::{Body, to_bytes},
+        extract::Request,
+    };
     use serde_json::Value;
     use tower::ServiceExt;
 
@@ -176,6 +163,7 @@ mod tests {
             ("/syncs?include=unknown", "include"),
             ("/stats?year=1800", "year"),
             ("/statistics?interval=hour", "interval"),
+            ("/search?q=%20", "q"),
         ] {
             let (status, body) = send(&app, "GET", path, false).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");

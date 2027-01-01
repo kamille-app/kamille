@@ -407,8 +407,8 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
    - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
      Hardcover and TMDB say. What is asked there belongs to books and to watching.
-   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
-     request waits for
+   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films that a
+     request leaves for the worker
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none

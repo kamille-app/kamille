@@ -139,6 +139,35 @@ fn exception(text: &str) -> Result<u16, &'static str> {
     }
 }
 
+/// A server that cannot save still shows what an import found, without the picture of a file,
+/// because it cannot sign the address. The film has no poster.
+pub async fn imports_while_read_only(client: &reqwest::Client) {
+    let login = json!({"email":"reads@example.test","password":"Café parity 42"});
+    let app = check(client.post(format!("{URL}{LOGIN}")).json(&login), 200).await;
+    let token = app.headers()["set-auth-token"].to_str().unwrap();
+    for (area, number, title, image) in [
+        (
+            "books",
+            3,
+            "The Test Garden",
+            "c5010000-0000-4000-8000-000000000001",
+        ),
+        ("watching", 11, "A Test Film", ""),
+    ] {
+        let rows = format!("{area}/imports/c5030000-0000-4000-8000-{number:012}/rows");
+        let request = client
+            .get(format!("{URL}/api/v1/{rows}"))
+            .bearer_auth(token);
+        let body: Value = check(request, 200).await.json().await.unwrap();
+        let [row] = body["items"].as_array().unwrap().as_slice() else {
+            panic!("{body}");
+        };
+        assert_eq!(row["match"]["title"], title);
+        assert_eq!(row["match"]["imageId"].as_str().unwrap_or(""), image);
+        assert!(row["match"]["imageUrl"].is_null());
+    }
+}
+
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn every_get_route_answers() {

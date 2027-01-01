@@ -383,15 +383,9 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
 pub(super) async fn search(
     State(reader): State<PgPool>,
     Extension(user): Extension<User>,
-    context: Extension<crate::book_connection::HardcoverContext>,
     native: Option<Extension<Catalogue>>,
     params: axum::extract::Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::ApiError> {
-    use crate::catalog_search;
-    if !catalogue::enabled(true) {
-        return catalog_search::mobile_search(State(reader), Extension(user), context, params)
-            .await;
-    }
     let q = params
         .iter()
         .find(|(k, _)| k == "q")
@@ -400,9 +394,6 @@ pub(super) async fn search(
     if !(1..=200).contains(&q.encode_utf16().count()) || q.contains('\0') {
         return Ok(input::invalid(true, "q", "q must be 1 to 200 characters"));
     }
-    let Some(Extension(native)) = native else {
-        return Ok(unavailable());
-    };
     let access = catalogue::needs_reconnect(&reader, &user.id)
         .await
         .map_err(crate::ApiError::mobile)?;
@@ -420,6 +411,9 @@ pub(super) async fn search(
             )
         });
     }
+    let Some(Extension(native)) = native.filter(|_| catalogue::enabled(true)) else {
+        return Ok(unavailable());
+    };
     let hits=match book_catalogue::search(&native, &user.id,q,&kamille_shared::search::normalize(q),shared).await{
  Ok(h)=>h,
  Err(Error::Busy)=>return Ok((StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Try searching again in a minute."}}))).into_response()),

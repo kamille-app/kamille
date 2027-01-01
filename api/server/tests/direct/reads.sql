@@ -45,7 +45,9 @@ INSERT INTO public.reading_entries(id,user_id,book_id,status,rating,added_at,cre
 INSERT INTO public.reading_sessions(user_id,entry_id,started_on,finished_on,created_at,updated_at)
  VALUES('reads','c5030000-0000-4000-8000-000000000002',current_date-9,current_date-2,now(),now());
 INSERT INTO public.reading_imports(id,user_id,status,source,rows,progress,created_at,updated_at)
- VALUES('c5030000-0000-4000-8000-000000000003','reads','preview','goodreads','[]','{"total":0,"done":0}',now(),now());
+ VALUES('c5030000-0000-4000-8000-000000000003','reads','preview','goodreads',
+  '[{"rowNumber":1,"title":"The Test Garden","kind":"already","status":"read","hardcoverBookId":1934531121}]',
+  '{"total":1,"done":1}',now(),now());
 INSERT INTO public.screen_titles(id,kind,tmdb_id,title,release_date,year,runtime_minutes,fetched_at,detail_fetched_at,movie_credits_at,created_at,updated_at) VALUES
  ('c5030000-0000-4000-8000-000000000004','movie',1934531122,'A Test Film','2020-02-02',2020,90,now(),now(),now(),now(),now()),
  ('c5030000-0000-4000-8000-000000000005','tv',1934531123,'A Test Show','2021-02-02',2021,30,now(),now(),NULL,now(),now());
@@ -63,6 +65,8 @@ INSERT INTO public.watch_logs(id,user_id,entry_id,watched_on,logged_at,rating,cr
  VALUES('c5030000-0000-4000-8000-000000000010','reads','c5030000-0000-4000-8000-000000000008',current_date-1,now(),8,now(),now());
 INSERT INTO public.watching_imports(id,user_id,status,counts,file_name,created_at,updated_at)
  VALUES('c5030000-0000-4000-8000-000000000011','reads','preview','{}','films.zip',now(),now());
+INSERT INTO public.watching_import_films(import_id,key,position,payload,decision,title_id,match_state)
+ VALUES('c5030000-0000-4000-8000-000000000011','a',0,'{"name":"A Test Film","year":2020}','matched','c5030000-0000-4000-8000-000000000004','done');
 
 -- Training, health and body measurements.
 INSERT INTO public.exercises(id,user_id,source,external_id,name,tracking_type,created_at,updated_at)
