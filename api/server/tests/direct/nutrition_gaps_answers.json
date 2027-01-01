@@ -24,22 +24,22 @@
         },
         {
           "brand": null,
-          "caloriesKcal": "NaN",
-          "carbsG": "NaN",
+          "caloriesKcal": 0,
+          "carbsG": 0,
           "entryKind": "food",
-          "fatG": "NaN",
-          "fiberG": "NaN",
+          "fatG": 0,
+          "fiberG": 0,
           "foodId": null,
           "foodName": "Nothing set",
-          "gramWeight": "NaN",
+          "gramWeight": null,
           "id": "<id 2>",
           "localDate": "2021-05-10",
           "loggedHour": 9,
           "loggedMinute": 0,
-          "proteinG": "NaN",
+          "proteinG": 0,
           "servingLabel": "Bowl",
-          "servingQuantity": "NaN",
-          "volumeMl": "NaN"
+          "servingQuantity": 0,
+          "volumeMl": null
         },
         {
           "brand": null,
@@ -55,16 +55,16 @@
           "localDate": "2021-05-10",
           "loggedHour": 10,
           "loggedMinute": 0,
-          "proteinG": "NaN",
+          "proteinG": 0,
           "servingLabel": "Bowl",
           "servingQuantity": 2.0,
           "volumeMl": 246.3
         }
       ],
       "fluid": {
-        "drinksMl": null,
+        "drinksMl": 246.3,
         "goalMl": 2200.0,
-        "totalMl": null,
+        "totalMl": 546.8,
         "unit": "ml",
         "water": [
           {
@@ -139,11 +139,11 @@
       },
       "status": "normal",
       "totals": {
-        "caloriesKcal": "NaN",
-        "carbsG": "NaN",
-        "fatG": "NaN",
-        "fiberG": "NaN",
-        "proteinG": "NaN"
+        "caloriesKcal": 535.5,
+        "carbsG": 53.55,
+        "fatG": 13.41,
+        "fiberG": 6.69,
+        "proteinG": 21.15
       },
       "weighInKg": null,
       "weightUnit": "kg"
@@ -160,11 +160,11 @@
       "entries": [
         {
           "brand": null,
-          "caloriesKcal": "NaN",
-          "carbsG": "NaN",
+          "caloriesKcal": 0,
+          "carbsG": 0,
           "entryKind": "food",
-          "fatG": "NaN",
-          "fiberG": "NaN",
+          "fatG": 0,
+          "fiberG": 0,
           "foodId": null,
           "foodName": "Nothing set",
           "gramWeight": 100.0,
@@ -172,7 +172,7 @@
           "localDate": "2021-05-11",
           "loggedHour": 9,
           "loggedMinute": 0,
-          "proteinG": "NaN",
+          "proteinG": 0,
           "servingLabel": "Bowl",
           "servingQuantity": 1.0,
           "volumeMl": null
@@ -233,11 +233,11 @@
       },
       "status": "normal",
       "totals": {
-        "caloriesKcal": "NaN",
-        "carbsG": "NaN",
-        "fatG": "NaN",
-        "fiberG": "NaN",
-        "proteinG": "NaN"
+        "caloriesKcal": 0,
+        "carbsG": 0,
+        "fatG": 0,
+        "fiberG": 0,
+        "proteinG": 0
       },
       "weighInKg": null,
       "weightUnit": "kg"
@@ -278,23 +278,23 @@
           "brand": null,
           "date": "2021-05-10",
           "foodId": null,
-          "grams": "NaN",
+          "grams": null,
           "id": "<id 2>",
           "kind": "food",
           "name": "Nothing set",
           "nutrients": {
-            "caloriesKcal": "NaN",
-            "carbsGrams": "NaN",
-            "fatGrams": "NaN",
-            "fiberGrams": "NaN",
-            "proteinGrams": "NaN"
+            "caloriesKcal": 0,
+            "carbsGrams": 0,
+            "fatGrams": 0,
+            "fiberGrams": 0,
+            "proteinGrams": 0
           },
           "picture": null,
           "pictureExpected": true,
-          "quantity": "NaN",
+          "quantity": 0,
           "servingLabel": "Bowl",
           "time": "09:00",
-          "volumeMl": "NaN"
+          "volumeMl": null
         },
         {
           "brand": null,
@@ -309,7 +309,7 @@
             "carbsGrams": 11.25,
             "fatGrams": 2.83,
             "fiberGrams": 1.4,
-            "proteinGrams": "NaN"
+            "proteinGrams": 0
           },
           "picture": null,
           "pictureExpected": true,
@@ -320,9 +320,9 @@
         }
       ],
       "fluid": {
-        "drinksMl": null,
+        "drinksMl": 246.3,
         "goalMl": 2200.0,
-        "totalMl": null,
+        "totalMl": 546.8,
         "water": [
           {
             "date": "2021-05-10",
@@ -344,11 +344,11 @@
         "proteinGrams": 110.5
       },
       "totals": {
-        "caloriesKcal": "NaN",
-        "carbsGrams": "NaN",
-        "fatGrams": "NaN",
-        "fiberGrams": "NaN",
-        "proteinGrams": "NaN"
+        "caloriesKcal": 535.5,
+        "carbsGrams": 53.55,
+        "fatGrams": 13.41,
+        "fiberGrams": 6.69,
+        "proteinGrams": 21.15
       },
       "weightKg": null
     },
@@ -371,11 +371,11 @@
           "kind": "food",
           "name": "Nothing set",
           "nutrients": {
-            "caloriesKcal": "NaN",
-            "carbsGrams": "NaN",
-            "fatGrams": "NaN",
-            "fiberGrams": "NaN",
-            "proteinGrams": "NaN"
+            "caloriesKcal": 0,
+            "carbsGrams": 0,
+            "fatGrams": 0,
+            "fiberGrams": 0,
+            "proteinGrams": 0
           },
           "picture": null,
           "pictureExpected": true,
@@ -403,11 +403,11 @@
         "proteinGrams": 110.5
       },
       "totals": {
-        "caloriesKcal": "NaN",
-        "carbsGrams": "NaN",
-        "fatGrams": "NaN",
-        "fiberGrams": "NaN",
-        "proteinGrams": "NaN"
+        "caloriesKcal": 0,
+        "carbsGrams": 0,
+        "fatGrams": 0,
+        "fiberGrams": 0,
+        "proteinGrams": 0
       },
       "weightKg": null
     },
@@ -889,23 +889,23 @@
                   },
                   {
                     "brand": null,
-                    "caloriesKcal": "NaN",
-                    "carbsG": "NaN",
+                    "caloriesKcal": 0,
+                    "carbsG": 0,
                     "entryKind": "food",
-                    "fatG": "NaN",
-                    "fiberG": "NaN",
+                    "fatG": 0,
+                    "fiberG": 0,
                     "foodId": null,
                     "foodName": "Nothing set",
-                    "gramWeight": "NaN",
+                    "gramWeight": null,
                     "id": "<id 2>",
                     "localDate": "2021-05-10",
                     "loggedHour": 9,
                     "loggedMinute": 0,
                     "photoIds": [],
-                    "proteinG": "NaN",
+                    "proteinG": 0,
                     "servingLabel": "Bowl",
-                    "servingQuantity": "NaN",
-                    "volumeMl": "NaN"
+                    "servingQuantity": 0,
+                    "volumeMl": null
                   },
                   {
                     "brand": null,
@@ -922,16 +922,16 @@
                     "loggedHour": 10,
                     "loggedMinute": 0,
                     "photoIds": [],
-                    "proteinG": "NaN",
+                    "proteinG": 0,
                     "servingLabel": "Bowl",
                     "servingQuantity": 2.0,
                     "volumeMl": 246.3
                   }
                 ],
                 "fluid": {
-                  "drinksMl": null,
+                  "drinksMl": 246.3,
                   "goalMl": 2200.0,
-                  "totalMl": null,
+                  "totalMl": 546.8,
                   "unit": "ml",
                   "water": [
                     {
@@ -980,11 +980,11 @@
                 },
                 "status": "normal",
                 "totals": {
-                  "caloriesKcal": "NaN",
-                  "carbsG": "NaN",
-                  "fatG": "NaN",
-                  "fiberG": "NaN",
-                  "proteinG": "NaN"
+                  "caloriesKcal": 535.5,
+                  "carbsG": 53.55,
+                  "fatG": 13.41,
+                  "fiberG": 6.69,
+                  "proteinG": 21.15
                 },
                 "weighInKg": null,
                 "weightUnit": "kg"
@@ -1014,11 +1014,11 @@
                 "entries": [
                   {
                     "brand": null,
-                    "caloriesKcal": "NaN",
-                    "carbsG": "NaN",
+                    "caloriesKcal": 0,
+                    "carbsG": 0,
                     "entryKind": "food",
-                    "fatG": "NaN",
-                    "fiberG": "NaN",
+                    "fatG": 0,
+                    "fiberG": 0,
                     "foodId": null,
                     "foodName": "Nothing set",
                     "gramWeight": 100.0,
@@ -1027,7 +1027,7 @@
                     "loggedHour": 9,
                     "loggedMinute": 0,
                     "photoIds": [],
-                    "proteinG": "NaN",
+                    "proteinG": 0,
                     "servingLabel": "Bowl",
                     "servingQuantity": 1.0,
                     "volumeMl": null
@@ -1078,11 +1078,11 @@
                 },
                 "status": "normal",
                 "totals": {
-                  "caloriesKcal": "NaN",
-                  "carbsG": "NaN",
-                  "fatG": "NaN",
-                  "fiberG": "NaN",
-                  "proteinG": "NaN"
+                  "caloriesKcal": 0,
+                  "carbsG": 0,
+                  "fatG": 0,
+                  "fiberG": 0,
+                  "proteinG": 0
                 },
                 "weighInKg": null,
                 "weightUnit": "kg"
