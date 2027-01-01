@@ -12,6 +12,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, patch, post},
 };
+use kamille_platform::zones;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -96,15 +97,7 @@ fn bad() -> ApiError {
 }
 
 async fn timezone(pool: &PgPool, user: &str, requested: Option<&str>) -> Result<String, ApiError> {
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-    )
-    .bind(user)
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await
-    .map_err(failed)?
-    .flatten();
+    let stored = zones::stored_zone(pool, user).await.map_err(failed)?;
     if let Some(zone) = crate::viewer_zone(pool, requested, stored.as_deref())
         .await
         .map_err(failed)?

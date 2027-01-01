@@ -1,15 +1,39 @@
 //! Read-only mobile fitness status and history. Provider refreshes, raw
 //! errors and legacy stats stay with the authenticated Bun handler.
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::NaiveDateTime;
+use chrono::{NaiveDateTime, Utc};
+use kamille_platform::connections as platform;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::database::PREPARE;
+use crate::{ApiError, database::PREPARE};
+
+/// The connections of an account as the app shows them, with what disconnecting Strava
+/// would erase.
+pub(crate) async fn connections(
+    pool: &PgPool,
+    user: &str,
+    services: &[&str],
+) -> Result<Vec<Value>, ApiError> {
+    let now = Utc::now().naive_utc();
+    let mut items = vec![];
+    for connection in platform::connections(pool, user, services)
+        .await
+        .map_err(ApiError::mobile)?
+    {
+        let mut item = connection.full(now);
+        if connection.service == "strava" && connection.is_linked() {
+            item["erasedOnDisconnect"] =
+                stored_strava(pool, user).await.map_err(ApiError::mobile)?;
+        }
+        items.push(item);
+    }
+    Ok(items)
+}
 
 /// What disconnecting Strava would erase.
-pub(crate) async fn stored_strava(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
+async fn stored_strava(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
     let (workouts, deleted, photos) = sqlx::query_as::<_, (i64, i64, i64)>(
         "SELECT count(*),
                 count(*) FILTER (WHERE deleted_at IS NOT NULL OR status = 'deleted'),

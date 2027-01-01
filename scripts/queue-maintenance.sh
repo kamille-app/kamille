@@ -440,14 +440,15 @@ BEGIN
 END $verify$;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
-# Build before starting the 20-second admission clock on manual mail.
+# Build before the workers and their clocks start.
 (cd api && cargo build --locked -p kamille-api --example queue_probe &&
  cargo test --locked -p kamille-api --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
 PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts
-psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
-psql -X -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
+# -b shows the statement that failed.
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
 
 psql -X -v ON_ERROR_STOP=1 -d km_github <<'SQL'
 DO $test$

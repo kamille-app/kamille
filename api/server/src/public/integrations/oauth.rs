@@ -223,14 +223,18 @@ pub(super) async fn finish(
     }) else {
         return Ok(fail(slug));
     };
-    let out = provider_job(
+    let Some(service) = ConnectedService::from_slug(slug) else {
+        return Ok(fail(slug));
+    };
+    let out = connections::job(
         pool,
         &user.id,
-        slug,
+        service,
         "link",
         Some(json!({"code":code,"verifier":verifier})),
     )
-    .await;
+    .await
+    .map_err(ApiError::from);
     let Ok(out) = out else { return Ok(fail(slug)) };
     Ok(match out["result"].as_str() {
         Some("ok") => redirect(

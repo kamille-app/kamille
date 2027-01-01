@@ -134,17 +134,35 @@ END;
 $test$;
 DO $test$
 BEGIN
- ASSERT (SELECT count(*)=1 AND bool_and(answer->>0='fresh') FROM public.kamille_api_operations);
- ASSERT NOT EXISTS(SELECT FROM public.kamille_api_effects);
- ASSERT EXISTS(SELECT FROM public.kamille_api_fitness_effects WHERE action='hevy' AND status='done' AND lease IS NULL);
- ASSERT (SELECT count(*)=2 FROM public.kamille_api_fitness_effects WHERE action='link' AND status='done' AND lease IS NULL);
+ ASSERT (SELECT count(*)=1 AND bool_and(answer->>0='fresh') FROM public.kamille_api_operations), 'only the fresh operation stays';
+ ASSERT NOT EXISTS(SELECT FROM public.kamille_api_effects), 'no effect waits';
+ ASSERT EXISTS(SELECT FROM public.kamille_api_fitness_effects WHERE action='hevy' AND status='done' AND lease IS NULL), 'the Hevy export is done';
+ ASSERT (SELECT count(*)=2 FROM public.kamille_api_fitness_effects WHERE action='link' AND status='done' AND lease IS NULL), 'both exercise links are done';
  ASSERT (SELECT count(*)=400 FROM public.activity_sets s JOIN public.exercises e ON e.id=s.exercise_id
-         WHERE e.user_id='probe' AND e.external_id='auto:lunge plus' AND e.name='Lunge Plus');
- ASSERT EXISTS(SELECT FROM public.activity_sets WHERE order_index=1 AND exercise_id='00000000-0000-4000-8000-000000000177');
- ASSERT EXISTS(SELECT FROM public.fitness_routine_items WHERE routine_id='00000000-0000-4000-8000-000000000179' AND exercise_id='00000000-0000-4000-8000-000000000177');
- ASSERT EXISTS(SELECT FROM public.fitness_routine_items WHERE routine_id='00000000-0000-4000-8000-000000000180' AND exercise_id IS NULL);
+         WHERE e.user_id='probe' AND e.external_id='auto:lunge plus' AND e.name='Lunge Plus'), '400 sets have the new exercise';
+ ASSERT EXISTS(SELECT FROM public.activity_sets WHERE order_index=1 AND exercise_id='00000000-0000-4000-8000-000000000177'), 'the bench set has the exercise of Hevy';
+ ASSERT EXISTS(SELECT FROM public.fitness_routine_items WHERE routine_id='00000000-0000-4000-8000-000000000179' AND exercise_id='00000000-0000-4000-8000-000000000177'), 'the routine has the exercise of Hevy';
+ ASSERT EXISTS(SELECT FROM public.fitness_routine_items WHERE routine_id='00000000-0000-4000-8000-000000000180' AND exercise_id IS NULL), 'the routine of another account has none';
 END;
 $test$;
+-- An operation stays for two minutes. In one transaction the time stands still.
+BEGIN;
+INSERT INTO public.kamille_api_operations(id,created_at)
+ VALUES('00000000-0000-4000-8000-000000000097',now()-interval '2 minutes'),
+  ('00000000-0000-4000-8000-000000000098',now()-interval '2 minutes 1 microsecond');
+SET ROLE km_test_worker;
+DO $test$
+BEGIN
+ ASSERT public.kamille_worker_expire_operations()=1, 'one operation is too old';
+END;
+$test$;
+RESET ROLE;
+DO $test$
+BEGIN
+ ASSERT (SELECT array_agg(right(id::text,2) ORDER BY id)=ARRAY['97','99'] FROM public.kamille_api_operations), 'the newer ones stay';
+END;
+$test$;
+ROLLBACK;
 BEGIN;
 INSERT INTO public.kamille_api_effects(user_id,action,generation)
  VALUES('probe','badge','00000000-0000-4000-8000-000000000097');

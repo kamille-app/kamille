@@ -12,9 +12,12 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, database::PREPARE, health_reads::app_origin};
+use crate::{ApiError, User, database::PREPARE};
 
-pub(crate) use kamille_api::github_app::valid_slug;
+use kamille_platform::{
+    connections::{connections, valid_slug},
+    zones,
+};
 
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
@@ -22,16 +25,12 @@ fn iso(time: NaiveDateTime) -> String {
 
 #[derive(FromRow)]
 struct Account {
-    display_name: Option<String>,
-    enabled: Option<bool>,
     status: Option<String>,
     last_synced_at: Option<NaiveDateTime>,
     login: Option<String>,
     share_totals: bool,
     running: bool,
     needs_bun: bool,
-    settings_state: Option<String>,
-    settings_problem: Option<String>,
     account_created_at: Option<String>,
     next_quarter: Option<String>,
     complete: bool,
@@ -41,9 +40,9 @@ struct Account {
 
 const ACCOUNT: &str = r#"
 WITH prefs AS (
-    SELECT coalesce((SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1), 'UTC') AS zone
+    SELECT coalesce($3::text, 'UTC') AS zone
 )
-SELECT p.display_name, p.enabled, s.settings_state, s.settings_problem, a.status, a.last_synced_at, a.login,
+SELECT a.status, a.last_synced_at, a.login,
        coalesce(a.share_totals,true) AS share_totals, coalesce(a.running,false) AS running,
        coalesce(a.needs_bun,false) AS needs_bun, a.account_created_at, a.next_quarter,
        coalesce(a.complete,false) AS complete, coalesce(a.restricted,'{}'::jsonb) AS restricted,
@@ -53,8 +52,6 @@ SELECT p.display_name, p.enabled, s.settings_state, s.settings_problem, a.status
                    WHERE lower(z.name)=lower(zone) LIMIT 1) END AS today
   FROM prefs
   LEFT JOIN public.kamille_api_github_status a ON a.user_id=$1
-  LEFT JOIN public.kamille_api_service_connections s ON s.user_id=$1 AND s.provider_slug='github'
-  LEFT JOIN integration_providers p ON p.slug='github' AND p.deleted_at IS NULL
 "#;
 
 pub(crate) async fn read(
@@ -88,32 +85,24 @@ pub(crate) async fn read(
             ApiError::database(error, "Failed to load GitHub activity")
         }
     };
+    let zone = zones::stored_zone(&pool, &user.id).await.map_err(failed)?;
     let account = sqlx::query_as::<_, Account>(ACCOUNT)
         .bind(&user.id)
         .bind(mobile)
+        .bind(zone)
         .persistent(*PREPARE)
         .fetch_one(&pool)
         .await
         .map_err(failed)?;
-    if mobile && account.enabled.is_none() {
-        return Ok(crate::not_found("There is no such connection."));
-    }
     let connected = account.status.as_deref() == Some("connected");
     let connection = if mobile {
-        let state = if account.enabled == Some(false) {
-            "unavailable"
-        } else {
-            account.settings_state.as_deref().unwrap_or("not_connected")
-        };
-        let linked = !matches!(state, "not_connected" | "unavailable");
-        let problem = crate::mobile_settings::service_message(
-            account.display_name.as_deref().unwrap_or("GitHub"),
-            state,
-            account.settings_problem.as_deref(),
-        );
-        json!({"service":"github", "name":account.display_name, "state":state,
-               "lastSyncedAt":account.last_synced_at.filter(|_| linked).map(iso),
-               "error":problem, "manageUrl":format!("{}/dashboard/integrations#github", app_origin())})
+        let github = connections(&pool, &user.id, &["github"])
+            .await
+            .map_err(ApiError::mobile)?;
+        match github.first() {
+            Some(github) => github.brief(),
+            None => return Ok(crate::not_found("There is no such connection.")),
+        }
     } else {
         Value::Null
     };
@@ -364,22 +353,6 @@ fn summarize(
 mod tests {
     use super::*;
 
-    #[test]
-    fn available_slugs_follow_github_character_and_length_limits() {
-        assert!(valid_slug("a"));
-        assert!(valid_slug(&"z".repeat(100)));
-        for s in [
-            "",
-            "-first",
-            "end-",
-            "has_underscore",
-            "not ascii",
-            "UPPER",
-            &"a".repeat(101),
-        ] {
-            assert!(!valid_slug(s));
-        }
-    }
     #[test]
     fn week_crosses_years_and_restricted_work_is_subtracted_per_quarter() {
         let today = NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();

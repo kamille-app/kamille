@@ -10,4 +10,4 @@ pub use inbound::{
     jobs::{drain, drain_link, poll},
     web::web_routes,
 };
-pub use service::{dashboard_music, music_status};
+pub use service::{dashboard_music, music_status, next_sync};

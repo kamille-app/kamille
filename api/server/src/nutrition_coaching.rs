@@ -1,6 +1,7 @@
 //! The same target calculation serves first setup, plan changes and the
 //! weekly proposal. A pending check-in always uses the current program.
 use super::*;
+use kamille_platform::zones;
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -90,15 +91,7 @@ pub(crate) async fn for_program(
         )
         .into_response()
     };
-    let zone = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-    )
-    .bind(user)
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await
-    .map_err(failed)?
-    .flatten();
+    let zone = zones::stored_zone(pool, user).await.map_err(failed)?;
     let p = Profile {
         sex: profile["sex"].as_str().ok_or_else(invalid)?.to_string(),
         birth_year: profile["birthYear"].as_i64().ok_or_else(invalid)? as i32,
