@@ -118,46 +118,77 @@ Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks user/access with Bearer access 1
   leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: the tokens cannot be read at first
-Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
-Later: null
+HalfHour: null
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   asks user/access with Bearer access 1
   leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: WHOOP gives no new tokens at first
-Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
-Later: null
+HalfHour: null
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   asks user/access with Bearer access 1
   leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: WHOOP does not end the access at first
-Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   asks user/access with Bearer access 1
   asks user/access with Bearer access 1
   leaves {"access":"access 1","erasure":"pending","refresh":"refresh 1","status":"revoked","tries":1}
-Later: null
+HalfHour: null
   leaves {"access":"access 1","erasure":"pending","refresh":"refresh 1","status":"revoked","tries":1}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks user/access with Bearer access 1
   leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: WHOOP does not work at all
-Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
-Later: null
+HalfHour: null
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":2}
-Later: null
+HalfHour: null
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":2}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   leaves {"access":null,"refresh":null,"status":"revoked"}
+HalfHour: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Due: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+HalfHour: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Due: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: WHOOP does not work, and the program has started again
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
+HalfHour: null
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":1}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked","tries":2}
+# disconnect: the settings of WHOOP are gone
+Off: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+# disconnect: the tokens were encrypted with another key
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":"access 0","erasure":"pending","refresh":"of another key","status":"revoked","tries":1}
+# disconnect: the person deletes the account meanwhile
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+  the account cannot be deleted

@@ -26,18 +26,26 @@ pub(super) const NOT_SET_UP: Group = Group {
     stored: include_str!("whoop-not-set-up.txt"),
     service: Some("whoop"),
     tables: TABLES,
-    scenarios: &[Scenario {
-        name: "no credentials of the service",
-        setup: "",
-        jobs: &[
-            (Poll, ""),
-            (Drain, ASKED),
-            (Drain, ""),
-            (Link, "code"),
-            (Link, "unlink"),
-        ],
-        answer: |_| None,
-    }],
+    scenarios: &[
+        Scenario {
+            name: "no credentials of the service",
+            setup: "",
+            jobs: &[
+                (Poll, ""),
+                (Drain, ASKED),
+                (Drain, ""),
+                (Link, "code"),
+                (Link, "unlink"),
+            ],
+            answer: |_| None,
+        },
+        Scenario {
+            name: "somebody who left while there were credentials",
+            setup: LEFT,
+            jobs: &[(Poll, "")],
+            answer: |_| None,
+        },
+    ],
 };
 
 fn page(records: Vec<Value>) -> Option<Reply> {
@@ -429,6 +437,18 @@ const SCENARIOS: &[Scenario] = &[
         setup: DAYS,
         jobs: &[(Link, "unlink"), (Link, "unlink"), (Link, "code")],
         answer: small,
+    },
+    Scenario {
+        name: "disconnecting, with a service that does not work at first",
+        setup: DAYS,
+        jobs: &[
+            (Link, "unlink"),
+            (Poll, "UPDATE integration_accounts SET updated_at=updated_at-interval '30 minutes'"),
+        ],
+        answer: |ask| match ask.path {
+            "user/access" if ask.job == 0 => Some(Status(503)),
+            _ => small(ask),
+        },
     },
     Scenario {
         name: "disconnecting what is not connected",

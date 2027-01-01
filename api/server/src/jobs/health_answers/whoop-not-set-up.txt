@@ -14,3 +14,5 @@ WhoopLink returns true
   outcome {"result":"ok"}
   - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","last_error":"Whoop sync failed","provider_slug":"whoop","scopes":[],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
   + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"<id>"},"status":"revoked","updated_at":"<now>","user_id":"me"}
+# somebody who left while there were credentials
+WhoopPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}

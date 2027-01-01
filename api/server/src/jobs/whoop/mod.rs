@@ -428,7 +428,13 @@ fn configured() -> std::result::Result<Option<Provider>, ()> {
     Ok(Some(api))
 }
 pub(super) async fn poll(db: &PgPool) -> std::result::Result<Value, ()> {
-    let Some(api) = configured()? else {
+    poll_with(db, configured()).await
+}
+async fn poll_with(
+    db: &PgPool,
+    api: std::result::Result<Option<Provider>, ()>,
+) -> std::result::Result<Value, ()> {
+    let Some(api) = api? else {
         return Ok(counts());
     };
     run(db, &api, RUN).await.map_err(|_| ())

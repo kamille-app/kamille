@@ -46,6 +46,10 @@ pub(super) enum Fault {
     /// Another process keeps the account for four seconds from the start, so that the job cannot
     /// read the tokens.
     Unread,
+    /// The stored tokens were encrypted with another key.
+    Sealed,
+    /// The person deletes the whole account while the service answers.
+    Deleted,
     /// The service does not work for so many requests for new tokens. Of the others, so many are
     /// too many for it.
     Down {
@@ -106,7 +110,9 @@ struct Provider {
     refusing: Option<&'static str>,
     /// How many requests for tokens, and how many others, it does not answer.
     down: (usize, usize),
-    /// Which token that process finds.
+    /// The person deletes the account, at the next new tokens.
+    deletes: bool,
+    /// What that process finds, or what became of the account.
     found: Option<String>,
 }
 #[derive(Clone)]
@@ -141,11 +147,33 @@ impl World {
                 .unwrap();
             let sql = "SELECT access_token_enc,access_token_iv FROM integration_credentials";
             let token: (String, String) = sqlx::query_as(sql).fetch_one(&mut *tx).await.unwrap();
-            world.provider.lock().unwrap().found = key().open(&token.0, &token.1);
+            world.provider.lock().unwrap().found = key()
+                .open(&token.0, &token.1)
+                .map(|token| format!("another process finds {token}"));
         });
         *self.other.lock().unwrap() = Some(other);
         // It has to be there before the job goes on.
         tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    /// The person deletes the whole account. This locks as `erase_account` does, and as briefly.
+    async fn delete(&self) {
+        let mut tx = self.owner.begin().await.unwrap();
+        let mut deleted = Ok(());
+        for sql in [
+            "SET LOCAL lock_timeout='3s'",
+            "SELECT FROM integration_accounts WHERE user_id='me' FOR UPDATE",
+            "DELETE FROM \"user\" WHERE id='me'",
+        ] {
+            if deleted.is_ok() {
+                deleted = sqlx::query(sql).execute(&mut *tx).await.map(|_| ());
+            }
+        }
+        tx.commit().await.unwrap();
+        let found = match deleted {
+            Ok(()) => "the account is deleted",
+            Err(_) => "the account cannot be deleted",
+        };
+        self.provider.lock().unwrap().found = Some(found.into());
     }
     /// The database gives errors, as a function that fails does.
     async fn refuse(&self, time: &str) {
@@ -187,12 +215,17 @@ impl World {
              FROM integration_accounts a LEFT JOIN integration_credentials c ON c.account_id=a.id",
             S::LEFT
         );
-        let left = sqlx::query_scalar(&sql).fetch_one(&self.owner).await;
-        let mut left: Value = left.unwrap();
+        let left = sqlx::query_scalar(&sql).fetch_optional(&self.owner).await;
+        let Some(mut left): Option<Value> = left.unwrap() else {
+            return "nothing".into();
+        };
         for kind in ["access", "refresh"] {
             let sealed = left[kind].take();
             let token = sealed[0].as_str().zip(sealed[1].as_str());
-            left[kind] = json!(token.map(|(cipher, iv)| key().open(cipher, iv).unwrap()));
+            left[kind] = json!(token.map(|(cipher, iv)| {
+                let token = key().open(cipher, iv);
+                token.unwrap_or_else(|| "of another key".into())
+            }));
         }
         left.to_string()
     }
@@ -201,7 +234,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing) = {
+    let (answer, busy, waiting, refusing, deletes) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -222,13 +255,17 @@ async fn token<S: Service>(
         provider.newest = name;
         let waiting = std::mem::take(&mut provider.waiting);
         let refusing = provider.refusing.take();
-        (answer, provider.busy.take(), waiting, refusing)
+        let deletes = std::mem::take(&mut provider.deletes);
+        (answer, provider.busy.take(), waiting, refusing, deletes)
     };
     if let Some(time) = refusing {
         world.refuse(time).await;
     }
     if waiting {
         world.wait().await;
+    }
+    if deletes {
+        world.delete().await;
     }
     if let Some(time) = busy {
         world.keep(time).await;
@@ -277,10 +314,21 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
             .await
             .unwrap();
     }
+    if situation.fault == Fault::Sealed {
+        let other = Key::parse("AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=").unwrap();
+        let (refresh, nonce) = other.seal("refresh 0").unwrap();
+        sqlx::query("UPDATE integration_credentials SET refresh_token_enc=$1,refresh_token_iv=$2")
+            .bind(refresh)
+            .bind(nonce)
+            .execute(&world.owner)
+            .await
+            .unwrap();
+    }
     *world.provider.lock().unwrap() = Provider {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
+        deletes: situation.fault == Fault::Deleted,
         refusing: match situation.fault {
             Fault::Refusing => Some("3 seconds"),
             Fault::Never => Some("1 day"),
@@ -352,7 +400,7 @@ async fn play<S: Service>(
             other.await.unwrap();
         }
         if let Some(found) = world.provider.lock().unwrap().found.take() {
-            told += &format!("  another process finds {found}\n");
+            told += &format!("  {found}\n");
         }
     }
     told
