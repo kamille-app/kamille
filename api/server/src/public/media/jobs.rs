@@ -46,7 +46,9 @@ pub(super) async fn run(
                 .persistent(*PREPARE)
                 .fetch_one(pool)
                 .await
-                // The worker has the job, and may have finished it.
+                // The job is queued, so a repeat would queue it again. With the switches
+                // of compose.yaml nothing gets here. Without them another program has
+                // to take the job: no worker in this repository does.
                 .map_err(|e| saved(ApiError::database(e, "Failed to update media")))?
         else {
             continue;

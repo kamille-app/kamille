@@ -231,6 +231,8 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
         assert!(text.contains("Nothing was wrong"), "{text}");
     }
     answer_lost(person, &auth, &entry).await;
+    imports(person, Way::App, &auth).await;
+    imports(friend, Way::Web, &auth).await;
     auth.close().await;
     writer.close().await;
 }
@@ -291,4 +293,58 @@ async fn answer_lost(person: &Person<'_>, auth: &PgPool, entry: &str) {
     check(log(), 201).await;
     let after = (count("watch_logs").await, count("reading_sessions").await);
     assert_eq!(after, (before.0 + 2, before.1 + 1));
+}
+
+/// Starting an import of films while the database is busy. It can start only once, so
+/// the same request again is right, also when only its answer was missing.
+async fn imports(person: &Person<'_>, way: Way, auth: &PgPool) {
+    let id: Uuid = sqlx::query_scalar("SELECT sharing_test.film_import($1)")
+        .bind(person.id)
+        .fetch_one(auth)
+        .await
+        .unwrap();
+    let step = match way {
+        Way::App => "start",
+        Way::Web => "confirm",
+    };
+    let path = format!("watching/imports/{id}/{step}");
+    let start = || person.send(way, Method::POST, &path, Value::Null);
+    // How often it was started. It may have ended since.
+    let starts = async || {
+        let owned: Value = sqlx::query_scalar("SELECT sharing_test.owned($1)")
+            .bind(person.id)
+            .fetch_one(auth)
+            .await
+            .unwrap();
+        let all = owned["watching_imports"].as_array().unwrap();
+        let import = all.iter().find(|i| i["id"] == json!(id)).unwrap();
+        (
+            import["status"] != "preview",
+            import["confirm_generation"].clone(),
+        )
+    };
+    let mut held = auth.begin().await.unwrap();
+    sqlx::query("SELECT sharing_test.hold_changes('watching_imports')")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let reply = start().send().await.unwrap();
+    held.rollback().await.unwrap();
+    come_back(reply).await;
+    assert_eq!(starts().await, (false, json!(0)));
+    if matches!(way, Way::App) {
+        // Only the app's answer has the whole import.
+        let held = hold(auth, &["watching_import_films"]).await;
+        let reply = start().send().await.unwrap();
+        held.rollback().await.unwrap();
+        come_back(reply).await;
+        assert_eq!(starts().await, (true, json!(1)));
+    }
+    let reply = body(start(), 200).await;
+    assert_eq!(reply["id"], json!(id));
+    assert!(
+        reply["status"] == "running" || reply["status"] == "done",
+        "{reply}"
+    );
+    assert_eq!(starts().await, (true, json!(1)));
 }

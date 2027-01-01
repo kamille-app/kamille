@@ -148,7 +148,8 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
     ];
     assert_eq!(more(person.id, &mine), [1, 2, 1, 1, 1, 2, 1, 1]);
     // What is queued about the two others: a like, two comments and the report, and
-    // for the second one the request.
+    // for the second one the request. The worker of these tests has a database of its
+    // own, so it stays queued.
     let told = [friend.id, "sharing-friend"].map(|id| more(id, &["kamille_api_social_effects"]));
     assert_eq!(told, [[4], [1]]);
     assert!(seen.feed_changed());

@@ -211,8 +211,9 @@ END $$;
 REVOKE ALL ON FUNCTION sharing_test.hold_changes(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sharing_test.hold_changes(text) TO kamille_parity_auth;
 -- Everything an account has in the tables of `busy_people.rs` and `busy_media.rs`,
--- to compare. What others did to it is in there too: its notifications, and those
--- that the worker still has to make.
+-- to compare. What others did to it is in there too: its notifications, and what the
+-- worker would make notifications of. It stays, because the worker of these tests has a
+-- database of its own (api/parity/ci.sh).
 CREATE FUNCTION sharing_test.owned(person text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE
  place record;
@@ -242,6 +243,13 @@ CREATE FUNCTION sharing_test.befriend(a text,b text) RETURNS void LANGUAGE sql S
 $$;
 REVOKE ALL ON FUNCTION sharing_test.befriend(text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sharing_test.befriend(text,text) TO kamille_parity_auth;
+-- An import of films that waits to be started, without any film.
+CREATE FUNCTION sharing_test.film_import(person text) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ INSERT INTO public.watching_imports(user_id,status,counts,file_name,created_at,updated_at)
+  VALUES(person,'preview','{}','films.zip',now(),now()) RETURNING id
+$$;
+REVOKE ALL ON FUNCTION sharing_test.film_import(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.film_import(text) TO kamille_parity_auth;
 -- Makes an upload, and a check of it that began, older.
 CREATE FUNCTION sharing_test.age_upload(file uuid,by interval) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
  UPDATE public.storage_files SET created_at=created_at-by,updated_at=updated_at-by WHERE id=file
