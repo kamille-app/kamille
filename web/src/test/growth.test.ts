@@ -53,8 +53,8 @@ describe("work that should grow with its input", () => {
     const { run, readings } = linear((length) => 2 ** (10 * length));
     expect(run).toThrow("text: an input 2 times as long takes 1024 times");
     expect(Math.max(...readings)).toBe(2);
-    // The long one takes 17 minutes here, so it is not read 12 times.
-    expect(readings.filter((length) => length === 2)).toHaveLength(3);
+    // The long one takes 17 minutes here, so it is read only twice.
+    expect(readings.filter((length) => length === 2)).toHaveLength(2);
   });
 });
 
@@ -69,26 +69,34 @@ describe("work that should take the same time", () => {
 });
 
 describe("readings that something else slowed down", () => {
-  const slowed = (slow: boolean) => (slow ? 50 : 1);
+  /** 50 times slower for `many` readings, as many as the limit allows. */
+  const slowed = (many: number, nth: number) => (nth <= many ? 50 : 1);
 
-  it("still fails when most readings of the short one are slow", () => {
-    // One slow reading of the short one is what made this pass in CI.
-    for (const until of [1, 4]) {
-      const first = (length: number, nth: number) =>
-        length === 1 && nth <= until;
-      expect(
-        same((length, nth) => length * slowed(first(length, nth)))
-      ).toThrow("text: takes 50 times as long");
+  it("still fails when many readings of the short one are slow", () => {
+    // One such reading, the first, is what made slow work pass in CI.
+    for (const many of [1, 7]) {
+      const cost = (length: number, nth: number) =>
+        4 * length * (length === 1 ? slowed(many, nth) : 1);
+      expect(same(cost)).toThrow("text: takes 50 times as long");
     }
   });
 
-  it("still passes when all but one reading of the long one are slow", () => {
-    expect(
-      same((length, nth) => slowed(length > 1 && nth !== 9))
-    ).not.toThrow();
-    expect(
-      linear((length, nth) => length * slowed(length > 1 && nth !== 9)).run
-    ).not.toThrow();
+  it("still passes when many readings of the long one are slow", () => {
+    for (const many of [1, 7]) {
+      const cost = (length: number, nth: number) =>
+        length === 1 ? 4 : 4 * slowed(many, nth);
+      expect(same(cost)).not.toThrow();
+      const grows = (length: number, nth: number) =>
+        length * (length === 1 ? 1 : slowed(many, nth));
+      expect(linear(grows).run).not.toThrow();
+    }
+  });
+
+  it("does not compare the best of one round with the best of another", () => {
+    // Both sides are mostly six times slower, and each has its own fast rounds.
+    const cost = (length: number, nth: number) =>
+      4 * (nth % 4 === (length === 1 ? 1 : 3) ? 1 : 6);
+    expect(same(cost)).not.toThrow();
   });
 });
 

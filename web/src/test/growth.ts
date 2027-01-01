@@ -7,16 +7,15 @@
 const MOST = 5;
 const STEPS = [2, 4, 8, 16];
 /**
- * Another process, or code that is not compiled yet, can only make a reading
- * slower, so the fastest one counts. Either of the two can be the slow one, so
- * one round decides nothing: work can pass after `ENOUGH` of them, and fails
- * only after all.
+ * Another process, or code that is not compiled yet, can slow down either side
+ * of a round, so no round decides alone: the first answer that this many of
+ * them give does. With readings this long, good code had at most one wrong
+ * round in 15 on a machine with far too much to do.
  */
-const ENOUGH = 5;
-const ROUNDS = 12;
-/** Milliseconds. Shorter work is repeated, for a clock with coarse steps. */
-const SHORTEST = 1;
-/** Milliseconds. Three rounds are enough for work that takes this long. */
+const VOTES = 8;
+/** Milliseconds. Shorter work is repeated until it takes this long. */
+const SHORTEST = 4;
+/** Milliseconds. Two rounds are enough for work that takes this long. */
 const LONG = 1000;
 
 /**
@@ -47,16 +46,20 @@ function measured(work: () => void, now: Clock): () => number {
 function timesAsLong(large: () => void, small: () => void, now: Clock) {
   const timeLarge = measured(large, now);
   const timeSmall = measured(small, now);
-  let fastestLarge = Number.POSITIVE_INFINITY;
-  let fastestSmall = Number.POSITIVE_INFINITY;
-  for (let round = 1; round <= ROUNDS; round += 1) {
-    fastestSmall = Math.min(fastestSmall, timeSmall());
-    fastestLarge = Math.min(fastestLarge, timeLarge());
-    if (fastestLarge > LONG ? round < 3 : round < ENOUGH) continue;
-    if (fastestLarge <= fastestSmall * MOST) return null;
-    if (fastestLarge > LONG) break;
+  const slow: number[] = [];
+  for (let close = 0; close < VOTES;) {
+    const tookSmall = timeSmall();
+    const tookLarge = timeLarge();
+    if (tookLarge <= tookSmall * MOST) {
+      close += 1;
+      continue;
+    }
+    slow.push(tookLarge / tookSmall);
+    if (slow.length >= (tookLarge > LONG ? 2 : VOTES)) {
+      return slow.sort((a, b) => a - b)[slow.length >> 1]!;
+    }
   }
-  return fastestLarge / fastestSmall;
+  return null;
 }
 
 /**
