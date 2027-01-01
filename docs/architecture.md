@@ -466,7 +466,7 @@ files of the server and who takes something from them.
 | Health | 2,782 | 746 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
 | Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
-| Productivity | 13,115 | 2,167 | 2: social, nutrition, identity |
+| Productivity | 13,137 | 2,301 | 2: social, nutrition, identity |
 | Identity | 6,644 | 2,676 | 7: connections, social, health, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
