@@ -231,7 +231,8 @@ pub async fn run(client: &Client) {
 
 /// Asks for a view and reads no further than its status.
 async fn unread(id: &str, cookie: &str) -> TcpStream {
-    let address = URL.strip_prefix("http://").unwrap();
+    let url = URL.to_string();
+    let address = url.strip_prefix("http://").unwrap();
     let socket = TcpSocket::new_v4().unwrap();
     socket.set_recv_buffer_size(16 * 1024).unwrap();
     let mut stream = socket.connect(address.parse().unwrap()).await.unwrap();

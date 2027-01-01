@@ -42,12 +42,13 @@ async fn sign_in(client: &Client, base: &str, browser: bool) -> HeaderMap {
 #[ignore = "requires api/parity/ci.sh disposable database"]
 async fn existing_credentials() {
     let password = env::var("AUTH_PARITY_DB_PASSWORD").unwrap();
+    let port = env::var("PARITY_DB_PORT").unwrap();
     assert_eq!(password.len(), 48);
     assert!(password.bytes().all(|b| b.is_ascii_hexdigit()));
     let pool = PgPoolOptions::new()
         .max_connections(1)
         .connect(&format!(
-            "postgresql://kamille_parity_auth:{password}@127.0.0.1:55432/kamille_api_test"
+            "postgresql://kamille_parity_auth:{password}@127.0.0.1:{port}/kamille_api_test"
         ))
         .await
         .unwrap();

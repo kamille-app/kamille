@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
+source scripts/ports.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -19,11 +20,10 @@ cleanup() {
 }
 trap cleanup EXIT
 export PGHOST="$dir" PGUSER=postgres PGDATABASE=postgres
-PGPORT=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
-export PGPORT
 bun --no-env-file -e 'console.log(crypto.randomUUID())' > "$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" --auth-local=trust --auth-host=scram-sha-256 -E UTF8 --no-locale >/dev/null
-pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -k $dir -p $PGPORT" -w start || { tail -n 20 "$dir/log" >&2; exit 1; }
+start_postgres "$dir/db" "$dir/log" "-k $dir" env
+export PGPORT=$postgres_port
 migration_url="postgres://postgres:$(cat "$dir/password")@127.0.0.1:$PGPORT/postgres"
 cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 migrator="$PWD/api/target/debug/kamille-migrate"
@@ -232,7 +232,7 @@ CREATE ROLE km_imports_writer LOGIN PASSWORD '$password' IN ROLE kamille_api_wri
 CREATE ROLE km_imports_jobs LOGIN PASSWORD '$password' IN ROLE km_test_worker;
 SQL
   psql -X -v ON_ERROR_STOP=1 -f api/parity/imports.sql
-  redis_port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
+  redis_port=$(free_port)
   printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
   redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
   redis=$!

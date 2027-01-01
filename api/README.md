@@ -38,8 +38,9 @@ on each other and which one owns a table. Every exception needs a reason in a
 
 From the repository root, use Bun with the locked project dependencies, Cargo,
 PostgreSQL 16 (including server tools and contrib), Redis
-server and CLI, Bash and OpenSSL. Run as an unprivileged user. Keep loopback
-ports 55432, 18080 and 58085 free for the HTTP fixture.
+server and CLI, Bash and OpenSSL. Run as an unprivileged user. Each
+run takes free loopback ports and a temporary folder of its own, so several
+checkouts can run these at the same time.
 
 ```sh
 cargo test --locked --manifest-path api/Cargo.toml --workspace
