@@ -68,6 +68,7 @@ Summaries and check-ins are due from 07:00 in the person's time zone, also acros
 
 - Polls and most maintenance jobs get one attempt per tick. Summaries and Spotify cleanup get three with exponential delays starting at 30 seconds. [APNs](../api/server/src/jobs/push.rs) allows six attempts with provider-directed delays or a 30-second fallback.
 - Todoist distinguishes edits, webhooks, retries and page opens. It keeps one follow-up during active work. GitHub and Hardcover also coalesce pending work. Badge updates use per-device delays.
+- When the API stops, it takes no new jobs and gives the running ones up to 26 seconds. Work that is cut off is usually done again later, but not always: new tokens of a connected service can be lost then, and the person has to connect again. Compose waits 40 seconds before it ends the API by force. Without Compose, give it the same time. Docker alone waits only 10.
 - Recheck eligibility, account deletion, running syncs, import generations, quotas and delivery windows before sending. A lease alone cannot prevent duplicate external requests after a lost response. Use provider idempotency keys where available and reconcile uncertain sends before resubmitting.
 
 ## Providers and maintenance
@@ -82,7 +83,7 @@ The [maintenance consumer](../api/server/src/jobs/mod.rs) runs the scheduled job
 
 [Spotify](../api/crates/music/src/inbound/jobs.rs) handles linking, half-hourly polls and manual sync. It needs `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `INTEGRATIONS_KMS_KEY`. `SPOTIFY_RETENTION_DAYS` is optional, from 1 to 183 and 30 by default. `SPOTIFY_INSIGHTS=off` turns the insights off. Private playlist reads stage pages separately from live tracks. Feed writes require a matching, current opt-in and playlist owner. Rehearse an account switch, token rotation, rate limits, refused playlists, Liked Songs and sharing with a controlled account.
 
-[Strava](../api/server/src/jobs/strava/mod.rs) uses `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `INTEGRATIONS_KMS_KEY` and private object storage. Rust handles scheduled and manual sync, individual workout refreshes, link and disconnect. The offline rehearsal covers refresh-token rotation, history checkpoints, repeated pages, private photos, comments, kudos and switching athletes. A local disconnect removes imported data and queues unreferenced photos for deletion. Remote deauthorization is best effort.
+[Strava](../api/server/src/jobs/strava/mod.rs) uses `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `INTEGRATIONS_KMS_KEY` and private object storage. Rust handles scheduled and manual sync, individual workout refreshes, link and disconnect. The offline rehearsal covers refresh-token rotation, new tokens whose save fails, history checkpoints, repeated pages, private photos, comments, kudos and switching athletes. A local disconnect removes imported data and queues unreferenced photos for deletion. Remote deauthorization is best effort.
 
 [Hevy](../api/server/src/jobs/hevy/import/mod.rs) handles connection checks, manual and scheduled sync. It needs `INTEGRATIONS_KMS_KEY` even when workout export is disabled. The offline rehearsal exercises pagination, incomplete reads, progress conflicts and recovery after a lost response.
 

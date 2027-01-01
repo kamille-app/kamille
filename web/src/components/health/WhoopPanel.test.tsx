@@ -82,4 +82,32 @@ describe("WhoopPanel", () => {
       expect(fetchMock).toHaveBeenCalledWith(url, { method: "POST" });
     }
   );
+
+  it("shows the stored days after a failed sync, and why it failed", async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({
+        ...SUMMARY,
+        lastError: "The sync failed. Kamille tries again on the next sync.",
+        cycles: [
+          {
+            id: "one",
+            localDate: "2025-02-17",
+            startTime: "2025-02-17T05:00:00.000Z",
+            endTime: "2025-02-18T05:00:00.000Z",
+            recoveryScore: 46,
+            napCount: 0,
+            workouts: [
+              { id: "a", sportName: null, strain: null, start: "", end: null },
+              { id: "b", sportName: "rowing", strain: 4, start: "", end: null },
+            ],
+          },
+        ],
+      })
+    );
+    renderPanel();
+    expect(await screen.findByText("46")).toBeDefined();
+    expect(screen.getByText("workout, rowing")).toBeDefined();
+    expect(screen.getByText(/^The sync failed\./)).toBeDefined();
+    expect(screen.queryByText(/Failed to load/)).toBeNull();
+  });
 });

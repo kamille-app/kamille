@@ -298,6 +298,10 @@ async fn prepare(
         Ok(v) => v,
         Err(e) => return Err(validation(e).await),
     };
+    let named = local::name_zone(pool, &mut command).await;
+    if !named.map_err(|e| Missed::from(e).app())? {
+        return Err(invalid("due", "must be an IANA time zone"));
+    }
     if kind == "create" {
         command["newId"] = json!(uuid(fields.get("id").unwrap_or(&Value::Null))?);
     }

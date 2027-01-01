@@ -74,6 +74,8 @@ where
 fn access(sealed: &Value) -> Option<String> {
     Key::load()?.open(text(&sealed["cipher"])?, text(&sealed["iv"])?)
 }
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 #[cfg(test)]
 mod tests {
     use super::*;

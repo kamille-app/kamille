@@ -103,12 +103,47 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
         .unwrap();
     assert_eq!(saved["name"], "App routine");
     assert_eq!(saved["exercises"][0]["sets"][0]["kind"], "working");
+    let copy = "5d2b1c1e-3f0a-4a55-9a0e-6b0e3f1f7c21";
+    let copies = || {
+        write(Method::POST, &format!("routines/{routine}/duplicate"), 14).json(&json!({"id":copy}))
+    };
+    let first = check(copies(), 201).await.json::<Value>().await.unwrap();
+    assert_eq!(first["id"], copy);
+    assert_eq!(first["name"], "App routine");
+    assert_eq!(first["exercises"][0]["sets"][0]["durationSeconds"], 5);
+    let again = check(copies(), 201).await;
+    assert_eq!(again.headers()["idempotency-replayed"], "true");
+    assert_eq!(again.json::<Value>().await.unwrap(), first);
+    check(write(Method::DELETE, &format!("routines/{copy}"), 15), 204).await;
     let deleted = || write(Method::DELETE, &format!("routines/{routine}"), 4);
     check(deleted(), 204).await;
     assert_eq!(
         check(deleted(), 204).await.headers()["idempotency-replayed"],
         "true"
     );
+
+    // A workout saved as a routine.
+    let lift = "7f0c53a4-52a5-4b3b-8f6c-0c5d1a3e9b62";
+    let session = json!({"id":lift,"title":"Lift","sport":"strength","startedAt":"2025-07-01T12:00:00.000Z",
+        "durationSeconds":900,"visibility":"private","exercises":[{"exerciseId":exercise,"sets":[{"kind":"working","durationSeconds":45}]}]});
+    check(write(Method::POST, "workouts", 16).json(&session), 201).await;
+    let plan = "2c9b6a0d-8f5e-4d37-b1a4-9e7d2f6c8a13";
+    let saves = || {
+        write(
+            Method::POST,
+            &format!("workouts/{lift}/save-as-routine"),
+            17,
+        )
+        .json(&json!({"id":plan}))
+    };
+    let first = check(saves(), 201).await.json::<Value>().await.unwrap();
+    assert_eq!(first["id"], plan);
+    assert_eq!(first["exercises"][0]["sets"][0]["durationSeconds"], 45);
+    let again = check(saves(), 201).await;
+    assert_eq!(again.headers()["idempotency-replayed"], "true");
+    assert_eq!(again.json::<Value>().await.unwrap(), first);
+    check(write(Method::DELETE, &format!("routines/{plan}"), 18), 204).await;
+    check(write(Method::DELETE, &format!("workouts/{lift}"), 19), 204).await;
     check(write(Method::DELETE, &path, 5), 204).await;
     let id = "a162cc32-1b02-4c44-8b36-68d67b2c14f1";
     let progress = json!({"id":id,"date":"2026-01-14","measurements":[{"name":"Weight","kind":"weight","unit":"kg","value":70.125}]});

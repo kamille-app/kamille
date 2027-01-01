@@ -95,19 +95,11 @@ pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
         let Some(api) = api else {
             let mut data = j["grant"].clone();
             data["code"] = json!("failed");
-            call(&mut *db.acquire().await?, account, "error", data).await?;
+            let run = serde_json::from_value(data["run"].clone()).map_err(|_| Error::Failed)?;
+            end(db, account, "error", data, &Saves::none(run)).await?;
             return Ok(true);
         };
-        let mut job = Run {
-            db,
-            api: &api,
-            account,
-            claim: j["grant"].clone(),
-            access: String::new(),
-        };
-        if let Err(e) = job.sync().await {
-            job.fail(e).await?
-        }
+        execute(db, &api, account, &j["grant"], None).await.1?;
         return Ok(true);
     }
     let id: Uuid = serde_json::from_value(j["id"].clone()).map_err(|_| Error::Failed)?;
@@ -125,15 +117,7 @@ pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
         if extra["mark"].is_string() {
             let account =
                 serde_json::from_value(extra["account"].clone()).map_err(|_| Error::Failed)?;
-            Run {
-                db,
-                api: &api,
-                account,
-                claim: extra,
-                access: String::new(),
-            }
-            .erase()
-            .await?;
+            erase(db, &api, account, &extra).await?;
         } else if extra["refresh"].is_string() && replaced(&api, &extra).await.is_err() {
             tracing::warn!("Could not revoke previous WHOOP authorization")
         }

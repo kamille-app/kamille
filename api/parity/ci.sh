@@ -228,6 +228,7 @@ require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
 require_test "$connections_test" a_disconnect_removes_what_is_promised
+require_test "$connections_test" books::hardcover_finds_and_adds_books
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$connections_test" films::a_search_shows_what_tmdb_finds
@@ -318,11 +319,18 @@ CREATE ROLE kamille_parity_fixture LOGIN PASSWORD :'fixture';
 GRANT EXECUTE ON FUNCTION public.kamille_worker_hevy_claim_link(),
  public.kamille_worker_summary_request(uuid,jsonb) TO kamille_parity_fixture;
 GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
+-- For direct/connections_answers.rs, which plays the workers and the operator.
+GRANT SELECT(user_id,provider,operation) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
+GRANT SELECT, DELETE ON public.kamille_api_sync_jobs TO kamille_parity_fixture;
+GRANT SELECT(id,user_id,provider_slug), UPDATE(status) ON public.integration_accounts TO kamille_parity_fixture;
+GRANT SELECT(account_id,status,started_at), INSERT, UPDATE(status,error,finished_at,updated_at) ON public.integration_sync_runs TO kamille_parity_fixture;
+GRANT SELECT(slug), UPDATE(enabled,deleted_at) ON public.integration_providers TO kamille_parity_fixture;
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
 # One at a time: each of these tests starts the listener on the same port.
 scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
+  FIXTURE_PARITY_DB_PASSWORD="$fixture_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
