@@ -627,9 +627,12 @@ async fn answers_stay_the_same() {
     for line in asked.lock().unwrap().iter() {
         *hosts.entry(line.clone()).or_default() += 1;
     }
-    let other = |host: &String| !host.contains("usda.gov:443 ") && !host.contains("openfoodfacts.org:443 ");
+    let other =
+        |host: &String| !host.contains("usda.gov:443 ") && !host.contains("openfoodfacts.org:443 ");
     assert!(!hosts.keys().any(other), "{hosts:?}");
-    answers.found.push(json!({"request":"what left the server","asked":hosts}));
+    answers
+        .found
+        .push(json!({"request":"what left the server","asked":hosts}));
     answers.compare("nutrition", include_str!("nutrition_answers.json"));
 }
 

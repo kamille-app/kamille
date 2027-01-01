@@ -2286,7 +2286,7 @@
           }
         },
         {
-          "caloriesKcal": 894.99,
+          "caloriesKcal": 978.99,
           "date": "2021-01-02",
           "targets": {
             "caloriesKcal": 2800,
@@ -3605,37 +3605,6 @@
               }
             ],
             "source": "usda"
-          },
-          "kind": "food"
-        },
-        {
-          "food": {
-            "barcode": null,
-            "brand": null,
-            "caloriesKcal": 140.0,
-            "carbsG": 14.0,
-            "externalId": null,
-            "extraNutrients": null,
-            "fatG": 3.5,
-            "fiberG": 1.75,
-            "fluidMlPer100g": null,
-            "id": "f1660000-0000-4000-8000-000000002002",
-            "lastLogged": {
-              "gramWeight": 100.0,
-              "servingLabel": "100 g",
-              "servingQuantity": 1.0,
-              "volumeMl": null
-            },
-            "name": "Hidden stew of the friend",
-            "proteinG": 7.0,
-            "servings": [
-              {
-                "gramWeight": 100.0,
-                "isDefault": true,
-                "label": "100 g"
-              }
-            ],
-            "source": "custom"
           },
           "kind": "food"
         }
@@ -7800,7 +7769,7 @@
         "confidence": "updating",
         "loggedDaysLast7": 7,
         "points": [
-          "date 2021-01-02, expenditureKcal 2650.0, included true, intakeKcal 894.99, trendKg null",
+          "date 2021-01-02, expenditureKcal 2650.0, included true, intakeKcal 978.99, trendKg null",
           "date 2021-01-03, expenditureKcal 2650.0, included true, intakeKcal 852.0, trendKg null",
           "date 2021-01-04, expenditureKcal 2650.0, included false, intakeKcal null, trendKg null",
           "date 2021-01-05, expenditureKcal 2650.0, included false, intakeKcal null, trendKg null",
@@ -12354,8 +12323,8 @@
       "interval": "month",
       "series": [
         {
-          "averageCaloriesKcal": 629.0,
-          "averageProteinGrams": 31.45,
+          "averageCaloriesKcal": 657.0,
+          "averageProteinGrams": 32.85,
           "date": "2021-01-01",
           "loggedDayCount": 3
         },
@@ -12374,10 +12343,10 @@
       ],
       "to": "2021-03-17",
       "totals": {
-        "averageCaloriesKcal": 2220.83,
-        "averageCarbsGrams": 222.08,
-        "averageFatGrams": 55.52,
-        "averageProteinGrams": 111.04,
+        "averageCaloriesKcal": 2224.33,
+        "averageCarbsGrams": 222.43,
+        "averageFatGrams": 55.61,
+        "averageProteinGrams": 111.22,
         "loggedDayCount": 24
       }
     },
@@ -19394,37 +19363,6 @@
             "proteinG": 0.6,
             "volumeMl": null
           }
-        },
-        {
-          "food": {
-            "barcode": null,
-            "brand": null,
-            "caloriesKcal": 140.0,
-            "carbsG": 14.0,
-            "externalId": null,
-            "extraNutrients": null,
-            "fatG": 3.5,
-            "fiberG": 1.75,
-            "fluidMlPer100g": null,
-            "id": "f1660000-0000-4000-8000-000000002002",
-            "lastLogged": {
-              "gramWeight": 100.0,
-              "servingLabel": "100 g",
-              "servingQuantity": 1.0,
-              "volumeMl": null
-            },
-            "name": "Hidden stew of the friend",
-            "proteinG": 7.0,
-            "servings": [
-              {
-                "gramWeight": 100.0,
-                "isDefault": true,
-                "label": "100 g"
-              }
-            ],
-            "source": "custom"
-          },
-          "kind": "food"
         }
       ]
     },
@@ -25375,5 +25313,12 @@
     },
     "request": "diary-other GET /api/nutrition/foods/barcode/40123462",
     "status": 200
+  },
+  {
+    "asked": {
+      "CONNECT api.nal.usda.gov:443 HTTP/1.1": 30,
+      "CONNECT world.openfoodfacts.org:443 HTTP/1.1": 21
+    },
+    "request": "what left the server"
   }
 ]
