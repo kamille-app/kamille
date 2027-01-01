@@ -110,10 +110,9 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
         if ended.is_err() {
             problems.push(id);
         }
-        // With `Quota` the others go on: nobody asks Spotify then, and each of them shows
-        // until when it waits.
-        // Spotify counts the requests of all accounts together. The others come first in
-        // the next poll, because this one has to wait.
+        // Spotify counts the requests of all accounts together, so the next one would get the
+        // same answer. Every poll takes them in another order. With `Quota` the others go on:
+        // none of them asks Spotify anything, and each one shows until when it waits.
         if matches!(ended, Err(Error::Rate(_))) {
             break;
         }
