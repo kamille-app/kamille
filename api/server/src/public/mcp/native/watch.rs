@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     database::PREPARE,
-    public::{media::screens, streak},
+    public::{account_day, contract, media::screens},
     watching, web_watching,
 };
 use chrono::{Datelike, NaiveDate};
@@ -26,8 +26,23 @@ pub(super) fn handles(name: &str) -> bool {
     )
 }
 fn failed() -> Value {
-    refused("Could not load watching data.")
+    refused(FAILED)
 }
+/// For a read, or for a change that is one statement with nothing read after it.
+fn lost(e: sqlx::Error) -> Value {
+    match state(&e).as_deref() {
+        Some(BUSY) => Repeat::Safe.tool(),
+        _ => failed(),
+    }
+}
+/// The same for a step that the routes share.
+fn unread(e: impl IntoResponse, otherwise: &str) -> Value {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Repeat::Safe.tool(),
+        None => refused(otherwise),
+    }
+}
+const FAILED: &str = "Could not load watching data.";
 fn missing() -> Value {
     refused("That title is not on your shelf.")
 }
@@ -81,7 +96,7 @@ async fn logs(reader: &PgPool, user: &str, d: &Value, entry: Option<Uuid>) -> Re
         AND ($8::int IS NULL OR l.rating>=$8)
         ORDER BY l.watched_on DESC NULLS LAST,l.logged_at DESC,l.id LIMIT $9"
     ).bind(user).bind(entry).bind(from).bind(to).bind(d["kind"].as_str()).bind(d["likedOnly"]==true).bind(d["rewatchOnly"]==true).bind(min)
-    .bind(if entry.is_some(){50}else{limit(d)}).persistent(*PREPARE).fetch_all(reader).await.map_err(|_|failed())?;
+    .bind(if entry.is_some(){50}else{limit(d)}).persistent(*PREPARE).fetch_all(reader).await.map_err(lost)?;
     let total = rows.first().map_or(0, |(_, n)| *n);
     let logs: Vec<_> = rows
         .into_iter()
@@ -119,7 +134,7 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
         Some(match (d.get("entryId"),d.get("titleId")){
             (Some(v),None)=>id(v)?,
             (None,Some(v))=>sqlx::query_scalar::<_,Uuid>("SELECT id FROM watch_entries WHERE user_id=$1 AND title_id=$2 AND deleted_at IS NULL")
-                .bind(user).bind(id(v)?).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?.ok_or_else(missing)?,
+                .bind(user).bind(id(v)?).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?.ok_or_else(missing)?,
             _=>return Err(refused("Specify one entryId or titleId.")),
         })
     } else {
@@ -136,10 +151,11 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
     )
     .await
     .map_err(|e| {
-        if e.into_response().status() == 404 {
+        let e = e.into_response();
+        if e.status() == 404 {
             missing()
         } else {
-            failed()
+            unread(e, FAILED)
         }
     })?;
     let bytes = to_bytes(res.into_body(), 16 * 1024 * 1024)
@@ -162,7 +178,7 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
             row["episodes"]=Value::Array(sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('seasonNumber',s.season_number,
                 'episodeNumber',s.episode_number,'watchedOn',p.watched_on) FROM watch_episode_plays p JOIN screen_episodes s ON s.id=p.episode_id
                 WHERE p.user_id=$1 AND p.entry_id=$2 AND p.deleted_at IS NULL ORDER BY s.season_number,s.episode_number")
-                .bind(user).bind(entry).persistent(*PREPARE).fetch_all(reader).await.map_err(|_|failed())?);
+                .bind(user).bind(entry).persistent(*PREPARE).fetch_all(reader).await.map_err(lost)?);
         }
         return Ok(json!({"entry":row}));
     }
@@ -173,21 +189,21 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
         .map(view)
         .collect();
     let total=sqlx::query_scalar::<_,i64>("SELECT count(*) FROM watch_entries WHERE user_id=$1 AND deleted_at IS NULL AND ($2::text IS NULL OR kind=$2) AND ($3::text IS NULL OR status=$3)")
-       .bind(user).bind(kind).bind(status).persistent(*PREPARE).fetch_one(reader).await.map_err(|_|failed())?;
+       .bind(user).bind(kind).bind(status).persistent(*PREPARE).fetch_one(reader).await.map_err(lost)?;
     Ok(json!({"entries":entries,"total":total}))
 }
 
 async fn stats(reader: &PgPool, user: &str, d: &Value) -> Result<Value> {
     let year = match d["year"].as_i64() {
         Some(n) => n as i32,
-        None => streak::account_day(reader, user)
+        None => account_day(reader, user)
             .await
-            .map_err(|_| failed())?
+            .map_err(|e| unread(e, FAILED))?
             .year(),
     };
     let totals = watching::year_totals(reader, user, year)
         .await
-        .map_err(|_| failed())?
+        .map_err(lost)?
         .response(year);
     let mut counts = json!({});
     for i in 1..=10 {
@@ -217,13 +233,13 @@ async fn search(
         d["year"].as_i64().map(|n| n as i32),
     )
     .await
-    .map_err(|_| failed())?;
+    .map_err(|e| unread(e, FAILED))?;
     let keys = rows
         .iter()
         .map(|v| id(&v["id"]))
         .collect::<Result<Vec<_>>>()?;
     let owned=sqlx::query_as::<_,(Uuid,String,Option<i32>)>("SELECT title_id,status,rating::int FROM watch_entries WHERE user_id=$1 AND title_id=ANY($2) AND deleted_at IS NULL")
-        .bind(user).bind(keys).persistent(*PREPARE).fetch_all(reader).await.map_err(|_|failed())?;
+        .bind(user).bind(keys).persistent(*PREPARE).fetch_all(reader).await.map_err(lost)?;
     let mut results = vec![];
     for row in rows {
         let key = id(&row["id"])?;
@@ -347,11 +363,12 @@ async fn request(db: &PgPool, hash: &str, name: &str, d: &Value) -> Result<Value
             .persistent(*PREPARE)
             .fetch_one(db)
             .await
-            .map_err(|_| {
-                refused("Could not apply that watch change. Check the title and fields.")
+            .map_err(|e| match state(&e).as_deref() {
+                Some(BUSY) => Repeat::Safe.tool(),
+                _ => refused("Could not apply that watch change. Check the title and fields."),
             })?;
     if let Some(msg) = data["error"].as_str() {
-        return Err(refused(msg));
+        return Err(reported(msg));
     }
     Ok(data)
 }
@@ -376,7 +393,7 @@ async fn change(
         let native = native.ok_or_else(failed)?;
         crate::public::app_watching::catalogue::ensure(reader, user, native, title)
             .await
-            .map_err(|_| refused("Could not load this title."))?;
+            .map_err(|r| unread(r, "Could not load this title."))?;
         if name == "mark_episodes_watched" {
             let seasons = match d["upTo"]["seasonNumber"].as_u64() {
                 Some(n) if n > 0 => (1..=n).collect(),
@@ -390,7 +407,7 @@ async fn change(
             };
             screens::episodes(reader, native, user, title, &seasons)
                 .await
-                .map_err(|_| refused("Could not load the show episodes."))?;
+                .map_err(|r| unread(r, "Could not load the show episodes."))?;
         }
     }
     request(db, hash, name, &d).await

@@ -4,9 +4,10 @@ use super::*;
 use crate::{
     database::PREPARE,
     nutrition_day::{nutrients, time, web_day},
-    public::{files, nutrition_routes::day},
+    public::nutrition_routes::day,
 };
 use chrono::NaiveDate;
+use kamille_platform::files;
 
 pub(super) fn date(text: &str) -> Option<NaiveDate> {
     let date = text.parse::<NaiveDate>().ok()?;
@@ -28,25 +29,14 @@ fn file_id(path: &Value) -> Option<Uuid> {
     )
 }
 
-async fn url(pool: &Writer, user: &str, id: Uuid, size: Option<&str>) -> Option<String> {
-    let response = files::redirect(pool, user, id, size, false).await.ok()?;
-    Some(
-        response
-            .headers()
-            .get("location")?
-            .to_str()
-            .ok()?
-            .to_string(),
-    )
-}
 pub(in crate::public) async fn links(
     pool: &Writer,
     user: &str,
     id: Uuid,
 ) -> (Option<String>, Option<String>) {
     tokio::join!(
-        url(pool, user, id, None),
-        url(pool, user, id, Some("medium"))
+        files::loadable(pool.0.as_ref(), user, Some(id), None),
+        files::loadable(pool.0.as_ref(), user, Some(id), Some("medium"))
     )
 }
 

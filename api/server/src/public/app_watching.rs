@@ -1,17 +1,13 @@
-//! Token-client films, shows, diary and Letterboxd imports.
+//! The films, shows and diary of the app.
 pub(super) mod catalogue;
 mod changes;
 mod diary;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 pub(super) mod rehearsal;
-use kamille_api::jobs::catalogue::Catalogue;
+use kamille_platform::catalogue::Catalogue;
 
-use super::{Contract, Writer, effects::AppInput};
-use crate::{
-    User,
-    import_states::{current, detail},
-    screen_titles,
-};
+use super::{Contract, Repeat, Writer, contract, effects::AppInput};
+use crate::{User, screen_titles};
 use axum::{
     Extension, Router,
     extract::{Path, Request, State},
@@ -34,7 +30,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(crate::media_reads::routes())
         .route(
             "/api/v1/watching/statistics",
-            get(crate::media_stats::watching),
+            get(crate::watch_stats::watching),
         )
         .route(
             "/api/v1/watching/search",
@@ -84,36 +80,9 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/v1/watching/top-picks/{kind}",
             operation::<true, true>(M::PUT, "watching.setPicks"),
         )
-        .route(
-            "/api/v1/watching/imports/uploads",
-            operation::<true, true>(M::POST, "watching.upload"),
-        )
-        .route(
-            "/api/v1/watching/imports",
-            operation::<true, true>(M::POST, "watching.createImport"),
-        )
-        .route("/api/v1/watching/imports/current", stored(current::<false>))
-        .route(
-            "/api/v1/watching/imports/{id}",
-            stored(detail::<false>)
-                .merge(operation::<true, false>(M::DELETE, "watching.removeImport")),
-        )
-        .route(
-            "/api/v1/watching/imports/{id}/rows",
-            stored(crate::import_rows::rows::<false>),
-        )
-        .route(
-            "/api/v1/watching/imports/{id}/rows/{rowId}",
-            operation::<true, true>(M::PATCH, "watching.choose"),
-        )
-        // Starting an import is repeatable and takes neither a key nor JSON.
-        .route(
-            "/api/v1/watching/imports/{id}/start",
-            operation::<false, false>(M::POST, "watching.startImport"),
-        )
 }
 
-// Only these GETs can request a catalogue refresh or import maintenance.
+// Only these GETs can request a catalogue refresh.
 // Keep the layer on the GET itself: a DELETE's 204 is a final answer.
 fn stored<T: 'static>(reader: impl Handler<T, PgPool>) -> MethodRouter<PgPool> {
     get(reader).route_layer(middleware::from_fn(finish_read))
@@ -124,7 +93,7 @@ async fn finish_read(
     mut req: Request,
     next: Next,
 ) -> Response {
-    if super::media::imports::enabled(false)
+    if kamille_platform::catalogue::enabled(false)
         && let Some(db) = writer.0.as_ref()
     {
         req.extensions_mut()
@@ -155,7 +124,7 @@ fn operation<const KEY: bool, const BODY: bool>(
             let Some(pool) = writer.0 else {
                 return Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
             };
-            if super::media::imports::enabled(false) && action == "watching.search" {
+            if kamille_platform::catalogue::enabled(false) && action == "watching.search" {
                 let Some(Extension(native)) = native else {
                     return catalogue::unavailable();
                 };
@@ -163,14 +132,7 @@ fn operation<const KEY: bool, const BODY: bool>(
                     .await
                     .unwrap_or_else(|r| r);
             }
-            if super::app_imports::enabled(action, false) {
-                return super::app_imports::run(
-                    &reader, &pool, &user.id, false, action, &params, input,
-                )
-                .await
-                .unwrap_or_else(|r| r);
-            }
-            if super::media::imports::enabled(false) {
+            if kamille_platform::catalogue::enabled(false) {
                 let Some(Extension(native)) = native else {
                     return catalogue::unavailable();
                 };
@@ -188,6 +150,10 @@ fn operation<const KEY: bool, const BODY: bool>(
             catalogue::unavailable()
         },
     )
+    // A search, or a change that has an `Idempotency-Key`.
+    .route_layer(middleware::map_response(|reply: Response| async {
+        Contract::App.repeat(reply, Repeat::Safe)
+    }))
 }
 
 #[cfg(test)]
@@ -235,7 +201,6 @@ mod tests {
             ("stats?year=1899", "year"),
             ("statistics?interval=hour", "interval"),
             ("diary?from=2026-02-29", "from"),
-            ("imports/bad/rows?state=x", "state"),
         ] {
             let (status, body) = send(&app, "GET", path, false).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
@@ -245,7 +210,6 @@ mod tests {
             ("titles/bad", "Title not found."),
             ("titles/bad/seasons/01", "Season not found."),
             ("diary/bad", "Diary entry not found."),
-            ("imports/bad", "Import not found."),
         ] {
             let (status, body) = send(&app, "GET", path, false).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
@@ -286,7 +250,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_starting_an_import_is_keyless() {
+    async fn every_change_has_a_key() {
         let app = offline().await;
         for (method, path) in [
             ("POST", "titles"),
@@ -299,10 +263,6 @@ mod tests {
             ("POST", "diary"),
             ("PATCH", "diary/id"),
             ("DELETE", "diary/id"),
-            ("POST", "imports/uploads"),
-            ("POST", "imports"),
-            ("DELETE", "imports/id"),
-            ("PATCH", "imports/id/rows/0"),
         ] {
             let (status, body) = send(&app, method, path, false).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{method} {path}");
@@ -314,9 +274,5 @@ mod tests {
                 assert_eq!(body["error"]["issues"][0]["path"], "Content-Type");
             }
         }
-        assert_eq!(
-            send(&app, "POST", "imports/id/start", false).await.0,
-            StatusCode::SERVICE_UNAVAILABLE
-        );
     }
 }

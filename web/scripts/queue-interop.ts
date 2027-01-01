@@ -7,10 +7,15 @@ import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import reviewedAliases from "../../api/server/src/jobs/reviewed-aliases.json";
 import originalAliases from "../src/lib/fitness/catalog/reviewed-aliases.json";
-import maintenance from "../../api/server/src/jobs/maintenance.json";
 import registry from "../../api/server/src/jobs/registry.json";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
+
+// The scheduled jobs of the maintenance worker, as in `native` in schedules.rs.
+const maintenance = registry
+  .filter((job) => job.queue === "kamille" && job.schedule)
+  .map((job) => job.name)
+  .sort();
 
 execFileSync(
   "cargo",
@@ -21,6 +26,21 @@ execFileSync(
   }
 );
 assert.deepEqual(reviewedAliases, originalAliases);
+// What Cargo may know of the caller's environment. It includes everything that
+// selects a profile, CI too, or Cargo builds the workspace once more.
+const cargo = Object.fromEntries(
+  [
+    "PATH",
+    "HOME",
+    "CARGO_HOME",
+    "RUSTUP_HOME",
+    "CI",
+    "CARGO_TARGET_DIR",
+    "CARGO_INCREMENTAL",
+    "CARGO_PROFILE_DEV_DEBUG",
+    "CARGO_PROFILE_TEST_DEBUG",
+  ].map((name) => [name, process.env[name]])
+);
 const port = await freePort();
 const password = randomUUID();
 const redis = spawn(
@@ -171,14 +191,7 @@ async function everyJob() {
     {
       stdio: "inherit",
       env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        CARGO_HOME: process.env.CARGO_HOME,
-        RUSTUP_HOME: process.env.RUSTUP_HOME,
-        CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR,
-        CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL,
-        CARGO_PROFILE_DEV_DEBUG: process.env.CARGO_PROFILE_DEV_DEBUG,
-        CARGO_PROFILE_TEST_DEBUG: process.env.CARGO_PROFILE_TEST_DEBUG,
+        ...cargo,
         PGHOST,
         PGPORT,
         PGUSER: "postgres",
@@ -216,12 +229,35 @@ async function freePort() {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   return address.port;
 }
-async function until(ready: () => Promise<boolean>) {
-  const deadline = Date.now() + 15000;
+async function until(
+  ready: () => Promise<boolean>,
+  missing = () => "the queue peer"
+) {
+  const deadline = Date.now() + 120_000;
   while (!(await ready())) {
-    assert(Date.now() < deadline, "Timed out waiting for queue peer");
+    assert(Date.now() < deadline, `Timed out waiting for ${missing()}`);
     await sleep(50);
   }
+}
+/** What the workers still have to do for a row of maintenance.sql. */
+function unfinished() {
+  const { PATH, PGHOST, PGPORT, PROBE_PG_PORT } = process.env;
+  assert(PGHOST && /^\/tmp\/km-queue\.[a-zA-Z0-9]+$/.test(PGHOST));
+  assert.equal(PGPORT, PROBE_PG_PORT);
+  return execFileSync(
+    "psql",
+    ["-XAtq", "-v", "ON_ERROR_STOP=1", "-f", "api/parity/maintenance-open.sql"],
+    {
+      encoding: "utf8",
+      env: {
+        PATH,
+        PGHOST,
+        PGPORT,
+        PGDATABASE: "postgres",
+        PGUSER: "postgres",
+      },
+    }
+  ).trim();
 }
 async function test() {
   const bun = new Queue("kamille-test-bun", { connection });
@@ -298,10 +334,7 @@ async function test() {
           {
             stdio: "inherit",
             env: {
-              PATH: process.env.PATH,
-              HOME: process.env.HOME,
-              CARGO_HOME: process.env.CARGO_HOME,
-              RUSTUP_HOME: process.env.RUSTUP_HOME,
+              ...cargo,
               KAMILLE_RUST_PICTURES: "1",
               REDIS_URL: `redis://:${password}@127.0.0.1:${port}/0`,
               KAMILLE_JOBS_DATABASE_URL: `postgres://km_test_worker:${pw}@127.0.0.1:${pgPort}/postgres`,
@@ -313,32 +346,6 @@ async function test() {
       } finally {
         await pictures.close();
       }
-    }
-    // Start the 20-second admission window after Cargo and the picture
-    // fixture have finished. A busy build directory can hold the lock longer.
-    if (process.env.PROBE_PG_PORT) {
-      const { PGHOST, PGPORT } = process.env;
-      assert(PGHOST && /^\/tmp\/km-queue\.[a-zA-Z0-9]+$/.test(PGHOST));
-      assert.equal(PGPORT, process.env.PROBE_PG_PORT);
-      execFileSync(
-        "psql",
-        [
-          "-X",
-          "-v",
-          "ON_ERROR_STOP=1",
-          "-c",
-          "INSERT INTO public.kamille_api_mail_jobs(id,user_id,cadence) VALUES(gen_random_uuid(),'digest-probe','monthly')",
-        ],
-        {
-          env: {
-            PATH: process.env.PATH,
-            PGHOST,
-            PGPORT,
-            PGDATABASE: "postgres",
-            PGUSER: "postgres",
-          },
-        }
-      );
     }
     peer = spawn("api/target/debug/examples/queue_probe", [], {
       env: {
@@ -917,6 +924,14 @@ async function test() {
       } finally {
         await q.close();
       }
+    }
+    if (process.env.PROBE_PG_PORT) {
+      // Nothing above waits for what the workers pick up from the database.
+      let open = "";
+      await until(
+        async () => (open = unfinished()) === "",
+        () => `the workers: ${open.replaceAll("\n", ", ")}`
+      );
     }
     peer.stdin?.end("\n");
     assert.equal((await once(peer, "exit"))[0], 0);

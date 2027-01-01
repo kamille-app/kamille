@@ -30,24 +30,22 @@ pub(super) async fn run(db: &PgPool, hash: &str, name: &str, mut args: Value) ->
     let result = match result {
         Ok(v) => v,
         Err(e) => {
-            return refused(
-                match e.as_database_error().and_then(|d| d.code()).as_deref() {
-                    Some("K0011") => {
-                        "Send time with a UTC offset because the account has no saved time zone."
-                    }
-                    Some("K0012") => {
-                        "That local time does not exist because the clocks moved forward."
-                    }
-                    Some("22023" | "22007" | "22008" | "22009") => {
-                        "Check the date, time and request ID."
-                    }
-                    _ => "Could not process the entry.",
-                },
-            );
+            return refused(match state(&e).as_deref() {
+                // One statement, and a clientRequestId logs an entry only once.
+                Some(BUSY) => return Repeat::Safe.tool(),
+                Some("K0011") => {
+                    "Send time with a UTC offset because the account has no saved time zone."
+                }
+                Some("K0012") => "That local time does not exist because the clocks moved forward.",
+                Some("22023" | "22007" | "22008" | "22009") => {
+                    "Check the date, time and request ID."
+                }
+                _ => "Could not process the entry.",
+            });
         }
     };
     if let Some(message) = result["error"].as_str() {
-        return refused(message);
+        return reported(message);
     }
     let summary = match action {
         "delete" => format!(

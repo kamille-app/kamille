@@ -138,12 +138,13 @@ pub(in crate::public) async fn search(
     }
     photos::require_product_pictures()?;
     let State(writer) = writer(pool)?;
-    let mut tx = writer.begin().await.map_err(|_| failed())?;
+    let db = |e| safe(ApiError::database(e, "Failed to look up pictures"));
+    let mut tx = writer.begin().await.map_err(db)?;
     photos::ensure(&reader, &mut tx, &user.id, key, None).await?;
-    tx.commit().await.map_err(|_| failed())?;
+    tx.commit().await.map_err(db)?;
     let row = day::views(&reader, &user.id, &[key])
         .await
-        .map_err(|_| failed())?
+        .map_err(db)?
         .remove(key)
         .ok_or_else(|| missing("Food not found"))?;
     let name = text(&row["name"]).unwrap_or(&term);

@@ -1,13 +1,94 @@
-use super::*;
-use axum::body::HttpBody;
-use axum::{extract::Path, routing::patch};
+use crate::{
+    User,
+    book_connection::HardcoverContext,
+    catalog_search,
+    database::PREPARE,
+    parse_uuid,
+    public::{Contract, Repeat, Writer, account_day, input::Input, integrations},
+};
+use axum::{
+    Extension, Json, Router,
+    body::HttpBody,
+    extract::{FromRequest, Path, Query, Request, State},
+    http::{Method, StatusCode, Uri},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, patch, post},
+};
+use kamille_api::jobs::book_catalogue;
+use kamille_platform::{
+    catalogue::{self, Catalogue},
+    files::FileStore,
+    media_changes::{
+        bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
+        trimmed, unavailable, unread, version_conflict, visibility,
+    },
+    media_jobs, settings,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
+        .merge(crate::reading::routes())
+        .route("/api/reading/search", get(catalog_search::search))
+        .route("/api/reading/catalog", get(catalog_search::catalog))
+        .route_layer(middleware::from_fn(handoff))
         .route("/api/reading/entries", post(write))
         .route("/api/reading/entries/{id}", patch(write).delete(write))
         .route("/api/reading/entries/{id}/sessions", post(write))
         .route("/api/reading/sessions/{id}", patch(write).delete(write))
+}
+
+pub(in crate::public) fn context() -> HardcoverContext {
+    HardcoverContext {
+        configured: integrations::configured("hardcover"),
+        catalog: settings::hardcover_catalog().is_some(),
+    }
+}
+
+/// What a search asks for. No other read needs Hardcover.
+fn query(uri: &Uri) -> Result<Value, Response> {
+    let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
+    if uri.path() != "/api/reading/search" {
+        return Err(unavailable());
+    }
+    search(&params)
+}
+
+/// Asks Hardcover where the stored catalogue is not enough.
+async fn handoff(
+    Extension(reader): Extension<PgPool>,
+    Extension(writer): Extension<Writer>,
+    Extension(user): Extension<User>,
+    mut req: Request,
+    next: Next,
+) -> Result<Response, Response> {
+    let catalogue = req.extensions().get::<Catalogue>().cloned();
+    let uri = req.uri().clone();
+    req.extensions_mut().insert(context());
+    let response = next.run(req).await;
+    if response.status() != StatusCode::NO_CONTENT {
+        return Ok(response);
+    }
+    let payload = query(&uri)?;
+    if catalogue::enabled(true)
+        && let Some(catalogue) = catalogue
+    {
+        return catalog_search::provider_books(
+            &reader,
+            &catalogue,
+            &user.id,
+            payload["query"].as_str().ok_or_else(invalid)?,
+            payload["localFirst"] == true,
+        )
+        .await
+        .map_err(IntoResponse::into_response);
+    }
+    let writer = writer.0.as_ref().ok_or_else(unavailable)?;
+    let reply = media_jobs::run(writer, &user.id, "search-books", payload).await?;
+    Ok(Json(reply).into_response())
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -110,9 +191,9 @@ async fn write(
 ) -> Result<Response, Response> {
     let catalogue = req
         .extensions()
-        .get::<kamille_api::jobs::catalogue::Catalogue>()
+        .get::<Catalogue>()
         .cloned()
-        .filter(|_| imports::enabled(true));
+        .filter(|_| catalogue::enabled(true));
     let mut copy_cover = None;
     let uri = req.uri().clone();
     let parts = uri
@@ -159,21 +240,27 @@ async fn write(
         return Err(bad("Nothing to change"));
     }
     let pool = writer.0.as_ref().ok_or_else(unavailable)?;
-    let today = day(&reader, &user.id).await?;
+    let today = account_day(&reader, &user.id)
+        .await
+        .map_err(|e| e.repeat(Repeat::Safe).into_response())?;
     let op = Uuid::new_v4();
     let command = match action {
         Add => {
             let h = positive(&data["hardcoverBookId"]).ok_or_else(invalid)?;
             let bid = if let Some(catalogue) = catalogue {
-                let (bid, url) = catalogue.book(&user.id, h).await.map_err(|e| match e {
-                    kamille_api::jobs::catalogue::Error::Missing => missing("Book not found"),
-                    _ => unavailable(),
-                })?;
+                let (bid, url) = book_catalogue::book(&catalogue, &user.id, h)
+                    .await
+                    .map_err(|e| match e {
+                        catalogue::Error::Missing => missing("Book not found"),
+                        catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
+                        _ => unavailable(),
+                    })?;
                 copy_cover = url.map(|url| (catalogue, bid, url));
                 bid
             } else {
                 let book =
-                    jobs::run(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h})).await?;
+                    media_jobs::fetch(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h}))
+                        .await?;
                 book["id"]
                     .as_str()
                     .and_then(parse_uuid)
@@ -261,13 +348,11 @@ async fn write(
             _ => unavailable(),
         });
     }
-    jobs::queue(&mut *tx, &user.id, "hardcover-push", json!({})).await?;
+    media_jobs::queue(&mut *tx, &user.id, "hardcover-push", json!({})).await?;
     tx.commit().await.map_err(database)?;
     if let Some((catalogue, id, url)) = copy_cover {
         // Only copy a public cover once the user's shelf entry exists.
-        catalogue
-            .cover(&user.id, id, url, &crate::public::FileStore)
-            .await;
+        book_catalogue::cover(&catalogue, &user.id, id, url, &FileStore).await;
     }
     if is_delete {
         return Ok(Json(json!({"deleted":true})).into_response());
@@ -278,7 +363,7 @@ async fn write(
     let raw = reply["id"].as_str().ok_or_else(unavailable)?;
     let detail = crate::reading::entry(State(reader), Extension(user), Path(raw.to_owned()))
         .await
-        .map_err(IntoResponse::into_response)?;
+        .map_err(unread)?;
     Ok((
         if matches!(action, Start | Add) {
             StatusCode::CREATED

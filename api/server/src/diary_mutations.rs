@@ -13,7 +13,11 @@ use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    js_trim, mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -130,6 +134,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -167,8 +172,9 @@ pub(crate) async fn write(
     let Some(cmd) = command(&method, &uri, &body) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_watch_log($1,$2,$3,$4,$5,$6,$7,$8)",
@@ -189,7 +195,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }
@@ -555,5 +561,21 @@ mod tests {
                 assert!(!reply.headers().contains_key("x-kamille-write"));
             }
         }
+    }
+
+    #[tokio::test]
+    async fn no_free_connection_is_busy() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(50))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let verified = Extension(VerifiedWrite {
+            user_id: "fixture".into(),
+            operation_id: Uuid::new_v4(),
+        });
+        let body = envelope(json!({"review":null})).to_string();
+        let reply = write(State(pool), verified, Method::PATCH, path(), body.into()).await;
+        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

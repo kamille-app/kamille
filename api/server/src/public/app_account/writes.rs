@@ -80,7 +80,7 @@ pub(super) async fn clear_weather(
             .bind(hash);
     match commit(&writer, query, 204).await {
         Ok(replayed) => replay(StatusCode::NO_CONTENT.into_response(), replayed),
-        Err(response) => response,
+        Err(response) => Contract::App.repeat(response, Repeat::Safe),
     }
 }
 
@@ -151,7 +151,8 @@ pub(super) async fn summary(
             value["isAvailable"] = json!(*AVAILABLE);
             Json(value).into_response()
         }
-        _ => unavailable(),
+        Ok(_) => unavailable(),
+        Err(e) => unread(ApiError::mobile(e)),
     }
 }
 
@@ -190,19 +191,19 @@ pub(super) async fn save_weather(
     };
     let zone = match crate::app_zone(&reader, &user.id, &params).await {
         Ok(z) => z,
-        Err(r) => return r,
+        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
     };
     let query=sqlx::query_scalar("SELECT public.kamille_api_save_weather_place($1,$2,(statement_timestamp() AT TIME ZONE $3)::date,$4,$5,$6,$7,$8)")
         .bind(&user.id).bind(Uuid::new_v4()).bind(zone).bind(name).bind(lat).bind(lon).bind(key).bind(hash);
     let replayed = match commit(&writer, query, 200).await {
         Ok(r) => r,
-        Err(e) => return e,
+        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
     };
     let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'since',effective_from) FROM public.weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1")
         .bind(&user.id).persistent(*PREPARE).fetch_optional(&reader).await;
     match row {
         Ok(place) => replay(Json(json!({"place":place})).into_response(), replayed),
-        Err(e) => ApiError::mobile(e).into_response(),
+        Err(e) => ApiError::mobile(e).repeat(Repeat::Safe).into_response(),
     }
 }
 
@@ -232,7 +233,8 @@ pub(super) async fn device<const BODY: bool>(
     let remove = action == "remove";
     let replayed = match commit(&writer, query, if remove { 204 } else { 200 }).await {
         Ok(value) => value,
-        Err(response) => return response,
+        // The key makes a repeat do nothing twice.
+        Err(response) => return Contract::App.repeat(response, Repeat::Safe),
     };
     let response = if remove {
         StatusCode::NO_CONTENT.into_response()

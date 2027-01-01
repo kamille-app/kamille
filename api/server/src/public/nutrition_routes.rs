@@ -6,6 +6,8 @@ pub(super) mod photos;
 pub(super) mod plan;
 pub(super) mod providers;
 pub(super) mod recipes;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 use super::{
     Contract, Repeat, Writer, contract,
     input::{Input, invalid},
@@ -147,11 +149,16 @@ async fn log_water(
     Input { fields, .. }: Input<false>,
 ) -> Web {
     let data = water(&fields).ok_or_else(bad)?;
-    let Json(reply)=crate::mutations::log_water(writer(pool)?,operation(&user),uri,command(data)).await.map_err(|e|{
-        if e.1.0["code"]=="request_conflict" {
-            ApiError::Web(StatusCode::CONFLICT,"clientRequestId was already used for a different water log. Send a new clientRequestId.").into_response()
-        } else { error(e,"That water log was removed.") }
-    })?;
+    let Json(reply) =
+        crate::mutations::log_water(writer(pool)?, operation(&user), uri, command(data))
+            .await
+            .map_err(|e| {
+                if e.1.0["code"] == "request_conflict" {
+                    ApiError::Web(StatusCode::CONFLICT, contract::REUSED_ID).into_response()
+                } else {
+                    error(e, "That water log was removed.")
+                }
+            })?;
     let status = match reply["replayed"].as_bool() {
         Some(true) => StatusCode::OK,
         Some(false) => StatusCode::CREATED,

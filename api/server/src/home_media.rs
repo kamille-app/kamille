@@ -10,9 +10,8 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{
-    ApiError, User, database::PREPARE, media_reads::Posters, picture_id, reading::public_cover_base,
-};
+use crate::{ApiError, User, database::PREPARE, picture_id};
+use kamille_platform::{files, posters::Posters};
 
 pub(crate) async fn dashboard_with_music(
     pool: &PgPool,
@@ -58,7 +57,7 @@ pub(crate) async fn home(
             .and_then(Value::as_array_mut)
         {
             for item in items {
-                crate::public::book_cover(&writer, &user.id, item).await;
+                files::book_cover(writer.0.as_ref(), &user.id, item).await;
             }
         }
     }
@@ -68,7 +67,7 @@ pub(crate) async fn home(
 // As in readShelves, a failure on one shelf leaves the other visible.
 fn settle<T: Default>(result: Result<T, sqlx::Error>) -> T {
     result.unwrap_or_else(|error| {
-        ApiError::log_database_error(error);
+        crate::database::log(&error);
         T::default()
     })
 }
@@ -216,7 +215,7 @@ async fn books(
          ORDER BY e.finished_on DESC NULLS LAST, e.updated_at DESC"#,
     )
     .bind(owner)
-    .bind(public_cover_base())
+    .bind(files::public_base())
     .persistent(*PREPARE)
     .fetch_all(pool)
     .await
@@ -373,16 +372,7 @@ async fn watching(pool: &PgPool, owner: &str, mobile: bool) -> Result<Value, sql
         });
     }
 
-    let config: Option<(String, sqlx::types::Json<Vec<String>>)> = sqlx::query_as(
-        "SELECT secure_base_url, poster_sizes FROM tmdb_configuration WHERE id = 'images'",
-    )
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await?;
-    let posters = match config {
-        Some((base, sizes)) => Posters::new(base, &sizes),
-        None => Posters::new("https://image.tmdb.org/t/p/".into(), &[]),
-    };
+    let posters = Posters::load(pool).await?;
     let films: Vec<_> = films
         .iter()
         .map(|film| film.present(&posters, mobile))

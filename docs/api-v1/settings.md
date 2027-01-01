@@ -263,7 +263,7 @@ was no picture.
 | ------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | 404    | `not_found`        | No such upload of this account. Start a new one                                                                         |
 | 409    | `not_uploaded`     | Send the file, then try again with a new key                                                                            |
-| 409    | `in_progress`      | Wait a few seconds, then try again with a new key                                                                       |
+| 409    | `in_progress`      | Wait a few seconds, then try again with a new key. It can take 2 minutes                                                |
 | 409    | `upload_expired`   | Too late, or the picture was removed or replaced since. Start a new upload                                              |
 | 422    | `picture_rejected` | Not a picture, HEIC, damaged, too many pixels, or not the size that was said. Ask for another. `error.message` says why |
 | 503    | `unavailable`      | Wait a few seconds, then try again. The file does not have to be sent again                                             |
@@ -951,13 +951,16 @@ but does not make the sign-in recent again.
 
 **204** without a body. The account is gone and so is the token: delete everything the app
 has stored. It can take 10 seconds, as Kamille tells the connected services first. When no answer
-came, or a 500 or 503, send it again: **401** then means that it was deleted.
+came, or a 500 or 503, send it again: **401** then means that it was deleted. After a 409
+`in_progress` the earlier try may still be running, and can still delete the account. Repeat it
+after ten minutes; a **401** means the same there.
 
 | Status | `code`                    | When                                                                               |
 | ------ | ------------------------- | ---------------------------------------------------------------------------------- |
 | 403    | `wrong_password`          | The password is not right                                                          |
 | 403    | `recent_sign_in_required` | The account has no password and signed in too long ago. Sign in again, then repeat |
 | 409    | `last_admin`              | Someone else has to become an administrator first                                  |
+| 409    | `in_progress`             | An earlier try may still be running. Wait ten minutes, then repeat, as above       |
 | 422    | `invalid_request`         | `confirmText` is not what was asked for, or the `password` is missing              |
 | 429    | `rate_limited`            | Five tries in 15 minutes, or too many wrong passwords. Wait `Retry-After` seconds  |
 | 500    | `internal_error`          | Most likely not deleted, but services may be disconnected. Send it again, as above |

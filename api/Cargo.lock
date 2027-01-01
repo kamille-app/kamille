@@ -2038,8 +2038,6 @@ name = "kamille-api"
 version = "0.1.0"
 dependencies = [
  "askama",
- "aws-credential-types",
- "aws-sigv4",
  "axum",
  "base64 0.22.1",
  "bullmq-official",
@@ -2052,9 +2050,19 @@ dependencies = [
  "image",
  "ipnet",
  "jsonwebtoken",
+ "kamille-books",
+ "kamille-connections",
+ "kamille-fitness",
+ "kamille-health",
+ "kamille-identity",
+ "kamille-imports",
  "kamille-music",
+ "kamille-nutrition",
  "kamille-platform",
+ "kamille-productivity",
  "kamille-shared",
+ "kamille-social",
+ "kamille-watching",
  "memchr",
  "percent-encoding",
  "proc-macro2",
@@ -2079,8 +2087,61 @@ dependencies = [
  "unicode-segmentation",
  "url",
  "uuid",
- "webp",
  "zip",
+]
+
+[[package]]
+name = "kamille-books"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-connections"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-fitness"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-health"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-identity"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-imports"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
 ]
 
 [[package]]
@@ -2094,35 +2155,63 @@ dependencies = [
  "kamille-shared",
  "regex",
  "reqwest",
+ "sea-orm",
  "serde",
  "serde_json",
  "sqlx",
  "tokio",
  "tower",
+ "tracing",
  "unicode-normalization",
  "url",
  "uuid",
 ]
 
 [[package]]
+name = "kamille-nutrition"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
 name = "kamille-platform"
 version = "0.1.0"
 dependencies = [
+ "aws-credential-types",
+ "aws-sigv4",
  "axum",
  "base64 0.22.1",
  "chrono",
  "hex",
  "hickory-resolver",
+ "image",
+ "ipnet",
  "kamille-shared",
  "reqwest",
  "ring",
+ "sea-orm",
+ "sea-query-binder",
  "serde_json",
  "sha2 0.10.9",
  "sqlx",
  "tokio",
  "tracing",
  "unicode-normalization",
+ "url",
  "uuid",
+ "webp",
+]
+
+[[package]]
+name = "kamille-productivity"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
 ]
 
 [[package]]
@@ -2134,7 +2223,26 @@ dependencies = [
  "regex",
  "serde_json",
  "sha2 0.10.9",
+ "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "kamille-social"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-watching"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
 ]
 
 [[package]]

@@ -2,6 +2,7 @@
 //! client-secret expiry timer, or provider-specific credentials in the queue.
 use super::Identity;
 use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce, aead::Aead};
+use kamille_platform::outside;
 use sha2::{Digest, Sha256};
 use std::env;
 
@@ -44,7 +45,7 @@ async fn revoke(auth: &Identity, provider: &str, raw: &str) -> Option<()> {
     )?;
     let response = auth
         .client
-        .post("https://appleid.apple.com/auth/revoke")
+        .post(outside::service("https://appleid.apple.com/auth/revoke"))
         .form(&[
             ("client_id", id.as_str()),
             ("client_secret", &key),

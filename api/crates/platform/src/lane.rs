@@ -1,12 +1,7 @@
 //! One task change at a time per account, and one change at a time per
 //! `Idempotency-Key`. The rest wait here, before they take one of the writer
 //! connections that all accounts share.
-use crate::{
-    contract::{Contract, Repeat},
-    database::is_busy,
-    reply::ApiError,
-};
-use axum::{http::StatusCode, response::Response};
+use crate::database::{Error, is_busy, log};
 use kamille_shared::auth::User;
 use std::{
     collections::HashMap,
@@ -38,17 +33,17 @@ impl From<sqlx::Error> for Missed {
     /// while nothing is saved.
     fn from(error: sqlx::Error) -> Self {
         let waited = is_busy(&error);
-        ApiError::log_database_error(error);
+        log(&error);
         if waited { Self::Busy } else { Self::Failed }
     }
 }
 
-impl Missed {
-    pub fn app(self) -> Response {
-        if self == Self::Failed {
-            return Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR);
+impl From<Error> for Missed {
+    fn from(error: Error) -> Self {
+        match error {
+            Error::Database(error) => error.into(),
+            Error::Unusable => Self::Failed,
         }
-        Contract::App.busy(Repeat::Safe)
     }
 }
 
@@ -102,20 +97,20 @@ pub type Turn = Arc<OwnedSemaphorePermit>;
 
 /// Waits for an earlier request with the same key, because the database lets
 /// only one of them in. The later one then finds the stored answer.
-pub async fn key(user: Option<&User>, key: Uuid) -> Result<Option<Turn>, Response> {
+pub async fn key(user: Option<&User>, key: Uuid) -> Result<Option<Turn>, Missed> {
     static KEYS: LazyLock<Lanes> = LazyLock::new(Default::default);
     let Some(user) = user else {
         return Ok(None);
     };
     let name = format!("{key}:{}", user.id);
     let permit = KEYS.enter(&name, Duration::from_secs(WAIT)).await;
-    Ok(Some(Arc::new(permit.ok_or_else(|| Missed::Busy.app())?)))
+    Ok(Some(Arc::new(permit.ok_or(Missed::Busy)?)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::http::header;
+    use crate::database::BUSY;
     use tokio::sync::oneshot;
 
     const LONG: Duration = Duration::from_secs(5);
@@ -157,11 +152,6 @@ mod tests {
         assert_eq!(broken.await, Err::<(), _>(Missed::Failed));
         let _held = lanes.enter("a", LONG).await.unwrap();
         assert_eq!(lanes.run("a", SHORT, async {}).await, Err(Missed::Busy));
-        assert_eq!(
-            Missed::Failed.app().status(),
-            StatusCode::INTERNAL_SERVER_ERROR
-        );
-        assert_eq!(Missed::Busy.app().headers()[header::RETRY_AFTER], "5");
     }
 
     #[derive(Debug)]
@@ -206,6 +196,13 @@ mod tests {
         for error in [sqlx::Error::PoolClosed, refused("23505"), refused("40P01")] {
             assert_eq!(Missed::from(error), Missed::Failed);
         }
+        let waited = Error::from(refused("55P03"));
+        assert!(waited.is_busy() && waited.state().as_deref() == Some(BUSY));
+        assert_eq!(Missed::from(waited), Missed::Busy);
+        let taken = Error::from(refused("23505"));
+        assert!(!taken.is_busy() && taken.state().as_deref() == Some("23505"));
+        assert!(!Error::Unusable.is_busy() && Error::Unusable.state().is_none());
+        assert_eq!(Missed::from(Error::Unusable), Missed::Failed);
     }
 
     #[tokio::test]

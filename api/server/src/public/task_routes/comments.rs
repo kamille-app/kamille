@@ -3,6 +3,7 @@
 use super::*;
 use crate::public::week::todoist::client::{Error, Token, outcome};
 use kamille_api::todoist_note::note;
+use kamille_platform::outside;
 use sha2::{Digest, Sha256};
 use tokio::time::{Duration, timeout};
 use url::Url;
@@ -126,8 +127,8 @@ fn endpoint(id: &str) -> Result<Url, Error> {
     if matches!(id, "." | ".." | "") {
         return Err(Error::Unreachable);
     }
-    let mut url =
-        Url::parse("https://api.todoist.com/api/v1/comments").map_err(|_| Error::Unreachable)?;
+    let mut url = Url::parse(outside::service("https://api.todoist.com/api/v1/comments"))
+        .map_err(|_| Error::Unreachable)?;
     url.path_segments_mut()
         .map_err(|_| Error::Unreachable)?
         .push(id);
@@ -193,7 +194,7 @@ impl Thread<'_> {
             }
             let response = token
                 .request(self.db, self.user, |c| {
-                    c.get("https://api.todoist.com/api/v1/comments")
+                    c.get(outside::service("https://api.todoist.com/api/v1/comments"))
                         .query(&query)
                 })
                 .await?;
@@ -246,7 +247,7 @@ impl Thread<'_> {
             let commands=json!([{"type":"note_add","uuid":command,"temp_id":temp,"args":{"item_id":scope["task"],"content":content}}]).to_string();
             let reply = token
                 .request(self.db, self.user, |c| {
-                    c.post("https://api.todoist.com/api/v1/sync")
+                    c.post(outside::service("https://api.todoist.com/api/v1/sync"))
                         .timeout(Duration::from_secs(5))
                         .form(&[("commands", &commands)])
                 })
@@ -318,8 +319,8 @@ impl Thread<'_> {
                                 Error::Reconnect => "reconnect",
                                 Error::Refused if delete => "delete_refused",
                                 Error::Refused => "refused",
-                                Error::Unreachable if delete => "delete_offline",
-                                Error::Unreachable => "offline",
+                                Error::Unreachable | Error::Waited if delete => "delete_offline",
+                                Error::Unreachable | Error::Waited => "offline",
                             },
                         ));
                     }

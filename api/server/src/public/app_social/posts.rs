@@ -8,12 +8,10 @@ use crate::{
     json::{iso_millis, rows},
     pagination::{cursor_issue, invalid, limit, param},
     picture_id,
-    public::{
-        files,
-        social::{feed, profiles},
-    },
+    public::social::{feed, profiles},
 };
 use chrono::{Days, NaiveDate};
+use kamille_platform::files;
 
 fn nonempty(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
@@ -131,7 +129,6 @@ pub(super) async fn read(
     let cursor = param(&q, "cursor");
     let zone = app_zone(reader, viewer, &q).await?;
     let missing = || not_found("Post not found.");
-    let fail = |_: ApiError| unavailable();
     let (mut workouts, mut updates, next) = match action {
         "social.feed" => {
             if cursor == Some("") {
@@ -140,7 +137,7 @@ pub(super) async fn read(
             let (c, p) = feed::Cursor::decode(cursor).map_err(|_| issue())?;
             feed::select(reader, writer, viewer, n, c, p)
                 .await
-                .map_err(fail)?
+                .map_err(unread)?
         }
         "social.profilePosts" => {
             let after = cursor
@@ -160,11 +157,11 @@ pub(super) async fn read(
                 n,
             )
             .await
-            .map_err(fail)?;
+            .map_err(unread)?;
             let next = if page.len() > n {
                 Some(
                     profiles::Cursor::from_row(&page[n - 1])
-                        .map_err(fail)?
+                        .map_err(unread)?
                         .encode(),
                 )
             } else {
@@ -196,25 +193,25 @@ pub(super) async fn read(
                 .persistent(*PREPARE)
                 .fetch_one(writer)
                 .await
-                .map_err(|_| unavailable())?
+                .map_err(|e| unread(ApiError::mobile(e)))?
                 .ok_or_else(missing)?;
                 (vec![item], vec![], None)
             } else {
                 let key = update_key(&key).ok_or_else(missing)?;
                 let media = feed::updates(reader, writer, viewer, None, None, Some(&key))
                     .await
-                    .map_err(fail)?;
+                    .map_err(unread)?;
                 (vec![], media, None)
             }
         }
     };
     feed::enrich(reader, viewer, &zone, &mut workouts, &mut updates)
         .await
-        .map_err(fail)?;
+        .map_err(unread)?;
     if !workouts.is_empty() {
         let stamps: Vec<_> = workouts.iter().map(|w| w["startTime"].as_str()).collect();
         let days=sqlx::query_scalar::<_,Option<NaiveDate>>("SELECT (s::timestamptz AT TIME ZONE $2)::date FROM unnest($1::text[]) WITH ORDINALITY t(s,i) ORDER BY i")
-        .bind(stamps).bind(&zone).persistent(*PREPARE).fetch_all(reader).await.map_err(|_|unavailable())?;
+        .bind(stamps).bind(&zone).persistent(*PREPARE).fetch_all(reader).await.map_err(|e|unread(ApiError::mobile(e)))?;
         for (item, day) in workouts.iter_mut().zip(days) {
             item["day"] = json!(day)
         }
@@ -224,7 +221,7 @@ pub(super) async fn read(
     for row in workouts.iter().chain(&updates) {
         let mut post = project(row, viewer).ok_or_else(unavailable)?;
         if post["type"] == "book" {
-            files::book_cover(&signer, viewer, &mut post["content"]).await
+            files::book_cover(signer.0.as_ref(), viewer, &mut post["content"]).await
         }
         items.push(post)
     }
@@ -244,5 +241,5 @@ pub(super) async fn read(
     };
     pictures::resolve(&signer, viewer, Json(out).into_response())
         .await
-        .map_err(fail)
+        .map_err(unread)
 }

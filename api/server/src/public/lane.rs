@@ -1,6 +1,6 @@
 //! The turns of an account's task changes, and how many tasks it may duplicate.
-use super::limits::{Bucket, Limits};
 pub(super) use kamille_platform::lane::{Missed, WAIT, run};
+use kamille_platform::limits::{Bucket, Limits};
 use std::sync::LazyLock;
 
 /// Counts a request to duplicate several tasks. Past the limit, the seconds

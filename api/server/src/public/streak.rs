@@ -2,7 +2,6 @@
 //! successful change, outside the business transaction.
 use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, Json, extract::State, http::Method};
-use chrono::NaiveDate;
 use regex::RegexSet;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -46,20 +45,6 @@ pub(super) fn counts(method: &Method, path: &str) -> bool {
         return matches!(tail.split('/').collect::<Vec<_>>().as_slice(), ["imports", id, "confirm"] if !id.is_empty());
     }
     !path.is_empty() && !EXCLUDED.is_match(path)
-}
-
-pub(crate) async fn account_day(pool: &PgPool, user_id: &str) -> Result<NaiveDate, ApiError> {
-    sqlx::query_scalar(
-        "SELECT (statement_timestamp() AT TIME ZONE coalesce((
-        SELECT z.name FROM public.user_preferences p
-        JOIN pg_catalog.pg_timezone_names z ON lower(z.name)=lower(p.preferences->>'timezone')
-        WHERE p.user_id=$1 LIMIT 1),'UTC'))::date",
-    )
-    .bind(user_id)
-    .persistent(*PREPARE)
-    .fetch_one(pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Could not determine the account day"))
 }
 
 pub(super) async fn read(

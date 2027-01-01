@@ -1,11 +1,15 @@
 //! Parse client JSON exactly once. Mobile retries identify the original
 //! method, path including query and body before mapping any public fields.
 mod app;
+mod period;
+mod zones;
 pub use app::AppInput;
+pub use period::{stats_range, stats_year};
+pub use zones::{account_day, app_zone, day_for, mobile_day};
 
 use crate::{
     contract::Contract,
-    lane::{self, Turn},
+    lane::{self, Missed, Turn},
 };
 use axum::{
     Json,
@@ -144,7 +148,9 @@ impl<S: Send + Sync, const APP: bool> FromRequest<S> for Input<APP> {
             (key, hex::encode(digest.finalize()))
         });
         let turn = match key {
-            Some(key) => lane::key(parts.extensions.get(), key).await?,
+            Some(key) => lane::key(parts.extensions.get(), key)
+                .await
+                .map_err(Missed::app)?,
             None => None,
         };
         Ok(Self {

@@ -104,6 +104,18 @@ impl Upload {
             _ => unavailable(),
         })
     }
+    /// Lets go of the file, or refuses it. While the database is busy it stays
+    /// claimed for up to five minutes, and a repeat is refused until then.
+    async fn end(&self, step: &str, lease: &Value) -> Result<(), Response> {
+        match self.step(step, json!({"lease":lease})).await {
+            Err(e) if contract::busy(&e).is_some() => Err(if self.mobile.is_some() {
+                crate::public::app_imports::error("in_progress")
+            } else {
+                Contract::Web.busy(Repeat::CheckFirst)
+            }),
+            ended => ended.map(drop),
+        }
+    }
     async fn run(&self, name: Option<String>) -> Result<Value, Response> {
         let location = files::location().map_err(IntoResponse::into_response)?;
         let file = self
@@ -125,11 +137,11 @@ impl Upload {
             })
             .await
             .ok(),
-            Err(ApiError::Web(StatusCode::NOT_FOUND, _)) if self.mobile.is_some() => {
-                self.step("release", json!({"lease":file["lease"]})).await?;
+            Err(files::Error::Missing) if self.mobile.is_some() => {
+                self.end("release", &file["lease"]).await?;
                 return Err(crate::public::app_imports::error("not_uploaded"));
             }
-            Ok(_) | Err(ApiError::Web(StatusCode::BAD_REQUEST | StatusCode::NOT_FOUND, _)) => {
+            Ok(_) | Err(files::Error::TooLarge | files::Error::Missing) => {
                 Some(Err(REFUSED.into()))
             }
             Err(_) => None,
@@ -137,11 +149,11 @@ impl Upload {
         let mut claim = json!({"lease":file["lease"]});
         let result = match parsed {
             None => {
-                self.step("release", claim).await?;
+                self.end("release", &file["lease"]).await?;
                 return Err(unavailable());
             }
             Some(Err(reason)) => {
-                self.step("reject", claim).await?;
+                self.end("reject", &file["lease"]).await?;
                 if self.mobile.is_some() {
                     Err(crate::public::input::invalid(true, "uploadId", &reason))
                 } else if reason == REFUSED {
@@ -162,8 +174,11 @@ impl Upload {
                     Ok(saved) => saved,
                     Err(e) => {
                         // A lost commit response cannot reopen a processed file.
-                        let _ = self.step("release", json!({"lease":file["lease"]})).await;
-                        return Err(e);
+                        let ended = self.end("release", &file["lease"]).await;
+                        return Err(match ended {
+                            Err(held) if contract::busy(&e).is_some() => held,
+                            _ => e,
+                        });
                     }
                 };
                 if books || self.mobile.is_some() {
@@ -176,5 +191,41 @@ impl Upload {
         };
         let _ = files::remove(key).await;
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    /// The claim of the file stays for minutes, so nobody is told to send the
+    /// same again in a few seconds.
+    #[tokio::test]
+    async fn a_file_that_is_still_claimed_is_not_sent_again_at_once() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/offline")
+            .unwrap();
+        let upload = |mobile| Upload {
+            pool: pool.clone(),
+            user: "someone".into(),
+            kind: "goodreads",
+            id: Uuid::new_v4(),
+            mobile,
+        };
+        let app = Some((Uuid::new_v4(), String::new()));
+        for (mobile, status) in [
+            (None, StatusCode::SERVICE_UNAVAILABLE),
+            (app, StatusCode::CONFLICT),
+        ] {
+            let upload = upload(mobile);
+            let held = upload.end("release", &json!("lease")).await.unwrap_err();
+            assert_eq!(held.status(), status);
+            assert!(!held.headers().contains_key(RETRY_AFTER));
+            // Before there is a claim, it can be sent again.
+            let free = upload.step("claim", json!({})).await.unwrap_err();
+            assert_eq!(free.headers()[RETRY_AFTER], "5");
+        }
     }
 }

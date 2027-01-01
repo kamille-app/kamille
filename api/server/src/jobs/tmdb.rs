@@ -1,14 +1,20 @@
 //! Bounded one-request catalogue turns. Discovery excludes entries without
 //! positive confirmation that they are eligible. Renewals keep diary identity.
 pub(super) mod daily;
-mod interactive;
+pub mod interactive;
+
+// imports
 pub(super) mod letterboxd;
+
 use chrono::{Datelike, NaiveDate};
-use kamille_platform::settings::Tmdb;
+use kamille_platform::{catalogue, settings::Tmdb};
 use reqwest::{Client, RequestBuilder};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::{BTreeMap, HashSet},
+    time::Duration,
+};
 
 fn cut(s: &str, limit: usize) -> String {
     let mut len = 0;
@@ -26,7 +32,7 @@ fn text(v: &Value, limit: usize) -> Option<String> {
         .map(|s| cut(s, limit))
 }
 fn num(v: &Value) -> Option<i32> {
-    i32::try_from(super::book_cache::integer(v)?)
+    i32::try_from(kamille_shared::json::integer(v)?)
         .ok()
         .filter(|n| *n >= 0)
 }
@@ -43,6 +49,22 @@ fn date(v: &Value) -> Option<NaiveDate> {
     let raw = v.as_str()?;
     let d = NaiveDate::parse_from_str(raw, "%Y-%m-%d").ok()?;
     (raw.len() == 10 && d.year() >= 100 && d.to_string() == raw).then_some(d)
+}
+/// The films and shows on a page of a search.
+fn hits(body: &Value, kind: Option<&str>) -> Result<Vec<Value>, ()> {
+    let mut seen = HashSet::new();
+    Ok(body["results"].as_array().ok_or(())?.iter().take(40).filter_map(|r|{
+        let ty=kind.or(r["media_type"].as_str())?;
+        if !matches!(ty,"movie"|"tv")||r["adult"]==true||(!r["media_type"].is_null()&&r["media_type"]!=ty){return None}
+        let tmdb=id(&r["id"])?;
+        let (name,original,released)=if ty=="tv"{("name","original_name","first_air_date")}else{("title","original_title","release_date")};
+        let title=text(&r[name],500)?;
+        let day=date(&r[released]).filter(|d|d.year()<=3000);
+        if !seen.insert((ty,tmdb)){return None}
+        Some(json!({"kind":ty,"title":title,"original":text(&r[original],500),"year":day.map(|d|d.year()),"date":day,
+                "tmdb":tmdb,"overview":text(&r["overview"],4000),"language":text(&r["original_language"],20),
+                "poster":path(&r["poster_path"]),"backdrop":path(&r["backdrop_path"])}))
+    }).collect())
 }
 fn imdb(v: &Value) -> Option<String> {
     text(v, 20).filter(|s| {
@@ -106,7 +128,7 @@ fn detail(ticket: &Value, b: &Value) -> Option<Value> {
         .take(20)
         .collect::<Vec<_>>();
     let mut cast=rows(&b["credits"]["cast"]).iter().filter_map(|p|{
-        Some((super::book_cache::integer(&p["order"]).unwrap_or(i64::MAX),
+        Some((kamille_shared::json::integer(&p["order"]).unwrap_or(i64::MAX),
             json!({"name":text(&p["name"],200)?,"character":text(&p["character"],200).unwrap_or_default()})))
     }).collect::<Vec<_>>();
     cast.sort_by_key(|(order, _)| *order);
@@ -230,7 +252,7 @@ async fn get(endpoint: &str, access: &Tmdb) -> Result<(Option<Value>, &'static s
         return Ok((
             None,
             if refusal { "refusal" } else { "failed" },
-            super::hardcover::cooldown(
+            catalogue::cooldown(
                 status,
                 reply
                     .headers()

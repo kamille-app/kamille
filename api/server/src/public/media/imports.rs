@@ -3,10 +3,48 @@ mod letterboxd;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 pub(in crate::public) mod staged;
-use super::*;
+use super::preview;
+use crate::{
+    ApiError, User,
+    database::PREPARE,
+    import_states, js_trim,
+    pagination::param,
+    parse_uuid,
+    public::{Contract, Repeat, Writer, contract, input::Input},
+};
+use axum::{
+    Extension, Json, Router,
+    extract::{FromRequest, Query, Request, State},
+    http::{Method, StatusCode, Uri},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{delete, get, post},
+};
+use kamille_platform::{
+    catalogue, files,
+    media_changes::{bad, database, invalid, message, missing, positive, unavailable},
+    media_jobs, settings,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
-    let mut routes = Router::new();
+    let mut routes = Router::new()
+        .route("/api/reading/imports", get(import_states::current::<true>))
+        .route(
+            "/api/reading/imports/{id}",
+            get(import_states::detail::<true>),
+        )
+        .route(
+            "/api/watching/imports",
+            get(import_states::current::<false>),
+        )
+        .route(
+            "/api/watching/imports/{id}",
+            get(import_states::detail::<false>),
+        )
+        .route_layer(middleware::from_fn(handoff));
     for area in ["reading", "watching"] {
         let base = format!("/api/{area}/imports");
         routes = routes
@@ -17,6 +55,83 @@ pub(super) fn routes() -> Router<PgPool> {
             .route(&format!("{base}/{{id}}/confirm"), post(write));
     }
     routes
+}
+
+/// The page of an import that a read asks for.
+fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {
+    let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
+    let get = |k| param(&params, k);
+    let parts = uri
+        .path()
+        .trim_start_matches("/api/")
+        .split('/')
+        .collect::<Vec<_>>();
+    let id = |s: &str| parse_uuid(s).ok_or_else(invalid);
+    match parts.as_slice() {
+        [area, "imports"] => Ok((
+            if *area == "reading" {
+                "goodreads-list"
+            } else {
+                "letterboxd-list"
+            },
+            json!({}),
+        )),
+        ["watching", "imports", raw] if get("view") == Some("films") => {
+            let number = |s: &str| {
+                if s.is_empty() {
+                    Ok(0)
+                } else {
+                    s.parse::<u32>().map_err(|_| {
+                        ApiError::Web(
+                            StatusCode::BAD_REQUEST,
+                            "Page offset must be a whole number.",
+                        )
+                        .into_response()
+                    })
+                }
+            };
+            let section = get("section");
+            if section.is_some_and(|s| s.len() > 80 || s.contains('\0')) {
+                return Err(invalid());
+            }
+            Ok((
+                "letterboxd-films",
+                json!({"id":id(raw)?,"section":section,"offset":number(get("offset").unwrap_or(""))?,"after":get("after").map(number).transpose()?}),
+            ))
+        }
+        [area, "imports", raw] => Ok((
+            if *area == "reading" {
+                "goodreads-open"
+            } else {
+                "letterboxd-open"
+            },
+            json!({"id":id(raw)?}),
+        )),
+        _ => Err(unavailable()),
+    }
+}
+
+/// Shows an import whose page the stored status alone does not give.
+async fn handoff(
+    Extension(reader): Extension<PgPool>,
+    Extension(writer): Extension<Writer>,
+    Extension(user): Extension<User>,
+    req: Request,
+    next: Next,
+) -> Result<Response, Response> {
+    let uri = req.uri().clone();
+    let response = next.run(req).await;
+    if response.status() != StatusCode::NO_CONTENT {
+        return Ok(response);
+    }
+    let (action, payload) = query(&uri)?;
+    let pool = writer.0.as_ref().ok_or_else(unavailable)?;
+    let page = if catalogue::enabled(action.starts_with("goodreads-")) {
+        preview::page(&reader, pool, &user.id, action, payload).await?
+    } else {
+        media_jobs::run(pool, &user.id, action, payload).await?
+    };
+    Ok(Json(page).into_response())
 }
 
 fn reload() -> Response {
@@ -104,7 +219,7 @@ async fn write(
         ("start", data)
     };
     let name = format!("{prefix}-{action}");
-    let result = if action == "start" && enabled(books) {
+    let result = if action == "start" && catalogue::enabled(books) {
         let upload_id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         staged::start(
             pool.clone(),
@@ -115,33 +230,22 @@ async fn write(
             d["fileName"].as_str().map(String::from),
         )
         .await?
-    } else if !books && action == "match" && enabled(false) {
+    } else if !books && action == "match" && catalogue::enabled(false) {
         preview::page(&reader, pool, &user.id, &name, d).await?
-    } else if enabled(books)
+    } else if catalogue::enabled(books)
         && (matches!(action, "discard" | "confirm") || (books && action == "match"))
     {
         let id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         let data = match action {
             "match" => json!({"rowNumber":d["row"],"hardcoverBookId":d["hardcoverBookId"]}),
-            "confirm" if books => json!({"catalog":context().catalog}),
+            "confirm" if books => json!({"catalog":settings::hardcover_catalog().is_some()}),
             _ => json!({}),
         };
         command(&reader, pool, &user.id, &name, id, data).await?
     } else {
-        jobs::run(pool, &user.id, &name, d).await?
+        media_jobs::run(pool, &user.id, &name, d).await?
     };
     Ok(Json(result).into_response())
-}
-
-pub(in crate::public) fn enabled(books: bool) -> bool {
-    std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
-        && std::env::var(if books {
-            "KAMILLE_RUST_BOOK_IMPORTS"
-        } else {
-            "KAMILLE_RUST_LETTERBOXD"
-        })
-        .as_deref()
-            == Ok("1")
 }
 
 /// The refusal to remove a film import has one code for "running" and "done".
@@ -235,8 +339,8 @@ async fn upload(
         return Err(ApiError::Web(StatusCode::BAD_REQUEST, msg).into_response());
     }
     if books
-        && !context().catalog
-        && catalog_search::needs_reconnect(reader, user)
+        && settings::hardcover_catalog().is_none()
+        && catalogue::needs_reconnect(reader, user)
             .await
             .map_err(database)?
             != Some(false)

@@ -1,6 +1,9 @@
 use super::*;
-use crate::public::{files, picture_changes, uploads};
-use chrono::{DateTime, SecondsFormat, Utc};
+use crate::public::picture_changes;
+use kamille_platform::{
+    reply::{CHECKING, held},
+    uploads,
+};
 
 fn expired() -> Response {
     problem(
@@ -39,7 +42,8 @@ impl Command<'_> {
                     "This Idempotency-Key belongs to another request.",
                 )
             } else {
-                ApiError::mobile(e).into_response()
+                // Every picture command has an `Idempotency-Key`.
+                ApiError::mobile(e).repeat(Repeat::Safe).into_response()
             }
         })?;
         match result["code"].as_str() {
@@ -69,9 +73,9 @@ pub(super) async fn reserve(
     let (Some(pool), Some((key, hash))) = (writer, input.receipt) else {
         return unavailable();
     };
-    let data = match upload_data(&input.fields, "profile", "picture") {
+    let data = match uploads::request(&input.fields, "profile", "picture") {
         Ok(v) => v,
-        Err(e) => return e,
+        Err(unfit) => return unfit.into(),
     };
     let mime = data["contentType"].as_str().unwrap().to_string();
     let size = data["sizeBytes"].as_u64().unwrap();
@@ -86,75 +90,24 @@ pub(super) async fn reserve(
         Ok(r) => r,
         Err(r) => return r,
     };
-    upload_response(&receipt, &mime, size)
+    uploads::signed_put(&receipt, &mime, size).map_or_else(unavailable, IntoResponse::into_response)
 }
 
-pub(in crate::public) fn upload_data(
-    fields: &Map<String, Value>,
-    category: &str,
-    name: &str,
-) -> Result<Value, Response> {
-    let Some(mime) = fields
-        .get("contentType")
-        .and_then(Value::as_str)
-        .map(|s| js_trim(s).to_ascii_lowercase())
-        .filter(|s| {
-            matches!(
-                s.as_str(),
-                "image/png" | "image/jpeg" | "image/gif" | "image/webp"
-            )
-        })
-    else {
-        return Err(invalid(
-            true,
-            "contentType",
-            "Expected a JPEG, PNG, GIF or WebP picture.",
-        ));
-    };
-    let max = std::env::var("MAX_UPLOAD_MB")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .filter(|n| *n > 0)
-        .unwrap_or(10)
-        .min(10);
-    let Some(size) = fields
-        .get("sizeBytes")
-        .and_then(Value::as_u64)
-        .filter(|n| (1..=max * 1048576).contains(n))
-    else {
-        return Err(invalid(true, "sizeBytes", "Invalid picture size."));
-    };
-    let Ok(mut data) = files::location() else {
-        return Err(unavailable());
-    };
-    data["category"] = json!(category);
-    data["filename"] = json!(name);
-    data["slug"] = json!(name);
-    data["contentType"] = json!(mime);
-    data["sizeBytes"] = json!(size);
-    Ok(data)
-}
-
-pub(in crate::public) fn upload_response(receipt: &Value, mime: &str, size: u64) -> Response {
-    let (Some(at), Some(object), Some(id)) = (
-        receipt["created"].as_i64(),
-        receipt["key"].as_str(),
-        receipt["result"]["id"].as_str(),
-    ) else {
-        return unavailable();
-    };
-    let Ok(url) = files::presign_put_at(object, mime, size, (at / 1000) as u64, 600) else {
-        return unavailable();
-    };
-    let time = |ms| {
-        DateTime::<Utc>::from_timestamp_millis(at + ms)
-            .map(|d| d.to_rfc3339_opts(SecondsFormat::Millis, true))
-    };
-    let reply = json!({"id":id,"putUrl":url,"headers":{"Content-Type":mime},"putExpiresAt":time(600000),"useBefore":time(3600000)});
-    writes::replay(
-        (StatusCode::CREATED, Json(reply)).into_response(),
-        receipt["replayed"] == true,
-    )
+fn refused(e: ApiError) -> Response {
+    match e {
+        e if held(&e) => problem(StatusCode::CONFLICT, "in_progress", CHECKING),
+        ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
+            StatusCode::CONFLICT,
+            "not_uploaded",
+            "The picture has not arrived yet. Send it first.",
+        ),
+        ApiError::Web(StatusCode::BAD_REQUEST, _) => problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "picture_rejected",
+            "The picture cannot be used.",
+        ),
+        e => unread(e),
+    }
 }
 
 pub(super) async fn change<const BODY: bool>(
@@ -205,23 +158,12 @@ pub(super) async fn change<const BODY: bool>(
                 return Contract::App.limited(wait);
             }
             if let Err(e) = uploads::verify(pool, &user, id).await {
-                return match e {
-                    ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
-                        StatusCode::CONFLICT,
-                        "not_uploaded",
-                        "The picture has not arrived yet. Send it first.",
-                    ),
-                    ApiError::Web(StatusCode::BAD_REQUEST, _) => problem(
-                        StatusCode::UNPROCESSABLE_ENTITY,
-                        "picture_rejected",
-                        "The picture cannot be used.",
-                    ),
-                    _ => unavailable(),
-                };
+                return refused(e.into());
             }
         }
-        let Ok(snapshot) = picture_changes::prepared(pool, &user.id, id, show).await else {
-            return unavailable();
+        let snapshot = match picture_changes::prepared(pool, &user.id, id, show).await {
+            Ok(snapshot) => snapshot,
+            Err(e) => return unread(e),
         };
         reply = match cmd
             .submit(Some(id), json!({"show":show,"snapshot":snapshot}))
@@ -239,5 +181,23 @@ pub(super) async fn change<const BODY: bool>(
         _ => return unavailable(),
     };
     picture_changes::hide(pool, &user.id, &reply["hidden"]).await;
+    let response = Contract::App.repeat(response, Repeat::Safe);
     writes::replay(response, reply["replayed"] == true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    #[test]
+    fn a_picture_that_is_still_held_is_not_sent_again_at_once() {
+        let busy = |repeat| refused(ApiError::Busy(Contract::Web, repeat));
+        let held = busy(Repeat::CheckFirst);
+        assert_eq!(held.status(), StatusCode::CONFLICT);
+        assert!(!held.headers().contains_key(RETRY_AFTER));
+        let free = busy(Repeat::Safe);
+        assert_eq!(free.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(free.headers()[RETRY_AFTER], "5");
+    }
 }

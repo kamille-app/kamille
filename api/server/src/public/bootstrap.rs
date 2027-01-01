@@ -1,4 +1,5 @@
 //! Dashboard initialization uses only the session's own projected account.
+use super::contract;
 use crate::{User, database::PREPARE, pagination::param};
 use axum::{
     Extension, Json,
@@ -32,7 +33,8 @@ pub(super) async fn guard(request: Request, next: Next) -> Response {
         let r = next.run(request).await;
         match r.status() {
             StatusCode::UNAUTHORIZED => (r.status(), Json(json!({"user":null}))).into_response(),
-            StatusCode::SERVICE_UNAVAILABLE => {
+            // A busy database says that itself. The page then keeps the account it shows.
+            StatusCode::SERVICE_UNAVAILABLE if contract::busy(&r).is_none() => {
                 (r.status(), Json(json!({"error":"Session unavailable"}))).into_response()
             }
             _ => r,

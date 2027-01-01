@@ -1,99 +1,135 @@
-mod about;
-mod account;
-mod account_links;
+// Modules by the feature that they move with, in the order of docs/architecture.md.
+// Keep the names and the empty lines, so that two moves do not meet in one place.
+
+// The server itself, or several features
 mod activity_stats;
-mod app_fitness;
 mod area_reads;
-mod body_checks;
-mod body_mutations;
+mod file_reads;
+mod home_media;
+mod mobile;
+mod mobile_home;
+mod mobile_settings;
+mod notice_reads;
+mod notice_settings;
+mod preference_mutations;
+mod public;
+mod settings;
+mod telemetry;
+mod training_week;
+mod uploads;
+mod weekly_goals;
+mod writer_db;
+
+// connections
+mod connection_reads;
+mod integration_directory;
+mod oauth_redirect;
+mod removal_mutations;
+mod sync_history;
+
+// books
 mod book_connection;
 mod book_details;
-mod calendar_selection;
+mod book_stats;
 mod catalog_search;
-mod comment_reads;
-mod completions;
-mod connection_reads;
-mod copy_mutations;
-mod custom_exercise_write;
-mod custom_food_write;
-mod day_mutations;
-mod deletion_status;
+mod mobile_books;
+mod reading;
+
+// watching
 mod diary_mutations;
-mod due_tasks;
-mod entry_mutations;
-mod entry_reads;
-mod exercise_reads;
-mod expenditure;
+mod film_credits;
+mod media_reads;
+mod mobile_watching;
+mod mobile_watching_mutations;
+mod screen_search;
+mod screen_titles;
+mod top_picks;
+mod watch_delete;
+mod watch_stats;
+mod watching;
+mod web_watching;
+
+// imports
+mod import_rows;
+mod import_states;
+
+// social
+mod comment_reads;
 mod feed_comments;
 mod feed_page;
 mod feed_reactions;
-mod file_reads;
-mod film_credits;
-mod filter_reads;
+mod friends;
+mod mobile_social;
+mod people_search;
+mod social_reads;
+
+// health
+mod calendar_selection;
+mod health_reads;
+mod place_search;
+mod web_health;
+
+// fitness
+mod app_fitness;
+mod body_checks;
+mod body_mutations;
+mod custom_exercise_write;
+mod exercise_reads;
 mod fitness;
 mod fitness_connections;
 mod fitness_details;
+mod live_editor;
+mod live_workout;
+mod mobile_fitness;
+mod routine_editor;
+mod routine_mutations;
+mod stored_reads;
+mod training_reads;
+mod web_analytics;
+mod workout_delete;
+mod workout_log;
+mod workout_reads;
+
+// nutrition
+mod copy_mutations;
+mod custom_food_write;
+mod day_mutations;
+mod entry_mutations;
+mod entry_reads;
+mod expenditure;
 mod fluid_mutations;
 mod food_details;
 mod food_lookup;
 mod food_search;
-mod friends;
-mod github_reads;
-mod health_reads;
-mod home_media;
-mod import_rows;
-mod import_states;
-mod integration_directory;
-mod live_editor;
-mod live_workout;
 mod log_mutations;
-mod media_reads;
-mod media_stats;
-mod mobile;
-mod mobile_books;
 mod mobile_custom_foods;
-mod mobile_fitness;
-mod mobile_home;
 mod mobile_nutrition;
 mod mobile_nutrition_writes;
-mod mobile_settings;
-mod mobile_social;
-mod mobile_tasks;
-mod mobile_watching;
-mod mobile_watching_mutations;
 mod mutations;
-mod notice_reads;
-mod notice_settings;
 mod nutri_mutations;
 mod nutrition;
 mod nutrition_day;
 mod nutrition_photos;
 mod nutrition_profile;
 mod nutrition_stats;
-mod oauth_redirect;
-mod people_search;
-mod place_search;
 mod portion_mutations;
-mod preference_mutations;
-mod productivity;
-mod public;
-mod reading;
 mod recipe_delete_mutations;
 mod recipe_editor;
 mod recipe_photos;
 mod recipe_preview;
 mod recipe_reads;
-mod removal_mutations;
 mod remove_mutations;
-mod routine_editor;
-mod routine_mutations;
-mod screen_titles;
-mod settings;
 mod sharing_mutations;
-mod social_reads;
 mod staged_photo;
-mod stored_reads;
-mod sync_history;
+mod water;
+
+// productivity
+mod completions;
+mod due_tasks;
+mod filter_reads;
+mod github_reads;
+mod mobile_tasks;
+mod productivity;
 mod task_activity;
 mod task_changes;
 mod task_comments;
@@ -105,35 +141,25 @@ mod task_order_mutations;
 mod task_sync;
 mod task_views;
 mod tasks;
-mod telemetry;
-mod top_picks;
-mod training_reads;
-mod training_week;
-mod uploads;
-mod watch_delete;
-mod watching;
-mod water;
-mod web_analytics;
-mod web_health;
-mod web_watching;
-mod weekly_goals;
-mod workout_delete;
-mod workout_log;
-mod workout_reads;
-mod writer_db;
+
+// identity
+mod about;
+mod account;
+mod account_links;
+mod deletion_status;
 
 // Every module reaches these through the crate root.
 pub(crate) use kamille_platform::{
     database,
+    input::{app_zone, day_for, mobile_day, stats_range, stats_year},
     reply::{ApiError, not_found, web_json},
-    stats_period,
-    zones::{app_zone, day_for, mobile_day, mobile_zone, viewer_zone},
+    zones::{mobile_zone, viewer_zone},
 };
 pub(crate) use kamille_shared::{
     auth::User,
     dates::{calendar_date, iso, time_filter, web_date, zone_shape},
     ids::{mobile_key, parse_uuid},
-    json,
+    json, stats_period,
     text::{js_trim, picture_id, query_number},
     write_auth,
 };
@@ -227,6 +253,11 @@ async fn main() -> Result<(), &'static str> {
         .finish()
         .with(logged())
         .init();
+    #[cfg(feature = "queue-rehearsal")]
+    tracing::warn!(
+        "This is a rehearsal build. Connected services get nothing from it, their requests go to {}",
+        kamille_platform::outside::stand_in()
+    );
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
     // Nothing can send mail before this. Keep it ahead of the routes and workers.
@@ -285,7 +316,7 @@ async fn main() -> Result<(), &'static str> {
         writer
             .clone()
             .map(|w| expenditure::plan_reads::WorkerPlans(pool.clone(), w)),
-        public::FileStore,
+        kamille_platform::files::FileStore,
     )
     .await?;
     let push = kamille_api::jobs::push::start(writer.is_some()).await?;

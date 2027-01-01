@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
+source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -17,13 +19,12 @@ cleanup() {
   fi
   rm -rf -- "$dir"
 }
-trap cleanup EXIT
+at_exit cleanup
 export PGHOST="$dir" PGUSER=postgres PGDATABASE=postgres
-PGPORT=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
-export PGPORT
 bun --no-env-file -e 'console.log(crypto.randomUUID())' > "$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" --auth-local=trust --auth-host=scram-sha-256 -E UTF8 --no-locale >/dev/null
-pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -k $dir -p $PGPORT" -w start || { tail -n 20 "$dir/log" >&2; exit 1; }
+start_postgres "$dir/db" "$dir/log" "-k $dir" env
+export PGPORT=$postgres_port
 migration_url="postgres://postgres:$(cat "$dir/password")@127.0.0.1:$PGPORT/postgres"
 cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 migrator="$PWD/api/target/debug/kamille-migrate"
@@ -193,8 +194,17 @@ SELECT ('19750000-0000-4000-8000-00000000000'||i)::uuid,'cook','Recipe '||i,2,CA
 FROM generate_series(1,3) i;
 INSERT INTO public.recipe_ingredients(recipe_id,position,text,name,food_name,per_100g,grams,calories_kcal,matched,created_at)
 VALUES ('19750000-0000-4000-8000-000000000001',0,'1 cup rice','rice','private match','{}',40,30,true,now());
+-- A meal and a recipe of an account that only uses the website.
+INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('web-photos','Fixture','web-photos@example.invalid',now(),now());
+INSERT INTO public.nutrition_log_entries(id,user_id,local_date,logged_hour,entry_kind,food_name,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,created_at,updated_at)
+ VALUES('19750000-0000-4000-8000-000000000010','web-photos','2026-01-02',11,'quick_add','Soup',200,20,20,4,2,now(),now());
+INSERT INTO public.recipes(id,user_id,name,servings,visibility,created_at,updated_at)
+ VALUES('19750000-0000-4000-8000-000000000011','web-photos','Soup',2,'private',now(),now());
 SQL
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+  storage=(S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic)
+  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
+    scripts/fixture-test.sh kamille-api web_photos_until_erased --features queue-rehearsal --bin kamille-api
+  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
     KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
@@ -223,11 +233,12 @@ CREATE ROLE km_imports_writer LOGIN PASSWORD '$password' IN ROLE kamille_api_wri
 CREATE ROLE km_imports_jobs LOGIN PASSWORD '$password' IN ROLE km_test_worker;
 SQL
   psql -X -v ON_ERROR_STOP=1 -f api/parity/imports.sql
-  redis_port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
+  redis_port=$(free_port)
   printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
   redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
   redis=$!
-  trap 'kill "$redis" 2>/dev/null || true' EXIT
+  stop_redis() { kill "$redis" 2>/dev/null || true; }
+  at_exit stop_redis
   redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
   wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
@@ -240,6 +251,7 @@ SQL
     cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
   # A renamed test would select nothing and still pass.
   grep -Fqx "test $test ... ok" "$dir/imports"
+  finished
 )
 psql -X -v ON_ERROR_STOP=1 -f api/parity/health-batch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/mobile-sync.sql
@@ -271,10 +283,6 @@ BEGIN
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);
 END $verify$;
 SQL
-createdb -T postgres km_todoist_old
-psql -X -v ON_ERROR_STOP=1 -d km_todoist_old -f api/parity/todoist-old-changes.sql
-INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- scripts/fixture-test.sh kamille-api todoist_old_changes --features queue-rehearsal --lib
 createdb -T postgres km_refresh
 psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
 # One test in the library, and the whole module of the API, whatever its tests are called.
@@ -333,6 +341,62 @@ BEGIN
  ASSERT (SELECT access='refused' FROM public.spotify_playlist_reads WHERE playlist_id='z');
 END $verify$;
 SQL
+# What the jobs of each feature ask its services and leave in the database. Run a command on
+# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
+# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
+# service".
+# Usage: jobs_of NAME COMMAND...
+jobs_of() {
+ local name=km_$1_jobs prepared
+ createdb -T postgres "$name"
+ psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
+ SELECT slug,name,'test','oauth',now(),now()
+ FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
+  ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
+SQL
+ for prepared in on off; do
+  DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+   JOBS_OWNER_URL="${migration_url%/*}/$name" \
+   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
+ done
+}
+# Each feature has its place below its name. The names and the empty lines stay, so that two
+# people can add theirs at the same time.
+
+# music
+# The second run is also the one without insights.
+spotify_jobs() {
+ SPOTIFY_INSIGHTS=$DATABASE_PREPARED_STATEMENTS SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
+  scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
+}
+jobs_of spotify spotify_jobs
+
+# connections
+
+# books
+
+# watching
+
+# imports
+
+# social
+
+# health
+
+# fitness
+
+# nutrition
+
+# productivity
+createdb -T postgres km_todoist_old
+psql -X -v ON_ERROR_STOP=1 -d km_todoist_old -f api/parity/todoist-old-changes.sql
+INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
+ scripts/fixture-test.sh kamille-api todoist_old_changes --features queue-rehearsal --lib
+
+# identity
+
+# The round trips of the single services
 createdb -T postgres km_strava
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'
 INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('strava','Fixture','strava@example.invalid',now(),now());
@@ -422,14 +486,15 @@ BEGIN
 END $verify$;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
-# Build before starting the 20-second admission clock on manual mail.
+# Build before the workers and their clocks start.
 (cd api && cargo build --locked -p kamille-api --example queue_probe &&
  cargo test --locked -p kamille-api --bin kamille-api --no-run)
 psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/food-pictures.sql
 PROBE_PUSH_PASSWORD="$push_password" PROBE_PG_PORT="$PGPORT" PROBE_PG_PASSWORD="$worker_password" bun --no-env-file web/scripts/queue-interop.ts
-psql -X -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
-psql -X -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
+# -b shows the statement that failed.
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/maintenance-check.sql
+psql -X -b -v ON_ERROR_STOP=1 -f api/parity/push-check.sql
 
 psql -X -v ON_ERROR_STOP=1 -d km_github <<'SQL'
 DO $test$
@@ -437,7 +502,8 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND sum(count)=4 FROM public.github_activity WHERE kind='commit' AND user_id='gh');
  ASSERT EXISTS(SELECT FROM public.github_activity WHERE repo_id='private' AND count=2);
  ASSERT EXISTS(SELECT FROM public.integration_sync_state WHERE cursor->>'backfillDoneAt' IS NOT NULL AND last_status='ok');
- ASSERT (SELECT count(*)=3 AND bool_and(status='ok') FROM public.integration_sync_runs);
+ ASSERT (SELECT count(*)=3 AND bool_and(r.status='ok') FROM public.integration_sync_runs r
+   JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id='gh');
  ASSERT EXISTS(SELECT FROM public.integration_sync_runs WHERE trigger='manual' AND stats ? 'retryAt');
 END $test$;
 SQL
@@ -450,3 +516,4 @@ BEGIN
  ASSERT EXISTS(SELECT FROM public.hevy_exercise_links WHERE hevy_template_id='777' AND claim_token IS NULL);
 END $verify$;
 SQL
+finished

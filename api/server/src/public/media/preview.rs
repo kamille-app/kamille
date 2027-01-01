@@ -1,5 +1,15 @@
-use super::*;
-use crate::media_reads::Posters;
+use crate::{ApiError, database::PREPARE, parse_uuid, public::Repeat};
+use axum::{
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use kamille_platform::{
+    media_changes::{bad, database, message, missing, unavailable},
+    posters::Posters,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 pub(in crate::public) async fn page(
     reader: &PgPool,
@@ -14,7 +24,7 @@ pub(in crate::public) async fn page(
         Some(
             Posters::load(reader)
                 .await
-                .map_err(IntoResponse::into_response)?,
+                .map_err(|e| ApiError::mobile(e).repeat(Repeat::Safe).into_response())?,
         )
     } else {
         None

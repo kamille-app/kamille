@@ -1,6 +1,10 @@
+use kamille_shared::json::Malformed;
+use sea_orm::{EntityTrait, QueryTrait, Select, sea_query::PostgresQueryBuilder};
+use sea_query_binder::SqlxBinder;
 use sqlx::{
-    ConnectOptions, Connection, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
-    postgres::PgConnectOptions,
+    ConnectOptions, Connection, FromRow, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
+    postgres::{PgArguments, PgConnectOptions, PgRow},
+    query::{Query, QueryAs, QueryScalar},
 };
 use std::{
     borrow::Cow,
@@ -16,6 +20,101 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
         "off" | "0" | "false" | "no"
     )
 });
+
+/// Why something could not be read or saved.
+#[derive(Debug)]
+pub enum Error {
+    /// The database's own error, whole, so that whoever answers the request can
+    /// tell a busy database from a real failure. Its text can hold what a person
+    /// typed, so never log or send it.
+    Database(sqlx::Error),
+    /// The stored data, the key or a setting cannot be used. Waiting does not help.
+    Unusable,
+}
+impl From<sqlx::Error> for Error {
+    fn from(error: sqlx::Error) -> Self {
+        Self::Database(error)
+    }
+}
+impl From<Malformed> for Error {
+    fn from(_: Malformed) -> Self {
+        Self::Unusable
+    }
+}
+
+impl Error {
+    /// Whether waiting may help. See `is_busy`.
+    pub fn is_busy(&self) -> bool {
+        matches!(self, Self::Database(error) if is_busy(error))
+    }
+
+    /// The SQLSTATE, or `BUSY`. Nothing for data that cannot be used.
+    pub fn state(&self) -> Option<Cow<'_, str>> {
+        match self {
+            Self::Database(error) => state(error),
+            Self::Unusable => None,
+        }
+    }
+}
+
+// The four ways of a feature to run SQL. They follow `PREPARE`, which plain
+// SQLx and SeaORM do not. Each runs on a pool, or on `&mut *tx` inside a transaction.
+
+/// The rows of a query that SeaORM builds, so that the compiler checks its columns.
+pub async fn rows<'c, E, T>(db: impl PgExecutor<'c>, select: Select<E>) -> Result<Vec<T>, Error>
+where
+    E: EntityTrait,
+    T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
+{
+    let (sql, values) = select.into_query().build_sqlx(PostgresQueryBuilder);
+    Ok(sqlx::query_as_with(&sql, values)
+        .persistent(*PREPARE)
+        .fetch_all(db)
+        .await?)
+}
+
+/// SQL with one column, such as an SQL function with one answer.
+/// ```
+/// # use kamille_platform::database::scalar;
+/// let _ = scalar::<Option<bool>>("SELECT public.changed($1)");
+/// ```
+/// Use `command` for an answer that does not matter. `()` would compile, run the
+/// function and then fail, unless it returns `void`. So it does not compile:
+/// ```compile_fail
+/// # use kamille_platform::database::scalar;
+/// let _ = scalar::<()>("SELECT public.changed($1)");
+/// ```
+pub fn scalar<'q, T>(sql: &'q str) -> QueryScalar<'q, Postgres, T, PgArguments>
+where
+    (T,): for<'r> FromRow<'r, PgRow>,
+{
+    const { assert!(size_of::<T>() > 0, "use command() to ignore an answer") };
+    sqlx::query_scalar(sql).persistent(*PREPARE)
+}
+
+/// SQL whose answer does not matter, whatever it is. Run it with `execute`.
+pub fn command(sql: &str) -> Query<'_, Postgres, PgArguments> {
+    sqlx::query(sql).persistent(*PREPARE)
+}
+
+/// SQL with several columns, as a tuple or a struct with `FromRow`. A function that
+/// returns a table needs `SELECT * FROM`.
+pub fn record<'q, T>(sql: &'q str) -> QueryAs<'q, Postgres, T, PgArguments>
+where
+    T: for<'r> FromRow<'r, PgRow>,
+{
+    sqlx::query_as(sql).persistent(*PREPARE)
+}
+
+/// Log that a query failed, without SQL, values or connection details.
+pub fn log(error: &sqlx::Error) {
+    let code = error.as_database_error().and_then(|e| e.code());
+    tracing::error!(
+        sql_state = code.as_deref().unwrap_or("unavailable"),
+        waited_for = waited_for(error),
+        "database read failed"
+    );
+}
 
 /// Whether a statement only waited too long: for a connection, for a lock
 /// (`55P03`), or until PostgreSQL ended it (`57014`). It saved nothing, and the
@@ -168,3 +267,8 @@ pub async fn ready(db: impl PgExecutor<'_>) -> sqlx::Result<bool> {
     .await?;
     Ok(ready)
 }
+
+#[cfg(test)]
+mod entities;
+#[cfg(test)]
+mod tests;

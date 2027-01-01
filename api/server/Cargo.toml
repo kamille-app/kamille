@@ -8,10 +8,33 @@ license = "AGPL-3.0-only"
 
 [features]
 # Only scripts/queue-maintenance.sh prepares the isolated worker database.
-queue-rehearsal = []
+queue-rehearsal = [
+  "kamille-books/queue-rehearsal",
+  "kamille-connections/queue-rehearsal",
+  "kamille-fitness/queue-rehearsal",
+  "kamille-health/queue-rehearsal",
+  "kamille-identity/queue-rehearsal",
+  "kamille-imports/queue-rehearsal",
+  "kamille-music/queue-rehearsal",
+  "kamille-nutrition/queue-rehearsal",
+  "kamille-platform/queue-rehearsal",
+  "kamille-productivity/queue-rehearsal",
+  "kamille-social/queue-rehearsal",
+  "kamille-watching/queue-rehearsal",
+]
 
 [dependencies]
+kamille-books = { workspace = true }
+kamille-connections = { workspace = true }
+kamille-fitness = { workspace = true }
+kamille-health = { workspace = true }
+kamille-identity = { workspace = true }
+kamille-imports = { workspace = true }
 kamille-music = { workspace = true }
+kamille-nutrition = { workspace = true }
+kamille-productivity = { workspace = true }
+kamille-social = { workspace = true }
+kamille-watching = { workspace = true }
 kamille-platform = { workspace = true }
 kamille-shared = { workspace = true }
 askama = { version = "0.15", default-features = false, features = ["derive", "std", "urlencode"] }
@@ -19,15 +42,12 @@ icu_collator = "2.4"
 chacha20poly1305 = "0.10"
 scraper = { version = "0.25", default-features = false }
 html5ever = "0.36"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
-webp = { version = "0.3", default-features = false }
+image = { workspace = true }
 ring = { workspace = true }
-aws-sigv4 = "1.7.2"
-aws-credential-types = "1"
-ipnet = "2"
+ipnet = { workspace = true }
 rand = "0.8"
 url = { workspace = true }
-sea-orm = { version = "1.1.20", default-features = false, features = ["macros", "with-chrono", "sqlx-postgres", "runtime-tokio-rustls"] }
+sea-orm = { workspace = true }
 hmac = "0.12"
 percent-encoding = "2"
 scrypt = { version = "0.11", default-features = false }

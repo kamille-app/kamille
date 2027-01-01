@@ -195,7 +195,67 @@ BEGIN
  EXECUTE format('LOCK TABLE public.%I IN ACCESS EXCLUSIVE MODE',place);
 END $$;
 REVOKE ALL ON FUNCTION sharing_test.hold(text) FROM PUBLIC;
+-- Makes the deletions without an outcome older.
+CREATE FUNCTION sharing_test.age_deletions(by interval) RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH aged AS (UPDATE kamille_auth.erasures SET created_at=created_at-by WHERE outcome IS NULL RETURNING 1)
+ SELECT count(*) FROM aged
+$$;
+REVOKE ALL ON FUNCTION sharing_test.age_deletions(interval) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.age_deletions(interval) TO kamille_parity_auth;
 GRANT EXECUTE ON FUNCTION sharing_test.hold(text) TO kamille_parity_auth;
+-- Keeps changes of a table waiting in the same way. Reading it still works.
+CREATE FUNCTION sharing_test.hold_changes(place text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ EXECUTE format('LOCK TABLE public.%I IN SHARE MODE',place);
+END $$;
+REVOKE ALL ON FUNCTION sharing_test.hold_changes(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.hold_changes(text) TO kamille_parity_auth;
+-- Everything an account has in the tables of `busy_people.rs`, `busy_media.rs` and
+-- `busy_week.rs`, to compare. What others did to it is in there too: its notifications, and what the
+-- worker would make notifications of. It stays, because the worker of these tests has a
+-- database of its own (api/parity/ci.sh).
+CREATE FUNCTION sharing_test.owned(person text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE
+ place record;
+ part jsonb;
+ result jsonb:='{}';
+BEGIN
+ FOR place IN SELECT * FROM (VALUES
+  ('activities','user_id'),('activity_comments','user_id'),('activity_likes','user_id'),
+  ('api_idempotency_keys','user_id'),('bowel_movements','user_id'),('follow_requests','follower_id'),('follows','follower_id'),
+  ('kamille_api_media_jobs','user_id'),('kamille_api_social_effects','recipient_id'),
+  ('notifications','user_id'),('push_devices','user_id'),('reading_entries','user_id'),
+  ('reading_imports','user_id'),('reading_sessions','user_id'),('storage_files','user_id'),('user','id'),
+  ('user_blocks','blocker_id'),('user_preferences','user_id'),('user_reports','reporter_id'),
+  ('user_social_settings','user_id'),('watch_entries','user_id'),('watch_logs','user_id'),
+  ('watching_imports','user_id'),('weather_locations','user_id')) t(name,owner) LOOP
+  EXECUTE format('SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)),''[]'') FROM public.%I t WHERE %I=$1',place.name,place.owner)
+    INTO part USING person;
+  result:=result||jsonb_build_object(place.name,part);
+ END LOOP;
+ RETURN result;
+END $$;
+REVOKE ALL ON FUNCTION sharing_test.owned(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.owned(text) TO kamille_parity_auth;
+-- Friends without a request, because those to one person have a limit.
+CREATE FUNCTION sharing_test.befriend(a text,b text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ INSERT INTO public.follows(follower_id,followed_id,created_at,updated_at) VALUES (a,b,now(),now()),(b,a,now(),now())
+$$;
+REVOKE ALL ON FUNCTION sharing_test.befriend(text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.befriend(text,text) TO kamille_parity_auth;
+-- An import of films that waits to be started, without any film.
+CREATE FUNCTION sharing_test.film_import(person text) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ INSERT INTO public.watching_imports(user_id,status,counts,file_name,created_at,updated_at)
+  VALUES(person,'preview','{}','films.zip',now(),now()) RETURNING id
+$$;
+REVOKE ALL ON FUNCTION sharing_test.film_import(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.film_import(text) TO kamille_parity_auth;
+-- Makes an upload, and a check of it that began, older.
+CREATE FUNCTION sharing_test.age_upload(file uuid,by interval) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ UPDATE public.storage_files SET created_at=created_at-by,updated_at=updated_at-by WHERE id=file
+$$;
+REVOKE ALL ON FUNCTION sharing_test.age_upload(uuid,interval) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.age_upload(uuid,interval) TO kamille_parity_auth;
 -- A list with a section, and one task of someone else, for the order of tasks.
 INSERT INTO public.task_projects(id,user_id,name,created_at,updated_at) VALUES
  ('d1000000-0000-4000-8000-000000000002','sharing-owner','List',now(),now()),

@@ -7,7 +7,7 @@ license = "AGPL-3.0-only"
 
 [features]
 # Only scripts/queue-maintenance.sh prepares the isolated worker database.
-queue-rehearsal = []
+queue-rehearsal = ["kamille-platform/queue-rehearsal"]
 
 [dependencies]
 kamille-platform = { workspace = true }
@@ -17,15 +17,17 @@ base64 = { workspace = true }
 chrono = { workspace = true }
 regex = { workspace = true }
 reqwest = { workspace = true }
+sea-orm = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sqlx = { workspace = true }
 tokio = { workspace = true, features = ["time"] }
+tracing = { workspace = true }
 unicode-normalization = { workspace = true }
 url = { workspace = true }
 uuid = { workspace = true }
 
 [dev-dependencies]
 kamille-platform = { workspace = true, features = ["test-sessions"] }
-tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "test-util"] }
 tower = { workspace = true }

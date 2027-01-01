@@ -1837,8 +1837,10 @@ its route, elevation and photos, for one that was changed there. What it had is 
   about 10 seconds instead.
 - **429** after 10 in 15 minutes, for all workouts together. Strava allows Kamille as a whole only so
   many requests, so do this only when the person asks.
-- **503** `unavailable`: Strava did not answer, or asked Kamille to slow down. Nothing goes on; the
-  person can [try again later](../api-v1.md#when-a-503-says-when).
+- **503** `unavailable`: Strava did not answer or asked Kamille to slow down, or Kamille is busy.
+  The refresh can have begun and go on by itself, so load the workout again after about 10 seconds.
+  If nothing is new after a minute, the person can
+  [try again](../api-v1.md#when-a-503-says-when).
 
 ## Changing routines
 
@@ -2021,15 +2023,15 @@ upload would store the photo twice.
 
 No body. It can take a few seconds. Doing it again is safe. **200** with `{ "id": "..." }`.
 
-| Status | `code`           | What to do                                                                                                                                                        |
-| ------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 404    | `not_found`      | No such upload. Give up                                                                                                                                           |
-| 409    | `not_uploaded`   | Send the file, then complete it again                                                                                                                             |
-| 409    | `in_progress`    | It is still being checked, also when that takes over 7 seconds. Wait a few seconds, then complete it again. After a restart of the server this can take 2 minutes |
-| 409    | `upload_expired` | Too late. Start a new upload                                                                                                                                      |
-| 422    | `photo_rejected` | The file was refused, now or while the app got `in_progress`. Show `message`, and ask for another photo                                                           |
-| 429    | `rate_limited`   | More than 120 in an hour. Wait `Retry-After` seconds                                                                                                              |
-| 503    | `unavailable`    | Wait a few seconds, then complete it again. The file is still there                                                                                               |
+| Status | `code`           | What to do                                                                                                                                                                                  |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 404    | `not_found`      | No such upload. Give up                                                                                                                                                                     |
+| 409    | `not_uploaded`   | Send the file, then complete it again                                                                                                                                                       |
+| 409    | `in_progress`    | It is still being checked, also when that takes over 7 seconds. Wait a few seconds, then complete it again. After a restart of the server, or when Kamille is busy, this can take 2 minutes |
+| 409    | `upload_expired` | Too late. Start a new upload                                                                                                                                                                |
+| 422    | `photo_rejected` | The file was refused, now or while the app got `in_progress`. Show `message`, and ask for another photo                                                                                     |
+| 429    | `rate_limited`   | More than 120 in an hour. Wait `Retry-After` seconds                                                                                                                                        |
+| 503    | `unavailable`    | Wait a few seconds, then complete it again. The file is still there                                                                                                                         |
 
 `error.reason` of `photo_rejected` is one of those of a [meal photo](nutrition.md#why-a-photo-is-refused).
 

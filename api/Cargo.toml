@@ -6,7 +6,17 @@ resolver = "3"
 # their own crates. The rest stay with their crate. Each crate names the Tokio
 # features it needs, because kamille-shared may not use all of them.
 [workspace.dependencies]
+kamille-books = { path = "crates/books" }
+kamille-connections = { path = "crates/connections" }
+kamille-fitness = { path = "crates/fitness" }
+kamille-health = { path = "crates/health" }
+kamille-identity = { path = "crates/identity" }
+kamille-imports = { path = "crates/imports" }
 kamille-music = { path = "crates/music" }
+kamille-nutrition = { path = "crates/nutrition" }
+kamille-productivity = { path = "crates/productivity" }
+kamille-social = { path = "crates/social" }
+kamille-watching = { path = "crates/watching" }
 kamille-platform = { path = "crates/platform" }
 kamille-shared = { path = "crates/shared" }
 axum = "0.8"
@@ -17,6 +27,13 @@ hickory-resolver = { version = "0.26.4", default-features = false, features = [
   "system-config",
   "tokio",
 ] }
+image = { version = "0.25.10", default-features = false, features = [
+  "jpeg",
+  "png",
+  "webp",
+  "gif",
+] }
+ipnet = "2"
 regex = "1"
 reqwest = { version = "0.12", default-features = false, features = [
   "rustls-tls",
@@ -24,6 +41,17 @@ reqwest = { version = "0.12", default-features = false, features = [
   "http2",
 ] }
 ring = "0.17"
+sea-orm = { version = "1.1.20", default-features = false, features = [
+  "macros",
+  "with-chrono",
+  "sqlx-postgres",
+  "runtime-tokio-rustls",
+] }
+# Hands SeaORM's queries to SQLx. Keep it at the version that SeaORM uses.
+sea-query-binder = { version = "0.7", default-features = false, features = [
+  "sqlx-postgres",
+  "with-chrono",
+] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip", "raw_value"] }
 sha2 = "0.10"

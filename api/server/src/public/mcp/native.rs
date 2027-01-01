@@ -10,7 +10,7 @@ mod whoop;
 mod workouts;
 use super::*;
 use crate::database::{BUSY, state};
-use kamille_api::jobs::catalogue::Catalogue;
+use kamille_platform::catalogue::Catalogue;
 use std::sync::LazyLock;
 static CATALOG: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("catalog.json")).unwrap());
@@ -202,6 +202,17 @@ pub(super) async fn serve(
 fn refused(message: &str) -> Value {
     json!({"isError":true,"content":[{"type":"text","text":message}]})
 }
+/// The refusal of a database function, in its words. Each has its own for a
+/// reused ID, and none of them says how to repeat a call.
+fn reported(message: &str) -> Value {
+    let reused = message.starts_with("Request ID already used")
+        || message == "Send a new clientRequestId for a different entry.";
+    refused(if reused {
+        crate::public::contract::REUSED_ID
+    } else {
+        message
+    })
+}
 
 async fn answer(
     reader: Option<&PgPool>,
@@ -381,5 +392,25 @@ async fn localize(db: &PgPool, zone: &str, data: &mut Value) {
                     .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reused_id_is_refused_in_one_way() {
+        for message in [
+            "Request ID already used for another check-in.",
+            "Request ID already used for another activity.",
+            "Request ID already used for a different watch change.",
+            "Send a new clientRequestId for a different entry.",
+        ] {
+            let told = reported(message);
+            assert_eq!(told, refused(crate::public::contract::REUSED_ID));
+        }
+        let other = "Title not found.";
+        assert_eq!(reported(other), refused(other));
     }
 }

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Accept no external database URL or credentials. With --local or --direct-only create
-# an isolated local cluster, otherwise use only the disposable CI service.
+# Accept no external database URL or credentials. Everything runs on a cluster, a Redis
+# and ports of this run alone, so several checkouts can run this at the same time.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/wait-ready.sh
+source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -27,35 +29,32 @@ cleanup() {
   fi
   rm -rf -- "$scratch"
 }
-trap cleanup EXIT
-db=127.0.0.1:55432/kamille_api_test
-if [[ $# == 1 && ( $1 == --direct-only || $1 == --local ) ]]; then
-  [[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
-  owner_password=$("${clean[@]}" openssl rand -hex 24)
-  printf '%s\n' "$owner_password" >"$scratch/password"
-  "${clean[@]}" initdb -U kamille_parity_owner -D "$scratch/data" --no-locale --encoding=UTF8 \
-    -A scram-sha-256 --pwfile="$scratch/password"
-  "${clean[@]}" pg_ctl -D "$scratch/data" -l "$scratch/postgres.log" \
-    -o "-k $scratch -p 55432 -h 127.0.0.1" -w start || { tail -n 10 "$scratch/postgres.log" >&2; exit 1; }
-  "${clean[@]}" PGPASSWORD="$owner_password" createdb -w -h "$scratch" -p 55432 -U kamille_parity_owner kamille_api_test
-  owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
-elif [[ $# == 0 && ${CI:-} == true && ${GITHUB_ACTIONS:-} == true ]]; then
-  owner_password=parity-test-only
-  owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
-else
-  echo "Run with --local (full suite) or --direct-only locally, or without arguments in the Rust API CI job." >&2
+at_exit cleanup
+if [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
+  echo "Run with --local (full suite) or --direct-only." >&2
   exit 1
 fi
+[[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
+owner_password=$("${clean[@]}" openssl rand -hex 24)
+printf '%s\n' "$owner_password" >"$scratch/password"
+"${clean[@]}" initdb -U kamille_parity_owner -D "$scratch/data" --no-locale --encoding=UTF8 \
+  -A scram-sha-256 --pwfile="$scratch/password"
+start_postgres "$scratch/data" "$scratch/postgres.log" "-k $scratch" "${clean[@]}"
+"${clean[@]}" PGPASSWORD="$owner_password" createdb -w -h "$scratch" -p "$postgres_port" -U kamille_parity_owner kamille_api_test
+db=127.0.0.1:$postgres_port/kamille_api_test
+owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
+# The tests connect to this cluster, each with the login it needs.
+clean+=("PARITY_DB_PORT=$postgres_port")
 psql_ci=("${clean[@]}" PGCONNECT_TIMEOUT=5 psql -X -w -v ON_ERROR_STOP=1)
 owner=("${psql_ci[@]}" -d "$owner_url")
 
-# Fail before DDL if the port is occupied by a different or reused database.
+# Fail before DDL if this is a different or reused database.
 fresh=$("${owner[@]}" -At <<'SQL'
 SELECT current_database() = 'kamille_api_test'
    AND current_user = 'kamille_parity_owner'
    AND current_setting('server_version_num')::int / 10000 = 16
    AND to_regnamespace('kamille_auth') IS NULL
-   AND NOT EXISTS (SELECT FROM pg_database WHERE datname='kamille_parity_jobs')
+   AND NOT EXISTS (SELECT FROM pg_database WHERE datname IN ('kamille_parity_jobs','kamille_parity_connections'))
    AND NOT EXISTS (SELECT FROM pg_roles WHERE starts_with(rolname, 'kamille_parity_') AND rolname<>current_user)
    AND NOT EXISTS (SELECT 1 FROM pg_class WHERE relnamespace = 'public'::regnamespace)
    AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname IN (
@@ -64,7 +63,7 @@ SELECT current_database() = 'kamille_api_test'
 SQL
 )
 if [[ $fresh != t ]]; then
-  echo "Expected a fresh Postgres 16 CI database." >&2
+  echo "Expected a fresh Postgres 16 database." >&2
   exit 1
 fi
 
@@ -78,8 +77,11 @@ push_password=$("${clean[@]}" openssl rand -hex 24)
 CREATE ROLE kamille_parity_jobs LOGIN PASSWORD :'jobs';
 CREATE ROLE kamille_parity_push LOGIN PASSWORD :'push';
 CREATE DATABASE kamille_parity_jobs TEMPLATE kamille_api_test;
+CREATE DATABASE kamille_parity_connections TEMPLATE kamille_api_test;
 SQL
-"${psql_ci[@]}" -d "${owner_url%/*}/kamille_parity_jobs" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+for name in kamille_parity_jobs kamille_parity_connections; do
+  "${psql_ci[@]}" -d "${owner_url%/*}/$name" -v jobs_role=kamille_parity_jobs -v push_role=kamille_parity_push -f api/grants/jobs.sql
+done
 "${clean[@]}" bun --no-env-file api/grants.ts | "${owner[@]}"
 "${clean[@]}" bun --no-env-file api/writer-grants.ts | "${owner[@]}"
 
@@ -151,7 +153,9 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
 "${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
-"${owner[@]}" -f api/server/tests/direct/music_answers.sql
+for file in api/server/tests/direct/*_answers.sql; do
+  "${owner[@]}" -f "$file"
+done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
@@ -190,8 +194,8 @@ SQL
 # Compile once, before the time-sensitive fixtures. Execute only artifacts
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
-cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal \
-  --bin kamille-api --lib --test public_api --test native_auth \
+cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
+  --bin kamille-api --lib --test '*' \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
   "${clean[@]}" bun --no-env-file -e '
@@ -204,6 +208,7 @@ test_binary() {
 }
 public_test=$(test_binary public_api)
 identity_test=$(test_binary native_auth)
+connections_test=$(test_binary connections)
 library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
@@ -217,6 +222,10 @@ require_test() {
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$identity_test" existing_credentials
+require_test "$connections_test" a_sync_is_one_job
+require_test "$connections_test" a_disconnect_removes_what_is_promised
+require_test "$connections_test" callbacks::a_connection_is_made_once
+require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced
@@ -232,12 +241,64 @@ require_test "$parser_test" public::media::imports::letterboxd::tests::letterbox
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
+# Each feature with stored answers has a test that compares them.
+for file in api/server/tests/direct/*_answers.*; do
+  name=$(basename "${file%_answers.*}")
+  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
+done
+# The ignored tests of every crate beside the server. Those of the library in a module
+# `database` run here, before the API changes a row of the fixtures. Any other one has to
+# be in the queue rehearsal, and one of the folder `tests` with `--test FILE`. The names
+# come from the built tests, and their number has to be the one in the source. So no
+# crate can have a test that nothing runs.
+crate_tests() {
+  "${clean[@]}" bun --no-env-file -e '
+    const rows = (await Bun.stdin.text()).trim().split("\n").map(line => JSON.parse(line));
+    for (const r of rows)
+      if (r.reason === "compiler-artifact" && r.profile.test && r.executable &&
+        r.target.src_path.includes(`/api/crates/${process.argv[1]}/tests/`))
+        console.log(r.target.name, r.executable);
+  ' "$1" <"$scratch/build.jsonl"
+}
+ignored_tests() { "${clean[@]}" "$1" --ignored --list | sed -n 's/: test$//p'; }
+marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null || true; } | wc -l; }
+# Each command of the rehearsal in one line, without those that are commented out.
+rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
+rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
+for folder in api/crates/*/; do
+  crate=$(basename "$folder")
+  feature_test=$(test_binary "kamille_$crate")
+  ignored=$(ignored_tests "$feature_test")
+  if (( $(grep -c . <<<"$ignored") != $(marked "${folder}src") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] than its library has: $ignored" >&2
+    exit 1
+  fi
+  for name in $ignored; do
+    [[ ::$name == *::database::* ]] || rehearsed "$crate ${name##*::}" ||
+      { echo "No script runs $name of kamille-$crate. Move it into a module named database." >&2; exit 1; }
+  done
+  outside=0
+  while read -r file binary; do
+    for name in $(ignored_tests "$binary"); do
+      outside=$((outside + 1))
+      rehearsed "$crate $name( .*)? --test $file" ||
+        { echo "No script runs $name in tests/$file.rs of kamille-$crate." >&2; exit 1; }
+    done
+  done < <(crate_tests "$crate")
+  if (( outside != $(marked "${folder}tests") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] in tests/ than were built: $outside" >&2
+    exit 1
+  fi
+  [[ $'\n'$ignored == *[$'\n':]database::* ]] || continue
+  for prepared in on off; do
+    scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
+      DATABASE_PREPARED_STATEMENTS=$prepared "$feature_test" --ignored database::
+  done
+done
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)
-redis_port=$("${clean[@]}" bun --no-env-file -e '
-  const s = Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}});
-  console.log(s.port); s.stop()')
+redis_port=$(free_port)
 printf 'requirepass %s\n' "$redis_password" >"$scratch/redis.conf"
 "${clean[@]}" redis-server "$scratch/redis.conf" --bind 127.0.0.1 --port "$redis_port" \
   --dir "$scratch" --save '' --appendonly no >"$scratch/redis.log" 2>&1 &
@@ -260,10 +321,22 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
+  PARITY_API_PORT="$(free_port)" PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
 touch "$scratch/done"
 wait "$runner"
 runner=
+# The connected services, with a stand-in for each, in a database without other fixtures.
+connections_url="${owner_url%/*}/kamille_parity_connections"
+for grants in api/grants.ts api/writer-grants.ts; do
+  "${clean[@]}" bun --no-env-file "$grants" | "${psql_ci[@]}" -d "$connections_url"
+done
+"${psql_ci[@]}" -d "$connections_url" -f api/grants/auth.sql
+scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
+  AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
+  WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
+  PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
+  PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$scratch/kamille-api" \
+  "$connections_test" --ignored --test-threads=1
 # The synthetic consumer has stopped. The unlink should time out locally.
 "${owner[@]}" <<'SQL'
 SET timezone='UTC';
@@ -325,14 +398,13 @@ scripts/ran-tests.sh "${auth_test[@]}" "$library_test" --ignored identity::passw
 scripts/ran-tests.sh "${auth_test[@]}" "$identity_test" --ignored
 
 if [[ ${1:-} == --direct-only ]]; then
+  finished
   exit 0
 fi
 
 # Exercise live readiness on the public router. This pass intentionally runs
 # without workers, keeping the worker heartbeat fresh between fault injections.
-# The port is below those that a system gives to outgoing connections. Linux
-# refuses a listener on a port that such a connection had within the last minute.
-port=18080
+port=$(free_port)
 base="http://127.0.0.1:$port"
 server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
@@ -559,3 +631,4 @@ SQL
   assert_ready 200
 done
 echo "Verified that a hanging readiness check frees its connection"
+finished

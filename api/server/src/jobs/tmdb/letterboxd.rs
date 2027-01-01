@@ -1,11 +1,11 @@
 //! Match external diary identity first. A search is only a suggestion unless
 //! it yields a single movie with the requested title and year.
-use super::{cut, date, get, id, path, rows, text};
+use super::{cut, get, hits, id, rows};
 use bullmq::{
     Job, Queue,
     types::{BackoffStrategy, RemoveOnFinish},
 };
-use chrono::{Datelike, NaiveDateTime};
+use chrono::NaiveDateTime;
 use kamille_platform::settings::{self, Tmdb};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -46,21 +46,6 @@ fn known(f: &Value) -> Option<Value> {
         return Some(first["id"].clone());
     }
     f["exact"].as_str().map(|s| json!(s))
-}
-pub(super) fn hits(body: &Value, kind: Option<&str>) -> Result<Vec<Value>, ()> {
-    let mut seen = HashSet::new();
-    Ok(body["results"].as_array().ok_or(())?.iter().take(40).filter_map(|r|{
-        let ty=kind.or(r["media_type"].as_str())?;
-        if !matches!(ty,"movie"|"tv")||r["adult"]==true||(!r["media_type"].is_null()&&r["media_type"]!=ty){return None}
-        let tmdb=id(&r["id"])?;
-        let (name,original,released)=if ty=="tv"{("name","original_name","first_air_date")}else{("title","original_title","release_date")};
-        let title=text(&r[name],500)?;
-        let day=date(&r[released]).filter(|d|d.year()<=3000);
-        if !seen.insert((ty,tmdb)){return None}
-        Some(json!({"kind":ty,"title":title,"original":text(&r[original],500),"year":day.map(|d|d.year()),"date":day,
-                "tmdb":tmdb,"overview":text(&r["overview"],4000),"language":text(&r["original_language"],20),
-                "poster":path(&r["poster_path"]),"backdrop":path(&r["backdrop_path"])}))
-    }).collect())
 }
 async fn search(f: &Value, access: &Tmdb) -> Result<Vec<Value>, ()> {
     let name = cut(f["title"].as_str().unwrap_or("").trim(), 200);
@@ -200,7 +185,7 @@ impl Import<'_> {
             return Ok(json!({"skipped":true}));
         };
         if v["alert"].is_object()
-            && super::super::social::alert(self.push, &v["alert"])
+            && super::super::push::alert(self.push, &v["alert"])
                 .await
                 .is_err()
         {

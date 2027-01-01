@@ -68,7 +68,7 @@ pub(super) async fn run(
     if log && prepare(&mut args).is_none() {
         return refused("Check the measurement values, units and names. Send each name once.");
     }
-    let Ok(mut data) = sqlx::query_scalar::<_, Value>(
+    let data = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_connector_measurements($1,$2,$3)",
     )
     .bind(hash)
@@ -76,12 +76,15 @@ pub(super) async fn run(
     .bind(args)
     .persistent(*crate::database::PREPARE)
     .fetch_one(db)
-    .await
-    else {
-        return refused("Check the date and measurement values.");
+    .await;
+    let mut data = match data {
+        Ok(data) => data,
+        // One statement, and a clientRequestId saves a check-in only once.
+        Err(e) if state(&e).as_deref() == Some(BUSY) => return Repeat::Safe.tool(),
+        Err(_) => return refused("Check the date and measurement values."),
     };
     if let Some(err) = data["error"].as_str() {
-        return refused(err);
+        return reported(err);
     }
     let imperial = account.profile["weightUnit"] == "lbs";
     let msg = if log {

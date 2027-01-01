@@ -1,16 +1,35 @@
-use super::*;
-use axum::extract::{Path, Query};
-use kamille_api::jobs::catalogue::{Catalogue, Error};
+use crate::{
+    database::PREPARE,
+    parse_uuid,
+    public::{Contract, Repeat},
+    screen_search, web_watching,
+};
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use kamille_api::jobs::screen_catalogue;
+use kamille_platform::{
+    catalogue::{Catalogue, Error},
+    media_changes::{database, invalid, message, missing, positive, unavailable},
+    media_jobs,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
 use std::{
     collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
+use uuid::Uuid;
 
 pub(super) fn error(e: Error) -> Response {
     match e {
         Error::Missing => missing("Title not found"),
         Error::Busy => message(StatusCode::TOO_MANY_REQUESTS, "Too many requests"),
+        Error::Waited => Contract::Web.busy(Repeat::Safe),
         _ => unavailable(),
     }
 }
@@ -75,13 +94,17 @@ pub(in crate::public) async fn episodes(
     .bind(title).persistent(*PREPARE).fetch_optional(reader).await.map_err(database)?.ok_or_else(||missing("Title not found"))?;
     if !detail {
         check(reader, user).await?;
-        native.title("tv", tmdb, Some(title)).await.map_err(error)?;
+        screen_catalogue::title(native, "tv", tmdb, Some(title))
+            .await
+            .map_err(error)?;
     }
     let stored=sqlx::query_scalar::<_,i32>("SELECT season_number FROM public.screen_seasons WHERE title_id=$1 AND episodes_fetched_at IS NULL AND season_number=ANY($2) ORDER BY season_number")
        .bind(title).bind(seasons.iter().map(|n|*n as i32).collect::<Vec<_>>()).persistent(*PREPARE).fetch_all(reader).await.map_err(database)?;
     for n in stored {
         check(reader, user).await?;
-        native.episodes(title, tmdb, n).await.map_err(error)?;
+        screen_catalogue::episodes(native, title, tmdb, n)
+            .await
+            .map_err(error)?;
     }
     Ok(())
 }
@@ -95,12 +118,14 @@ pub(in crate::public) async fn results(
     year: Option<i32>,
 ) -> Result<(&'static str, Vec<Value>), Response> {
     let now = chrono::Utc::now().naive_utc();
-    let local = catalog_search::cached_screens(reader, q, kind, now, year)
+    let local = screen_search::cached_screens(reader, q, kind, now, year)
         .await
         .map_err(IntoResponse::into_response)?;
     let remote = async {
         check(reader, user).await?;
-        let hits = native.screens(q, kind, year).await.map_err(error)?;
+        let hits = screen_catalogue::screens(native, q, kind, year)
+            .await
+            .map_err(error)?;
         // Keep TMDB order. Read the stored version so a search cannot
         // replace full detail or change a diary's stable title identity.
         let sql = format!(
@@ -172,7 +197,7 @@ pub(super) async fn read(
             .map_err(IntoResponse::into_response)?
             .is_none()
         {
-            jobs::queue(writer, user, "refresh-images", json!({})).await?;
+            media_jobs::queue(writer, user, "refresh-images", json!({})).await?;
         }
         if action == "search-screens" {
             return search(reader, native, user, d).await;
@@ -185,7 +210,7 @@ pub(super) async fn read(
         // A failed or already leased refresh still serves the verified
         // cached credits with complete=false.
         if check(reader, user).await.is_ok() {
-            let _ = native.person(id, person).await;
+            let _ = screen_catalogue::person(native, id, person).await;
         }
         return crate::film_credits::cached_filmography(
             reader.clone(),
@@ -207,7 +232,7 @@ pub(super) async fn read(
     .ok_or_else(|| missing("Title not found"))?;
     if action == "movie-credits" {
         if check(reader, user).await.is_ok() {
-            let _ = native.title("movie", key, Some(id)).await;
+            let _ = screen_catalogue::title(native, "movie", key, Some(id)).await;
         }
         return crate::film_credits::credits(
             State(reader.clone()),
@@ -219,13 +244,15 @@ pub(super) async fn read(
     }
     if !known {
         check(reader, user).await?;
-        native.title(&kind, key, Some(id)).await.map_err(error)?;
+        screen_catalogue::title(native, &kind, key, Some(id))
+            .await
+            .map_err(error)?;
     } else {
         // Cache first on refresh. The selected title may have no follower.
         let native = native.clone();
         if check(reader, user).await.is_ok() {
             tokio::spawn(async move {
-                let _ = native.title(&kind, key, Some(id)).await;
+                let _ = screen_catalogue::title(&native, &kind, key, Some(id)).await;
             });
         }
     }

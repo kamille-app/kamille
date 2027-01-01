@@ -20,8 +20,9 @@ pub(crate) use kamille_platform::origin::app_origin;
 use crate::{
     ApiError, User, js_trim,
     pagination::{invalid, param},
-    stats_period::Range,
+    stats_range,
 };
+use kamille_platform::connections;
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -38,24 +39,33 @@ fn iso(time: NaiveDateTime) -> String {
 // view exposes neither the stored error nor any provider identifiers or keys.
 async fn connection(pool: &PgPool, user: &str, _native: bool) -> Result<Option<Value>, ApiError> {
     if _native {
-        return crate::public::app_fitness::whoop(pool, user)
+        let whoop = connections::connections(pool, user, &["whoop"])
             .await
-            .map(Some);
+            .map_err(ApiError::mobile)?;
+        return whoop
+            .first()
+            .map(|w| Some(w.brief()))
+            .ok_or(ApiError::Mobile);
     }
-    let row = sqlx::query_as::<_, (String, bool, Option<String>, Option<NaiveDateTime>, bool)>(
-        "SELECT p.display_name, p.enabled, a.status, a.last_synced_at, coalesce(a.needs_bun, false)
-           FROM integration_providers p
-           LEFT JOIN public.kamille_api_mobile_whoop a ON a.user_id = $1
-          WHERE p.slug = 'whoop' AND p.deleted_at IS NULL",
+    let Some(whoop) = connections::provider(pool, "whoop")
+        .await
+        .map_err(ApiError::mobile)?
+    else {
+        return Ok(None);
+    };
+    let row = sqlx::query_as::<_, (Option<String>, Option<NaiveDateTime>, bool)>(
+        "SELECT status, last_synced_at, needs_bun FROM public.kamille_api_mobile_whoop
+          WHERE user_id = $1",
     )
     .bind(user)
     .persistent(*crate::database::PREPARE)
     .fetch_optional(pool)
     .await
     .map_err(ApiError::mobile)?;
-    let Some((name, enabled, status, synced, false)) = row else {
+    let (status, synced, false) = row.unwrap_or_default() else {
         return Ok(None);
     };
+    let (name, enabled) = (whoop.display_name, whoop.enabled);
     let (state, last_sync, error) = match (enabled, status.as_deref()) {
         (false, _) => ("unavailable", None, None),
         (_, Some("connected")) => ("connected", synced, None),
@@ -425,7 +435,7 @@ async fn statistics(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let range = match Range::read(&pool, &user.id, &params).await {
+    let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
         Err(response) => return Ok(response),
     };

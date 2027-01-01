@@ -13,6 +13,8 @@ use std::{
 mod direct_account;
 #[path = "direct/account_deletion.rs"]
 mod direct_account_deletion;
+#[path = "direct/answers.rs"]
+mod direct_answers;
 #[path = "direct/app_fitness.rs"]
 mod direct_app_fitness;
 #[path = "direct/app_nutrition.rs"]
@@ -23,6 +25,14 @@ mod direct_app_smoke;
 mod direct_app_tasks;
 #[path = "direct/busy.rs"]
 mod direct_busy;
+#[path = "direct/busy_media.rs"]
+mod direct_busy_media;
+#[path = "direct/busy_people.rs"]
+mod direct_busy_people;
+#[path = "direct/busy_reads.rs"]
+mod direct_busy_reads;
+#[path = "direct/busy_week.rs"]
+mod direct_busy_week;
 #[path = "direct/connector_handshake.rs"]
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
@@ -37,8 +47,6 @@ mod direct_limits;
 mod direct_media;
 #[path = "direct/music.rs"]
 mod direct_music;
-#[path = "direct/music_answers.rs"]
-mod direct_music_answers;
 #[path = "direct/nutrition.rs"]
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
@@ -61,7 +69,14 @@ mod direct_tasks;
 mod direct_uploads;
 #[path = "direct/week.rs"]
 mod direct_week;
-const URL: &str = "http://127.0.0.1:58085";
+/// Where the program listens. `api/parity/ci.sh` chooses the port.
+struct Address;
+impl std::fmt::Display for Address {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "http://127.0.0.1:{}", port("PARITY_API_PORT"))
+    }
+}
+const URL: Address = Address;
 const ORIGIN: &str = "https://kamille.app";
 const LOGIN: &str = "/api/auth/sign-in/email";
 const LABELS: &str = "/api/tasks/labels";
@@ -74,6 +89,10 @@ impl Drop for Server {
     }
 }
 
+fn port(variable: &str) -> u16 {
+    env::var(variable).unwrap().parse().unwrap()
+}
+
 fn database(role: &str, variable: &str) -> String {
     let password = parity_password(variable);
     let db = if matches!(role, "jobs" | "push") {
@@ -81,7 +100,8 @@ fn database(role: &str, variable: &str) -> String {
     } else {
         "kamille_api_test"
     };
-    format!("postgresql://kamille_parity_{role}:{password}@127.0.0.1:55432/{db}")
+    let port = port("PARITY_DB_PORT");
+    format!("postgresql://kamille_parity_{role}:{password}@127.0.0.1:{port}/{db}")
 }
 
 fn parity_password(variable: &str) -> String {
@@ -254,7 +274,7 @@ async fn start_behind(
             .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
             .stdout(Stdio::null())
             .env("KAMILLE_API_BIND", "127.0.0.1")
-            .env("PORT", "58085")
+            .env("PORT", port("PARITY_API_PORT").to_string())
             .env("KAMILLE_API_WRITER_PAUSED", if paused { "1" } else { "0" })
             .env(
                 "DATABASE_URL",
@@ -555,8 +575,8 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_sharing::end(&owner, &friend, &other).await;
     drop(server);
-    let server = start(&client, &auth_url, false).await;
-    direct_account_deletion::run(&pool, &owner, &other).await;
+    let mut server = start(&client, &auth_url, false).await;
+    direct_account_deletion::run(&pool, &auth_url, &mut server, &owner, &other).await;
     direct_task_order::run(&owner, &other).await;
     direct_connector_handshake::run(&owner, &other).await;
     drop(server);
@@ -578,10 +598,13 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
     direct_busy::run(&other).await;
+    direct_busy_people::run(&other, &owner).await;
+    direct_busy_media::run(&other, &owner).await;
+    direct_busy_week::run(&other, &owner).await;
+    direct_busy_reads::run(&other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;
-    direct_music_answers::run(&client, &pool).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),

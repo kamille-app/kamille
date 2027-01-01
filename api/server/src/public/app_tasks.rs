@@ -3,7 +3,7 @@
 pub(super) mod quick;
 mod writes;
 use super::{
-    Contract, Writer,
+    Contract, Writer, contract,
     effects::AppInput,
     lane::{self, Missed},
     task_reads, task_routes,
@@ -60,6 +60,14 @@ fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
+/// For a read that the website shares. A busy database keeps its own answer.
+fn unread(e: crate::ApiError, otherwise: StatusCode) -> Response {
+    match contract::busy(&e.into_response()) {
+        Some(repeat) => Contract::App.busy(repeat),
+        None => Contract::App.error(otherwise),
+    }
+}
+
 async fn sync(
     pool: State<PgPool>,
     user: Extension<User>,
@@ -87,8 +95,9 @@ async fn changes(
     Query(query): Query<QueryPairs>,
 ) -> Response {
     let id = user.id.clone();
-    let Ok(Json(state)) = task_routes::changes(pool, user, writer).await else {
-        return Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR);
+    let Json(state) = match task_routes::changes(pool, user, writer).await {
+        Ok(state) => state,
+        Err(e) => return unread(e, StatusCode::INTERNAL_SERVER_ERROR),
     };
     let Some(revision) = state["revision"]
         .as_i64()
@@ -115,8 +124,9 @@ async fn inbox(
     if response.status() != StatusCode::NO_CONTENT {
         return response;
     }
-    let Ok(id) = task_reads::ensure_inbox(writer, &user).await else {
-        return unavailable();
+    let id = match task_reads::ensure_inbox(writer, &user).await {
+        Ok(id) => id,
+        Err(e) => return unread(e, StatusCode::SERVICE_UNAVAILABLE),
     };
     crate::task_details::project(pool, user, Path(id.to_string()))
         .await
@@ -134,8 +144,8 @@ async fn view_options(
     if response.status() != StatusCode::NO_CONTENT {
         return response;
     }
-    if task_reads::ensure_inbox(writer, &user).await.is_err() {
-        return unavailable();
+    if let Err(e) = task_reads::ensure_inbox(writer, &user).await {
+        return unread(e, StatusCode::SERVICE_UNAVAILABLE);
     }
     crate::task_views::view_options(pool, user)
         .await
@@ -154,8 +164,8 @@ async fn overview(
     if response.status() != StatusCode::NO_CONTENT {
         return response;
     }
-    if task_reads::ensure_inbox(writer, &user).await.is_err() {
-        return unavailable();
+    if let Err(e) = task_reads::ensure_inbox(writer, &user).await {
+        return unread(e, StatusCode::SERVICE_UNAVAILABLE);
     }
     crate::task_index::overview(pool, user, q)
         .await

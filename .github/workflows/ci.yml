@@ -75,14 +75,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16 postgresql-client-16 postgresql-contrib-16 redis-server redis-tools
-      - name: Keep the fixed test ports from outgoing connections
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55432,58085
       - run: rustup toolchain install stable --profile minimal --no-self-update
       - run: rustup default stable
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --manifest-path api/Cargo.toml --all --check
       - run: python3 scripts/crate-layers.py --self-test && python3 scripts/crate-layers.py
+      - run: python3 scripts/features.py --self-test
       - run: python3 scripts/settings.py --self-test && python3 scripts/settings.py
+      - run: python3 scripts/outside.py --self-test && python3 scripts/outside.py
       - run: cargo fetch --locked --manifest-path api/Cargo.toml
       - run: python3 scripts/rust-notices.py --check --strict
       - run: cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
@@ -95,6 +95,7 @@ jobs:
           export PATH="/usr/lib/postgresql/16/bin:$PATH"
           cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored
       - run: bun test ./api/writer-grants.test.ts
+      - run: bash scripts/at-exit-test.sh
       - name: Start the development script on new and on existing data
         run: bash scripts/dev.sh --self-test && bash scripts/dev.sh --check && bash scripts/dev.sh --check
       - run: bash api/parity/ci.sh --local

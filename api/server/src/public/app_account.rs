@@ -5,7 +5,8 @@ mod update;
 mod writes;
 
 use super::{
-    AppSession, Bucket, Contract, Limits, Repeat, Writer, effects::AppInput, input::invalid,
+    AppSession, Bucket, Contract, Limits, Repeat, Writer, contract, effects::AppInput,
+    input::invalid,
 };
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 use axum::{
@@ -15,6 +16,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post, put},
 };
+use kamille_platform::files;
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use std::sync::Arc;
@@ -58,6 +60,13 @@ pub(super) fn routes() -> Router<PgPool> {
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
+/// The same for a step of a change with an `Idempotency-Key`, or of a read.
+fn unread(e: ApiError) -> Response {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
+    }
+}
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {
     (
@@ -72,13 +81,7 @@ async fn settings(
     Extension(user): Extension<User>,
     Extension(super::bootstrap::Account(account)): Extension<super::bootstrap::Account>,
 ) -> Result<Json<Value>, ApiError> {
-    crate::mobile_settings::direct_settings(
-        pool,
-        user,
-        super::app_connections::provider_headers(),
-        &account,
-    )
-    .await
+    crate::mobile_settings::direct_settings(pool, user, &account).await
 }
 
 async fn me(
@@ -123,8 +126,8 @@ pub(crate) async fn own_picture(
     if let Some(public) = visible {
         result["picture"] = json!({"isPublic":public});
         let (small, large) = tokio::join!(
-            super::files::loadable(writer, user, Some(id), Some("small")),
-            super::files::loadable(writer, user, Some(id), Some("medium"))
+            files::loadable(writer.0.as_ref(), user, Some(id), Some("small")),
+            files::loadable(writer.0.as_ref(), user, Some(id), Some("medium"))
         );
         result["avatarUrl"] = json!(small);
         result["largeAvatarUrl"] = json!(large);

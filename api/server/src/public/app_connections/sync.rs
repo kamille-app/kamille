@@ -1,4 +1,5 @@
 use super::*;
+use crate::database;
 use axum::{Json, http::header};
 use chrono::{DateTime, Utc};
 use tokio::time::{Duration, Instant, sleep};
@@ -61,6 +62,12 @@ async fn ticket(
     result.map_err(Missed::from)
 }
 
+/// The sync is asked for, and only how the connection is now cannot be read. A
+/// repeat would ask for another sync.
+fn unseen(error: database::Error) -> ApiError {
+    ApiError::mobile(error).repeat(Repeat::CheckFirst)
+}
+
 async fn request(
     reader: PgPool,
     writer: PgPool,
@@ -110,20 +117,16 @@ async fn request(
         }
     };
     if surface == Surface::Music {
-        return kamille_music::music_status(&writer, &user.id).await;
+        let status = kamille_music::music_status(&writer, &user.id).await;
+        return Ok(Json(status.map_err(unseen)?).into_response());
     }
-    let Some(mut connection) = mobile_settings::direct_connections(
-        &reader,
-        &user.id,
-        provider_headers(),
-        Some(&writer),
-        &[slug],
-    )
-    .await
-    // The sync goes on, and a repeat would ask for another one.
-    .map_err(|e| e.repeat(Repeat::CheckFirst))?
-    .into_iter()
-    .find(|v| v["service"] == slug) else {
+    let Some(mut connection) = super::details(&reader, &writer, &user.id, &[slug])
+        .await
+        // The sync goes on, and a repeat would ask for another one.
+        .map_err(|e| e.repeat(Repeat::CheckFirst))?
+        .into_iter()
+        .find(|v| v["service"] == slug)
+    else {
         return Ok(refusal(surface, slug, "missing", None));
     };
     if !connection["canSync"].as_bool().unwrap_or(false) {
@@ -163,4 +166,20 @@ pub(in crate::public) async fn run(
     request(reader, writer, user, slug, surface)
         .await
         .unwrap_or_else(IntoResponse::into_response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::public::contract::busy;
+
+    #[test]
+    fn a_sync_that_was_asked_for_is_not_asked_for_again() {
+        let reply = unseen(sqlx::Error::PoolTimedOut.into()).into_response();
+        assert_eq!(busy(&reply), Some(Repeat::CheckFirst));
+        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(!reply.headers().contains_key(header::RETRY_AFTER));
+        let reply = unseen(database::Error::Unusable).into_response();
+        assert_eq!(reply.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
 }

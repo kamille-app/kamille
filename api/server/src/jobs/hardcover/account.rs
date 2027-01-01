@@ -2,7 +2,7 @@
 //! if a spent refresh token is presented again.
 use super::text;
 use crate::integration_key::Key;
-use kamille_platform::settings;
+use kamille_platform::{catalogue::Error, outside, settings};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -19,14 +19,20 @@ async fn bounded(mut r: Response, limit: usize) -> Result<Value, ()> {
     }
     serde_json::from_slice(&bytes).map_err(|_| ())
 }
-async fn state(c: &mut PgConnection, user: &str, op: &str, d: Value) -> Result<Option<Value>, ()> {
-    sqlx::query_scalar("SELECT public.kamille_worker_hardcover_access($1,$2,$3)")
-        .bind(user)
-        .bind(op)
-        .bind(d)
-        .fetch_one(c)
-        .await
-        .map_err(|_| ())
+async fn state(
+    c: &mut PgConnection,
+    user: &str,
+    op: &str,
+    d: Value,
+) -> Result<Option<Value>, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT public.kamille_worker_hardcover_access($1,$2,$3)")
+            .bind(user)
+            .bind(op)
+            .bind(d)
+            .fetch_one(c)
+            .await?,
+    )
 }
 pub(in crate::jobs) fn replacement(key: &Key, old: &Value, r: &Value) -> Option<(String, Value)> {
     let token = text(&r["access_token"])?;
@@ -76,7 +82,7 @@ impl<'a> Session<'a> {
             next: Instant::now(),
             credential: None,
             search_shared: None,
-            endpoint: crate::jobs::service("https://api.hardcover.app/v1/graphql").into(),
+            endpoint: outside::service("https://api.hardcover.app/v1/graphql").into(),
         })
     }
     pub(super) fn library(db: &'a PgPool, user: &'a str, credential: &str) -> Result<Self, ()> {
@@ -96,25 +102,25 @@ impl<'a> Session<'a> {
         rejected: Option<&str>,
         last: bool,
         catalog: bool,
-    ) -> Result<(String, Option<String>), ()> {
+    ) -> Result<(String, Option<String>), Error> {
         if self.search_shared == Some(true) {
             return Ok((settings::hardcover_catalog().ok_or(())?, None));
         }
-        let mut tx = self.db.begin().await.map_err(|_| ())?;
+        let mut tx = self.db.begin().await?;
         let Some(d) = state(&mut tx, self.user, "read", json!({})).await? else {
             if self.search_shared == Some(false)
                 || self.credential.is_some()
                 || !catalog
                 || rejected.is_some()
             {
-                return Err(());
+                return Err(Error::Unavailable);
             }
             return Ok((settings::hardcover_catalog().ok_or(())?, None));
         };
         if let Some(id) = self.credential.as_deref()
             && d["id"] != id
         {
-            return Err(());
+            return Err(Error::Unavailable);
         }
         let key = Key::load().ok_or(())?;
         let iv = text(&d["iv"]).ok_or(())?;
@@ -132,7 +138,7 @@ impl<'a> Session<'a> {
             let (id, secret) = settings::credentials("hardcover").ok_or(())?;
             let response = self
                 .client
-                .post("https://api.hardcover.app/oauth2/token")
+                .post(outside::service("https://api.hardcover.app/oauth2/token"))
                 .basic_auth(id, Some(secret))
                 .form(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)])
                 .send()
@@ -146,22 +152,22 @@ impl<'a> Session<'a> {
                     state(&mut tx, self.user, "renew", update)
                         .await?
                         .ok_or(())?;
-                    tx.commit().await.map_err(|_| ())?;
+                    tx.commit().await?;
                     return Ok((token, Some(new_iv)));
                 }
             } else if !revoked(code, &r) {
-                return Err(());
+                return Err(Error::Unavailable);
             }
         }
         if same || !last {
             state(&mut tx, self.user, "lost", json!({"id":d["id"],"old":iv}))
                 .await?
                 .ok_or(())?;
-            tx.commit().await.map_err(|_| ())?;
+            tx.commit().await?;
         }
-        Err(())
+        Err(Error::Unavailable)
     }
-    pub(super) async fn query(&mut self, q: &str, variables: Value) -> Result<Value, ()> {
+    pub(super) async fn query(&mut self, q: &str, variables: Value) -> Result<Value, Error> {
         let catalog = q.trim_start().starts_with("query ");
         sleep_until(self.next).await;
         let (mut token, mut iv) = self.access(None, false, catalog).await?;
@@ -181,17 +187,17 @@ impl<'a> Session<'a> {
                 continue;
             }
             if !r.status().is_success() {
-                return Err(());
+                return Err(Error::Unavailable);
             }
             let mut body = bounded(r, 4 * 1024 * 1024).await?;
             if !body["data"].is_object()
                 || (!body["errors"].is_null() && body["errors"] != json!([]))
             {
-                return Err(());
+                return Err(Error::Unavailable);
             }
             return Ok(body["data"].take());
         }
-        Err(())
+        Err(Error::Unavailable)
     }
 }
 #[cfg(test)]

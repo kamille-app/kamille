@@ -19,6 +19,7 @@ use crate::{
     pagination::param,
     parse_uuid,
 };
+use kamille_platform::catalogue;
 
 pub(crate) async fn current<const BOOKS: bool>(
     Extension(writer): Extension<crate::public::Writer>,
@@ -26,9 +27,9 @@ pub(crate) async fn current<const BOOKS: bool>(
     Extension(user): Extension<User>,
     route: MatchedPath,
 ) -> Result<Response, ApiError> {
-    let w = writer.0.filter(|_| {
-        route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
-    });
+    let w = writer
+        .0
+        .filter(|_| route.as_str().starts_with("/api/v1/") && catalogue::enabled(BOOKS));
     poll::<BOOKS>(
         &pool,
         &user.id,
@@ -62,9 +63,9 @@ pub(crate) async fn detail<const BOOKS: bool>(
     if !BOOKS && !mobile && param(&params, "view") == Some("films") {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let w = writer.0.filter(|_| {
-        route.as_str().starts_with("/api/v1/") && crate::public::app_imports::enabled_for(BOOKS)
-    });
+    let w = writer
+        .0
+        .filter(|_| route.as_str().starts_with("/api/v1/") && catalogue::enabled(BOOKS));
     poll::<BOOKS>(&pool, &user.id, Some(id), mobile, w.as_ref()).await
 }
 

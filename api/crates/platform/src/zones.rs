@@ -1,43 +1,102 @@
-//! The time zone and local day a request is about.
-use axum::{
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
-use chrono::NaiveDate;
-use kamille_shared::{dates::zone_shape, pagination::param, text::js_trim};
-use serde_json::json;
+//! The time zone and local day of an account or a request. `input::zones` answers
+//! a request whose zone is wrong.
+use crate::database::{Error, record, scalar};
+use chrono::{NaiveDate, NaiveDateTime};
+use kamille_shared::{dates::zone_shape, text::js_trim};
 use sqlx::PgPool;
 
-use crate::{
-    database::PREPARE,
-    reply::{ApiError, invalid},
-};
+/// The zone that an account chose, as it is stored.
+pub async fn stored_zone(pool: &PgPool, user: &str) -> sqlx::Result<Option<String>> {
+    let stored: Option<Option<String>> =
+        scalar("SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1")
+            .bind(user)
+            .fetch_optional(pool)
+            .await?;
+    Ok(stored.flatten())
+}
 
-type Params = Vec<(String, String)>;
-
-pub async fn app_zone(pool: &PgPool, user: &str, params: &Params) -> Result<String, Response> {
-    let err = |e| ApiError::mobile(e).into_response();
-    if let Some(zone) = param(params, "timeZone") {
-        if zone_shape(zone) && let Some(name)=sqlx::query_scalar::<_,String>("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%' LIMIT 1").bind(zone).persistent(*PREPARE).fetch_optional(pool).await.map_err(err)?{
-            return Ok(name);
-        }
-        return Err(invalid(vec![
-            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
-        ]));
-    }
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
+/// The day it is for an account now. Without a zone that PostgreSQL knows, that of UTC.
+pub async fn account_day(pool: &PgPool, user: &str) -> Result<NaiveDate, Error> {
+    Ok(scalar(
+        "SELECT (current_timestamp AT TIME ZONE coalesce((
+             SELECT z.name FROM user_preferences p
+             JOIN pg_timezone_names z ON lower(z.name) = lower(p.preferences ->> 'timezone')
+             WHERE p.user_id = $1 LIMIT 1
+         ), 'UTC'))::date",
     )
     .bind(user)
-    .persistent(*PREPARE)
+    .fetch_one(pool)
+    .await?)
+}
+
+/// The day it is now in a requested zone, or else in that of the account, or else in UTC.
+pub async fn day_in(pool: &PgPool, user: &str, zone: Option<&str>) -> sqlx::Result<NaiveDate> {
+    scalar(
+        "SELECT (statement_timestamp() AT TIME ZONE coalesce(
+            (SELECT name FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
+            (SELECT name FROM pg_catalog.pg_timezone_names z JOIN public.user_preferences p ON lower(z.name)=lower(p.preferences->>'timezone') WHERE p.user_id=$2 LIMIT 1),'UTC'))::date",
+    )
+    .bind(zone)
+    .bind(user)
+    .fetch_one(pool)
+    .await
+}
+
+/// The zone of a request or an account, and the days of two times there, for the bounds
+/// of a range and for what is in it. Nothing for an alias or an unknown zone.
+pub async fn days_of(
+    pool: &PgPool,
+    user: &str,
+    from: NaiveDateTime,
+    to: NaiveDateTime,
+    requested: Option<&str>,
+) -> sqlx::Result<Option<(String, NaiveDate, NaiveDate)>> {
+    if requested.is_some_and(|z| z.len() > 64 || z.contains('\0')) {
+        return Ok(None);
+    }
+    let server = std::env::var("TZ").ok().filter(|s| !s.is_empty());
+    record(
+        "WITH viewer AS (
+            SELECT coalesce($2::text, (SELECT nullif(preferences ->> 'timezone','')
+                FROM user_preferences WHERE user_id=$1), $3::text, 'UTC') AS zone
+         ), valid AS MATERIALIZED (
+            SELECT CASE WHEN upper(zone)='UTC' THEN 'UTC'
+                   WHEN zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/'
+                   THEN (SELECT name FROM pg_timezone_names WHERE lower(name)=lower(zone) LIMIT 1)
+                   END AS name FROM viewer
+         )
+         SELECT name, (($4::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date,
+                      (($5::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date
+         FROM valid WHERE name IS NOT NULL",
+    )
+    .bind(user)
+    .bind(requested)
+    .bind(server)
+    .bind(from)
+    .bind(to)
     .fetch_optional(pool)
     .await
-    .map_err(err)?
-    .flatten();
-    Ok(viewer_zone(pool, None, stored.as_deref())
-        .await
-        .map_err(err)?
-        .unwrap_or_else(|| "UTC".into()))
+}
+
+/// The name of the requested zone, or nothing if there is no such zone. Without a
+/// request, the zone of the account.
+pub async fn app_zone(
+    pool: &PgPool,
+    user: &str,
+    requested: Option<&str>,
+) -> Result<Option<String>, Error> {
+    if let Some(zone) = requested {
+        if !zone_shape(zone) {
+            return Ok(None);
+        }
+        return Ok(scalar("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%' LIMIT 1")
+            .bind(zone)
+            .fetch_optional(pool)
+            .await?);
+    }
+    let stored = stored_zone(pool, user).await?;
+    let zone = viewer_zone(pool, None, stored.as_deref()).await?;
+    Ok(Some(zone.unwrap_or_else(|| "UTC".into())))
 }
 
 // Match the browser-first zone choice. Defer ambiguous aliases and names
@@ -46,7 +105,7 @@ pub async fn viewer_zone(
     pool: &PgPool,
     requested: Option<&str>,
     stored: Option<&str>,
-) -> Result<Option<String>, sqlx::Error> {
+) -> sqlx::Result<Option<String>> {
     let allowed = |s: &str| {
         !s.is_empty()
             && s.bytes()
@@ -82,9 +141,8 @@ pub async fn viewer_zone(
     ) {
         return Ok(None);
     }
-    sqlx::query_scalar("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
+    scalar("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
         .bind(zone)
-        .persistent(*PREPARE)
         .fetch_optional(pool)
         .await
 }
@@ -92,19 +150,20 @@ pub async fn viewer_zone(
 // Prefer the device's zone, then the stored zone, then the server zone.
 // Let Bun's Intl implementation handle aliases, offsets and invalid input,
 // including its validation issue ordering when multiple fields are invalid.
+// Nothing means that this service cannot tell the day.
 pub async fn day_for(
     pool: &PgPool,
     user: &str,
     requested: Option<&str>,
-) -> Result<(NaiveDate, String), Response> {
+) -> Result<Option<(NaiveDate, String)>, Error> {
     if requested.is_some_and(|v| v.len() > 64 || v.contains('\0')) {
-        return Err(StatusCode::NO_CONTENT.into_response());
+        return Ok(None);
     }
     let server_zone = std::env::var("TZ")
         .ok()
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "UTC".into());
-    let (today, zone) = sqlx::query_as::<_, (Option<NaiveDate>, String)>(
+    let (today, zone): (Option<NaiveDate>, String) = record(
         "WITH viewer AS (
              SELECT coalesce($2::text, (SELECT preferences ->> 'timezone'
                  FROM user_preferences WHERE user_id = $1), $3::text) AS zone
@@ -118,13 +177,9 @@ pub async fn day_for(
     .bind(user)
     .bind(requested)
     .bind(server_zone)
-    .persistent(*PREPARE)
     .fetch_one(pool)
-    .await
-    .map_err(|e| ApiError::mobile(e).into_response())?;
-    today
-        .map(|d| (d, zone))
-        .ok_or_else(|| StatusCode::NO_CONTENT.into_response())
+    .await?;
+    Ok(today.map(|day| (day, zone)))
 }
 
 // Intl accepts ±HH and ±HHMM. PostgreSQL interprets a fixed POSIX zone
@@ -147,20 +202,15 @@ fn fixed_offset(zone: &str) -> Option<String> {
     (h < 24 && m < 60).then(|| format!("UTC{sign}{h:02}:{m:02}"))
 }
 
+/// The requested zone, or else that of the account, as it was written and as
+/// PostgreSQL reads it. Nothing if there is no such zone.
 pub async fn mobile_zone(
     pool: &PgPool,
     user: &str,
     requested: Option<&str>,
-) -> Result<Option<(String, String)>, sqlx::Error> {
+) -> Result<Option<(String, String)>, Error> {
     let stored = if requested.is_none() {
-        sqlx::query_scalar::<_, Option<String>>(
-            "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-        )
-        .bind(user)
-        .persistent(*PREPARE)
-        .fetch_optional(pool)
-        .await?
-        .flatten()
+        stored_zone(pool, user).await?
     } else {
         None
     };
@@ -186,13 +236,11 @@ pub async fn mobile_zone(
             )
             && !z.to_ascii_lowercase().starts_with("posix/")
             && !z.to_ascii_lowercase().starts_with("right/")
-            && let Some(name) = sqlx::query_scalar::<_, String>(
-                "SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1",
-            )
-            .bind(z)
-            .persistent(*PREPARE)
-            .fetch_optional(pool)
-            .await?
+            && let Some(name) =
+                scalar("SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
+                    .bind(z)
+                    .fetch_optional(pool)
+                    .await?
         {
             return Ok(Some((z.into(), name)));
         }
@@ -203,24 +251,18 @@ pub async fn mobile_zone(
     Ok(None)
 }
 
+/// The day it is now in that zone, and the zone as it was written.
 pub async fn mobile_day(
     pool: &PgPool,
     user: &str,
     requested: Option<&str>,
-) -> Result<(NaiveDate, String), Response> {
-    let Some((zone, sql_zone)) = mobile_zone(pool, user, requested)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())?
-    else {
-        return Err(invalid(vec![
-            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
-        ]));
+) -> Result<Option<(NaiveDate, String)>, Error> {
+    let Some((zone, sql_zone)) = mobile_zone(pool, user, requested).await? else {
+        return Ok(None);
     };
-    let day = sqlx::query_scalar("SELECT (now() AT TIME ZONE $1)::date")
+    let day = scalar("SELECT (now() AT TIME ZONE $1)::date")
         .bind(sql_zone)
-        .persistent(*PREPARE)
         .fetch_one(pool)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())?;
-    Ok((day, zone))
+        .await?;
+    Ok(Some((day, zone)))
 }

@@ -2,6 +2,10 @@
 use chrono::{DateTime, SecondsFormat, Utc};
 use serde_json::Value;
 
+/// Stored data that does not have the expected form.
+#[derive(Debug)]
+pub struct Malformed;
+
 /// The items of an array. Anything else has none.
 pub fn rows(value: &Value) -> &[Value] {
     value.as_array().map(Vec::as_slice).unwrap_or_default()
@@ -12,6 +16,13 @@ pub fn rows(value: &Value) -> &[Value] {
 pub fn iso_millis(ms: i64) -> Option<String> {
     DateTime::<Utc>::from_timestamp_millis(ms)
         .map(|at| at.to_rfc3339_opts(SecondsFormat::Millis, true))
+}
+
+/// A whole number, also one that is written with a fraction of zero.
+pub fn integer(v: &Value) -> Option<i64> {
+    v.as_f64()
+        .filter(|f| f.fract() == 0. && f.abs() <= 9_007_199_254_740_991.)
+        .map(|f| f as i64)
 }
 
 #[cfg(test)]

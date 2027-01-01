@@ -1,12 +1,16 @@
 //! Public picture changes. Only the owner may read the underlying file row.
 //! A stale object cannot be published using evidence from an earlier check.
-use super::{Writer, files, input::Input, pictures, uploads::camel};
+use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, parse_uuid};
 use axum::{
     Extension, Json, Router,
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::post,
+};
+use kamille_platform::{
+    files, pictures,
+    uploads::{self, camel},
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -22,9 +26,6 @@ fn stale() -> ApiError {
 }
 fn offline() -> ApiError {
     ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "File storage unavailable")
-}
-fn unreadable() -> ApiError {
-    ApiError::Web(StatusCode::BAD_REQUEST, "The image could not be read.")
 }
 
 struct File<'a> {
@@ -45,7 +46,9 @@ impl File<'_> {
         .persistent(*PREPARE)
         .fetch_one(self.pool)
         .await
-        .map_err(|e| ApiError::database(e, "Could not update picture"))?
+        // An earlier step can only have replaced the file by a clean copy of the
+        // same picture. A repeat goes on from there and sets the same values.
+        .map_err(|e| ApiError::database(e, "Could not update picture").repeat(Repeat::Safe))?
         .ok_or_else(|| ApiError::not_found("File not found"))?;
         if v["code"] == "stale" {
             return Err(stale());
@@ -58,7 +61,7 @@ impl File<'_> {
             return Err(offline());
         }
         let raw = files::download(key, 32 * 1024 * 1024).await?;
-        let (bytes, extension, unchanged) = clean_bytes(raw).await?;
+        let (bytes, extension, unchanged) = pictures::clean_bytes(raw).await?;
         if !hidden && unchanged {
             return Ok(row["snapshot"].clone());
         }
@@ -76,7 +79,7 @@ impl File<'_> {
                 json!({"snapshot":row["snapshot"],"stage":stage["id"]}),
             )
             .await?;
-        files::variants(self.pool, self.user, self.id, next, &bytes).await;
+        uploads::variants(self.pool, self.user, self.id, next, &bytes).await;
         Ok(fresh["snapshot"].clone())
     }
     // The committed 'next' reservation is also consumed by finishMoves if
@@ -90,8 +93,6 @@ impl File<'_> {
     }
 }
 
-// A WebP made from pixels must not be lossy-encoded again when hiding it.
-// Reject a metadata chunk, inconsistent lengths, or any trailing bytes.
 pub(super) async fn prepared(
     pool: &PgPool,
     user: &str,
@@ -116,28 +117,6 @@ pub(super) async fn hide(pool: &PgPool, user: &str, ids: &Value) {
     {
         let _ = File { pool, user, id }.move_hidden().await;
     }
-}
-
-fn pixels_only(bytes: &[u8]) -> bool {
-    if bytes.get(..4) != Some(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
-        return false;
-    }
-    let length = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap()) as usize;
-    if length(4) != bytes.len() - 8 {
-        return false;
-    }
-    let mut at = 12;
-    let mut frame = false;
-    while at + 8 <= bytes.len() {
-        match &bytes[at..at + 4] {
-            b"VP8 " | b"VP8L" => frame = true,
-            b"VP8X" | b"ALPH" => {}
-            _ => return false,
-        }
-        let size = length(at + 4);
-        at += 8 + size + (size % 2);
-    }
-    at == bytes.len() && frame
 }
 
 fn owner_file(mut row: Value) -> Value {
@@ -274,18 +253,6 @@ async fn change<const PROFILE: bool>(
     }
     Ok(Json(out).into_response())
 }
-pub(super) async fn clean_bytes(raw: Vec<u8>) -> Result<(Vec<u8>, &'static str, bool), ApiError> {
-    if raw.starts_with(b"GIF87a") || raw.starts_with(b"GIF89a") {
-        let stripped = pictures::clean_gif(&raw).ok_or_else(unreadable)?;
-        let unchanged = stripped == raw;
-        Ok((stripped, "gif", unchanged))
-    } else if pixels_only(&raw) {
-        Ok((raw, "webp", true))
-    } else {
-        Ok((pictures::webp_with_size(raw, 2048).await?.0, "webp", false))
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,23 +260,5 @@ mod tests {
     fn owner_fields_are_explicit() {
         let output = owner_file(json!({"id":"owned","user_id":"me","future_secret":"hidden"}));
         assert_eq!(output, json!({"id":"owned","userId":"me"}));
-    }
-    #[tokio::test]
-    async fn webp_bounds_and_unknown_chunks_require_reencoding() {
-        let mut raw = std::io::Cursor::new(Vec::new());
-        image::DynamicImage::new_rgb8(16, 16)
-            .write_to(&mut raw, image::ImageFormat::Png)
-            .unwrap();
-        let (mut bytes, _, _) = pictures::webp_with_size(raw.into_inner(), 16)
-            .await
-            .ok()
-            .unwrap();
-        assert!(pixels_only(&bytes));
-        assert!(!pixels_only(&bytes[..bytes.len() - 1]));
-        bytes.extend_from_slice(b"EXIF\x04\x00\x00\x00test");
-        assert!(!pixels_only(&bytes));
-        let size = (bytes.len() - 8) as u32;
-        bytes[4..8].copy_from_slice(&size.to_le_bytes());
-        assert!(!pixels_only(&bytes));
     }
 }

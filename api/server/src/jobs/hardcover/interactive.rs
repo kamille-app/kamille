@@ -1,5 +1,6 @@
 use super::{account::Session, facts, number, text};
-use crate::jobs::{book_cache, catalogue::Error};
+use crate::jobs::book_cache;
+use kamille_platform::catalogue::Error;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
@@ -185,8 +186,8 @@ async fn ensure_with(
                 .await?;
                 saved = cached(db, id).await?;
             }
-            Err(()) if saved.is_some() => {}
-            Err(()) => return Err(Error::Unavailable),
+            Err(_) if saved.is_some() => {}
+            Err(e) => return Err(e),
         }
     }
     let row = saved.ok_or(())?;
@@ -228,6 +229,17 @@ pub(super) async fn rehearse(db: &PgPool, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn a_busy_database_is_told_apart() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let db = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(50))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let found = search(&db, "me", "A title", "a title", false).await;
+        assert!(matches!(found, Err(Error::Waited)));
+        assert!(matches!(ensure(&db, "me", 1).await, Err(Error::Waited)));
+    }
     #[test]
     fn public_hits_exclude_provider_fields() {
         let (public,cache)=hit(&json!({"id":"17","title":" Test ","author_names":[" A ","A","B"],"pages":"123","image":{"url":"http://example.org/x"},"slug":"test","private":"x"})).unwrap();

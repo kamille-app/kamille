@@ -1,4 +1,5 @@
 use super::*;
+use crate::public::contract::Repeat;
 use crate::public::week::todoist::{
     client::{Error, Token},
     goal_error, read,
@@ -112,7 +113,10 @@ pub(super) async fn update(
         .command(writer, user, "update_goals", args, Uuid::new_v4())
         .await
         .map_err(goal_error)?;
-    view(reader, writer, user, Some(token), false).await
+    view(reader, writer, user, Some(token), false)
+        .await
+        // The same change again sets the same goals.
+        .map_err(|r| Contract::Web.repeat(r, Repeat::Safe))
 }
 #[cfg(test)]
 mod tests {
