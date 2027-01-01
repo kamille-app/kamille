@@ -549,7 +549,8 @@ and commit the result.
 | Place | What | If you forget |
 | --- | --- | --- |
 | `api/Cargo.toml`, `api/server/Cargo.toml` | The dependency | It does not compile |
-| `Cargo.toml` of the crate | The feature `queue-rehearsal` if a test needs a prepared database, and `test-sessions` of `platform` for tests | It does not compile, or Clippy warns about the unknown feature |
+| `Cargo.toml` of the crate | `test-sessions` of `platform` for tests, and a feature `queue-rehearsal` if a test needs a prepared database or a job calls an outside service | It does not compile, or Clippy warns about the unknown feature |
+| `queue-rehearsal` in `api/server/Cargo.toml` | That feature of the crate, so that the rehearsal can give its jobs the address of a stand-in. Follow `REHEARSAL` in [music](../api/crates/music/src/inbound/jobs/spotify/mod.rs). | The queue rehearsal does not compile |
 | [Dockerfile](../api/Dockerfile) | `COPY` of its `Cargo.toml` | The Compose rehearsal fails |
 | [public/mod.rs](../api/server/src/public/mod.rs) | `merge` of its web routes and of its app routes, each at the old place, because the layers around them differ | `cargo test` fails |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. | It does not compile, or the queue rehearsal fails |
