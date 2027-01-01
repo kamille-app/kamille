@@ -1,7 +1,7 @@
 use super::*;
 use serde::{Deserialize, Serialize};
 
-pub(in crate::public) struct Cache {
+pub(crate) struct Cache {
     pool: PgPool,
     user: String,
     pub binding: String,
@@ -189,7 +189,7 @@ struct Details {
 }
 
 #[derive(Default)]
-pub(in crate::public) struct Resources(HashMap<String, HashMap<String, Value>>);
+pub(crate) struct Resources(HashMap<String, HashMap<String, Value>>);
 impl Resources {
     fn find(&self, kind: &str, id: &str) -> Option<&Value> {
         self.0.get(kind)?.get(id).filter(|v| expiry(v) > now())

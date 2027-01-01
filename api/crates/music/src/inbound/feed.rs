@@ -2,8 +2,9 @@ use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, extract::State, response::Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
 
-pub(crate) async fn spotify_feed(
+pub async fn spotify_feed(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -31,6 +32,56 @@ fn feed_body(settings: Option<(bool, Option<bool>)>) -> Value {
             "followsPlaylists": liked.is_none()
         }
     })
+}
+
+// The mobile receipt covers both switches. Only the first command claims it,
+// and a replay must never reapply the second change.
+pub async fn change_feed(
+    pool: &PgPool,
+    user: &str,
+    playlists: Option<bool>,
+    liked: Option<bool>,
+    mut receipt: Option<(Uuid, String)>,
+) -> Result<Option<bool>, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    for (kind, enabled) in [("playlist", playlists), ("liked", liked)] {
+        let Some(enabled) = enabled else { continue };
+        let reply: Value = if let Some((key, hash)) = receipt.take() {
+            let command = if enabled {
+                kind.to_owned()
+            } else {
+                format!("{kind}-off")
+            };
+            sqlx::query_scalar("SELECT public.kamille_api_mobile_music_sharing($1,$2,$3,$4,$5)")
+                .bind(user)
+                .bind(Uuid::new_v4())
+                .bind(command)
+                .bind(key)
+                .bind(hash)
+                .persistent(*PREPARE)
+                .fetch_one(&mut *tx)
+                .await?
+        } else {
+            sqlx::query_scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
+                .bind(user)
+                .bind(Uuid::new_v4())
+                .bind(kind)
+                .bind(enabled)
+                .persistent(*PREPARE)
+                .fetch_one(&mut *tx)
+                .await?
+        };
+        if reply["replayed"] == true {
+            tx.commit().await?;
+            return Ok(Some(true));
+        }
+        if reply.get("code").is_some() {
+            tx.rollback().await?;
+            return Ok(None);
+        }
+    }
+    tx.commit().await?;
+    Ok(Some(false))
 }
 
 #[cfg(test)]

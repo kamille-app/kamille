@@ -315,7 +315,7 @@ INSERT INTO public.integration_credentials(account_id,kind,access_token_iv,refre
  SELECT id,'oauth','old','AAAAAAAAAAAAAAAA','qM44STgSDkN1K6Oh34D1SLEZyPcJIQxveQ0EPf4EsA==',now(),now() FROM a;
 SQL
 SPOTIFY_INSIGHTS=on PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- scripts/fixture-test.sh kamille-api spotify_round_trip --features queue-rehearsal --lib
+ scripts/fixture-test.sh kamille-music spotify_round_trip --features queue-rehearsal --lib
 psql -X -v ON_ERROR_STOP=1 -d km_spotify <<'SQL'
 DO $verify$
 BEGIN

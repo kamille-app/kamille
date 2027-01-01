@@ -13,6 +13,8 @@ The API runs the scheduler, Redis consumers and database work queues.
 
 - [server](server) is the `kamille-api` package: the router, the workers and
   the features that do not have a crate of their own yet.
+- [crates/music](crates/music) is the first feature with a crate of its own:
+  listening from Spotify, with its routes, queries and sync.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
@@ -22,8 +24,8 @@ The API runs the scheduler, Redis consumers and database work queues.
 
 A feature gets its own crate under `crates/`. Its `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client or
-`kamille-platform`. `src/inbound` holds the handlers and `src/outbound` the SQL
-and provider clients.
+`kamille-platform`. `src/inbound` holds the handlers and jobs, and `src/outbound`
+the SQL and provider clients.
 `python3 scripts/crate-layers.py` checks these rules and which crates may depend
 on each other. It reads [layers.toml](layers.toml), where every exception needs
 a reason and goes away once unused.

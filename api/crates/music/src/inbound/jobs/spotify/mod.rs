@@ -1,7 +1,6 @@
 //! Spotify access is scoped to the current link ticket or the exact sync
 //! run. Keep provider bodies and identifying URLs out of errors and logs.
-use crate::integration_key::Key;
-use kamille_platform::settings;
+use kamille_platform::{integration_key::Key, settings};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -196,7 +195,11 @@ async fn claim(db: &PgPool) -> Result<bool> {
         .await?;
     Ok(true)
 }
-pub(super) async fn drain_link(db: &PgPool) -> std::result::Result<bool, ()> {
+#[expect(
+    clippy::result_unit_err,
+    reason = "callers only need to know that it failed"
+)]
+pub async fn drain_link(db: &PgPool) -> std::result::Result<bool, ()> {
     claim(db).await.map_err(|_| ())
 }
 
@@ -432,13 +435,21 @@ async fn run(db: &PgPool, api: &Provider) -> Result<Value> {
         .map_err(|_| Error::Unavailable)?;
     Ok(json!({"checked":targets.len(),"failed":failed}))
 }
-pub(super) async fn poll(db: &PgPool) -> std::result::Result<Value, ()> {
+#[expect(
+    clippy::result_unit_err,
+    reason = "callers only need to know that it failed"
+)]
+pub async fn poll(db: &PgPool) -> std::result::Result<Value, ()> {
     let Some(api) = Provider::configured().map_err(|_| ())? else {
         return Ok(json!({"checked":0,"failed":0}));
     };
     run(db, &api).await.map_err(|_| ())
 }
-pub(super) async fn drain(db: &PgPool) -> std::result::Result<bool, ()> {
+#[expect(
+    clippy::result_unit_err,
+    reason = "callers only need to know that it failed"
+)]
+pub async fn drain(db: &PgPool) -> std::result::Result<bool, ()> {
     if settings::credentials("spotify").is_none() {
         return Ok(false);
     }
