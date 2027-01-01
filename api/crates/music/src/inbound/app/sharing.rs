@@ -11,9 +11,7 @@ pub(super) async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    let sharing = reads::sharing(&pool, &user.id)
-        .await
-        .map_err(ApiError::mobile)?;
+    let sharing = reads::sharing(&pool, &user.id).await.map_err(failure)?;
     Ok(match sharing {
         Some(sharing) if sharing.status == "connected" => {
             Json(sharing_body(sharing.switches)).into_response()
@@ -58,7 +56,9 @@ pub(super) async fn change(
         Ok(Change::Replayed) => true,
         Ok(Change::NotConnected) => {
             let current = read(state, user).await.into_response();
-            if current.status() == StatusCode::CONFLICT {
+            // Nothing was saved. If the reason cannot be read, do not make one up.
+            let unknown = current.status().is_server_error();
+            if unknown || current.status() == StatusCode::CONFLICT {
                 return current;
             }
             return not_connected();
@@ -70,7 +70,7 @@ pub(super) async fn change(
                 "This Idempotency-Key belongs to another request.",
             );
         }
-        Err(error) => return ApiError::mobile(error).into_response(),
+        Err(error) => return failure(error).into_response(),
     };
     let mut reply = read(state, user).await.into_response();
     if replayed && reply.status().is_success() {

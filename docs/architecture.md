@@ -151,10 +151,11 @@ it is a 500 and is logged.
   the result again: that part is left out. Assistants repeat a call that fails, often with a new
   `clientRequestId`, and would save it twice.
 
-Tasks, food, recipes, workouts, social pages, notifications, the account and uploads do this, and
-so do the session check and the access check of the assistants. The other features, also music,
-still answer 500 in most places. They follow one by one, most of them when they move to
-[their own crate](#where-it-is-going).
+Tasks, food, recipes, workouts, music, social pages, notifications, the account and uploads do
+this, and so do the session check and the access check of the assistants. The other features still
+answer 500 in most places. They follow one by one, most of them when they move to
+[their own crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test
+that asks every route without a database, as in [music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository
 
