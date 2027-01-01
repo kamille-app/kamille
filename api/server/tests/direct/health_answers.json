@@ -3414,6 +3414,18 @@
               "sport": "workout",
               "startedAt": "2025-02-19T10:00:00.000Z",
               "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
             }
           ]
         },
@@ -4258,6 +4270,18 @@
             "sport": "workout",
             "startedAt": "2025-02-19T10:00:00.000Z",
             "strain": null
+          },
+          {
+            "endedAt": null,
+            "sport": "Stranger rowing",
+            "startedAt": "2025-02-19T11:00:00.000Z",
+            "strain": null
+          },
+          {
+            "endedAt": "2025-02-19T13:00:00.000Z",
+            "sport": "Stranger cycling",
+            "startedAt": "2025-02-19T12:00:00.000Z",
+            "strain": 5.5
           }
         ]
       }
@@ -9819,6 +9843,207 @@
   },
   {
     "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/health/whoop after: HTTP 503",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": "Whoop didn't respond. Kamille tries again on the next sync.",
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "sync_failed"
+      },
+      "items": [
+        {
+          "burnedKcal": 717.0,
+          "date": "2025-02-19",
+          "hrvMilliseconds": 33.5,
+          "inBedSeconds": null,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 43,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 53,
+          "sleepPerformancePercent": null,
+          "sleepSeconds": null,
+          "sleepState": null,
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T10:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days?limit=1 after: HTTP 503",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/health/whoop after: HTTP 401",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "sync_failed"
+      },
+      "items": [
+        {
+          "burnedKcal": 717.0,
+          "date": "2025-02-19",
+          "hrvMilliseconds": 33.5,
+          "inBedSeconds": null,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 43,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 53,
+          "sleepPerformancePercent": null,
+          "sleepSeconds": null,
+          "sleepState": null,
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T10:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days?limit=1 after: HTTP 401",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/health/whoop after: unknown",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": "The sync failed. Kamille tries again on the next sync.",
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "sync_failed"
+      },
+      "items": [
+        {
+          "burnedKcal": 717.0,
+          "date": "2025-02-19",
+          "hrvMilliseconds": 33.5,
+          "inBedSeconds": null,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 43,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 53,
+          "sleepPerformancePercent": null,
+          "sleepSeconds": null,
+          "sleepState": null,
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T10:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days?limit=1 after: unknown",
+    "status": 200
+  },
+  {
+    "body": {
       "id": 1,
       "jsonrpc": "2.0",
       "result": {
@@ -11473,7 +11698,7 @@
                     "strain": 3.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
-                    "workoutCount": 1
+                    "workoutCount": 3
                   },
                   {
                     "avgHr": 66,
@@ -11576,7 +11801,7 @@
                     "strain": 3.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
-                    "workoutCount": 1
+                    "workoutCount": 3
                   },
                   {
                     "avgHr": 66,
@@ -11926,7 +12151,7 @@
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
                     "timezoneOffset": "+00:00",
-                    "workoutCount": 1,
+                    "workoutCount": 3,
                     "workouts": [
                       {
                         "avgHr": null,
@@ -11940,6 +12165,32 @@
                         "start": "2025-02-19T10:00:00.000Z",
                         "state": null,
                         "strain": null
+                      },
+                      {
+                        "avgHr": null,
+                        "caloriesBurnedKcal": null,
+                        "distance": null,
+                        "distanceM": null,
+                        "end": null,
+                        "energyKj": null,
+                        "maxHr": null,
+                        "sport": "Stranger rowing",
+                        "start": "2025-02-19T11:00:00.000Z",
+                        "state": null,
+                        "strain": null
+                      },
+                      {
+                        "avgHr": null,
+                        "caloriesBurnedKcal": null,
+                        "distance": null,
+                        "distanceM": null,
+                        "end": "2025-02-19T13:00:00.000Z",
+                        "energyKj": null,
+                        "maxHr": null,
+                        "sport": "Stranger cycling",
+                        "start": "2025-02-19T12:00:00.000Z",
+                        "state": null,
+                        "strain": 5.5
                       }
                     ]
                   }

@@ -1269,6 +1269,23 @@ async fn answers_stay_the_same() {
     run.answers.reads(&[SLOW], fill).await;
     run.answers.reads(REFUSED, fill).await;
     run.answers.reads(MORE, fill).await;
+
+    // The page shows the days that it has, and says what the app says.
+    let stranger = everybody[1];
+    for reason in [Some("HTTP 503"), Some("HTTP 401"), Some("unknown"), None] {
+        let fail = sqlx::query("SELECT health_test.whoop_failed($1,$2)");
+        let fail = fail.bind(stranger.id).bind(reason);
+        fail.execute(auth).await.unwrap();
+        let Some(reason) = reason else { break };
+        for (way, path) in [
+            (Way::Web, "health/whoop"),
+            (Way::App, "health/days?limit=1"),
+        ] {
+            let url = Answers::url(way, path);
+            let name = format!("{} GET {url} after: {reason}", stranger.id);
+            run.answers.add(name, stranger.get(way, path)).await;
+        }
+    }
     run.answers.people = &everybody;
 
     run.tools(&LOG).await;

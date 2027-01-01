@@ -69,3 +69,14 @@ INSERT INTO public.reading_sessions(id,user_id,entry_id,started_on,finished_on,c
 INSERT INTO public.feed_update_comments(update_key,owner_id,user_id,body,created_at,updated_at)
  SELECT 'book:0dd40000-0000-4000-8000-000000000004:finished','odd-oslo','odd-oslo',body,at,at
  FROM (VALUES ('Now',now()::timestamp),('Far','10000-01-01')) c(body,at);
+-- Workouts that began in one second. On Monday two of cardio, of which the second id came
+-- first, and two at the same moment. On Tuesday one of cardio and one of strength, and on
+-- Wednesday two of strength.
+INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
+ VALUES('odd-together','Together','odd-together@example.test',true,now(),now());
+INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
+ SELECT 'odd-together','odd-together','odd-together','credential',password,now(),now() FROM public.account WHERE id='auth-parity';
+INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,start_time,created_at,updated_at)
+ SELECT ('0dd50000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'odd-together','manual',sport,sport||' '||n,'private','active',at,now(),now()
+ FROM (VALUES (4,'ride',timestamp '2026-05-11 18:00'),(3,'run','2026-05-11 18:00'),(2,'walk','2026-05-11 08:00:00.2'),(1,'run','2026-05-11 08:00:00.7'),
+  (6,'strength','2026-05-12 08:00'),(5,'run','2026-05-12 08:00'),(8,'strength','2026-05-13 08:00'),(7,'strength','2026-05-13 08:00')) w(n,sport,at);

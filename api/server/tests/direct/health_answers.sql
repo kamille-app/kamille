@@ -78,13 +78,13 @@ FROM (VALUES
  -- The day of the friend on which the first account was running. It is not for that run.
  ('b5420000-0000-4000-8000-000000000001','health-friend','friend','2025-02-18 05:00','2025-02-19 05:00','+01:00','2025-02-18','SCORED',4.5,4000,64,154,4400,
   'SCORED','2025-02-18 05:10','2025-02-18 11:10',44,45,46,14,21600000,1200000,10000000,5000000,5400000,0,4,4,NULL,'SCORED',24,54,24.5,94,34,false,'[]','[]'),
- -- Two cycles that began together, and a workout with something unknown in it.
+ -- Two cycles that began together, and workouts with something unknown in each field.
  ('b5520000-0000-4000-8000-000000000001','health-stranger','tie-1','2025-02-17 05:00','2025-02-18 05:00','+00:00','2025-02-17','SCORED',6.5,6000,66,156,6600,
   NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'SCORED',46,56,36.5,NULL,NULL,NULL,'[]','[]'),
  ('b5520000-0000-4000-8000-000000000002','health-stranger','tie-2','2025-02-17 05:00','2025-02-18 05:00','+00:00','2025-02-17','SCORED',6.5,6000,66,156,6600,
   NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'SCORED',46,56,36.5,NULL,NULL,NULL,'[]','[]'),
  ('b5520000-0000-4000-8000-000000000003','health-stranger','nested','2025-02-19 05:00','2025-02-20 05:00','+00:00','2025-02-19','SCORED',3.5,3000,63,153,3300,
-  NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'SCORED',43,53,33.5,NULL,NULL,NULL,'[]','[{"id":"s-1","sportName":{"name":"Stranger swim"},"start":"2025-02-19T10:00:00Z"}]')
+  NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'SCORED',43,53,33.5,NULL,NULL,NULL,'[]','[{"id":"s-1","sportName":{"name":"Stranger swim"},"start":"2025-02-19T10:00:00Z"},{"id":"s-2","sportName":"Stranger rowing","start":"2025-02-19T11:00:00Z","end":["never-return"],"strain":{"value":"never-return"}},{"id":"s-3","sportName":"Stranger waiting","start":{"at":"never-return"}},{"id":["s-4"],"sportName":"Stranger cycling","start":"2025-02-19T12:00:00Z","end":"2025-02-19T13:00:00Z","strain":5.5}]')
 ) c(id,person,ext,started,ended,zone,day,state,strain,kj,avg,max,steps,sleep,slept,woke,perf,cons,eff,resp,bed,awake,light,deep,rem,nodata,disturbed,sleeps,needed,
  rec,score,rhr,hrv,spo2,skin,cal,naps,workouts);
 
@@ -229,6 +229,11 @@ END $$;
 CREATE FUNCTION health_test.calendar(answer text) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
  WITH done AS (UPDATE public.kamille_api_provider_jobs SET claimed=true,outcome=jsonb_build_object('result',answer)
   WHERE provider='google-calendar' AND operation='calendar' AND outcome IS NULL RETURNING 1) SELECT EXISTS(SELECT FROM done)
+$$;
+-- The last sync of WHOOP failed for this reason, or went well without one.
+CREATE FUNCTION health_test.whoop_failed(person text,reason text) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ UPDATE public.integration_sync_state SET last_status=CASE WHEN reason IS NULL THEN 'ok' ELSE 'error' END,last_error=reason
+  WHERE account_id=(SELECT id FROM public.integration_accounts WHERE user_id=person AND provider_slug='whoop')
 $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA health_test FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA health_test TO kamille_parity_auth;

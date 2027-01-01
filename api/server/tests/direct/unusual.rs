@@ -70,6 +70,8 @@ async fn unusual_data_has_an_answer() {
         }
     }
     reader.close().await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-together", 0).await;
+    together(&person).await;
 }
 
 /// A winter week, those with the clock changes in America and in Europe, the ones after
@@ -178,6 +180,29 @@ async fn stored_zone(person: &Person<'_>, reader: &PgPool, shown: &str, same: &s
         let burned = get(Way::App, &format!("nutrition/expenditure{query}")).await;
         assert!(burned["current"]["expenditureKcal"].is_number(), "{burned}");
     }
+}
+
+/// Workouts that began in one second have the same order on the website and in the app.
+async fn together(person: &Person<'_>) {
+    let app = body(person.get(Way::App, "training-week?date=2026-05-11"), 200).await;
+    let order = json!([[[2, 1, 3, 4], []], [[5], [6]], [[], [7, 8]]]);
+    let number = |id: &Value| id.as_str().unwrap()[24..].parse::<u64>().unwrap();
+    let list = |list: &Value, id: &str| -> Value {
+        let list = list.as_array().unwrap().iter();
+        list.map(|workout| number(&workout[id])).collect()
+    };
+    let days = app["days"].as_array().unwrap()[..3].iter();
+    let found: Value = days
+        .map(|day| {
+            json!([
+                list(&day["cardio"], "workoutId"),
+                list(&day["lifting"], "workoutId")
+            ])
+        })
+        .collect();
+    assert_eq!(found, order);
+    let web = person.get(Way::Web, "training-week?week=2026-05-11");
+    body(web, 503).await;
 }
 
 /// The website passes over a zone that it does not know, for the stored one. The app says
