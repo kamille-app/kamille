@@ -951,7 +951,7 @@ but does not make the sign-in recent again.
 
 **204** without a body. The account is gone and so is the token: delete everything the app
 has stored. It can take 10 seconds, as Kamille tells the connected services first. When no answer
-came, or a 500, send it again: **401** then means that it was deleted.
+came, or a 500 or 503, send it again: **401** then means that it was deleted.
 
 | Status | `code`                    | When                                                                               |
 | ------ | ------------------------- | ---------------------------------------------------------------------------------- |
@@ -961,6 +961,7 @@ came, or a 500, send it again: **401** then means that it was deleted.
 | 422    | `invalid_request`         | `confirmText` is not what was asked for, or the `password` is missing              |
 | 429    | `rate_limited`            | Five tries in 15 minutes, or too many wrong passwords. Wait `Retry-After` seconds  |
 | 500    | `internal_error`          | Most likely not deleted, but services may be disconnected. Send it again, as above |
+| 503    | `unavailable`             | With `Retry-After`, nothing has changed yet. Without it, the same as a 500         |
 
 Both counts are shared with deleting the account on the website, and the wrong passwords also with
 "Change password" there.

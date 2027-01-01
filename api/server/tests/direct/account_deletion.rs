@@ -172,6 +172,25 @@ async fn delete(
     }
     assert_eq!(view(owner, leaving).await, shared(leaving));
 
+    // The deletion waits too long: before it begins for the account itself, and
+    // after that for the administrator, whom only its last step locks.
+    let (locked, again, text) = match way {
+        Way::Web => (leaving.id, true, "Nothing was wrong"),
+        Way::App => ("fixture-sole-admin", false, "may already be disconnected"),
+    };
+    let mut held = auth.begin().await.unwrap();
+    sqlx::query(r#"SELECT 1 FROM public."user" WHERE id=$1 FOR UPDATE"#)
+        .bind(locked)
+        .fetch_one(&mut *held)
+        .await
+        .unwrap();
+    let request = erase(way, leaving, leaving.id, Some(password));
+    let waited = check(request, 503).await;
+    held.rollback().await.unwrap();
+    assert_eq!(waited.headers().contains_key("retry-after"), again);
+    assert!(waited.text().await.unwrap().contains(text));
+    assert_eq!(view(owner, leaving).await, shared(leaving));
+
     let name = format!(" @{} ", leaving.id.to_uppercase());
     let request = erase(way, leaving, &name, Some(password));
     match way {
