@@ -323,11 +323,14 @@ describe("Health page across midnight", () => {
 
 describe("Health on a phone", () => {
   beforeEach(() => {
+    // The title names the year of a day only when it is not this year.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 11, 13, 12) });
     Element.prototype.scrollIntoView = () => {};
     Element.prototype.hasPointerCapture = () => false;
   });
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
