@@ -6,32 +6,55 @@
 /** How much longer the large work may take. Quadratic work takes 16 times. */
 const MOST = 5;
 const STEPS = [2, 4, 8, 16];
-/** Another process can only make a round slower, so the fastest one counts. */
+/**
+ * Another process, or code that is not compiled yet, can only make a reading
+ * slower, so the fastest one counts. Either of the two can be the slow one, so
+ * one round decides nothing: work can pass after `ENOUGH` of them, and fails
+ * only after all.
+ */
+const ENOUGH = 5;
 const ROUNDS = 12;
-/** One this long, in milliseconds, is too long for another process to hide. */
-const LONG_ROUND = 1000;
+/** Milliseconds. Shorter work is repeated, for a clock with coarse steps. */
+const SHORTEST = 1;
+/** Milliseconds. Three rounds are enough for work that takes this long. */
+const LONG = 1000;
 
 /**
- * For a test that uses these. A good result takes a second or less, but a
- * failure is measured several times, and a busy machine is many times slower.
+ * For a test that uses these. A good result takes a few seconds at most, but a
+ * failure is measured more often, and a busy machine is many times slower.
  */
 export const SPEED_TEST_TIMEOUT = 120_000;
 
-function timeOf(work: () => void): number {
-  const started = performance.now();
-  work();
-  return performance.now() - started;
+/** Milliseconds from any start. Only the test of this file gives another. */
+type Clock = () => number;
+const realClock: Clock = () => performance.now();
+
+/** Each call measures `work` once more and returns its milliseconds. */
+function measured(work: () => void, now: Clock): () => number {
+  let repeats = 1;
+  return () => {
+    for (;;) {
+      const started = now();
+      for (let done = 0; done < repeats; done += 1) work();
+      const took = now() - started;
+      if (took >= SHORTEST) return took / repeats;
+      repeats *= 2;
+    }
+  };
 }
 
-/** Whether `large` takes at most `most` times as long as `small`. */
-function staysClose(large: () => void, small: () => void, most: number) {
+/** Null if `large` takes at most `MOST` times as long as `small`, or how many. */
+function timesAsLong(large: () => void, small: () => void, now: Clock) {
+  const timeLarge = measured(large, now);
+  const timeSmall = measured(small, now);
   let fastestLarge = Number.POSITIVE_INFINITY;
   let fastestSmall = Number.POSITIVE_INFINITY;
-  for (let round = 0; round < ROUNDS; round += 1) {
-    fastestSmall = Math.min(fastestSmall, timeOf(small));
-    fastestLarge = Math.min(fastestLarge, timeOf(large));
-    if (fastestLarge <= fastestSmall * most) return null;
-    if (round >= 2 && fastestLarge > LONG_ROUND) break;
+  for (let round = 1; round <= ROUNDS; round += 1) {
+    fastestSmall = Math.min(fastestSmall, timeSmall());
+    fastestLarge = Math.min(fastestLarge, timeLarge());
+    if (fastestLarge > LONG ? round < 3 : round < ENOUGH) continue;
+    if (fastestLarge <= fastestSmall * MOST) return null;
+    if (fastestLarge > LONG) break;
   }
   return fastestLarge / fastestSmall;
 }
@@ -45,17 +68,18 @@ function staysClose(large: () => void, small: () => void, most: number) {
 export function expectLinearTime<T>(
   name: string,
   make: (times: number) => T,
-  read: (input: T) => unknown
+  read: (input: T) => unknown,
+  now: Clock = realClock
 ): void {
   const short = make(1);
   for (const times of STEPS) {
     const long = make(times);
-    const slower = staysClose(
+    const slower = timesAsLong(
       () => read(long),
       () => {
         for (let part = 0; part < times; part += 1) read(short);
       },
-      MOST
+      now
     );
     if (slower !== null) {
       throw new Error(
@@ -70,12 +94,13 @@ export function expectSameTime<T>(
   name: string,
   long: T,
   short: T,
-  read: (input: T) => unknown
+  read: (input: T) => unknown,
+  now: Clock = realClock
 ): void {
-  const slower = staysClose(
+  const slower = timesAsLong(
     () => read(long),
     () => read(short),
-    MOST
+    now
   );
   if (slower !== null) {
     throw new Error(`${name}: takes ${slower.toFixed(0)} times as long`);
