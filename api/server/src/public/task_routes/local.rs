@@ -14,6 +14,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDate, NaiveTime, Utc};
+use kamille_platform::zones;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -360,8 +361,9 @@ pub(super) async fn run(
         && let Some(due) = fields.get("due").filter(|v| v["date"].is_null())
         && let Some(zone) = due["timezone"].as_str().filter(|z| z.len() <= 128)
     {
-        base=sqlx::query_scalar("SELECT timezone(name,now())::date FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
-            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(fail)?.ok_or_else(||invalid("due","must be an IANA time zone"))?;
+        let name = zones::zone_name(&pool, zone).await.map_err(fail)?;
+        let name = name.ok_or_else(|| invalid("due", "must be an IANA time zone"))?;
+        base = zones::today(&pool, &name).await.map_err(fail)?;
     }
     let mut data = if delete {
         json!({})

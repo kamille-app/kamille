@@ -1,5 +1,6 @@
 use super::*;
 use chrono::{DateTime, Utc};
+use kamille_platform::zones;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 // Parent links must be in place before children. A corrupt cycle must
@@ -178,8 +179,19 @@ impl Run<'_> {
                         v.remove("wallZone");
                     }
                     if let Some(s) = text(&raw["due"]["date"]).filter(|v| v.ends_with('Z')) {
-                        let (wall,zone)=sqlx::query_as::<_,(String,String)>("SELECT to_char($1::timestamptz AT TIME ZONE zone,'YYYY-MM-DD\"T\"HH24:MI:SS'),zone FROM (SELECT coalesce((SELECT name FROM pg_timezone_names WHERE name=$2),'UTC') AS zone) z")
- .bind(s).bind(text(&raw["due"]["timezone"])).fetch_one(self.db).await.map_err(|_|())?;
+                        let zone = match text(&raw["due"]["timezone"]) {
+                            Some(zone) => zones::zone_name(self.db, zone).await.map_err(|_| ())?,
+                            None => None,
+                        };
+                        let zone = zone.unwrap_or_else(|| "UTC".into());
+                        let wall = sqlx::query_scalar::<_, String>(
+                            "SELECT to_char($1::timestamptz AT TIME ZONE $2,'YYYY-MM-DD\"T\"HH24:MI:SS')",
+                        )
+                        .bind(s)
+                        .bind(&zone)
+                        .fetch_one(self.db)
+                        .await
+                        .map_err(|_| ())?;
                         raw["due"]["date"] = json!(wall);
                         raw["wallZone"] = json!(zone);
                     }

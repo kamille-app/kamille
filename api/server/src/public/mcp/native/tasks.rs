@@ -4,6 +4,7 @@ use super::*;
 use crate::{User, public::contract};
 use axum::body::Body;
 use chrono::NaiveDate;
+use kamille_platform::zones;
 use tower::ServiceExt;
 type Result<T> = std::result::Result<T, Value>;
 
@@ -475,13 +476,22 @@ pub(super) async fn run(
 ) -> Result<Value> {
     let user = User { id: user_id.into() };
     let writer = Writer(Some(db.clone()));
-    let (today,now,zone)=sqlx::query_as::<_,(NaiveDate,String,Option<String>)>(
-        "WITH zone AS (SELECT (SELECT z.name FROM user_preferences p JOIN pg_timezone_names z ON z.name=p.preferences->>'timezone' WHERE p.user_id=$1) AS name)
-        SELECT (now() AT TIME ZONE coalesce(name,'UTC'))::date,to_char(now() AT TIME ZONE coalesce(name,'UTC'),'HH24:MI'),name FROM zone"
-    ).bind(user_id).persistent(*crate::database::PREPARE).fetch_one(reader).await.map_err(|e|match state(&e).as_deref(){
-        Some(BUSY)=>Repeat::Safe.tool(),
-        _=>failed(),
-    })?;
+    let unread = |e| match state(&e).as_deref() {
+        Some(BUSY) => Repeat::Safe.tool(),
+        _ => failed(),
+    };
+    let zone = match zones::stored_zone(reader, user_id).await.map_err(unread)? {
+        Some(stored) => zones::zone_name(reader, &stored).await.map_err(unread)?,
+        None => None,
+    };
+    let (today, now) = sqlx::query_as::<_, (NaiveDate, String)>(
+        "SELECT (now() AT TIME ZONE $1)::date, to_char(now() AT TIME ZONE $1,'HH24:MI')",
+    )
+    .bind(zone.as_deref().unwrap_or("UTC"))
+    .persistent(*crate::database::PREPARE)
+    .fetch_one(reader)
+    .await
+    .map_err(unread)?;
     let saved = zone.is_some();
     let api = crate::public::task_api()
         .layer(Extension(writer.clone()))

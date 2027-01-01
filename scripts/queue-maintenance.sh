@@ -276,8 +276,10 @@ DO $verify$
 BEGIN
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='error');
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='ok');
- ASSERT (SELECT count(*)=3 FROM public.todoist_links WHERE user_id='td-sync');
+ ASSERT (SELECT count(*)=4 FROM public.todoist_links WHERE user_id='td-sync');
  ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_time='12:30:00');
+ -- This zone is stored as a city, so that the time goes back to Todoist unchanged.
+ ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_date='2026-07-02' AND due_time='00:30:00' AND due_timezone='Europe/Brussels');
  ASSERT (SELECT count(*)=1 FROM public.todoist_comments WHERE user_id='td-sync' AND content='note');
  ASSERT (SELECT count(*)=1 FROM public.task_view_options WHERE user_id='td-sync' AND sorted_by='priority');
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);

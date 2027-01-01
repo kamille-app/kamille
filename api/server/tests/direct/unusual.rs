@@ -1,6 +1,6 @@
 //! Stored or sent data that is allowed and rare. Each once had no answer.
 use super::{
-    database,
+    URL, database,
     direct_answers::Setup,
     direct_sharing::{Person, Way, body},
 };
@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 
 /// The accounts of `unusual.sql`, with the zone that each has stored, the one that it
 /// then sees, and one with the same clock that everybody knows.
-const ZONES: [[&str; 4]; 11] = [
+const ZONES: [[&str; 4]; 14] = [
     [
         "odd-eastern",
         "US/Eastern",
@@ -22,8 +22,11 @@ const ZONES: [[&str; 4]; 11] = [
     ["odd-gmt", "GMT", "GMT", "UTC"],
     ["odd-japan", "Japan", "Japan", "Asia/Tokyo"],
     ["odd-est5edt", "EST5EDT", "EST5EDT", "America/New_York"],
-    // PostgreSQL alone would leave out its summer time.
+    // PostgreSQL alone would leave out the summer time of these four.
     ["odd-cet", "CET", "CET", "Europe/Brussels"],
+    ["odd-met", "MET", "MET", "Europe/Brussels"],
+    ["odd-eet", "EET", "EET", "Europe/Athens"],
+    ["odd-wet", "WET", "WET", "Europe/Lisbon"],
     [
         "odd-calcutta",
         "Asia/Calcutta",
@@ -51,11 +54,15 @@ async fn unusual_data_has_an_answer() {
         let person = Person::sign_in(&setup.client, &setup.auth, id, 0).await;
         println!("{stored}");
         stored_zone(&person, &reader, shown, same).await;
+        typed_time(&person, &reader, stored, shown, same).await;
         match id {
             "odd-oslo" => {
                 requested_zone(&person, &reader).await;
                 long_search(&person).await;
+                // This changes the stored zone, so it comes last.
+                saved_zone(&person).await;
             }
+            "odd-cet" => assistant(&person).await,
             "odd-eastern" | "odd-gmt" | "odd-japan" => bare_import(&person).await,
             _ => {}
         }
@@ -63,11 +70,22 @@ async fn unusual_data_has_an_answer() {
     reader.close().await;
 }
 
-/// How many of the three runs are on each day in a zone, and the Monday of this week.
+/// A winter week, those with the clock changes in America and in Europe, the ones after
+/// them, and a summer week.
+const WEEKS: [&str; 6] = [
+    "2026-01-12",
+    "2026-03-02",
+    "2026-03-09",
+    "2026-03-23",
+    "2026-03-30",
+    "2026-06-29",
+];
+
+/// How many of the runs are on each day in a zone, and the Monday of this week.
 async fn days_in(reader: &PgPool, zone: &str) -> (BTreeMap<String, u64>, String) {
     let days: Vec<(NaiveDate, i64)> = sqlx::query_as(
-        "SELECT (t::timestamptz AT TIME ZONE $1)::date, count(*)
-           FROM unnest(ARRAY['2026-07-01 02:30Z','2026-07-01 15:30Z','2026-07-01 22:30Z']) t GROUP BY 1",
+        "SELECT ((start_time AT TIME ZONE 'UTC') AT TIME ZONE $1)::date, count(*)
+           FROM activities WHERE user_id='odd-oslo' AND sport='run' GROUP BY 1",
     )
     .bind(zone)
     .fetch_all(reader)
@@ -83,6 +101,16 @@ async fn days_in(reader: &PgPool, zone: &str) -> (BTreeMap<String, u64>, String)
     (days.collect(), monday.to_string())
 }
 
+/// Those days that are in a week.
+fn within(days: &BTreeMap<String, u64>, monday: &str) -> Value {
+    let from: NaiveDate = monday.parse().unwrap();
+    let to = (from + chrono::Days::new(7)).to_string();
+    json!(
+        days.range(monday.to_owned()..to)
+            .collect::<BTreeMap<_, _>>()
+    )
+}
+
 /// What a list of days has more than nothing of.
 fn counted<'a>(days: &'a Value, date: &str, count: impl Fn(&'a Value) -> u64) -> Value {
     let days = days.as_array().unwrap().iter();
@@ -94,24 +122,24 @@ async fn stored_zone(person: &Person<'_>, reader: &PgPool, shown: &str, same: &s
     let get = async |way, path: &str| body(person.get(way, path), 200).await;
     let length = |list: &Value| list.as_array().unwrap().len() as u64;
     let (days, monday) = days_in(reader, same).await;
+    for monday in WEEKS {
+        let days = within(&days, monday);
+        let week = get(Way::Web, &format!("training-week?week={monday}")).await;
+        assert_eq!(week["timeZone"], shown);
+        let runs = counted(&week["days"], "date", |day| {
+            length(&day["cardio"]["activities"])
+        });
+        assert_eq!(runs, days, "{monday}");
+        let counter = |day: &Value| day["privateCounter"]["count"].as_u64().unwrap();
+        assert_eq!(counted(&week["days"], "date", counter), days, "{monday}");
+        let week = get(Way::App, &format!("training-week?date={monday}")).await;
+        assert_eq!(week["timeZone"], shown);
+        let runs = counted(&week["days"], "date", |day| length(&day["cardio"]));
+        assert_eq!(runs, days, "{monday}");
+    }
+
     let days = json!(days);
-
-    let week = get(Way::Web, "training-week?week=2026-06-29").await;
-    assert_eq!(week["timeZone"], shown);
-    let runs = counted(&week["days"], "date", |day| {
-        length(&day["cardio"]["activities"])
-    });
-    assert_eq!(runs, days);
-    let counter = |day: &Value| day["privateCounter"]["count"].as_u64().unwrap();
-    assert_eq!(counted(&week["days"], "date", counter), days);
-    let week = get(Way::App, "training-week?date=2026-06-29").await;
-    assert_eq!(week["timeZone"], shown);
-    assert_eq!(
-        counted(&week["days"], "date", |day| length(&day["cardio"])),
-        days
-    );
-
-    let range = "from=2026-06-29&to=2026-07-05";
+    let range = "from=2026-01-12&to=2026-07-05";
     let path = format!("analytics/fitness/timeseries?{range}&view=cardio");
     let points = get(Way::Web, &path).await;
     let workouts = |day: &Value| day["workouts"].as_u64().unwrap();
@@ -153,8 +181,9 @@ async fn stored_zone(person: &Person<'_>, reader: &PgPool, shown: &str, same: &s
 /// The website passes over a zone that it does not know, for the stored one. The app says
 /// that it is wrong, on every route.
 async fn requested_zone(person: &Person<'_>, reader: &PgPool) {
-    let oslo = json!(days_in(reader, "Europe/Oslo").await.0);
-    let tokyo = json!(days_in(reader, "Asia/Tokyo").await.0);
+    let summer = async |zone| within(&days_in(reader, zone).await.0, "2026-06-29");
+    let oslo = summer("Europe/Oslo").await;
+    let tokyo = summer("Asia/Tokyo").await;
     for (sent, shown, days) in [
         ("Japan", "Japan", &tokyo),
         ("Mars/Base", "europe/oslo", &oslo),
@@ -224,4 +253,61 @@ async fn bare_import(person: &Person<'_>) {
         let current = body(person.get(Way::App, "books/imports/current"), 200).await;
         assert_eq!(current["import"], app);
     }
+}
+
+/// The app keeps the city for a zone that PostgreSQL reads wrongly, and does not save a
+/// zone that no phone has.
+async fn saved_zone(person: &Person<'_>) {
+    let save = |zone: &str| person.send(Way::App, Method::PATCH, "me", json!({"timeZone":zone}));
+    let no = body(save("Factory"), 422).await;
+    assert_eq!(no["error"]["issues"][0]["path"], "timeZone");
+    let me = body(person.get(Way::App, "me"), 200).await;
+    assert_eq!(me["timeZone"], "europe/oslo");
+    for (sent, kept) in [("CET", "Europe/Brussels"), ("US/Eastern", "US/Eastern")] {
+        assert_eq!(body(save(sent), 200).await["timeZone"], kept);
+        let week = body(person.get(Way::App, "training-week"), 200).await;
+        assert_eq!(week["timeZone"], kept);
+    }
+}
+
+/// A start time that somebody types is the one on their own clock.
+async fn typed_time(person: &Person<'_>, reader: &PgPool, stored: &str, shown: &str, same: &str) {
+    for date in ["2026-01-20", "2026-07-20"] {
+        let id = uuid::Uuid::new_v4();
+        let sent = json!({"id":id,"kind":"cardio","sport":"ride","title":"Ride","visibility":"private",
+            "date":date,"startTime":"12:00","timeZone":stored,"durationSec":600});
+        let request = person.send(Way::Web, Method::POST, "fitness/workouts", sent);
+        if shown != stored {
+            body(request, 400).await;
+            continue;
+        }
+        body(request, 201).await;
+        let right: bool = sqlx::query_scalar(
+            "SELECT start_time AT TIME ZONE 'UTC' = ($2::date+time '12:00') AT TIME ZONE $3
+               FROM activities WHERE id=$1",
+        )
+        .bind(id)
+        .bind(date.parse::<NaiveDate>().unwrap())
+        .bind(same)
+        .fetch_one(reader)
+        .await
+        .unwrap();
+        assert!(right, "{date} {stored}");
+    }
+}
+
+/// An assistant gets the times of tasks on the clock of the person.
+async fn assistant(person: &Person<'_>) {
+    let mint = person.send(Way::Web, Method::POST, "muse/token", json!({"label":"Odd"}));
+    let mint = body(mint, 201).await;
+    let task = "0dd30000-0000-4000-8000-000000000002";
+    let call = json!({"name":"get_task","arguments":{"taskId":task}});
+    let request = person
+        .client
+        .post(format!("{URL}/mcp"))
+        .header("accept", "application/json, text/event-stream")
+        .bearer_auth(mint["token"].as_str().unwrap())
+        .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
+    let told = request.send().await.unwrap().text().await.unwrap();
+    assert!(told.contains("2026-07-02T00:30:00.000+02:00"), "{told}");
 }
