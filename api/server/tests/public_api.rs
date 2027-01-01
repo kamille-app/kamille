@@ -212,6 +212,15 @@ async fn start_behind(
             command.env(flag, "1");
         }
     }
+    // A paused server must not try this login.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    silent.set_nonblocking(true).unwrap();
+    let writer = if paused {
+        let port = silent.local_addr().unwrap().port();
+        format!("postgresql://writer:synthetic@127.0.0.1:{port}/kamille?sslmode=disable")
+    } else {
+        database("writer", "WRITER_PARITY_DB_PASSWORD")
+    };
     let mut server = Server(
         command
             .env("GOOGLE_CALENDAR_CLIENT_ID", "synthetic-id")
@@ -248,10 +257,7 @@ async fn start_behind(
                 database("reader", "READER_PARITY_DB_PASSWORD"),
             )
             .env("KAMILLE_AUTH_DATABASE_URL", auth_url)
-            .env(
-                "KAMILLE_API_WRITE_DATABASE_URL",
-                database("writer", "WRITER_PARITY_DB_PASSWORD"),
-            )
+            .env("KAMILLE_API_WRITE_DATABASE_URL", writer)
             .env(
                 "BETTER_AUTH_SECRET",
                 "synthetic-direct-only-test-session-key",
@@ -269,6 +275,10 @@ async fn start_behind(
     }
     assert!(server.0.try_wait().unwrap().is_none());
     check(get("/readyz"), 200).await;
+    assert_eq!(
+        silent.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
     server
 }
 
