@@ -441,6 +441,27 @@ strava_jobs() {
 jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # nutrition
+# The pictures need a store, and the check-in a Redis. No mail is sent.
+nutrition_jobs() (
+ export EMAIL_DELIVERY=off
+ S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
+  scripts/fixture-test.sh kamille-api nutrition_jobs --features queue-rehearsal --bin kamille-api
+ # The check-in does not follow the setting yet, so a second run would be the same.
+ [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ redis_port=$(free_port) password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ mkdir "$dir/nutrition"
+ printf 'requirepass %s\n' "$password" > "$dir/nutrition/redis.conf"
+ redis-server "$dir/nutrition/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/nutrition" --save '' --appendonly no > "$dir/nutrition/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$dir/nutrition/log" redis_answers
+ JOBS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
+  scripts/fixture-test.sh kamille-api nutrition_jobs --features queue-rehearsal --lib
+ finished
+)
+jobs_of nutrition nutrition_jobs
 
 # productivity
 # The test starts a Redis of its own, for the jobs that add another one to the queue.

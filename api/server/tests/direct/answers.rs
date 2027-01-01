@@ -55,6 +55,8 @@ mod health;
 mod nutrition;
 #[path = "nutrition_plan_answers.rs"]
 mod nutrition_plan;
+#[path = "nutrition_tools_answers.rs"]
+mod nutrition_tools;
 #[path = "recipes_answers.rs"]
 mod recipes;
 

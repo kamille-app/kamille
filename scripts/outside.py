@@ -137,7 +137,6 @@ AROUND = {
 }
 HTTPS_ONLY = {
     "server/src/jobs/push.rs": "push. Its tests give the sender another client",
-    "server/src/public/nutrition_routes/providers/pictures/worker.rs": "pictures from the address in an answer",
 }
 LISTS = {"NOT_ASKED": NOT_ASKED, "AROUND": AROUND, "HTTPS_ONLY": HTTPS_ONLY}
 
