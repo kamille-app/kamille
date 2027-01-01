@@ -4,7 +4,7 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Response},
 };
-use chrono::{Datelike, Days, NaiveDate, NaiveDateTime};
+use chrono::{Datelike, Days, NaiveDate};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
@@ -130,7 +130,6 @@ async fn viewer(pool: &PgPool, owner: &str, zone: &str) -> Result<Viewer, sqlx::
 struct Workout {
     id: Uuid,
     day: NaiveDate,
-    started: NaiveDateTime,
     title: Option<String>,
     sport: String,
     lifting: bool,
@@ -151,7 +150,7 @@ async fn workouts(
     // relation. A warm-up contributes to exercise names only.
     sqlx::query_as(
         "SELECT a.id, ((a.start_time AT TIME ZONE 'UTC') AT TIME ZONE $3)::date AS day,
-                date_trunc('second',a.start_time) AS started, a.title, a.sport,
+                a.title, a.sport,
                 CASE a.provider_slug WHEN 'hevy' THEN true WHEN 'strava' THEN false
                      ELSE a.sport='strength' END AS lifting,
                 a.duration_sec, a.distance_m,
@@ -162,7 +161,7 @@ async fn workouts(
           WHERE a.user_id=$1 AND a.status='active' AND a.deleted_at IS NULL
             AND a.start_time >= $2::date-2 AND a.start_time < $2::date+9
             AND (a.provider_slug IN ('hevy','strava') OR a.sport IN ('run','ride','walk','hike','strength'))
-          GROUP BY a.id ORDER BY started, lifting, a.start_time, a.id"
+          GROUP BY a.id ORDER BY a.start_time, a.id"
     ).bind(owner).bind(start).bind(zone).persistent(*PREPARE).fetch_all(pool).await
 }
 
@@ -184,7 +183,6 @@ struct Day {
     in_bed_milli: Option<i32>,
     awake_milli: Option<i32>,
     kilojoule: Option<f64>,
-    tied: bool,
 }
 
 async fn days(
@@ -222,8 +220,7 @@ async fn days(
                 AND local_date BETWEEN $2::date AND $2::date+6 GROUP BY 1
          ), cycles AS (
              SELECT DISTINCT ON (local_date) local_date AS day, recovery_score,
-                    strain::float8, step_count, performance::float8, in_bed_milli, awake_milli, kilojoule::float8,
-                    count(*) OVER (PARTITION BY local_date,date_trunc('milliseconds', start_time)) > 1 AS tied
+                    strain::float8, step_count, performance::float8, in_bed_milli, awake_milli, kilojoule::float8
                FROM whoop_cycles
               WHERE $6 AND user_id=$1 AND local_date BETWEEN $2::date AND $2::date+6
               ORDER BY local_date,
@@ -235,7 +232,7 @@ async fn days(
                 coalesce(f.protein,0)::float8 AS protein, coalesce(w.ml,0)::float8 AS water,
                 coalesce(f.drinks,0)::float8 AS drinks, (coalesce(w.ml,0)+coalesce(f.drinks,0))::float8 AS total,
                 h.recovery_score,h.strain,h.step_count,h.performance,h.in_bed_milli,h.awake_milli,
-                h.kilojoule,coalesce(h.tied,false) AS tied
+                h.kilojoule
            FROM (SELECT $2::date+i AS day FROM generate_series(0,6) AS i) d
            LEFT JOIN completed c USING(day) LEFT JOIN due q USING(day)
            LEFT JOIN food f USING(day) LEFT JOIN water w USING(day) LEFT JOIN cycles h USING(day)
@@ -363,8 +360,7 @@ fn present(
     let mut summary = Summary::default();
     let mut days = Vec::with_capacity(7);
     for day in rows {
-        if (!mobile && day.tied)
-            || !day.calories.is_finite()
+        if !day.calories.is_finite()
             || !day.protein.is_finite()
             || (mobile && !day.total.is_finite())
         {
@@ -372,15 +368,7 @@ fn present(
         }
         let mut cardio = Vec::new();
         let mut lifting = Vec::new();
-        let mut last = None;
         for a in workouts.iter().filter(|a| a.day == day.day) {
-            // The website sorts by whole seconds. Avoid inventing an order
-            // for ties within either lane.
-            let key = (a.started, a.lifting);
-            if !mobile && last == Some(key) {
-                return None;
-            }
-            last = Some(key);
             let mut entry = if a.lifting {
                 json!({"title":a.title,"setCount":a.sets,"exerciseCount":a.exercises,
                     "volumeKg":if a.volume.is_finite() {a.volume} else {0.0}})

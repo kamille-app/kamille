@@ -48,6 +48,7 @@ impl<'a, S: Spotify> Run<'a, S> {
         manual: bool,
     ) -> Self {
         let cursor = Cursor::of(start.cursor.take(), now());
+        let saves = Saves::of(start.run);
         Self {
             spotify,
             db,
@@ -59,7 +60,7 @@ impl<'a, S: Spotify> Run<'a, S> {
             deadline: None,
             pause: None,
             access: None,
-            saves: Saves::default(),
+            saves,
             progress: Progress::new(cursor),
         }
     }
@@ -90,17 +91,28 @@ impl<'a, S: Spotify> Run<'a, S> {
         let token = refresh(self.key, &stored)?;
         let new = self.spotify.grant(Grant::Refresh(&token)).await?;
         let mut d = encrypt(self.key, &new, Some(&token))?;
-        d["old"] = json!(stored.iv);
-        self.save(d).await?;
+        // Without an old one, whatever is there when the save finds nothing to replace is newer.
+        let old = stored.iv.unwrap_or_default();
+        d["old"] = json!(old);
+        self.save(d, old).await?;
         Ok(text(&new["access_token"])
             .ok_or(Error::Unavailable)?
             .to_owned())
     }
     /// Saves renewed tokens, and waits for a busy database.
-    async fn save(&mut self, tokens: Value) -> Result<()> {
+    async fn save(&mut self, tokens: Value, old: String) -> Result<()> {
+        let new = text(&tokens["iv"]).ok_or(Error::Unavailable)?.to_owned();
         let (db, account, tokens) = (self.db.clone(), self.account, self.packet(tokens));
-        let attempt = move |_| worker::renew(db.clone(), account, tokens.clone());
-        match self.saves.save("Spotify", (), attempt).await? {
+        let attempt = move |_| {
+            worker::renew(
+                db.clone(),
+                account,
+                tokens.clone(),
+                old.clone(),
+                new.clone(),
+            )
+        };
+        match self.saves.save("Spotify", None, attempt).await? {
             Saved::Done => Ok(()),
             Saved::Newer | Saved::Lost => Err(Error::Unavailable),
         }

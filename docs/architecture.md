@@ -475,9 +475,9 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,004 | 392 | 4: books, social, identity |
-| Books | 4,286 | 560 | 9: connections, watching, imports, social |
-| Watching | 5,787 | 2,787 | 9: books, imports, social, nutrition |
+| Connections | 2,080 | 1,110 | 3: social, identity |
+| Books | 4,217 | 2,227 | 8: watching, imports, social |
+| Watching | 5,029 | 2,048 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
 | Health | 3,335 | 821 | 3: social, fitness, identity |
@@ -830,6 +830,13 @@ code behind them moves. A small server on this machine plays the service:
   nobody to sync. Let something happen in the database in the middle, too: another process
   renews the token, or the person connects again. Always let one or two more jobs follow,
   because how the next run goes on is the hard part.
+- **Lose the connection to the database** while the job saves something that exists only once.
+  `Line` in [database/line.rs](../api/crates/platform/src/database/line.rs) stands between the
+  job and the database, and cuts the next connection that says certain words. It does so before
+  the database gets the last one, or after it has done the work and only the answer is missing.
+  [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
+  another process do something meanwhile. A service tells it only what differs, as
+  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
@@ -909,20 +916,28 @@ token at once, so one failed save can cost the person the connection. `save` rep
 - **The run ends after its save.** The save goes on when the time limit of the job is over, but
   the database takes the tokens only for a run that is still open. So make the `Saves` outside
   of the time limit, and `close` it before you record the end, also after an error. What records
-  the end takes the `Ended` that only `close` gives, as `end` does in
-  [worker.rs](../api/crates/music/src/outbound/worker.rs). Then code that forgets to wait does
-  not compile. A save can take 65 seconds after the time limit, so the lease of the
-  job has to last that long.
+  the end takes the `Ended` that `close` gives, and the id of the run from it, as `end` does in
+  [worker.rs](../api/crates/music/src/outbound/worker.rs). This reminds you, but it is no proof:
+  a second `Saves` for the same run knows nothing of the first. A run that has asked for no
+  tokens ends with `Saves::none`. Look at each use of that in a review. A save can take 66
+  seconds after the time limit, so the lease of the job has to last that long.
 - **Hand over the lock.** Some jobs keep the account locked in a transaction while they ask the
-  service. If such a job waited for a save that needs the same lock, both would wait. So it gives
-  its transaction to `save` as `held`, and the first try saves the tokens in it and commits. The
-  lock holds without a gap until the tokens are saved. Only when that fails, usually because the
-  connection is gone and the lock with it, each later try begins a short transaction of its own.
+  service. If such a job waited for a save that needs the same lock, both would wait. So it reads
+  the tokens with `Locked::read` and gives that to `save`. The first try saves the tokens in the
+  same transaction and commits, and the lock holds without a gap until then. Only when that
+  fails, usually because the connection is gone and the lock with it, each later try begins a
+  short transaction of its own. What else the first transaction had changed would be lost then,
+  although the tokens are saved. So nothing but that one statement can run in it. The statement
+  itself must not change anything.
 - **Never write over newer tokens.** The SQL function replaces only the tokens that were read,
   which it knows by the `iv` of the access token. If it changes nothing, the try reads again and
   lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
+  Two services are exceptions until a migration changes them, and neither has a step that reads
+  again. The SQL function of GitHub checks the run and not the old tokens. It has at most one
+  open run for each account, and nothing else renews its tokens. That of Google Calendar compares
+  the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for

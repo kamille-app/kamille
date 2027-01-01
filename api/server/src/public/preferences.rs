@@ -70,12 +70,8 @@ pub(super) async fn fitness(
     let Some(writer) = writer else {
         return Contract::Web.error(StatusCode::SERVICE_UNAVAILABLE);
     };
-    let cmd = Command {
-        data: Value::Object(fields),
-        key: None,
-        hash: None,
-    };
-    match preference_mutations::save_fitness::<false>(&writer, verified(&user), cmd).await {
+    let saved = preference_mutations::save_fitness(&writer, verified(&user), Value::Object(fields));
+    match saved.await {
         Ok(Json(v)) => Json(
             Fitness {
                 fitness_weight_unit: v["fitnessWeightUnit"].as_str().map(String::from),

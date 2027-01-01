@@ -228,6 +228,7 @@ require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
 require_test "$connections_test" a_disconnect_removes_what_is_promised
+require_test "$connections_test" books::hardcover_finds_and_adds_books
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$connections_test" films::a_search_shows_what_tmdb_finds
@@ -322,7 +323,7 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 GRANT SELECT(user_id,provider,operation) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
 GRANT SELECT, DELETE ON public.kamille_api_sync_jobs TO kamille_parity_fixture;
 GRANT SELECT(id,user_id,provider_slug), UPDATE(status) ON public.integration_accounts TO kamille_parity_fixture;
-GRANT INSERT ON public.integration_sync_runs TO kamille_parity_fixture;
+GRANT SELECT(account_id,status,started_at), INSERT, UPDATE(status,error,finished_at,updated_at) ON public.integration_sync_runs TO kamille_parity_fixture;
 GRANT SELECT(slug), UPDATE(enabled,deleted_at) ON public.integration_providers TO kamille_parity_fixture;
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &

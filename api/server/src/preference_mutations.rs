@@ -1,5 +1,4 @@
 //! Fitness and notification preferences. The caller normalizes the patch.
-//! Hevy account changes, including combined app requests, are handed off.
 use axum::{Json, http::StatusCode};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -124,14 +123,10 @@ fn notification_result(value: &Value) -> bool {
             .is_some_and(|o| o.len() == PERIODS.len())
 }
 
-pub(crate) async fn save_fitness<const MOBILE: bool>(
-    pool: &PgPool,
-    verified: VerifiedWrite,
-    cmd: Command,
-) -> Reply {
-    let Command { data, key, hash } = cmd;
+/// Saves what the website sends. The app's changes are in `app_fitness/changes.rs`.
+pub(crate) async fn save_fitness(pool: &PgPool, verified: VerifiedWrite, data: Value) -> Reply {
     let result = sqlx::query_scalar::<_, Value>(
-        "SELECT public.kamille_api_write_fitness_preferences($1, $2, $3, $4, $5, $6, $7, $8)",
+        "SELECT public.kamille_api_write_fitness_preferences($1, $2, $3, $4, $5, $6, NULL, NULL)",
     )
     .bind(verified.user_id)
     .bind(verified.operation_id)
@@ -139,12 +134,10 @@ pub(crate) async fn save_fitness<const MOBILE: bool>(
     .bind(data["fitnessDistanceUnit"].as_str())
     .bind(data["fitnessElevationUnit"].as_str())
     .bind(data["fitnessRestSeconds"].as_i64().map(|n| n as i32))
-    .bind(key)
-    .bind(hash)
     .persistent(*PREPARE)
     .fetch_one(pool)
     .await;
-    response(result, MOBILE, fitness_result)
+    response(result, false, fitness_result)
 }
 
 pub(crate) async fn save_notifications<const MOBILE: bool>(

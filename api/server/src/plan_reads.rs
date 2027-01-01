@@ -442,9 +442,8 @@ async fn calculate(
     };
     // Bun loads this configuration together. A concurrent plan save must
     // never pair the previous program with the new goal.
-    let mut snapshot = pool.begin().await.map_err(failed)?;
-    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
-        .execute(&mut *snapshot)
+    let mut snapshot = pool
+        .begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .await
         .map_err(failed)?;
     let setup = sqlx::query_as::<_, Setup>(
