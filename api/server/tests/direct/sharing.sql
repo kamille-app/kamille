@@ -203,6 +203,13 @@ $$;
 REVOKE ALL ON FUNCTION sharing_test.age_deletions(interval) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sharing_test.age_deletions(interval) TO kamille_parity_auth;
 GRANT EXECUTE ON FUNCTION sharing_test.hold(text) TO kamille_parity_auth;
+-- Keeps changes of a table waiting in the same way. Reading it still works.
+CREATE FUNCTION sharing_test.hold_changes(place text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ EXECUTE format('LOCK TABLE public.%I IN SHARE MODE',place);
+END $$;
+REVOKE ALL ON FUNCTION sharing_test.hold_changes(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.hold_changes(text) TO kamille_parity_auth;
 -- A list with a section, and one task of someone else, for the order of tasks.
 INSERT INTO public.task_projects(id,user_id,name,created_at,updated_at) VALUES
  ('d1000000-0000-4000-8000-000000000002','sharing-owner','List',now(),now()),

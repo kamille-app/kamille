@@ -39,7 +39,7 @@ pub(super) async fn info(
     .persistent(*PREPARE)
     .fetch_optional(&pool)
     .await
-    .map_err(ApiError::mobile)?;
+    .map_err(|e| ApiError::mobile(e).repeat(Repeat::Safe))?;
     let Some(row) = row else {
         return Ok(Contract::App.error(StatusCode::UNAUTHORIZED));
     };

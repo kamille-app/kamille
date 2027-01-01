@@ -1,4 +1,4 @@
-use super::{Writer, bootstrap::Account, input::Input};
+use super::{Repeat, Writer, bootstrap::Account, input::Input};
 use crate::{ApiError, User, database::PREPARE, js_trim};
 use axum::{
     Extension, Json, Router,
@@ -61,7 +61,8 @@ async fn save(writer: &Writer, user: &User, kind: &str, data: Value) -> Result<V
         .persistent(*PREPARE)
         .fetch_one(pool)
         .await
-        .map_err(|e| ApiError::database(e, "Could not save settings"))?;
+        // One statement, which sets the same values when it is repeated.
+        .map_err(|e| ApiError::database(e, "Could not save settings").repeat(Repeat::Safe))?;
     match reply["code"].as_str() {
         Some("taken") => Err(invalid("Username is already taken")),
         Some("unexecuted") => Err(invalid("Unknown time zone")),
@@ -81,7 +82,7 @@ async fn notifications(
 ) -> Reply {
     let read = || async {
         sqlx::query_scalar::<_,Value>("SELECT coalesce(preferences->'notifications','{}'::jsonb) FROM public.user_preferences WHERE user_id=$1")
-        .bind(&user.id).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch notification preferences"))
+        .bind(&user.id).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch notification preferences").repeat(Repeat::Safe))
     };
     let stored = if let Some(value) = read().await? {
         value
@@ -130,7 +131,7 @@ async fn timezone(
         "GMT"|"UTC"|"ETC/UTC"|"ETC/GMT"|"UCT"|"ETC/UCT"|"ZULU"|"UNIVERSAL"=>"UTC".to_owned(),
         _=>sqlx::query_scalar::<_,String>("SELECT name FROM pg_catalog.pg_timezone_names
             WHERE lower(name)=lower($1) AND name LIKE '%/%' AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%' LIMIT 1")
-            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to save time zone"))?.ok_or_else(unknown)?
+            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to save time zone").repeat(Repeat::Safe))?.ok_or_else(unknown)?
     };
     save(&writer, &user, "timezone", json!({"timeZone":canonical}))
         .await
@@ -260,7 +261,7 @@ async fn deletion_info(
     Extension(sign): Extension<super::SignIn>,
 ) -> Reply {
     let (pw,providers,last):(Option<bool>,Vec<String>,bool)= sqlx::query_as("SELECT has_password, providers, last_admin FROM public.kamille_api_deletion_status WHERE user_id=$1")
-        .bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Could not load account information."))?;
+        .bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Could not load account information.").repeat(Repeat::Safe))?;
     let unavail = || {
         ApiError::Web(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -334,7 +335,7 @@ async fn erase(
     }
     identity.erase_self(headers,&user.id,sign.id(),expected,password).await.unwrap_or_else(|e| match e {
         // The deletion has not begun.
-        super::CheckError::Busy => super::Contract::Web.busy(super::Repeat::Safe),
+        super::CheckError::Busy => super::Contract::Web.busy(Repeat::Safe),
         _ => (StatusCode::SERVICE_UNAVAILABLE,Json(json!({"code":"unavailable","error":"Could not check your account. Please try again."}))).into_response(),
     })
 }

@@ -145,7 +145,12 @@ pub(super) async fn apply<const K: bool, const B: bool>(
                     "The photo has not arrived yet. Send it first.",
                 ),
                 ApiError::Web(StatusCode::BAD_REQUEST, _) => rejected(),
-                ApiError::Waited(_) => e.into_response(),
+                ApiError::Web(StatusCode::CONFLICT, _) => problem(
+                    StatusCode::CONFLICT,
+                    "in_progress",
+                    "The photo is still being checked. Wait a few seconds, then try again.",
+                ),
+                ApiError::Waited(_) | ApiError::Busy(..) => e.into_response(),
                 _ => unavailable(),
             })?;
         receipt = submit().await?;

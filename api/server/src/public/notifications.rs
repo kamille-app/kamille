@@ -1,4 +1,4 @@
-use super::{Writer, input::Input};
+use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, parse_uuid};
 use axum::{Extension, Json, http::StatusCode};
 use serde_json::{Value, json};
@@ -46,12 +46,14 @@ pub(crate) async fn mark(
         StatusCode::SERVICE_UNAVAILABLE,
         "Notifications unavailable",
     ))?;
+    // One transaction, and marking them again does nothing more.
     let failed = |e| {
-        if mobile {
+        let failed = if mobile {
             ApiError::mobile(e)
         } else {
             ApiError::database(e, "Failed to mark notifications read")
-        }
+        };
+        failed.repeat(Repeat::Safe)
     };
     let mut tx = pool.begin().await.map_err(failed)?;
     let count = sqlx::query_scalar::<_, i32>(

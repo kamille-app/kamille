@@ -5,7 +5,8 @@ mod update;
 mod writes;
 
 use super::{
-    AppSession, Bucket, Contract, Limits, Repeat, Writer, effects::AppInput, input::invalid,
+    AppSession, Bucket, Contract, Limits, Repeat, Writer, contract, effects::AppInput,
+    input::invalid,
 };
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
 use axum::{
@@ -57,6 +58,13 @@ pub(super) fn routes() -> Router<PgPool> {
 
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
+}
+/// The same for a step of a change with an `Idempotency-Key`, or of a read.
+fn unread(e: ApiError) -> Response {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
+    }
 }
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {
@@ -119,7 +127,7 @@ pub(crate) async fn own_picture(
          FROM public.storage_files f LEFT JOIN public.kamille_api_profile_photos p ON p.user_id=f.user_id
          WHERE f.id=$1 AND f.user_id=$2 AND f.deleted_at IS NULL AND f.status IN ('uploaded','verified')
            AND (p.id IS NULL OR p.file_id=f.id)")
-        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(ApiError::mobile)?;
+        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(|e|ApiError::mobile(e).repeat(Repeat::Safe))?;
     if let Some(public) = visible {
         result["picture"] = json!({"isPublic":public});
         let (small, large) = tokio::join!(

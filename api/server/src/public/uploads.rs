@@ -1,6 +1,6 @@
 //! Reserve a private, temporary address. Never publish the address the client
 //! can still overwrite. Every PUT is preceded by a durable registry entry.
-use super::{Writer, files, input::Input, pictures};
+use super::{Repeat, Writer, files, input::Input, pictures};
 use crate::{ApiError, User, database::PREPARE};
 use axum::{
     Extension, Json, Router,
@@ -27,6 +27,12 @@ fn missing() -> ApiError {
 }
 fn stale() -> ApiError {
     ApiError::Web(StatusCode::CONFLICT, "This upload is no longer pending")
+}
+fn processing() -> ApiError {
+    ApiError::Web(
+        StatusCode::CONFLICT,
+        "This photo is still being saved. Try again in two minutes.",
+    )
 }
 fn offline() -> ApiError {
     ApiError::Web(
@@ -130,7 +136,9 @@ async fn reserve(
     let id = Uuid::new_v4();
     let mut meta = files::location()?;
     meta.as_object_mut().unwrap().extend(json!({"category":category,"filename":name,"slug":slug,"contentType":mime,"sizeBytes":size}).as_object().unwrap().clone());
-    let file = record(pool, &user.id, id, "reserve", meta).await?;
+    let file = record(pool, &user.id, id, "reserve", meta)
+        .await
+        .map_err(|e| e.repeat(Repeat::Safe))?;
     if file["code"] == "unexecuted" {
         return Ok(super::Contract::Web.limited(3600));
     }
@@ -157,7 +165,13 @@ async fn complete(
 }
 
 pub(super) async fn verify(pool: &PgPool, user: &User, id: Uuid) -> Result<Json<Value>, ApiError> {
-    let f = record(pool, &user.id, id, "lookup", json!({})).await?;
+    let f = record(pool, &user.id, id, "lookup", json!({}))
+        .await
+        .map_err(|e| e.repeat(Repeat::Safe))?;
+    // Another request holds it, or one that ended could not let go of it.
+    if f["status"] == "uploaded" && f["pending"] != true {
+        return Err(processing());
+    }
     if f["pending"] != true {
         return Err(ApiError::Web(
             StatusCode::BAD_REQUEST,
@@ -180,7 +194,7 @@ pub(super) async fn verify(pool: &PgPool, user: &User, id: Uuid) -> Result<Json<
             .persistent(*PREPARE)
             .fetch_one(pool)
             .await
-            .map_err(|e| ApiError::database(e, "Failed to claim upload"))?;
+            .map_err(|e| ApiError::database(e, "Failed to claim upload").repeat(Repeat::Safe))?;
     if claimed["claimed"] != true {
         return Err(stale());
     }
@@ -220,13 +234,44 @@ pub(super) async fn verify(pool: &PgPool, user: &User, id: Uuid) -> Result<Json<
         Ok(Json(json!({"file":camel(saved),"variants":variants})))
     }
     .await;
-    if let Err(ref e) = save {
-        let action = if matches!(e, ApiError::Web(StatusCode::BAD_REQUEST, _)) {
-            "reject"
-        } else {
-            "release"
-        };
-        let _ = record(pool, &user.id, id, action, json!({"key":key,"lease":lease})).await;
+    let Err(e) = save else {
+        return save;
+    };
+    let action = if matches!(e, ApiError::Web(StatusCode::BAD_REQUEST, _)) {
+        "reject"
+    } else {
+        "release"
+    };
+    let ended = record(pool, &user.id, id, action, json!({"key":key,"lease":lease})).await;
+    Err(unfinished(e, ended.is_ok()))
+}
+
+/// The photo was claimed before the database was busy. Once it is `released`,
+/// it is as it was. Otherwise a repeat is refused for two minutes.
+fn unfinished(e: ApiError, released: bool) -> ApiError {
+    e.repeat(if released {
+        Repeat::Safe
+    } else {
+        Repeat::CheckFirst
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::public::Contract;
+
+    #[test]
+    fn only_a_released_photo_can_be_sent_again_at_once() {
+        for (released, repeat) in [(true, Repeat::Safe), (false, Repeat::CheckFirst)] {
+            let busy = ApiError::database(sqlx::Error::PoolTimedOut, "Failed");
+            let told = unfinished(busy, released);
+            assert!(matches!(told, ApiError::Busy(Contract::Web, r) if r == repeat));
+            let other = unfinished(offline(), released);
+            assert!(matches!(
+                other,
+                ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, _)
+            ));
+        }
     }
-    save
 }

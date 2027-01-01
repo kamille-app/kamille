@@ -145,7 +145,19 @@ async fn profile(
     Ok(out)
 }
 
+/// The change has an `Idempotency-Key`, also when it is saved and only the
+/// answer cannot be read.
 pub(super) async fn save<const PROFILE: bool>(
+    reader: State<PgPool>,
+    user: Extension<User>,
+    writer: Extension<Writer>,
+    input: AppInput<true, true>,
+) -> Response {
+    let reply = change::<PROFILE>(reader, user, writer, input).await;
+    Contract::App.repeat(reply, Repeat::Safe)
+}
+
+async fn change<const PROFILE: bool>(
     State(reader): State<PgPool>,
     Extension(user): Extension<User>,
     Extension(writer): Extension<Writer>,

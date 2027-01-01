@@ -39,7 +39,8 @@ impl Command<'_> {
                     "This Idempotency-Key belongs to another request.",
                 )
             } else {
-                ApiError::mobile(e).into_response()
+                // Every picture command has an `Idempotency-Key`.
+                ApiError::mobile(e).repeat(Repeat::Safe).into_response()
             }
         })?;
         match result["code"].as_str() {
@@ -216,12 +217,18 @@ pub(super) async fn change<const BODY: bool>(
                         "picture_rejected",
                         "The picture cannot be used.",
                     ),
-                    _ => unavailable(),
+                    ApiError::Web(StatusCode::CONFLICT, _) => problem(
+                        StatusCode::CONFLICT,
+                        "in_progress",
+                        "The picture is still being checked. Wait a few seconds, then try again.",
+                    ),
+                    e => unread(e),
                 };
             }
         }
-        let Ok(snapshot) = picture_changes::prepared(pool, &user.id, id, show).await else {
-            return unavailable();
+        let snapshot = match picture_changes::prepared(pool, &user.id, id, show).await {
+            Ok(snapshot) => snapshot,
+            Err(e) => return unread(e),
         };
         reply = match cmd
             .submit(Some(id), json!({"show":show,"snapshot":snapshot}))
@@ -239,5 +246,6 @@ pub(super) async fn change<const BODY: bool>(
         _ => return unavailable(),
     };
     picture_changes::hide(pool, &user.id, &reply["hidden"]).await;
+    let response = Contract::App.repeat(response, Repeat::Safe);
     writes::replay(response, reply["replayed"] == true)
 }

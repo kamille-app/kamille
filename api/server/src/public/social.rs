@@ -7,7 +7,7 @@ mod reports;
 pub(super) use reports::app_report;
 mod spotify;
 mod writes;
-use super::{Contract, Writer, input::Input};
+use super::{Contract, Repeat, Writer, input::Input};
 use crate::{
     ApiError, User, comment_reads, database::PREPARE, feed_comments, friends, people_search,
     social_reads,
@@ -134,7 +134,7 @@ async fn pictures(
     }
     let response = next.run(req).await;
     if response.status() != StatusCode::OK {
-        return Ok(response);
+        return Ok(Contract::Web.repeat(response, Repeat::Safe));
     }
     let bad = || {
         ApiError::Web(
@@ -162,7 +162,8 @@ async fn pictures(
             &ids,
             false,
         )
-        .await?;
+        .await
+        .map_err(|e| e.repeat(Repeat::Safe))?;
         for key in keys {
             for item in value
                 .get_mut(key)
