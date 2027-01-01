@@ -12,9 +12,9 @@ The API runs the scheduler, Redis consumers and database work queues.
 ## Crates
 
 - [server](server) is the `kamille-api` package: the router, the workers and
-  the features that do not have a crate of their own yet.
-- [crates/music](crates/music) is the first feature with a crate of its own:
-  listening from Spotify, with its routes, queries and sync.
+  the features that have not moved to their crate yet.
+- [crates](crates) has one crate for each feature. So far only
+  [music](crates/music) has its code there, and the others are empty.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
@@ -22,16 +22,16 @@ The API runs the scheduler, Redis consumers and database work queues.
   lookups. It also has the site's origins and the encryption of stored provider
   tokens.
 
-A feature gets its own crate under `crates/`. Its `src/core` holds types,
+In the crate of a feature, `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client, the clock or
 `kamille-platform`. `src/inbound` holds the handlers and jobs, `src/outbound`
 the SQL and provider clients, and `src/service.rs` what the server calls. Nothing
 else is in `src`.
 [The parts of a feature crate](../docs/architecture.md#the-parts-of-a-feature-crate)
 and [how to move a feature](../docs/architecture.md#how-to-move-a-feature) say more.
-`python3 scripts/crate-layers.py` checks these rules and which crates may depend
-on each other. It reads [layers.toml](layers.toml), where every exception needs
-a reason and goes away once unused.
+`python3 scripts/crate-layers.py` checks these rules, which crates may depend
+on each other and which one owns a table. Every exception needs a reason in a
+`layers.toml` beside the `Cargo.toml` of the crate, and goes away once unused.
 
 ## Local verification
 

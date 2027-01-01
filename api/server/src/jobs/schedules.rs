@@ -59,11 +59,22 @@ struct Schedule {
     failed: usize,
 }
 
-pub fn native(name: &str) -> bool {
-    static JOBS: std::sync::LazyLock<Vec<&str>> = std::sync::LazyLock::new(|| {
-        serde_json::from_str(include_str!("maintenance.json")).expect("maintenance manifest")
+fn definitions() -> &'static [Definition] {
+    static JOBS: std::sync::LazyLock<Vec<Definition>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("registry.json")).expect("the list of jobs")
     });
-    JOBS.contains(&name)
+    &JOBS
+}
+
+/// Whether the maintenance worker runs this job on a schedule.
+pub fn native(name: &str) -> bool {
+    let mut jobs = definitions().iter();
+    jobs.any(|job| job.name == name && job.queue == "kamille" && job.schedule.is_some())
+}
+
+/// Whether this is a job at all. A name from a queue can be anything.
+pub(super) fn listed(name: &str) -> bool {
+    definitions().iter().any(|job| job.name == name)
 }
 
 pub async fn connect(name: &str, conn: &RedisConnectionOptions) -> bullmq::Result<Queue> {
@@ -73,7 +84,7 @@ pub async fn connect(name: &str, conn: &RedisConnectionOptions) -> bullmq::Resul
 /// Existing scheduled occurrences belong to the current consumer until an
 /// explicit handoff. Never move a scheduler between queues during API startup.
 pub async fn install(conn: &RedisConnectionOptions, media: bool) -> bullmq::Result<()> {
-    let jobs: Vec<Definition> = serde_json::from_str(include_str!("registry.json"))?;
+    let jobs = definitions();
     let solo = standalone();
     if solo {
         require_idle(conn, MAINTENANCE).await?;
@@ -88,7 +99,7 @@ pub async fn install(conn: &RedisConnectionOptions, media: bool) -> bullmq::Resu
         if name == primary() {
             q.set_global_concurrency(1).await?;
         }
-        for def in &jobs {
+        for def in jobs {
             let Some(s) = &def.schedule else { continue };
             if !solo && native(&def.name) && name == def.queue {
                 if q.get_job_scheduler(&s.id).await?.is_some() {
@@ -164,7 +175,7 @@ fn scheduled_queues(solo: bool, media: bool, pictures: bool) -> impl Iterator<It
 
 #[test]
 fn picture_opt_out_only_skips_the_dedicated_queue() {
-    let jobs: Vec<Definition> = serde_json::from_str(include_str!("registry.json")).unwrap();
+    let jobs = definitions();
     let removed: Vec<_> = jobs
         .iter()
         .filter(|job| job.queue == "kamille-pictures")
@@ -188,50 +199,73 @@ fn picture_opt_out_only_skips_the_dedicated_queue() {
 #[cfg(test)]
 type Listed = (&'static str, &'static str, Option<(&'static str, u32)>);
 
-/// Every background job. Adding, moving or removing one changes this list too, and
+/// Every background job, in the order of `registry.json`. Adding, moving or removing one changes this list too, and
 /// with it the rehearsal of every job.
 #[cfg(test)]
 #[rustfmt::skip]
-pub(super) const JOBS: [Listed; 34] = [
+pub(super) const JOBS: &[Listed] = &[
+    // The server itself, or several features
     ("summary-emails", "kamille", Some(("0 * * * *", 3))),
-    ("spotify-poll", "kamille", Some(("*/30 * * * *", 1))),
-    ("hevy-poll", "kamille", Some(("10,40 * * * *", 1))),
-    ("hevy-export", "kamille", None),
-    ("strava-poll", "kamille", Some(("5 * * * *", 1))),
-    ("todoist-poll", "kamille", Some(("2,17,32,47 * * * *", 1))),
-    ("todoist-push", "kamille", None),
-    ("hardcover-poll", "kamille", Some(("7,22,37,52 * * * *", 1))),
-    ("hardcover-covers", "kamille", None),
-    ("hardcover-push", "kamille", None),
-    ("hardcover-catalog", "kamille", None),
-    ("goodreads-match", "kamille", None),
-    ("goodreads-import", "kamille", None),
-    ("letterboxd-match", "kamille", None),
-    ("letterboxd-import", "kamille", None),
-    ("whoop-poll", "kamille", Some(("20,50 * * * *", 1))),
-    ("google-calendar-poll", "kamille", Some(("3,18,33,48 * * * *", 1))),
-    ("github-poll", "kamille", Some(("27 * * * *", 1))),
-    ("github-sync", "kamille", None),
     ("media-catalog-warm", "kamille-media", Some(("23 * * * * *", 1))),
-    ("tmdb-catalog-refresh", "kamille", Some(("41 4 * * *", 1))),
-    ("spotify-cleanup", "kamille", Some(("17 3 * * *", 3))),
     ("notification-prune", "kamille", Some(("23 4 * * *", 1))),
     ("sync-run-prune", "kamille", Some(("29 4 * * *", 1))),
     ("expired-row-prune", "kamille", Some(("47 4 * * *", 1))),
     ("idempotency-key-prune", "kamille", Some(("35 4 * * *", 1))),
-    ("check-in-notify", "kamille", Some(("13 * * * *", 1))),
-    ("check-in-alert", "kamille", None),
     ("storage-erasure", "kamille", Some(("4-59/10 * * * *", 1))),
-    ("apple-health-erasure", "kamille", Some(("* * * * *", 1))),
-    ("food-pictures", "kamille-pictures", Some(("10,40 * * * * *", 1))),
-    ("weather-finalize", "kamille", Some(("26 * * * *", 1))),
     ("push-alert", "kamille-push", None),
     ("push-badge", "kamille-push", None),
+
+    // music
+    ("spotify-poll", "kamille", Some(("*/30 * * * *", 1))),
+    ("spotify-cleanup", "kamille", Some(("17 3 * * *", 3))),
+
+    // connections
+
+    // books
+    ("hardcover-poll", "kamille", Some(("7,22,37,52 * * * *", 1))),
+    ("hardcover-covers", "kamille", None),
+    ("hardcover-push", "kamille", None),
+    ("hardcover-catalog", "kamille", None),
+
+    // watching
+    ("tmdb-catalog-refresh", "kamille", Some(("41 4 * * *", 1))),
+
+    // imports
+    ("goodreads-match", "kamille", None),
+    ("goodreads-import", "kamille", None),
+    ("letterboxd-match", "kamille", None),
+    ("letterboxd-import", "kamille", None),
+
+    // social
+
+    // health
+    ("whoop-poll", "kamille", Some(("20,50 * * * *", 1))),
+    ("google-calendar-poll", "kamille", Some(("3,18,33,48 * * * *", 1))),
+    ("apple-health-erasure", "kamille", Some(("* * * * *", 1))),
+    ("weather-finalize", "kamille", Some(("26 * * * *", 1))),
+
+    // fitness
+    ("hevy-poll", "kamille", Some(("10,40 * * * *", 1))),
+    ("hevy-export", "kamille", None),
+    ("strava-poll", "kamille", Some(("5 * * * *", 1))),
+
+    // nutrition
+    ("check-in-notify", "kamille", Some(("13 * * * *", 1))),
+    ("check-in-alert", "kamille", None),
+    ("food-pictures", "kamille-pictures", Some(("10,40 * * * * *", 1))),
+
+    // productivity
+    ("todoist-poll", "kamille", Some(("2,17,32,47 * * * *", 1))),
+    ("todoist-push", "kamille", None),
+    ("github-poll", "kamille", Some(("27 * * * *", 1))),
+    ("github-sync", "kamille", None),
+
+    // identity
 ];
 
 #[test]
 fn every_job_queue_and_schedule_is_listed() {
-    let jobs: Vec<Definition> = serde_json::from_str(include_str!("registry.json")).unwrap();
+    let jobs = definitions();
     let found: Vec<_> = jobs
         .iter()
         .map(|job| {
@@ -259,7 +293,7 @@ fn every_job_queue_and_schedule_is_listed() {
         ids.len(),
         JOBS.iter().filter(|(_, _, at)| at.is_some()).count()
     );
-    for (name, queue, at) in JOBS {
+    for &(name, queue, at) in JOBS {
         assert!(QUEUES.contains(&queue), "{name} has no queue");
         // The worker of the primary queue refuses a scheduled job outside this set.
         assert_eq!(native(name), queue == "kamille" && at.is_some(), "{name}");

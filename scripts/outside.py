@@ -48,15 +48,9 @@ OWN = "this installation"
 NAMES = "a name to compare with, not an address to ask"
 SCOPE = "the name of a permission"
 PUBLIC = "public data, asked for without anything of an account"
-# file: {address: reason}
+# file: {address: reason}. By feature, so that two moves do not meet: keep the names.
 DIRECT = {
-    "crates/music/src/core/insights.rs": {
-        "https://open.spotify.com/playlist/{id}": OPENED, "https://open.spotify.com/user/{oid}": OPENED,
-    },
-    "crates/music/src/core/playlists.rs": {
-        "https://open.spotify.com/collection/tracks": OPENED, "https://open.spotify.com/episode/{id}": OPENED,
-    },
-    "crates/music/src/outbound/cache.rs": {"https://open.spotify.com/{kind}/{id}": OPENED},
+    # The server itself, platform, or several features
     "crates/platform/src/mail.rs": {
         "https://api.cloudflare.com/client/v4/accounts/{account}/email/sending/send":
             "mail. EMAIL_DELIVERY stops it, and a stand-in must not look like a delivery",
@@ -65,25 +59,20 @@ DIRECT = {
         "https://kamille.app": OWN, "http://127.0.0.1:58081": OWN,
         "http://localhost:8080": OWN, "http://127.0.0.1:8080": OWN,
     },
-    "server/src/book_details.rs": {"https://hardcover.app/books/": OPENED},
-    "server/src/github_reads.rs": {
-        "https://github.com/apps/{slug}/installations/new": OPENED, "https://github.com/{}/pull/{}": OPENED,
-    },
     "server/src/home_media.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/jobs/calendar/client.rs": {
-        "https://www.googleapis.com/calendar/v3": "a constant, given to the function in configured()",
-        "https://oauth2.googleapis.com/token": "a constant, given to the function in configured()",
-    },
-    "server/src/jobs/calendar/connection.rs": {
-        "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
-        "https://www.googleapis.com/auth/calendar.events.readonly": SCOPE,
-    },
     "server/src/jobs/push.rs": {
         "https://{host}/3/device/{device}": "push. Its tests give the sender another address",
     },
-    "server/src/jobs/tmdb.rs": {"https://api.themoviedb.org/3/{endpoint}": "public data, asked for with the key of the installation"},
-    "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/media_reads.rs": {"https://image.tmdb.org/t/p/w342": PICTURES},
+    "server/src/public/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
+    # music
+    "crates/music/src/core/insights.rs": {
+        "https://open.spotify.com/playlist/{id}": OPENED, "https://open.spotify.com/user/{oid}": OPENED,
+    },
+    "crates/music/src/core/playlists.rs": {
+        "https://open.spotify.com/collection/tracks": OPENED, "https://open.spotify.com/episode/{id}": OPENED,
+    },
+    "crates/music/src/outbound/cache.rs": {"https://open.spotify.com/{kind}/{id}": OPENED},
+    # connections
     "server/src/oauth_redirect.rs": {
         "https://github.com/login/oauth/authorize": OPENED,
         "https://accounts.google.com/o/oauth2/v2/auth": OPENED,
@@ -94,26 +83,51 @@ DIRECT = {
         "https://app.todoist.com/oauth/authorize": OPENED,
         "https://api.prod.whoop.com/oauth/oauth2/auth": OPENED,
     },
-    "server/src/place_search.rs": {"https://geocoding-api.open-meteo.com/v1/search": PUBLIC},
-    "server/src/public/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
     "server/src/public/integrations/oauth.rs": {
         "https://api.hardcover.app": NAMES, "https://github.com/apps/{}/installations/new": OPENED,
     },
+    # books
+    "server/src/book_details.rs": {"https://hardcover.app/books/": OPENED},
+    # watching
+    "server/src/jobs/tmdb.rs": {"https://api.themoviedb.org/3/{endpoint}": "public data, asked for with the key of the installation"},
+    "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
+    "server/src/media_reads.rs": {"https://image.tmdb.org/t/p/w342": PICTURES},
+    "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
+    "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
+    # imports
+
+    # social
+    "server/src/public/social.rs": {"https://{e}": "a link in a profile"},
+    "server/src/public/social/spotify.rs": {
+        "https://open.spotify.com/{kind}/{id}": OPENED, "https://open.spotify.com/collection/tracks": OPENED,
+    },
+    # health
+    "server/src/jobs/calendar/client.rs": {
+        "https://www.googleapis.com/calendar/v3": "a constant, given to the function in configured()",
+        "https://oauth2.googleapis.com/token": "a constant, given to the function in configured()",
+    },
+    "server/src/jobs/calendar/connection.rs": {
+        "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
+        "https://www.googleapis.com/auth/calendar.events.readonly": SCOPE,
+    },
+    "server/src/place_search.rs": {"https://geocoding-api.open-meteo.com/v1/search": PUBLIC},
+    "server/src/weather_provider.rs": {
+        "https://archive-api.open-meteo.com/v1/archive": PUBLIC, "https://api.open-meteo.com/v1/forecast": PUBLIC,
+    },
+    # fitness
+
+    # nutrition
     "server/src/public/nutrition_routes/providers.rs": {
         "https://world.openfoodfacts.org": PUBLIC,
         "https://api.nal.usda.gov/fdc/v1": "public data, asked for with the key of the installation",
     },
     "server/src/public/nutrition_routes/recipes/import.rs": {"https://{raw}": "the page that a person asks to import"},
+    # productivity
+    "server/src/github_reads.rs": {
+        "https://github.com/apps/{slug}/installations/new": OPENED, "https://github.com/{}/pull/{}": OPENED,
+    },
+    # identity
     "server/src/public/oauth/store.rs": {"http://{host}": NAMES},
-    "server/src/public/social.rs": {"https://{e}": "a link in a profile"},
-    "server/src/public/social/spotify.rs": {
-        "https://open.spotify.com/{kind}/{id}": OPENED, "https://open.spotify.com/collection/tracks": OPENED,
-    },
-    "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/weather_provider.rs": {
-        "https://archive-api.open-meteo.com/v1/archive": PUBLIC, "https://api.open-meteo.com/v1/forecast": PUBLIC,
-    },
-    "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
 }
 
 
