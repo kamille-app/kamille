@@ -196,6 +196,7 @@ impl<S: Spotify> Run<'_, S> {
             let read = pass.info.read(id(&row["id"]).unwrap());
             turn(read, &snapshot(row), self.manual, now())
         });
+        let mut retrying = true;
         for row in &list {
             let pid = id(&row["id"]).unwrap();
             if insights_on() {
@@ -213,8 +214,18 @@ impl<S: Spotify> Run<'_, S> {
                 let until = read.retry.unwrap_or(i64::MAX);
                 self.progress.wait("playlist", until)
             }
+            if turn == Turn::Failed && !retrying {
+                continue;
+            }
             if turn < Turn::UpToDate && pass.pages > pass.reserve {
-                self.attempt(&mut pass, pid, &snap, share).await?;
+                match self.attempt(&mut pass, pid, &snap, share).await {
+                    // The liked songs and the feed still get their turn.
+                    Err(Error::Stopped) if turn == Turn::Failed => {
+                        retrying = false;
+                        pass.errors = 0;
+                    }
+                    result => result?,
+                }
             }
         }
         if pass.added + pass.removed > 0 {

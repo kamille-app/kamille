@@ -142,6 +142,9 @@ pub(crate) enum Turn {
     Expired,
     /// Refused before, but not lately or not in this version.
     AskAgain,
+    /// The last read failed. The database may have this version from that read, but not
+    /// what is in it. It comes last, because three failures in a row are the end.
+    Failed,
     UpToDate,
     Wait,
 }
@@ -164,6 +167,9 @@ pub(crate) fn turn(read: &Read, snapshot: &str, manual: bool, now: i64) -> Turn 
         Turn::New
     } else if !same {
         Turn::Changed
+    } else if read.retry.is_some() {
+        // A read that works removes the time.
+        Turn::Failed
     } else if read.due == Some(true) {
         Turn::Expired
     } else {
@@ -549,10 +555,11 @@ mod tests {
             ),
             (
                 json!({"snapshot":"A","retry":10}),
-                Turn::UpToDate,
-                Turn::UpToDate,
+                Turn::Failed,
+                Turn::Failed,
             ),
             // Only a person who asks may go before the time to wait for.
+            (json!({"snapshot":"A","retry":11}), Turn::Wait, Turn::Failed),
             (
                 json!({"snapshot":"old","retry":11}),
                 Turn::Wait,
@@ -578,7 +585,7 @@ mod tests {
             assert_eq!(turn(&known, "A", false, 10), later);
             assert_eq!(turn(&known, "A", true, 10), by_hand);
         }
-        assert!(Turn::GoOn < Turn::New && Turn::AskAgain < Turn::UpToDate);
+        assert!(Turn::GoOn < Turn::New && Turn::Expired < Turn::Failed);
     }
 
     #[test]
