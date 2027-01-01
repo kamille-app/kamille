@@ -629,6 +629,15 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "two accounts, of which the first one asks too often",
+        setup: TWIN,
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job, ask.before) {
+            ("/me/player/recently-played", 0, 0) => Some(Wait(Some("7200"))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "what was kept has expired, and nobody removed it yet",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, ALL_EXPIRED), (Job::Drain, ALL_EXPIRED)],
