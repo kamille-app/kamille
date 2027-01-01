@@ -146,7 +146,7 @@ The [GitHub poll](../api/server/src/jobs/github.rs) needs `GITHUB_APP_CLIENT_ID`
 
 A page and its resume position commit together under the current credential identity. The limits are 12 provider requests for a manual sync and 40 for a background job. The next job continues after two seconds or waits for the provider reset. Repository discovery saves the installation and page across budget interruptions. Only the latest 20 pull request titles are retained at run completion. The offline rehearsal forces a rejected access token, token rotation, a rate-limited private history page and a listing that spans multiple runs.
 
-[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
+[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. New tokens are saved by a [task of their own](../api/server/src/jobs/hardcover/renewal.rs), which a sync or an import waits for before it ends. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
 
 One book never holds up the others:
 

@@ -7,22 +7,25 @@ Search: 1
   asks graphql with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: the connection ends before the save
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
-  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
-Search: "Unavailable"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: only the answer of the save is lost
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 Search: 1
   asks graphql with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: another process has newer tokens
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access of another process
   leaves {"access":"access of another process","refresh":"refresh of another process","status":"connected","told":0}
 Search: 1
   asks graphql with Bearer access of another process
@@ -34,16 +37,18 @@ Search: 1
   leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
   another process finds access 1
 # search: another process has the account before the save works
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
-Search: "Unavailable"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 Wait: null
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Search: "Unavailable"
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: the stored token has no iv
 Search: "Unavailable"
   leaves {"access":null,"refresh":"refresh 0","status":"connected","told":0}
@@ -52,48 +57,56 @@ Search: "nobody waits any more"
   asks new tokens with refresh 0
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
 Wait: null
-  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
-Search: "Unavailable"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: another one between two tries of the save
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 Wait: null
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Search: "Unavailable"
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
 # search: more of them while the database refuses the save
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
-Search: "Unavailable"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Sync: "not started"
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
 Wait: null
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Search: "Unavailable"
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
 # search: the save never works
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
+Search: 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
+Wait: null
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
 Search: "Unavailable"
   asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Wait: null
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
-Search: "Unavailable"
   leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
 Search: "Unavailable"
   leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","status":"error","told":1}
 # search: the person connects again while the save is open
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
 Search: 1
   asks graphql with Bearer access of the new connection
@@ -104,8 +117,9 @@ Search: 1
   asks graphql with Bearer access of the new connection
   leaves {"access":"access of the new connection","refresh":"refresh of the new connection","status":"connected","told":0}
 # search: the person disconnects while the save is open
-Search: "Unavailable"
+Search: 1
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
   leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
 Disconnect: null
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
@@ -124,23 +138,26 @@ Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks graphql with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
 # sync: the connection ends before the save
-Sync: "failed"
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks new tokens with refresh 0
-  leaves {"access":"access 0","refresh":"refresh 0","runs":["error: Hardcover sync failed"],"status":"connected","told":0}
-Sync: "failed"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","runs":["error: Hardcover sync failed","error: Hardcover sync failed"],"status":"error","told":1}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
 # sync: another process has newer tokens
-Sync: "failed"
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks new tokens with refresh 0
-  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["error: Hardcover sync failed"],"status":"connected","told":0}
+  asks graphql with Bearer access of another process
+  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["ok"],"status":"connected","told":0}
 Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks graphql with Bearer access of another process
-  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["error: Hardcover sync failed","ok"],"status":"connected","told":0}
+  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["ok","ok"],"status":"connected","told":0}
 # sync: the database refuses the save for longer than a request waits
-Sync: "failed"
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks new tokens with refresh 0
-  leaves {"access":"access 0","refresh":"refresh 0","runs":["error: Hardcover sync failed"],"status":"connected","told":0}
-Sync: "failed"
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Hardcover","refresh":"refresh 0","runs":["error: Hardcover sync failed","error: Hardcover sync failed"],"status":"error","told":1}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}

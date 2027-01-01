@@ -81,6 +81,9 @@ impl<'a> Run<'a> {
         self.client.query(q, vars).await.map_err(|_| ())
     }
     async fn step(&self, op: &str, mut d: Value) -> Result<Value, ()> {
+        if matches!(op, "finish" | "error") {
+            self.client.saved().await;
+        }
         d["credential"] = self.grant["credential"].clone();
         d["run"] = self.grant["run"].clone();
         call(self.db, self.user, op, d).await?.ok_or(())

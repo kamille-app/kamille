@@ -1,5 +1,5 @@
 //! Each way to renew the tokens of Hardcover, when the database fails. See `kept_tokens.rs`.
-use super::{interactive, library};
+use super::{interactive, library, renewal};
 use crate::jobs::kept_tokens::{Fault, Service, Situation, compare};
 use Step::{Disconnect, Search, Sync, Wait};
 use kamille_platform::{database::line::Cut, outside};
@@ -147,7 +147,10 @@ impl Service for Hardcover {
                 }
                 Value::Null
             }
-            Wait => Value::Null,
+            Wait => {
+                renewal::none_open().await;
+                Value::Null
+            }
         }
     }
 }
