@@ -76,7 +76,7 @@ LAYERS = {"core", "inbound", "outbound", "service"}
 # the rest of kamille_platform::database.
 REACHES_OUT = re.compile(
     rf"\b(sqlx)\b(?!\s*::\s*PgPool\b)|\b({STORES}|hyper(?:_\w+)?)\b"
-    r"|(?:\.|::)\s*((?:try_)?(?:begin|acquire))(?:_\w+)?\b"
+    r"|(?:\.|::)\s*((?:try_)?(?:begin|acquire)(?:_\w+)?)\b"
 )
 RUNS_NO_QUERY = {"", "self", "Error", "BUSY", "is_busy", "log", "state", "waited_for"}
 # Ways around kamille_platform::database, which forget DATABASE_PREPARED_STATEMENTS.
@@ -711,6 +711,7 @@ def self_test():
     first = f'\n[[allow]]\nfrom = "{weather}"\nto = "sqlx"\nreason = "It moves when the weather is sorted."'
     calendar = (f'\n[[allow]]\nfrom = "{health}"\nto = "begin"\nuses = 1\nuntil = "the calendar is sorted"\n'
                 'reason = "Moved as it was"')
+    begin_with = allow.replace('"sqlx"', '"begin_with"').replace("uses = 2", "uses = 1")
     more = [  # several files, and the one error that they must cause
         ({inbound: asks, music_exceptions: allow}, None),
         ({inbound: asks + "\nfn b() { sqlx::query(MORE); }", music_exceptions: allow}, "sqlx 3 times, and its exception allows 2"),
@@ -718,6 +719,9 @@ def self_test():
         ({inbound: asks, music_exceptions: allow.replace("uses = 2\n", "")}, "needs uses = 2"),
         ({inbound: asks, music_exceptions: allow.replace("music is sorted", "")}, "needs an until"),
         ({inbound: asks + "\nfn b() { pool.begin(); }", music_exceptions: allow}, f"{inbound} -> begin"),
+        ({inbound: "fn a() { pool.begin_with(SQL); }", music_exceptions: begin_with}, None),
+        ({inbound: "fn a() { pool.begin_with(SQL); pool.begin_with(SQL); }", music_exceptions: begin_with},
+         "begin_with 2 times, and its exception allows 1"),
         ({wishes: reads_them}, "public.user_preferences: no feature names it. Use a function of kamille_platform"),
         ({wishes: reads_them, music_exceptions: prefs}, None),
         ({wishes: reads_them, music_exceptions: prefs.replace("until", "# until")}, "needs an until"),
