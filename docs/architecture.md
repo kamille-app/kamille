@@ -90,6 +90,10 @@ left. The other rules have no exceptions. Music needs none any more.
 - SQL in a file named `database` or `rehearsal`, because the tests with a real database are
   there, in the folder `tests` of a crate, or outside the crate.
 
+It can also see too much: for `user_preferences`, every string counts, also a message, a JSON key,
+a file name or a comment inside SQL. If that is all it found, write it in other words, or take an
+exception for the first step.
+
 ### How a request travels
 
 Start with `router` and `boundary` in
@@ -408,11 +412,12 @@ SQL functions. The others get the data in the first of these ways that fits:
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none
-   yet, add it to `platform` in a pull request before the move. If a query joins the table, it may
-   move as it is, with an exception in `layers.toml` that has `uses` and `until`. The second step
-   splits the query and removes the exception. No such exception stays after that. Splitting means
-   one more query, and that is fine. If the answer has to fit to other rows of the same moment, let
-   the function take the transaction.
+   yet, add it to `platform` in a pull request before the move. A query that reads the table together
+   with other data, by a join or a subselect, may move as it is, with an exception in
+   `layers.toml` that has `uses` and `until`. The second step splits the query and removes the
+   exception. No such exception stays after that. Splitting means one more query, and that is
+   fine. If the answer has to fit to other rows of the same moment, let the function take the
+   transaction.
 
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
@@ -456,9 +461,9 @@ makes it, and the feature of the route owns that function.
 one of them does so without an exception. Expect such exceptions: 29 names are used by
 two or more features, most of them by the feed and the statistics. An exception that is not
 needed yet fails too, so the second of two moves can only add it after the first is on `main`.
-The check reads only the text of the SQL in
-`src`, not what an SQL function does inside, and it leaves out the tests in modules named
-`database` and `rehearsal`.
+The check reads the text of the SQL in `src`
+and in the `.sql` files of the crate, not what an SQL function does inside. It leaves out the
+folder `tests` and every file named `database` or `rehearsal`.
 
 ### What belongs where
 

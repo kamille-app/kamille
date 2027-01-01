@@ -329,8 +329,8 @@ pub fn router(
 /// A GET here can be sent again without harm when the database was busy. Some do
 /// save something, such as empty settings, newer details of a film or a longer
 /// session, but twice is the same as once. Do not put a GET under this that
-/// completes a sign-in or a connection: its code works once. So give it to single routers,
-/// and never to all routes of a feature. It also replaces what a handler says itself, so a
+/// completes a sign-in or a connection: its code works once. So give it only to a router
+/// in which every GET can be sent again. It also replaces what a handler says itself, so a
 /// GET that has to say `CheckFirst` must stay outside.
 async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
     let read = request.method().is_safe();
