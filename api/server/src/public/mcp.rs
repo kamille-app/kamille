@@ -1,7 +1,7 @@
 //! Stateless MCP. Authenticate before reading even a chunked body. Only the
 //! token digest and SDK inputs go on to the tools.
 mod native;
-use super::Writer;
+use super::{Repeat, Writer};
 use axum::{
     Extension, Json, Router,
     body::to_bytes,
@@ -156,6 +156,19 @@ fn limited(seconds: u64) -> Response {
     response
         .headers_mut()
         .insert(header::RETRY_AFTER, seconds.into());
+    response
+}
+
+/// The database was busy before any tool ran.
+fn busy() -> Response {
+    let mut response = error(
+        StatusCode::SERVICE_UNAVAILABLE,
+        -32000,
+        Repeat::Safe.message(),
+    );
+    response
+        .headers_mut()
+        .insert(header::RETRY_AFTER, kamille_platform::lane::WAIT.into());
     response
 }
 

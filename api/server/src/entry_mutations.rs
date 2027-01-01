@@ -12,7 +12,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -111,6 +115,7 @@ fn failure(state: Option<&str>) -> Failure {
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -123,8 +128,7 @@ fn failure(state: Option<&str>) -> Failure {
 }
 
 fn response(result: Result<Value, sqlx::Error>, cmd: &Command) -> Reply {
-    let value =
-        result.map_err(|e| failure(e.as_database_error().and_then(|db| db.code()).as_deref()))?;
+    let value = result.map_err(|e| failure(state(&e).as_deref()))?;
     let valid = match (cmd.key.is_some(), cmd.action) {
         (false, "delete") => value == json!({"success":true}),
         (false, "restore") => valid_entry(&value, cmd.id),
@@ -155,7 +159,10 @@ pub(crate) async fn write(
     let cmd = command(&method, &uri, &body).ok_or_else(|| failure(Some("22023")))?;
     // A malformed stored snapshot must not turn a rejected response into
     // a committed restore. Validate the private receipt before committing.
-    let mut tx = pool.begin().await.map_err(|_| failure(None))?;
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_entry($1, $2, $3, $4, $5, $6)",
     )
@@ -169,7 +176,9 @@ pub(crate) async fn write(
     .fetch_one(&mut *tx)
     .await;
     let reply = response(result, &cmd)?;
-    tx.commit().await.map_err(|_| failure(None))?;
+    tx.commit()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     Ok(reply)
 }
 

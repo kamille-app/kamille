@@ -118,7 +118,7 @@ impl Command<'_> {
             .as_str()
             .and_then(parse_uuid)
             .ok_or_else(|| Edit.missing())?;
-        let mut tx = self.pool.begin().await.map_err(|_| unavailable())?;
+        let mut tx = self.pool.begin().await.map_err(lost)?;
         let before = self.edit_step(&mut tx, id, None).await?;
         let receipt = if before["replayed"] == true {
             before
@@ -126,7 +126,7 @@ impl Command<'_> {
             let d = prepare(id, fields, &before).ok_or_else(bad)?;
             self.edit_step(&mut tx, id, Some(d)).await?
         };
-        tx.commit().await.map_err(|_| failed())?;
+        tx.commit().await.map_err(lost)?;
         Ok(Json(receipt).into_response())
     }
 }
@@ -171,7 +171,7 @@ impl Command<'_> {
             }
             _ => return Err(failed()),
         };
-        let mut tx = self.pool.begin().await.map_err(|_| unavailable())?;
+        let mut tx = self.pool.begin().await.map_err(lost)?;
         let reply: Value = sqlx::query_scalar(
             "SELECT public.kamille_api_app_workout_action($1,$2,$3,$4,$5,$6,$7,$8)",
         )
@@ -211,7 +211,7 @@ impl Command<'_> {
                 _ => bad(),
             });
         }
-        tx.commit().await.map_err(|_| failed())?;
+        tx.commit().await.map_err(lost)?;
         Ok(Json(reply).into_response())
     }
 }

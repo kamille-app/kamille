@@ -173,7 +173,7 @@ async fn duplicates(pool: &PgPool, user: &str, urls: &[&Url]) -> Result<Vec<Valu
     let keys = urls.iter().map(|u| key(u)).collect::<Vec<_>>();
     let rows=sqlx::query_as::<_,(Uuid,String,String)>(
        "SELECT id,name,source_url FROM public.recipes WHERE user_id=$1 AND source_url ILIKE ANY($2::text[]) ORDER BY updated_at DESC,id LIMIT 200"
-    ).bind(user).bind(patterns).persistent(*PREPARE).fetch_all(pool).await.map_err(|e|ApiError::database(e,"Failed to compare recipe links").into_response())?;
+    ).bind(user).bind(patterns).persistent(*PREPARE).fetch_all(pool).await.map_err(|e|safe(ApiError::database(e,"Failed to compare recipe links")))?;
     Ok(rows
         .into_iter()
         .filter(|(_, _, raw)| Url::parse(raw).is_ok_and(|u| keys.contains(&key(&u))))

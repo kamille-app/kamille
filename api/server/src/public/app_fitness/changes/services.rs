@@ -175,7 +175,8 @@ pub(super) async fn refresh(
     )
     .await;
     if reply.status() != StatusCode::OK {
-        return reply;
+        // The refresh goes on, and a repeat would ask for another one.
+        return Contract::App.repeat(reply, Repeat::CheckFirst);
     }
     let Ok(bytes) = to_bytes(reply.into_body(), 16 * 1024 * 1024).await else {
         return failed();

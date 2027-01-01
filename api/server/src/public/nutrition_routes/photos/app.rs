@@ -204,6 +204,9 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
     request.answer(&reader, &pool, &user.id, receipt).await
 }
 async fn translate(response: Response) -> Response {
+    if contract::busy(&response).is_some() {
+        return response;
+    }
     let status = response.status();
     if status == StatusCode::NOT_FOUND {
         return crate::not_found("Upload not found.");
@@ -252,6 +255,9 @@ pub(in crate::public) async fn declined(
         }
         "nutrition.postPhotoUpload" => {
             if let Err(err) = meal_ids(reader, user, fields).await {
+                if contract::busy(&err).is_some() {
+                    return err;
+                }
                 return match err.status() {
                     StatusCode::NOT_FOUND => crate::not_found("Entry not found."),
                     StatusCode::CONFLICT => {
@@ -268,7 +274,7 @@ pub(in crate::public) async fn declined(
             match sqlx::query_scalar::<_,bool>("SELECT count(*)>=10 FROM nutrition_meal_photo_uploads WHERE user_id=$1 AND status IN ('pending','processing') AND expires_at>clock_timestamp() AT TIME ZONE 'UTC'")
                 .bind(user).persistent(*PREPARE).fetch_one(reader).await{
                 Ok(true)=>return (StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Too many requests. Try again later."}}))).into_response(),
-                Err(_)=>return failed(),
+                Err(e)=>return ApiError::mobile(e).into_response(),
                 Ok(false)=>{}
             }
         }

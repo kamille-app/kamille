@@ -130,6 +130,31 @@ that `ready` in `database.rs` names. For those it gets views that leave out what
 see, such as `kamille_api_music_plays`. Some data, such as the feed, is read by the writer
 login through a function.
 
+### When the database is busy
+
+A request can wait too long for a connection, for a lock or for a statement. Those three are
+"busy", and `is_busy` in [database.rs](../api/crates/platform/src/database.rs) knows them.
+Nothing is wrong then, and a second try usually works. Any other database error is a fault:
+it is a 500 and is logged.
+
+- **Code that uses the database returns the error.** It does not turn it into a status, a
+  sentence or an empty result.
+- **The route or the assistant tool answers it**, with `Contract::busy` for the web and the app
+  and `Repeat::tool` for an assistant, all in
+  [contract.rs](../api/crates/platform/src/contract.rs). Never with a bare 500, and never as if
+  the input were wrong.
+- **The caller says whether a repeat is safe**, because only the caller knows what was saved
+  before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
+  id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
+  the rest: it has no `Retry-After` and says that part may have been saved.
+- **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
+  the result again: that part is left out. Assistants repeat a call that fails, often with a new
+  `clientRequestId`, and would save it twice.
+
+Tasks, food, recipes and workouts do this, and so do the session check and the access check of
+the assistants. The other features, also music, still answer 500 in most places. They follow
+one by one, most of them when they move to [their own crate](#where-it-is-going).
+
 ### SQL in the repository
 
 Start with [api/migrations](../api/migrations). `0001_initial.sql` holds the whole

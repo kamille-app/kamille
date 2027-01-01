@@ -151,15 +151,16 @@ pub(super) async fn run(
             .fetch_one(db)
             .await
             .map_err(|e| {
-                refused(
-                    match e.as_database_error().and_then(|e| e.code()).as_deref() {
-                        Some("K0011") => {
-                            "No time zone is saved. Send dates with times and offsets."
-                        }
-                        Some("K0012") => "The local time does not exist. Check the clock change.",
-                        _ => "Could not process the workout. Check the fields, dates and times.",
-                    },
-                )
+                let state = state(&e);
+                // `log_activity` has a `clientRequestId`.
+                if state.as_deref() == Some(BUSY) {
+                    return Repeat::Safe.tool();
+                }
+                refused(match state.as_deref() {
+                    Some("K0011") => "No time zone is saved. Send dates with times and offsets.",
+                    Some("K0012") => "The local time does not exist. Check the clock change.",
+                    _ => "Could not process the workout. Check the fields, dates and times.",
+                })
             })?;
     if let Some(err) = data["error"].as_str() {
         return Err(refused(err));

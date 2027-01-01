@@ -1,7 +1,7 @@
 //! Token clients can inspect and revoke existing access. No route here issues
 //! credentials. All writes are keyless in v1, including Apple Health batches.
 use super::{
-    Contract, Writer,
+    Contract, Repeat, Writer,
     effects::AppInput,
     integrations,
     lane::{self, Missed},
