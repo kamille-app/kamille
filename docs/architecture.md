@@ -68,12 +68,18 @@ which crate may use which.
   A test uses `AppSession::for_tests()`.
 
 - Only `api/server` knows the queue library. No crate names it.
-- Each table, view and SQL function belongs to one feature, and only its crate names it. See
+- Each table, view and SQL function belongs to one feature, and only its crate names it. The
+  settings of an account, `user_preferences`, belong to nobody, and no feature names them. See
   [data that two features read](#data-that-two-features-read).
 
 An exception to the rules for feature crates goes in a `layers.toml` beside the `Cargo.toml`
 of the crate, with a reason. The first lines of the script show the form. One that is no
-longer needed fails the check. The other rules have no exceptions. Music needs none any more.
+longer needed fails the check. One for a file also says how often the file names the thing and
+until when. The check fails when it is named more often, and when one crate waits for two
+different things. So a new query cannot hide in a file that has an exception, and the next part
+of a feature moves only after the last one is [sorted](#how-to-move-a-feature). When all is well,
+the check prints how many exceptions are left. The other rules have no exceptions. Music needs
+none any more.
 
 ### How a request travels
 
@@ -156,6 +162,21 @@ it is a 500 and is logged.
   that saves something harmless, such as newer details of a film, is fine. The callback of a
   sign-in or a connection is not: its code works once. The layer replaces what the handler says
   itself, so a GET that needs `CheckFirst` must stay outside.
+
+  **So give the layer to single routers, never to a whole feature.** All routes of connections,
+  for example, include the callbacks. Under the layer, a client would be told to send a code again
+  that is used up. A feature with both kinds keeps the reads in a router of their own:
+
+  ```rust
+  Router::new()
+      .merge(reads_of_connections().route_layer(from_fn(reads::<false>)))
+      .merge(connect_and_callback())
+  ```
+
+  In the end a crate needs no layer: it says so itself where it turns an error into an answer, as
+  `failed` does in [music](../api/crates/music/src/inbound/web.rs). A
+  [test](../api/server/src/public/busy_reads.rs) fails when a route that begins or completes a
+  connection is under the layer. Changes may be under it, because they pass through untouched.
 - **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
   the result again: that part is left out. Assistants repeat a call that fails, often with a new
   `clientRequestId`, and would save it twice.
@@ -357,7 +378,8 @@ SQL functions. The others get the data in the first of these ways that fits:
 3. **Nobody owns it**, such as the time zone of an account. Then one function in `platform`
    reads it, and the feature crates do not name it:
    - [zones.rs](../api/crates/platform/src/zones.rs): the zone and the day of an account
-   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings
+   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings,
+     such as pounds or kilograms
    - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
      switches, and the jobs that connect and disconnect them. A feature may change only its own
      services. `SERVICES` in the layer check lists them.
@@ -373,17 +395,24 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
      request waits for
 
-   Three features still name `user_preferences`, so two of them will need an exception:
-   - Nutrition reads it inside the queries for the day, the water, the plan and the
-     expenditure, and fitness with the rest timer in
-     [mobile.rs](../api/server/src/mobile.rs). Reading it first would be one more query.
-   - Identity reads the choice of notifications in
-     [account.rs](../api/server/src/public/account.rs). No other feature asks for it.
+   **No feature crate names `user_preferences`**, and no exception for it may stay. Each gets what
+   it needs from a function in `preferences.rs`, or in `zones.rs` for the time zone and the day.
+   If there is none yet, add it there before or with the move. The layer check says so too. Where
+   the code joins the table today, this is one more query, and that is fine. If the answer has to
+   fit to other rows of the same moment, let the function take the transaction.
 
-   Productivity reads it too, for the weekly goals in
-   [week/todoist.rs](../api/server/src/public/week/todoist.rs). Those goals stay in
-   `api/server`, so the server reads them and the zone and passes both in. Productivity then
-   does not name the table and needs no exception.
+   | Feature | What it needs | Where it needs it |
+   | --- | --- | --- |
+   | Health | The unit for temperatures. It follows the unit for distances if nobody chose one. | The weather |
+   | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
+   | Nutrition | The goal for drinking, with its limits and its default | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
+   | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
+   | Fitness | The rest timer and the units | [mobile.rs](../api/server/src/mobile.rs), [settings.rs](../api/server/src/settings.rs) |
+   | Identity | The choice of notifications | [account.rs](../api/server/src/public/account.rs), [preferences.rs](../api/server/src/public/preferences.rs) |
+   | Productivity | Nothing. The weekly goals stay in `api/server`, which reads them and the zone and passes both in. | [week/todoist.rs](../api/server/src/public/week/todoist.rs) |
+
+   The SQL functions that save or read a choice are not meant. Each belongs to the feature that
+   calls it.
 
 Three files combine so many features that they **stay in `api/server`** for good:
 
@@ -451,7 +480,7 @@ table above says who gets it.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
-| 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. `user_preferences`: productivity and nutrition, until [the server reads it for productivity](#data-that-two-features-read). |
+| 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. |
 | 2 | Watching, fitness, identity | `storage_files`: fitness and identity |
 | 3 | Imports, social | `screen_titles` |
 
@@ -489,7 +518,8 @@ It counts only `api/server`, so the lines go down with every move. For compariso
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
 `// books`. If one file holds modules of two features, write such comments there too. The script
 fails on a comment that names no feature and on a module that belongs to nobody. It does not
-see what an SQL function does inside. When a feature has moved, the names that it shared with
+see what an SQL function does inside, and not how much of a crate is still unsorted: that is
+what `crate-layers.py` prints. When a feature has moved, the names that it shared with
 the others are missing here, so look at [the waves](#which-features-can-move-at-the-same-time)
 too.
 
@@ -505,7 +535,9 @@ too.
   compiler checks its columns, and SQLx runs it.
 - **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
   crates would depend on each other.
-- **A move changes no behavior.** Routes, answers and settings stay the same.
+- **A move changes no behavior.** Routes, answers and settings stay the same. There is one
+  exception: a query of a job that ignored `DATABASE_PREPARED_STATEMENTS` follows it after the
+  move. List these queries in the pull request.
 
 These pull requests are the first steps:
 
@@ -738,16 +770,27 @@ files has no test. Run it on the old code twice and commit the result.
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
 1. List who uses the feature: routes, jobs, other features. `scripts/features.py NAME`
-   [starts that list](#what-is-left-to-move). What another feature needs too
+   [starts that list](#what-is-left-to-move). It counts each file for one feature, so also
+   search the server for the name of yours: part of the weather was in `settings.rs`, in
+   `jobs/mod.rs` and beside the devices of an account. What another feature needs too
    goes to `platform` or `shared` first, in a pull request of its own.
-2. Split the files that hold two features, still inside `api/server`.
-3. Move the files into `inbound/` of the crate with `git mv`. It is there already, empty, and
-   the server mounts its `web_routes` and `app_routes`. Then change what they
+2. Split the files that hold two features, still inside `api/server`. If they share a helper
+   that words the refusals of both, take only what your SQL functions can raise or answer. Read the
+   functions to see which that are: errors with a code, and answers such as
+   `{"code":"signed_out"}`.
+3. Move the files with `git mv`. A file that already fits one layer goes straight there: a client
+   of an outside service to `outbound/`, rules to `core/`. Only a file that mixes layers goes to
+   `inbound/` for now. That is there already, empty, and
+   the server mounts its `web_routes` and `app_routes`. Then change what the files
    import: names from the crate root of the server, such as `crate::ApiError`, come from
    `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. A handler
    that counts requests keeps taking `Extension<Arc<Limits>>` from the server. Never make
-   `Limits` in the crate: everybody would get a second allowance there. Add an
-   exception in the `layers.toml` of the crate for each file that breaks a rule.
+   `Limits` in the crate: everybody would get a second allowance there. Some paths are
+   counted in the sign-in check in [public/mod.rs](../api/server/src/public/mod.rs), before the
+   general limit. They stay there until identity moves, because in a handler they would
+   count after it. Add an
+   exception in the `layers.toml` of the crate for each rule that a file breaks. Several for one
+   file are normal. All have the same `until`, such as "the weather is sorted".
 4. Change the places in this table, and search the repository for the old paths.
 
 | Place | What | If you forget |
@@ -756,17 +799,21 @@ files has no test. Run it on the old code twice and commit the result.
 | `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
 | [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
-| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401 |
-| [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. | It does not compile, or the queue rehearsal fails |
+| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to routes that had it, [never to a whole crate](#when-the-database-is-busy): the callback of a sign-in or a connection must not get it, because its code works once. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
+| [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. Clippy refuses `Result<_, ()>` for a public function. Return the `Error` of `platform`, and let the server make its plain failure of it. | It does not compile, or the queue rehearsal fails |
+| A job test that stays in `api/server`, because its setup is shared | The path of the job in it | Only a build with `--features queue-rehearsal` fails |
+| [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting. The test reads every crate, so each query of a job is converted to the [helpers](#the-parts-of-a-feature-crate) as it moves. | `cargo test` fails |
+| Tests of `api/server` that list the routes of several features | Move the lines of your routes to a test in the crate | They answer 404 there |
 | [queue-maintenance.sh](../scripts/queue-maintenance.sh) | The package name of each job test that moved | The rehearsal says that the test is missing |
-| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths | `doc-links.py` finds dead links only |
+| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths. Remove its rows in [What belongs where](#what-belongs-where) once they are done. | `doc-links.py` finds dead links only |
 | Web tests | The paths of the Rust files that they read | The web tests fail, or a search for files finds none |
 
 The crates are already in `api/Cargo.toml`, `api/server/Cargo.toml` and the
 [Dockerfile](../api/Dockerfile). A feature that is not in the list above needs a line in each, in
 `features.rs`, and its name in every shared list.
 
-**3. Sort one area at a time**, until no exception is left: first rules into `core/`, then
+**3. Sort one area at a time**, until no exception is left, and before the next part of the
+feature moves in: first rules into `core/`, then
 queries into `outbound/`, then what the server calls into `service.rs`. Start each with the
 types. For a query that moves to SeaORM, first write a test with a real database, in a module
 named `database` below `outbound`. Follow
@@ -796,9 +843,22 @@ error that is not in the `enum` goes up whole, so that a busy database stays one
   `ApiError` first, which logs it.
 - **Two moves at once.** Git merges them without a conflict, and the result can still fail: both
   name one table, or each removed one of the last two uses of an import. **Before you merge a
-  move, merge `main` into it and run all checks again**, also if GitHub shows no conflict.
-- **Two builds.** Some tests exist only with `queue-rehearsal`. Run both Clippy commands from
+  move, merge `main` into it and run all checks again**, also if GitHub shows no conflict. Pull
+  requests that move code or add stored answers therefore merge one at a time: their tests share
+  one database and several files.
+- **Tests that go with the old code.** Before you delete or move a test, list what it tests. What
+  is still in use needs another test first.
+- **Functions in SQL that look unused.** When the last call in Rust goes, other SQL functions can
+  still call the function. PostgreSQL does not notice: it lets you drop it, and the callers fail
+  later. Search the migrations too, and name both kinds of callers in the pull request.
+- **A comparison that was refused.** If you send the same steps to the old and the new program,
+  equal answers can both be a 422. Write for each kind of change how many steps were accepted and
+  how many were refused.
+- **Two builds.** Some tests exist only with `queue-rehearsal`, such as those of the jobs, and a
+  plain `cargo check` does not see them. Run both Clippy commands from
   [CI](../.github/workflows/ci.yml).
+- **Logs.** The target of a log line is the path of its module, so it changes with the move. Search
+  for the old one.
 - **Tests that notice nothing.** Before you trust a new test, break the code on purpose: drop a
   filter, turn an order around. If the test still passes, its rows are too alike.
 

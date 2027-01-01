@@ -17,6 +17,7 @@ No crate passes on a framework with pub use, in src/lib.rs or under another name
 checks above could not see it.
 Only the server knows the queue library, so no crate may name it.
 Each table, view and SQL function belongs to one feature, and only its crate names it.
+What is in NOBODYS belongs to none: a function of kamille-platform reads it for all.
 Only the sign-in check may say that a request comes from a signed-in session.
 A feature connects, disconnects and switches only its own services, listed in SERVICES.
 A feature signs, reads, writes and deletes files by their key only as listed in BY_KEY.
@@ -25,10 +26,14 @@ Whatever else those modules offer is in ASKS. What is in neither list is an erro
 A feature crate can have exceptions in a layers.toml beside its Cargo.toml. Each names
 what breaks the rule and why, and one that nothing needs is an error:
 
-    # One file that names something its layer must not know
+    # One file that names something its layer must not know. It says how often, so that
+    # nothing is added meanwhile, and until when. All of a crate say the same: what has
+    # moved is sorted before the next part moves in.
     [[allow]]
     from = "api/crates/music/src/core/plays.rs"
     to = "sqlx"
+    uses = 2
+    until = "the plays are sorted"
     reason = "The row type moves to outbound with the next query."
 
     # This feature using another one
@@ -162,6 +167,14 @@ COMMENT_OR_TEXT = re.compile(
 IN_SCHEMA = re.compile(r'\bpublic\s*\.\s*\\?"?(\w+)')
 AFTER_KEYWORD = re.compile(r'\b(?:FROM|JOIN|INTO|UPDATE)\s+\\?"?(\w+)', re.I)
 ENTITY = re.compile(r'\btable_name\s*=\s*"(\w+)"')
+# Nobody owns these. What to name in their place.
+NOBODYS = {
+    "user_preferences": "a function of kamille_platform::preferences, or of ::zones for the time "
+    "zone and the day. Add one there if none fits",
+}
+# The first move was made before an exception had to say uses and until. The reasons that it gave
+# end like this. They are enough until the weather is sorted, and nothing else is spared.
+FIRST_MOVE = re.compile(r"when (the weather is sorted)\.$")
 # The tests that have a database may prepare the rows of another feature.
 WITH_DATABASE = {"database", "rehearsal"}
 LOCAL = "crate|super"
@@ -234,6 +247,23 @@ def stored(folder, known):
         found.update(IN_SCHEMA.findall(strings))
         found.update({*AFTER_KEYWORD.findall(strings)} & known)
     return found
+
+
+def until(entry):
+    """Return what has to be done before an exception can go, if it says that."""
+    first = FIRST_MOVE.search(entry.get("reason", ""))
+    return entry.get("until", "").strip() or (first and "uses" not in entry and first[1]) or None
+
+
+def exceptions(folder):
+    path = folder / "layers.toml"
+    return tomllib.loads(path.read_text()).get("allow", []) if path.exists() else []
+
+
+def uses(code, name):
+    """Return how often the code names what an exception allows, such as sqlx or files::put."""
+    last = re.escape(name.split("::")[-1].strip())
+    return len(re.findall(rf"\b{last}\b" if last != r"\*" else r"::\s*(?:\{{[^}}]*)?\*", code))
 
 
 def modules(platform):
@@ -397,6 +427,11 @@ def check(root):
                 for used in CLOCK.findall(code):
                     found[file, used] = "core must be given the time"
 
+    for table, instead in NOBODYS.items():
+        for name in users.pop(f"public.{table}", ()):
+            if any("until" not in entry and until(entry) for entry in exceptions(crates[name][0])):
+                continue  # The weather reads it, see FIRST_MOVE.
+            found[name, f"public.{table}"] = f"no feature names it. Use {instead}"
     shared = {used: those for used, those in users.items() if len(those) > 1}
     for used, those in shared.items():
         for name in those:
@@ -409,7 +444,8 @@ def check(root):
     for path in sorted(api.glob("crates/*/layers.toml")):
         own = path.parent.relative_to(root).as_posix()
         crate = next((name for name, (folder, _) in crates.items() if folder == path.parent), None)
-        for entry in tomllib.loads(path.read_text()).get("allow", []):
+        steps = set()
+        for entry in exceptions(path.parent):
             pair = entry["from"], entry["to"]
             if pair[0] != crate and not pair[0].startswith(f"{own}/"):
                 errors.append(f"Exception {pair[0]} -> {pair[1]} is not about {own}")
@@ -417,7 +453,23 @@ def check(root):
                 errors.append(f"Exception {pair[0]} -> {pair[1]} needs a reason")
             if pair in allowed or pair not in found:
                 errors.append(f"Exception {pair[0]} -> {pair[1]} is no longer needed. Remove it")
+            elif pair[0] != crate and ("until" in entry or not until(entry)):
+                code = COMMENT_OR_TEXT.sub(" ", (root / pair[0]).read_text())
+                now, before = uses(code, pair[1]), entry.get("uses")
+                if before is None or now < before:
+                    errors.append(f"Exception {pair[0]} -> {pair[1]} needs uses = {now}")
+                elif now > before:
+                    errors.append(f"{pair[0]} names {pair[1]} {now} times, and its exception allows "
+                                  f"{before}. Put what is new into the layer where it belongs")
+            # Only what one feature asks of another may stay for good.
+            if pair[0] != crate or pair[1].removeprefix("public.") in NOBODYS:
+                if not until(entry):
+                    errors.append(f"Exception {pair[0]} -> {pair[1]} needs an until: what has to be done first")
+                steps.add(until(entry) or "")
             allowed.add(pair)
+        if len(steps) > 1:
+            errors.append(f"{own}/layers.toml has exceptions until {' and until '.join(sorted(steps))}. "
+                          "Sort what has moved before the next part moves in")
     for used, those in shared.items():
         owners = [name for name in those if (name, used) not in allowed]
         if not owners:
@@ -427,10 +479,17 @@ def check(root):
     return errors + [f"{a} -> {b}: {why}" for (a, b), why in found.items() if (a, b) not in allowed]
 
 
+def left(root):
+    """Say how many exceptions each crate has until something is done."""
+    for path in sorted(root.glob("api/crates/*/layers.toml")):
+        if waits := [*filter(None, map(until, exceptions(path.parent)))]:
+            yield f"{path.parent.name} has {len(waits)} exceptions until {waits[0]}"
+
+
 def self_test():
     good = {
         "api/Cargo.toml": '[workspace.dependencies]\ntokio = { version = "1", features = ["net"] }',
-        "api/reader.json": '{"plays": ["id"], "songs": ["id"]}',
+        "api/reader.json": '{"plays": ["id"], "songs": ["id"], "user_preferences": ["user_id"]}',
         "api/crates/social/layers.toml": '[[allow]]\nfrom = "kamille-social"\nto = "kamille-music"\n'
         'reason = "Feed"\n[[allow]]\nfrom = "kamille-social"\nto = "public.songs"\nreason = "Feed"',
         "api/crates/social/src/outbound.rs": 'const SQL: &str = "FROM posts JOIN public.songs s";',
@@ -442,6 +501,7 @@ def self_test():
         '[dependencies]\nkamille-shared = {}\nsqlx = "0.8"\n',
         "api/crates/music/Cargo.toml": '[package]\nname = "kamille-music"\n'
         '[dependencies]\nkamille-platform = {}\naxum = "0.8"\n',
+        "api/crates/health/Cargo.toml": '[package]\nname = "kamille-health"\n',
         "api/crates/imports/Cargo.toml": '[package]\nname = "kamille-imports"\n',
         "api/crates/social/Cargo.toml": '[package]\nname = "kamille-social"\n'
         '[dependencies]\nkamille-music = {}\n',
@@ -470,6 +530,11 @@ def self_test():
     service, library = "api/crates/music/src/service.rs", "api/crates/music/src/lib.rs"
     database, files = (f"api/crates/platform/src/{m}.rs" for m in ("database", "files"))
     exceptions = "api/crates/social/layers.toml"
+    allow = (f'\n[[allow]]\nfrom = "{inbound}"\nto = "sqlx"\nuses = 2\nuntil = "music is sorted"\n'
+             'reason = "Moved as it was"')
+    asks = "use sqlx::PgPool;\nfn a() { sqlx::query(SQL); }"
+    prefs = ('\n[[allow]]\nfrom = "kamille-music"\nto = "public.user_preferences"\n'
+             'until = "music is sorted"\nreason = "Moved as it was"')
     stale = '\n[[allow]]\nfrom = "kamille-social"\nto = "kamille-books"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
         (shared, "", None),
@@ -638,15 +703,44 @@ def self_test():
         ("api/crates/music/layers.toml", '[[allow]]\nfrom = "kamille-music"\nto = "public.songs"\n'
          'reason = "Feed"', "public.songs needs an owner"),
     ]
-    for file, extra, expected in cases:
+    wishes, music_exceptions = f"{layer}/outbound/wishes.rs", "api/crates/music/layers.toml"
+    reads_them = 'const SQL: &str = "SELECT a FROM user_preferences";'
+    health = "api/crates/health/src/inbound/calendar.rs"
+    weather, prefs_of_health = "api/crates/health/src/inbound/weather.rs", "api/crates/health/src/outbound.rs"
+    health_exceptions = "api/crates/health/layers.toml"
+    first = f'\n[[allow]]\nfrom = "{weather}"\nto = "sqlx"\nreason = "It moves when the weather is sorted."'
+    calendar = (f'\n[[allow]]\nfrom = "{health}"\nto = "begin"\nuses = 1\nuntil = "the calendar is sorted"\n'
+                'reason = "Moved as it was"')
+    more = [  # several files, and the one error that they must cause
+        ({inbound: asks, music_exceptions: allow}, None),
+        ({inbound: asks + "\nfn b() { sqlx::query(MORE); }", music_exceptions: allow}, "sqlx 3 times, and its exception allows 2"),
+        ({inbound: "fn a() { sqlx::query(SQL); }", music_exceptions: allow}, "needs uses = 1"),
+        ({inbound: asks, music_exceptions: allow.replace("uses = 2\n", "")}, "needs uses = 2"),
+        ({inbound: asks, music_exceptions: allow.replace("music is sorted", "")}, "needs an until"),
+        ({inbound: asks + "\nfn b() { pool.begin(); }", music_exceptions: allow}, f"{inbound} -> begin"),
+        ({wishes: reads_them}, "public.user_preferences: no feature names it. Use a function of kamille_platform"),
+        ({wishes: reads_them, music_exceptions: prefs}, None),
+        ({wishes: reads_them, music_exceptions: prefs.replace("until", "# until")}, "needs an until"),
+        ({wishes: reads_them, other + "/feed.rs": reads_them, music_exceptions: prefs}, "kamille-social -> public.user_pref"),
+        ({inbound: asks, wishes: reads_them, music_exceptions: allow + prefs.replace("music is", "plays are")},
+         "until music is sorted and until plays are sorted. Sort what has moved"),
+        # What the first move left needs neither field, and nothing else of that crate is spared.
+        ({weather: asks, prefs_of_health: reads_them, health_exceptions: first}, None),
+        ({weather: asks, health_exceptions: first.replace("weather is", "calendar is")}, "needs uses = 2"),
+        ({weather: asks, health: "fn a() { pool.begin(); }", health_exceptions: first + calendar},
+         "until the calendar is sorted and until the weather is sorted. Sort what has moved"),
+        ({prefs_of_health: reads_them}, "kamille-health -> public.user_preferences"),
+    ]
+    cases = [({file: good.get(file, "") + extra}, expected) for file, extra, expected in cases] + more
+    for changed, expected in cases:
         with tempfile.TemporaryDirectory() as folder:
-            for name, text in {file: "", **good}.items():
+            for name, text in {**good, **changed}.items():
                 path = Path(folder, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text + extra if name == file else text)
+                path.write_text(text)
             errors = check(Path(folder))
         if (expected is None and errors) or (expected and not any(expected in e for e in errors)):
-            sys.exit(f"Self-test failed for {file} {extra!r}: {errors}")
+            sys.exit(f"Self-test failed for {changed}: {errors}")
     print(f"{len(cases)} layer rule cases pass")
 
 
@@ -658,4 +752,4 @@ if __name__ == "__main__":
     elif problems := check(ROOT):
         sys.exit("\n".join(problems))
     else:
-        print("Crate layers are in order")
+        print(". ".join(["Crate layers are in order", *left(ROOT)]))
