@@ -13312,6 +13312,232 @@
   },
   {
     "Todoist answers": [
+      "status 500"
+    ]
+  },
+  {
+    "body": {
+      "code": "todoist_failed",
+      "error": "Todoist didn't save the comment. Try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"clientRequestId\":\"OWN2\",\"content\":\"Deleted since\"}",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Deleted since",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 60>",
+              "type": "note_add",
+              "uuid": "OWN2"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "comment": {
+        "attachment": null,
+        "content": "Deleted since",
+        "id": "<id 61>",
+        "mine": true,
+        "postedAt": "<now>"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"clientRequestId\":\"OWN2\",\"content\":\"Deleted since\"}",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Deleted since",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 60>",
+              "type": "note_add",
+              "uuid": "OWN2"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-10",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "status 500"
+    ]
+  },
+  {
+    "body": {
+      "error": {
+        "code": "todoist_unavailable",
+        "message": "Todoist didn't save the comment. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Deleted since\"} (key 32)",
+    "status": 502
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Deleted since",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 62>",
+              "type": "note_add",
+              "uuid": "<id 63>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "attachment": null,
+      "content": "Deleted since",
+      "id": "<id 64>",
+      "isMine": true,
+      "postedAt": "<now>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Deleted since\"} (key 32)",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Deleted since",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 62>",
+              "type": "note_add",
+              "uuid": "<id 63>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-11",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      {
+        "is_deleted": true
+      }
+    ]
+  },
+  {
+    "body": {
+      "attachment": null,
+      "content": "Deleted at once",
+      "id": "<id 65>",
+      "isMine": true,
+      "postedAt": "<now>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Deleted at once\"} (key 33)",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Deleted at once",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 66>",
+              "type": "note_add",
+              "uuid": "<id 67>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-12",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
       {
         "results": [
           {

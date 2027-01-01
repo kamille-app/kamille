@@ -599,6 +599,10 @@ fn changes() -> Vec<Ask> {
 /// Comments that Todoist confirms and then does not show.
 fn unread() -> Vec<Ask> {
     use Next::{Body, Never, Status, Usual};
+    let gone = || {
+        let sent = json!({"content":"Deleted since","clientRequestId":"OWN2"});
+        (Way::Web, Method::POST, "tasks/TASK103/comments", None, sent)
+    };
     let post = |key: Option<u32>, text, next| {
         let way = if key.is_some() { Way::App } else { Way::Web };
         let sent = json!({ "content": text });
@@ -619,6 +623,16 @@ fn unread() -> Vec<Ask> {
             vec![Usual, Status(500)],
         ),
         post(Some(31), "Saved for the app, but not read", vec![]),
+        // The first answer got lost. Somebody deletes the comment in Todoist before the repeat.
+        (gone(), vec![Status(500)]),
+        (gone(), vec![Usual, Status(404)]),
+        post(Some(32), "Deleted since", vec![Status(500)]),
+        post(Some(32), "Deleted since", vec![Usual, Status(404)]),
+        post(
+            Some(33),
+            "Deleted at once",
+            vec![Usual, Body(json!({"is_deleted":true}))],
+        ),
         // Todoist's own version of one of these, and none of the others
         (
             get(Way::Web, "tasks/TASK103/comments").0,
