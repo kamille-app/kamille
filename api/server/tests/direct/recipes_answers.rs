@@ -288,7 +288,7 @@ fn web() -> Vec<Write> {
         send(
             M::PUT,
             "recipes/RECIPE1",
-            changed(json!({"name":"Lentil soup, changed","visibility":"private"})),
+            changed(json!({"name":"Lentil soup changed","visibility":"private"})),
         ),
         send(
             M::PUT,
@@ -933,14 +933,7 @@ async fn answers_stay_the_same() {
     answers.writes(&app).await;
     answers.reads(after_app, fill).await;
     drop(setup);
-    // How often each of the others was asked. Nothing else may be.
-    let mut hosts = BTreeMap::<_, usize>::new();
-    for line in asked.lock().unwrap().iter() {
-        *hosts.entry(line.clone()).or_default() += 1;
-    }
-    answers
-        .found
-        .push(json!({"request":"what left the server","asked":hosts}));
+    answers.outside(&asked);
     // An address in a header is signed too, and the answer is kept as long as that works.
     let left = Regex::new("max-age=[1-9][0-9]*").unwrap();
     for answer in &mut answers.found {

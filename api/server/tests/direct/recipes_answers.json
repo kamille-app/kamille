@@ -10883,7 +10883,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": true,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -10926,7 +10926,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup, changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
+    "request": "recipe-owner PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
     "status": 200
   },
   {
@@ -10936,7 +10936,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup, changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
+    "request": "recipe-friend PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
     "status": 404
   },
   {
@@ -10946,7 +10946,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup, changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
+    "request": "recipe-blocked PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
     "status": 404
   },
   {
@@ -10956,7 +10956,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup, changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
+    "request": "recipe-other PUT /api/recipes/c1680000-0000-4000-8000-000000000001 {\"cookMinutes\":null,\"cookedWeightG\":620.555,\"description\":\" Warm \",\"ingredients\":[{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000011\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":240.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"2 cups lentils, rinsed\"},{\"match\":{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"foodName\":\"Chosen\",\"foodSource\":\"custom\",\"grams\":400.0,\"gramsSource\":\"manual\",\"per100g\":{\"caloriesKcal\":99.995,\"carbsG\":20,\"fatG\":0.5,\"fiberG\":2,\"proteinG\":1.005}},\"text\":\"1 (400 g) can beans\"},{\"match\":null,\"text\":\"Salt\"}],\"name\":\"Lentil soup changed\",\"prepMinutes\":5,\"servings\":3,\"sourceUrl\":\"https://recipes.example.test/new\",\"steps\":[\" Cut. \",\"Cook.\"],\"visibility\":\"private\"} (no key)",
     "status": 404
   },
   {
@@ -11179,7 +11179,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": true,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -12434,7 +12434,7 @@
         "fatG": 1.61,
         "fiberG": 6.39,
         "foodId": "f1680000-0000-4000-8000-000000000012",
-        "foodName": "Lentil soup, changed",
+        "foodName": "Lentil soup changed",
         "gramWeight": 310.27,
         "id": "<id 50>",
         "localDate": "2021-04-09",
@@ -12462,7 +12462,7 @@
         "fatG": 1.61,
         "fiberG": 6.4,
         "foodId": null,
-        "foodName": "Lentil soup, changed",
+        "foodName": "Lentil soup changed",
         "gramWeight": 310.27,
         "id": "<id 51>",
         "localDate": "2021-04-09",
@@ -12510,7 +12510,7 @@
         "fatG": 1.73,
         "fiberG": 6.86,
         "foodId": "f1680000-0000-4000-8000-000000000012",
-        "foodName": "Lentil soup, changed",
+        "foodName": "Lentil soup changed",
         "gramWeight": 333.0,
         "id": "<id 52>",
         "localDate": "2021-04-09",
@@ -12538,7 +12538,7 @@
         "fatG": 1.72,
         "fiberG": 6.87,
         "foodId": null,
-        "foodName": "Lentil soup, changed",
+        "foodName": "Lentil soup changed",
         "gramWeight": 333.3,
         "id": "<id 53>",
         "localDate": "2021-04-09",
@@ -13762,11 +13762,70 @@
       "suggestion": {
         "amount": 200.0,
         "amountMax": 300.0,
-        "best": null,
-        "candidates": [],
-        "gramsNote": null,
+        "best": {
+          "brand": null,
+          "foodId": "f1680000-0000-4000-8000-000000000012",
+          "name": "Lentil soup changed",
+          "per100g": {
+            "caloriesKcal": 103.13,
+            "carbsG": 20.63,
+            "fatG": 0.52,
+            "fiberG": 2.06,
+            "proteinG": 1.04
+          },
+          "servings": [
+            {
+              "gramWeight": 206.85,
+              "label": "1 serving"
+            },
+            {
+              "gramWeight": 100.0,
+              "label": "100 g"
+            }
+          ],
+          "source": "recipe"
+        },
+        "candidates": [
+          {
+            "brand": null,
+            "foodId": "f1680000-0000-4000-8000-000000000012",
+            "name": "Lentil soup changed",
+            "per100g": {
+              "caloriesKcal": 103.13,
+              "carbsG": 20.63,
+              "fatG": 0.52,
+              "fiberG": 2.06,
+              "proteinG": 1.04
+            },
+            "servings": [
+              {
+                "gramWeight": 206.85,
+                "label": "1 serving"
+              },
+              {
+                "gramWeight": 100.0,
+                "label": "100 g"
+              }
+            ],
+            "source": "recipe"
+          }
+        ],
+        "gramsNote": "The middle of the range given",
         "incomplete": "no_answer",
-        "match": null,
+        "match": {
+          "foodId": "f1680000-0000-4000-8000-000000000012",
+          "foodName": "Lentil soup changed",
+          "foodSource": "recipe",
+          "grams": 250.0,
+          "gramsSource": "estimate",
+          "per100g": {
+            "caloriesKcal": 103.13,
+            "carbsG": 20.63,
+            "fatG": 0.52,
+            "fiberG": 2.06,
+            "proteinG": 1.04
+          }
+        },
         "name": "lentil soup changed",
         "searchTerm": "lentil soup changed",
         "text": "200-300 g lentil soup changed",
@@ -14653,7 +14712,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": true,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -14820,7 +14879,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": true,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -16383,7 +16442,7 @@
           "description": "Warm",
           "id": "c1680000-0000-4000-8000-000000000001",
           "isOwner": true,
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "owner": {
             "id": "recipe-owner",
             "image": null,
@@ -17052,7 +17111,7 @@
           "description": "Warm",
           "id": "c1680000-0000-4000-8000-000000000001",
           "isOwner": false,
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "owner": {
             "id": "recipe-owner",
             "image": null,
@@ -17350,7 +17409,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": true,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -17458,7 +17517,7 @@
         ],
         "ingredientsWeightG": 640.0,
         "isOwner": false,
-        "name": "Lentil soup, changed",
+        "name": "Lentil soup changed",
         "owner": {
           "id": "recipe-owner",
           "image": null,
@@ -17673,7 +17732,7 @@
             "servingQuantity": 3.33,
             "volumeMl": null
           },
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "proteinG": 1.04,
           "servings": [
             {
@@ -18853,7 +18912,7 @@
           "fatG": 1.61,
           "fiberG": 6.39,
           "foodId": "f1680000-0000-4000-8000-000000000012",
-          "foodName": "Lentil soup, changed",
+          "foodName": "Lentil soup changed",
           "gramWeight": 310.27,
           "id": "<id 50>",
           "localDate": "2021-04-09",
@@ -18929,7 +18988,7 @@
           "fatG": 1.73,
           "fiberG": 6.86,
           "foodId": "f1680000-0000-4000-8000-000000000012",
-          "foodName": "Lentil soup, changed",
+          "foodName": "Lentil soup changed",
           "gramWeight": 333.0,
           "id": "<id 52>",
           "localDate": "2021-04-09",
@@ -19040,7 +19099,7 @@
           "fatG": 1.61,
           "fiberG": 6.4,
           "foodId": null,
-          "foodName": "Lentil soup, changed",
+          "foodName": "Lentil soup changed",
           "gramWeight": 310.27,
           "id": "<id 51>",
           "localDate": "2021-04-09",
@@ -19135,7 +19194,7 @@
           "fatG": 1.72,
           "fiberG": 6.87,
           "foodId": null,
-          "foodName": "Lentil soup, changed",
+          "foodName": "Lentil soup changed",
           "gramWeight": 333.3,
           "id": "<id 53>",
           "localDate": "2021-04-09",
@@ -24585,7 +24644,7 @@
           "description": "Warm",
           "id": "c1680000-0000-4000-8000-000000000001",
           "isMine": true,
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "nutrientsPerServing": {
             "caloriesKcal": 213.32,
             "carbsGrams": 42.67,
@@ -25341,7 +25400,7 @@
           "description": "Warm",
           "id": "c1680000-0000-4000-8000-000000000001",
           "isMine": false,
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "nutrientsPerServing": {
             "caloriesKcal": 213.32,
             "carbsGrams": 42.67,
@@ -27211,7 +27270,7 @@
             "servingQuantity": 3.33,
             "volumeMl": null
           },
-          "name": "Lentil soup, changed",
+          "name": "Lentil soup changed",
           "proteinG": 1.04,
           "servings": [
             {
@@ -27835,9 +27894,21 @@
   },
   {
     "asked": {
-      "CONNECT api.nal.usda.gov:443 HTTP/1.1": 28,
       "CONNECT storage.example.test:443 HTTP/1.1": 10,
-      "CONNECT world.openfoodfacts.org:443 HTTP/1.1": 31
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=Tamsin+lentils&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 4,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=lentil+soup+changed&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 8,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=tamsin+carrots&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 4,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=tamsin+carrots+raw&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 4,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=tamsin+lentils&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 4,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=tamsin+stock&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 4,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=Tamsin+lentils&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 4,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=lentil+soup+changed&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 8,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=marrow+cola&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url HTTP/1.1": 2,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=marrow+tonic&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url HTTP/1.1": 1,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=tamsin+carrots&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 4,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=tamsin+carrots+raw&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 4,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=tamsin+lentils&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 4,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=tamsin+stock&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 4
     },
     "request": "what left the server"
   }
