@@ -44,7 +44,8 @@ fn transport() -> Result<&'static Client, Error> {
         .get_or_init(|| {
             Client::builder()
                 .redirect(Policy::none())
-                .https_only(true)
+                // A stand-in on this machine has no certificate.
+                .https_only(!cfg!(feature = "queue-rehearsal"))
                 .connect_timeout(Duration::from_secs(4))
                 .timeout(Duration::from_secs(12))
                 .build()

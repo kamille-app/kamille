@@ -9,8 +9,14 @@ gives the address, and only with the feature queue-rehearsal is it that of a sta
 - No file names one that is not listed in TESTS, such as a Dockerfile or a build script.
   In ci.yml only lints and tests may. Guides and #[cfg] in Rust may too. The settings of a
   hosting platform are out of sight here: the crate refuses a release build with the feature.
-- Every address in the Rust sources is given to that function as outside::service(...), or is listed in DIRECT with the
-  reason why not. An entry that nothing needs is an error.
+- Every address in the Rust sources is given to that function as outside::service(...), or
+  is in one of two lists, each with the reason. NOT_ASKED has those that the program sends no
+  request to. AROUND has those that it asks without the function: no stand-in can answer for
+  them, so no test can show what becomes of an answer. An entry that nothing needs is an error.
+- An address that a request is made with on the spot, as in .get(format!("https://...")), is
+  not accepted in NOT_ASKED. One in a constant is not noticed, so look at each new entry.
+- A client that takes only https cannot reach a stand-in. Write
+  .https_only(!cfg!(feature = "queue-rehearsal")), or list the file in HTTPS_ONLY.
 
 Needs Python 3.11+ (tomllib). Run --self-test to check the rules themselves.
 """
@@ -41,29 +47,23 @@ TESTS = {
 SKIPPED = {".git", "node_modules", "target"}
 ADDRESS = re.compile(r"https?://[^/\s]")
 GIVEN = re.compile(r"\boutside::service\(\s*$")
+ASKED = re.compile(r"\.\s*(?:get|post|put|patch|delete|head|request)\s*\((?:[^()]*,)?\s*&?\s*(?:format!\s*\(\s*)?$")
 
 OPENED = "a page that the browser or the app opens"
 PICTURES = "where pictures are, for the browser"
 OWN = "this installation"
 NAMES = "a name to compare with, not an address to ask"
 SCOPE = "the name of a permission"
-PUBLIC = "public data, asked for without anything of an account"
+GIVEN_LATER = "a constant, given to the function in configured()"
 # file: {address: reason}. By feature, so that two moves do not meet: keep the names.
-DIRECT = {
+NOT_ASKED = {
     # The server itself, platform, or several features
     "crates/platform/src/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
-    "crates/platform/src/mail.rs": {
-        "https://api.cloudflare.com/client/v4/accounts/{account}/email/sending/send":
-            "mail. EMAIL_DELIVERY stops it, and a stand-in must not look like a delivery",
-    },
     "crates/platform/src/origin.rs": {
         "https://kamille.app": OWN, "http://127.0.0.1:58081": OWN,
         "http://localhost:8080": OWN, "http://127.0.0.1:8080": OWN,
     },
     "crates/platform/src/posters.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/jobs/push.rs": {
-        "https://{host}/3/device/{device}": "push. Its tests give the sender another address",
-    },
     # music
     "crates/music/src/core/insights.rs": {
         "https://open.spotify.com/playlist/{id}": OPENED, "https://open.spotify.com/user/{oid}": OPENED,
@@ -89,7 +89,6 @@ DIRECT = {
     # books
     "server/src/book_details.rs": {"https://hardcover.app/books/": OPENED},
     # watching
-    "server/src/jobs/tmdb.rs": {"https://api.themoviedb.org/3/{endpoint}": "public data, asked for with the key of the installation"},
     "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
     "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
@@ -102,25 +101,19 @@ DIRECT = {
     },
     # health
     "server/src/jobs/calendar/client.rs": {
-        "https://www.googleapis.com/calendar/v3": "a constant, given to the function in configured()",
-        "https://oauth2.googleapis.com/token": "a constant, given to the function in configured()",
+        "https://www.googleapis.com/calendar/v3": GIVEN_LATER,
+        "https://oauth2.googleapis.com/token": GIVEN_LATER,
     },
     "server/src/jobs/calendar/connection.rs": {
         "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
         "https://www.googleapis.com/auth/calendar.events.readonly": SCOPE,
     },
-    "server/src/place_search.rs": {"https://geocoding-api.open-meteo.com/v1/search": PUBLIC},
-    "server/src/weather_provider.rs": {
-        "https://archive-api.open-meteo.com/v1/archive": PUBLIC, "https://api.open-meteo.com/v1/forecast": PUBLIC,
-    },
     # fitness
 
     # nutrition
-    "server/src/public/nutrition_routes/providers.rs": {
-        "https://world.openfoodfacts.org": PUBLIC,
-        "https://api.nal.usda.gov/fdc/v1": "public data, asked for with the key of the installation",
+    "server/src/public/nutrition_routes/providers/pictures.rs": {
+        "https://world.openfoodfacts.org/product/{code}": OPENED,
     },
-    "server/src/public/nutrition_routes/recipes/import.rs": {"https://{raw}": "the page that a person asks to import"},
     # productivity
     "server/src/github_reads.rs": {
         "https://github.com/apps/{slug}/installations/new": OPENED, "https://github.com/{}/pull/{}": OPENED,
@@ -128,6 +121,21 @@ DIRECT = {
     # identity
     "server/src/public/oauth/store.rs": {"http://{host}": NAMES},
 }
+AROUND = {
+    "crates/platform/src/mail.rs": {
+        "https://api.cloudflare.com/client/v4/accounts/{account}/email/sending/send":
+            "mail. EMAIL_DELIVERY stops it, and a stand-in must not look like a delivery",
+    },
+    "server/src/jobs/push.rs": {
+        "https://{host}/3/device/{device}": "push. Its tests give the sender another address",
+    },
+    "server/src/public/nutrition_routes/recipes/import.rs": {"https://{raw}": "the page that a person asks to import"},
+}
+HTTPS_ONLY = {
+    "server/src/jobs/push.rs": "push. Its tests give the sender another client",
+    "server/src/public/nutrition_routes/providers/pictures/worker.rs": "pictures from the address in an answer",
+}
+LISTS = {"NOT_ASKED": NOT_ASKED, "AROUND": AROUND, "HTTPS_ONLY": HTTPS_ONLY}
 
 
 def turned_on(manifest):
@@ -201,28 +209,37 @@ def product(api):
             yield path.relative_to(api).as_posix(), code, texts
 
 
-def check_addresses(api, direct):
-    needed = set()
+def check_addresses(api, lists):
+    needed, strict = set(), set()
     for file, code, texts in product(api):
+        if re.search(r"\bhttps_only\s*\(\s*true\b", code):
+            strict.add(file)
+            if file not in lists["HTTPS_ONLY"]:
+                yield f"api/{file}: a stand-in cannot answer a client with https_only(true)"
         for at, text in texts.items():
             if not code[at].strip() or not ADDRESS.match(text) or GIVEN.search(code[:at]):
                 continue
-            if text in direct.get(file, {}):
-                needed.add((file, text))
-            else:
+            name = next((n for n in ("NOT_ASKED", "AROUND") if text in lists[n].get(file, {})), None)
+            needed.add((name, file, text))
+            if not name:
                 yield (f"api/{file}: give {text} to kamille_platform::outside::service, "
-                       "or add it to DIRECT in scripts/outside.py with the reason why not")
-    for file, addresses in direct.items():
-        for address in addresses:
-            if (file, address) not in needed:
-                yield f"scripts/outside.py: {address} is no longer in api/{file}. Remove it"
+                       "or add it to a list in scripts/outside.py with the reason why not")
+            elif name == "NOT_ASKED" and ASKED.search(code[:at]):
+                yield f"api/{file}: {text} is asked here. Give it to kamille_platform::outside::service"
+    for name in ("NOT_ASKED", "AROUND"):
+        for file, addresses in lists[name].items():
+            for address in addresses:
+                if (name, file, address) not in needed:
+                    yield f"scripts/outside.py: {address} is no longer in api/{file}. Remove it"
+    for file in lists["HTTPS_ONLY"].keys() - strict:
+        yield f"scripts/outside.py: {file} no longer has https_only(true). Remove it"
 
 
-def check(root, direct, tests):
+def check(root, lists, tests):
     features, errors = check_features(root / "api")
     if not features:
         errors.append("There is no rehearsal feature left. Remove this check")
-    return [*errors, *check_builds(root, features, tests), *check_addresses(root / "api", direct)]
+    return [*errors, *check_builds(root, features, tests), *check_addresses(root / "api", lists)]
 
 
 def self_test():
@@ -242,7 +259,10 @@ def self_test():
         "node_modules/a/build.sh": "cargo build --all-features\n",
     }
     tests = {"scripts/test.sh": "a test"}
-    direct = {"server/src/jobs/mod.rs": {"https://listed.test/": "a page"}}
+    lists = {
+        "NOT_ASKED": {"server/src/jobs/mod.rs": {"https://listed.test/": "a page"}},
+        "AROUND": {}, "HTTPS_ONLY": {},
+    }  # fmt: skip
     server, platform = "api/server/Cargo.toml", "api/crates/platform/Cargo.toml"
     source = "api/server/src/jobs/mod.rs"
     cases = [  # text added to one file, and the one error it must cause
@@ -272,6 +292,12 @@ def self_test():
         (source, 'fn a() { get(outside::service("https://new.test/v1")) }', None),
         (source, 'fn a() { get(outside::service(\n    "https://new.test/v1",\n)) }', None),
         (source, 'fn a() { get(super::service("https://new.test/v1")) }', "give https://new.test/v1 to"),
+        (source, 'fn a() { client.get("https://listed.test/") }', "https://listed.test/ is asked here"),
+        (source, 'fn a() { client.post(format!("https://listed.test/", b)) }', "is asked here"),
+        (source, 'fn a() { client.request(Method::GET, "https://listed.test/") }', "is asked here"),
+        (source, 'fn a() { page("https://listed.test/") }', None),
+        (source, 'fn a() { client.https_only(true) }', "a stand-in cannot answer"),
+        (source, 'fn a() { client.https_only(!cfg!(feature = "queue-rehearsal")) }', None),
         (source, '// "https://new.test/v1"\nconst B: &str = "https://";', None),
         (source, '#[test]\nfn a() { get("https://new.test/v1") }', None),
     ]
@@ -281,9 +307,10 @@ def self_test():
                 path = Path(folder, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(good.get(name, "") + (extra if name == file else ""))
-            errors = check(Path(folder), direct, tests)
-            stale = check(Path(folder), {**direct, source: {"https://gone.test/": "a page"}}, tests)
-            unnamed = check(Path(folder), direct, {**tests, "compose.yaml": "a test"})
+            errors = check(Path(folder), lists, tests)
+            gone = {**lists["NOT_ASKED"], "server/src/jobs/gone.rs": {"https://gone.test/": "a page"}}
+            stale = check(Path(folder), {**lists, "NOT_ASKED": gone}, tests)
+            unnamed = check(Path(folder), lists, {**tests, "compose.yaml": "a test"})
         if expected is None and errors or expected and [expected in e for e in errors] != [True]:
             sys.exit(f"Self-test failed for {file} {extra!r}: {errors}")
         if not any("no longer names" in error for error in unnamed) and file != "compose.yaml":
@@ -298,7 +325,7 @@ if __name__ == "__main__":
         self_test()
     elif sys.argv[1:]:
         sys.exit("Usage: scripts/outside.py [--self-test]")
-    elif problems := check(ROOT, DIRECT, TESTS):
+    elif problems := check(ROOT, LISTS, TESTS):
         sys.exit("\n".join(problems))
     else:
         print("Only a rehearsal build asks a stand-in")

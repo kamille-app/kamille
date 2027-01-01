@@ -34,7 +34,7 @@ pub(super) fn product(row: &Value) -> Option<Value> {
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>();
     Some(
-        json!({"name":name,"code":code,"brand":brands.first(),"brands":brands,"imageUrl":thumb,"productUrl":format!("{OFF}/product/{code}")}),
+        json!({"name":name,"code":code,"brand":brands.first(),"brands":brands,"imageUrl":thumb,"productUrl":format!("https://world.openfoodfacts.org/product/{code}")}),
     )
 }
 
