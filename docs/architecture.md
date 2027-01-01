@@ -467,27 +467,32 @@ They only add files, so they can be written for all features at once.
 
 #### What is left to move
 
-[features.py](../scripts/features.py) prints this table. Replace it after a move.
+[features.py](../scripts/features.py) prints this table. Replace it after a move. CI runs it
+with `--check`, which fails if a shared name is wrong here, or a number of lines by more than a
+tenth and 100.
 `python3 scripts/features.py books` lists the files of one feature, what they take from other
 files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,703 | 487 | 4: books, social, identity |
-| Books | 4,206 | 538 | 9: connections, watching, imports, social |
-| Watching | 5,784 | 2,787 | 9: books, imports, social, nutrition |
+| Connections | 2,581 | 469 | 4: books, social, identity |
+| Books | 4,286 | 560 | 9: connections, watching, imports, social |
+| Watching | 5,787 | 2,787 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,782 | 746 | 3: social, fitness, identity |
+| Health | 2,787 | 746 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
-| Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
-| Productivity | 13,137 | 2,301 | 2: social, nutrition, identity |
+| Nutrition | 14,707 | 5,116 | 5: watching, fitness, productivity, identity |
+| Productivity | 13,238 | 2,323 | 2: social, nutrition, identity |
 | Identity | 6,644 | 2,679 | 7: connections, social, health, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
 `// books`. If one file holds modules of two features, write such comments there too. The script
-does not see what an SQL function does inside.
+fails on a comment that names no feature and on a module that belongs to nobody. It does not
+see what an SQL function does inside. When a feature has moved, the names that it shared with
+the others are missing here, so look at [the waves](#which-features-can-move-at-the-same-time)
+too.
 
 ### How the move goes
 
