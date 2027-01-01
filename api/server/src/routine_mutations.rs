@@ -94,8 +94,8 @@ pub(crate) async fn write(
     .fetch_one(&mut *tx)
     .await;
 
-    // A handoff also commits the operation claim. Never signal one when
-    // the result is malformed or the transaction outcome is uncertain.
+    // "Nothing was changed" is committed too, so that this operation is used up. It is
+    // never said when the result is malformed or the commit failed.
     let reply = match result {
         Ok(value) => checked_reply(value),
         Err(error) => {
