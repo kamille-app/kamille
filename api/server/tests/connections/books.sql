@@ -10,7 +10,8 @@ INSERT INTO public.books(id,hardcover_book_id,title,authors,isbn_10,isbn_13,page
   (3,'Ibis',NULL,true),
   (4,'Plover A',NULL,true),(5,'Plover B',NULL,true),(6,'plover c','http://covers.invalid/plover',true),
   (7,'Gull','https://covers.invalid/gull',true),(8,'Gull Again',NULL,true),
-  (9,'Oi',NULL,true),(10,'The Oi of Oz',NULL,true),(11,'Rook',NULL,true),(12,'Jay',NULL,true)
+  (9,'Oi',NULL,true),(10,'The Oi of Oz',NULL,true),(11,'Rook',NULL,true),(12,'Jay',NULL,true),
+  (13,'Snipe',NULL,false)
  ) b(n,title,cover,known);
 INSERT INTO public.reading_entries(id,user_id,book_id,status,visibility,added_at,deleted_at,created_at,updated_at)
  SELECT ('e1000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,who,

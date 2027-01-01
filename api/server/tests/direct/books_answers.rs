@@ -58,6 +58,7 @@ const NUMBERS: &[(Way, &str)] = &[
     (Way::App, "books/stats"),
     (Way::App, "books/stats?year=2024"),
     (Way::App, "books/stats?year=2023"),
+    (Way::App, "books/stats?year=2022"),
     (Way::App, "books/stats?year=24"),
     (Way::App, "books/statistics"),
     (
@@ -365,6 +366,7 @@ fn app_changes() -> Vec<Write> {
         edit(12, 880003, json!({"rating":4,"version":1})),
         edit(12, 880003, json!({"version":1})),
         edit(12, 880012, json!({"visibility":"friends"})),
+        edit(20, 880013, json!({"visibility":"friends"})),
         edit(12, 880012, json!({"visibility":"private","rating":2.5})),
     ]
     .into_iter()
@@ -453,6 +455,8 @@ fn web_changes() -> Vec<Write> {
         edit(4, json!({"rating":null,"expectedVersion":1})),
         edit(4, json!({"rating":null,"expectedVersion":2})),
         edit(4, json!({"rating":4.6})),
+        // So near to four stars that it is four.
+        edit(13, json!({"rating":4.0000000001})),
         edit(4, json!({"status":"paused","finishedOn":"2024-01-01"})),
         edit(4, json!({"expectedVersion":1})),
         edit(4, json!({})),

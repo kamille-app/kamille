@@ -150,6 +150,19 @@ fn edition(isbn: &str, book: Value) -> Value {
     json!({"isbn_10":null,"isbn_13":isbn,"book":book})
 }
 
+/// What Hardcover answers a person who comes back with a code, or leaves.
+fn welcome(ask: &Ask, tokens: Value, me: Value) -> Option<Reply> {
+    match ask.what {
+        "token" => Some(Data(tokens)),
+        "KamilleMe" => Some(Data(json!({"me":[{"id":me}]}))),
+        "revoke" => Some(Data(json!({}))),
+        _ => None,
+    }
+}
+fn tokens() -> Value {
+    json!({"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600,"token_type":"bearer","scope":"read:library, write:library"})
+}
+
 pub(super) const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "a first sync, nothing new, and then changes",
@@ -162,7 +175,17 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         name: "more books than one page has",
         setup: "",
         steps: &[(Poll, "")],
-        shelf: |_| (201..=226).map(|n| row(n, json!({}))).collect(),
+        shelf: |_| {
+            // The first one has as many reads as come with a book, so there may be more.
+            let first = |n| read(201, n, json!({"finished_at":"2026-01-03"}));
+            let reads: Vec<_> = (1..=15).map(first).collect();
+            let first = row(
+                201,
+                json!({"user_book_reads":reads,"later_reads":[first(16)]}),
+            );
+            let others = (202..=226).map(|n| row(n, json!({})));
+            [first].into_iter().chain(others).collect()
+        },
         other: plain,
     },
     Scenario {
@@ -284,7 +307,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     },
     Scenario {
         name: "changes that Hardcover refuses or answers with something else",
-        setup: r#"SELECT books_test.entry('me',n,'{"review":"Mine"}') FROM generate_series(161,164) n"#,
+        setup: r#"SELECT books_test.entry('me',n,'{"review":"Mine"}') FROM generate_series(161,165) n"#,
         steps: &[(Push(r#"{"userId":"me"}"#), COMPLETE)],
         shelf: no_rows,
         other: |ask| {
@@ -303,6 +326,10 @@ pub(super) const SCENARIOS: &[Scenario] = &[
                     Some(163) => saved(163, json!({"id":1999})),
                     _ => None,
                 },
+                "KamilleBooksOnShelf" if ask.with["bookIds"] == json!([165]) => {
+                    let other = row(165, json!({"user_id":30}));
+                    Some(Data(json!({"user_books":[other]})))
+                }
                 // The book is there, and its review is not.
                 "KamilleUpdateUserBook" => Some(Status(500)),
                 _ => None,
@@ -405,7 +432,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         shelf: one,
         other: |ask| match (ask.what, ask.step) {
             ("token", 0) => Some(Status(503)),
-            ("token", 1) => Some(Status(429)),
+            ("token", 1) => Some(Refused(429, json!({"error":"invalid_grant"}))),
             ("token", 2) => Some(Refused(400, json!({"error":"slow_down"}))),
             ("token", 3) => Some(Status(302)),
             ("token", _) => Some(Data(json!({"access_token":"second","expires_in":3600}))),
@@ -466,11 +493,18 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "a person who connects again during a sync",
         setup: "",
-        steps: &[(Poll, ""), (Poll, AGAIN)],
-        shelf: one,
+        steps: &[(Poll, ""), (Poll, AGAIN), (Poll, AGAIN)],
+        // At last there is more to ask for before anything is stored.
+        shelf: |step| {
+            vec![row(
+                101,
+                json!({"read_count":if step == 2 { 1 } else { 0 }}),
+            )]
+        },
         other: |ask| {
             let again = "UPDATE integration_credentials SET id=gen_random_uuid()";
-            (ask.step == 0).then(|| Meanwhile(again, library(ask, one(0))))
+            let shelf = || vec![row(101, json!({"read_count":ask.step / 2}))];
+            (ask.step != 1).then(|| Meanwhile(again, library(ask, shelf())))
         },
     },
     Scenario {
@@ -649,6 +683,121 @@ pub(super) const SCENARIOS: &[Scenario] = &[
                 (_, 6) => Status(302),
                 _ => return None,
             })
+        },
+    },
+    Scenario {
+        name: "a person connects for the first time",
+        setup: "DELETE FROM integration_accounts WHERE user_id='me'; SELECT books_test.entry('me',102,'{\"rating\":4}')",
+        steps: &[(Connect("{}"), "")],
+        shelf: one,
+        other: |ask| welcome(ask, tokens(), json!(29)),
+    },
+    Scenario {
+        name: "the same account connects again, and then another one",
+        setup: r#"SELECT books_test.linked('me',101);
+            UPDATE integration_accounts SET status='error',last_error='Reconnect Hardcover' WHERE user_id='me';
+            UPDATE integration_sync_state SET last_status='error',last_error='Reconnect Hardcover',last_full_sync_at='2026-01-19',
+                cursor='{"complete":true,"since":"2026-01-20T00:00:00Z|1","refetchIds":[]}' WHERE cursor IS NULL;
+            INSERT INTO notifications(user_id,type,title,dedupe_key,created_at) VALUES('me','system','Reconnect','reconnect:hardcover',now()),
+                ('me','system','Another','reconnect:another',now())"#,
+        steps: &[(Connect("{}"), ""), (Connect("{}"), "")],
+        shelf: one,
+        other: |ask| match ask.step {
+            0 => welcome(ask, tokens(), json!("29")),
+            // Without what it may leave out.
+            _ => welcome(
+                ask,
+                json!({"access_token":"other-access","refresh_token":"other-refresh","expires_in":60}),
+                json!(30),
+            ),
+        },
+    },
+    Scenario {
+        name: "a connection that Hardcover does not confirm",
+        setup: "SELECT books_test.linked('me',101)",
+        steps: &[
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+            (Connect("{}"), ""),
+        ],
+        shelf: one,
+        other: |ask| match (ask.step, ask.what) {
+            (0, "token") => Some(Refused(400, json!({"error":"invalid_grant"}))),
+            (1, "token") => Some(Status(302)),
+            (2, "token") => Some(Text("not JSON".into())),
+            (3, "token") => Some(Data(json!({"access_token":"new-access","expires_in":3600}))),
+            (4, "token") => Some(Data(merge(tokens(), &json!({"expires_in":0})))),
+            (5, "token") => Some(Data(merge(tokens(), &json!({"more":"x".repeat(65536)})))),
+            (6, "token") => Some(Late(17, tokens())),
+            (7, "KamilleMe") => Some(Text(
+                r#"{"data":{"me":[{"id":29}]},"errors":[{"message":"no"}]}"#.into(),
+            )),
+            (8, "KamilleMe") => Some(Status(401)),
+            (9, _) => welcome(ask, tokens(), json!(0)),
+            (10, _) => welcome(ask, tokens(), json!(3_000_000_000_i64)),
+            (11, _) => welcome(ask, tokens(), json!("me")),
+            (12, "KamilleMe") => Some(Data(json!({"me":[]}))),
+            _ => welcome(ask, tokens(), json!(29)),
+        },
+    },
+    Scenario {
+        name: "a packet that is not of this person or not of Hardcover",
+        setup: "",
+        steps: &[
+            (Connect(r#"{"user":"twin"}"#), ""),
+            (Connect(r#"{"provider":"todoist"}"#), ""),
+            (Connect(r#"{"operation":"unlink"}"#), ""),
+            (Connect(r#"{"id":"another"}"#), ""),
+            (Connect(r#"{"data":{"code":"once"}}"#), ""),
+            (
+                Connect(r#"{"data":{"code":"once","verifier":"short"}}"#),
+                "",
+            ),
+            (
+                Connect(
+                    r#"{"data":{"code":"once","verifier":"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"}}"#,
+                ),
+                "",
+            ),
+            (
+                Connect(
+                    r#"{"data":{"code":"","verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"}}"#,
+                ),
+                "",
+            ),
+            (
+                Connect(
+                    r#"{"data":{"code":"on\nce","verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"}}"#,
+                ),
+                "",
+            ),
+        ],
+        shelf: no_rows,
+        other: |ask| welcome(ask, tokens(), json!(29)),
+    },
+    Scenario {
+        name: "a person disconnects, twice, and then while Hardcover is away",
+        setup: "SELECT books_test.linked('me',101)",
+        steps: &[
+            (Disconnect, ""),
+            (Disconnect, ""),
+            (Connect("{}"), ""),
+            (Disconnect, ""),
+        ],
+        shelf: one,
+        other: |ask| match (ask.step, ask.what) {
+            (3, "revoke") => Some(Status(500)),
+            _ => welcome(ask, tokens(), json!(29)),
         },
     },
 ];

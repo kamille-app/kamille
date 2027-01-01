@@ -12,7 +12,7 @@ use std::{collections::HashMap, fmt::Write, sync::LazyLock};
 
 /// One request, as Hardcover sees it.
 struct Ask<'a> {
-    /// The operation, or `token`.
+    /// The operation, `token` or `revoke`.
     what: &'a str,
     /// The variables of the operation, or the fields of the form.
     with: &'a Value,
@@ -55,6 +55,10 @@ enum Work {
     Covers(&'static str),
     Catalog(&'static str),
     Warm,
+    /// A person comes back from Hardcover, which sent them with a code. What is here is
+    /// other than in the sealed packet of the website.
+    Connect(&'static str),
+    Disconnect,
 }
 struct Scenario {
     name: &'static str,
@@ -214,6 +218,7 @@ impl Hardcover {
         let (name, with) = match what.strip_prefix("POST api.hardcover.app/v1/graphql ") {
             Some(operation) => (operation, &body["variables"]),
             None if what == "POST api.hardcover.app/oauth2/token" => ("token", body),
+            None if what == "POST api.hardcover.app/oauth2/revoke" => ("revoke", body),
             // Nobody asks for anything else, and nobody goes where a redirect leads.
             None => {
                 self.note(format!("asks {what}"));
@@ -232,8 +237,9 @@ impl Hardcover {
             let mut running = self.running.lock().unwrap();
             let running = running.as_mut().unwrap();
             running.log.push(format!("asks {name} {with} {token}"));
-            // One request a second for each person, and a little less on a busy machine.
-            if name != "token" {
+            // One request a second for each person, and a little less on a busy machine. Only
+            // a new connection does not wait.
+            if !["token", "revoke", "KamilleMe"].contains(&name) {
                 let last = running.last.replace((token.into(), Instant::now()));
                 let soon = last.is_some_and(|(of, at)| {
                     of == token && at.elapsed() < Duration::from_millis(500)
@@ -256,7 +262,7 @@ impl Hardcover {
                 .unwrap_or_else(|| Data(library(&ask, (running.scenario.shelf)(ask.step))))
         };
         let graph = |data: Value| {
-            if name == "token" {
+            if ["token", "revoke"].contains(&name) {
                 data
             } else {
                 json!({"data":data})
@@ -356,7 +362,7 @@ impl files::Store for Storage {
 }
 
 /// Everything that a job of books reads or writes, with what names a row.
-const TABLES: [(&str, &str, &str); 14] = [
+const TABLES: [(&str, &str, &str); 15] = [
     ("integration_accounts", "id", "account"),
     ("integration_credentials", "id", "keys"),
     ("integration_sync_state", "id", "state"),
@@ -371,6 +377,7 @@ const TABLES: [(&str, &str, &str); 14] = [
     ("media_catalog_seeds", "external_id", ""),
     ("media_catalog_progress", "stream", ""),
     ("notifications", "id", "notice"),
+    ("kamille_api_provider_jobs", "id", "ticket"),
 ];
 type Rows = BTreeMap<(usize, String), Value>;
 
@@ -672,6 +679,9 @@ impl Stage {
             Work::Covers(_) => "The covers".into(),
             Work::Catalog(_) => "A page of the catalogue".into(),
             Work::Warm => "The next batch of the catalogue".into(),
+            Work::Connect("{}") => "A new connection".into(),
+            Work::Connect(other) => format!("A new connection with {other}"),
+            Work::Disconnect => "The end of the connection".into(),
         });
         let parse = |data: &str| serde_json::from_str::<Value>(data).unwrap();
         match work {
@@ -691,6 +701,14 @@ impl Stage {
                     .await;
                 self.empty("kamille_api_media_jobs").await;
             }
+            Work::Connect(other) => {
+                let id = uuid::Uuid::new_v4();
+                let data = json!({"code":"once","verifier":"v".repeat(43)});
+                let packet = json!({"provider":"hardcover","user":"me","id":id,"operation":"link","data":data});
+                self.ticket(id, "link", Some(merge(packet, &parse(other))))
+                    .await;
+            }
+            Work::Disconnect => self.ticket(uuid::Uuid::new_v4(), "unlink", None).await,
             Work::Sync => {
                 self.sql("INSERT INTO public.kamille_api_sync_jobs(account_id,generation,reason,requested_at)
                     SELECT id,gen_random_uuid(),'manual',now()-CASE user_id WHEN 'last' THEN interval '0' ELSE interval '1 minute' END
@@ -719,6 +737,27 @@ impl Stage {
             .collect();
         // The requests come first, although only the rows give them their names.
         self.lines.splice(first..first, log);
+    }
+    /// What the website leaves for the worker when a person connects or disconnects. A new
+    /// connection also asks for a sync.
+    async fn ticket(&self, id: uuid::Uuid, operation: &str, packet: Option<Value>) {
+        let sealed = packet.map(|packet| self.key.seal(&packet.to_string()).unwrap());
+        let (cipher, nonce) = sealed.unzip();
+        sqlx::query("INSERT INTO public.kamille_api_provider_jobs(id,user_id,provider,operation,cipher,nonce) VALUES($1,'me','hardcover',$2,$3,$4)")
+            .bind(id)
+            .bind(operation)
+            .bind(cipher)
+            .bind(nonce)
+            .execute(&self.rehearsal.owner)
+            .await
+            .unwrap();
+        self.empty("kamille_api_provider_jobs WHERE outcome IS NULL")
+            .await;
+        // Leaving needs no answer, so its request may still be on its way.
+        if operation == "unlink" {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+        self.empty("kamille_api_sync_jobs").await;
     }
     /// Wait until a pump has taken every row.
     async fn empty(&self, table: &str) {

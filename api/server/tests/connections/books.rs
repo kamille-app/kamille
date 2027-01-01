@@ -389,6 +389,8 @@ async fn own(site: &Site, notes: &mut Notes) {
         // Known, then known in part, then one that was removed while it was read.
         (910_003, json!({"status":"read","finishedOn":"2026-03-01"})),
         (910_002, json!({"status":"paused"})),
+        // Known in part, while Hardcover is away.
+        (910_013, json!({"status":"paused"})),
         (910_007, json!({"status":"read"})),
         (910_007, json!({"status":"paused"})),
         // Two more, each paused for some time.
@@ -456,6 +458,8 @@ async fn shared(site: &Site, notes: &mut Notes) {
     for (who, query) in [
         ("new", "dozen"),
         ("web", "%20DOZEN"),
+        // Its own keys are lost, so it is asked with those of everybody too.
+        ("web", "nothing"),
         ("app", "dozen"),
         ("app", "heron"),
         ("new", "heron"),
