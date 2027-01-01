@@ -14,6 +14,9 @@ pub(crate) enum Error {
     Denied(u16),
     /// Too many requests, and for how many seconds to wait.
     Rate(i64),
+    /// The requests of everybody together are used up. For so many seconds Spotify answers
+    /// nothing, whoever asks.
+    Quota(i64),
     /// The time of this run is over. The next one goes on from here.
     Stopped,
     Missing,

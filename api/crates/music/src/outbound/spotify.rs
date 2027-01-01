@@ -4,7 +4,10 @@ use crate::core::spotify::{Ask, Error, Grant, PAGE, Result, Spotify};
 use kamille_platform::{outside, settings};
 use reqwest::{Client, ClientBuilder, Response};
 use serde_json::Value;
-use std::time::Duration;
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 impl From<reqwest::Error> for Error {
     fn from(_: reqwest::Error) -> Self {
@@ -36,7 +39,24 @@ fn path(ask: Ask<'_>) -> String {
     }
 }
 
+/// Until when no request goes out, because Spotify would refuse every one and wants to be
+/// left alone. A restart of the program forgets it, and then one request finds out again.
+#[derive(Default)]
+struct Pause(Mutex<Option<Instant>>);
+static PAUSE: Pause = Pause(Mutex::new(None));
+impl Pause {
+    fn check(&self) -> Result<()> {
+        let until = *self.0.lock().unwrap();
+        let left = until.and_then(|until| until.checked_duration_since(Instant::now()));
+        left.map_or(Ok(()), |left| Err(Error::Quota(left.as_secs() as i64 + 1)))
+    }
+    fn begin(&self, seconds: i64) {
+        *self.0.lock().unwrap() = Instant::now().checked_add(Duration::from_secs(seconds as u64));
+    }
+}
+
 pub(crate) struct Api {
+    pause: &'static Pause,
     client: Client,
     id: String,
     secret: String,
@@ -50,6 +70,7 @@ impl Api {
             return Ok(None);
         };
         Ok(Some(Self {
+            pause: &PAUSE,
             client: client().build()?,
             id,
             secret,
@@ -61,6 +82,7 @@ impl Api {
     #[cfg(test)]
     pub(crate) fn at(base: &str) -> Self {
         Self {
+            pause: Box::leak(Box::default()),
             client: client().no_proxy().build().unwrap(),
             token_url: format!("{base}/token"),
             base: base.into(),
@@ -71,6 +93,7 @@ impl Api {
 }
 impl Spotify for Api {
     async fn grant(&self, grant: Grant<'_>) -> Result<Value> {
+        self.pause.check()?;
         let redirect = kamille_platform::origin::callback("spotify");
         let form = match grant {
             Grant::Refresh(token) => {
@@ -92,24 +115,17 @@ impl Spotify for Api {
         read(response, matches!(grant, Grant::Refresh(_))).await
     }
     async fn get(&self, access: &str, ask: Ask<'_>) -> Result<Value> {
+        self.pause.check()?;
         let request = self.client.get(format!("{}/{}", self.base, path(ask)));
-        read(request.bearer_auth(access).send().await?, false).await
+        let answer = read(request.bearer_auth(access).send().await?, false).await;
+        if let Err(Error::Quota(seconds)) = answer {
+            self.pause.begin(seconds);
+        }
+        answer
     }
 }
-async fn read(mut r: Response, refresh: bool) -> Result<Value> {
-    let status = r.status().as_u16();
-    if status == 429 {
-        let wait = r
-            .headers()
-            .get("retry-after")
-            .and_then(|s| s.to_str().ok()?.parse::<i64>().ok())
-            .filter(|v| *v > 0 && *v <= i32::MAX as i64)
-            .unwrap_or(60);
-        return Err(Error::Rate(wait));
-    }
-    if status == 404 {
-        return Err(Error::Missing);
-    }
+/// The answer if it is JSON. An error if it breaks off or is too long.
+async fn body(mut r: Response) -> Result<Option<Value>> {
     let mut bytes = vec![];
     while let Some(chunk) = r.chunk().await? {
         if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
@@ -117,7 +133,27 @@ async fn read(mut r: Response, refresh: bool) -> Result<Value> {
         }
         bytes.extend_from_slice(&chunk);
     }
-    let data = serde_json::from_slice::<Value>(&bytes).ok();
+    Ok(serde_json::from_slice(&bytes).ok())
+}
+async fn read(r: Response, refresh: bool) -> Result<Value> {
+    let status = r.status().as_u16();
+    if status == 429 {
+        let wait = r
+            .headers()
+            .get("retry-after")
+            .and_then(|s| s.to_str().ok()?.parse::<i64>().ok())
+            .filter(|v| *v > 0 && *v <= i32::MAX as i64);
+        let data = body(r).await.ok().flatten().unwrap_or_default();
+        return Err(if data["error"]["reason"] == "QUOTA_EXCEEDED" {
+            Error::Quota(wait.unwrap_or(3600))
+        } else {
+            Error::Rate(wait.unwrap_or(60))
+        });
+    }
+    if status == 404 {
+        return Err(Error::Missing);
+    }
+    let data = body(r).await?;
     match status {
         200..=299 => data.ok_or(Error::Unavailable),
         400..=499 if refresh && data.is_some_and(|v| v["error"] == "invalid_grant") => {
@@ -189,6 +225,18 @@ mod tests {
             let api = answering(format!("HTTP/1.1 {answer}")).await;
             assert_eq!(api.get("token", Ask::Me).await, expected, "{answer:.60}");
         }
+        // Spotify names a time for everybody. Until then nothing is sent.
+        let full = r#"{"error":{"status":429,"reason":"QUOTA_EXCEEDED"}}"#;
+        let full = format!("HTTP/1.1 429 Too Many Requests\r\nretry-after: 90\r\n\r\n{full}");
+        let api = answering(full).await;
+        assert_eq!(api.get("token", Ask::Me).await, Err(Error::Quota(90)));
+        assert_eq!(api.get("other", Ask::Me).await, Err(Error::Quota(90)));
+        assert_eq!(
+            api.grant(Grant::Refresh("old")).await,
+            Err(Error::Quota(90))
+        );
+        api.pause.begin(0);
+        assert_eq!(api.get("other", Ask::Me).await, Ok(json!({})));
         let refused = format!("HTTP/1.1 400 Bad Request\r\n\r\n{refused}");
         let api = answering(refused.clone()).await;
         assert_eq!(api.grant(Grant::Refresh("token")).await, Err(Error::Grant));

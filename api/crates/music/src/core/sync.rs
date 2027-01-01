@@ -248,7 +248,7 @@ impl Progress {
         let code = match out {
             Err(Error::Grant) => "grant",
             Err(Error::Denied(_)) => "denied",
-            Err(Error::Rate(seconds)) => {
+            Err(Error::Rate(seconds) | Error::Quota(seconds)) => {
                 let until = now + 1000 * seconds;
                 self.cursor.0["retryAt"] = json!(until);
                 wait = Some(("Spotify", until));
