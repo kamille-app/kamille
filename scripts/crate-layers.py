@@ -503,6 +503,10 @@ def check(root):
                 before = entry.get("uses")
                 if type(before) is not int or now < before:
                     errors.append(f"Exception {pair[0]} -> {pair[1]} needs uses = {now}")
+                elif now > before and pair[0] == crate:
+                    errors.append(f"{pair[0]} names {pair[1]} {now} times, and its exception allows "
+                                  f"{before}. Every string counts. Use {NOBODYS[table]}. If the query "
+                                  "only moves here as it was, raise uses and say so in the pull request")
                 elif now > before:
                     errors.append(f"{pair[0]} names {pair[1]} {now} times, and its exception allows "
                                   f"{before}. Put a new query or request into the layer where it belongs. If it "
@@ -775,7 +779,7 @@ def self_test():
         ({wishes: reads_them, music_exceptions: prefs.replace("until", "# until")}, "needs an until"),
         ({wishes: reads_them, music_exceptions: prefs.replace("uses = 1\n", "")}, "needs uses = 1"),
         ({wishes: reads_them, f"{layer}/outbound/more.rs": reads_them, music_exceptions: prefs},
-         "public.user_preferences 2 times, and its exception allows 1"),
+         "public.user_preferences 2 times, and its exception allows 1. Every string counts. Use a function"),
         ({wishes: reads_them, other + "/feed.rs": reads_them, music_exceptions: prefs}, "kamille-social -> public.user_pref"),
         ({inbound: asks, wishes: reads_them, music_exceptions: allow + prefs.replace("music is", "plays are")},
          "until music is sorted and until plays are sorted. Sort what has moved"),
