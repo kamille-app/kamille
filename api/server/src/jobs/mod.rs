@@ -79,9 +79,6 @@ pub async fn notify_devices(item: &Value) {
     }
 }
 
-// For calendar/client.rs.
-use kamille_platform::outside::service;
-
 const DAY: u64 = 86_400_000;
 const EXPIRED: [&str; 7] = [
     "verification",

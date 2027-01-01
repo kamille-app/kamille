@@ -102,10 +102,6 @@ DIRECT = {
         "https://open.spotify.com/{kind}/{id}": OPENED, "https://open.spotify.com/collection/tracks": OPENED,
     },
     # health
-    "server/src/jobs/calendar/client.rs": {
-        "https://www.googleapis.com/calendar/v3": "a constant, given to the function in configured()",
-        "https://oauth2.googleapis.com/token": "a constant, given to the function in configured()",
-    },
     "server/src/jobs/calendar/connection.rs": {
         "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
         "https://www.googleapis.com/auth/calendar.events.readonly": SCOPE,

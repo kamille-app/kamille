@@ -25,7 +25,9 @@ const MAIL: &str = "POST mail.invalid/messages";
 pub(super) async fn summary_email(to: &str, subject: &str, html: String, text: String) -> Delivery {
     let message = json!({"to":to,"subject":subject,"html":html,"text":text});
     let request = reqwest::Client::new()
-        .post(service("https://mail.invalid/messages"))
+        .post(kamille_platform::outside::service(
+            "https://mail.invalid/messages",
+        ))
         .json(&message);
     match request.send().await {
         Ok(answer) if answer.status().is_success() => Delivery::Sent,

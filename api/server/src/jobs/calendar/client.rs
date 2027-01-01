@@ -1,14 +1,10 @@
 use super::{Error, Result, parse};
 use chrono::{Days, NaiveDate};
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use reqwest::{Client, RequestBuilder};
 use serde_json::Value;
 use std::{collections::BTreeMap, time::Duration};
 use url::Url;
-
-const API: &str = "https://www.googleapis.com/calendar/v3";
-const TOKEN: &str = "https://oauth2.googleapis.com/token";
-const REVOKE: &str = "https://oauth2.googleapis.com/revoke";
 
 pub(super) struct Google {
     http: Client,
@@ -113,22 +109,18 @@ async fn send(build: impl Fn() -> RequestBuilder, token: bool) -> Result<Value> 
 }
 
 impl Google {
+    /// For the service that the test put in place with `outside::stand_in_at`.
     #[cfg(all(test, feature = "queue-rehearsal"))]
-    pub(super) fn fixture(addr: std::net::SocketAddr) -> Self {
-        assert!(addr.ip().is_loopback());
-        let api = format!("http://{addr}");
-        let token = format!("{api}/token");
-        let revoke = format!("{api}/revoke");
-        Self::new("fixture".into(), "fixture".into(), &api, &token, &revoke).unwrap()
+    pub(super) fn fixture() -> Self {
+        Self::new("fixture".into(), "fixture".into()).unwrap()
     }
     pub(super) fn configured() -> Result<Option<Self>> {
         let Some((id, secret)) = settings::credentials("google-calendar") else {
             return Ok(None);
         };
-        let [api, token, revoke] = [API, TOKEN, REVOKE].map(crate::jobs::service);
-        Self::new(id, secret, api, token, revoke).map(Some)
+        Self::new(id, secret).map(Some)
     }
-    fn new(id: String, secret: String, api: &str, token: &str, revoke: &str) -> Result<Self> {
+    fn new(id: String, secret: String) -> Result<Self> {
         Ok(Self {
             http: Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -137,9 +129,9 @@ impl Google {
                 .map_err(|_| Error::Failed)?,
             id,
             secret,
-            api: Url::parse(api).unwrap(),
-            token: Url::parse(token).unwrap(),
-            revoke: Url::parse(revoke).unwrap(),
+            api: Url::parse(outside::service("https://www.googleapis.com/calendar/v3")).unwrap(),
+            token: Url::parse(outside::service("https://oauth2.googleapis.com/token")).unwrap(),
+            revoke: Url::parse(outside::service("https://oauth2.googleapis.com/revoke")).unwrap(),
         })
     }
     pub(super) async fn exchange(&self, code: &str, verifier: &str) -> Result<Value> {
@@ -279,11 +271,12 @@ mod tests {
     }
     #[test]
     fn fixed_window_and_escaped_calendar() {
-        let google = Google::new("test".into(), "test".into(), API, TOKEN, REVOKE).unwrap();
+        let google = Google::new("test".into(), "test".into()).unwrap();
         let url = google
             .endpoint(Some("x/y?#"), "2026-12-29".parse().unwrap())
             .unwrap();
-        assert_eq!(url.path(), "/calendar/v3/calendars/x%2Fy%3F%23/events");
+        let path = "/calendar/v3/calendars/x%2Fy%3F%23/events";
+        assert!(url.path().ends_with(path), "{url}");
         let args = url.query_pairs().collect::<BTreeMap<_, _>>();
         assert_eq!(args["timeMin"], "2026-12-15T00:00:00.000Z");
         assert_eq!(args["timeMax"], "2027-02-24T00:00:00.000Z");

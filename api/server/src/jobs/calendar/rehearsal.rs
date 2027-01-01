@@ -7,6 +7,7 @@ use axum::{
     http::HeaderMap,
     routing::{get, post},
 };
+use kamille_platform::outside;
 use std::{collections::HashMap, env};
 
 async fn connect(login: &str) -> PgPool {
@@ -34,7 +35,7 @@ async fn calendar_disconnect_tells_google() {
     let tokens = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
     let seen = tokens.clone();
     let app = Router::new().route(
-        "/revoke",
+        "/oauth2.googleapis.com/revoke",
         post(|form: axum::Form<HashMap<String, String>>| async move {
             let mut seen = seen.lock().unwrap();
             seen.push(form["token"].clone());
@@ -46,10 +47,10 @@ async fn calendar_disconnect_tells_google() {
         }),
     );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let address = listener.local_addr().unwrap();
+    outside::stand_in_at(listener.local_addr().unwrap());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     for calls in [1, 2, 2] {
-        let google = Some(Google::fixture(address));
+        let google = Some(Google::fixture());
         let done = connection::drain_with(&pool, &reader, google).await;
         assert_eq!(done, Ok(true));
         assert_eq!(tokens.lock().unwrap().len(), calls);
@@ -67,7 +68,7 @@ async fn calendar_disconnect_tells_google() {
 async fn calendar_round_trip() {
     let pool = connect("km_test_worker").await;
     let app=Router::new()
-   .route("/token",post(|form:axum::Form<HashMap<String,String>>|async move{
+   .route("/oauth2.googleapis.com/token",post(|form:axum::Form<HashMap<String,String>>|async move{
      if form["grant_type"]=="authorization_code" {
         assert_eq!(form["code_verifier"],"x".repeat(43));
         assert_eq!(form["redirect_uri"],format!("{}/api/integrations/google-calendar/callback", crate::origin::public()));
@@ -80,14 +81,14 @@ async fn calendar_round_trip() {
      assert_eq!(form["refresh_token"],"synthetic-only");
      Json(json!({"access_token":"renewed","expires_in":3600,"refresh_token":"rotated"}))
    }))
-   .route("/users/me/calendarList",get(|headers:HeaderMap|async move{
+   .route("/www.googleapis.com/calendar/v3/users/me/calendarList",get(|headers:HeaderMap|async move{
      if headers["authorization"]=="Bearer synthetic-only"{
        return (axum::http::StatusCode::UNAUTHORIZED,Json(json!({})));
      }
      assert_eq!(headers["authorization"],"Bearer renewed");
      (axum::http::StatusCode::OK,Json(json!({"items":[{"primary":true,"id":"main","accessRole":"owner","summary":"Primary"}]})))
    }))
-   .route("/calendars/main/events",get(|Query(q):Query<HashMap<String,String>>|async move{
+   .route("/www.googleapis.com/calendar/v3/calendars/main/events",get(|Query(q):Query<HashMap<String,String>>|async move{
       assert_eq!(q["maxAttendees"],"1");
       if let Some(page)=q.get("pageToken"){
          assert_eq!(page,"second");
@@ -96,7 +97,8 @@ async fn calendar_round_trip() {
       Json(json!({"items":[{"id":"first","start":{"date":"2026-01-01"}},{"id":"omitted","status":"cancelled"}],"nextPageToken":"second"}))
    }));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let google = Google::fixture(listener.local_addr().unwrap());
+    outside::stand_in_at(listener.local_addr().unwrap());
+    let google = Google::fixture();
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let key = Key::load().unwrap();
     for _ in 0..2 {
