@@ -157,7 +157,7 @@ One book never holds up the others:
 | Hardcover merged the book into another one | The change goes to the same entry of the shelf. The book here changes when the whole shelf is read, at least once a day. |
 | Hardcover refuses a change with an `error` of its own, answers with another entry, or does not have the book to add | The sync is done, and its history says how many could not be sent. The same change is tried again after a day, after another change of it, or when the person asks for a sync. |
 | Hardcover refuses five or more in one sync | Everything else is sent, and then the sync fails. |
-| No usable answer: no connection, a time limit, an error of the server, too many requests, a refused token, or `errors` instead of data for anything but a book to add | The sync fails, and ends after the fifth. |
+| No usable answer: no connection, a time limit, an error of the server, too many requests, a refused token, or `errors` instead of data, unless it is for adding a book that Hardcover does not have | The sync fails, and ends after the fifth. |
 | A book that this sync added does not show yet when its reads follow | The sync fails, and the next one sends the reads. The book is not added twice. |
 | More than five books or reads are gone in one sync | The sync ends and fails after five, because such answers are rather wrong. The next one goes on. |
 
