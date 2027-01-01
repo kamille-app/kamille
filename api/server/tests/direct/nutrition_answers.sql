@@ -142,6 +142,8 @@ INSERT INTO weighed VALUES
  (13,'diary-friend','2021-02-25 08:00','2021-02-25 08:00','kamille',NULL,'Weight','weight',80,false),
  (14,'diary-friend','2021-03-05 08:00','2021-03-05 08:00','kamille',NULL,'Weight','weight',80.6,false),
  (15,'diary-friend','2021-03-14 08:00','2021-03-14 08:00','kamille',NULL,'Weight','weight',81.1,false),
+ -- The newest of the friend, if it were still there.
+ (18,'diary-friend','2021-03-16 08:00','2021-03-16 08:00','kamille',NULL,'Weight','weight',55,true),
  (16,'diary-other','2021-03-17 08:00','2021-03-17 08:00','hevy','hevy','Weight','weight',70.4,false),
  (17,'diary-other','2021-03-16 08:00','2021-03-16 08:00','hevy','hevy','Height','length',174.5,false);
 INSERT INTO public.fitness_progress_entries(id,user_id,recorded_at,deleted_at,created_at,updated_at,provider_slug,external_id,origin)

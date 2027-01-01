@@ -479,6 +479,12 @@ fn app() -> Vec<Write> {
         send(M::PATCH, "nutrition/entries/ENTRY1", 13, json!({})),
         send(
             M::PATCH,
+            "nutrition/entries/ENTRY10",
+            38,
+            json!({"quantity":2}),
+        ),
+        send(
+            M::PATCH,
             "nutrition/entries/none",
             14,
             json!({"quantity":1}),
@@ -505,6 +511,13 @@ fn app() -> Vec<Write> {
             19,
             json!({"date":"2021-03-20","time":"05:30",
             "entries":[{"id":"NEW18","entryId":"ENTRY16"},{"id":"NEW19","entryId":"ENTRY40"}]}),
+        ),
+        send(
+            M::POST,
+            "nutrition/entries/copy",
+            37,
+            json!({"date":"2021-03-20","time":"05:30",
+            "entries":[{"id":"NEW23","entryId":"ENTRY16"}]}),
         ),
         send(
             M::PATCH,

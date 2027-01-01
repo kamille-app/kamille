@@ -21621,6 +21621,51 @@
   {
     "body": {
       "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Invalid entry.",
+            "path": ""
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000010 {\"quantity\":2} (key 8)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000010 {\"quantity\":2} (key 8)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000010 {\"quantity\":2} (key 8)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
         "code": "not_found",
         "message": "Entry not found."
       }
@@ -21932,6 +21977,65 @@
   },
   {
     "body": {
+      "entries": [
+        {
+          "brand": "Example Mill",
+          "date": "2021-03-20",
+          "foodId": "f1660000-0000-4000-8000-000000001001",
+          "grams": 170.0,
+          "id": "91660000-0000-4000-8000-000000000023",
+          "kind": "food",
+          "name": "Quillon oats",
+          "nutrients": {
+            "caloriesKcal": 631.13,
+            "carbsGrams": 63.11,
+            "fatGrams": 15.78,
+            "fiberGrams": 7.89,
+            "proteinGrams": 31.56
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 2.0,
+          "servingLabel": "Cup",
+          "time": "05:30",
+          "volumeMl": null
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner POST /api/v1/nutrition/entries/copy {\"date\":\"2021-03-20\",\"entries\":[{\"entryId\":\"e1660000-0000-4000-8000-000000000016\",\"id\":\"91660000-0000-4000-8000-000000000023\"}],\"time\":\"05:30\"} (key 7)",
+    "status": 201
+  },
+  {
+    "body": {
+      "error": {
+        "code": "id_taken",
+        "message": "That id is already in use."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend POST /api/v1/nutrition/entries/copy {\"date\":\"2021-03-20\",\"entries\":[{\"entryId\":\"e1660000-0000-4000-8000-000000000016\",\"id\":\"91660000-0000-4000-8000-000000000023\"}],\"time\":\"05:30\"} (key 7)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "id_taken",
+        "message": "That id is already in use."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other POST /api/v1/nutrition/entries/copy {\"date\":\"2021-03-20\",\"entries\":[{\"entryId\":\"e1660000-0000-4000-8000-000000000016\",\"id\":\"91660000-0000-4000-8000-000000000023\"}],\"time\":\"05:30\"} (key 7)",
+    "status": 409
+  },
+  {
+    "body": {
       "date": "2021-03-16",
       "entries": [
         {
@@ -22155,6 +22259,28 @@
       "date": "2021-03-20",
       "entries": [
         {
+          "brand": "Example Mill",
+          "date": "2021-03-20",
+          "foodId": "f1660000-0000-4000-8000-000000001001",
+          "grams": 170.0,
+          "id": "91660000-0000-4000-8000-000000000023",
+          "kind": "food",
+          "name": "Quillon oats",
+          "nutrients": {
+            "caloriesKcal": 631.13,
+            "carbsGrams": 63.11,
+            "fatGrams": 15.78,
+            "fiberGrams": 7.89,
+            "proteinGrams": 31.56
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 2.0,
+          "servingLabel": "Cup",
+          "time": "05:30",
+          "volumeMl": null
+        },
+        {
           "brand": null,
           "date": "2021-03-20",
           "foodId": "f1660000-0000-4000-8000-000000001004",
@@ -22327,11 +22453,11 @@
         "proteinGrams": 100.0
       },
       "totals": {
-        "caloriesKcal": 2163.01,
-        "carbsGrams": 201.29,
-        "fatGrams": 50.32,
-        "fiberGrams": 25.2,
-        "proteinGrams": 103.64
+        "caloriesKcal": 2794.14,
+        "carbsGrams": 264.4,
+        "fatGrams": 66.1,
+        "fiberGrams": 33.09,
+        "proteinGrams": 135.2
       },
       "weightKg": null
     },
@@ -24381,6 +24507,28 @@
       "date": "2021-03-20",
       "entries": [
         {
+          "brand": "Example Mill",
+          "date": "2021-03-20",
+          "foodId": "f1660000-0000-4000-8000-000000001001",
+          "grams": 170.0,
+          "id": "91660000-0000-4000-8000-000000000023",
+          "kind": "food",
+          "name": "Quillon oats",
+          "nutrients": {
+            "caloriesKcal": 631.13,
+            "carbsGrams": 63.11,
+            "fatGrams": 15.78,
+            "fiberGrams": 7.89,
+            "proteinGrams": 31.56
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 2.0,
+          "servingLabel": "Cup",
+          "time": "05:30",
+          "volumeMl": null
+        },
+        {
           "brand": null,
           "date": "2021-03-20",
           "foodId": "f1660000-0000-4000-8000-000000001004",
@@ -24560,11 +24708,11 @@
         "proteinGrams": 100.0
       },
       "totals": {
-        "caloriesKcal": 2163.01,
-        "carbsGrams": 201.29,
-        "fatGrams": 50.32,
-        "fiberGrams": 25.2,
-        "proteinGrams": 103.64
+        "caloriesKcal": 2794.14,
+        "carbsGrams": 264.4,
+        "fatGrams": 66.1,
+        "fiberGrams": 33.09,
+        "proteinGrams": 135.2
       },
       "weightKg": null
     },
@@ -24966,6 +25114,36 @@
     "body": {
       "items": [
         {
+          "barcode": null,
+          "brand": null,
+          "fluidMlPer100Grams": 40.0,
+          "id": "f1660000-0000-4000-8000-000000001001",
+          "lastQuantity": 2.0,
+          "lastServingLabel": "Cup",
+          "name": "Changed porridge",
+          "nutrientsPer100Grams": {
+            "caloriesKcal": 212.5,
+            "carbsGrams": 30.0,
+            "fatGrams": 5.0,
+            "fiberGrams": 4.1,
+            "proteinGrams": 7.25
+          },
+          "recipeId": null,
+          "servings": [
+            {
+              "grams": 250.0,
+              "isDefault": true,
+              "label": "Plate"
+            },
+            {
+              "grams": 100.0,
+              "isDefault": false,
+              "label": "100 g"
+            }
+          ],
+          "source": "custom"
+        },
+        {
           "barcode": "00401234567890",
           "brand": "Shared Drinks",
           "fluidMlPer100Grams": 100.0,
@@ -25046,36 +25224,6 @@
               "grams": 40.0,
               "isDefault": true,
               "label": "Scoop"
-            },
-            {
-              "grams": 100.0,
-              "isDefault": false,
-              "label": "100 g"
-            }
-          ],
-          "source": "custom"
-        },
-        {
-          "barcode": null,
-          "brand": null,
-          "fluidMlPer100Grams": 40.0,
-          "id": "f1660000-0000-4000-8000-000000001001",
-          "lastQuantity": 1.5,
-          "lastServingLabel": "Bowl",
-          "name": "Changed porridge",
-          "nutrientsPer100Grams": {
-            "caloriesKcal": 212.5,
-            "carbsGrams": 30.0,
-            "fatGrams": 5.0,
-            "fiberGrams": 4.1,
-            "proteinGrams": 7.25
-          },
-          "recipeId": null,
-          "servings": [
-            {
-              "grams": 250.0,
-              "isDefault": true,
-              "label": "Plate"
             },
             {
               "grams": 100.0,
