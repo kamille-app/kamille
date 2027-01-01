@@ -72,8 +72,9 @@ fn name(user: &str, tokens: &Value) -> Result<Name, Error> {
         text(&tokens["iv"]).ok_or(())?.into(),
     ))
 }
-/// The renewal of these tokens, if this process has one. Ask while the account is locked: its
-/// save needs the lock, so it cannot end between the two.
+/// The renewal of these tokens, if this process has one. Ask while the account is locked: a save
+/// that works needs the lock, so the tokens cannot be replaced between the two. One that gives up
+/// needs no lock and may be gone by now. Then the tokens are lost anyway.
 pub(super) fn open(user: &str, tokens: &Value) -> Result<Option<Renewal>, Error> {
     let name = name(user, tokens)?;
     Ok(OPEN.lock().unwrap().get(&name).cloned())
