@@ -1,0 +1,1102 @@
+[
+  {
+    "body": {
+      "date": "2021-05-10",
+      "entries": [
+        {
+          "brand": null,
+          "caloriesKcal": 423.0,
+          "carbsG": 42.3,
+          "entryKind": "food",
+          "fatG": 10.58,
+          "fiberG": 5.29,
+          "foodId": null,
+          "foodName": "Porridge",
+          "gramWeight": 120.0,
+          "id": "<id 1>",
+          "localDate": "2021-05-10",
+          "loggedHour": 8,
+          "loggedMinute": 0,
+          "proteinG": 21.15,
+          "servingLabel": "Bowl",
+          "servingQuantity": 1.5,
+          "volumeMl": null
+        },
+        {
+          "brand": null,
+          "caloriesKcal": "NaN",
+          "carbsG": "NaN",
+          "entryKind": "food",
+          "fatG": "NaN",
+          "fiberG": "NaN",
+          "foodId": null,
+          "foodName": "Nothing set",
+          "gramWeight": "NaN",
+          "id": "<id 2>",
+          "localDate": "2021-05-10",
+          "loggedHour": 9,
+          "loggedMinute": 0,
+          "proteinG": "NaN",
+          "servingLabel": "Bowl",
+          "servingQuantity": "NaN",
+          "volumeMl": "NaN"
+        },
+        {
+          "brand": null,
+          "caloriesKcal": 112.5,
+          "carbsG": 11.25,
+          "entryKind": "food",
+          "fatG": 2.83,
+          "fiberG": 1.4,
+          "foodId": null,
+          "foodName": "Half set",
+          "gramWeight": 250.0,
+          "id": "<id 3>",
+          "localDate": "2021-05-10",
+          "loggedHour": 10,
+          "loggedMinute": 0,
+          "proteinG": "NaN",
+          "servingLabel": "Bowl",
+          "servingQuantity": 2.0,
+          "volumeMl": 246.3
+        }
+      ],
+      "fluid": {
+        "drinksMl": null,
+        "goalMl": 2200.0,
+        "totalMl": null,
+        "unit": "ml",
+        "water": [
+          {
+            "id": "a1710000-0000-4000-8000-000000000001",
+            "loggedHour": 7,
+            "loggedMinute": 30,
+            "volumeMl": 300.5
+          }
+        ],
+        "waterMl": 300.5
+      },
+      "foodPictures": {
+        "e1710000-0000-4000-8000-000000000001": {
+          "choice": "auto",
+          "key": "porridge",
+          "looking": true,
+          "name": "Porridge",
+          "picture": null,
+          "saving": false
+        },
+        "e1710000-0000-4000-8000-000000000002": {
+          "choice": "auto",
+          "key": "nothing set",
+          "looking": true,
+          "name": "Nothing set",
+          "picture": null,
+          "saving": false
+        },
+        "e1710000-0000-4000-8000-000000000003": {
+          "choice": "auto",
+          "key": "half set",
+          "looking": true,
+          "name": "Half set",
+          "picture": null,
+          "saving": false
+        }
+      },
+      "goal": {
+        "goalType": "maintain",
+        "id": "c1710000-0000-4000-8000-000000000001",
+        "ratePctPerWeek": 0.0,
+        "startedOn": "2021-05-01",
+        "targetWeightKg": 64.0
+      },
+      "notes": null,
+      "photos": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": 1990,
+        "checkinDayOfWeek": 1,
+        "heightCm": 168.0,
+        "initialExpenditureKcal": 2050,
+        "minValidDayKcal": 800,
+        "sex": "female",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "2021-05-01",
+        "goalId": "c1710000-0000-4000-8000-000000000001",
+        "id": "d1710000-0000-4000-8000-000000000001",
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "moderate",
+        "targets": {
+          "caloriesKcal": 2100,
+          "carbsG": 230.0,
+          "fatG": 80.0,
+          "fiberG": 30.0,
+          "proteinG": 110.5
+        }
+      },
+      "status": "normal",
+      "totals": {
+        "caloriesKcal": "NaN",
+        "carbsG": "NaN",
+        "fatG": "NaN",
+        "fiberG": "NaN",
+        "proteinG": "NaN"
+      },
+      "weighInKg": null,
+      "weightUnit": "kg"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "website nutrition/day?date=2021-05-10",
+    "status": 200
+  },
+  {
+    "body": {
+      "date": "2021-05-11",
+      "entries": [
+        {
+          "brand": null,
+          "caloriesKcal": "NaN",
+          "carbsG": "NaN",
+          "entryKind": "food",
+          "fatG": "NaN",
+          "fiberG": "NaN",
+          "foodId": null,
+          "foodName": "Nothing set",
+          "gramWeight": 100.0,
+          "id": "<id 4>",
+          "localDate": "2021-05-11",
+          "loggedHour": 9,
+          "loggedMinute": 0,
+          "proteinG": "NaN",
+          "servingLabel": "Bowl",
+          "servingQuantity": 1.0,
+          "volumeMl": null
+        }
+      ],
+      "fluid": {
+        "drinksMl": 0.0,
+        "goalMl": 2200.0,
+        "totalMl": 0.0,
+        "unit": "ml",
+        "water": [],
+        "waterMl": 0.0
+      },
+      "foodPictures": {
+        "e1710000-0000-4000-8000-000000000004": {
+          "choice": "auto",
+          "key": "nothing set",
+          "looking": true,
+          "name": "Nothing set",
+          "picture": null,
+          "saving": false
+        }
+      },
+      "goal": {
+        "goalType": "maintain",
+        "id": "c1710000-0000-4000-8000-000000000001",
+        "ratePctPerWeek": 0.0,
+        "startedOn": "2021-05-01",
+        "targetWeightKg": 64.0
+      },
+      "notes": null,
+      "photos": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": 1990,
+        "checkinDayOfWeek": 1,
+        "heightCm": 168.0,
+        "initialExpenditureKcal": 2050,
+        "minValidDayKcal": 800,
+        "sex": "female",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "2021-05-01",
+        "goalId": "c1710000-0000-4000-8000-000000000001",
+        "id": "d1710000-0000-4000-8000-000000000001",
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "moderate",
+        "targets": {
+          "caloriesKcal": 2100,
+          "carbsG": 230.0,
+          "fatG": 80.0,
+          "fiberG": 30.0,
+          "proteinG": 110.5
+        }
+      },
+      "status": "normal",
+      "totals": {
+        "caloriesKcal": "NaN",
+        "carbsG": "NaN",
+        "fatG": "NaN",
+        "fiberG": "NaN",
+        "proteinG": "NaN"
+      },
+      "weighInKg": null,
+      "weightUnit": "kg"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "website nutrition/day?date=2021-05-11",
+    "status": 200
+  },
+  {
+    "body": {
+      "date": "2021-05-10",
+      "entries": [
+        {
+          "brand": null,
+          "date": "2021-05-10",
+          "foodId": null,
+          "grams": 120.0,
+          "id": "<id 1>",
+          "kind": "food",
+          "name": "Porridge",
+          "nutrients": {
+            "caloriesKcal": 423.0,
+            "carbsGrams": 42.3,
+            "fatGrams": 10.58,
+            "fiberGrams": 5.29,
+            "proteinGrams": 21.15
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 1.5,
+          "servingLabel": "Bowl",
+          "time": "08:00",
+          "volumeMl": null
+        },
+        {
+          "brand": null,
+          "date": "2021-05-10",
+          "foodId": null,
+          "grams": "NaN",
+          "id": "<id 2>",
+          "kind": "food",
+          "name": "Nothing set",
+          "nutrients": {
+            "caloriesKcal": "NaN",
+            "carbsGrams": "NaN",
+            "fatGrams": "NaN",
+            "fiberGrams": "NaN",
+            "proteinGrams": "NaN"
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": "NaN",
+          "servingLabel": "Bowl",
+          "time": "09:00",
+          "volumeMl": "NaN"
+        },
+        {
+          "brand": null,
+          "date": "2021-05-10",
+          "foodId": null,
+          "grams": 250.0,
+          "id": "<id 3>",
+          "kind": "food",
+          "name": "Half set",
+          "nutrients": {
+            "caloriesKcal": 112.5,
+            "carbsGrams": 11.25,
+            "fatGrams": 2.83,
+            "fiberGrams": 1.4,
+            "proteinGrams": "NaN"
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 2.0,
+          "servingLabel": "Bowl",
+          "time": "10:00",
+          "volumeMl": 246.3
+        }
+      ],
+      "fluid": {
+        "drinksMl": null,
+        "goalMl": 2200.0,
+        "totalMl": null,
+        "water": [
+          {
+            "date": "2021-05-10",
+            "id": "a1710000-0000-4000-8000-000000000001",
+            "time": "07:30",
+            "volumeMl": 300.5
+          }
+        ],
+        "waterMl": 300.5
+      },
+      "notes": null,
+      "photos": [],
+      "status": "normal",
+      "targets": {
+        "caloriesKcal": 2100,
+        "carbsGrams": 230.0,
+        "fatGrams": 80.0,
+        "fiberGrams": 30.0,
+        "proteinGrams": 110.5
+      },
+      "totals": {
+        "caloriesKcal": "NaN",
+        "carbsGrams": "NaN",
+        "fatGrams": "NaN",
+        "fiberGrams": "NaN",
+        "proteinGrams": "NaN"
+      },
+      "weightKg": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "app nutrition/days/2021-05-10",
+    "status": 200
+  },
+  {
+    "body": {
+      "date": "2021-05-11",
+      "entries": [
+        {
+          "brand": null,
+          "date": "2021-05-11",
+          "foodId": null,
+          "grams": 100.0,
+          "id": "<id 4>",
+          "kind": "food",
+          "name": "Nothing set",
+          "nutrients": {
+            "caloriesKcal": "NaN",
+            "carbsGrams": "NaN",
+            "fatGrams": "NaN",
+            "fiberGrams": "NaN",
+            "proteinGrams": "NaN"
+          },
+          "picture": null,
+          "pictureExpected": true,
+          "quantity": 1.0,
+          "servingLabel": "Bowl",
+          "time": "09:00",
+          "volumeMl": null
+        }
+      ],
+      "fluid": {
+        "drinksMl": 0.0,
+        "goalMl": 2200.0,
+        "totalMl": 0.0,
+        "water": [],
+        "waterMl": 0.0
+      },
+      "notes": null,
+      "photos": [],
+      "status": "normal",
+      "targets": {
+        "caloriesKcal": 2100,
+        "carbsGrams": 230.0,
+        "fatGrams": 80.0,
+        "fiberGrams": 30.0,
+        "proteinGrams": 110.5
+      },
+      "totals": {
+        "caloriesKcal": "NaN",
+        "carbsGrams": "NaN",
+        "fatGrams": "NaN",
+        "fiberGrams": "NaN",
+        "proteinGrams": "NaN"
+      },
+      "weightKg": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "app nutrition/days/2021-05-11",
+    "status": 200
+  },
+  {
+    "body": {
+      "canGoNext": true,
+      "days": [
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-10",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 535.5,
+            "logged": true,
+            "proteinG": 21.15,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-11",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "logged": false,
+            "proteinG": 0.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-12",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 210.0,
+            "logged": true,
+            "proteinG": 9.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-13",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "logged": false,
+            "proteinG": 0.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-14",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "logged": false,
+            "proteinG": 0.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-15",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "logged": false,
+            "proteinG": 0.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        },
+        {
+          "cardio": {
+            "activities": [],
+            "connection": "disconnected"
+          },
+          "date": "2021-05-16",
+          "isToday": false,
+          "lifting": {
+            "connection": "disconnected",
+            "workouts": []
+          },
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "logged": false,
+            "proteinG": 0.0,
+            "status": "normal"
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": {
+            "connection": "disconnected",
+            "signal": null
+          }
+        }
+      ],
+      "isCurrentWeek": false,
+      "nextWeek": "2021-05-17",
+      "previousWeek": "2021-05-03",
+      "summary": {
+        "cardio": {
+          "connection": "disconnected",
+          "count": 0,
+          "kind": "disconnected"
+        },
+        "lifting": {
+          "connection": "disconnected",
+          "count": 0,
+          "kind": "disconnected"
+        },
+        "nutrition": {
+          "averageCaloriesKcal": 373,
+          "configured": true,
+          "targetCaloriesKcal": 2100,
+          "targetProteinG": 110.5
+        },
+        "recovery": {
+          "average": null,
+          "connection": "disconnected"
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>",
+      "weekEnd": "2021-05-16",
+      "weekStart": "2021-05-10"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "website training-week?week=2021-05-10",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-05-10",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 535.5,
+            "fluid": {
+              "drinksMl": 246.3,
+              "goalMl": 2200.0,
+              "totalMl": 546.8,
+              "waterMl": 300.5
+            },
+            "isLogged": true,
+            "proteinGrams": 21.15,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-11",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2200.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-12",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 210.0,
+            "fluid": {
+              "drinksMl": 200.0,
+              "goalMl": 2200.0,
+              "totalMl": 200.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 9.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-13",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2200.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-14",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2200.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2200.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-05-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2200.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2100,
+            "targetProteinGrams": 110.5
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-05-16",
+      "isCurrent": false,
+      "nextDate": "2021-05-17",
+      "previousDate": "2021-05-03",
+      "startDate": "2021-05-10",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 373,
+          "targetCaloriesKcal": 2100,
+          "targetProteinGrams": 110.5
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "app training-week?date=2021-05-10",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "day": {
+                "date": "2021-05-10",
+                "entries": [
+                  {
+                    "brand": null,
+                    "caloriesKcal": 423.0,
+                    "carbsG": 42.3,
+                    "entryKind": "food",
+                    "fatG": 10.58,
+                    "fiberG": 5.29,
+                    "foodId": null,
+                    "foodName": "Porridge",
+                    "gramWeight": 120.0,
+                    "id": "<id 1>",
+                    "localDate": "2021-05-10",
+                    "loggedHour": 8,
+                    "loggedMinute": 0,
+                    "photoIds": [],
+                    "proteinG": 21.15,
+                    "servingLabel": "Bowl",
+                    "servingQuantity": 1.5,
+                    "volumeMl": null
+                  },
+                  {
+                    "brand": null,
+                    "caloriesKcal": "NaN",
+                    "carbsG": "NaN",
+                    "entryKind": "food",
+                    "fatG": "NaN",
+                    "fiberG": "NaN",
+                    "foodId": null,
+                    "foodName": "Nothing set",
+                    "gramWeight": "NaN",
+                    "id": "<id 2>",
+                    "localDate": "2021-05-10",
+                    "loggedHour": 9,
+                    "loggedMinute": 0,
+                    "photoIds": [],
+                    "proteinG": "NaN",
+                    "servingLabel": "Bowl",
+                    "servingQuantity": "NaN",
+                    "volumeMl": "NaN"
+                  },
+                  {
+                    "brand": null,
+                    "caloriesKcal": 112.5,
+                    "carbsG": 11.25,
+                    "entryKind": "food",
+                    "fatG": 2.83,
+                    "fiberG": 1.4,
+                    "foodId": null,
+                    "foodName": "Half set",
+                    "gramWeight": 250.0,
+                    "id": "<id 3>",
+                    "localDate": "2021-05-10",
+                    "loggedHour": 10,
+                    "loggedMinute": 0,
+                    "photoIds": [],
+                    "proteinG": "NaN",
+                    "servingLabel": "Bowl",
+                    "servingQuantity": 2.0,
+                    "volumeMl": 246.3
+                  }
+                ],
+                "fluid": {
+                  "drinksMl": null,
+                  "goalMl": 2200.0,
+                  "totalMl": null,
+                  "unit": "ml",
+                  "water": [
+                    {
+                      "id": "a1710000-0000-4000-8000-000000000001",
+                      "loggedHour": 7,
+                      "loggedMinute": 30,
+                      "volumeMl": 300.5
+                    }
+                  ],
+                  "waterMl": 300.5
+                },
+                "goal": {
+                  "goalType": "maintain",
+                  "id": "c1710000-0000-4000-8000-000000000001",
+                  "ratePctPerWeek": 0.0,
+                  "startedOn": "2021-05-01",
+                  "targetWeightKg": 64.0
+                },
+                "notes": null,
+                "photos": [],
+                "profile": {
+                  "activityLevel": "light",
+                  "birthYear": 1990,
+                  "checkinDayOfWeek": 1,
+                  "heightCm": 168.0,
+                  "initialExpenditureKcal": 2050,
+                  "minValidDayKcal": 800,
+                  "sex": "female",
+                  "timelineEndHour": 22,
+                  "timelineStartHour": 6
+                },
+                "program": {
+                  "effectiveFrom": "2021-05-01",
+                  "goalId": "c1710000-0000-4000-8000-000000000001",
+                  "id": "d1710000-0000-4000-8000-000000000001",
+                  "macroSplit": "balanced",
+                  "mode": "manual",
+                  "proteinLevel": "moderate",
+                  "targets": {
+                    "caloriesKcal": 2100,
+                    "carbsG": 230.0,
+                    "fatG": 80.0,
+                    "fiberG": 30.0,
+                    "proteinG": 110.5
+                  }
+                },
+                "status": "normal",
+                "totals": {
+                  "caloriesKcal": "NaN",
+                  "carbsG": "NaN",
+                  "fatG": "NaN",
+                  "fiberG": "NaN",
+                  "proteinG": "NaN"
+                },
+                "weighInKg": null,
+                "weightUnit": "kg"
+              }
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "assistant get_nutrition_day 2021-05-10",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "day": {
+                "date": "2021-05-11",
+                "entries": [
+                  {
+                    "brand": null,
+                    "caloriesKcal": "NaN",
+                    "carbsG": "NaN",
+                    "entryKind": "food",
+                    "fatG": "NaN",
+                    "fiberG": "NaN",
+                    "foodId": null,
+                    "foodName": "Nothing set",
+                    "gramWeight": 100.0,
+                    "id": "<id 4>",
+                    "localDate": "2021-05-11",
+                    "loggedHour": 9,
+                    "loggedMinute": 0,
+                    "photoIds": [],
+                    "proteinG": "NaN",
+                    "servingLabel": "Bowl",
+                    "servingQuantity": 1.0,
+                    "volumeMl": null
+                  }
+                ],
+                "fluid": {
+                  "drinksMl": 0.0,
+                  "goalMl": 2200.0,
+                  "totalMl": 0.0,
+                  "unit": "ml",
+                  "water": [],
+                  "waterMl": 0.0
+                },
+                "goal": {
+                  "goalType": "maintain",
+                  "id": "c1710000-0000-4000-8000-000000000001",
+                  "ratePctPerWeek": 0.0,
+                  "startedOn": "2021-05-01",
+                  "targetWeightKg": 64.0
+                },
+                "notes": null,
+                "photos": [],
+                "profile": {
+                  "activityLevel": "light",
+                  "birthYear": 1990,
+                  "checkinDayOfWeek": 1,
+                  "heightCm": 168.0,
+                  "initialExpenditureKcal": 2050,
+                  "minValidDayKcal": 800,
+                  "sex": "female",
+                  "timelineEndHour": 22,
+                  "timelineStartHour": 6
+                },
+                "program": {
+                  "effectiveFrom": "2021-05-01",
+                  "goalId": "c1710000-0000-4000-8000-000000000001",
+                  "id": "d1710000-0000-4000-8000-000000000001",
+                  "macroSplit": "balanced",
+                  "mode": "manual",
+                  "proteinLevel": "moderate",
+                  "targets": {
+                    "caloriesKcal": 2100,
+                    "carbsG": 230.0,
+                    "fatG": 80.0,
+                    "fiberG": 30.0,
+                    "proteinG": 110.5
+                  }
+                },
+                "status": "normal",
+                "totals": {
+                  "caloriesKcal": "NaN",
+                  "carbsG": "NaN",
+                  "fatG": "NaN",
+                  "fiberG": "NaN",
+                  "proteinG": "NaN"
+                },
+                "weighInKg": null,
+                "weightUnit": "kg"
+              }
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "assistant get_nutrition_day 2021-05-11",
+    "status": 200
+  }
+]

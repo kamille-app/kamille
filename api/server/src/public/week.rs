@@ -84,7 +84,7 @@ async fn week(
         .map(crate::web_date)
         .transpose()
         .map_err(|s| ApiError::Web(StatusCode::BAD_REQUEST, s))?;
-    let Some((today, zone, mut result)) = training_week::load(
+    let (today, zone, mut result) = training_week::load(
         &pool,
         &user.id,
         requested,
@@ -94,10 +94,7 @@ async fn week(
         false,
     )
     .await
-    .map_err(|e| ApiError::database(e, "Failed to load training week"))?
-    else {
-        return Err(unavailable());
-    };
+    .map_err(|e| ApiError::database(e, "Failed to load training week"))?;
     let start = result["weekStart"]
         .as_str()
         .and_then(|v| v.parse::<NaiveDate>().ok())
