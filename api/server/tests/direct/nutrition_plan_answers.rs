@@ -12,7 +12,10 @@ use regex::{Captures, Regex};
 use reqwest::{Method, RequestBuilder};
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
-use std::sync::{LazyLock, Mutex};
+use std::{
+    sync::{LazyLock, Mutex},
+    time::Duration,
+};
 
 /// The day from which the answers count.
 static TODAY: Mutex<NaiveDate> = Mutex::new(NaiveDate::MIN);
@@ -357,7 +360,12 @@ async fn answers_stay_the_same() {
         let name = format!("{} GET /api/nutrition/profile", person.id);
         ask.answers.add(name, saved).await;
     }
-    // The website names no day here, and then it is the one of UTC.
+    // The website names no day here, and then it is the one of UTC. So that day must not end
+    // before the answer.
+    let left = 86_400 - Utc::now().timestamp() % 86_400;
+    if left < 10 {
+        tokio::time::sleep(Duration::from_secs(left as u64 + 1)).await;
+    }
     *TODAY.lock().unwrap() = Utc::now().date_naive();
     let setup = json!({"sex":"female","birthYear":today().year()-50,"heightCm":181,"activityLevel":"light","currentWeightKg":74,
         "checkinDayOfWeek":today().weekday().num_days_from_sunday(),
