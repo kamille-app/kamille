@@ -1,7 +1,7 @@
 //! Run the existing task endpoints in-process. Only fixed methods and paths
 //! with checked UUIDs and encoded query values are available to tools.
 use super::*;
-use crate::User;
+use crate::{User, public::contract};
 use axum::body::Body;
 use chrono::NaiveDate;
 use tower::ServiceExt;
@@ -68,6 +68,8 @@ impl Tasks {
             .map_err(|_| failed())?;
         let res = self.api.clone().oneshot(req).await.unwrap();
         let status = res.status();
+        // The routes of the website leave a busy read to the layer that is not here.
+        let waited = contract::busy(&res).is_some();
         let bytes = to_bytes(res.into_body(), 12 * 1024 * 1024)
             .await
             .map_err(|_| failed())?;
@@ -79,7 +81,7 @@ impl Tasks {
             return Err(refused(message));
         }
         // Todoist or an earlier step can have the change already.
-        if status == 503 {
+        if waited || status == 503 {
             let repeat = if reads {
                 Repeat::Safe
             } else {
@@ -476,7 +478,10 @@ pub(super) async fn run(
     let (today,now,zone)=sqlx::query_as::<_,(NaiveDate,String,Option<String>)>(
         "WITH zone AS (SELECT (SELECT z.name FROM user_preferences p JOIN pg_timezone_names z ON z.name=p.preferences->>'timezone' WHERE p.user_id=$1) AS name)
         SELECT (now() AT TIME ZONE coalesce(name,'UTC'))::date,to_char(now() AT TIME ZONE coalesce(name,'UTC'),'HH24:MI'),name FROM zone"
-    ).bind(user_id).persistent(*crate::database::PREPARE).fetch_one(reader).await.map_err(|_|failed())?;
+    ).bind(user_id).persistent(*crate::database::PREPARE).fetch_one(reader).await.map_err(|e|match state(&e).as_deref(){
+        Some(BUSY)=>Repeat::Safe.tool(),
+        _=>failed(),
+    })?;
     let saved = zone.is_some();
     let api = crate::public::task_api()
         .layer(Extension(writer.clone()))
@@ -528,6 +533,34 @@ pub(super) async fn run(
 mod tests {
     use super::*;
     use axum::{Json, http::StatusCode, routing::post};
+
+    #[tokio::test]
+    async fn a_busy_database_is_not_a_failure() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let reply = run(&pool, &pool, "me", "list_tasks", json!({"view":"today"})).await;
+        assert_eq!(reply.unwrap_err(), Repeat::Safe.tool());
+
+        let api = crate::public::task_api()
+            .layer(Extension(Writer(Some(pool.clone()))))
+            .layer(Extension(User { id: "me".into() }))
+            .with_state(pool);
+        let tasks = Tasks {
+            api,
+            today: NaiveDate::default(),
+            now: String::new(),
+            saved: true,
+            projects: Value::Null,
+            sections: Value::Null,
+        };
+        for path in ["/projects", "/sections", "?view=inbox"] {
+            let reply = tasks.get(path).await;
+            assert_eq!(reply.unwrap_err(), Repeat::Safe.tool(), "{path}");
+        }
+    }
 
     #[tokio::test]
     async fn an_account_without_room_or_in_line_is_told_so() {

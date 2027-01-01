@@ -1,137 +1,14 @@
 //! What a sync decides: which playlists to read and share, and what it tells the
 //! database at the end.
 use super::{
+    answers::{Change, Info, Read},
     catalog::{Catalog, id, image, time},
     spotify::{Error, Result, text},
     time::DAY,
 };
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::Serialize;
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
-use uuid::Uuid;
-
-/// A run that the database let begin.
-#[derive(Deserialize)]
-pub(crate) struct Start {
-    pub run: Uuid,
-    /// None when the connection has lost its tokens.
-    pub credential: Option<Uuid>,
-    scopes: Option<Vec<String>>,
-    pub cursor: Value,
-    /// Whether the lists are due too, not only the plays.
-    pub full: bool,
-    /// Whether some plays still miss the playlist that they came from.
-    pub sources: bool,
-}
-impl Start {
-    /// Whether the person let Kamille read the liked songs.
-    pub(crate) fn library(&self) -> bool {
-        let mut scopes = self.scopes.iter().flatten();
-        scopes.any(|scope| scope == "user-library-read")
-    }
-}
-
-/// How far the sync got with a playlist.
-#[derive(Default, Deserialize)]
-pub(crate) struct Read {
-    /// The version that was read whole.
-    pub snapshot: Option<String>,
-    /// The version that is read in part, and how far.
-    pub staged: Option<String>,
-    pub offset: Option<u64>,
-    /// Spotify does not hand it out.
-    pub refused: Option<bool>,
-    /// Not before this time, in milliseconds.
-    pub retry: Option<i64>,
-    /// Some of its details have expired.
-    pub due: Option<bool>,
-}
-impl Read {
-    pub(crate) fn refused(&self) -> bool {
-        self.refused == Some(true)
-    }
-    /// The time to wait for, if it is still to come.
-    pub(crate) fn waits(&self, now: i64) -> Option<i64> {
-        self.retry.filter(|retry| *retry > now)
-    }
-    /// Whether this version is read whole and nothing of it is missing or expired.
-    pub(crate) fn complete(&self, snapshot: &str) -> bool {
-        self.snapshot.as_deref() == Some(snapshot)
-            && self.due != Some(true)
-            && self.staged.is_none()
-            && self.retry.is_none()
-    }
-    /// Where to go on with this version.
-    pub(crate) fn staged(&self, snapshot: &str) -> Option<usize> {
-        let staged = self.staged.as_deref() == Some(snapshot);
-        staged.then(|| self.offset.unwrap_or(0) as usize)
-    }
-}
-
-/// What the database knows before the playlists are read.
-#[derive(Deserialize)]
-pub(crate) struct Info {
-    /// Since when friends see what is added to playlists. Goes back as it came.
-    pub feed: Option<String>,
-    /// The same for the liked songs.
-    pub liked: Option<String>,
-    /// Who the person is for Spotify.
-    pub user: Option<String>,
-    pub at: String,
-    #[serde(deserialize_with = "or_empty")]
-    snapshots: BTreeMap<String, Option<String>>,
-    #[serde(deserialize_with = "or_empty")]
-    read: BTreeMap<String, Read>,
-    /// Whether a playlist needs work although the lists are not due.
-    pub needed: bool,
-    /// Playlists that plays came from and that no list has.
-    pub unknown: Vec<String>,
-}
-fn or_empty<'de, D: Deserializer<'de>, T: Default + Deserialize<'de>>(
-    data: D,
-) -> std::result::Result<T, D::Error> {
-    Ok(Option::deserialize(data)?.unwrap_or_default())
-}
-impl Info {
-    pub(crate) fn read(&self, playlist: &str) -> &Read {
-        const NEW: &Read = &Read {
-            snapshot: None,
-            staged: None,
-            offset: None,
-            refused: None,
-            retry: None,
-            due: None,
-        };
-        self.read.get(playlist).unwrap_or(NEW)
-    }
-    pub(crate) fn refuse(&mut self, playlist: &str) {
-        self.read.entry(playlist.to_owned()).or_default().refused = Some(true);
-    }
-    /// Whether the feed has the additions of this version.
-    pub(crate) fn shared(&self, playlist: &str, snapshot: &str) -> bool {
-        let shared = self.snapshots.get(playlist);
-        shared.is_some_and(|shared| shared.as_deref() == Some(snapshot))
-    }
-    pub(crate) fn share(&mut self, playlist: &str, snapshot: &str) {
-        let snapshot = Some(snapshot.to_owned());
-        self.snapshots.insert(playlist.to_owned(), snapshot);
-    }
-    /// Whether the person added this entry to the playlist.
-    pub(crate) fn added(&self, row: &Value) -> bool {
-        let by = text(&row["added_by"]["id"]);
-        by.is_some() && by == self.user.as_deref()
-    }
-    /// Whether friends may see what the person adds to this playlist: only when the feed
-    /// is on, and only for a public playlist of the person.
-    pub(crate) fn watched(&self, playlist: &Value) -> bool {
-        let owner = text(&playlist["owner"]["id"]);
-        self.feed.is_some()
-            && owner.is_some()
-            && self.user.as_deref() == owner
-            && playlist["public"] == true
-            && text(&playlist["snapshot_id"]).is_some()
-    }
-}
+use std::collections::BTreeSet;
 
 /// In which order playlists are read, from 0.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -326,24 +203,6 @@ impl Cursor {
         songs.drain(..songs.len().saturating_sub(1000));
         self.0["unavailable"] = json!(songs);
     }
-}
-
-/// How many entries of a kind a run changed, for the history of the connection.
-#[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
-#[serde(default)]
-pub(crate) struct Change {
-    pub kind: String,
-    #[serde(skip_serializing_if = "none")]
-    pub added: u64,
-    #[serde(skip_serializing_if = "none")]
-    pub removed: u64,
-    #[serde(skip_serializing_if = "none")]
-    pub updated: u64,
-    #[serde(skip_serializing_if = "none")]
-    pub failed: u64,
-}
-fn none(count: &u64) -> bool {
-    *count == 0
 }
 
 /// What a run has done so far.

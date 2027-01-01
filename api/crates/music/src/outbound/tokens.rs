@@ -1,30 +1,16 @@
 //! Tokens and codes of Spotify, encrypted as the database has them.
-use crate::core::spotify::{Error, Result, text};
+use crate::core::{
+    answers::{Ticket, Tokens},
+    spotify::{Error, Result, text},
+};
 use kamille_platform::integration_key::Key;
-use serde::Deserialize;
 use serde_json::{Value, json};
-use uuid::Uuid;
 
-/// The tokens of a connection.
-#[derive(Deserialize)]
-pub(crate) struct Stored {
-    access: Option<String>,
-    pub iv: Option<String>,
-    refresh: Option<String>,
-    nonce: Option<String>,
-    /// Whether the access token works for another minute.
-    fresh: Option<bool>,
+pub(crate) fn access(key: &Key, tokens: &Tokens) -> Result<String> {
+    open(key, &tokens.access, &tokens.iv).ok_or(Error::Unavailable)
 }
-impl Stored {
-    pub(crate) fn fresh(&self) -> bool {
-        self.fresh == Some(true)
-    }
-    pub(crate) fn access(&self, key: &Key) -> Result<String> {
-        open(key, &self.access, &self.iv).ok_or(Error::Unavailable)
-    }
-    pub(crate) fn refresh(&self, key: &Key) -> Result<String> {
-        open(key, &self.refresh, &self.nonce).ok_or(Error::Unavailable)
-    }
+pub(crate) fn refresh(key: &Key, tokens: &Tokens) -> Result<String> {
+    open(key, &tokens.refresh, &tokens.nonce).ok_or(Error::Unavailable)
 }
 fn open(key: &Key, cipher: &Option<String>, iv: &Option<String>) -> Option<String> {
     key.open(cipher.as_deref()?, iv.as_deref()?)
@@ -44,37 +30,27 @@ pub(crate) fn encrypt(key: &Key, v: &Value, previous: Option<&str>) -> Result<Va
     Ok(json!({"access":access,"iv":iv,"refresh":refresh,"nonce":nonce,"seconds":seconds}))
 }
 
-/// Somebody who comes back from Spotify with a code.
-#[derive(Deserialize)]
-pub(crate) struct Ticket {
-    pub id: Uuid,
-    user: String,
-    operation: String,
-    cipher: Option<String>,
-    nonce: Option<String>,
-}
-impl Ticket {
-    /// The code, if it was encrypted for this very ticket.
-    pub(crate) fn code(&self, key: &Key) -> Option<String> {
-        let plain = open(key, &self.cipher, &self.nonce)?;
-        let v: Value = serde_json::from_str(&plain).ok()?;
-        if v["id"] != json!(self.id)
-            || v["user"] != self.user
-            || v["provider"] != "spotify"
-            || v["operation"] != "link"
-            || self.operation != "link"
-        {
-            return None;
-        }
-        text(&v["data"]["code"])
-            .filter(|s| s.encode_utf16().count() <= 2048 && !s.chars().any(char::is_control))
-            .map(str::to_owned)
+/// The code of a ticket, if it was encrypted for this very one.
+pub(crate) fn code(key: &Key, ticket: &Ticket) -> Option<String> {
+    let plain = open(key, &ticket.cipher, &ticket.nonce)?;
+    let v: Value = serde_json::from_str(&plain).ok()?;
+    if v["id"] != json!(ticket.id)
+        || v["user"] != ticket.user
+        || v["provider"] != "spotify"
+        || v["operation"] != "link"
+        || ticket.operation != "link"
+    {
+        return None;
     }
+    text(&v["data"]["code"])
+        .filter(|s| s.encode_utf16().count() <= 2048 && !s.chars().any(char::is_control))
+        .map(str::to_owned)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use uuid::Uuid;
 
     fn key() -> Key {
         Key::parse("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap()
@@ -91,9 +67,7 @@ mod tests {
             let (cipher, nonce) = key().seal(&sealed.to_string()).unwrap();
             let ticket =
                 json!({"id":id,"user":"me","operation":"link","cipher":cipher,"nonce":nonce});
-            serde_json::from_value::<Ticket>(ticket)
-                .unwrap()
-                .code(&key())
+            super::code(&key(), &serde_json::from_value(ticket).unwrap())
         };
         assert_eq!(code(json!({})).as_deref(), Some("c"));
         for other in [

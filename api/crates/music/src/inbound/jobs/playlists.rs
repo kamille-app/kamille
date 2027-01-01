@@ -3,39 +3,28 @@
 use super::{now, run::Run};
 use crate::{
     core::{
+        answers::{Change, Info, Page},
         catalog::{Catalog, id, is_id, items, once},
         playlists::LIKED,
-        spotify::{Error, Result, Spotify, text},
-        sync::{Change, Entry, Info, Pass, Turn, fingerprint, owner, turn},
+        spotify::{Ask, Error, Result, Spotify, text},
+        sync::{Entry, Pass, Turn, fingerprint, owner, turn},
     },
     inbound::insights_on,
 };
-use serde::Deserialize;
 use serde_json::{Value, json};
-
-/// What the database did with a page.
-#[derive(Default, Deserialize)]
-#[serde(default)]
-struct Stored {
-    /// It does not have the pages before this one, so the next run begins again.
-    restart: bool,
-    added: u64,
-    removed: u64,
-}
 
 impl<S: Spotify> Run<'_, S> {
     fn entry(&self, c: &mut Catalog, row: &Value) -> Result<Entry> {
         Entry::of(c, row, |text| self.key.seal(text))
     }
     async fn page(&mut self, pid: &str, offset: usize) -> Result<Value> {
-        let path = if pid == LIKED {
-            format!("me/tracks?limit=50&offset={offset}")
+        let ask = if pid == LIKED {
+            Ask::Liked { offset }
         } else {
-            format!(
-                "playlists/{pid}/items?limit=100&offset={offset}&additional_types=track,episode"
-            )
+            let playlist = pid;
+            Ask::Entries { playlist, offset }
         };
-        self.get(&path).await
+        self.get(ask).await
     }
     async fn read_tracks(
         &mut self,
@@ -88,7 +77,7 @@ impl<S: Spotify> Run<'_, S> {
                     return Ok(());
                 }
             }
-            let stored: Stored = self.step("page",json!({"playlist":pid,"snapshot":snap,"offset":offset,"done":done,"items":sealed,"entries":entries})).await?;
+            let stored: Page = self.step("page",json!({"playlist":pid,"snapshot":snap,"offset":offset,"done":done,"items":sealed,"entries":entries})).await?;
             if stored.restart {
                 break;
             }
@@ -174,7 +163,7 @@ impl<S: Spotify> Run<'_, S> {
         if info.user.is_none()
             && (info.feed.is_some() || insights_on() && (list.is_some() || !unknown.is_empty()))
         {
-            let me = self.get("me").await?;
+            let me = self.get(Ask::Me).await?;
             info.user = Some(text(&me["id"]).ok_or(Error::Unavailable)?.to_owned());
         }
         let me = info.user.clone().unwrap_or_default();
@@ -276,10 +265,7 @@ impl<S: Spotify> Run<'_, S> {
                 if seen.contains(&pid) {
                     continue;
                 }
-                let row = match self
-                    .get(&format!("playlists/{pid}?fields=id,name,images,owner"))
-                    .await
-                {
+                let row = match self.get(Ask::Playlist(&pid)).await {
                     Ok(r) => r,
                     Err(Error::Missing | Error::Denied(403)) => Value::Null,
                     Err(Error::Stopped) => break,
