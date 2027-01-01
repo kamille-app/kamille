@@ -271,7 +271,8 @@ fn known() -> &'static str {
 }
 
 fn key(n: u8) -> Option<&'static str> {
-    Some(format!("b0000000-0000-4000-8000-00000000000{n:x}").leak())
+    let (sixteens, rest) = (n / 16, n % 16);
+    Some(format!("b{sixteens}000000-0000-4000-8000-00000000000{rest:x}").leak())
 }
 fn entry(n: u8) -> String {
     format!("reading/entries/be100000-0000-4000-8000-0000000000{n:02}")
@@ -335,6 +336,8 @@ fn app_changes() -> Vec<Write> {
         status(4, 880001, json!({"status":"reading","date":"2024-02-02"})),
         status(5, 880005, json!({"status":"reading","date":"2024-05-01"})),
         status(6, 880013, json!({"status":"did_not_finish","date":null})),
+        // It has been paused since another day.
+        status(19, 880007, json!({"status":"paused","date":"2024-06-01"})),
         status(7, 880001, json!({"status":"finished","date":null})),
         status(7, 880001, json!({"status":"read"})),
         status(7, 880001, json!({"status":"read","date":"2024-02-30"})),

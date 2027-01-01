@@ -518,7 +518,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "covers, in batches and until one is given up",
         setup: r#"SELECT books_test.book(180+n,jsonb_build_object('cover_source_url','https://assets.hardcover.app/'||name))
-                FROM (VALUES(1,'ok-1.jpeg'),(2,'missing'),(3,'moved'),(4,'empty'),(5,'upload-full'),(6,'half'),(7,'png'),(8,'late.jpeg')) c(n,name);
+                FROM (VALUES(1,'ok-1.jpeg'),(2,'missing'),(3,'moved'),(4,'empty'),(5,'upload-full'),(6,'half'),(7,'png'),(8,'late.jpeg'),(9,'upload-swap')) c(n,name);
             SELECT books_test.entry('me',180+n,jsonb_build_object('deleted_at',CASE n WHEN 8 THEN timestamp '2026-01-11' END)) FROM generate_series(1,9) n"#,
         steps: &[
             (Covers(r#"{"userId":"me"}"#), ""),
@@ -567,7 +567,7 @@ pub(super) const SCENARIOS: &[Scenario] = &[
             (
                 Catalog(
                     r#"{"fetchedAt":"2026-02-02T00:00:00Z","complete":true,"books":[
-                    {"id":501,"title":"Other","pageCount":1},{"id":502,"title":"Whole","authors":["B"],"pageCount":-1},{"id":504,"title":"New","isbn13":"9780000005040"}]}"#,
+                    {"id":501,"title":"Other","pageCount":1},{"id":502,"title":"Whole","authors":["B"],"pageCount":-1},{"id":504,"title":"New","isbn13":"9780000005040"},{"id":503,"title":"Older"}]}"#,
                 ),
                 "",
             ),

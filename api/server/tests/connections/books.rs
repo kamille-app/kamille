@@ -39,6 +39,10 @@ pub fn hardcover(token: &str, asked: &Value) -> Option<(String, Response)> {
             "expires_in":7200,"scope":"read write"});
         return Some((refresh.into(), Json(pair).into_response()));
     }
+    if asked.is_null() {
+        // This is where a redirect leads, and nobody goes there.
+        return Some(("something else".into(), refused(404)));
+    }
     let (query, variables) = (asked["query"].as_str()?, &asked["variables"]);
     let name = query.trim_start().strip_prefix("query ")?;
     let name = name.split(|c: char| !c.is_alphanumeric()).next()?;
@@ -85,7 +89,7 @@ fn found(token: &str, query: &str) -> Response {
         "moved" => {
             return (
                 StatusCode::FOUND,
-                [(header::LOCATION, "https://moved.invalid/")],
+                [(header::LOCATION, "/api.hardcover.app/moved")],
             )
                 .into_response();
         }
@@ -387,6 +391,9 @@ async fn own(site: &Site, notes: &mut Notes) {
         (910_002, json!({"status":"paused"})),
         (910_007, json!({"status":"read"})),
         (910_007, json!({"status":"paused"})),
+        // Two more, each paused for some time.
+        (910_011, json!({"status":"currently_reading"})),
+        (910_012, json!({"status":"paused"})),
     ] {
         let mut sent = sent;
         sent["hardcoverBookId"] = json!(id);

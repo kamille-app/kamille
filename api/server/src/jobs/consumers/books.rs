@@ -214,7 +214,11 @@ impl Hardcover {
         let (name, with) = match what.strip_prefix("POST api.hardcover.app/v1/graphql ") {
             Some(operation) => (operation, &body["variables"]),
             None if what == "POST api.hardcover.app/oauth2/token" => ("token", body),
-            None => panic!("{what} is not for Hardcover"),
+            // Nobody asks for anything else, and nobody goes where a redirect leads.
+            None => {
+                self.note(format!("asks {what}"));
+                return StatusCode::NOT_FOUND.into_response();
+            }
         };
         if let Some(text) = body["query"].as_str() {
             let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -263,7 +267,7 @@ impl Hardcover {
             Data(data) => Json(graph(data)).into_response(),
             Status(302) => (
                 StatusCode::FOUND,
-                [(header::LOCATION, "https://moved.invalid/")],
+                [(header::LOCATION, "/api.hardcover.app/moved")],
             )
                 .into_response(),
             Status(status) => code(status).into_response(),
@@ -298,14 +302,21 @@ impl Hardcover {
 }
 /// The address of a cover says what happens to it.
 struct Storage(Arc<Hardcover>);
+impl Storage {
+    /// The book gets a new cover at Hardcover while the old one is copied.
+    async fn another(&self, old: &str) {
+        sqlx::query("UPDATE public.books SET cover_source_url='https://assets.hardcover.app/new' WHERE cover_source_url LIKE '%'||$1||'%'")
+            .bind(old)
+            .execute(&self.0.owner)
+            .await
+            .unwrap();
+    }
+}
 impl files::Covers for Storage {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         self.0.note(format!("fetches {url}"));
         if url.contains("moved") {
-            sqlx::raw_sql("UPDATE public.books SET cover_source_url='https://assets.hardcover.app/new' WHERE cover_source_url LIKE '%moved%'")
-                .execute(&self.0.owner)
-                .await
-                .unwrap();
+            self.another("moved").await;
         }
         let mime = if url.contains("png") {
             "image/png"
@@ -324,6 +335,10 @@ impl files::Covers for Storage {
         match text.as_str() {
             "full" => None,
             "half" => Some(json!({"small":11,"medium":0})),
+            "swap" => {
+                self.another("swap").await;
+                Some(json!({"small":11,"medium":22}))
+            }
             _ => Some(json!({"small":11,"medium":22})),
         }
     }
@@ -608,6 +623,9 @@ impl Stage {
                 tokio::time::sleep(Duration::from_millis(40)).await;
                 continue;
             }
+            let first = self.hardcover.running.lock().unwrap();
+            self.names.swapped = first.as_ref().unwrap().first.starts_with("Bearer twin");
+            drop(first);
             found.sort_by_key(|(id, ..)| *id);
             for (_, key, job) in found {
                 let state = key.2;
@@ -688,7 +706,6 @@ impl Stage {
             running.step += 1;
             running.before.clear();
             running.last = None;
-            self.names.swapped = running.first.starts_with("Bearer twin");
             std::mem::take(&mut running.log)
         };
         // Its parts do not wait for each other.
