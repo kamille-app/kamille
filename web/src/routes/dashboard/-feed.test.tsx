@@ -74,10 +74,13 @@ function item(id: string, title: string, startTime: string, likesCount = 0) {
   };
 }
 
+/** In the time zone of the page, which the days of the feed are in. */
+const the19th = (hour: number) => new Date(2026, 11, 19, hour).toISOString();
+
 const pageOne = {
   items: [
     item("a1", "Morning run", "2026-12-20T08:00:00.000Z"),
-    item("a2", "Evening run", "2026-12-19T18:00:00.000Z", 1),
+    item("a2", "Evening run", the19th(18), 1),
   ],
   updates: [
     {
@@ -109,7 +112,7 @@ const pageOne = {
 
 const pageTwo = {
   items: [
-    item("a3", "Split day run", "2026-12-19T07:00:00.000Z"),
+    item("a3", "Split day run", the19th(7)),
     item("a4", "Old import", "2020-01-02T08:00:00.000Z", 2),
   ],
   updates: [

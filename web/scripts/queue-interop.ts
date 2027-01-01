@@ -1,7 +1,7 @@
 // Run with bun --no-env-file web/scripts/queue-interop.ts. Never use a shared Redis.
 import { strict as assert } from "node:assert";
 import { spawn, execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { generateKeyPairSync, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -21,12 +21,7 @@ execFileSync(
   }
 );
 assert.deepEqual(reviewedAliases, originalAliases);
-const server = createServer().listen(0, "127.0.0.1");
-await once(server, "listening");
-const address = server.address();
-assert(address && typeof address === "object");
-const port = address.port;
-await new Promise<void>((resolve) => server.close(() => resolve()));
+const port = await freePort();
 const password = randomUUID();
 const redis = spawn(
   "redis-server",
@@ -134,11 +129,92 @@ try {
     } finally {
       await continuation.close();
     }
+    await everyJob();
   }
   await test();
 } finally {
   client.disconnect();
   redis.kill();
+}
+/**
+ * Every job of the registry through the workers of a complete installation. The
+ * outside services are local, and all other requests go to a proxy that the test
+ * watches. The environment has nothing of the caller's.
+ */
+async function everyJob() {
+  const { PROBE_PG_PORT, PROBE_PG_PASSWORD, PROBE_PUSH_PASSWORD } = process.env;
+  const { PGHOST, PGPORT } = process.env;
+  assert(PGHOST && /^\/tmp\/km-queue\.[a-zA-Z0-9]+$/.test(PGHOST));
+  assert.equal(PGPORT, PROBE_PG_PORT);
+  const proxy = `http://127.0.0.1:${await freePort()}`;
+  const database = (role: string, secret?: string) =>
+    `postgres://km_test_${role}:${secret}@127.0.0.1:${PGPORT}/km_consumers`;
+  const services = ["HARDCOVER", "TODOIST", "WHOOP", "STRAVA", "SPOTIFY"];
+  const clients = [...services, "GOOGLE_CALENDAR", "GITHUB_APP"].flatMap(
+    (name) => [
+      [`${name}_CLIENT_ID`, "fixture"],
+      [`${name}_CLIENT_SECRET`, "fixture"],
+    ]
+  );
+  const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const on = ["JOBS", "BOOK_IMPORTS", "LETTERBOXD", "TODOIST", "HARDCOVER"];
+  const switches = [...on, "HEVY_EXPORT", "GITHUB_SYNC", "PICTURES", "PUSH"];
+  execFileSync(
+    "scripts/fixture-test.sh",
+    [
+      "kamille-api",
+      "every_job_has_a_consumer",
+      "--features",
+      "queue-rehearsal",
+      "--lib",
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        PATH: process.env.PATH,
+        HOME: process.env.HOME,
+        CARGO_HOME: process.env.CARGO_HOME,
+        RUSTUP_HOME: process.env.RUSTUP_HOME,
+        CARGO_TARGET_DIR: process.env.CARGO_TARGET_DIR,
+        CARGO_INCREMENTAL: process.env.CARGO_INCREMENTAL,
+        CARGO_PROFILE_DEV_DEBUG: process.env.CARGO_PROFILE_DEV_DEBUG,
+        CARGO_PROFILE_TEST_DEBUG: process.env.CARGO_PROFILE_TEST_DEBUG,
+        PGHOST,
+        PGPORT,
+        PGUSER: "postgres",
+        // Cargo has every package by now, so only the test asks for anything.
+        CARGO_NET_OFFLINE: "true",
+        HTTPS_PROXY: proxy,
+        HTTP_PROXY: proxy,
+        NO_PROXY: "127.0.0.1",
+        KAMILLE_STANDALONE: "1",
+        ...Object.fromEntries(switches.map((k) => [`KAMILLE_RUST_${k}`, "1"])),
+        KAMILLE_JOBS_DATABASE_URL: database("worker", PROBE_PG_PASSWORD),
+        KAMILLE_PUSH_DATABASE_URL: database("push", PROBE_PUSH_PASSWORD),
+        REDIS_URL: `redis://:${password}@127.0.0.1:${port}/2`,
+        EMAIL_DELIVERY: "off",
+        PROBLEM_ALERTS_EMAIL: "off",
+        INTEGRATIONS_KMS_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        MEDIA_CATALOG_COVERS_DAILY: "1",
+        GITHUB_APP_SLUG: "fixture",
+        ...Object.fromEntries(clients),
+        APNS_KEY: privateKey
+          .export({ type: "pkcs8", format: "pem" })
+          .toString(),
+        APNS_KEY_ID: "key",
+        APNS_TEAM_ID: "team",
+        APNS_BUNDLE_ID: "app.test",
+      },
+    }
+  );
+}
+async function freePort() {
+  const server = createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address === "object");
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return address.port;
 }
 async function until(ready: () => Promise<boolean>) {
   const deadline = Date.now() + 15000;
