@@ -218,10 +218,6 @@ require_test() {
 }
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
-for file in api/server/tests/direct/*_answers.*; do
-  name=$(basename "${file%_answers.*}")
-  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
-done
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
@@ -238,6 +234,11 @@ require_test "$parser_test" public::media::imports::letterboxd::tests::letterbox
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
+# Each feature with stored answers has a test that compares them.
+for file in api/server/tests/direct/*_answers.*; do
+  name=$(basename "${file%_answers.*}")
+  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
+done
 # The ignored tests of every crate beside the server. Those in a module `database` run
 # here, before the API changes a row of the fixtures. Any other one has to be in the queue
 # rehearsal. So no crate can have a test that nothing runs.
