@@ -820,6 +820,14 @@ impl Stage {
                 }
             }
         }
+        let queue = self.rehearsal.queue("hardcover-push");
+        for user in ["me", "twin"] {
+            redis::cmd("DEL")
+                .arg(format!("{}:hardcover-hold:{user}", queue.keys().base()))
+                .query_async::<()>(&mut queue.connection().connection())
+                .await
+                .unwrap();
+        }
         std::mem::take(&mut self.lines)
     }
 }
