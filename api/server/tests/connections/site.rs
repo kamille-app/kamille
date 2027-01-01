@@ -21,6 +21,7 @@ use std::{
 };
 use tokio::net::TcpListener;
 
+/// Every service except Google Calendar.
 pub const SERVICES: [&str; 7] = [
     "github",
     "hardcover",
@@ -79,6 +80,7 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
             StatusCode::NO_CONTENT.into_response()
         }
         "POST api.hardcover.app/oauth2/revoke"
+        | "POST oauth2.googleapis.com/revoke"
         | "POST api.todoist.com/api/v1/revoke"
         | "POST www.strava.com/oauth/deauthorize" => Json(json!({})).into_response(),
         "POST www.strava.com/oauth/token" | "POST api.prod.whoop.com/oauth/oauth2/token" => {
@@ -226,6 +228,7 @@ impl Site {
         }
         for service in [
             "GITHUB_APP",
+            "GOOGLE_CALENDAR",
             "HARDCOVER",
             "SPOTIFY",
             "STRAVA",
@@ -364,7 +367,7 @@ async fn store_tokens(owner: &PgPool) {
             .fetch_all(owner)
             .await
             .unwrap();
-    assert_eq!(accounts.len(), 3 * SERVICES.len());
+    assert_eq!(accounts.len(), 3 * (SERVICES.len() + 1));
     for (id, who, service) in accounts {
         let (access, iv) = key.seal(&format!("{who}-{service}-access")).unwrap();
         let (refresh, nonce) = key.seal(&format!("{who}-{service}-refresh")).unwrap();

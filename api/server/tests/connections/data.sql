@@ -1,5 +1,5 @@
--- Three accounts with every service connected except Google Calendar, and with
--- data from each. Every id says whose row it is by its first letter.
+-- Three accounts with every service connected, and with data from each. Every id
+-- says whose row it is by its first letter.
 SET TIME ZONE 'UTC';
 CREATE FUNCTION pg_temp.id(who text, n integer) RETURNS uuid LANGUAGE sql AS
  $$ SELECT (who||'0000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
@@ -13,11 +13,11 @@ INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
  SELECT p||name,name,p||name,now()+interval '1 hour',now(),now() FROM people, unnest(ARRAY['','app_']) p;
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  SELECT p,p,'fixture','oauth',now(),now()
- FROM unnest(ARRAY['github','hardcover','hevy','spotify','strava','todoist','whoop']) p ON CONFLICT DO NOTHING;
+ FROM unnest(ARRAY['github','hardcover','hevy','spotify','strava','todoist','whoop','google-calendar']) p ON CONFLICT DO NOTHING;
 
--- Ids 1 to 7. The test adds the keys, since it encrypts them.
+-- Ids 1 to 8. The test adds the keys, since it encrypts them.
 CREATE TEMP TABLE links AS SELECT who,name,slug,pg_temp.id(who,n::int) AS id
- FROM people, unnest(ARRAY['github','hardcover','hevy','spotify','strava','todoist','whoop']) WITH ORDINALITY s(slug,n);
+ FROM people, unnest(ARRAY['github','hardcover','hevy','spotify','strava','todoist','whoop','google-calendar']) WITH ORDINALITY s(slug,n);
 INSERT INTO public.integration_accounts(id,user_id,provider_slug,external_account_id,status,scopes,settings,last_synced_at,created_at,updated_at)
  SELECT id,name,slug,CASE slug WHEN 'hevy' THEN NULL ELSE ascii(who)||right(id::text,1) END,'connected',ARRAY['read'],
   CASE slug WHEN 'github' THEN jsonb_build_object('login',name||'-login','shareTotals',false)
@@ -122,3 +122,9 @@ INSERT INTO public.apple_health_streams(id,connection_id,key,kind,type,source) O
  SELECT ascii(who),ascii(who),pg_temp.id(who,171),'quantity','steps','{}' FROM people;
 INSERT INTO public.apple_health_samples(uuid,start_at,value,connection_id,stream_id)
  SELECT pg_temp.id(who,172),now(),10,ascii(who),ascii(who) FROM people;
+
+INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) SELECT name,'google_calendar',now() FROM people;
+INSERT INTO public.calendar_sources(id,account_id,user_id,google_calendar_id,name,is_primary,access_role,selected,created_at,updated_at)
+ SELECT pg_temp.id(who,180),id,name,'main','Main',true,'owner',true,now(),now() FROM links WHERE slug='google-calendar';
+INSERT INTO public.calendar_events(id,source_id,user_id,google_event_id,title,all_day,start_date,end_date,busy,status,created_at,updated_at)
+ SELECT pg_temp.id(who,181),pg_temp.id(who,180),name,'1','Dentist',true,'2026-01-02','2026-01-03',true,'confirmed',now(),now() FROM people;
