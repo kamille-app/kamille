@@ -1,11 +1,13 @@
 //! Connecting, syncing and disconnecting every service except Google Calendar, with the
 //! program, the workers and the database logins of a complete installation. One
 //! local server answers for the services. Every other request ends at a proxy that
-//! counts it. `api/parity/ci.sh` prepares the empty database.
+//! counts it. `api/parity/ci.sh` prepares the empty database. The pictures of the phone app
+//! are in `uploads.rs`, because they need the same program.
 #![cfg(feature = "queue-rehearsal")]
 mod books;
 mod callbacks;
 mod site;
+mod uploads;
 use serde_json::{Value, json};
 use site::{SERVICES, Site, difference};
 use std::time::{Duration, Instant};

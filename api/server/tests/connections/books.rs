@@ -317,7 +317,7 @@ async fn hardcover_finds_and_adds_books() {
             .map(|token| ("HARDCOVER_CATALOG_TOKEN", token))
             .into_iter()
             .collect();
-        let site = Site::start_with(true, &settings).await;
+        let site = Site::start_as(true, None, &settings).await;
         site.outside.books.set(hardcover).unwrap();
         sqlx::raw_sql(BOOKS).execute(&site.owner).await.unwrap();
         let mut notes = Notes::new(&site).await;

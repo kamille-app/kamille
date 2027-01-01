@@ -19,6 +19,7 @@ use sqlx::PgPool;
 use std::{
     collections::BTreeMap,
     env,
+    net::SocketAddr,
     process::{Child, Command, Stdio},
     sync::{
         Arc, Mutex, OnceLock,
@@ -239,10 +240,19 @@ impl Drop for Site {
 impl Site {
     /// Start the program on a database with the data of data.sql.
     pub async fn start(workers: bool) -> Self {
-        Self::start_with(workers, &[]).await
+        Self::start_with(workers, None).await
+    }
+    /// The same with a storage on this machine, which the program takes only for a site
+    /// that is on this machine too. The requests of `app` do not name the site.
+    pub async fn start_with(workers: bool, storage: Option<SocketAddr>) -> Self {
+        Self::start_as(workers, storage, &[]).await
     }
     /// The same with more settings.
-    pub async fn start_with(workers: bool, settings: &[(&str, &str)]) -> Self {
+    pub async fn start_as(
+        workers: bool,
+        storage: Option<SocketAddr>,
+        settings: &[(&str, &str)],
+    ) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
         sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
@@ -294,6 +304,11 @@ impl Site {
             .env("S3_ACCESS_KEY_ID", "synthetic")
             .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
             .envs(settings.iter().copied());
+        if let Some(address) = storage {
+            command
+                .env("S3_ENDPOINT", format!("http://{address}"))
+                .env("KAMILLE_LOCAL_HTTP", "1");
+        }
         for (name, role, password) in [
             ("DATABASE_URL", "reader", "READER_PARITY_DB_PASSWORD"),
             (

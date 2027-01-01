@@ -293,8 +293,7 @@ pub fn request(fields: &Map<String, Value>, category: &str, name: &str) -> Resul
     Ok(data)
 }
 
-/// Where the app sends that picture, and until when.
-#[derive(Debug)]
+/// Where the app sends that picture, and until when. No `Debug`, as for `files::Link`.
 pub struct SignedPut {
     pub id: String,
     pub url: String,
