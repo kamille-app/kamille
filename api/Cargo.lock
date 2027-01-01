@@ -2052,9 +2052,19 @@ dependencies = [
  "image",
  "ipnet",
  "jsonwebtoken",
+ "kamille-books",
+ "kamille-connections",
+ "kamille-fitness",
+ "kamille-health",
+ "kamille-identity",
+ "kamille-imports",
  "kamille-music",
+ "kamille-nutrition",
  "kamille-platform",
+ "kamille-productivity",
  "kamille-shared",
+ "kamille-social",
+ "kamille-watching",
  "memchr",
  "percent-encoding",
  "proc-macro2",
@@ -2084,6 +2094,60 @@ dependencies = [
 ]
 
 [[package]]
+name = "kamille-books"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-connections"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-fitness"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-health"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-identity"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-imports"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
 name = "kamille-music"
 version = "0.1.0"
 dependencies = [
@@ -2103,6 +2167,15 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "kamille-nutrition"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
 ]
 
 [[package]]
@@ -2129,6 +2202,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kamille-productivity"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
 name = "kamille-shared"
 version = "0.1.0"
 dependencies = [
@@ -2138,6 +2220,24 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "uuid",
+]
+
+[[package]]
+name = "kamille-social"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
+]
+
+[[package]]
+name = "kamille-watching"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "kamille-platform",
+ "sqlx",
 ]
 
 [[package]]

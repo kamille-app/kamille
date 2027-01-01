@@ -7,10 +7,15 @@ import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import reviewedAliases from "../../api/server/src/jobs/reviewed-aliases.json";
 import originalAliases from "../src/lib/fitness/catalog/reviewed-aliases.json";
-import maintenance from "../../api/server/src/jobs/maintenance.json";
 import registry from "../../api/server/src/jobs/registry.json";
 import { Queue, Worker } from "bullmq";
 import { Redis } from "ioredis";
+
+// The scheduled jobs of the maintenance worker, as in `native` in schedules.rs.
+const maintenance = registry
+  .filter((job) => job.queue === "kamille" && job.schedule)
+  .map((job) => job.name)
+  .sort();
 
 execFileSync(
   "cargo",

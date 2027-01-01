@@ -179,7 +179,7 @@ async fn every_get_route_answers() {
     let mut asked = BTreeSet::new();
     let mut wrong = vec![];
     let lines = include_str!("reads.txt").lines();
-    for line in lines.filter(|line| !line.starts_with('#')) {
+    for line in lines.filter(|line| !line.is_empty() && !line.starts_with('#')) {
         let (address, answer) = line.split_once(' ').unwrap();
         let Some(route) = route_of(&routes, address) else {
             wrong.push(format!("{address} is not in api/routes.json"));
