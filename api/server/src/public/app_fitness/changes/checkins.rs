@@ -11,6 +11,22 @@ use crate::{
 fn rejected() -> Response {
     (StatusCode::UNPROCESSABLE_ENTITY,Json(json!({"error":{"code":"photo_rejected","message":"This file is not a photo Kamille can read.","details":{"reason":"unreadable"}}}))).into_response()
 }
+fn checking() -> Response {
+    problem(StatusCode::CONFLICT, "in_progress", uploads::CHECKING)
+}
+fn refused(e: ApiError) -> Response {
+    match e {
+        e if uploads::held(&e) => checking(),
+        ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
+            StatusCode::CONFLICT,
+            "not_uploaded",
+            "The photo has not arrived yet. Send it first.",
+        ),
+        ApiError::Web(StatusCode::BAD_REQUEST, _) => rejected(),
+        ApiError::Waited(_) | ApiError::Busy(..) => e.into_response(),
+        _ => unavailable(),
+    }
+}
 fn bad() -> Response {
     invalid(true, "", "Invalid check-in data")
 }
@@ -70,6 +86,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         }
     };
     let submit = || async {
+        let mut tx = writer.begin().await.map_err(db_error)?;
         let v: Value = sqlx::query_scalar(if photo {
             "SELECT public.kamille_api_app_progress_photo($1,$2,$3,$4,$5,$6,$7)"
         } else {
@@ -83,9 +100,28 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         .bind(key)
         .bind(&hash)
         .persistent(*PREPARE)
-        .fetch_one(writer)
+        .fetch_one(&mut *tx)
         .await
         .map_err(db_error)?;
+        // SQL calls a photo expired too while a check holds it. The answer above
+        // has locked its row, so this sees it in the same state.
+        let claim = if op == Complete && v["code"] == "expired" {
+            match uploads::record(&mut *tx, &user.id, id, "lookup", json!({})).await {
+                Ok(file) if file["status"] == "uploaded" => Some(file["pending"] == true),
+                // It is deleted.
+                Ok(_) | Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => None,
+                Err(e) => return Err(refused(e)),
+            }
+        } else {
+            None
+        };
+        tx.commit().await.map_err(db_error)?;
+        match claim {
+            // The check that held it ended long ago, so another one can begin.
+            Some(true) => return Ok(json!({"prepare":true})),
+            Some(false) => return Err(checking()),
+            None => {}
+        }
         Err(match v["code"].as_str() {
             None => return Ok(v),
             Some("missing") => not_found(if photo {
@@ -136,18 +172,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         if let Some(seconds) = limits.hit(Bucket::Complete(user.id.clone())) {
             return Err(Contract::App.limited(seconds));
         }
-        let _ = uploads::verify(writer, user, id)
-            .await
-            .map_err(|e| match e {
-                ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
-                    StatusCode::CONFLICT,
-                    "not_uploaded",
-                    "The photo has not arrived yet. Send it first.",
-                ),
-                ApiError::Web(StatusCode::BAD_REQUEST, _) => rejected(),
-                ApiError::Waited(_) => e.into_response(),
-                _ => unavailable(),
-            })?;
+        let _ = uploads::verify(writer, user, id).await.map_err(refused)?;
         receipt = submit().await?;
     }
     let mut response = if op == Complete {
@@ -169,4 +194,22 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         }
     }
     Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    /// Through the same last step as every change here.
+    #[test]
+    fn a_photo_that_is_still_held_is_not_sent_again_at_once() {
+        let busy = |repeat| stated(Complete, refused(ApiError::Busy(Contract::Web, repeat)));
+        let held = busy(Repeat::CheckFirst);
+        assert_eq!(held.status(), StatusCode::CONFLICT);
+        assert!(!held.headers().contains_key(RETRY_AFTER));
+        let free = busy(Repeat::Safe);
+        assert_eq!(free.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(free.headers()[RETRY_AFTER], "5");
+    }
 }
