@@ -117,9 +117,16 @@ pub(super) async fn select(
     let mut result = page(pool, &user.id, None).await?;
     let deferred = receipt["needsSync"] == true
         && (limits.hit(Bucket::Calendar(user.id.clone())).is_some()
-            || !connections::job(pool, &user.id, "google-calendar", "calendar", None)
-                .await
-                .is_ok_and(|v| v["result"] == "ok"));
+            || !connections::job(
+                pool,
+                &user.id,
+                ConnectedService::GoogleCalendar,
+                "calendar",
+                None,
+            )
+            .await
+            .map_err(ApiError::from)
+            .is_ok_and(|v| v["result"] == "ok"));
     result["syncError"] = json!(deferred.then_some("Kamille tries again within 15 minutes."));
     Ok(Json(result))
 }

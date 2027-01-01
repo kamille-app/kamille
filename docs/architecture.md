@@ -355,11 +355,15 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [zones.rs](../api/crates/platform/src/zones.rs): the zone and the day of an account
    - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings
    - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
-     switches, and the jobs that connect and disconnect them
+     switches, and the jobs that connect and disconnect them. A feature may change only its own
+     services. `SERVICES` in the layer check lists them.
 
-   Nutrition is the one feature that reads `user_preferences` itself, inside the queries for a
-   day, the water and the plan. Reading it first would be one more query for every look at the
-   diary.
+   Three features still name `user_preferences`, so two of them will need an exception:
+   - Nutrition reads it inside the queries for the day, the water, the plan and the
+     expenditure, and fitness with the rest timer in
+     [mobile.rs](../api/server/src/mobile.rs). Reading it first would be one more query.
+   - Identity reads the choice of notifications in
+     [account.rs](../api/server/src/public/account.rs). No other feature asks for it.
 
 Three files combine so many features that they **stay in `api/server`** for good:
 

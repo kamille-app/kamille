@@ -18,7 +18,11 @@ use axum::{
     routing::{get, post},
 };
 pub(crate) use kamille_platform::connections::{configured, github_slug};
-use kamille_platform::{connections, database::Error, settings};
+use kamille_platform::{
+    connections::{self, ConnectedService, ConnectionSwitch},
+    database::Error,
+    settings,
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -294,7 +298,7 @@ async fn hevy(
     let result = connections::job(
         writer.0.as_ref().ok_or_else(unavailable)?,
         &user.id,
-        "hevy",
+        ConnectedService::Hevy,
         "link",
         Some(json!({"code":key})),
     )
@@ -341,11 +345,13 @@ async fn unlink(
             .await
             .map_err(db)?,
         "hevy" | "spotify" => {
-            let done = connections::disconnect(writer, &user.id, slug).await;
+            let service = ConnectedService::from_slug(slug).ok_or_else(missing)?;
+            let done = connections::disconnect(writer, &user.id, service).await;
             json!({"disconnected":done.map_err(changed)?})
         }
         _ => {
-            let out = connections::job(writer, &user.id, slug, "unlink", None).await?;
+            let service = ConnectedService::from_slug(slug).ok_or_else(missing)?;
+            let out = connections::job(writer, &user.id, service, "unlink", None).await?;
             if out["result"] == "missing" {
                 return Err(ApiError::Web(StatusCode::NOT_FOUND, "Not connected"));
             }
@@ -380,8 +386,8 @@ async fn switch(
 ) -> Result<Response, ApiError> {
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     let (kind, key) = match uri.path() {
-        "/api/integrations/github/sharing" => ("github", "enabled"),
-        _ => ("hevy", "sendWorkouts"),
+        "/api/integrations/github/sharing" => (ConnectionSwitch::Github, "enabled"),
+        _ => (ConnectionSwitch::Hevy, "sendWorkouts"),
     };
     let enabled = input
         .fields
@@ -390,13 +396,13 @@ async fn switch(
         .ok_or_else(invalid)?;
     let saved = connections::switch(writer, &user.id, kind, enabled).await;
     if !saved.map_err(changed)? {
-        return Err(if kind == "github" {
+        return Err(if kind == ConnectionSwitch::Github {
             ApiError::Web(StatusCode::BAD_REQUEST, "GitHub is not connected")
         } else {
             ApiError::Web(StatusCode::NOT_FOUND, "Hevy is not connected")
         });
     }
-    if kind == "hevy" && enabled {
+    if kind == ConnectionSwitch::Hevy && enabled {
         if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
             let redis = std::env::var("REDIS_URL").map_err(|_| unavailable())?;
             if kamille_api::jobs::effects::hevy_drain(&user.id, &redis)
@@ -406,10 +412,10 @@ async fn switch(
                 tracing::warn!("Hevy export deferred to the next scheduled sync");
             }
         } else {
-            connections::job(writer, &user.id, kind, "drain", None).await?;
+            connections::job(writer, &user.id, ConnectedService::Hevy, "drain", None).await?;
         }
     }
-    Ok(Json(if kind == "hevy" {
+    Ok(Json(if kind == ConnectionSwitch::Hevy {
         json!({"sendWorkouts":enabled})
     } else {
         json!({"connected":true,"shareTotals":enabled})

@@ -17,7 +17,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
-use kamille_platform::connections;
+use kamille_platform::connections::{self, ConnectedService};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -229,14 +229,17 @@ async fn provider(
     // Spotify has no remote disconnect. Its function also erases reactions
     // before cascading to the account's cached data.
     if input.method == Method::DELETE && service == "spotify" {
-        let done = connections::disconnect(&writer, &user.id, &service).await;
+        let done = connections::disconnect(&writer, &user.id, ConnectedService::Spotify).await;
         if !done.map_err(ApiError::mobile)? {
             return Err(ApiError::Mobile);
         }
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     // These three providers revoke remote access on the same ticket as the website.
-    let result = connections::job(&writer, &user.id, &service, "unlink", None)
+    let Some(known) = ConnectedService::from_slug(&service) else {
+        return Ok(unavailable());
+    };
+    let result = connections::job(&writer, &user.id, known, "unlink", None)
         .await
         .map_err(ApiError::from);
     Ok(match result {

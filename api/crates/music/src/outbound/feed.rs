@@ -1,6 +1,6 @@
 //! Turning what the feed shows on and off.
 use kamille_platform::{
-    connections::switch,
+    connections::{ConnectionSwitch, switch},
     database::{Error, scalar},
 };
 use serde_json::Value;
@@ -26,7 +26,10 @@ pub(crate) async fn change_feed(
     mut receipt: Option<(Uuid, String)>,
 ) -> Result<Change, Error> {
     let mut tx = pool.begin().await?;
-    for (kind, enabled) in [("playlist", playlists), ("liked", liked)] {
+    for (kind, choice, enabled) in [
+        ("playlist", ConnectionSwitch::SpotifyPlaylists, playlists),
+        ("liked", ConnectionSwitch::SpotifyLikedSongs, liked),
+    ] {
         let Some(enabled) = enabled else { continue };
         let connected = if let Some((key, hash)) = receipt.take() {
             let command = if enabled {
@@ -56,7 +59,7 @@ pub(crate) async fn change_feed(
             }
             reply.get("code").is_none()
         } else {
-            switch(&mut *tx, user, kind, enabled).await?
+            switch(&mut *tx, user, choice, enabled).await?
         };
         if !connected {
             tx.rollback().await?;

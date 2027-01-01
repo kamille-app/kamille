@@ -1,6 +1,6 @@
 use super::*;
 use crate::{database::PREPARE, fitness_connections, not_found};
-use kamille_platform::connections;
+use kamille_platform::connections::{self, ConnectedService};
 
 pub(super) async fn connection(
     reader: &PgPool,
@@ -10,15 +10,18 @@ pub(super) async fn connection(
     op: Change,
     fields: Value,
 ) -> Response {
-    if !matches!(slug, "hevy" | "strava" | "whoop") {
-        return not_found("There is no such connection.");
-    }
+    let service = match slug {
+        "hevy" => ConnectedService::Hevy,
+        "strava" => ConnectedService::Strava,
+        "whoop" => ConnectedService::Whoop,
+        _ => return not_found("There is no such connection."),
+    };
     if op == Disconnect {
         // Mobile DELETE is idempotent, including when the connection was already removed.
         let done = if slug == "hevy" {
-            connections::disconnect(writer, user, slug).await.is_ok()
+            connections::disconnect(writer, user, service).await.is_ok()
         } else {
-            connections::job(writer, user, slug, "unlink", None)
+            connections::job(writer, user, service, "unlink", None)
                 .await
                 .map_err(crate::ApiError::from)
                 .is_ok_and(|v| matches!(v["result"].as_str(), Some("ok" | "missing")))
@@ -47,7 +50,7 @@ pub(super) async fn connection(
             "This service is connected on the website.",
         );
     }
-    let result = connections::job(writer, user, slug, "link", Some(json!({"code":key})))
+    let result = connections::job(writer, user, service, "link", Some(json!({"code":key})))
         .await
         .map_err(crate::ApiError::from);
     match result.as_ref().ok().and_then(|v| v["result"].as_str()) {

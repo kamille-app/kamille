@@ -121,3 +121,11 @@ fn missing_key_unknown_provider_and_partial_configuration_stay_hidden() {
     )
     .then(|| "value".into())));
 }
+
+#[test]
+fn every_service_is_known_by_its_slug() {
+    for slug in SERVICES {
+        assert_eq!(ConnectedService::from_slug(slug).unwrap().slug(), slug);
+    }
+    assert_eq!(ConnectedService::from_slug("apple-health"), None);
+}

@@ -13,6 +13,61 @@ use sqlx::{FromRow, PgExecutor, PgPool};
 use std::time::Instant;
 use uuid::Uuid;
 
+/// A service, for the functions that change a connection. A feature crate names the ones
+/// it changes, and `scripts/crate-layers.py` lists which those may be.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ConnectedService {
+    Hevy,
+    Strava,
+    Whoop,
+    Spotify,
+    Todoist,
+    Hardcover,
+    Github,
+    GoogleCalendar,
+}
+
+impl ConnectedService {
+    /// For the server, which has the name from the address of a request.
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        Some(match slug {
+            "hevy" => Self::Hevy,
+            "strava" => Self::Strava,
+            "whoop" => Self::Whoop,
+            "spotify" => Self::Spotify,
+            "todoist" => Self::Todoist,
+            "hardcover" => Self::Hardcover,
+            "github" => Self::Github,
+            "google-calendar" => Self::GoogleCalendar,
+            _ => return None,
+        })
+    }
+
+    pub fn slug(self) -> &'static str {
+        match self {
+            Self::Hevy => "hevy",
+            Self::Strava => "strava",
+            Self::Whoop => "whoop",
+            Self::Spotify => "spotify",
+            Self::Todoist => "todoist",
+            Self::Hardcover => "hardcover",
+            Self::Github => "github",
+            Self::GoogleCalendar => "google-calendar",
+        }
+    }
+}
+
+/// A choice that belongs to a connection. Its name starts with that of the service.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ConnectionSwitch {
+    /// Send workouts to Hevy.
+    Hevy,
+    /// Share the totals of GitHub.
+    Github,
+    SpotifyPlaylists,
+    SpotifyLikedSongs,
+}
+
 /// Whether this can be the address of a GitHub App, below `github.com/apps/`.
 pub fn valid_slug(slug: &str) -> bool {
     (1..=100).contains(&slug.len())
@@ -187,14 +242,19 @@ fn problem(name: &str, state: &str, reason: Option<&str>) -> Option<String> {
     })
 }
 
-/// A choice that belongs to a connection: `hevy`, `github`, `playlist` or `liked`.
-/// `false` if the service is not connected. Settings in an old form are `Unusable`.
+/// Turns a choice on or off. `false` if the service is not connected. Settings in an old form are `Unusable`.
 pub async fn switch(
     db: impl PgExecutor<'_>,
     user: &str,
-    kind: &str,
+    switch: ConnectionSwitch,
     on: bool,
 ) -> Result<bool, Error> {
+    let kind = match switch {
+        ConnectionSwitch::Hevy => "hevy",
+        ConnectionSwitch::Github => "github",
+        ConnectionSwitch::SpotifyPlaylists => "playlist",
+        ConnectionSwitch::SpotifyLikedSongs => "liked",
+    };
     let saved: Value = scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
         .bind(user)
         .bind(Uuid::new_v4())
@@ -214,11 +274,15 @@ pub async fn switch(
 
 /// Disconnect Hevy or Spotify, which need no request to the service. `false` if Hevy was
 /// not connected. The others take a `job`.
-pub async fn disconnect(pool: &PgPool, user: &str, service: &str) -> Result<bool, Error> {
+pub async fn disconnect(
+    pool: &PgPool,
+    user: &str,
+    service: ConnectedService,
+) -> Result<bool, Error> {
     let reply: Value = scalar("SELECT public.kamille_api_disconnect_provider($1,$2,$3)")
         .bind(user)
         .bind(Uuid::new_v4())
-        .bind(service)
+        .bind(service.slug())
         .fetch_one(pool)
         .await?;
     reply["disconnected"].as_bool().ok_or(Error::Unusable)
@@ -241,13 +305,17 @@ impl From<sqlx::Error> for Undone {
 }
 /// Let a worker talk to the service, and wait for its answer: `link`, `unlink`, `feed`,
 /// `calendar`, or `drain`, which nobody waits for. `data` is encrypted.
+///
+/// Nothing here logs an error of the database. A caller that shows no more than a failure
+/// turns it into an `ApiError` first, which does.
 pub async fn job(
     pool: &PgPool,
     user: &str,
-    service: &str,
+    service: ConnectedService,
     operation: &str,
     data: Option<Value>,
 ) -> Result<Value, Undone> {
+    let service = service.slug();
     let id = Uuid::new_v4();
     let payload = if let Some(data) = data {
         let packet =

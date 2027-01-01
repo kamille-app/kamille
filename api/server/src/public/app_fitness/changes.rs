@@ -1,7 +1,10 @@
 use super::super::fitness::decimal;
 use super::*;
 use crate::js_trim;
-use kamille_platform::{connections, database::Error};
+use kamille_platform::{
+    connections::{self, ConnectionSwitch},
+    database::Error,
+};
 
 mod checkins;
 mod drafts;
@@ -680,7 +683,7 @@ async fn preferences<const K: bool, const B: bool>(
     })?;
     let replayed = r["replayed"].as_bool().ok_or_else(failed)?;
     if !replayed && let Some(enabled) = hevy {
-        match connections::switch(&mut *tx, &user.id, "hevy", enabled).await {
+        match connections::switch(&mut *tx, &user.id, ConnectionSwitch::Hevy, enabled).await {
             Ok(true) => {}
             Ok(false) => {
                 return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":"not_connected","message":"Hevy is not connected.","details":{"service":"hevy"}}}))).into_response());
