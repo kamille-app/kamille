@@ -8,18 +8,21 @@ use axum::{
 };
 use serde_json::{Value, json};
 
-/// Finds one film, one show and something that is neither. Another search fails.
+/// Finds two films, a show and something that is neither, in an order that is not that of the
+/// id, the title, the year or the kind, in either direction. Another search fails.
 pub fn tmdb(query: &str) -> Response {
     if !query.contains("query=Quiet+Harbour&") {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     }
     Json(json!({"results":[
-        {"id":990_001,"media_type":"movie","title":"Quiet Harbour","original_title":"Stille havn",
-            "release_date":"1999-02-03","overview":"A boat waits.","original_language":"no",
-            "poster_path":"/harbour.jpg","backdrop_path":null,"adult":false},
-        {"id":990_002,"media_type":"person","name":"Quiet Harbour"},
+        {"id":990_002,"media_type":"movie","title":"Quiet Harbour Days","release_date":"1999-02-03",
+            "original_language":"en","poster_path":null,"adult":false},
+        {"id":990_004,"media_type":"person","name":"Quiet Harbour"},
         {"id":990_003,"media_type":"tv","name":"Quiet Harbour Nights","first_air_date":"2004-05-06",
             "original_language":"en","poster_path":null,"adult":false},
+        {"id":990_001,"media_type":"movie","title":"Quiet Harbour","original_title":"Stille havn",
+            "release_date":"1985-06-07","overview":"A boat waits.","original_language":"no",
+            "poster_path":"/harbour.jpg","backdrop_path":null,"adult":false},
     ]}))
     .into_response()
 }
@@ -29,7 +32,7 @@ pub fn tmdb(query: &str) -> Response {
 async fn a_search_shows_what_tmdb_finds() {
     let site = Site::start(true).await;
     sqlx::raw_sql(
-        r#"DELETE FROM public.screen_titles WHERE tmdb_id IN (990001,990003);
+        r#"DELETE FROM public.screen_titles WHERE tmdb_id IN (990001,990002,990003);
         INSERT INTO public.tmdb_configuration(id,secure_base_url,poster_sizes,backdrop_sizes,fetched_at)
         VALUES('images','https://image.tmdb.org/t/p/','["w342","w780"]','["w780"]',now() AT TIME ZONE 'UTC')
         ON CONFLICT(id) DO UPDATE SET fetched_at=excluded.fetched_at"#,
@@ -60,7 +63,7 @@ async fn a_search_shows_what_tmdb_finds() {
         (200, &json!("provider")),
         "{body}"
     );
-    let [film, show] = body["results"].as_array().unwrap().as_slice() else {
+    let [days, show, film] = body["results"].as_array().unwrap().as_slice() else {
         panic!("{body}");
     };
     let given = |found: &Value, names: &[&str]| -> Value {
@@ -84,14 +87,19 @@ async fn a_search_shows_what_tmdb_finds() {
                 "backdropUrl"
             ]
         ),
-        json!({"kind":"movie","tmdbId":990_001,"title":"Quiet Harbour","originalTitle":"Stille havn","year":1999,
-            "releaseDate":"1999-02-03","overview":"A boat waits.","posterPath":"/harbour.jpg","backdropUrl":null})
+        json!({"kind":"movie","tmdbId":990_001,"title":"Quiet Harbour","originalTitle":"Stille havn","year":1985,
+            "releaseDate":"1985-06-07","overview":"A boat waits.","posterPath":"/harbour.jpg","backdropUrl":null})
     );
     let poster = film["posterUrl"].as_str().unwrap();
     assert!(poster.starts_with("https://image.tmdb.org/t/p/w") && poster.ends_with("/harbour.jpg"));
     assert_eq!(
         given(show, &["kind", "tmdbId", "title", "year", "posterUrl"]),
         json!({"kind":"tv","tmdbId":990_003,"title":"Quiet Harbour Nights","year":2004,"posterUrl":null})
+    );
+
+    assert_eq!(
+        given(days, &["kind", "tmdbId", "title", "year"]),
+        json!({"kind":"movie","tmdbId":990_002,"title":"Quiet Harbour Days","year":1999})
     );
 
     // When TMDB fails, the titles from before are still found.
@@ -102,7 +110,7 @@ async fn a_search_shows_what_tmdb_finds() {
         (200, &json!("fallback")),
         "{body}"
     );
-    assert_eq!(body["results"], json!([film]));
+    assert_eq!(body["results"], json!([film, days]));
     let (status, body, sent) = search("q=Nobody%20knows%20this").await;
     assert_eq!(sent, asked("multi", "Nobody+knows+this"));
     assert_eq!(status, 503, "{body}");

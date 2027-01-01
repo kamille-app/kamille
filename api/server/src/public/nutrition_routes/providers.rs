@@ -396,6 +396,14 @@ async fn scan(
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A build without the feature sends nothing unencrypted. A refused connection is another error.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test]
+    async fn only_an_encrypted_address_is_asked() {
+        let client = CLIENT.as_ref().unwrap();
+        let error = client.get("http://127.0.0.1:1/").send().await.unwrap_err();
+        assert!(error.is_builder(), "{error:?}");
+    }
     #[test]
     fn caller_food_wins_and_unanswered_sources_are_visible() {
         let local =

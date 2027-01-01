@@ -468,8 +468,8 @@ They only add files, so they can be written for all features at once.
 #### What is left to move
 
 [features.py](../scripts/features.py) prints this table. Replace it after a move. CI runs it
-with `--check`, which fails if a shared name is wrong here, or a number of lines by more than a
-tenth and 100.
+with `--check`, which fails if a shared name is wrong here, or the lines of code by more than a
+tenth and 100. It does not compare the lines of tests.
 `python3 scripts/features.py books` lists the files of one feature, what they take from other
 files of the server and who takes something from them.
 

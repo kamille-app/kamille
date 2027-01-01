@@ -385,6 +385,14 @@ mod rehearsal;
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A build without the feature sends nothing unencrypted. A refused connection is another error.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test]
+    async fn only_an_encrypted_address_is_asked() {
+        let client = transport().ok().unwrap();
+        let error = client.get("http://127.0.0.1:1/").send().await.unwrap_err();
+        assert!(error.is_builder(), "{error:?}");
+    }
     #[tokio::test]
     async fn a_busy_database_is_not_todoist() {
         // Nothing listens there, so the wait for a connection ends without one.

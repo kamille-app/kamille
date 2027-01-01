@@ -16,8 +16,9 @@ only api/server: when a feature moves to its crate, its lines go, and so do the 
 shared. The remaining features then look more separate than they are.
 
 --check fails if the table in the guide is out of date: a feature or a shared name differs,
-or a number of lines by more than a tenth and 100. Without that room every change in the
-server would have to touch the table.
+or its lines of code by more than a tenth and 100. Without that room every change in the
+server would have to touch the table. The lines of tests may differ by any number, because
+many people add tests at the same time.
 
 Usage: scripts/features.py [--self-test | --check | FEATURE]
 """
@@ -129,7 +130,7 @@ def owners(path, here, code):
             if comment and not known(comment) and (grouped or re.fullmatch(r"\w+", comment)):
                 raise Problem(f"{path}:{number}: \"// {comment}\" above a module names no feature")
             yield (*here, module[1]), feature, grouped
-        elif not line.strip().startswith("#["):
+        elif line.strip() and not line.strip().startswith("#["):
             comment = None
 
 
@@ -251,17 +252,17 @@ def check(root, rows):
 
 
 def close(row, line):
-    """Whether a line says the same as a row, but for a few lines of code."""
-    (ours, ours_lines), (theirs, their_lines) = split(row), split(line)
-    return ours == theirs and all(
-        abs(a - b) <= 100 + max(a, b) // 10 for a, b in zip(ours_lines, their_lines, strict=True)
-    )
+    """Whether a line says the same as a row, but for the tests and a few lines of code."""
+    (ours, our_lines), (theirs, their_lines) = split(row), split(line)
+    return ours == theirs and abs(our_lines - their_lines) <= 100 + max(our_lines, their_lines) // 10
 
 
 def split(row):
-    cells = row.split("|")
-    numbers = [int(c.replace(",", "")) for c in cells[2:4] if re.fullmatch(r"\s*[\d,]+\s*", c)]
-    return [cells[:2], len(numbers), cells[4:]], numbers
+    """Return what has to be the same, and the lines of code. The lines of tests are left out."""
+    cells = [cell.strip() for cell in row.split("|")]
+    if len(cells) != 6 or not re.fullmatch(r"[\d,]+", cells[2]):
+        return row, 0
+    return (cells[1], cells[4]), int(cells[2].replace(",", ""))
 
 
 def details(features, feature):
@@ -335,6 +336,7 @@ def self_test():
     assert "  health: public::media::bed::Bed" in [*details(found, "books")]
     wrong = [
         ({"main.rs": files["main.rs"].replace("// health", "// helth")}, "names no feature"),
+        ({"main.rs": files["main.rs"].replace("// health", "// helth\n")}, "names no feature"),
         ({"reading.rs": "// novels\nmod shelf;\n"}, "names no feature"),
         ({"main.rs": "mod early;\n\n" + files["main.rs"]}, "early stands above every group"),
         ({"public/mod.rs": "mod early;\n\n" + files["public/mod.rs"]}, "early stands above every group"),
@@ -349,7 +351,7 @@ def self_test():
             raise AssertionError(f"nobody noticed: {expected}")
     row = "| Books | 4,000 | 50 | 2: social |"
     for line, same in [
-        (row, True), (row.replace("4,000", "4,390"), True), (row.replace("| 50", "| 140"), True),
+        (row, True), (row.replace("4,000", "4,390"), True), (row.replace("| 50", "| 5,000"), True),
         (row.replace("4,000", "5,000"), False), (row.replace("2: social", "1: social"), False),
         (row.replace("Books", "Health"), False), ("Books", False),
     ]:  # fmt: skip

@@ -164,6 +164,14 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
 mod tests {
     use super::*;
     use axum::Router;
+    /// A build without the feature sends nothing unencrypted. A refused connection is another error.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test]
+    async fn only_an_encrypted_address_is_asked() {
+        let client = CLIENT.as_ref().unwrap();
+        let error = client.get("http://127.0.0.1:1/").send().await.unwrap_err();
+        assert!(error.is_builder(), "{error:?}");
+    }
     #[test]
     fn checks_and_bounds_input() {
         assert_eq!(normalize("\u{feff} \0A "), None);

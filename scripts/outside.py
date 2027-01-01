@@ -15,6 +15,8 @@ gives the address, and only with the feature queue-rehearsal is it that of a sta
   them, so no test can show what becomes of an answer. An entry that nothing needs is an error.
 - An address that a request is made with on the spot, as in .get(format!("https://...")), is
   not accepted in NOT_ASKED. One in a constant is not noticed, so look at each new entry.
+  An address that is put together from pieces, or comes from an answer or a person, is out of
+  sight here.
 - A client that takes only https cannot reach a stand-in. Write
   .https_only(!cfg!(feature = "queue-rehearsal")), or list the file in HTTPS_ONLY.
 
@@ -45,7 +47,9 @@ TESTS = {
     "web/smoke/run.ts": "builds the program for the browser suite",
 }
 SKIPPED = {".git", "node_modules", "target"}
-ADDRESS = re.compile(r"https?://[^/\s]")
+ADDRESS = re.compile(r"https?://[^/\s]", re.I)
+# Anything but a plain false or the switch below may be true.
+STRICT = re.compile(r"\bhttps_only\s*\(\s*(?!\s|false\s*\)|!\s*cfg!\s*\(\s*feature\s*=)")
 GIVEN = re.compile(r"\boutside::service\(\s*$")
 ASKED = re.compile(r"\.\s*(?:get|post|put|patch|delete|head|request)\s*\((?:[^()]*,)?\s*&?\s*(?:format!\s*\(\s*)?$")
 
@@ -212,10 +216,10 @@ def product(api):
 def check_addresses(api, lists):
     needed, strict = set(), set()
     for file, code, texts in product(api):
-        if re.search(r"\bhttps_only\s*\(\s*true\b", code):
+        if STRICT.search(code):
             strict.add(file)
             if file not in lists["HTTPS_ONLY"]:
-                yield f"api/{file}: a stand-in cannot answer a client with https_only(true)"
+                yield f"api/{file}: a stand-in cannot answer a client that may take only https"
         for at, text in texts.items():
             if not code[at].strip() or not ADDRESS.match(text) or GIVEN.search(code[:at]):
                 continue
@@ -232,7 +236,7 @@ def check_addresses(api, lists):
                 if (name, file, address) not in needed:
                     yield f"scripts/outside.py: {address} is no longer in api/{file}. Remove it"
     for file in lists["HTTPS_ONLY"].keys() - strict:
-        yield f"scripts/outside.py: {file} no longer has https_only(true). Remove it"
+        yield f"scripts/outside.py: {file} no longer has a client that takes only https. Remove it"
 
 
 def check(root, lists, tests):
@@ -297,6 +301,9 @@ def self_test():
         (source, 'fn a() { client.request(Method::GET, "https://listed.test/") }', "is asked here"),
         (source, 'fn a() { page("https://listed.test/") }', None),
         (source, 'fn a() { client.https_only(true) }', "a stand-in cannot answer"),
+        (source, 'fn a() { client.https_only(STRICT) }', "a stand-in cannot answer"),
+        (source, 'fn a() { client.https_only( false ) }', None),
+        (source, 'fn a() { get("HTTPS://new.test/v1") }', "give HTTPS://new.test/v1 to"),
         (source, 'fn a() { client.https_only(!cfg!(feature = "queue-rehearsal")) }', None),
         (source, '// "https://new.test/v1"\nconst B: &str = "https://";', None),
         (source, '#[test]\nfn a() { get("https://new.test/v1") }', None),
