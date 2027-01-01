@@ -9,7 +9,7 @@ fn person(item: &Value) -> Option<&str> {
         .or_else(|| item["author"]["id"].as_str())
 }
 pub(super) async fn resolve(
-    writer: &Writer,
+    writer: &PgPool,
     viewer: &str,
     response: Response,
 ) -> Result<Response, ApiError> {
@@ -29,16 +29,10 @@ pub(super) async fn resolve(
     ids.sort_unstable();
     ids.dedup();
     if !ids.is_empty() {
-        let sources = social::avatars(
-            writer.0.as_ref().ok_or(ApiError::Mobile)?,
-            viewer,
-            &ids,
-            false,
-        )
-        .await?;
+        let sources = social::avatars(writer, viewer, &ids, false).await?;
         let mut avatars = HashMap::new();
         for (id, url) in &sources {
-            if let Some(signed) = files::avatar(writer.0.as_ref(), viewer, url).await {
+            if let Some(signed) = files::avatar(Some(writer), viewer, url).await {
                 avatars.insert(id.clone(), signed);
             }
         }
@@ -57,7 +51,7 @@ pub(super) async fn resolve(
             };
             user["avatarUrl"] = json!(url);
             if user.get("largeAvatarUrl").is_some() {
-                let medium = files::loadable(writer.0.as_ref(), viewer, file, Some("medium")).await;
+                let medium = files::loadable(Some(writer), viewer, file, Some("medium")).await;
                 user["largeAvatarUrl"] = json!(medium.as_ref().unwrap_or(url));
             }
         }

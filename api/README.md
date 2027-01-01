@@ -141,7 +141,9 @@ See [public origins](../docs/origins.md) for local Compose, HTTPS proxy
 setup and OAuth callbacks.
 
 - Without the writer URL, or with `KAMILLE_API_WRITER_PAUSED=1`, the listener
-  can serve sessions and reads. Business writes return 503. Identity has its
+  can serve sessions and reads. Business writes return 503. The app's social
+  reads have no pictures of people then, as their addresses cannot be signed.
+  Lists on the website that need them return 503. Identity has its
   own connection. Creating an Inbox on first access may also need the writer.
   Standalone workers require a writable API.
 - Check `GET /readyz` on port 8080. It verifies reader and identity access

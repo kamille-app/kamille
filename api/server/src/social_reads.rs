@@ -3,7 +3,7 @@
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::{StatusCode, Uri},
+    http::Uri,
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -15,11 +15,6 @@ use crate::{
     ApiError, User, js_trim,
     pagination::{decode_cursor, encode_cursor, invalid, is_timestamp, param},
 };
-
-// The web routes supply this marker and resolve a full page of visible
-// avatars. The app routes that go without it defer such a page.
-#[derive(Clone, Copy)]
-pub(crate) struct Direct;
 
 type Params = Vec<(String, String)>;
 
@@ -97,7 +92,6 @@ pub(crate) struct Person {
     name: String,
     first_name: Option<String>,
     last_name: Option<String>,
-    pub(crate) has_picture: bool,
 }
 
 impl Person {
@@ -195,7 +189,6 @@ struct Block {
 }
 
 pub(crate) async fn blocks(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -215,7 +208,7 @@ pub(crate) async fn blocks(
     };
     let (time, id) = after.unzip();
     let mut rows = sqlx::query_as::<_, Block>(
-        r#"SELECT user_id, username, name, first_name, last_name, has_picture,
+        r#"SELECT user_id, username, name, first_name, last_name,
                   to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS blocked_at,
                   to_char(created_at, 'YYYY-MM-DD HH24:MI:SS.US') AS position
              FROM public.kamille_api_blocks
@@ -248,9 +241,6 @@ pub(crate) async fn blocks(
         }
     });
     rows.truncate(limit);
-    if direct.is_none() && rows.iter().any(|row| row.person.has_picture) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let items: Vec<_> = rows.iter().map(|row| {
         let p = &row.person;
         if mobile {
@@ -282,13 +272,13 @@ pub(crate) async fn web_requests(
     // Like listPendingRequests without newestFirst, apply the website limit
     // independently to each direction, with no ordering or cursor.
     let rows = sqlx::query_as::<_, Request>(
-        r#"SELECT r.id, r.direction, r.user_id, r.username, r.name, r.first_name, r.last_name, r.has_picture,
+        r#"SELECT r.id, r.direction, r.user_id, r.username, r.name, r.first_name, r.last_name,
                   to_char(r.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
                   to_char(r.created_at, 'YYYY-MM-DD HH24:MI:SS.US') AS position
              FROM (VALUES ('received'), ('sent')) AS d(direction)
              CROSS JOIN LATERAL (
                SELECT q.id, q.direction, q.user_id, q.username, q.name, q.first_name,
-                      q.last_name, q.has_picture, q.created_at
+                      q.last_name, q.created_at
                  FROM public.kamille_api_requests q
                 WHERE q.viewer_id = $1 AND q.direction = d.direction LIMIT $2
              ) r"#,
@@ -318,7 +308,6 @@ pub(crate) async fn web_requests(
 }
 
 pub(crate) async fn mobile_requests(
-    direct: Option<Extension<Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
@@ -336,7 +325,7 @@ pub(crate) async fn mobile_requests(
         };
     let (time, id) = after.unzip();
     let mut rows = sqlx::query_as::<_, Request>(
-        r#"SELECT id, direction, user_id, username, name, first_name, last_name, has_picture,
+        r#"SELECT id, direction, user_id, username, name, first_name, last_name,
                   to_char(created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
                   to_char(created_at, 'YYYY-MM-DD HH24:MI:SS.US') AS position
              FROM public.kamille_api_requests
@@ -359,9 +348,6 @@ pub(crate) async fn mobile_requests(
         encode_cursor("friend-requests", &row.position, &row.id.to_string())
     });
     rows.truncate(limit);
-    if direct.is_none() && rows.iter().any(|row| row.person.has_picture) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let items: Vec<_> = rows.iter().map(|row| {
         json!({"direction":row.direction,"user":row.person.mobile(),"createdAt":row.created_at})
     }).collect();
@@ -403,7 +389,6 @@ mod tests {
             name: String::new(),
             first_name: Some(" ".into()),
             last_name: Some(" ".into()),
-            has_picture: false,
         };
         assert_eq!(person.display_name(true), "");
         assert_eq!(person.display_name(false), "abc");

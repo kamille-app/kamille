@@ -257,8 +257,8 @@ pub(crate) async fn write(
         let _ = tx.rollback().await;
         return failure(None);
     };
-    // A handoff keeps the claim too. Bun must never go on when nobody knows
-    // whether this was committed.
+    // "Nothing was changed" is committed too, so that this operation is used up. It is
+    // said only after the commit, because before nobody knows how that ends.
     if let Err(e) = tx.commit().await {
         return failure(state(&e).as_deref());
     }
