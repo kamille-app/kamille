@@ -3,19 +3,27 @@
 #   address = fields       200 with these top-level fields, or [] for a list
 #   address = docs         200 with the fields of its example in docs/api-v1
 #   address ! status why   another answer. Nothing here may ask a provider
+# An empty line separates the areas, as in routes.json.
 /api/account/delete = confirmText lastAdmin proof providers recentSignIn recentSignInUntil username
 /api/account/storage = storage
+
 /api/activities/c5040000-0000-4000-8000-000000000002/comments = comments
+
 /api/analytics/areas?from=2026-05-01&to=2026-05-10&tz=UTC&area=tasks = area hasData kpis series top
 /api/analytics/fitness/overview?from=2026-05-01&to=2026-05-10&tz=UTC = avg_workout_duration_min last_workout_at total_sets total_volume_kg total_workouts
 /api/analytics/fitness/timeseries?from=2026-05-01&to=2026-05-10&tz=UTC = []
 /api/analytics/fitness/tops?from=2026-05-01&to=2026-05-10&tz=UTC = sets_per_workout top_exercises_by_sets top_exercises_by_volume
+
 /api/calendar/events?from=2026-05-01&to=2026-05-10 = calendars events from lastSyncedAt timeZone to
+
 /api/dashboard/bootstrap = availableProviders storedTimeZone user
 /api/dashboard/media = books hardcover music syncedAt watching
+
 /api/feed = hasMore items nextCursor updates
 /api/feed/updates/watch-log:c5030000-0000-4000-8000-000000000010/comments = comments
+
 /api/files/c5010000-0000-4000-8000-000000000001/view ! 302 The signed link of the file
+
 /api/fitness/exercises = exercises
 /api/fitness/exercises/Test%20Press = bestSetVolume estimatedOneRepMax heaviestWeight name volumeSeries workouts
 /api/fitness/exercises/search?q=press = exercises total
@@ -28,7 +36,9 @@
 /api/fitness/routines = items pagination
 /api/fitness/summary = items lastSyncedAt pagination
 /api/fitness/workouts/c5040000-0000-4000-8000-000000000002 = activity hevy sets setsCount strava volumeKg whoop
+
 /api/health/whoop = connected cycles lastError lastSyncedAt status
+
 /api/integrations/accounts = accounts
 /api/integrations/apple-health = isConnected lastBatchAt sampleCount
 /api/integrations/github/activity = configured connected days installUrl lastSyncedAt login recentPullRequests repos restrictedCount shareTotals status sync today totals weekStart years
@@ -59,10 +69,13 @@
 /api/integrations/todoist/connect ! 404 Not set up on the test server
 /api/integrations/whoop/callback ! 302 Back to the settings, as the provider sent no code
 /api/integrations/whoop/connect ! 302 Goes to the sign-in page of the provider
+
 /api/muse/token = tokens
+
 /api/notifications = items nextCursor unreadCount
 /api/notifications/fixture ! 404 The API never serves these examples
 /api/notifications/unread-count = unreadCount
+
 /api/nutrition/day?date=2026-05-10 = date entries fluid foodPictures goal notes photos profile program status totals weighInKg weightUnit
 /api/nutrition/entries?date=2026-05-10 = entries
 /api/nutrition/entries/c5050000-0000-4000-8000-000000000002 = food
@@ -77,31 +90,39 @@
 /api/nutrition/strategy?today=2026-05-10 = checkIn expenditure goal goalProgress history nextCheckInOn pastGoals profile program referenceWeightKg weightUnit weights
 /api/nutrition/water?date=2026-05-10 = fluid
 /api/nutrition/week?start=2026-05-04 = days start
+
 /api/oauth/consent?client_id=direct-fixture&redirect_uri=http%3A%2F%2F127.0.0.1%2Freturn&scope=read&response_type=code&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&resource=https%3A%2F%2Fkamille.app%2Fmcp = access client request scopes signInAgain user
 /api/oauth/grants = grants
+
 /api/profile/address?id=reads = username
 /api/profile/get-accounts = accounts
 /api/profile/get-picture = picture
+
 /api/reading/catalog = available
 /api/reading/entries = entries
 /api/reading/entries/c5030000-0000-4000-8000-000000000002 = entry
 /api/reading/imports = import
 /api/reading/imports/c5030000-0000-4000-8000-000000000003 = id isMatching preview progress status summary
 /api/reading/search?q=garden ! 409 Asks Hardcover
+
 /api/recipes = recipes
 /api/recipes/c5050000-0000-4000-8000-000000000003 = recipe
 /api/recipes/c5050000-0000-4000-8000-000000000003/photo ! 302 The signed link of the photo
 /api/recipes/sharing = sharing
+
 /api/settings/notifications = account checkInReady comments follows inApp likes summaries summary summaryTrouble syncFailures
 /api/settings/social = settings
 /api/settings/weather = location temperatureUnit
+
 /api/social/blocks = nextCursor people
 /api/social/friend-requests = incoming outgoing
 /api/social/friends = friends total
 /api/social/friends/reads_friend = friends total
 /api/social/profile/reads_friend = activities counts hasMore settings user viewerState
 /api/social/search?q=reads = people
+
 /api/streak = current days done ended longest today total
+
 /api/tasks?view=inbox = tasks
 /api/tasks/c5020000-0000-4000-8000-000000000006 = task
 /api/tasks/c5020000-0000-4000-8000-000000000006/comments = comments notice todoist
@@ -116,7 +137,9 @@
 /api/tasks/search?q=beans = results
 /api/tasks/sections = sections
 /api/tasks/view-options = viewOptions
+
 /api/training-week = canGoNext days isCurrentWeek nextWeek previousWeek summary timeZone today weekEnd weekStart
+
 /api/watching/diary = logs
 /api/watching/entries = entries
 /api/watching/entries/c5030000-0000-4000-8000-000000000008 = entry
@@ -129,13 +152,20 @@
 /api/watching/sharing = sharing
 /api/watching/stats = averageRating distribution filmsWatched hoursWatched minutesWatched ratingCount statusCounts year
 /api/watching/titles/c5030000-0000-4000-8000-000000000004 = title
+
 /api/weather?start=2025-01-01&end=2025-01-01 = days location temperatureUnit
 /api/weather/places?q=o = places
+
 /api/weekly-goals = goals lastWeek paused week
+
 /api/v1/about = docs
+
 /api/v1/ai-apps = docs
+
 /api/v1/apple-health = docs
+
 /api/v1/blocked-people = docs
+
 /api/v1/books = docs
 /api/v1/books/1934531121 = addedAt audioSeconds authors coverId coverUrl currentPage currentSeconds hardcoverUrl id isOwned isSyncedWithHardcover isbn13 lastFinishedOn lastFinishedOnPrecision pageCount privateNotes progressPercent rating reads review reviewHasSpoilers series status subtitle title version visibility year
 /api/v1/books/connection = docs
@@ -147,10 +177,14 @@
 /api/v1/books/statistics = docs
 /api/v1/books/stats = docs
 /api/v1/books/syncs = items nextCursor
+
 /api/v1/connections = docs
 /api/v1/connections/syncs = docs
+
 /api/v1/connector-tokens = docs
+
 /api/v1/feed = docs
+
 /api/v1/fitness/body-check-ins = docs
 /api/v1/fitness/body-check-ins/c5040000-0000-4000-8000-000000000006 = date id measurements notes photos source
 /api/v1/fitness/body-weight = docs
@@ -167,15 +201,22 @@
 /api/v1/fitness/statistics = docs
 /api/v1/fitness/workouts = docs
 /api/v1/fitness/workouts/c5040000-0000-4000-8000-000000000002 = docs
+
 /api/v1/friend-requests = docs
+
 /api/v1/friends = docs
+
 /api/v1/github/activity = docs
+
 /api/v1/health/days = docs
 /api/v1/health/days/2026-05-10 = docs
 /api/v1/health/statistics = docs
+
 /api/v1/home = docs
 /api/v1/home/media = docs
+
 /api/v1/me = docs
+
 /api/v1/music/connection = docs
 /api/v1/music/feed-sharing = docs
 /api/v1/music/playlists = docs
@@ -183,8 +224,10 @@
 /api/v1/music/plays = docs
 /api/v1/music/summary = docs
 /api/v1/music/top = docs
+
 /api/v1/notifications = docs
 /api/v1/notifications/unread-count = docs
+
 /api/v1/nutrition/check-ins = docs
 /api/v1/nutrition/custom-foods = docs
 /api/v1/nutrition/days/2026-05-10 = docs
@@ -199,16 +242,22 @@
 /api/v1/nutrition/recipes = docs
 /api/v1/nutrition/recipes/c5050000-0000-4000-8000-000000000003 = docs
 /api/v1/nutrition/statistics = docs
+
 /api/v1/people?q=reads = docs
+
 /api/v1/posts/workout:c5040000-0000-4000-8000-000000000002 = docs
 /api/v1/posts/workout:c5040000-0000-4000-8000-000000000002/comments = docs
+
 /api/v1/profiles/reads_friend = docs
 /api/v1/profiles/reads_friend/friends = docs
 /api/v1/profiles/reads_friend/posts = docs
+
 /api/v1/push/device = docs
+
 /api/v1/settings = docs
 /api/v1/settings/account-deletion = docs
 /api/v1/settings/weather/places?q=o = docs
+
 /api/v1/tasks/c5020000-0000-4000-8000-000000000006 = docs
 /api/v1/tasks/c5020000-0000-4000-8000-000000000006/comments = docs
 /api/v1/tasks/changes = docs
@@ -228,7 +277,9 @@
 /api/v1/tasks/today = docs
 /api/v1/tasks/upcoming = docs
 /api/v1/tasks/view-options = docs
+
 /api/v1/training-week = docs
+
 /api/v1/watching/counts = docs
 /api/v1/watching/diary = docs
 /api/v1/watching/diary/c5030000-0000-4000-8000-000000000010 = docs

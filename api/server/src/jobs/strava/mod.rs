@@ -172,7 +172,7 @@ fn configured() -> std::result::Result<Option<Provider>, ()> {
             .retry(reqwest::retry::never())
             .build()
             .map_err(|_| ())?,
-        base: super::service("https://www.strava.com").into(),
+        base: kamille_platform::outside::service("https://www.strava.com").into(),
         id,
         secret,
         key: Key::load().ok_or(())?,

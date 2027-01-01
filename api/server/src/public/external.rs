@@ -1,5 +1,5 @@
 //! Machine callers never inherit a browser identity.
-use super::{Bucket, Contract, Limits, Writer};
+use super::{Bucket, Contract, Limits, Repeat, Writer};
 use crate::{ApiError, User, database::PREPARE};
 use axum::{
     Extension, Json, Router,
@@ -49,6 +49,15 @@ fn received() -> Json<Value> {
 }
 fn db(error: sqlx::Error) -> ApiError {
     ApiError::database(error, "Try again")
+}
+/// The first step asks for the mail. After that it is sent, and a repeat would
+/// ask for another one.
+fn unsent(error: sqlx::Error, asked: bool) -> ApiError {
+    db(error).repeat(if asked {
+        Repeat::CheckFirst
+    } else {
+        Repeat::Safe
+    })
 }
 async fn body(req: Request) -> Result<axum::body::Bytes, ApiError> {
     to_bytes(req.into_body(), 262144)
@@ -231,7 +240,7 @@ async fn mail(
                 .persistent(*PREPARE)
                 .fetch_one(pool)
                 .await
-                .map_err(db)?;
+                .map_err(|e| unsent(e, !start))?;
         match answer["result"].as_str(){
   Some("pending") if Instant::now()<until=>{start=false;tokio::time::sleep(Duration::from_millis(500)).await;}
   Some("limited")=>return Ok(Contract::Web.limited(15)),
@@ -245,5 +254,25 @@ async fn mail(
   }
   _=>return Err(unavailable())
  }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mail_that_was_asked_for_is_not_asked_for_again() {
+        let busy = |asked| match unsent(sqlx::Error::PoolTimedOut, asked) {
+            ApiError::Busy(Contract::Web, repeat) => repeat,
+            _ => panic!("not busy"),
+        };
+        assert!(busy(false) == Repeat::Safe);
+        assert!(busy(true) == Repeat::CheckFirst);
+        let fault = unsent(sqlx::Error::RowNotFound, false);
+        assert!(matches!(
+            fault,
+            ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, _)
+        ));
     }
 }

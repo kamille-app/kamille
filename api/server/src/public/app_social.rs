@@ -5,7 +5,7 @@ mod pictures;
 mod posts;
 mod relationships;
 use super::{
-    Contract, Writer,
+    Contract, Repeat, Writer, contract,
     effects::AppInput,
     social::{self, Kind},
 };
@@ -114,6 +114,18 @@ pub(super) fn routes() -> Router<PgPool> {
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
+/// The same for a failed step, unless the database was only busy.
+fn unread(e: ApiError) -> Response {
+    match contract::busy(&e.into_response()) {
+        Some(_) => Contract::App.busy(Repeat::Safe),
+        None => unavailable(),
+    }
+}
+/// A change here has an `Idempotency-Key`, or it is a like or a deletion, where
+/// twice is the same as once. The rest are reads.
+fn again(response: Response) -> Response {
+    Contract::App.repeat(response, Repeat::Safe)
+}
 
 // The extractor binds the receipt to the original bytes before the worker
 // validates the v1 schema, locks the key and schedules after-commit effects.
@@ -176,7 +188,7 @@ fn operation<const KEY: bool, const BODY: bool>(
             if let Some(charge) = charge {
                 charge.settle(&user.id, &response);
             }
-            response
+            again(response)
         },
     )
 }
@@ -201,14 +213,13 @@ fn page<T: 'static>(action: &'static str, read: impl Handler<T, PgPool>) -> Meth
             }
             let response = next.run(req).await;
             if native && response.status() == StatusCode::OK {
-                return pictures::resolve(&writer, &user.id, response)
-                    .await
-                    .unwrap_or_else(|_| unavailable());
+                let shown = pictures::resolve(&writer, &user.id, response).await;
+                return again(shown.unwrap_or_else(unread));
             }
             if response.status() == StatusCode::NO_CONTENT {
                 return unavailable();
             }
-            response
+            again(response)
         },
     ))
 }
@@ -325,15 +336,13 @@ async fn like(
     let comment = params.get("commentId");
     let Some(activity) = params.get("postId").and_then(|id| workout(id)) else {
         if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-            return comments::Context {
+            let context = comments::Context {
                 reader: &reader,
                 writer: &writer,
                 user: &user,
                 params: &params,
-            }
-            .react(Some(liked))
-            .await
-            .unwrap_or_else(|r| r);
+            };
+            return again(context.react(Some(liked)).await.unwrap_or_else(|r| r));
         }
         return unavailable();
     };
@@ -365,7 +374,7 @@ async fn like(
                 "Post not found."
             })
         }
-        Err(e) => ApiError::mobile(e).into_response(),
+        Err(e) => again(ApiError::mobile(e).into_response()),
     }
 }
 
@@ -380,15 +389,13 @@ async fn delete_comment(
         return unavailable();
     };
     if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        return comments::Context {
+        let context = comments::Context {
             reader: &reader,
             writer: &writer,
             user: &user,
             params: &params,
-        }
-        .react(None)
-        .await
-        .unwrap_or_else(|r| r);
+        };
+        return again(context.react(None).await.unwrap_or_else(|r| r));
     }
     if let (Some(activity), Some(comment)) = (
         params.get("postId").and_then(|id| workout(id)),
@@ -416,7 +423,7 @@ async fn delete_comment(
                 return match e.as_database_error().and_then(|d| d.code()).as_deref() {
                     Some("K0006") => not_found("Post not found."),
                     Some("K0004") => not_found("Comment not found."),
-                    _ => ApiError::mobile(e).into_response(),
+                    _ => again(ApiError::mobile(e).into_response()),
                 };
             }
         }

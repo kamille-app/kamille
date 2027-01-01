@@ -1,7 +1,8 @@
 //! HTTP replies and errors in the shapes the web and mobile clients expect.
 use crate::{
     contract::{Contract, Repeat},
-    database::{Error, is_busy, waited_for},
+    database::{Error, is_busy, log},
+    lane::Missed,
 };
 use axum::{
     Json,
@@ -51,7 +52,7 @@ impl ApiError {
     fn failed(error: Error, message: Option<&'static str>) -> Self {
         if let Error::Database(error) = error {
             let waited = is_busy(&error);
-            Self::log_database_error(error);
+            log(&error);
             if waited {
                 return Self::Waited(message);
             }
@@ -71,15 +72,15 @@ impl ApiError {
             other => other,
         }
     }
+}
 
-    pub fn log_database_error(error: sqlx::Error) {
-        // No SQL, bind values or connection details in logs or responses.
-        let code = error.as_database_error().and_then(|e| e.code());
-        tracing::error!(
-            sql_state = code.as_deref().unwrap_or("unavailable"),
-            waited_for = waited_for(&error),
-            "database read failed"
-        );
+impl Missed {
+    /// The answer of a route of the app.
+    pub fn app(self) -> Response {
+        match self {
+            Self::Busy => Contract::App.busy(Repeat::Safe),
+            Self::Failed => Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR),
+        }
     }
 }
 
@@ -147,6 +148,13 @@ mod tests {
             again,
             String::from_utf8(body.unwrap().into()).unwrap(),
         )
+    }
+
+    #[test]
+    fn a_change_that_waited_for_its_turn_can_come_back() {
+        let failed = Missed::Failed.app();
+        assert_eq!(failed.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(Missed::Busy.app().headers()[RETRY_AFTER], "5");
     }
 
     #[tokio::test]

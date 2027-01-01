@@ -13,6 +13,8 @@ use std::{
 mod direct_account;
 #[path = "direct/account_deletion.rs"]
 mod direct_account_deletion;
+#[path = "direct/answers.rs"]
+mod direct_answers;
 #[path = "direct/app_fitness.rs"]
 mod direct_app_fitness;
 #[path = "direct/app_nutrition.rs"]
@@ -23,6 +25,8 @@ mod direct_app_smoke;
 mod direct_app_tasks;
 #[path = "direct/busy.rs"]
 mod direct_busy;
+#[path = "direct/busy_people.rs"]
+mod direct_busy_people;
 #[path = "direct/connector_handshake.rs"]
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
@@ -37,8 +41,6 @@ mod direct_limits;
 mod direct_media;
 #[path = "direct/music.rs"]
 mod direct_music;
-#[path = "direct/music_answers.rs"]
-mod direct_music_answers;
 #[path = "direct/nutrition.rs"]
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
@@ -578,10 +580,10 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
     direct_busy::run(&other).await;
+    direct_busy_people::run(&other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;
-    direct_music_answers::run(&client, &pool).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),

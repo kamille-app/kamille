@@ -2,7 +2,7 @@
 //! if a spent refresh token is presented again.
 use super::text;
 use crate::integration_key::Key;
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
@@ -76,7 +76,7 @@ impl<'a> Session<'a> {
             next: Instant::now(),
             credential: None,
             search_shared: None,
-            endpoint: crate::jobs::service("https://api.hardcover.app/v1/graphql").into(),
+            endpoint: outside::service("https://api.hardcover.app/v1/graphql").into(),
         })
     }
     pub(super) fn library(db: &'a PgPool, user: &'a str, credential: &str) -> Result<Self, ()> {
@@ -132,7 +132,7 @@ impl<'a> Session<'a> {
             let (id, secret) = settings::credentials("hardcover").ok_or(())?;
             let response = self
                 .client
-                .post("https://api.hardcover.app/oauth2/token")
+                .post(outside::service("https://api.hardcover.app/oauth2/token"))
                 .basic_auth(id, Some(secret))
                 .form(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)])
                 .send()

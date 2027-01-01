@@ -4,6 +4,7 @@ use super::{
     DateTime, Duration, Failure, Key, Method, PgPool, Utc, Uuid, Value, id, json, request, time,
 };
 use crate::jobs::{effects, poll_problem};
+use kamille_platform::outside;
 use serde::Serialize;
 mod measurements;
 #[cfg(all(test, feature = "queue-rehearsal"))]
@@ -236,7 +237,7 @@ async fn sync(db: &PgPool, grant: Value, manual: bool) -> Result<()> {
     let job = Sync {
         db,
         client: &client,
-        base: crate::jobs::service("https://api.hevyapp.com"),
+        base: outside::service("https://api.hevyapp.com"),
         secret: secret.unwrap_or_default(),
         account,
         grant,

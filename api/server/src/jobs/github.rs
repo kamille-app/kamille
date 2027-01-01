@@ -10,7 +10,7 @@ use bullmq::{
     types::{BackoffStrategy, RemoveOnFinish},
 };
 pub(super) use connection::drain;
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
@@ -35,8 +35,8 @@ impl App {
             return Ok(None);
         };
         Ok(Some(App {
-            api: url::Url::parse(super::service("https://api.github.com/")).map_err(|_| ())?,
-            token: url::Url::parse(super::service(
+            api: url::Url::parse(outside::service("https://api.github.com/")).map_err(|_| ())?,
+            token: url::Url::parse(outside::service(
                 "https://github.com/login/oauth/access_token",
             ))
             .map_err(|_| ())?,

@@ -8,7 +8,7 @@ use axum::{
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, stats_period::stats_year};
+use crate::{ApiError, User, stats_year};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()

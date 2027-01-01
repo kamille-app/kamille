@@ -9,14 +9,41 @@ kamille-shared stays pure, and kamille-platform builds only on it. In a feature 
 - src/inbound holds the handlers and jobs, and src/service what the server calls. Both
   leave queries and requests to outside services to src/outbound: of sqlx they may name
   only PgPool. src/service knows no HTTP either.
+- Nothing but these and lib.rs is in src, and they name each other by these names, not
+  by what lib.rs passes on. lib.rs only declares them and passes on names of src/inbound
+  and src/service.
 No crate passes on a framework with pub use, in src/lib.rs or under another name, or the
 checks above could not see it.
+Only the server knows the queue library, so no crate may name it.
+Each table, view and SQL function belongs to one feature, and only its crate names it.
 Only the sign-in check may say that a request comes from a signed-in session.
-Exceptions live in api/layers.toml. An exception that nothing needs is an error.
+
+A feature crate can have exceptions in a layers.toml beside its Cargo.toml. Each names
+what breaks the rule and why, and one that nothing needs is an error:
+
+    # One file that names something its layer must not know
+    [[allow]]
+    from = "api/crates/music/src/core/plays.rs"
+    to = "sqlx"
+    reason = "The row type moves to outbound with the next query."
+
+    # This feature using another one
+    [[allow]]
+    from = "kamille-social"
+    to = "kamille-music"
+    reason = "The feed shows what friends listened to."
+
+    # This feature naming a table, view or SQL function of another one
+    [[allow]]
+    from = "kamille-social"
+    to = "public.kamille_api_books"
+    reason = "The feed sorts books and workouts in one query."
+
 Run --self-test to check the rules themselves.
 """
 
 from pathlib import Path
+import json
 import re
 import sys
 import tempfile
@@ -30,26 +57,42 @@ HTTP = r"(?:axum|hyper|tower)(?:[-_]\w+)*"
 STORES = r"(?:sea[-_](?:orm|query)|reqwest|redis|aws)(?:[-_]\w+)*"
 OUTSIDE = rf"(?:{HTTP}|{STORES}|sqlx(?:[-_]\w+)*)"
 IMPURE = re.compile(rf"{OUTSIDE}|http")
+QUEUE = re.compile(r"\b(bullmq(?:_\w+)?)\b")
 # In code, http is also a good name for a variable.
 OUTSIDE_PATH = rf"\b(?:{OUTSIDE}\b|http\b(?=\s*::))"
 HTTP_PATH = rf"\b(?:{HTTP}\b|http\b(?=\s*::))"
+LAYERS = {"core", "inbound", "outbound", "service"}
 # src/inbound holds the pools of the routes and jobs, and only passes them on.
 # Every other way to run a query needs another name from sqlx, one of these calls or
-# one of these helpers.
+# the rest of kamille_platform::database.
 REACHES_OUT = re.compile(
     rf"\b(sqlx)\b(?!\s*::\s*PgPool\b)|\b({STORES}|hyper(?:_\w+)?)\b"
     r"|(?:\.|::)\s*((?:try_)?(?:begin|acquire))(?:_\w+)?\b"
-    r"|\bdatabase\s*::\s*(?:\{[^;]*?\b)?(rows|scalar|until)\b"
 )
-# The modules of kamille-platform that know HTTP.
-HTTP_HELPERS = {"contract", "input", "reply", "request", "*"}
+RUNS_NO_QUERY = {"", "self", "Error", "BUSY", "is_busy", "log", "state", "waited_for"}
 # Ways around kamille_platform::database, which forget DATABASE_PREPARED_STATEMENTS.
+# SeaORM runs a query only on a connection of its own.
 PLAIN_QUERY = re.compile(r"query(?:_\w+)?|raw_sql|QueryBuilder|\*")
-UNPREPARED = re.compile(r"\b(sea_query_binder|build_sqlx|SqlxPostgresConnector)\b")
+UNPREPARED = re.compile(
+    r"\b(sea_query_binder|build_sqlx|SqlxPostgres\w+|DbConn|Database(?:Connection|Transaction)"
+    r"|(?:Connection|Stream|Transaction)Trait)\b"
+)
+# A file from elsewhere would escape the rules of its layer.
+MOVED = re.compile(r"#\s*!?\s*\[\s*(path)\s*=|\b(include)\s*!")
+INLINE = re.compile(r"\bmod\s+\w+\s*\{|[{}]")
 CLOCK = re.compile(r"\b((?:Utc|Local|SystemTime|Instant)\s*::\s*now)\b")
 PASSED_ON = re.compile(rf"\bpub(?:\s*\([^)]*\))?\s+(?:use|extern\s+crate)\b[^;]*?({OUTSIDE_PATH})")
 RENAMED = re.compile(
     rf"\b({OUTSIDE}|kamille_platform|database)\s*(?:::\s*\{{\s*self\s+)?as\b"
+)
+# The crate root or a parent under another name would hide which layer a path leads to.
+RENAMED_ROOT = re.compile(
+    r"\b(crate|super)\s+as\b|\b(crate|super)\s*::\s*\{[^;]*?\bself\s+as\b"
+)
+# All that src/lib.rs may hold.
+LIBRARY = re.compile(
+    r"\bmod\s+(?:core|inbound|outbound|service)\s*;"
+    r"|\bpub\s+use\s+(?:inbound|service)\s*::[^;]*;|#\s*!?\s*\[[^\]]*\]"
 )
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
 # Where kamille-platform defines the call, and the sign-in check that makes it.
@@ -59,6 +102,13 @@ TEST_SESSIONS = "test-sessions"
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
+# In SQL, a name after one of these can also be that of a WITH query, so it counts only
+# if reader.json has it. Another schema is not for a feature.
+IN_SCHEMA = re.compile(r'\bpublic\s*\.\s*\\?"?(\w+)')
+AFTER_KEYWORD = re.compile(r'\b(?:FROM|JOIN|INTO|UPDATE)\s+\\?"?(\w+)', re.I)
+ENTITY = re.compile(r'\btable_name\s*=\s*"(\w+)"')
+# The tests that have a database may prepare the rows of another feature.
+WITH_DATABASE = {"database", "rehearsal"}
 LOCAL = "crate|super"
 
 
@@ -75,17 +125,19 @@ def dependencies(manifest, common):
 
 
 def names(code, roots):
-    """Yield the start and the first name of each path from one of the roots, looking inside groups."""
+    """Yield the start, the first name and the place of each path from one of the roots.
+
+    A group gives one for each of its items."""
     for match in re.finditer(rf"\b((?:(?:{roots})\s*::\s*)+)(?:(\w+|\*)|\{{)", code):
         start = re.findall(r"\w+", match[1])
         if match[2]:
-            yield start, match[2]
+            yield start, match[2], match.start()
             continue
         depth, item = 1, ""
         for char in code[match.end():]:
             depth += (char == "{") - (char == "}")
             if depth == 0 or (depth == 1 and char == ","):
-                yield start, re.match(r"\s*(\w*|\*)", item)[1]
+                yield start, re.match(r"\s*(\w*|\*)", item)[1], match.start()
                 item = ""
                 if depth == 0:
                     break
@@ -93,13 +145,53 @@ def names(code, roots):
                 item += char
 
 
-def outside_core(path, folder, code):
-    """Yield the names that a file of src/core takes from the crate root, except core itself."""
-    module = [part for part in path.relative_to(folder / "src").with_suffix("").parts if part != "mod"]
-    for start, name in names(code, LOCAL):
-        # A module inside the file is one step deeper, so for it this is stricter than needed.
-        if name not in ("", "core") and (start[0] == "crate" or len(start) >= len(module)):
+def root_names(path, source, code):
+    """Yield the names that a file takes from the crate root."""
+    module = [part for part in path.relative_to(source).with_suffix("").parts if part != "mod"]
+    inline, blocks = [], []  # where the code is in a module of its own, inside this file
+    for match in INLINE.finditer(code):
+        if match[0] == "}":
+            start = blocks.pop() if blocks else None
+            if start is not None:
+                inline.append((start, match.start()))
+        else:
+            blocks.append(match.end() if match[0] != "{" else None)
+    for start, name, at in names(code, LOCAL):
+        depth = len(module) + sum(begin <= at < end for begin, end in inline)
+        if name and (start[0] == "crate" or len(start) >= depth):
             yield name
+
+
+def stored(folder, known):
+    """Return the tables, views and SQL functions that the code of a crate names."""
+    found = set()
+    for path in [*folder.glob("src/**/*.rs"), *folder.glob("src/**/*.sql")]:
+        if WITH_DATABASE & {part.split(".")[0] for part in path.relative_to(folder).parts}:
+            continue
+        text = path.read_text()
+        if path.suffix == ".rs":
+            parts = (match[0] for match in COMMENT_OR_TEXT.finditer(text))
+            strings = " ".join(part for part in parts if not part.startswith("/"))
+            found.update(ENTITY.findall(text))
+        else:
+            strings = re.sub(r"--[^\n]*", " ", text)
+        found.update(IN_SCHEMA.findall(strings))
+        found.update({*AFTER_KEYWORD.findall(strings)} & known)
+    return found
+
+
+def http_modules(platform):
+    """Return the modules of kamille-platform that know HTTP, themselves or through another one."""
+    http, uses = {"request", "*"}, {}
+    for path in platform.glob("src/**/*.rs"):
+        module = path.relative_to(platform / "src").parts[0].removesuffix(".rs")
+        code = COMMENT_OR_TEXT.sub(" ", path.read_text())
+        uses.setdefault(module, set()).update(root_names(path, platform / "src", code))
+        if re.search(HTTP_PATH, code):
+            http.add(module)
+    while more := {module for module, used in uses.items() if used & http} - http - {"lib"}:
+        http |= more
+    return http
 
 
 def check(root):
@@ -129,10 +221,19 @@ def check(root):
 
     errors += [f"Missing crate {name}" for name in (SHARED, PLATFORM) if name not in crates]
     found = {}  # (from, to) pairs that an exception may allow
+    http = http_modules(crates[PLATFORM][0]) if PLATFORM in crates else set()
+    reader = api / "reader.json"
+    known = {*json.loads(reader.read_text())} if reader.exists() else set()
+    users = {}  # the feature crates that name a table, view or SQL function
     for name, (folder, needs) in crates.items():
         if folder.parent != api / "crates":
             continue
+        if name not in (SHARED, PLATFORM):
+            for used in stored(folder, known):
+                users.setdefault(f"public.{used}", set()).add(name)
         for package, features in needs:
+            if QUEUE.match(package):
+                errors.append(f"{name} must not depend on {package}. Only the server has the queue")
             if name == SHARED and (IMPURE.fullmatch(package)
                                    or package == "tokio" and features & IMPURE_TOKIO):
                 errors.append(f"{name} must stay pure but depends on {package}")
@@ -143,57 +244,96 @@ def check(root):
             elif name != PLATFORM and package not in (SHARED, PLATFORM):
                 found[name, package] = "depends on another feature"
         for path in folder.glob("src/**/*.rs"):
-            layer = path.relative_to(folder / "src").parts[0].removesuffix(".rs")
+            source = folder / "src"
+            layer = path.relative_to(source).parts[0].removesuffix(".rs")
             file = path.relative_to(root).as_posix()
             code = COMMENT_OR_TEXT.sub(" ", path.read_text())
             for used in PASSED_ON.findall(code) + RENAMED.findall(code):
                 found[file, used] = "must not be passed on or renamed"
-            if name == PLATFORM:
+            for used in {*QUEUE.findall(code)}:
+                errors.append(f"{file} must not name {used}. Only the server has the queue")
+            if name in (SHARED, PLATFORM):
                 continue
-            own = {name for _, name in names(code, LOCAL)}
-            for used in UNPREPARED.findall(code):
+            if layer not in {*LAYERS, "lib"}:
+                errors.append(f"{file} is in none of the layers {', '.join(sorted(LAYERS))}")
+            for used in MOVED.findall(code):
+                errors.append(f"{file} must not take code from elsewhere with {''.join(used)}")
+            for used in RENAMED_ROOT.findall(code):
+                found[file, "".join(used)] = "must not be passed on or renamed"
+            own = {*root_names(path, source, code)}
+            runs = {name for _, name, _ in names(code, "sea_orm")} & {"Database"}
+            for used in {*UNPREPARED.findall(code), *runs}:
                 found[file, used] = "queries must go through kamille_platform::database"
             if layer == "lib":
                 for used in re.findall(OUTSIDE_PATH, code):
                     found[file, used] = "src/lib.rs must not know the outside world"
+                if stray := LIBRARY.sub(" ", code).split():
+                    errors.append(f"{file} may only declare the layers and pass on names of "
+                                  f"inbound and service, not {' '.join(stray)[:40]}")
+                continue
             if layer in ("inbound", "service"):
-                for used in REACHES_OUT.findall(code):
-                    found[file, "".join(used)] = f"{layer} must leave queries and requests to outbound"
+                helpers = {name for _, name, _ in names(code, "database")} - RUNS_NO_QUERY
+                for used in {*map("".join, REACHES_OUT.findall(code)), *helpers}:
+                    found[file, used] = f"{layer} must leave queries and requests to outbound"
             if layer in ("outbound", "service"):
-                helpers = {name for _, name in names(code, "kamille_platform")} & HTTP_HELPERS
+                helpers = {name for _, name, _ in names(code, "kamille_platform")} & http
                 for used in {*re.findall(HTTP_PATH, code), *helpers}:
                     found[file, used] = f"{layer} must not know HTTP"
             if layer == "outbound":
-                for _, used in names(code, "sqlx"):
+                for _, used, _ in names(code, "sqlx"):
                     if PLAIN_QUERY.fullmatch(used):
                         found[file, used] = "queries must go through kamille_platform::database"
             for other in own & {"core": {"inbound", "outbound", "service"},
                                 "outbound": {"inbound", "service"},
                                 "service": {"inbound"}}.get(layer, set()):
                 found[file, other] = f"{layer} must not know this layer"
+            for used in own - LAYERS:
+                found[file, used] = "a layer must name the layer that has this, not the crate root"
             if layer == "core":
-                for used in {*outside_core(path, folder, code)} - {"inbound", "outbound", "service"}:
-                    found[file, used] = "core may name only crate::core from its own crate"
                 for used in re.findall(rf"{OUTSIDE_PATH}|\bkamille_platform\b", code):
                     found[file, used] = "core must not know the outside world"
                 for used in CLOCK.findall(code):
                     found[file, used] = "core must be given the time"
 
+    shared = {used: those for used, those in users.items() if len(those) > 1}
+    for used, those in shared.items():
+        for name in those:
+            others = ", ".join(sorted(those - {name}))
+            found[name, used] = f"{others} names it too. It belongs to one feature"
+
     allowed = set()
-    for entry in tomllib.loads((api / "layers.toml").read_text()).get("allow", []):
-        pair = entry["from"], entry["to"]
-        if not entry.get("reason", "").strip():
-            errors.append(f"Exception {pair[0]} -> {pair[1]} needs a reason")
-        if pair in allowed or pair not in found:
-            errors.append(f"Exception {pair[0]} -> {pair[1]} is no longer needed. Remove it")
-        allowed.add(pair)
+    if (api / "layers.toml").exists():
+        errors.append("api/layers.toml is not read. Each crate has its own beside its Cargo.toml")
+    for path in sorted(api.glob("crates/*/layers.toml")):
+        own = path.parent.relative_to(root).as_posix()
+        crate = next((name for name, (folder, _) in crates.items() if folder == path.parent), None)
+        for entry in tomllib.loads(path.read_text()).get("allow", []):
+            pair = entry["from"], entry["to"]
+            if pair[0] != crate and not pair[0].startswith(f"{own}/"):
+                errors.append(f"Exception {pair[0]} -> {pair[1]} is not about {own}")
+            if not entry.get("reason", "").strip():
+                errors.append(f"Exception {pair[0]} -> {pair[1]} needs a reason")
+            if pair in allowed or pair not in found:
+                errors.append(f"Exception {pair[0]} -> {pair[1]} is no longer needed. Remove it")
+            allowed.add(pair)
+    for used, those in shared.items():
+        owners = [name for name in those if (name, used) not in allowed]
+        if not owners:
+            errors.append(f"{used} needs an owner: one crate that names it without an exception")
+        elif len(owners) == 1:
+            del found[owners[0], used]
     return errors + [f"{a} -> {b}: {why}" for (a, b), why in found.items() if (a, b) not in allowed]
 
 
 def self_test():
     good = {
         "api/Cargo.toml": '[workspace.dependencies]\ntokio = { version = "1", features = ["net"] }',
-        "api/layers.toml": '[[allow]]\nfrom = "kamille-social"\nto = "kamille-music"\nreason = "Feed"',
+        "api/reader.json": '{"plays": ["id"], "songs": ["id"]}',
+        "api/crates/social/layers.toml": '[[allow]]\nfrom = "kamille-social"\nto = "kamille-music"\n'
+        'reason = "Feed"\n[[allow]]\nfrom = "kamille-social"\nto = "public.songs"\nreason = "Feed"',
+        "api/crates/social/src/outbound.rs": 'const SQL: &str = "FROM posts JOIN public.songs s";',
+        "api/crates/music/src/outbound/plays.rs": 'const SQL: &str = "SELECT id FROM songs, \\\"x\\\"";\n'
+        'const ONE: &str = r#"WITH recent AS (SELECT FROM plays) SELECT FROM recent"#;',
         "api/server/Cargo.toml": '[package]\nname = "kamille-api"\n[dependencies]\naxum = "0.8"',
         "api/crates/shared/Cargo.toml": '[package]\nname = "kamille-shared"\n[dependencies]\n',
         "api/crates/platform/Cargo.toml": '[package]\nname = "kamille-platform"\n'
@@ -209,6 +349,12 @@ def self_test():
         "api/crates/music/src/service.rs": "use crate::{core::play, outbound::read};\nuse sqlx::PgPool;",
         "api/crates/music/src/lib.rs": "mod core;\npub use inbound::{routes, web::page};",
         "api/crates/platform/src/database.rs": "use sqlx::PgPool;",
+        "api/crates/shared/src/dates.rs": "use crate::text::trim;",
+        "api/crates/platform/src/reply.rs": "use axum::Json;",
+        "api/crates/platform/src/request.rs": "pub struct Writer;",
+        "api/crates/platform/src/mail.rs": "use crate::database::log;",
+        "api/crates/platform/src/turns.rs": "mod inner {\n use super::super::reply::ApiError;\n}",
+        "api/crates/platform/src/periods/mod.rs": "fn a() { super::turns::take() }",
     }
     shared, platform, music = (f"api/crates/{c}/Cargo.toml" for c in ("shared", "platform", "music"))
     core, outbound, inbound = (
@@ -216,9 +362,10 @@ def self_test():
     )
     service, library = "api/crates/music/src/service.rs", "api/crates/music/src/lib.rs"
     database = "api/crates/platform/src/database.rs"
-    stale = '\n[[allow]]\nfrom = "kamille-music"\nto = "kamille-social"\nreason = "Old"'
+    exceptions = "api/crates/social/layers.toml"
+    stale = '\n[[allow]]\nfrom = "kamille-social"\nto = "kamille-books"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
-        (None, "", None),
+        (shared, "", None),
         (shared, 'db = { package = "sea-orm", version = "1" }', "pure but depends on sea-orm"),
         (shared, "tokio = { workspace = true }", "pure but depends on tokio"),
         (shared, "[dev-dependencies]\nkamille-platform = {}", "must not depend on kamille-platform"),
@@ -271,8 +418,30 @@ def self_test():
         (service, "\nfn a() { scalar(SQL); sqlx::query(SQL); }", f"{service} -> sqlx"),
         (service, "\nuse kamille_platform::request::Writer;", f"{service} -> request"),
         (service, "\nuse crate::inbound::page;", f"{service} -> inbound"),
+        (service, "\nmod tests {\n use super::*;\n fn a() { super::super::routes() }\n}", f"{service} -> routes"),
+        (service, "\nmod tests {\n use super::*;\n}", None),
+        (outbound, "\nfn a() { crate::web_routes(); }", f"{outbound} -> web_routes"),
+        (outbound, "\nuse super::web_routes;", f"{outbound} -> web_routes"),
+        (inbound, "\nuse crate::{core::play, music_status};", f"{inbound} -> music_status"),
+        (outbound, "\nuse kamille_platform::turns;", f"{outbound} -> turns"),
+        (service, "\nuse kamille_platform::{database::Error, periods::day};", f"{service} -> periods"),
+        (service, "\nuse kamille_platform::{database, mail};", None),
+        (inbound, "\nuse kamille_platform::database::{self, Error, record};", f"{inbound} -> record"),
+        (inbound, "\nuse kamille_platform::database::*;", f"{inbound} -> *"),
+        (outbound, '\n#[path = "../../../server/src/a.rs"]\nmod a;', "from elsewhere with path"),
+        (outbound, '\ninclude!("a.rs");', "from elsewhere with include"),
+        (outbound, '\nconst SQL: &str = include_str!("a.sql");', None),
         (library, "\nuse sqlx::query;", f"{library} -> sqlx"),
         (library, "\nuse sqlx as db;", f"{library} -> sqlx"),
+        (library, "\n#![deny(missing_docs)]\n#[cfg(test)]\nmod service;\npub use service::{week, day as today};", None),
+        (library, "\npub fn a() -> u8 { 1 }", "pass on names of inbound and service, not pub fn a()"),
+        (library, "\nmod helpers;", "not mod helpers"),
+        (library, "\npub use outbound::read;", "not pub use outbound"),
+        (library, "\npub mod inbound;", "not pub"),
+        (outbound, "\nuse crate as root;\nfn a() { root::web_routes() }", f"{outbound} -> crate"),
+        (outbound, "\nuse crate::{self as root};", f"{outbound} -> crate"),
+        (core, "\nmod a {\n use super::super as up;\n}", f"{core} -> super"),
+        (inbound, "\nfn a(kind: Kind) { kind as u8; self as u8; }", None),
         (database, "\npub use sqlx::query;", f"{database} -> sqlx"),
         (core, "\nfn a() { chrono::Utc::now(); }", f"{core} -> Utc::now"),
         (core, "\nfn a(now: i64) -> i64 { now }", None),
@@ -285,12 +454,47 @@ def self_test():
         ("api/Cargo.toml", '\nkamille-platform = { features = ["test-sessions"] }', "every crate"),
         (platform, "[features]\ntest-sessions = []", None),
         (platform, '[features]\ntest-sessions = []\ndefault = ["test-sessions"]', "only in [dev"),
-        ("api/layers.toml", stale, "no longer needed"),
-        ("api/layers.toml", stale.replace("Old", ""), "needs a reason"),
+        (exceptions, stale, "no longer needed"),
+        (exceptions, stale.replace("Old", ""), "needs a reason"),
+        (exceptions, stale.replace("social", "music"), "not about api/crates/social"),
+        ("api/layers.toml", stale, "api/layers.toml is not read"),
+        (music, 'bullmq-official = "1"', "kamille-music must not depend on bullmq-official"),
+        (platform, 'bullmq-official = "1"', "kamille-platform must not depend on bullmq-official"),
+        (inbound, "\nfn a(_: bullmq::Job) {}", f"{inbound} must not name bullmq"),
+        (inbound, "\n// bullmq runs this", None),
+    ]
+    layer, other = "api/crates/music/src", "api/crates/social/src/outbound"
+    shared_sql = "kamille-social -> public.plays: kamille-music names it too"
+    cases += [  # a file of its own, and the one error it must cause
+        (f"{layer}/repository/books.rs", "use crate::core::play;", "repository/books.rs is in none of"),
+        (f"{layer}/helpers.rs", "fn a() {}", "helpers.rs is in none of"),
+        (f"{layer}/outbound_sql.rs", "fn a() {}", "outbound_sql.rs is in none of"),
+        (f"{layer}/service/week.rs", "use crate::{core::play, outbound::read};", None),
+        (f"{layer}/service/week.rs", "use axum::Json;", "service/week.rs -> axum"),
+        (f"{layer}/core/play.rs", "mod tests {\n use super::*;\n use super::super::list;\n}", None),
+        (f"{layer}/core/play.rs", "use super::list;", None),
+        (f"{layer}/core/play.rs", "use super::super::Pool;", "core/play.rs -> Pool"),
+        (f"{layer}/outbound/books.rs", "mod tests { use super::super::super::page; }", "books.rs -> page"),
+        (f"{layer}/outbound/books.rs",
+         "use sea_orm::DatabaseConnection;\nfn a() { select.all(&DatabaseConnection::from(pool)) }",
+         "outbound/books.rs -> DatabaseConnection"),
+        (f"{layer}/outbound/books.rs",
+         "use sea_orm::entity::prelude::*;\nfn a(db: &DbConn) {}", "outbound/books.rs -> DbConn"),
+        (f"{layer}/outbound/books.rs", "use sea_orm::{Database, Select};", "books.rs -> Database"),
+        (f"{layer}/outbound/books.rs", "use kamille_platform::database::{Error, record};\n"
+         "fn a() { Err(Error::Database(e)) }", None),
+        (f"{other}/feed.rs", 'const SQL: &str = "SELECT id FROM public.plays";', shared_sql),
+        (f"{other}/feed.rs", 'const SQL: &str = "select id from a\njoin plays p";', shared_sql),
+        (f"{other}/feed.rs", '#[sea_orm(schema_name = "public", table_name = "plays")]', shared_sql),
+        (f"{other}/feed.sql", "SELECT id FROM plays -- and public.more", shared_sql),
+        (f"{other}/feed.rs", '// FROM plays\nconst SQL: &str = "FROM recent";\nfn plays() {}', None),
+        (f"{other}/feed/database.rs", 'const SQL: &str = "INSERT INTO public.plays";', None),
+        ("api/crates/music/layers.toml", '[[allow]]\nfrom = "kamille-music"\nto = "public.songs"\n'
+         'reason = "Feed"', "public.songs needs an owner"),
     ]
     for file, extra, expected in cases:
         with tempfile.TemporaryDirectory() as folder:
-            for name, text in good.items():
+            for name, text in {file: "", **good}.items():
                 path = Path(folder, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text + extra if name == file else text)

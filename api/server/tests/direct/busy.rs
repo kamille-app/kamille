@@ -7,12 +7,13 @@ use reqwest::{Method, RequestBuilder, Response, header};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
+use tokio::task::JoinHandle;
 use uuid::Uuid;
 
 const DAY: &str = "2026-03-04";
 
 /// Says that the same request can be sent again, in the words of its route.
-async fn come_back(reply: Response) {
+pub async fn come_back(reply: Response) {
     let path = reply.url().path().to_owned();
     assert_eq!(reply.status(), 503, "{path}");
     assert_eq!(reply.headers()[header::RETRY_AFTER], "5", "{path}");
@@ -20,6 +21,23 @@ async fn come_back(reply: Response) {
     let error = &reply["error"];
     let message = error.as_str().or(error["message"].as_str()).unwrap();
     assert!(message.contains("Nothing was wrong"), "{path}: {message}");
+}
+
+/// Until so many of the server's connections for changes wait, or the first
+/// request gave up.
+pub async fn waiting(writer: &PgPool, count: i64, first: &JoinHandle<Response>) {
+    while !first.is_finished()
+        && count
+            > sqlx::query_scalar::<_, i64>(
+                "SELECT count(*) FROM pg_stat_activity
+                 WHERE application_name='kamille-api-writer' AND wait_event_type='Lock'",
+            )
+            .fetch_one(writer)
+            .await
+            .unwrap()
+    {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
 }
 
 /// Changes of nutrition and workouts while the database is busy. Five of them
@@ -89,30 +107,22 @@ pub async fn run(person: &Person<'_>) {
     .unwrap();
 
     let send = |request: RequestBuilder| tokio::spawn(async { request.send().await.unwrap() });
-    // Until so many of the server's connections wait, or the first gave up.
-    let waiting = async |count: i64, first: &tokio::task::JoinHandle<Response>| {
-        while !first.is_finished()
-            && count
-                > sqlx::query_scalar::<_, i64>(
-                    "SELECT count(*) FROM pg_stat_activity
-                     WHERE application_name='kamille-api-writer' AND wait_event_type='Lock'",
-                )
-                .fetch_one(&writer)
-                .await
-                .unwrap()
-        {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    };
     let tool = send(assistant());
-    waiting(1, &tool).await;
+    waiting(&writer, 1, &tool).await;
     let locked = [water(keys[0]), start(keys[1]), entry(), editor()].map(send);
-    waiting(5, &tool).await;
+    waiting(&writer, 5, &tool).await;
     let full = [water(keys[2]), start(keys[3]), entry(), editor()].map(send);
+    // What Kamille keeps of Spotify comes over the same connections.
+    let music = [
+        person.get(Way::App, "music/connection"),
+        person.get(Way::App, "music/summary"),
+        person.get(Way::Web, "integrations/spotify/data"),
+    ]
+    .map(send);
     // The tools are not reached: who is asking cannot be looked up either.
     let asked = send(assistant());
 
-    for reply in locked.into_iter().chain(full) {
+    for reply in locked.into_iter().chain(full).chain(music) {
         come_back(reply.await.unwrap()).await;
     }
     let reply = asked.await.unwrap();

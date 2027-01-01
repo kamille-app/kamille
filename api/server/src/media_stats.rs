@@ -3,15 +3,15 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    Extension,
+    Extension, Json,
     extract::{Query, State},
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
 use serde_json::json;
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, stats_period::Range};
+use crate::{ApiError, User, stats_period::Range, stats_range};
 
 #[derive(Default)]
 struct Ratings {
@@ -39,7 +39,7 @@ pub(crate) async fn books(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let range = match Range::read(&pool, &user.id, &params).await {
+    let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
         Err(response) => return Ok(response),
     };
@@ -99,13 +99,14 @@ pub(crate) async fn books(
             json!({"date": date, "finishedCount": count, "pageCount": pages})
         })
         .collect();
-    Ok(range.response(
+    Ok(Json(range.body(
         json!({
             "finishedCount": finished, "startedCount": started, "pageCount": pages,
             "averageRating": ratings.average(), "readingCount": reading,
         }),
         series,
     ))
+    .into_response())
 }
 
 #[derive(FromRow)]
@@ -124,7 +125,7 @@ pub(crate) async fn watching(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let range = match Range::read(&pool, &user.id, &params).await {
+    let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
         Err(response) => return Ok(response),
     };
@@ -195,13 +196,14 @@ fn watching_response(range: &Range<'_>, rows: Vec<Watches>) -> Response {
             })
         })
         .collect();
-    range.response(
+    Json(range.body(
         json!({
             "movieCount": movies, "episodeCount": episodes, "watchedMinutes": watched_minutes,
             "averageRating": ratings.average(), "rewatchCount": rewatches,
         }),
         series,
-    )
+    ))
+    .into_response()
 }
 
 #[cfg(test)]
