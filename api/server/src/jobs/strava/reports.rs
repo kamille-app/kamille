@@ -2,6 +2,15 @@
 //! directly and condition any write on the exact report and token generation.
 use super::*;
 use crate::identity::Delivery;
+use std::{
+    sync::atomic::{AtomicBool, Ordering::Relaxed},
+    time::Instant,
+};
+
+/// No other check begins after this time, because every scheduled job waits for this one. While
+/// the database fails, the last check can take 99 seconds more: a save must not be cut off. The
+/// other reports wait for the next poll.
+const PASS: Duration = Duration::from_secs(30);
 async fn report(db: &PgPool, id: Uuid, op: &str, v: &Value) -> Result<Option<Value>> {
     Ok(
         sqlx::query_scalar("SELECT public.kamille_worker_strava_report($1,$2,$3)")
@@ -32,7 +41,28 @@ fn ended(v: &Value) -> bool {
     }
     lost
 }
-async fn probe(db: &PgPool, api: &Provider, id: Uuid) -> Result<()> {
+/// One try to save the tokens of a check, which also ends the report. `old` and `new` are the
+/// `iv` of the two access tokens.
+async fn renew(
+    db: PgPool,
+    id: Uuid,
+    first: bool,
+    v: Value,
+    old: String,
+    new: String,
+) -> Result<Saved> {
+    if report(&db, id, "works", &v).await?.is_some() {
+        return Ok(Saved::Done);
+    }
+    Ok(match report(&db, id, "probe", &Value::Null).await? {
+        Some(stored) => Saved::compare(text(&stored["original"]), &old, &new),
+        // There is no report any more, and so the database does not tell its tokens. Something
+        // else has ended it, or an earlier try that has saved these.
+        None if first => Saved::Lost,
+        None => Saved::Done,
+    })
+}
+async fn probe(db: &PgPool, api: &Provider, id: Uuid, saves: &mut Saves) -> Result<()> {
     let Some(mut v) = report(db, id, "probe", &Value::Null).await? else {
         return Ok(());
     };
@@ -76,7 +106,15 @@ async fn probe(db: &PgPool, api: &Provider, id: Uuid) -> Result<()> {
         match api.refresh(&token).await {
             Ok(t) => {
                 v["new"] = api.seal(&t)?;
-                report(db, id, "works", &v).await?;
+                let old = text(&v["original"]).unwrap_or_default().to_owned();
+                let new = text(&v["new"]["iv"]).ok_or(Error::Failed)?.to_owned();
+                let (db, tried) = (db.clone(), AtomicBool::new(false));
+                let attempt = move |_| {
+                    let (v, old, new) = (v.clone(), old.clone(), new.clone());
+                    renew(db.clone(), id, !tried.swap(true, Relaxed), v, old, new)
+                };
+                // This check is over either way. The log says if the tokens are lost.
+                saves.save("Strava", None, attempt).await?;
                 return Ok(());
             }
             Err(Error::Auth) => (),
@@ -113,11 +151,12 @@ pub(super) async fn check(db: &PgPool, api: &Provider) -> Result<()> {
         .fetch_all(db)
         .await?;
     let mut errors = 0;
+    let begin = Instant::now();
     for id in ids {
-        if !quota::room(80) || errors >= 3 {
+        if !quota::room(80) || errors >= 3 || begin.elapsed() >= PASS {
             break;
         }
-        match probe(db, api, id).await {
+        match probe(db, api, id, &mut Saves::of(id)).await {
             Ok(()) => errors = 0,
             Err(Error::Rate) => break,
             Err(_) => {

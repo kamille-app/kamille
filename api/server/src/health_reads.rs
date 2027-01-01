@@ -212,7 +212,7 @@ async fn cycles(
             AND ($3::date IS NULL OR local_date = $3)
           ORDER BY local_date DESC,
                 coalesce(recovery_score,strain,hrv_rmssd,resting_hr,performance,step_count) IS NULL,
-                start_time DESC LIMIT $4",
+                start_time DESC, id LIMIT $4",
     )
     .bind(user)
     .bind(before)
@@ -269,21 +269,28 @@ fn events(stored: &Value) -> impl Iterator<Item = (&str, &Value)> {
         .filter_map(|item| Some((text(&item["start"])?, item)))
 }
 
+fn utc(stamp: &str, native: bool) -> Option<String> {
+    DateTime::parse_from_rfc3339(stamp)
+        .ok()
+        .map(|t| iso(t.naive_utc()))
+        .or_else(|| {
+            if !native {
+                return None;
+            }
+            let date = stamp.parse::<NaiveDate>().ok()?.and_hms_opt(0, 0, 0)?;
+            Some(iso(date))
+        })
+}
+
+/// Whether the app lists this workout: only one that says when it began.
+pub(crate) fn listed(workout: &Value) -> bool {
+    text(&workout["start"]).is_some_and(|start| utc(start, true).is_some())
+}
+
 // Older provider payloads may have timestamps accepted only by JS Date.
 // Let Bun interpret those. Never forward raw provider JSON.
 fn timeline(stored: &Value, workouts: bool, native: bool) -> Option<Vec<Value>> {
-    let utc = |stamp: &str| {
-        DateTime::parse_from_rfc3339(stamp)
-            .ok()
-            .map(|t| iso(t.naive_utc()))
-            .or_else(|| {
-                if !native {
-                    return None;
-                }
-                let date = stamp.parse::<NaiveDate>().ok()?.and_hms_opt(0, 0, 0)?;
-                Some(iso(date))
-            })
-    };
+    let utc = |stamp: &str| utc(stamp, native);
     let mut items = vec![];
     for (start, item) in events(stored) {
         let Some(start) = utc(start) else {

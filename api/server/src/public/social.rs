@@ -45,7 +45,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/activities/{id}/comments", get(comment_reads::list))
         .route("/api/feed/updates/{key}/comments", get(feed::comments))
         .route_layer(middleware::from_fn(pictures))
-        .layer(Extension(social_reads::Direct))
         .route("/api/feed", get(feed::page))
         .route("/api/social/reports", post(reports::report))
         .merge(writes::routes())
@@ -119,8 +118,7 @@ fn subject(item: &Value) -> Option<&str> {
         .or_else(|| item["user"]["id"].as_str())
 }
 
-// Resolve the pictures of the selected page after authorization. The reads
-// below return them only because this router mounts the Direct marker.
+// Resolve the pictures of the selected page after authorization.
 async fn pictures(
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,

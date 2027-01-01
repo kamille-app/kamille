@@ -1,49 +1,47 @@
 //! The website lists the owner's latest 30 cycles, including repeated local days.
-use axum::{
-    Extension, Json, Router,
-    extract::State,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-    routing::get,
-};
+use axum::{Extension, Json, Router, extract::State, routing::get};
 use chrono::NaiveDateTime;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{ApiError, User, database::PREPARE, iso};
+use crate::{ApiError, User, database::PREPARE, health_reads::listed, iso};
+use kamille_platform::connections;
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/health/whoop", get(whoop))
 }
 
-fn database(error: sqlx::Error) -> ApiError {
+fn database(error: impl Into<kamille_platform::database::Error>) -> ApiError {
     ApiError::database(error, "Failed to load Whoop")
 }
 
 async fn whoop(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    // This view excludes deleted connections and keeps sync errors in Bun.
-    let (status, synced, needs_bun) =
-        sqlx::query_as::<_, (Option<String>, Option<NaiveDateTime>, bool)>(
-            "SELECT status, last_synced_at, needs_bun
-               FROM public.kamille_api_mobile_whoop WHERE user_id = $1",
-        )
-        .bind(&user.id)
-        .persistent(*PREPARE)
-        .fetch_optional(&pool)
+) -> Result<Json<Value>, ApiError> {
+    // This view excludes deleted connections.
+    let (status, synced) = sqlx::query_as::<_, (Option<String>, Option<NaiveDateTime>)>(
+        "SELECT status, last_synced_at
+           FROM public.kamille_api_mobile_whoop WHERE user_id = $1",
+    )
+    .bind(&user.id)
+    .persistent(*PREPARE)
+    .fetch_optional(&pool)
+    .await
+    .map_err(database)?
+    .unwrap_or_default();
+    // The sentence that the app shows beside the days, and never the stored error.
+    let connection = connections::connections(&pool, &user.id, &["whoop"])
         .await
-        .map_err(database)?
-        .unwrap_or_default();
-    if needs_bun {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+        .map_err(database)?;
+    let error = connection
+        .first()
+        .map(|whoop| whoop.brief()["error"].take());
 
     // Only return the nap count and known workout fields. Preserve missing
-    // keys vs explicit nulls. A nested value in a scalar field marks the
-    // workout for local handling without sending the payload to Rust.
-    let cycles = sqlx::query_scalar::<_, Value>(
+    // keys vs explicit nulls. As in the app, a nested value counts as none. The
+    // payload stays in the database.
+    let cycles = sqlx::query_as::<_, (Value, i64)>(
         r#"SELECT jsonb_build_object(
              'id', id, 'localDate', local_date,
              'startTime', to_char(start_time,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -64,35 +62,47 @@ async fn whoop(
              'napCount', CASE WHEN jsonb_typeof(naps) = 'array' THEN jsonb_array_length(naps) ELSE 0 END,
              'workouts', coalesce((
                SELECT jsonb_agg((
-                 SELECT CASE WHEN bool_or(jsonb_typeof(value) IN ('array','object')) THEN NULL
-                             ELSE jsonb_object_agg(key, value) END
-                   FROM jsonb_each(item)
-                  WHERE key IN ('id','sportName','strain','start','end')
+                 SELECT jsonb_object_agg(key, CASE WHEN jsonb_typeof(item->key) IN ('array','object')
+                                                   THEN 'null'::jsonb ELSE item->key END)
+                   FROM unnest(ARRAY['id','sportName','strain','start','end']) AS key
+                  WHERE item ? key
                ) ORDER BY ord)
                  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(workouts) = 'array'
                                                 THEN workouts ELSE '[]'::jsonb END)
                       WITH ORDINALITY AS w(item, ord)
-                WHERE jsonb_typeof(item) = 'object' AND item ? 'id'
+                WHERE jsonb_typeof(item) = 'object'
              ), '[]'::jsonb)
+           ), (
+             SELECT count(*)
+               FROM jsonb_array_elements(CASE WHEN jsonb_typeof(workouts) = 'array'
+                                              THEN workouts ELSE '[]'::jsonb END) AS item
+              WHERE EXISTS (
+                SELECT FROM unnest(ARRAY['id','sportName','strain','start','end']) AS key
+                 WHERE jsonb_typeof(item->key) IN ('array','object'))
            )
-           FROM whoop_cycles WHERE user_id = $1 ORDER BY start_time DESC LIMIT 30"#,
+           FROM whoop_cycles WHERE user_id = $1 ORDER BY start_time DESC, id LIMIT 30"#,
     )
     .bind(&user.id)
     .persistent(*PREPARE)
     .fetch_all(&pool)
     .await
     .map_err(database)?;
-    if cycles.iter().any(|cycle| {
-        cycle["workouts"]
-            .as_array()
-            .is_some_and(|items| items.iter().any(Value::is_null))
-    }) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
+    let odd: i64 = cycles.iter().map(|(_, odd)| odd).sum();
+    if odd > 0 {
+        tracing::warn!(
+            workouts = odd,
+            "WHOOP workouts have values of an unknown form"
+        );
+    }
+    let mut cycles: Vec<Value> = cycles.into_iter().map(|(cycle, _)| cycle).collect();
+    for cycle in &mut cycles {
+        if let Some(workouts) = cycle["workouts"].as_array_mut() {
+            workouts.retain(listed);
+        }
     }
     Ok(Json(json!({
         "connected": status.as_deref() == Some("connected"),
-        "status": status, "lastSyncedAt": synced.map(iso), "lastError": null,
+        "status": status, "lastSyncedAt": synced.map(iso), "lastError": error,
         "cycles": cycles,
-    }))
-    .into_response())
+    })))
 }

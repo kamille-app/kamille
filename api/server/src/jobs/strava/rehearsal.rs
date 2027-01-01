@@ -86,7 +86,7 @@ async fn strava_round_trip() {
     };
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     for _ in 0..2 {
-        let stats = run(&db, &Fixture, &api).await.unwrap();
+        let stats = run(&db, &Fixture, &api, RUN).await.unwrap();
         assert_eq!(stats["synced"], 1, "{stats}");
     }
     assert_eq!(count.load(Ordering::SeqCst), 1);
@@ -95,7 +95,7 @@ async fn strava_round_trip() {
 fn workout() -> Value {
     json!({"id":19,"name":"Trail","start_date":"2026-11-01T11:45:00Z","elapsed_time":3600,"type":"Hike","sport_type":"Hike","map":{"summary_polyline":"example"},"visibility":"only_me","private":true,"total_photo_count":1,"comment_count":1,"kudos_count":1})
 }
-struct Fixture;
+pub(super) struct Fixture;
 impl Covers for Fixture {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         assert_eq!(url, "https://example.invalid/file");

@@ -16,7 +16,6 @@ mod public;
 mod settings;
 mod telemetry;
 mod training_week;
-mod uploads;
 mod weekly_goals;
 mod writer_db;
 
@@ -35,15 +34,12 @@ mod mobile_books;
 mod reading;
 
 // watching
-mod diary_mutations;
 mod film_credits;
 mod media_reads;
 mod mobile_watching;
-mod mobile_watching_mutations;
 mod screen_search;
 mod screen_titles;
 mod top_picks;
-mod watch_delete;
 mod watch_stats;
 mod watching;
 mod web_watching;
@@ -71,7 +67,6 @@ mod web_health;
 // fitness
 mod app_fitness;
 mod body_checks;
-mod body_mutations;
 mod custom_exercise_write;
 mod exercise_reads;
 mod fitness;

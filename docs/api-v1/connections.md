@@ -96,8 +96,7 @@ The fields are those of an item in Fitness:
 | `canSyncAt`          | time       | yes  | `sync` does not work until then: it was just done, or Spotify asked Kamille to wait. `null`: it can be done now                |
 | `erasedOnDisconnect` | object     | yes  | What disconnecting would erase, [as in Fitness](fitness.md#get-apiv1fitnessconnections). Only for Strava while it is connected |
 
-On a server that is not set up for a service, Hardcover has the `state` `unavailable`: show it, but offer
-nothing. GitHub is left out instead, and the others say `not_connected`, all as on the website. Do not
+A service that this server is not set up for, or that is turned off on it, is left out of the list. Do not
 show a service that is not in the list.
 
 ## `POST /api/v1/connections/{service}/sync`
@@ -214,7 +213,7 @@ The sync history, newest first. Finished syncs are kept for 30 days.
       "status": "failed",
       "changes": null,
       "problems": null,
-      "error": "Hevy didn't respond. Kamille tries again on the next sync."
+      "error": "The sync failed. Kamille tries again on the next sync."
     }
   ],
   "nextCursor": null

@@ -375,8 +375,36 @@ spotify_jobs() {
 jobs_of spotify spotify_jobs
 
 # connections
+HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
+ jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
 
 # books
+# The real workers run these jobs, so they need a Redis of their own. Other requests than
+# those to the stand-in go to a port where the test only notes them.
+books_jobs() (
+ # These jobs do not follow the setting yet, so the second run would be the first one again.
+ [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=$(free_port)
+ proxy=http://127.0.0.1:$(free_port)
+ mkdir "$dir/books"
+ printf 'requirepass %s\n' "$password" > "$dir/books/redis.conf"
+ redis-server "$dir/books/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/books" --save '' --appendonly no > "$dir/books/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$dir/books/log" redis_answers
+ export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
+ KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+  KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
+  REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
+  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HARDCOVER_CLIENT_ID=fixture HARDCOVER_CLIENT_SECRET=fixture \
+  HARDCOVER_CATALOG_TOKEN=catalogue MEDIA_CATALOG_COVERS_DAILY=72 MEDIA_CATALOG_HARDCOVER_DAILY=72 \
+  scripts/fixture-test.sh kamille-api books_jobs_answer --features queue-rehearsal --lib
+ finished
+)
+jobs_of books books_jobs
 
 # watching
 
@@ -399,8 +427,18 @@ health_jobs() {
 jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
+# This one has its own provider, and its queries do not follow the setting either.
+whoop_tokens() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of whoop_tokens whoop_tokens scripts/fixture-test.sh kamille-api whoop_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # fitness
+# These queries do not follow the setting, so a second run would be the same.
+strava_jobs() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # nutrition
 

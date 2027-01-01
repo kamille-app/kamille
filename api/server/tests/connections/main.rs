@@ -4,6 +4,7 @@
 //! counts it. `api/parity/ci.sh` prepares the empty database. The pictures of the phone app
 //! are in `uploads.rs` and the search for films in `films.rs`, because they need the same program.
 #![cfg(feature = "queue-rehearsal")]
+mod books;
 mod callbacks;
 mod films;
 mod site;

@@ -60,16 +60,23 @@ async fn unusual_data_has_an_answer() {
             "odd-oslo" => {
                 requested_zone(&person, &reader).await;
                 long_search(&person).await;
+                same_names(&person).await;
                 odd_comments(&person).await;
                 // This changes the stored zone, so it comes last.
                 saved_zone(&person).await;
             }
-            "odd-cet" => assistant(&person).await,
+            "odd-cet" => {
+                assistant(&person).await;
+                due_zone(&person).await;
+            }
             "odd-eastern" | "odd-gmt" | "odd-japan" => bare_import(&person).await,
             _ => {}
         }
     }
     reader.close().await;
+    let person = Person::sign_in(&setup.client, &setup.auth, "odd-together", 0).await;
+    together(&person).await;
+    one_start(&person).await;
 }
 
 /// A winter week, those with the clock changes in America and in Europe, the ones after
@@ -180,6 +187,69 @@ async fn stored_zone(person: &Person<'_>, reader: &PgPool, shown: &str, same: &s
     }
 }
 
+/// Workouts that began in one second have the same order on the website and in the app.
+async fn together(person: &Person<'_>) {
+    let number = |id: &Value| id.as_str().unwrap()[24..].parse::<u64>().unwrap();
+    for (way, query, cardio, lifting, id) in [
+        (
+            Way::Web,
+            "week",
+            "/cardio/activities",
+            "/lifting/workouts",
+            "id",
+        ),
+        (Way::App, "date", "/cardio", "/lifting", "workoutId"),
+    ] {
+        let path = format!("training-week?{query}=2026-05-11");
+        let week = body(person.get(way, &path), 200).await;
+        let list = |day: &Value, lane: &str| -> Value {
+            let lane = day.pointer(lane).unwrap().as_array().unwrap();
+            lane.iter().map(|workout| number(&workout[id])).collect()
+        };
+        let days = week["days"].as_array().unwrap()[..3].iter();
+        let days: Value = days
+            .map(|day| json!([list(day, cardio), list(day, lifting)]))
+            .collect();
+        assert_eq!(days, json!([[[2, 1, 3, 4], []], [[5], [6]], [[], [7, 8]]]));
+    }
+}
+
+/// Of WHOOP cycles that began together, the first id counts everywhere.
+async fn one_start(person: &Person<'_>) {
+    for (way, path, score) in [
+        (Way::App, "health/days?limit=1", "/items/0/recoveryPercent"),
+        (Way::App, "health/days/2026-05-12", "/day/recoveryPercent"),
+        (
+            Way::App,
+            "training-week?date=2026-05-11",
+            "/days/1/whoop/recoveryPercent",
+        ),
+        (
+            Way::Web,
+            "training-week?week=2026-05-11",
+            "/days/1/whoop/signal/recoveryScore",
+        ),
+        (Way::Web, "health/whoop", "/cycles/0/recoveryScore"),
+    ] {
+        let found = body(person.get(way, path), 200).await;
+        assert_eq!(found.pointer(score), Some(&json!(10)), "{path}: {found}");
+    }
+    // The day is also beside each workout of it.
+    for (way, path, score) in [
+        (Way::Web, "fitness/summary?tz=UTC", "recoveryScore"),
+        (Way::App, "fitness/workouts", "recoveryPercent"),
+        (Way::Web, "feed", "recoveryScore"),
+        (Way::App, "feed", "recoveryPercent"),
+    ] {
+        let found = body(person.get(way, path), 200).await;
+        let items = found["items"].as_array().unwrap().iter();
+        let content = |item: &'_ Value| item.get("content").unwrap_or(item).clone();
+        let scores = items.map(|item| content(item)["whoop"][score].clone());
+        let scores: Vec<Value> = scores.filter(|score| !score.is_null()).collect();
+        assert_eq!(scores, [10, 10], "{path}: {found}");
+    }
+}
+
 /// The website passes over a zone that it does not know, for the stored one. The app says
 /// that it is wrong, on every route.
 async fn requested_zone(person: &Person<'_>, reader: &PgPool) {
@@ -230,6 +300,19 @@ async fn long_search(person: &Person<'_>) {
     assert_eq!(found, json!({"people":[]}));
     let found = body(person.get(Way::App, &format!("people?q={query}")), 200).await;
     assert_eq!(found, json!({"items":[],"nextCursor":null}));
+}
+
+/// Usernames that differ only in case match equally well. They still have one order, and
+/// the same eight of nine are shown.
+async fn same_names(person: &Person<'_>) {
+    let web = body(person.get(Way::Web, "social/search?q=samename"), 200).await;
+    let app = body(person.get(Way::App, "people?q=samename"), 200).await;
+    let expected: Vec<_> = (1..=8).map(|n| format!("twin-{n}")).collect();
+    for list in [&web["people"], &app["items"]] {
+        let list = list.as_array().unwrap();
+        let found: Vec<_> = list.iter().map(|p| &p["user"]["id"]).collect();
+        assert_eq!(json!(found), json!(expected));
+    }
 }
 
 /// What an import lacks counts as 0 in the app, as in the progress on the website.
@@ -317,6 +400,50 @@ async fn assistant(person: &Person<'_>) {
             .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
         let told = request.send().await.unwrap().text().await.unwrap();
         assert!(told.contains(time), "{tool}: {told}");
+    }
+}
+
+/// A task keeps the city of its due date's zone too, and refuses a zone that no phone has.
+async fn due_zone(person: &Person<'_>) {
+    let due = |key: &str, zone: &str| json!({"date":"2026-07-02","time":"09:00",(key):zone});
+    for (sent, kept) in [
+        ("CET", Some("Europe/Brussels")),
+        ("wet", Some("Europe/Lisbon")),
+        ("US/Eastern", Some("US/Eastern")),
+        ("Europe/Oslo", Some("Europe/Oslo")),
+        ("Factory", None),
+        ("Mars/Base", None),
+    ] {
+        let status = |good| if kept.is_some() { good } else { 400 };
+        let add = json!({"content":"Web","due":due("timezone", sent)});
+        let web = person.send(Way::Web, Method::POST, "tasks", add);
+        let web = body(web, status(201)).await;
+        let edit = json!({"due":due("timezone", sent)});
+        let path = "tasks/0dd30000-0000-4000-8000-000000000003";
+        let edited = body(
+            person.send(Way::Web, Method::PATCH, path, edit),
+            status(200),
+        )
+        .await;
+        let status = |good| if kept.is_some() { good } else { 422 };
+        let id = uuid::Uuid::new_v4();
+        let add = json!({"id":id,"title":"App","due":due("timeZone", sent)});
+        let app = person.send(Way::App, Method::POST, "tasks", add);
+        let app = body(app, status(201)).await;
+        if let Some(kept) = kept {
+            for task in [&web["task"], &edited["task"]] {
+                assert_eq!(task["due"]["timezone"], kept, "{sent}");
+                assert_eq!(task["due"]["time"], "09:00");
+            }
+            assert_eq!(app["due"]["timeZone"], kept, "{sent}");
+            assert_eq!(app["due"]["time"], "09:00");
+        } else {
+            for no in [web, edited] {
+                let why = &no["details"]["fieldErrors"]["due"][0];
+                assert_eq!(why, "must be an IANA time zone", "{sent}");
+            }
+            assert_eq!(app["error"]["issues"][0]["path"], "due", "{sent}");
+        }
     }
 }
 

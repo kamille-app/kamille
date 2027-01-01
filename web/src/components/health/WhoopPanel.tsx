@@ -18,7 +18,7 @@ import { formatAppCalendarDate } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 
 type WhoopWorkout = {
-  id: string;
+  id?: string | null;
   sportName: string | null;
   strain: number | null;
   start: string;
@@ -282,9 +282,9 @@ export function WhoopPanel() {
 
       {data.cycles.map((cycle) => {
         const energy = formatKcal(cycle.kilojoule);
-        const workoutNames = cycle.workouts
-          .map((workout) => workout.sportName)
-          .filter((name): name is string => Boolean(name));
+        const workoutNames = cycle.workouts.map(
+          (workout) => workout.sportName || "workout"
+        );
         return (
           <Card key={cycle.id} tone="hero">
             <CardHeader>
