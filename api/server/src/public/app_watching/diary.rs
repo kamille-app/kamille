@@ -2,8 +2,8 @@
 //! stay with the full v1 schema, including errors with per-field diagnostics.
 use super::*;
 use crate::{
-    diary_mutations, js_trim, media_reads, mobile_watching_mutations, not_found, parse_uuid,
-    watch_delete, write_auth::VerifiedWrite,
+    database::BUSY, diary_mutations, js_trim, media_reads, mobile_watching_mutations, not_found,
+    parse_uuid, watch_delete, write_auth::VerifiedWrite,
 };
 use axum::{
     Json,
@@ -229,6 +229,7 @@ async fn present(
                 "This Idempotency-Key belongs to another request.",
             );
         }
+        (StatusCode::SERVICE_UNAVAILABLE, Some(BUSY)) => return Contract::App.busy(Repeat::Safe),
         (StatusCode::OK, None) => {}
         _ => return bad(),
     }

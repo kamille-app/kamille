@@ -1,12 +1,12 @@
 //! The time zone and local day of an account or a request. `input::zones` answers
 //! a request whose zone is wrong.
 use crate::database::{Error, record, scalar};
-use chrono::NaiveDate;
+use chrono::{NaiveDate, NaiveDateTime};
 use kamille_shared::{dates::zone_shape, text::js_trim};
 use sqlx::PgPool;
 
 /// The zone that an account chose, as it is stored.
-async fn stored_zone(pool: &PgPool, user: &str) -> Result<Option<String>, Error> {
+pub async fn stored_zone(pool: &PgPool, user: &str) -> sqlx::Result<Option<String>> {
     let stored: Option<Option<String>> =
         scalar("SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1")
             .bind(user)
@@ -27,6 +27,55 @@ pub async fn account_day(pool: &PgPool, user: &str) -> Result<NaiveDate, Error> 
     .bind(user)
     .fetch_one(pool)
     .await?)
+}
+
+/// The day it is now in a requested zone, or else in that of the account, or else in UTC.
+pub async fn day_in(pool: &PgPool, user: &str, zone: Option<&str>) -> sqlx::Result<NaiveDate> {
+    scalar(
+        "SELECT (statement_timestamp() AT TIME ZONE coalesce(
+            (SELECT name FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
+            (SELECT name FROM pg_catalog.pg_timezone_names z JOIN public.user_preferences p ON lower(z.name)=lower(p.preferences->>'timezone') WHERE p.user_id=$2 LIMIT 1),'UTC'))::date",
+    )
+    .bind(zone)
+    .bind(user)
+    .fetch_one(pool)
+    .await
+}
+
+/// The zone of a request or an account, and the days of two times there, for the bounds
+/// of a range and for what is in it. Nothing for an alias or an unknown zone.
+pub async fn days_of(
+    pool: &PgPool,
+    user: &str,
+    from: NaiveDateTime,
+    to: NaiveDateTime,
+    requested: Option<&str>,
+) -> sqlx::Result<Option<(String, NaiveDate, NaiveDate)>> {
+    if requested.is_some_and(|z| z.len() > 64 || z.contains('\0')) {
+        return Ok(None);
+    }
+    let server = std::env::var("TZ").ok().filter(|s| !s.is_empty());
+    record(
+        "WITH viewer AS (
+            SELECT coalesce($2::text, (SELECT nullif(preferences ->> 'timezone','')
+                FROM user_preferences WHERE user_id=$1), $3::text, 'UTC') AS zone
+         ), valid AS MATERIALIZED (
+            SELECT CASE WHEN upper(zone)='UTC' THEN 'UTC'
+                   WHEN zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/'
+                   THEN (SELECT name FROM pg_timezone_names WHERE lower(name)=lower(zone) LIMIT 1)
+                   END AS name FROM viewer
+         )
+         SELECT name, (($4::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date,
+                      (($5::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date
+         FROM valid WHERE name IS NOT NULL",
+    )
+    .bind(user)
+    .bind(requested)
+    .bind(server)
+    .bind(from)
+    .bind(to)
+    .fetch_optional(pool)
+    .await
 }
 
 /// The name of the requested zone, or nothing if there is no such zone. Without a

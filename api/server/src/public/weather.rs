@@ -1,6 +1,6 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
-use super::{Writer, input::Input};
+use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, settings, web_date};
 use axum::{
     Extension, Json, Router,
@@ -10,6 +10,7 @@ use axum::{
     routing::{get, put},
 };
 use chrono::{NaiveDate, TimeDelta, Utc};
+use kamille_platform::zones;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
@@ -34,8 +35,13 @@ fn writer(w: &Writer) -> Result<&PgPool, ApiError> {
         "Weather unavailable",
     ))
 }
+/// The same change again sets the same place and unit, also when it was saved and
+/// only the answer could not be read.
+fn again(e: ApiError) -> ApiError {
+    e.repeat(Repeat::Safe)
+}
 fn db(e: sqlx::Error) -> ApiError {
-    ApiError::database(e, "Could not save weather")
+    again(ApiError::database(e, "Could not save weather"))
 }
 type Reply = Result<Json<settings::WeatherResponse>, ApiError>;
 async fn save(
@@ -78,10 +84,9 @@ async fn save(
         };
         let lat = coord("latitude", 90.)?;
         let lon = coord("longitude", 180.)?;
-        let today:NaiveDate=sqlx::query_scalar("SELECT (statement_timestamp() AT TIME ZONE coalesce(
-            (SELECT name FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
-            (SELECT name FROM pg_catalog.pg_timezone_names z JOIN public.user_preferences p ON lower(z.name)=lower(p.preferences->>'timezone') WHERE p.user_id=$2 LIMIT 1),'UTC'))::date")
-            .bind(tz.map(js_trim)).bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(db)?;
+        let today = zones::day_in(&pool, &user.id, tz.map(js_trim))
+            .await
+            .map_err(db)?;
         sqlx::query_scalar::<_, Value>(
             "SELECT public.kamille_api_save_weather_place($1,$2,$3,$4,$5,$6,NULL,NULL)",
         )
@@ -107,7 +112,9 @@ async fn save(
             .map_err(db)?;
     }
     tx.commit().await.map_err(db)?;
-    settings::weather(State(pool), Extension(user)).await
+    settings::weather(State(pool), Extension(user))
+        .await
+        .map_err(again)
 }
 async fn clear(
     State(pool): State<PgPool>,
@@ -121,7 +128,9 @@ async fn clear(
         .fetch_one(writer(&w)?)
         .await
         .map_err(db)?;
-    settings::weather(State(pool), Extension(user)).await
+    settings::weather(State(pool), Extension(user))
+        .await
+        .map_err(again)
 }
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]

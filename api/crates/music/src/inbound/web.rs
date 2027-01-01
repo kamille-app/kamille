@@ -6,6 +6,7 @@ use crate::{
         playlists::{LIKED, liked},
         time::cursor,
     },
+    inbound::insights_on,
     outbound::{cache::Cache, reads},
 };
 use axum::{
@@ -63,9 +64,6 @@ async fn open(writer: Writer, user: &str) -> Result<Option<Cache>, ApiError> {
         .ok_or(ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, FAILED))?;
     Cache::load(pool, user).await.map_err(failure)
 }
-fn enabled() -> bool {
-    std::env::var("SPOTIFY_INSIGHTS").as_deref() != Ok("off")
-}
 async fn data(
     State(pool): State<PgPool>,
     Extension(writer): Extension<Writer>,
@@ -119,5 +117,5 @@ async fn data(
     if !cache.current().await.map_err(failure)? {
         return Ok(Json(Value::Null).into_response());
     }
-    Ok(Json(json!({"next":next,"plays":plays,"lists":lists,"likedSongs":liked,"days":cache.days,"insights":enabled()})).into_response())
+    Ok(Json(json!({"next":next,"plays":plays,"lists":lists,"likedSongs":liked,"days":cache.days,"insights":insights_on()})).into_response())
 }

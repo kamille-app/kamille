@@ -149,6 +149,8 @@ fn todoist_error(e: Error) -> Response {
             "Reconnect Todoist to change goals.",
         ),
         Error::Refused => return invalid(true, "", "Todoist doesn't take these goals"),
+        // The key makes a repeat do nothing twice, also in Todoist.
+        Error::Waited => return Contract::App.busy(Repeat::Safe),
         _ => (
             StatusCode::BAD_GATEWAY,
             "todoist_unavailable",

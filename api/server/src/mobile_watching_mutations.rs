@@ -14,7 +14,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::{
-    database::PREPARE, diary_mutations::valid_field, mobile_key, parse_uuid,
+    database::{BUSY, PREPARE, state},
+    diary_mutations::valid_field,
+    mobile_key, parse_uuid,
     write_auth::VerifiedWrite,
 };
 
@@ -102,6 +104,7 @@ fn failure(code: Option<&str>) -> Response {
     let (status, reason) = match code {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -150,8 +153,9 @@ pub(crate) async fn write(
     let Some(cmd) = command(&method, &uri, &body) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_mobile_watching($1,$2,$3,$4,$5,$6,$7)",
@@ -169,7 +173,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }
@@ -255,5 +259,23 @@ mod tests {
         );
         assert!(ok(&entry, json!({"code":"id_taken","id":ID})).is_none());
         assert!(ok(&entry, json!({"code":"import_running"})).is_none());
+    }
+
+    #[tokio::test]
+    async fn no_free_connection_is_busy() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(50))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let verified = Extension(VerifiedWrite {
+            user_id: "fixture".into(),
+            operation_id: Uuid::new_v4(),
+        });
+        let data = json!({"id":NEW,"titleId":ID,"watchedOn":null,"review":null,"tags":[]});
+        let body = json!({"data":data,"key":NEW,"hash":"a9".repeat(32)}).to_string();
+        let uri = Uri::from_static("/api/v1/watching/diary?version=9");
+        let reply = write(State(pool), verified, Method::POST, uri, body.into()).await;
+        assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
     }
 }

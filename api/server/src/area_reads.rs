@@ -14,12 +14,10 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
-    ApiError, User,
-    database::PREPARE,
-    pagination::param,
-    stats_period::Range,
-    web_analytics::{calendar, instant},
+    ApiError, User, database::PREPARE, pagination::param, stats_period::Range,
+    web_analytics::instant,
 };
+use kamille_platform::zones;
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/analytics/areas", get(areas))
@@ -45,7 +43,7 @@ async fn areas(
     }
     let failed = |e| ApiError::database(e, "Failed to load analytics");
     let owner = &user.id;
-    let Some((zone, start, end)) = calendar(&pool, owner, from, to, get("tz"))
+    let Some((zone, start, end)) = zones::days_of(&pool, owner, from, to, get("tz"))
         .await
         .map_err(failed)?
     else {

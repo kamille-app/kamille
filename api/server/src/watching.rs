@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User, query_number};
+use kamille_platform::preferences::{self, Shared};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -32,11 +33,10 @@ async fn sharing(
 }
 
 pub(crate) async fn sharing_of(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
+    let default = preferences::default_visibility(pool, user, Shared::Watching).await?;
     sqlx::query_scalar(
         "SELECT jsonb_build_object(
-            'defaultVisibility', COALESCE((
-                SELECT watching_visibility FROM user_social_settings WHERE user_id = $1
-            ), 'private'),
+            'defaultVisibility', $2::text,
             'counts', jsonb_build_object(
                 'public', count(*) FILTER (WHERE visibility = 'public'),
                 'followers', count(*) FILTER (WHERE visibility = 'followers'),
@@ -47,6 +47,7 @@ pub(crate) async fn sharing_of(pool: &PgPool, user: &str) -> Result<Value, sqlx:
          WHERE user_id = $1 AND deleted_at IS NULL",
     )
     .bind(user)
+    .bind(default)
     .persistent(*crate::database::PREPARE)
     .fetch_one(pool)
     .await

@@ -1,6 +1,10 @@
 use super::super::fitness::decimal;
 use super::*;
 use crate::js_trim;
+use kamille_platform::{
+    connections::{self, ConnectionSwitch},
+    database::Error,
+};
 
 mod checkins;
 mod drafts;
@@ -679,21 +683,13 @@ async fn preferences<const K: bool, const B: bool>(
     })?;
     let replayed = r["replayed"].as_bool().ok_or_else(failed)?;
     if !replayed && let Some(enabled) = hevy {
-        let saved: Value = sqlx::query_scalar(
-            "SELECT public.kamille_api_write_integration_switch($1,$2,'hevy',$3)",
-        )
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .bind(enabled)
-        .persistent(*PREPARE)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(|e| crate::ApiError::mobile(e).into_response())?;
-        if saved["code"] == "not_connected" {
-            return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":"not_connected","message":"Hevy is not connected.","details":{"service":"hevy"}}}))).into_response());
-        }
-        if saved["enabled"] != enabled {
-            return Err(failed());
+        match connections::switch(&mut *tx, &user.id, ConnectionSwitch::Hevy, enabled).await {
+            Ok(true) => {}
+            Ok(false) => {
+                return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":"not_connected","message":"Hevy is not connected.","details":{"service":"hevy"}}}))).into_response());
+            }
+            Err(Error::Unusable) => return Err(failed()),
+            Err(e) => return Err(crate::ApiError::mobile(e).into_response()),
         }
     }
     tx.commit().await.map_err(lost)?;

@@ -132,14 +132,21 @@ pub fn router(
         proxies: Arc::new(network::Proxies::load()?),
     };
     let web = Router::new()
-        .route("/api/streak", get(streak::read))
+        .route(
+            "/api/streak",
+            get(streak::read).route_layer(middleware::from_fn(reads::<false>)),
+        )
         .route(
             "/api/integrations/strava/stored",
             get(crate::stored_reads::stored_strava),
         )
         .merge(uploads::routes())
         .merge(picture_changes::routes())
-        .merge(media::routes().layer(Extension(pool.clone())))
+        .merge(
+            media::routes()
+                .layer(Extension(pool.clone()))
+                .route_layer(middleware::from_fn(reads::<false>)),
+        )
         .merge(features::web())
         // fitness
         .merge(fitness::routes())
@@ -170,9 +177,13 @@ pub fn router(
         // identity
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         // The server itself
-        .merge(week::routes())
+        .merge(week::routes().route_layer(middleware::from_fn(reads::<false>)))
         // health
-        .merge(weather::routes())
+        .merge(
+            weather::routes()
+                .route("/api/settings/weather", get(settings::weather))
+                .route_layer(middleware::from_fn(reads::<false>)),
+        )
         // The server itself
         .route(
             "/api/notifications/read",
@@ -197,8 +208,6 @@ pub fn router(
             "/api/fitness/preferences",
             get(settings::fitness).post(preferences::fitness),
         )
-        // health
-        .route("/api/settings/weather", get(settings::weather))
         // The server itself
         .route(
             "/api/settings/notifications",
@@ -233,7 +242,7 @@ pub fn router(
                 .route_layer(middleware::from_fn(reads::<true>)),
         )
         // books
-        .merge(app_books::routes())
+        .merge(app_books::routes().route_layer(middleware::from_fn(reads::<true>)))
         // connections
         .merge(app_connections::routes())
         // fitness
@@ -248,7 +257,7 @@ pub fn router(
         // productivity
         .merge(app_tasks::routes())
         // watching
-        .merge(app_watching::routes())
+        .merge(app_watching::routes().route_layer(middleware::from_fn(reads::<true>)))
         // fitness
         .route(
             "/api/v1/fitness/preferences",
@@ -315,7 +324,11 @@ pub fn router(
     })
 }
 
-/// A read saves nothing. So when the database was busy, it can be sent again.
+/// A GET here can be sent again without harm when the database was busy. Some do
+/// save something, such as empty settings, newer details of a film or a longer
+/// session, but twice is the same as once. Do not put a GET under this that
+/// completes a sign-in or a connection. It also replaces what a handler says itself, so a
+/// GET that has to say `CheckFirst` must stay outside.
 async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
     let read = request.method().is_safe();
     let reply = next.run(request).await;

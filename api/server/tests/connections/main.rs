@@ -1,0 +1,280 @@
+//! Syncing and disconnecting every service except Google Calendar, with the
+//! program, the workers and the database logins of a complete installation. One
+//! local server answers for the services. Every other request ends at a proxy that
+//! counts it. `api/parity/ci.sh` prepares the empty database.
+#![cfg(feature = "queue-rehearsal")]
+mod site;
+use serde_json::{Value, json};
+use site::{SERVICES, Site, difference};
+use std::time::{Duration, Instant};
+
+/// What the privacy page and docs/integrations.md promise for each service: the
+/// rows that go or change, and what the service itself is asked for.
+fn promised(who: &str, service: &str) -> (Vec<&'static str>, Vec<String>) {
+    let (rows, asked): (&[&str], &[&str]) = match service {
+        "github" => (
+            &[
+                "- feed_update_comment_likes",
+                "- feed_update_comments",
+                "- feed_update_likes",
+                "- github_activity",
+                "- github_pull_requests",
+                "- github_repositories",
+                "- integration_credentials",
+                "- integration_sync_state",
+                // The choice stays, the name does not.
+                r#"~ integration_accounts {"external_account_id":null,"settings":{"shareTotals":false},"status":"revoked"}"#,
+            ],
+            &["DELETE api.github.com/applications/synthetic-id/grant access by the app"],
+        ),
+        // The copied books stay.
+        "hardcover" => (
+            &[
+                "- integration_credentials",
+                "- integration_sync_state",
+                r#"~ integration_accounts {"status":"revoked"}"#,
+            ],
+            &["POST api.hardcover.app/oauth2/revoke access by the app"],
+        ),
+        // So do copied workouts and measurements, but nothing more is sent.
+        "hevy" => (
+            &[
+                "- integration_credentials",
+                "- integration_sync_state",
+                r#"~ hevy_workout_exports {"permanent":true,"status":"cancelled"}"#,
+                r#"~ integration_accounts {"status":"revoked"}"#,
+            ],
+            &[],
+        ),
+        "spotify" => (
+            &[
+                "- feed_update_comment_likes",
+                "- feed_update_comments",
+                "- feed_update_likes",
+                "- integration_accounts",
+                "- integration_credentials",
+                "- integration_sync_runs",
+                "- integration_sync_state",
+                "- spotify_feed_settings",
+                "- spotify_items",
+                "- spotify_liked_songs_feed",
+                "- spotify_list_entries",
+                "- spotify_play_sources",
+                "- spotify_playlist_additions",
+                "- spotify_playlist_owners",
+                "- spotify_playlist_reads",
+                "- spotify_playlist_snapshots",
+                "- spotify_playlist_tracks",
+                "- spotify_playlist_updates",
+                "- spotify_plays",
+            ],
+            &[],
+        ),
+        "strava" => (
+            &[
+                "+ storage_erasures x2",
+                "- activities x2",
+                "- activity_comments",
+                "- activity_likes",
+                "- activity_sets",
+                "- integration_credentials",
+                "- integration_sync_state",
+                "- notifications",
+                "- strava_activities x2",
+                "- strava_activity_comments x2",
+                "- strava_activity_kudos x2",
+                "- strava_activity_photos",
+                r#"~ integration_accounts {"external_account_id":null,"status":"revoked"}"#,
+                r#"~ storage_files {"deleted_at":"now","deleted_reason":"strava_erased"} x2"#,
+            ],
+            &[
+                "POST www.strava.com/oauth/token refresh by the app",
+                "POST www.strava.com/oauth/deauthorize access",
+            ],
+        ),
+        // The copied tasks and comments stay. The phone app reads the comments again.
+        "todoist" => (
+            &[
+                "+ task_sync_log",
+                "- integration_credentials",
+                "- integration_sync_state",
+                r#"~ integration_accounts {"status":"revoked"}"#,
+            ],
+            &["POST api.todoist.com/api/v1/revoke access by the app"],
+        ),
+        "whoop" => (
+            &[
+                "- fitness_progress_entries",
+                "- fitness_progress_measurements",
+                "- integration_credentials",
+                "- integration_sync_state",
+                "- whoop_cycles",
+                r#"~ integration_accounts {"external_account_id":null,"status":"revoked"}"#,
+            ],
+            &[
+                "POST api.prod.whoop.com/oauth/oauth2/token refresh by the app",
+                "DELETE api.prod.whoop.com/developer/v2/user/access access",
+            ],
+        ),
+        // No account leads to the samples any more. The daily job erases them.
+        "apple-health" => (&[r#"~ apple_health_connections {"user_id":null}"#], &[]),
+        _ => unreachable!(),
+    };
+    // Strava and Whoop take the token of a person, which has run out for `app`.
+    let asked = asked
+        .iter()
+        .filter(|line| who == "app" || !line.contains(" refresh "))
+        .map(|line| {
+            let renewed = who == "app" && line.ends_with(" access");
+            let line = if renewed {
+                line.replace(" access", " renewed")
+            } else {
+                (*line).into()
+            };
+            for kind in [" access", " renewed", " refresh"] {
+                if let Some((route, by)) = line.rsplit_once(kind) {
+                    return format!("{route} {who}-{service}-{}{by}", kind.trim());
+                }
+            }
+            unreachable!()
+        })
+        .collect();
+    (rows.to_vec(), asked)
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn a_sync_is_one_job() {
+    let site = Site::start(false).await;
+    assert_eq!(site.jobs().await, []);
+    for service in SERVICES {
+        let route = format!("POST /api/integrations/{service}/sync");
+        assert_eq!(site.ask("nobody", &route).await.0, 401, "{service}");
+        let before = site.jobs().await;
+        let (status, _, body) = site.ask("web", &route).await;
+        assert_eq!((status, body), (202, json!({"runId":null})), "{service}");
+        let queued = site.jobs().await;
+        assert_eq!(queued.len(), before.len() + 1, "{service}");
+        let job = queued.iter().find(|job| !before.contains(job)).unwrap();
+        assert_eq!(
+            (job.0.as_str(), job.1.as_str(), job.2.as_str()),
+            ("web", service, "manual")
+        );
+        // Pressed again, it is still that one.
+        let (status, headers, _) = site.ask("web", &route).await;
+        assert_eq!(status, 429, "{service}");
+        let wait: u32 = headers["retry-after"].to_str().unwrap().parse().unwrap();
+        assert!((1..=60).contains(&wait), "{service} {wait}");
+        assert_eq!(site.jobs().await, queued, "{service}");
+    }
+    let web = site.jobs().await;
+    // The app waits for a while for the result, which no worker brings here.
+    let routes = SERVICES.map(|service| format!("POST /api/v1/connections/{service}/sync"));
+    let waiting = routes
+        .each_ref()
+        .map(|r| tokio::spawn(site.request("app", r).send()));
+    for (service, reply) in SERVICES.into_iter().zip(waiting) {
+        let reply = reply.await.unwrap().unwrap();
+        assert_eq!(reply.status(), 200, "{service}");
+        let body: Value = reply.json().await.unwrap();
+        assert_eq!(body["connection"]["service"], service);
+        assert_eq!(body["connection"]["isSyncing"], true, "{service}");
+    }
+    let all = site.jobs().await;
+    let (app, rest): (Vec<_>, Vec<_>) = all.iter().cloned().partition(|job| job.0 == "app");
+    assert_eq!(rest, web);
+    let services: Vec<_> = app
+        .iter()
+        .map(|job| (job.1.as_str(), job.2.as_str()))
+        .collect();
+    assert_eq!(services, SERVICES.map(|service| (service, "manual")));
+    for route in &routes {
+        assert_eq!(site.ask("app", route).await.0, 429, "{route}");
+    }
+    assert_eq!(site.jobs().await, all);
+    assert_eq!(site.outside.take(), [""; 0]);
+    assert_eq!(*site.lost.lock().unwrap(), 0);
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn a_disconnect_removes_what_is_promised() {
+    let site = Site::start(true).await;
+    let mut before = site.rows().await;
+    for who in ["web", "app"] {
+        for service in SERVICES.into_iter().chain(["apple-health"]) {
+            let route = match (who, service) {
+                ("web", "apple-health") => "DELETE /api/integrations/apple-health".into(),
+                ("web", "whoop") => "POST /api/integrations/whoop/disconnect".into(),
+                ("web", _) => format!("POST /api/integrations/disconnect/{service}"),
+                (_, "apple-health") => "DELETE /api/v1/apple-health".into(),
+                (_, "hevy" | "strava" | "whoop") => {
+                    format!("DELETE /api/v1/fitness/connections/{service}")
+                }
+                _ => format!("DELETE /api/v1/connections/{service}"),
+            };
+            let (status, _, body) = site.ask(who, &route).await;
+            let answer = match (who, service) {
+                ("app", _) => (204, Value::Null),
+                (_, "whoop") => (200, json!({"ok":true})),
+                (_, "strava") => (
+                    200,
+                    json!({"disconnected":true,"erased":{"activities":2,"files":2}}),
+                ),
+                _ => (200, json!({"disconnected":true})),
+            };
+            assert_eq!((status, body), answer, "{who} {service}");
+            let (rows, asked) = promised(who, service);
+            // Some services are asked after the answer.
+            let until = Instant::now() + Duration::from_secs(30);
+            let mut seen = vec![];
+            let after = loop {
+                let after = site.rows().await;
+                seen.append(&mut site.outside.take());
+                let changed = difference(who, &before, &after);
+                if changed == rows && seen == asked {
+                    break after;
+                }
+                if Instant::now() > until {
+                    assert_eq!(changed, rows, "{who} {service}");
+                    assert_eq!(seen, asked, "{who} {service}");
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            };
+            before = after;
+            if service != "apple-health" {
+                let route = match who {
+                    "web" => format!("POST /api/integrations/{service}/sync"),
+                    _ => format!("POST /api/v1/connections/{service}/sync"),
+                };
+                let expected = if who == "web" { 400 } else { 409 };
+                assert_eq!(site.ask(who, &route).await.0, expected, "{who} {service}");
+            }
+        }
+        let files: Vec<(Vec<String>, String)> = sqlx::query_as("SELECT keys,reason FROM public.storage_erasures e JOIN public.storage_files f ON f.id=e.file_id WHERE f.user_id=$1 ORDER BY 1")
+            .bind(who)
+            .fetch_all(&site.owner)
+            .await
+            .unwrap();
+        let file = |names: &[&str]| {
+            let keys = names.iter().map(|name| format!("{who}/{name}")).collect();
+            (keys, "strava_erased".to_owned())
+        };
+        assert_eq!(
+            files,
+            [
+                file(&["strava-1.jpg", "thumb.webp"]),
+                file(&["strava-2.jpg"])
+            ]
+        );
+    }
+    // Nothing came later, and no request or job is left.
+    assert_eq!(site.rows().await, before);
+    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM public.kamille_api_provider_jobs")
+        .fetch_one(&site.owner)
+        .await
+        .unwrap();
+    assert_eq!(left, 0);
+    assert_eq!(site.outside.take(), [""; 0]);
+    assert_eq!(*site.lost.lock().unwrap(), 0);
+}

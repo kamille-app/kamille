@@ -19,6 +19,7 @@ use crate::{
     pagination::{page_value, param},
     time_filter, viewer_zone,
 };
+use kamille_platform::zones;
 
 type Params = Vec<(String, String)>;
 type Counts = BTreeMap<NaiveDate, i64>;
@@ -225,15 +226,7 @@ pub(crate) async fn summary(
     ) else {
         return Err(ApiError::Web(StatusCode::BAD_REQUEST, "Invalid date range"));
     };
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM user_preferences WHERE user_id=$1",
-    )
-    .bind(&user.id)
-    .persistent(*PREPARE)
-    .fetch_optional(&pool)
-    .await
-    .map_err(failed)?
-    .flatten();
+    let stored = zones::stored_zone(&pool, &user.id).await.map_err(failed)?;
     let zone = viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
         .await
         .map_err(failed)?;
