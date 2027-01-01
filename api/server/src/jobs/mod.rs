@@ -305,13 +305,8 @@ async fn report_failure(db: &PgPool, job: &Job, error: &bullmq::Error) {
     {
         return;
     }
-    let name = job.name();
-    let safe = if schedules::listed(name) {
-        name
-    } else {
-        "unknown"
-    };
-    record_problem(db, safe).await;
+    let name = schedules::listed(job.name()).unwrap_or("unknown");
+    record_problem(db, name).await;
 }
 
 pub struct Runtime {

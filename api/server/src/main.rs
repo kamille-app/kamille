@@ -24,7 +24,6 @@ mod writer_db;
 mod connection_reads;
 mod integration_directory;
 mod oauth_redirect;
-mod removal_mutations;
 mod sync_history;
 
 // books
@@ -147,6 +146,7 @@ mod about;
 mod account;
 mod account_links;
 mod deletion_status;
+mod removal_mutations;
 
 // Every module reaches these through the crate root.
 pub(crate) use kamille_platform::{

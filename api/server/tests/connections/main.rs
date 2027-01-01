@@ -2,9 +2,11 @@
 //! Calendar, with the program, the workers and the database logins of a complete
 //! installation. One local server answers for the services. Every other request ends
 //! at a proxy that counts it. `api/parity/ci.sh` prepares the empty database.
-//! The pictures of the phone app are in `uploads.rs`, because they need the same program.
+//! The pictures of the phone app are in `uploads.rs` and the search for films in `films.rs`,
+//! because they need the same program.
 #![cfg(feature = "queue-rehearsal")]
 mod callbacks;
+mod films;
 mod site;
 mod uploads;
 use serde_json::{Value, json};

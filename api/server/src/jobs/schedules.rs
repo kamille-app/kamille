@@ -72,9 +72,10 @@ pub fn native(name: &str) -> bool {
     jobs.any(|job| job.name == name && job.queue == "kamille" && job.schedule.is_some())
 }
 
-/// Whether this is a job at all. A name from a queue can be anything.
-pub(super) fn listed(name: &str) -> bool {
-    definitions().iter().any(|job| job.name == name)
+/// The name of a job as the list has it. One from a queue can be anything.
+pub(super) fn listed(name: &str) -> Option<&'static str> {
+    let mut jobs = definitions().iter().map(|job| job.name.as_str());
+    jobs.find(|listed| *listed == name)
 }
 
 pub async fn connect(name: &str, conn: &RedisConnectionOptions) -> bullmq::Result<Queue> {

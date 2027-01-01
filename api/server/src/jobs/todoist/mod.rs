@@ -1,3 +1,4 @@
+pub(super) mod connection;
 mod pull;
 mod push;
 const KINDS: [&str; 5] = ["project", "label", "filter", "section", "task"];

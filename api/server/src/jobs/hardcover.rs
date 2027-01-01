@@ -1,6 +1,7 @@
 //! Public metadata only. No reading entries, linked account tokens or
 //! provider response bodies are ever sent to BullMQ or written to logs.
 pub(super) mod account;
+pub(super) mod connection;
 pub(super) mod interactive;
 pub(super) mod library;
 

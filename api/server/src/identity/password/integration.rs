@@ -1,5 +1,7 @@
 //! Runs only against the disposable parity cluster, through the restricted
 //! auth login. Every test has its own slots, so they can run side by side.
+//! Nothing here depends on how fast a hash is: a wait for a slot ends when the
+//! test says so, and a window in which requests count stays open.
 use super::*;
 use crate::identity::{CookieName, Router, operator, random_token};
 use axum::{
@@ -9,7 +11,7 @@ use axum::{
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::PgPool;
-use std::{sync::atomic::Ordering::SeqCst, time::Instant};
+use std::{net::Ipv6Addr, sync::atomic::Ordering::SeqCst, time::Instant};
 use tower::ServiceExt;
 
 const ORIGIN: &str = "http://127.0.0.1:58081";
@@ -39,7 +41,7 @@ impl Service {
             .await
             .unwrap();
         let secret = std::env::var("AUTH_PARITY_SECRET").unwrap();
-        let slots: &'static HashSlots = Box::leak(Box::new(HashSlots::new()));
+        let slots = HashSlots::by_hand();
         let identity = || {
             let mut auth =
                 Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
@@ -77,7 +79,7 @@ impl Service {
             request = request.header("cookie", cookie).header("origin", ORIGIN);
         }
         let request = request.body(Body::from(body.to_string())).unwrap();
-        let response = self.app.clone().oneshot(request).await.unwrap();
+        let response = unhurried(self.app.clone().oneshot(request)).await.unwrap();
         let (parts, body) = response.into_parts();
         let bytes = to_bytes(body, 65536).await.unwrap();
         let body = serde_json::from_slice(&bytes).unwrap();
@@ -147,6 +149,73 @@ impl Service {
     fn hashes(&self) -> usize {
         self.slots.hashes.load(SeqCst)
     }
+
+    /// Opens an empty window for an hour, before the first request that counts in it.
+    async fn open_window(&self, bucket: &str, network: &str) {
+        sqlx::query(
+            "INSERT INTO public.verification(id,identifier,value,expires_at,created_at,updated_at)
+             VALUES($1,'auth-ip','0',timezone('utc',now())+interval '1 hour',
+                    timezone('utc',now()),timezone('utc',now()))
+             ON CONFLICT (id) DO UPDATE SET value=excluded.value,expires_at=excluded.expires_at",
+        )
+        .bind(self.auth.window_key(bucket, network))
+        .execute(&self.pool)
+        .await
+        .unwrap();
+    }
+
+    /// Opens every window of these sites.
+    async fn open_sites(&self, sites: [u16; 2]) {
+        for site in sites {
+            // How the server names the networks that it counts together.
+            let ip = Ipv6Addr::new(0x2001, 0xdb8, site, 0, 0, 0, 0, 0);
+            for bucket in [
+                "known-sign-in",
+                "/api/auth/sign-in/email",
+                "/api/auth/reset-password",
+            ] {
+                self.open_window(bucket, &format!("{ip}/48")).await;
+            }
+        }
+    }
+
+    /// Signs in from all these networks at once. When everybody has an answer or
+    /// is in the line of strangers, the wait is over for those in line.
+    async fn sign_in_from(&self, email: &str, ips: Vec<String>) -> Vec<u16> {
+        let all = ips.len();
+        let mut requests = tokio::task::JoinSet::new();
+        for ip in ips {
+            let (service, email) = (self.clone(), email.to_owned());
+            requests.spawn(async move {
+                let body = json!({"email":email,"password":PASSWORD});
+                service.post(SIGN_IN, &ip, body).await.0
+            });
+        }
+        let mut statuses = Vec::new();
+        unhurried(async {
+            loop {
+                while let Some(answer) = requests.try_join_next() {
+                    statuses.push(answer.unwrap());
+                }
+                if statuses.len() + self.slots.strangers_in_line() == all {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await;
+        self.slots.end_wait();
+        statuses.extend(requests.join_all().await);
+        statuses.sort_unstable();
+        statuses
+    }
+}
+
+/// Two sites that no other test of this run uses. There are few of them, so two
+/// random ones would sometimes be the same.
+fn sites(test: u16) -> [u16; 2] {
+    static FIRST: std::sync::LazyLock<u16> = std::sync::LazyLock::new(rand::random);
+    [0, 1].map(|n| FIRST.wrapping_add(2 * test + n))
 }
 
 fn network() -> String {
@@ -167,11 +236,11 @@ async fn sign_ins_wait_for_a_slot() {
     assert_eq!([a.0, b.0, c.0], [200; 3]);
 
     // A network this account signed in from is served while the open slot is
-    // taken. Another one is refused after the wait, whoever it asks for.
+    // taken, without a wait that has to end.
     let taken = service.slots.take(Caller::Stranger).await.unwrap();
-    let start = Instant::now();
     assert_eq!(service.sign_in(&ips[0], PASSWORD).await.0, 200);
-    assert!(start.elapsed() < LONGEST_WAIT);
+    // Another one is refused after the real wait, whoever it asks for.
+    service.slots.by_hand.store(false, SeqCst);
     let elsewhere = [network(), network()];
     let missing = json!({"email":format!("no-{}", service.email),"password":PASSWORD});
     let start = Instant::now();
@@ -183,6 +252,7 @@ async fn sign_ins_wait_for_a_slot() {
     assert_eq!(existing.0, 503);
     assert_eq!(existing.1["code"], "AUTH_UNAVAILABLE");
     assert_eq!(existing, missing);
+    service.slots.by_hand.store(true, SeqCst);
     drop(taken);
     assert_eq!(service.sign_in(&elsewhere[0], PASSWORD).await.0, 200);
 }
@@ -193,26 +263,35 @@ async fn only_checked_passwords_count() {
     let service = Service::start().await;
     let taken = service.slots.take(Caller::Stranger).await.unwrap();
     // More than the tries an account has before its first wait.
-    let mut refused = tokio::task::JoinSet::new();
-    for _ in 0..10 {
-        let service = service.clone();
-        refused.spawn(async move { service.sign_in(&network(), PASSWORD).await.0 });
-    }
-    assert_eq!(refused.join_all().await, [503; 10]);
+    let ips = (0..10).map(|_| network()).collect();
+    let refused = service.sign_in_from(&service.email, ips).await;
+    assert_eq!(refused, [503; 10]);
     drop(taken);
     let ips = [network(), network(), network()];
     for ip in [0, 0, 0, 1, 1].map(|i: usize| &ips[i]) {
         let (status, _) = service.sign_in(ip, "not the password").await;
         assert_eq!(status, 401);
     }
+    // That started a wait of five seconds. Make it an hour longer.
+    let hour = 3600;
+    let until: i64 = sqlx::query_scalar(
+        "UPDATE public.verification SET value=jsonb_set(value::jsonb,'{until}',
+           to_jsonb((value::jsonb->>'until')::bigint+1000*$2::bigint))::text
+         WHERE id=$1 RETURNING (value::jsonb->>'until')::bigint",
+    )
+    .bind(service.auth.try_key("email", &service.email))
+    .bind(hour)
+    .fetch_one(&service.pool)
+    .await
+    .unwrap();
+    assert!(until > 1000 * hour, "no wait was running");
     // A running wait is told at once, and needs no slot.
     let _open = service.slots.take(Caller::Stranger).await.unwrap();
-    let start = Instant::now();
     let (status, body) = service.sign_in(&ips[2], PASSWORD).await;
-    assert!(start.elapsed() < LONGEST_WAIT);
     assert_eq!(status, 429);
     assert_eq!(body["code"], "TOO_MANY_WRONG_PASSWORDS");
-    assert!((1..=5).contains(&body["retryAfter"].as_i64().unwrap()));
+    let seconds = body["retryAfter"].as_i64().unwrap();
+    assert!((1..=hour + 5).contains(&seconds), "{seconds}");
 }
 
 #[tokio::test]
@@ -234,7 +313,7 @@ async fn a_try_counts_before_its_hash_starts() {
         let service = service.clone();
         async move { service.sign_in(&network(), "wrong").await.0 }
     });
-    tokio::time::timeout(Duration::from_secs(10), async {
+    unhurried(async {
         while !sqlx::query_scalar::<_, bool>(
             "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid)))",
         )
@@ -246,8 +325,7 @@ async fn a_try_counts_before_its_hash_starts() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     })
-    .await
-    .expect("the sign-in waits for the count");
+    .await;
     assert_eq!(service.hashes(), before);
     held.rollback().await.unwrap();
     assert_eq!(request.await.unwrap(), 401);
@@ -269,17 +347,15 @@ async fn sessions_and_proofs_use_the_kept_slot() {
     let headers = HeaderMap::from_iter([(header::COOKIE, session.parse().unwrap())]);
     let current = service.auth.web_session(&headers).await.unwrap().unwrap();
     let before = service.hashes();
-    let outcome = service
-        .auth
-        .erase_self(
-            headers,
-            &current.user_id,
-            &current.session_id,
-            &service.name,
-            "wrong",
-        )
-        .await
-        .unwrap();
+    let outcome = unhurried(service.auth.erase_self(
+        headers,
+        &current.user_id,
+        &current.session_id,
+        &service.name,
+        "wrong",
+    ))
+    .await
+    .unwrap();
     assert_eq!(outcome.status(), 403);
     assert_eq!(service.hashes(), before + 1);
 
@@ -337,8 +413,8 @@ async fn a_link_or_proof_allows_a_few_passwords() {
 #[ignore = "requires api/parity/ci.sh disposable database"]
 async fn ipv6_sites_have_their_own_window() {
     let service = Service::start().await;
-    let [a, b] = rand::random::<[u16; 2]>();
-    let b = b ^ u16::from(a == b);
+    let [a, b] = sites(0);
+    service.open_sites([a, b]).await;
     let v6 = |site: u16, network: u16| format!("2001:db8:{site:x}:{network:x}::1");
     // A request without a valid link counts too.
     let reset = |ip: String| {
@@ -378,11 +454,11 @@ async fn ipv6_sites_have_their_own_window() {
 #[ignore = "requires api/parity/ci.sh disposable database"]
 async fn known_sign_ins_share_the_kept_slot() {
     let service = Service::start().await;
-    let [a, b] = rand::random::<[u16; 2]>();
-    let b = b ^ u16::from(a == b);
+    let [a, b] = sites(1);
+    service.open_sites([a, b]).await;
     // Written like the server does, or the network would not be known.
     let v6 = |site: u16, network: usize| {
-        let ip = std::net::Ipv6Addr::new(0x2001, 0xdb8, site, network as u16, 0, 0, 0, 0);
+        let ip = Ipv6Addr::new(0x2001, 0xdb8, site, network as u16, 0, 0, 0, 0);
         ip.to_string()
     };
     let known = |email: String, ips: Vec<String>| {
@@ -399,28 +475,14 @@ async fn known_sign_ins_share_the_kept_slot() {
             tx.commit().await.unwrap();
         }
     };
-    let all = |email: &str, ips: Vec<String>| {
-        let mut requests = tokio::task::JoinSet::new();
-        for ip in ips {
-            let (service, email) = (service.clone(), email.to_owned());
-            requests.spawn(async move {
-                let body = json!({"email":email,"password":PASSWORD});
-                service.post(SIGN_IN, &ip, body).await.0
-            });
-        }
-        async move {
-            let mut statuses = requests.join_all().await;
-            statuses.sort_unstable();
-            statuses
-        }
-    };
     // Only the kept slot is free, so a sign-in succeeds only as a known one.
     let _open = service.slots.take(Caller::Stranger).await.unwrap();
 
     // One address from many networks it knows, all in one site.
     let ips: Vec<_> = (0..35).map(|network| v6(a, network)).collect();
     known(service.email.clone(), ips.clone()).await;
-    let statuses = all(&service.email, ips).await;
+    service.open_window("known-sign-in", &service.email).await;
+    let statuses = service.sign_in_from(&service.email, ips).await;
     assert_eq!(statuses, [vec![200; 10], vec![503; 25]].concat());
 
     // Other addresses still have the kept slot, up to the part of their site.
@@ -436,17 +498,16 @@ async fn known_sign_ins_share_the_kept_slot() {
         others.push((email, ips));
     }
     for (email, ips) in &others {
-        assert_eq!(all(email, ips.clone()).await, vec![200; 10]);
+        let statuses = service.sign_in_from(email, ips.clone()).await;
+        assert_eq!(statuses, [200; 10]);
     }
-    known(format!("no-{}", service.email), vec![v6(b, 999)]).await;
-    let last = json!({"email":format!("no-{}", service.email),"password":PASSWORD});
-    assert_eq!(
-        service.post(SIGN_IN, &v6(b, 999), last.clone()).await.0,
-        503
-    );
+    let missing = format!("no-{}", service.email);
+    known(missing.clone(), vec![v6(b, 999)]).await;
+    let statuses = service.sign_in_from(&missing, vec![v6(b, 999)]).await;
+    assert_eq!(statuses, [503]);
     // IPv4 has no site, so the same address is only counted by itself there.
     let ip = network();
-    known(format!("no-{}", service.email), vec![ip.clone()]).await;
-    assert_eq!(service.post(SIGN_IN, &ip, last).await.0, 401);
+    known(missing.clone(), vec![ip.clone()]).await;
+    assert_eq!(service.sign_in_from(&missing, vec![ip]).await, [401]);
 }
 const TOO_MANY: &str = "Too many requests. Please try again in 10 seconds.";

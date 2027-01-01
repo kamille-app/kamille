@@ -5,7 +5,7 @@ use bullmq::{
     options::{DeduplicationOptions, RedisConnectionOptions},
     types::{BackoffStrategy, RemoveOnFinish},
 };
-use serde_json::json;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{future::Future, time::Duration};
 use tokio::{sync::oneshot, task::JoinHandle};
@@ -119,7 +119,7 @@ impl Pump {
     pub(super) fn library_connection(db: PgPool) -> Self {
         Self::new("library-connection", 500, move || {
             let db = db.clone();
-            async move { super::library_connection::drain(&db).await }
+            async move { super::library_connection::drain(&db, exchange, revoke).await }
         })
     }
     pub(super) fn spotify_account(db: PgPool) -> Self {
@@ -212,6 +212,22 @@ impl Pump {
             let q = q.clone();
             async move { drain_badges(&db, Some(&q)).await }
         })
+    }
+}
+
+/// Each service is asked by the feature that it belongs to.
+async fn exchange(service: String, data: Value) -> Option<Value> {
+    match service.as_str() {
+        "hardcover" => super::hardcover::connection::exchange(&data).await,
+        "todoist" => super::todoist::connection::exchange(&data).await,
+        _ => None,
+    }
+}
+async fn revoke(service: String, access: String) -> Option<()> {
+    match service.as_str() {
+        "hardcover" => super::hardcover::connection::revoke(&access).await,
+        "todoist" => super::todoist::connection::revoke(&access).await,
+        _ => None,
     }
 }
 
@@ -495,7 +511,7 @@ impl Pump {
                     return Ok(false);
                 }
                 let next = |lease: Option<Uuid>| {
-                    sqlx::query_scalar::<_, Option<serde_json::Value>>(
+                    sqlx::query_scalar::<_, Option<Value>>(
                         "SELECT public.kamille_worker_import_dispatch($1,$2,$3)",
                     )
                     .bind(books)
