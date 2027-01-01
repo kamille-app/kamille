@@ -252,15 +252,14 @@ impl<'a> Answers<'a> {
             .push(json!({"request":name,"status":status,"headers":headers,"body":body}));
     }
 
-    /// What a server behind the proxy of `trap` asked, and how often. In this build the
-    /// address of a public service is one of this machine, where nothing answers.
+    /// What a server behind `trap` asked, and how often. `trap` stands in for the public
+    /// services too, and there the path begins with the name of the service.
     pub fn outside(&mut self, asked: &Mutex<Vec<String>>) {
         let mut lines = BTreeMap::<_, usize>::new();
         for line in asked.lock().unwrap().iter() {
-            let service = line.replace("http://127.0.0.1:1/", "");
             let store = line.starts_with("CONNECT storage.example.test:443 ");
-            assert!(store || service != *line, "{line}");
-            *lines.entry(service).or_default() += 1;
+            assert!(store || line.contains(" /"), "{line}");
+            *lines.entry(line.replacen(" /", " ", 1)).or_default() += 1;
         }
         self.found
             .push(json!({"request":"what left the server","asked":lines}));
