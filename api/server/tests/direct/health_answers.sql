@@ -75,6 +75,9 @@ FROM (VALUES
  -- The connection ended, and its days stay.
  ('b5220000-0000-4000-8000-000000000001','health-ended','old','2025-02-17 05:00','2025-02-18 05:00','+01:00','2025-02-17','SCORED',8.5,8000,65,150,4000,
   'SCORED','2025-02-17 05:10','2025-02-17 12:00',77,78,79,16,25200000,1200000,12000000,6000000,6000000,0,4,4,NULL,'SCORED',58,57,48.5,95,34,false,'[]','[{"id":"e-1","sportName":"Ended walk","start":"2025-02-17T14:00:00Z"}]'),
+ -- The day of the friend on which the first account was running. It is not for that run.
+ ('b5420000-0000-4000-8000-000000000001','health-friend','friend','2025-02-18 05:00','2025-02-19 05:00','+01:00','2025-02-18','SCORED',4.5,4000,64,154,4400,
+  'SCORED','2025-02-18 05:10','2025-02-18 11:10',44,45,46,14,21600000,1200000,10000000,5000000,5400000,0,4,4,NULL,'SCORED',24,54,24.5,94,34,false,'[]','[]'),
  -- Two cycles that began together, and a workout with something unknown in it.
  ('b5520000-0000-4000-8000-000000000001','health-stranger','tie-1','2025-02-17 05:00','2025-02-18 05:00','+00:00','2025-02-17','SCORED',6.5,6000,66,156,6600,
   NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'SCORED',46,56,36.5,NULL,NULL,NULL,'[]','[]'),
