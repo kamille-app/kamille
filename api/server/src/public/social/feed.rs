@@ -180,16 +180,9 @@ fn window(rows: &mut Vec<Value>, floor: Option<NaiveDate>) -> (Option<NaiveDate>
 
 async fn zone(reader: &PgPool, viewer: &str, request: Option<&str>) -> Result<String, ApiError> {
     let stored = zones::stored_zone(reader, viewer).await.map_err(failed)?;
-    if let Some(name) = viewer_zone(reader, request, stored.as_deref())
+    viewer_zone(reader, request, stored.as_deref())
         .await
-        .map_err(failed)?
-    {
-        return Ok(name);
-    }
-    Ok(viewer_zone(reader, None, stored.as_deref())
-        .await
-        .map_err(failed)?
-        .unwrap_or_else(|| "UTC".into()))
+        .map_err(failed)
 }
 
 pub(in crate::public) async fn enrich(

@@ -178,7 +178,7 @@ async fn timeseries(
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let failed = |e| ApiError::database(e, "Failed to fetch timeseries");
-    let Some((zone, from, to)) = zones::days_of(
+    let (zone, from, to) = zones::days_of(
         &pool,
         &user.id,
         filter.from,
@@ -186,10 +186,7 @@ async fn timeseries(
         nonempty(&params, "tz"),
     )
     .await
-    .map_err(failed)?
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    .map_err(failed)?;
     let range = Range {
         from: Some(from),
         to,

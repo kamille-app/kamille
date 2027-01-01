@@ -35,22 +35,16 @@ struct Account {
     next_quarter: Option<String>,
     complete: bool,
     restricted: Value,
-    today: Option<NaiveDate>,
+    today: NaiveDate,
 }
 
 const ACCOUNT: &str = r#"
-WITH prefs AS (
-    SELECT coalesce($3::text, 'UTC') AS zone
-)
 SELECT a.status, a.last_synced_at, a.login,
        coalesce(a.share_totals,true) AS share_totals, coalesce(a.running,false) AS running,
        coalesce(a.needs_bun,false) AS needs_bun, a.account_created_at, a.next_quarter,
        coalesce(a.complete,false) AS complete, coalesce(a.restricted,'{}'::jsonb) AS restricted,
-       CASE WHEN upper(zone)='UTC' THEN (now() AT TIME ZONE 'UTC')::date
-            WHEN ($2 OR zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/')
-            THEN (SELECT (now() AT TIME ZONE z.name)::date FROM pg_timezone_names z
-                   WHERE lower(z.name)=lower(zone) LIMIT 1) END AS today
-  FROM prefs
+       (now() AT TIME ZONE $2)::date AS today
+  FROM (SELECT) one
   LEFT JOIN public.kamille_api_github_status a ON a.user_id=$1
 "#;
 
@@ -85,10 +79,11 @@ pub(crate) async fn read(
             ApiError::database(error, "Failed to load GitHub activity")
         }
     };
-    let zone = zones::stored_zone(&pool, &user.id).await.map_err(failed)?;
+    let (_, zone) = zones::page_zone(&pool, &user.id, None)
+        .await
+        .map_err(failed)?;
     let account = sqlx::query_as::<_, Account>(ACCOUNT)
         .bind(&user.id)
-        .bind(mobile)
         .bind(zone)
         .persistent(*PREPARE)
         .fetch_one(&pool)
@@ -115,12 +110,7 @@ pub(crate) async fn read(
         .into_response());
     }
 
-    let Some(today) = account
-        .today
-        .or_else(|| mobile.then(|| chrono::Utc::now().date_naive()))
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    let today = account.today;
     let week = today - Days::new(today.weekday().num_days_from_monday().into());
     let calendar = week - Days::new(52 * 7);
     let year_start = today.with_ordinal(1).expect("every year has a first day");

@@ -7,7 +7,7 @@ pub mod interactive;
 pub(super) mod letterboxd;
 
 use chrono::{Datelike, NaiveDate};
-use kamille_platform::{catalogue, settings::Tmdb};
+use kamille_platform::{catalogue, outside, settings::Tmdb};
 use reqwest::{Client, RequestBuilder};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -225,7 +225,10 @@ pub(super) async fn run(db: &PgPool, daily: i32, access: &Tmdb) -> Result<Value,
 }
 
 fn request(client: &Client, endpoint: &str, access: &Tmdb) -> RequestBuilder {
-    let request = client.get(format!("https://api.themoviedb.org/3/{endpoint}"));
+    let request = client.get(format!(
+        "{}/{endpoint}",
+        outside::service("https://api.themoviedb.org/3")
+    ));
     match access {
         Tmdb::Token(token) => request.bearer_auth(token),
         Tmdb::Key(key) => request.query(&[("api_key", key)]),

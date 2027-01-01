@@ -13,10 +13,9 @@ use crate::{
     ApiError, User, calendar_date,
     database::PREPARE,
     pagination::{invalid, param},
-    zone_shape,
 };
 
-use kamille_platform::contract::Repeat;
+use kamille_platform::{contract::Repeat, zones};
 
 type Params = Vec<(String, String)>;
 
@@ -48,11 +47,12 @@ pub(crate) async fn direct_week(
     }
     let zone = param(params, "timeZone");
     let db_error = |e| ApiError::mobile(e).repeat(Repeat::Safe).into_response();
-    if let Some(z)=zone
-        && (!zone_shape(z) || !sqlx::query_scalar::<_,bool>(
-            "SELECT EXISTS(SELECT FROM pg_timezone_names WHERE lower(name)=lower($1) AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%')")
-            .bind(z).persistent(*PREPARE).fetch_one(pool).await.map_err(db_error)?) {
-        issues.push(json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}));
+    if let Some(z) = zone
+        && zones::zone_name(pool, z).await.map_err(db_error)?.is_none()
+    {
+        issues.push(
+            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
+        );
     }
     if !issues.is_empty() {
         return Err(invalid(issues));
@@ -60,6 +60,7 @@ pub(crate) async fn direct_week(
     load(pool, owner, date, zone, true)
         .await
         .map_err(db_error)?
+        .map(|(today, _, week)| (today, week))
         .ok_or_else(|| ApiError::Mobile.into_response())
 }
 
@@ -88,7 +89,6 @@ fn window(today: NaiveDate, requested: Option<NaiveDate>) -> Window {
 
 #[derive(FromRow)]
 struct Viewer {
-    zone: String,
     today: NaiveDate,
     strava: bool,
     hevy: bool,
@@ -99,33 +99,15 @@ struct Viewer {
     goal_ml: f64,
 }
 
-async fn viewer(
-    pool: &PgPool,
-    owner: &str,
-    requested: Option<&str>,
-    mobile: bool,
-) -> Result<Option<Viewer>, sqlx::Error> {
-    // Preserve the supplied spelling in the response. The app also accepts
-    // zone names outside the regions listed below and falls back to UTC.
-    let server = std::env::var("TZ").ok().filter(|z| !z.is_empty());
+async fn viewer(pool: &PgPool, owner: &str, zone: &str) -> Result<Viewer, sqlx::Error> {
     sqlx::query_as(
         "WITH prefs AS (
-            SELECT preferences->>'timezone' AS stored,
-                   preferences #> '{nutrition,fluidGoalMl}' AS goal
+            SELECT preferences #> '{nutrition,fluidGoalMl}' AS goal
               FROM user_preferences WHERE user_id=$1
-        ), choice AS (
-            SELECT coalesce($2::text, nullif((SELECT stored FROM prefs),''), $3::text, 'UTC') AS zone
-        ), valid AS MATERIALIZED (
-            SELECT zone FROM choice WHERE NOT $4 AND (upper(zone)='UTC'
-               OR (zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/[a-z0-9_+/-]+$'
-                   AND EXISTS (SELECT FROM pg_timezone_names WHERE lower(name)=lower(zone))))
-            UNION ALL
-            SELECT coalesce((SELECT choice.zone FROM pg_timezone_names WHERE lower(name)=lower(choice.zone)
-               AND name NOT LIKE 'posix/%' AND name NOT LIKE 'right/%' LIMIT 1),'UTC') FROM choice WHERE $4
         ), connected AS (
             SELECT provider_slug FROM public.kamille_api_training_connections WHERE user_id=$1
         )
-        SELECT zone, (now() AT TIME ZONE zone)::date AS today,
+        SELECT (now() AT TIME ZONE $2)::date AS today,
                EXISTS(SELECT FROM connected WHERE provider_slug='strava') AS strava,
                EXISTS(SELECT FROM connected WHERE provider_slug='hevy') AS hevy,
                EXISTS(SELECT FROM connected WHERE provider_slug='whoop') AS whoop,
@@ -133,11 +115,15 @@ async fn viewer(
                p.target_calories_kcal AS target_kcal, p.target_protein_g::float8 AS target_protein,
                CASE WHEN jsonb_typeof(goal)='number' AND goal BETWEEN '500'::jsonb AND '8000'::jsonb
                     THEN goal::float8 ELSE 2500 END AS goal_ml
-          FROM valid LEFT JOIN prefs ON true
+          FROM (SELECT) one LEFT JOIN prefs ON true
           LEFT JOIN nutrition_programs p ON p.user_id=$1 AND p.is_active
-         LIMIT 1"
-    ).bind(owner).bind(requested).bind(server).bind(mobile)
-        .persistent(*PREPARE).fetch_optional(pool).await
+         LIMIT 1",
+    )
+    .bind(owner)
+    .bind(zone)
+    .persistent(*PREPARE)
+    .fetch_one(pool)
+    .await
 }
 
 #[derive(FromRow)]
@@ -206,6 +192,7 @@ async fn days(
     owner: &str,
     start: NaiveDate,
     v: &Viewer,
+    zone: &str,
     mobile: bool,
 ) -> Result<Vec<Day>, sqlx::Error> {
     // Calendar dates are already local. Only timestamp-without-zone UTC
@@ -254,7 +241,7 @@ async fn days(
            LEFT JOIN food f USING(day) LEFT JOIN water w USING(day) LEFT JOIN cycles h USING(day)
            LEFT JOIN nutrition_days n ON $4 AND n.user_id=$1 AND n.local_date=d.day
           ORDER BY d.day"
-    ).bind(owner).bind(start).bind(&v.zone).bind(v.configured).bind(mobile).bind(v.whoop)
+    ).bind(owner).bind(start).bind(zone).bind(v.configured).bind(mobile).bind(v.whoop)
         .persistent(*PREPARE).fetch_all(pool).await
 }
 
@@ -441,7 +428,6 @@ fn present(
         json!({"weekStart":w.start,"weekEnd":end,"isCurrentWeek":w.next.is_none(),
                "previousWeek":w.previous,"nextWeek":w.next,"canGoNext":w.next.is_some()})
     };
-    result["timeZone"] = json!(v.zone);
     result["today"] = json!(v.today);
     result["summary"] = summary.present(v, mobile);
     result["days"] = Value::Array(days);
@@ -454,18 +440,21 @@ pub(crate) async fn load(
     date: Option<NaiveDate>,
     zone: Option<&str>,
     mobile: bool,
-) -> Result<Option<(NaiveDate, Value)>, sqlx::Error> {
-    let Some(mut v) = viewer(pool, owner, zone, mobile).await? else {
-        return Ok(None);
-    };
+) -> Result<Option<(NaiveDate, String, Value)>, sqlx::Error> {
+    // The answer keeps the spelling of whoever wrote the zone.
+    let (wire, zone) = zones::page_zone(pool, owner, zone).await?;
+    let mut v = viewer(pool, owner, &zone).await?;
     if !v.configured {
         v.target_kcal = None;
         v.target_protein = None;
     }
     let w = window(v.today, date);
-    let sessions = workouts(pool, owner, w.start, &v.zone).await?;
-    let rows = days(pool, owner, w.start, &v, mobile).await?;
-    Ok(present(&v, &w, rows, sessions, mobile).map(|body| (v.today, body)))
+    let sessions = workouts(pool, owner, w.start, &zone).await?;
+    let rows = days(pool, owner, w.start, &v, &zone, mobile).await?;
+    Ok(present(&v, &w, rows, sessions, mobile).map(|mut body| {
+        body["timeZone"] = json!(wire);
+        (v.today, zone, body)
+    }))
 }
 
 #[cfg(test)]

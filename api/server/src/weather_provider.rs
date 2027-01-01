@@ -1,5 +1,6 @@
 //! Shared by the dashboard and the hourly finalizer. No identifiers or place names go upstream.
 use chrono::{Datelike, NaiveDate, NaiveDateTime};
+use kamille_platform::outside;
 use serde_json::{Value, json};
 use std::time::Duration;
 pub async fn fetch(
@@ -11,9 +12,9 @@ pub async fn fetch(
     now: NaiveDateTime,
 ) -> Option<Value> {
     let endpoint = if archive {
-        "https://archive-api.open-meteo.com/v1/archive"
+        outside::service("https://archive-api.open-meteo.com/v1/archive")
     } else {
-        "https://api.open-meteo.com/v1/forecast"
+        outside::service("https://api.open-meteo.com/v1/forecast")
     };
 
     let client = reqwest::Client::builder()
