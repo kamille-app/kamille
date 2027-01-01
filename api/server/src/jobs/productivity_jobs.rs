@@ -206,6 +206,12 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
             shown[name] = serde_json::from_str(text).unwrap();
         }
     }
+    // Views come from the database in no order, and need none.
+    if let Some(commands) = shown.get_mut("commands").and_then(Value::as_array_mut)
+        && commands.iter().all(|c| c["type"] == "view_options_set")
+    {
+        commands.sort_by_cached_key(|command| command["args"].to_string());
+    }
     if let Some(commands) = shown["commands"].as_array().filter(|c| c.len() > LONG) {
         let mut kinds = BTreeMap::<_, usize>::new();
         for command in commands {

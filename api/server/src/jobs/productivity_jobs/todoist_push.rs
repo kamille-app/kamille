@@ -93,7 +93,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         answer: quiet,
     },
     Situation {
-        name: "views, in the order of Todoist's own names",
+        name: "views, by the names that Todoist has for them",
         setup: "UPDATE task_view_options SET grouped_by='project',sorted_by=NULL,sort_order=NULL,version=2 WHERE id='#21';
             INSERT INTO task_view_options(id,user_id,view_key,grouped_by,sorted_by,sort_order,show_completed,todoist_state,todoist_version,created_at,updated_at) VALUES
              ('#22','me','project:#b2','label','due_date','asc',true,NULL,NULL,'@now-5m','@now-5m'),
