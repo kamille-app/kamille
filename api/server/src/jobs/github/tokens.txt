@@ -121,3 +121,6 @@ Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
   asks graphql with Bearer access 1
   asks user/installations with Bearer access 1
   leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["error: GitHub sync failed","ok"],"status":"connected"}
+# disconnect: interrupted, and the settings of GitHub are gone
+Poll: {"Ok":{"busy":0,"checked":0,"cleaned":1,"queued":0}}
+  leaves {"access":null,"contributions":0,"refresh":null,"status":"revoked"}

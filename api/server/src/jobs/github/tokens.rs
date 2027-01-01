@@ -2,7 +2,7 @@
 //! the one open run of an account renews them, so no other process can have newer ones.
 use super::*;
 use crate::jobs::kept_tokens::{Fault, SHORT, Service, Situation, compare, key};
-use Step::{Later, Short, Sync};
+use Step::{Later, Poll, Short, Sync};
 use kamille_platform::database::line::Cut;
 
 #[derive(Clone, Copy, Debug)]
@@ -12,6 +12,9 @@ pub(super) enum Step {
     Short,
     /// A day passes.
     Later,
+    /// A poll without the settings of GitHub. The person has disconnected, and the program has
+    /// stopped before it could delete the keys.
+    Poll,
 }
 const SITUATIONS: &[Situation<Step>] = &[
     Situation {
@@ -49,6 +52,11 @@ const SITUATIONS: &[Situation<Step>] = &[
         fault: Fault::LostAndBusy,
         steps: &[Short, Later, Sync],
     },
+    Situation {
+        name: "disconnect: interrupted, and the settings of GitHub are gone",
+        fault: Fault::None,
+        steps: &[Poll],
+    },
 ];
 impl Service for App {
     type Step = Step;
@@ -71,8 +79,14 @@ impl Service for App {
             api,
         }
     }
-    fn setup(_: &[Step]) -> String {
-        String::new()
+    fn setup(steps: &[Step]) -> String {
+        if !steps.iter().any(|step| matches!(step, Poll)) {
+            return String::new();
+        }
+        "UPDATE integration_accounts SET status='revoked',updated_at=now()-interval '1 hour';
+         INSERT INTO github_activity(user_id,kind,external_id,repo_id,day,occurred_at,created_at,updated_at)
+           VALUES('me','commit','one','one','2026-11-01','2026-11-01 11:45',now(),now())"
+            .into()
     }
     fn words(_: Step) -> &'static [&'static str] {
         // One statement, without a transaction.
@@ -89,6 +103,11 @@ impl Service for App {
         let time = match step {
             Sync => sync::RUN,
             Short => SHORT,
+            Poll => {
+                // This never reaches a queue.
+                let counts = poll(db, &RedisConnectionOptions::default()).await;
+                return json!(counts.map_err(|()| "failed"));
+            }
             Later => {
                 sqlx::query(
                     "UPDATE integration_sync_runs SET started_at=started_at-interval '1 day'",
