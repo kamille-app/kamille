@@ -14,6 +14,10 @@ pub(crate) struct Status {
     can_sync_at: Option<String>,
 }
 impl Status {
+    /// When a sync can be asked for again, if not now.
+    pub(crate) fn next_sync(self) -> Option<String> {
+        self.can_sync_at
+    }
     fn not_connected() -> Self {
         Self {
             status: "not_connected".into(),

@@ -22,20 +22,6 @@ pub(crate) async fn repair(writer: &PgPool, user: &str) {
     super::fitness::effects::link(writer, user).await
 }
 
-pub(crate) async fn whoop(reader: &PgPool, user: &str) -> Result<Value, crate::ApiError> {
-    crate::mobile_settings::direct_connections(
-        reader,
-        user,
-        super::app_connections::provider_headers(),
-        None,
-        &["whoop"],
-    )
-    .await?
-    .into_iter()
-    .next()
-    .ok_or(crate::ApiError::Mobile)
-}
-
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .merge(crate::health_reads::routes())
@@ -162,17 +148,12 @@ async fn services(
     Extension(user): Extension<User>,
     Extension(Writer(writer)): Extension<Writer>,
 ) -> Result<Response, crate::ApiError> {
-    let Some(writer) = writer else {
+    if writer.is_none() {
         return Ok(unavailable());
-    };
-    let rows = crate::mobile_settings::direct_connections(
-        &pool,
-        &user.id,
-        super::app_connections::provider_headers(),
-        Some(&writer),
-        &["hevy", "whoop", "strava"],
-    )
-    .await?;
+    }
+    let rows =
+        crate::fitness_connections::connections(&pool, &user.id, &["hevy", "whoop", "strava"])
+            .await?;
     let items = ["hevy", "strava", "whoop"]
         .into_iter()
         .filter_map(|s| rows.iter().find(|v| v["service"] == s))
