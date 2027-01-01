@@ -91,7 +91,9 @@ fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
 }
 
-/// The reads of health that answer 204 without `NativeFitness`.
+/// The reads of health that can answer 204 where the workers do not run. The days and
+/// the statistics look for `NativeFitness`. The two for check-ins do not: `body_checks.rs`
+/// reads `KAMILLE_RUST_JOBS` itself.
 fn completes(path: &str) -> bool {
     matches!(
         path,
