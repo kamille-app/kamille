@@ -206,3 +206,5 @@ pub(super) async fn manual(db: &PgPool, q: &bullmq::Queue) -> Result<bool, ()> {
 }
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod tokens;

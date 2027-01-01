@@ -4,6 +4,7 @@
 use crate::integration_key::Key;
 use axum::{
     Form, Json, Router,
+    body::to_bytes,
     extract::{Request, State},
     http::StatusCode,
     response::IntoResponse,
@@ -28,6 +29,8 @@ pub(super) enum Fault {
     Lost(Cut),
     /// It ends before the save, and another process has newer tokens then.
     Renewed,
+    /// The person connects again while the service answers.
+    Reconnected,
     /// It ends before the save, and another process keeps the account for five seconds then.
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
@@ -76,7 +79,7 @@ pub(super) trait Service: Sized + 'static {
         &["renew", "COMMIT"]
     }
     /// What the service answers, if the token is right.
-    fn data(path: &str) -> Option<Value>;
+    fn data(path: &str, body: &str) -> Option<Value>;
     /// Runs a job, or lets something else happen.
     async fn step(&self, db: &PgPool, owner: &PgPool, step: Self::Step) -> Value;
 }
@@ -93,6 +96,8 @@ struct Provider {
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
     refusing: bool,
+    /// The person connects again, at the next new tokens.
+    reconnects: bool,
     /// Which token that process finds.
     found: Option<String>,
 }
@@ -188,7 +193,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing) = {
+    let (answer, busy, waiting, refusing, reconnects) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -202,11 +207,23 @@ async fn token<S: Service>(
         let name = provider.renewed.to_string();
         let answer = json!({"access_token":format!("access {name}"),
             "refresh_token":format!("refresh {name}"),"expires_in":21600});
-        provider.newest = name;
+        let reconnects = std::mem::take(&mut provider.reconnects);
+        provider.newest = if reconnects {
+            "of the new connection".into()
+        } else {
+            name
+        };
         let waiting = std::mem::take(&mut provider.waiting);
         let refusing = std::mem::take(&mut provider.refusing);
-        (answer, provider.busy.take(), waiting, refusing)
+        (answer, provider.busy.take(), waiting, refusing, reconnects)
     };
+    if reconnects {
+        world.store("of the new connection", 6).await;
+        sqlx::query("UPDATE integration_credentials SET id=gen_random_uuid()")
+            .execute(&world.owner)
+            .await
+            .unwrap();
+    }
     if refusing {
         world.refuse().await;
     }
@@ -222,14 +239,17 @@ async fn data<S: Service>(
     State(world): State<World>,
     request: Request,
 ) -> Result<Json<Value>, StatusCode> {
-    let token = request.headers()["authorization"].to_str().unwrap();
-    let path = request.uri().path().trim_start_matches(S::DATA);
+    let (parts, body) = request.into_parts();
+    let body = to_bytes(body, 65536).await.unwrap();
+    let body = std::str::from_utf8(&body).unwrap();
+    let token = parts.headers["authorization"].to_str().unwrap();
+    let path = parts.uri.path().trim_start_matches(S::DATA);
     let mut provider = world.provider.lock().unwrap();
     provider.asked.push(format!("{path} with {token}"));
     if token != format!("Bearer access {}", provider.newest) {
         return Err(StatusCode::UNAUTHORIZED);
     }
-    S::data(path).map(Json).ok_or(StatusCode::NOT_FOUND)
+    S::data(path, body).map(Json).ok_or(StatusCode::NOT_FOUND)
 }
 pub(super) fn key() -> Key {
     Key::parse("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap()
@@ -260,6 +280,7 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
+        reconnects: situation.fault == Fault::Reconnected,
         refusing: situation.fault == Fault::Refusing,
         ..Provider::default()
     };

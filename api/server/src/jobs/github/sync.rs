@@ -593,12 +593,31 @@ impl Run<'_> {
     }
 }
 
+/// How long one run may take.
+pub(super) const RUN: Duration = Duration::from_secs(12 * 60);
 pub(super) async fn execute(
     db: &PgPool,
     q: &bullmq::Queue,
     actor: Option<&str>,
     app: &App,
 ) -> Result<Option<Value>> {
+    let Some((stats, next)) = once(db, actor, app, RUN).await? else {
+        return Ok(None);
+    };
+    if let Some((user, delay)) = next {
+        super::submit(q, &user, Some(delay))
+            .await
+            .map_err(|_| Error::Failed)?;
+    }
+    Ok(Some(stats))
+}
+/// One run, and after how many milliseconds the next one of this person goes on.
+pub(super) async fn once(
+    db: &PgPool,
+    actor: Option<&str>,
+    app: &App,
+    time: Duration,
+) -> Result<Option<(Value, Option<(String, u64)>)>> {
     let Some(ticket) =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_github_start($1)")
             .bind(actor)
@@ -621,7 +640,7 @@ pub(super) async fn execute(
         updated: 0,
         skipped: 0,
     };
-    let result = tokio::time::timeout(Duration::from_secs(12 * 60), run.run())
+    let result = tokio::time::timeout(time, run.run())
         .await
         .unwrap_or(Err(Error::Failed));
     let mut changes = vec![];
@@ -647,7 +666,7 @@ pub(super) async fn execute(
             )
         }
         Err(Error::Auth) => ("auth", None),
-        Err(Error::Replaced) => return Ok(Some(json!({"skipped":"replaced"}))),
+        Err(Error::Replaced) => return Ok(Some((json!({"skipped":"replaced"}), None))),
         Err(_) => ("failed", None),
     };
     let answer=run.step(state,json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated})).await?;
@@ -661,18 +680,16 @@ pub(super) async fn execute(
         )
         .await;
     }
-    if let Some(delay) = retry {
-        super::submit(
-            q,
-            run.ticket["user"].as_str().ok_or(Error::Failed)?,
-            Some(delay),
-        )
-        .await
-        .map_err(|_| Error::Failed)?;
-    }
     if matches!(state, "auth" | "failed") {
         return Err(Error::Failed);
     }
     stats["complete"] = json!(retry.is_none());
-    Ok(Some(stats))
+    let next = match retry {
+        Some(delay) => {
+            let user = run.ticket["user"].as_str().ok_or(Error::Failed)?;
+            Some((user.to_owned(), delay))
+        }
+        None => None,
+    };
+    Ok(Some((stats, next)))
 }
