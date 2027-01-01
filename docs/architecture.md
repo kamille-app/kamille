@@ -348,6 +348,29 @@ SQL functions. The others get the data in the first of these ways that fits:
 3. **Nobody owns it**, such as the time zone of an account. Then one function in `platform`
    reads it, and the feature crates do not name it.
 
+Three files combine so many features that they **stay in `api/server`** for good:
+
+| File | What it answers | Fitness supplies | Productivity supplies | Others supply |
+| --- | --- | --- | --- | --- |
+| [training_week.rs](../api/server/src/training_week.rs) | The week on the dashboard and in the app | The workouts of each day | The tasks done and due on each day | Nutrition: food, water and goals. Health: the WHOOP days. |
+| [weekly_goals.rs](../api/server/src/weekly_goals.rs) | The weekly goals and the list of workouts below them | The days with a workout, and that list | The tasks done, here and in Todoist | Nutrition: the days with food. Health: the WHOOP day of a workout. |
+| [mobile_settings.rs](../api/server/src/mobile_settings.rs) | The profile and the settings in the app | The rest timer, and if workouts go to Hevy | Nothing | Connections: the state of each service, and if GitHub totals are shared. Identity, social, watching, nutrition, health and music: their own settings. |
+
+For the moves of fitness and productivity this means:
+
+- **They take** the handlers, queries and jobs of workouts, exercises, routines and measurements,
+  and those of tasks, GitHub and Todoist. That includes the client for Todoist in
+  [week/todoist](../api/server/src/public/week/todoist/client.rs).
+- **They leave** the three files and the routes `/api/training-week`, `/api/v1/training-week`,
+  `/api/weekly-goals` and `/api/fitness/summary`. The second one is in the router of
+  [app_fitness.rs](../api/server/src/public/app_fitness.rs) and has to get out of it first.
+- **Until a feature is sorted**, the three files read its tables themselves. The layer check
+  allows that, because it does not ask the server. When its queries go to `outbound/`, each
+  part becomes a function in its `service.rs`, and the file here puts the parts together.
+- **A crate cannot call the server.** Fitness, connections and productivity use
+  `direct_connections` and `service_message` from `mobile_settings.rs` today. Both leave that
+  file before the first of the three moves.
+
 A change works the same way. If one change touches the data of two features, one SQL function
 makes it, and the feature of the route owns that function.
 

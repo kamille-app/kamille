@@ -10,13 +10,16 @@ mod home_media;
 mod media_stats;
 mod mobile;
 mod mobile_home;
+mod mobile_settings;
 mod notice_reads;
 mod notice_settings;
 mod preference_mutations;
 mod public;
 mod settings;
 mod telemetry;
+mod training_week;
 mod uploads;
+mod weekly_goals;
 mod writer_db;
 
 // connections
@@ -80,7 +83,6 @@ mod mobile_fitness;
 mod routine_editor;
 mod routine_mutations;
 mod training_reads;
-mod training_week;
 mod web_analytics;
 mod workout_delete;
 mod workout_log;
@@ -137,14 +139,12 @@ mod task_order_mutations;
 mod task_sync;
 mod task_views;
 mod tasks;
-mod weekly_goals;
 
 // identity
 mod about;
 mod account;
 mod account_links;
 mod deletion_status;
-mod mobile_settings;
 
 // Every module reaches these through the crate root.
 pub(crate) use kamille_platform::{
