@@ -20,6 +20,7 @@ Each table, view and SQL function belongs to one feature, and only its crate nam
 Only the sign-in check may say that a request comes from a signed-in session.
 A feature connects, disconnects and switches only its own services, listed in SERVICES.
 A feature signs, reads, writes and deletes files by their key only as listed in BY_KEY.
+Whatever else those modules offer is in ASKS. What is in neither list is an error.
 
 A feature crate can have exceptions in a layers.toml beside its Cargo.toml. Each names
 what breaks the rule and why, and one that nothing needs is an error:
@@ -85,9 +86,7 @@ MOVED = re.compile(r"#\s*!?\s*\[\s*(path)\s*=|\b(include)\s*!")
 INLINE = re.compile(r"\bmod\s+\w+\s*\{|[{}]")
 CLOCK = re.compile(r"\b((?:Utc|Local|SystemTime|Instant)\s*::\s*now)\b")
 PASSED_ON = re.compile(rf"\bpub(?:\s*\([^)]*\))?\s+(?:use|extern\s+crate)\b[^;]*?({OUTSIDE_PATH})")
-RENAMED = re.compile(
-    rf"\b({OUTSIDE}|kamille_platform|database)\s*(?:::\s*\{{\s*self\s+)?as\b"
-)
+RENAMED = re.compile(rf"\b({OUTSIDE}|kamille_platform|database)\s+as\b")
 # The crate root or a parent under another name would hide which layer a path leads to.
 RENAMED_ROOT = re.compile(
     r"\b(crate|super)\s+as\b|\b(crate|super)\s*::\s*\{[^;]*?\bself\s+as\b"
@@ -141,11 +140,20 @@ BY_KEY = {
     "Store": set(),
     "FileStore": set(),
 }
+FILES = "files|uploads"
+# The rest of both modules, for every crate: it gets no key, asks the database who may see
+# the file, or is only a type or a setting.
+ASKS = {
+    "link", "shown", "loadable", "book_cover", "avatar", "Link", "Error", "Copies", "MoveFailure",
+    "public_base", "location", "record", "verify", "request", "camel", "SignedPut", "Unfit",
+    "FIXTURE", "fixture_url",  # only in a rehearsal
+}
+OFFERED = re.compile(
+    r"\bpub\s+(?:(?:async|const|unsafe)\s+)*(?:fn|struct|enum|union|trait|type|static|const|mod|use)\s+(\w+)"
+)
 TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod\s+\w+\s*\{")
 # A number can be called files too.
-OTHER_FILES_NAME = re.compile(
-    r"\b(files|uploads)\s*(?:::\s*\{\s*self\s+)?as\b(?!\s+(?:[iuf]\d+|usize|isize)\b)"
-)
+OTHER_FILES_NAME = re.compile(rf"\b({FILES})\s+as\b(?!\s+(?:[iuf]\d+|usize|isize)\b)")
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
@@ -174,7 +182,8 @@ def dependencies(manifest, common):
 def names(code, roots):
     """Yield the start, the first name and the place of each path from one of the roots.
 
-    A group gives one for each of its items."""
+    A group gives one for each of its items. One with another name for the root itself gives
+    "self as"."""
     for match in re.finditer(rf"\b((?:(?:{roots})\s*::\s*)+)(?:(\w+|\*)|\{{)", code):
         start = re.findall(r"\w+", match[1])
         if match[2]:
@@ -184,7 +193,7 @@ def names(code, roots):
         for char in code[match.end():]:
             depth += (char == "{") - (char == "}")
             if depth == 0 or (depth == 1 and char == ","):
-                yield start, re.match(r"\s*(\w*|\*)", item)[1], match.start()
+                yield start, " ".join(re.match(r"\s*(\*|self\s+as\b|\w*)", item)[1].split()), match.start()
                 item = ""
                 if depth == 0:
                     break
@@ -320,10 +329,18 @@ def check(root):
             layer = path.relative_to(source).parts[0].removesuffix(".rs")
             file = path.relative_to(root).as_posix()
             code = COMMENT_OR_TEXT.sub(" ", path.read_text())
-            for used in PASSED_ON.findall(code) + RENAMED.findall(code):
+            roots = rf"{OUTSIDE}|kamille_platform|database"
+            inside = [start[-1] for start, used, _ in names(code, roots) if used == "self as"]
+            for used in PASSED_ON.findall(code) + RENAMED.findall(code) + inside:
                 found[file, used] = "must not be passed on or renamed"
             for used in {*QUEUE.findall(code)}:
                 errors.append(f"{file} must not name {used}. Only the server has the queue")
+            if name == PLATFORM:
+                here = set(OFFERED.findall(code)) if layer in FILES.split("|") else set()
+                for used in here - BY_KEY.keys() - ASKS:
+                    errors.append(f"{file} offers {used}. List it in BY_KEY, or in ASKS if it gets no key")
+                if re.search(rf"\bpub\s+use\b[^;]*\b(?:{FILES})\b", code):
+                    errors.append(f"{file} must not pass on what files and uploads offer")
             if name in (SHARED, PLATFORM):
                 continue
             if layer not in {*LAYERS, "lib"}:
@@ -337,8 +354,10 @@ def check(root):
                     found[file, f"{kind}::{used}"] = "a feature changes only its own services"
             for used in OTHER_FILES_NAME.findall(code):
                 found[file, used] = "must not be passed on or renamed"
-            for (*_, module), used, _ in names(code, "files|uploads"):
-                if name not in BY_KEY.get(used, {name}) or used == "*":
+            for (*_, module), used, _ in names(code, FILES):
+                if used == "self as":
+                    found[file, module] = "must not be passed on or renamed"
+                elif used not in ASKS | {"", "self"} and name not in BY_KEY.get(used, ()):
                     found[file, f"{module}::{used}"] = "no SQL function of this crate gives it keys"
             own = {*root_names(path, source, code)}
             runs = {name for _, name, _ in names(code, "sea_orm")} & {"Database"}
@@ -449,7 +468,7 @@ def self_test():
         f"api/crates/music/src/{layer}/mod.rs" for layer in ("core", "outbound", "inbound")
     )
     service, library = "api/crates/music/src/service.rs", "api/crates/music/src/lib.rs"
-    database = "api/crates/platform/src/database.rs"
+    database, files = (f"api/crates/platform/src/{m}.rs" for m in ("database", "files"))
     exceptions = "api/crates/social/layers.toml"
     stale = '\n[[allow]]\nfrom = "kamille-social"\nto = "kamille-books"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
@@ -571,11 +590,22 @@ def self_test():
         (outbound, "\nuse kamille_platform::files as f;", f"{outbound} -> files: must not"),
         (outbound, "\nuse kamille_platform::files::{self as f};", f"{outbound} -> files: must not"),
         (outbound, "\nfn a(files: u8) { files as u64; }", None),
+        (outbound, "\nuse kamille_platform::files::{link, *};", f"{outbound} -> files::*"),
+        (outbound, "\nuse kamille_platform::files::{link, self as f};", f"{outbound} -> files: must not"),
+        (outbound, "\nuse kamille_platform::{files::{link, self as f}, mail};", f"{outbound} -> files: must"),
+        (outbound, "\nuse kamille_platform::{mail, self as p};", f"{outbound} -> kamille_platform: must"),
+        (outbound, "\nuse kamille_platform::files::rename;", f"{outbound} -> files::rename"),
+        (inbound, "\nuse kamille_platform::database::{Error, *};", f"{inbound} -> *"),
+        (inbound, "\nuse kamille_platform::database::{Error, self as db};", f"{inbound} -> database"),
+        (files, "\npub async fn rename(key: &str) {}", "offers rename. List it in BY_KEY"),
+        (files, "\nimpl Link {\n pub const fn raw(key: &str) {}\n}", "offers raw. List it in BY_KEY"),
+        (files, "\npub(crate) fn inner(key: &str) {}\nfn own() {}", None),
+        (database, "\npub use crate::files::put;", "must not pass on what files"),
         (outbound, "\nfn a() { uploads::signed_put(&row, mime, 1) }", "uploads::signed_put"),
         (outbound, "\nuse kamille_platform::files::FileStore;", f"{outbound} -> files::FileStore"),
         ("api/crates/platform/src/origin.rs", "fn a() {}", "OPEN has origin"),
-        ("api/crates/platform/src/files.rs", "\nuse crate::reply::ApiError;", "No layer could use files"),
-        ("api/crates/platform/src/files.rs", "\n#[cfg(test)]\nmod tests {\n use axum::http;\n}", None),
+        (files, "\nuse crate::reply::ApiError;", "No layer could use files"),
+        (files, "\n#[cfg(test)]\nmod tests {\n use axum::http;\n}", None),
     ]
     layer, other = "api/crates/music/src", "api/crates/social/src/outbound"
     shared_sql = "kamille-social -> public.plays: kamille-music names it too"
