@@ -537,14 +537,19 @@ impl Stage {
                 // Each batch empties what is due, so the first look that finds nothing ends it.
                 let due = "SELECT (SELECT count(*) FROM kamille_api_effects WHERE action LIKE 'todoist%')
                     +(SELECT count(*) FROM kamille_api_sync_jobs WHERE reason='setup' AND attempts=0)";
-                while sqlx::query_scalar::<_, i64>(due)
-                    .fetch_one(&self.owner)
-                    .await
-                    .unwrap()
-                    > 0
-                {
-                    tokio::time::sleep(Duration::from_millis(20)).await;
-                }
+                let emptied = async {
+                    while sqlx::query_scalar::<_, i64>(due)
+                        .fetch_one(&self.owner)
+                        .await
+                        .unwrap()
+                        > 0
+                    {
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                    }
+                };
+                let limit = Duration::from_secs(30);
+                let done = tokio::time::timeout(limit, emptied).await;
+                done.expect("the noted changes stay where they are");
                 pump.stop().await;
                 Value::Null
             }
