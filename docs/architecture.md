@@ -149,8 +149,8 @@ it is a 500 and is logged.
   the rest: it has no `Retry-After` and says that part may have been saved.
 
 Tasks, food, recipes and workouts do this, and so do the session check and the access check of
-the assistants. The other features still answer 500 in most places. Each follows when it moves
-to [its own crate](#where-it-is-going).
+the assistants. The other features, also music, still answer 500 in most places. They follow
+one by one, most of them when they move to [their own crate](#where-it-is-going).
 
 ### SQL in the repository
 
