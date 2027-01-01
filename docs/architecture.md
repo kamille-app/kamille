@@ -411,7 +411,7 @@ A change works the same way. If one change touches the data of two features, one
 makes it, and the feature of the route owns that function.
 
 `crate-layers.py` fails if two crates name the same table, view or function and not exactly
-one of them does so without an exception. Expect such exceptions: about 30 names are used by
+one of them does so without an exception. Expect such exceptions: 29 names are used by
 two or more features, most of them by the feed and the statistics. An exception that is not
 needed yet fails too, so the second of two moves can only add it after the first is on `main`.
 The check reads only the text of the SQL in
@@ -428,7 +428,10 @@ They are decided:
 | The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
-| The client and the tokens for Todoist in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Productivity |
+| Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | To be split before one of the three moves. Books gets the exchange with Hardcover, and `account::replacement` with it. Productivity gets the one with Todoist, with `client`, `bounded` and `todoist_tokens`. Connections gets the step that takes the next ticket. The server joins them. |
+| The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
+| Ending the access of an app or a token, [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Connections |
+| The lists of AI apps and connector tokens, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs) | Identity. The server mounts the two addresses itself until identity moves. |
 | Saving the place for the weather, in [writes.rs](../api/server/src/public/app_account/writes.rs) | Health |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
@@ -441,15 +444,22 @@ and words the refusals.
 
 ### Which features can move at the same time
 
-Those of one wave. They hardly use each other, and what they share is in `platform` or
-decided above. A wave starts when the one before is on `main`, because it asks those features
-for data.
+Those of one wave, with one exception: **connections moves before books**, because they use
+each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
+when the one before is on `main`, because it asks those features for data. Connections also
+uses code that lies beside that of fitness and identity, which are in the second wave. The
+table above says who gets it.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
 | 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. `user_preferences`: productivity and nutrition, until [the server reads it for productivity](#data-that-two-features-read). |
 | 2 | Watching, fitness, identity | `storage_files`: fitness and identity |
 | 3 | Imports, social | `screen_titles` |
+
+**For nutrition:** [check_ins.rs](../api/server/src/jobs/check_ins.rs) queues its push messages
+itself, each with an id of its own such as `weekly-…`, so that a second try sends none twice. Do
+not replace that with `platform::jobs::alert`, which has no place for an id. The server passes
+in a function that adds the message with its id.
 
 **Most of the work comes before the move.** Only music has stored answers and a test for its
 jobs. Every other feature needs [both](#how-to-move-a-feature) before any of its code moves.
@@ -463,16 +473,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,672 | 477 | 4: books, social, identity |
+| Connections | 2,703 | 487 | 4: books, social, identity |
 | Books | 4,206 | 538 | 9: connections, watching, imports, social |
 | Watching | 5,784 | 2,787 | 9: books, imports, social, nutrition |
-| Imports | 3,503 | 1,059 | 6: books, watching, social |
+| Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
 | Health | 2,782 | 746 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
 | Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
 | Productivity | 13,137 | 2,301 | 2: social, nutrition, identity |
-| Identity | 6,644 | 2,676 | 7: connections, social, health, fitness, nutrition, productivity |
+| Identity | 6,644 | 2,679 | 7: connections, social, health, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as

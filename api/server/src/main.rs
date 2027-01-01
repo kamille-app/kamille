@@ -24,6 +24,7 @@ mod writer_db;
 mod connection_reads;
 mod integration_directory;
 mod oauth_redirect;
+mod removal_mutations;
 mod sync_history;
 
 // books
@@ -51,7 +52,6 @@ mod web_watching;
 // imports
 mod import_rows;
 mod import_states;
-mod removal_mutations;
 
 // social
 mod comment_reads;
