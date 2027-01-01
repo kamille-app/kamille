@@ -69,15 +69,21 @@ pub(crate) async fn call<T: DeserializeOwned>(
         .await?;
     typed(answer)
 }
-/// One try to save renewed tokens.
-pub(crate) async fn renew(db: PgPool, account: Uuid, tokens: Value) -> Result<Saved> {
+/// One try to save renewed tokens. `old` and `new` are the `iv` of the two access tokens.
+pub(crate) async fn renew(
+    db: PgPool,
+    account: Uuid,
+    tokens: Value,
+    old: String,
+    new: String,
+) -> Result<Saved> {
     let saved: Option<IgnoredAny> = call(&db, account, "renew", tokens.clone()).await?;
     if saved.is_some() {
         return Ok(Saved::Done);
     }
-    let stored: Option<Tokens> = call(&db, account, "read", tokens.clone()).await?;
+    let stored: Option<Tokens> = call(&db, account, "read", tokens).await?;
     let stored = stored.and_then(|stored| stored.iv);
-    Ok(Saved::compare(stored.as_deref(), &tokens))
+    Ok(Saved::compare(stored.as_deref(), &old, &new))
 }
 /// The last step of a run: `finish`, or `error`. The database takes no tokens of the run
 /// after it.
@@ -85,9 +91,10 @@ pub(crate) async fn end(
     db: &PgPool,
     account: Uuid,
     action: &str,
-    report: Value,
-    _: Ended,
+    mut report: Value,
+    ended: Ended,
 ) -> Result<()> {
+    report["run"] = json!(ended.run());
     let ended: Option<IgnoredAny> = call(db, account, action, report).await?;
     ended.map(|_| ()).ok_or(Error::Unavailable)
 }

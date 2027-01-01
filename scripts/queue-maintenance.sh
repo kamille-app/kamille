@@ -403,6 +403,11 @@ jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_a
 jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
 
 # fitness
+# These queries do not follow the setting, so a second run would be the same.
+strava_jobs() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # nutrition
 

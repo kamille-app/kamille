@@ -48,13 +48,7 @@ struct Stats {
     failed: u64,
 }
 impl<S: Covers> Run<'_, S> {
-    async fn progress(
-        &self,
-        c: &mut Value,
-        s: &Stats,
-        changed: Option<&str>,
-        done: bool,
-    ) -> Result<()> {
+    fn report(c: &mut Value, s: &Stats, changed: Option<&str>) -> Value {
         if let Some(usage) = quota::usage() {
             c["usage"] = usage
         }
@@ -72,10 +66,12 @@ impl<S: Covers> Run<'_, S> {
         if s.failed > 0 {
             changes.push(json!({"kind":"activity_details","failed":s.failed}));
         }
-        let data = json!({"cursor":c,"changed":changed.into_iter().collect::<Vec<_>>(),"summary":{"v":1,"changes":changes},
- "stats":{"inserted":s.added,"updated":s.updated,"skipped":s.skipped,"detailsFailed":s.failed}});
-        self.step(if done { "finish" } else { "progress" }, data)
-            .await?;
+        json!({"cursor":c,"changed":changed.into_iter().collect::<Vec<_>>(),"summary":{"v":1,"changes":changes},
+ "stats":{"inserted":s.added,"updated":s.updated,"skipped":s.skipped,"detailsFailed":s.failed}})
+    }
+    async fn progress(&self, c: &mut Value, s: &Stats, changed: Option<&str>) -> Result<()> {
+        let data = Self::report(c, s, changed);
+        self.step("progress", data).await?;
         Ok(())
     }
     async fn page(&mut self, filter: &str, page: u64) -> Result<Vec<Value>> {
@@ -109,7 +105,8 @@ impl<S: Covers> Run<'_, S> {
         }
         Ok(())
     }
-    pub(super) async fn sync(&mut self, stored: Value, left: &mut i64) -> Result<()> {
+    /// Gives what the last step of the run stores.
+    pub(super) async fn sync(&mut self, stored: Value, left: &mut i64) -> Result<Value> {
         let now = Utc::now();
         let (mut c, fresh) = resume(stored, now);
         let mut s = Stats::default();
@@ -136,7 +133,7 @@ impl<S: Covers> Run<'_, S> {
                 c["lateAt"] = json!(iso(now));
             }
             c["through"] = json!(iso(now));
-            self.progress(&mut c, &s, None, false).await?;
+            self.progress(&mut c, &s, None).await?;
         }
         if let Some(before) = instant(&c["older"]["before"]) {
             let filter = format!(
@@ -161,7 +158,7 @@ impl<S: Covers> Run<'_, S> {
                 } else {
                     c["older"]["page"] = json!(page + 1)
                 }
-                self.progress(&mut c, &s, None, false).await?;
+                self.progress(&mut c, &s, None).await?;
                 if done {
                     break;
                 }
@@ -195,7 +192,7 @@ impl<S: Covers> Run<'_, S> {
             }
             let tries = c["details"][id]["tries"].as_u64().unwrap_or(0);
             c["details"][id] = json!({"tries":tries+1,"triedAt":iso(Utc::now())});
-            self.progress(&mut c, &s, Some(id), false).await?;
+            self.progress(&mut c, &s, Some(id)).await?;
             let before = self.requests;
             let result = self.detail(id, &known, false).await;
             if !recent {
@@ -207,12 +204,12 @@ impl<S: Covers> Run<'_, S> {
                 }
                 Err(e @ (Error::Rate | Error::Auth | Error::Stale)) => {
                     c["details"][id]["tries"] = json!(tries);
-                    self.progress(&mut c, &s, Some(id), false).await?;
+                    self.progress(&mut c, &s, Some(id)).await?;
                     return Err(e);
                 }
                 _ => s.failed += 1,
             }
-            self.progress(&mut c, &s, Some(id), false).await?;
+            self.progress(&mut c, &s, Some(id)).await?;
         }
         if share == Some(50) {
             c["isCatchingUp"] = json!(true)
@@ -222,7 +219,7 @@ impl<S: Covers> Run<'_, S> {
         if let Some(share) = share {
             c["continuesAt"] = json!(quota::next(share));
         }
-        self.progress(&mut c, &s, None, true).await
+        Ok(Self::report(&mut c, &s, None))
     }
 }
 #[test]

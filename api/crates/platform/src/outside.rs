@@ -56,7 +56,7 @@ mod rehearsal {
 }
 
 #[cfg(any(test, feature = "queue-rehearsal"))]
-fn loopback(address: &str) -> Result<std::net::SocketAddr, String> {
+pub(crate) fn loopback(address: &str) -> Result<std::net::SocketAddr, String> {
     address
         .parse()
         .ok()
