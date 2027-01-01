@@ -476,7 +476,10 @@ pub(super) async fn run(
     let (today,now,zone)=sqlx::query_as::<_,(NaiveDate,String,Option<String>)>(
         "WITH zone AS (SELECT (SELECT z.name FROM user_preferences p JOIN pg_timezone_names z ON z.name=p.preferences->>'timezone' WHERE p.user_id=$1) AS name)
         SELECT (now() AT TIME ZONE coalesce(name,'UTC'))::date,to_char(now() AT TIME ZONE coalesce(name,'UTC'),'HH24:MI'),name FROM zone"
-    ).bind(user_id).persistent(*crate::database::PREPARE).fetch_one(reader).await.map_err(|_|failed())?;
+    ).bind(user_id).persistent(*crate::database::PREPARE).fetch_one(reader).await.map_err(|e|match state(&e).as_deref(){
+        Some(BUSY)=>Repeat::Safe.tool(),
+        _=>failed(),
+    })?;
     let saved = zone.is_some();
     let api = crate::public::task_api()
         .layer(Extension(writer.clone()))

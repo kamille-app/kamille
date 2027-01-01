@@ -794,7 +794,7 @@ pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str
             .ok_or_else(unavailable)?
             .acquire()
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| ApiError::mobile(e).into_response())?;
         for (id, deadline) in uploads {
             let detail = match registry(&mut db, user, &Target::Meal(id), id, None, None).await {
                 Ok(d) if d["attached"] != true => d,
@@ -802,6 +802,7 @@ pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str
                 Err(e) if matches!(e.status(), StatusCode::NOT_FOUND | StatusCode::GONE) => {
                     continue;
                 }
+                Err(e) if contract::busy(&e).is_some() => return Err(e),
                 Err(_) => {
                     return Err(super::super::Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
                 }

@@ -162,9 +162,11 @@ it is a 500 and is logged.
 
 Tasks, food, recipes, workouts, music, books, films and shows with their imports, social pages,
 notifications, the account, uploads, weather, and the dashboard's week with its goals do this, and
-so do the session check and the access check of the assistants. The other features still answer 500
-in most places. They follow one by one, most of them when they move to [their own
-crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test that asks every
+so do the session check and the access check of the assistants. Connections, the calendar, and the
+pages that give an assistant access still answer 500 in most places. They follow, most of them when
+they move to [their own crate](#where-it-is-going). [A
+test](../api/server/src/public/busy_reads.rs) asks every GET behind the sign-in and lists the ones
+that do not say it yet. A crate has one function for it in `inbound`, and a test that asks every
 route without a database, as in [music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository

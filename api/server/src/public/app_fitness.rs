@@ -80,6 +80,7 @@ pub(super) fn routes() -> Router<PgPool> {
             get(super::fitness::details::mobile),
         )
         .route_layer(middleware::from_fn(complete_read))
+        .route_layer(middleware::from_fn(super::reads::<true>))
         .route("/api/v1/fitness/connections", get(services))
         .route("/api/v1/fitness/connections/{service}/syncs", get(history))
         .merge(changes::routes())

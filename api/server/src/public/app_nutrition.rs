@@ -402,7 +402,7 @@ async fn search(
     }
     let (found, sources) = providers::find(reader, user, q)
         .await
-        .map_err(|_| failed())?;
+        .map_err(unless_busy)?;
     let items: Vec<_> = found.iter().filter_map(food).collect();
     Ok(Json(json!({"items":items,"nextCursor":null,"sources":sources})).into_response())
 }

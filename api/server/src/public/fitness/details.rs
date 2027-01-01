@@ -1,4 +1,5 @@
 use super::*;
+use crate::public::contract::{self, Contract};
 
 pub(in crate::public) async fn mobile(
     pool: State<PgPool>,
@@ -14,7 +15,10 @@ pub(in crate::public) async fn mobile(
     match workout(pool, writer, user, path, uri, params).await {
         Ok(resp) => resp,
         Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => crate::not_found("Workout not found."),
-        Err(_) => super::super::Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
+        Err(e) => match contract::busy(&e.into_response()) {
+            Some(repeat) => Contract::App.busy(repeat),
+            None => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
+        },
     }
 }
 
