@@ -520,6 +520,16 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "a playlist that goes on, and then access to it stays refused",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, FULL_AGAIN)],
+        answer: |ask| match (ask.path, ask.job, ask.query("offset")) {
+            ("/playlists/Mine/items", 0, "2") => Some(Wait(Some("1"))),
+            ("/playlists/Mine/items", 1, "0") => Some(Status(401)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a play from a playlist that cannot be looked up",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
