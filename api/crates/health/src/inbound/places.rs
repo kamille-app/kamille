@@ -1,6 +1,5 @@
 //! Open-Meteo's public geocoder. The caller authenticates and charges the
 //! shared search limit first. Never forward a user's headers or raw URL.
-use crate::{js_trim, pagination::param};
 use axum::{
     Json,
     extract::Query,
@@ -8,6 +7,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use kamille_platform::outside;
+use kamille_shared::{pagination::param, text::js_trim};
 use reqwest::{Client, redirect::Policy};
 use serde_json::{Value, json};
 use std::{sync::LazyLock, time::Duration};
@@ -102,7 +102,7 @@ async fn search(client: &Client, endpoint: &str, name: &str) -> Option<Value> {
     Some(result(&serde_json::from_slice(&data).ok()?))
 }
 
-pub(crate) async fn places(Query(query): Query<Vec<(String, String)>>) -> Response {
+pub(super) async fn places(Query(query): Query<Vec<(String, String)>>) -> Response {
     let Some(name) = normalize(param(&query, "q").unwrap_or("")) else {
         return Json(json!({"places":[]})).into_response();
     };
@@ -134,7 +134,7 @@ fn mobile_list(mut body: Value) -> Value {
     json!({"items": items})
 }
 
-pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) -> Response {
+pub(super) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) -> Response {
     // The caller requires q and charges the shared limit before this. A zero
     // byte is not sent to the provider.
     let text = match param(&query, "q") {

@@ -8,10 +8,10 @@ use super::{
     AppSession, Bucket, Contract, Limits, Repeat, Writer, contract, effects::AppInput,
     input::invalid,
 };
-use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, js_trim, parse_uuid};
 use axum::{
     Extension, Json, Router,
-    extract::{Query, State},
+    extract::State,
     http::{Method, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post, put},
@@ -41,11 +41,6 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/v1/settings/privacy",
             axum::routing::patch(update::save::<false>),
         )
-        .route(
-            "/api/v1/settings/weather/place",
-            axum::routing::put(writes::save_weather).delete(writes::clear_weather),
-        )
-        .route("/api/v1/settings/weather/places", get(places))
         .route("/api/v1/notifications", get(crate::notice_reads::list))
         .route("/api/v1/notifications/read", post(mark_read))
         .route(
@@ -133,22 +128,6 @@ pub(crate) async fn own_picture(
         result["largeAvatarUrl"] = json!(large);
     }
     Ok(())
-}
-
-async fn places(
-    Extension(limits): Extension<Arc<Limits>>,
-    Extension(user): Extension<User>,
-    query: Query<Vec<(String, String)>>,
-) -> Response {
-    let Some(q) = param(&query, "q").filter(|s| !s.contains('\0')) else {
-        return invalid(true, "q", "q is needed");
-    };
-    if js_trim(q).encode_utf16().count() >= 2
-        && let Some(wait) = limits.hit(Bucket::Places(user.id))
-    {
-        return Contract::App.limited(wait);
-    }
-    crate::place_search::mobile_places(query).await
 }
 
 fn selector(fields: &Map<String, Value>) -> Result<Vec<Uuid>, Response> {
@@ -257,20 +236,6 @@ mod tests {
     #[tokio::test]
     async fn sensitive_limits_follow_the_account_across_clients() {
         let app = offline().await;
-        let limits = Arc::new(Limits::default());
-        for _ in 0..30 {
-            assert!(limits.hit(Bucket::Places("sam".into())).is_none());
-        }
-        let user = User { id: "sam".into() };
-        for (text, status) in [("o", 200), ("oslo", 429)] {
-            let response = places(
-                Extension(limits.clone()),
-                Extension(user.clone()),
-                Query(vec![("q".into(), text.into())]),
-            )
-            .await;
-            assert_eq!(response.status(), status);
-        }
         let path = "settings/account-deletion";
         for _ in 0..5 {
             assert_eq!(
@@ -296,8 +261,6 @@ mod tests {
             ("PATCH", "me/picture"),
             ("DELETE", "me/picture"),
             ("PATCH", "settings/privacy"),
-            ("PUT", "settings/weather/place"),
-            ("DELETE", "settings/weather/place"),
             ("PUT", "push/device"),
             ("PATCH", "push/device"),
             ("DELETE", "push/device"),
@@ -312,8 +275,6 @@ mod tests {
             ("notifications", 500),
             ("push/device", 503),
             ("settings/account-deletion", 500),
-            ("settings/weather/places?q=a", 200),
-            ("settings/weather/places", 422),
             ("settings/notifications", 404),
             ("notifications/unread-count", 404),
         ] {

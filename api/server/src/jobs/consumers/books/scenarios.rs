@@ -247,21 +247,249 @@ pub(super) const SCENARIOS: &[Scenario] = &[
     },
     Scenario {
         name: "books that changed here and are gone at Hardcover",
-        setup: r#"SELECT books_test.linked('me',140), books_test.read('me',140,1);
-            SELECT books_test.linked('me',145,'{"rating":4}','{"rating":3}',true)"#,
-        steps: &[(Poll, "")],
-        shelf: one,
+        setup: r#"SELECT books_test.linked('me',140), books_test.linked_read('me',140,1,'{"finished_on":"2026-01-04"}'), books_test.read('me',140,2);
+            SELECT books_test.linked('me',145,'{"rating":4}','{"rating":3}',true), books_test.linked_read('me',145,1);
+            SELECT books_test.linked('me',146), books_test.linked_read('me',146,1)"#,
+        steps: &[(Poll, ""), (Poll, "")],
+        // The third one did not change here, so it goes here too.
+        shelf: |step| {
+            let mut rows = one(step);
+            if step == 1 {
+                let done = read(140, 1, json!({"id":91_002,"finished_at":"2026-01-04"}));
+                let open = read(140, 2, json!({"id":91_003}));
+                rows.push(row(140, json!({"id":2140,"user_book_reads":[done,open]})));
+                let read = read(145, 1, json!({"id":91_001}));
+                rows.push(row(
+                    145,
+                    json!({"id":2145,"rating":4,"user_book_reads":[read]}),
+                ));
+            }
+            rows
+        },
+        other: |ask| match ask.what {
+            "KamilleInsertUserBook" => {
+                let book = ask.with["object"]["book_id"].as_i64().unwrap();
+                let rating = &ask.with["object"]["rating"];
+                let saved = row(book, json!({"id":book+2000,"rating":rating}));
+                Some(Data(
+                    json!({"insert_user_book":{"id":book+2000,"error":null,"user_book":saved}}),
+                ))
+            }
+            "KamilleShelfSnapshot" => {
+                let id = ask.with["ids"][0].as_i64().unwrap();
+                let rating = (id == 2145).then_some(4);
+                let there = row(id - 2000, json!({"id":id,"rating":rating}));
+                (id > 2000).then(|| Data(json!({"user_books":[there]})))
+            }
+            "KamilleInsertUserBookRead" => {
+                let id = 91_001 + ask.before as i64;
+                let saved = merge(
+                    read(0, 0, json!({"id":id,"started_at":null})),
+                    &ask.with["read"],
+                );
+                Some(Data(
+                    json!({"insert_user_book_read":{"id":id,"error":null,"user_book_read":saved}}),
+                ))
+            }
+            _ => None,
+        },
+    },
+    Scenario {
+        name: "what was removed or changed here and is gone at Hardcover, with single reads",
+        setup: r#"SELECT books_test.linked('me',147,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true), books_test.linked_read('me',147,1);
+            SELECT books_test.linked('me',148), books_test.linked_read('me',148,1,'{"finished_on":"2026-01-03","deleted_at":"2026-01-11T00:00:00"}','{"finishedOn":"2026-01-03"}',true),
+                books_test.linked_read('me',148,2,'{"progress_pages":20}','{"progressPages":10}',true)"#,
+        steps: &[(Poll, ""), (Poll, "")],
+        shelf: |step| {
+            let reads = match step {
+                0 => vec![],
+                _ => vec![read(148, 2, json!({"id":90_001,"progress_pages":20}))],
+            };
+            vec![row(148, json!({"user_book_reads":reads}))]
+        },
         other: plain,
+    },
+    Scenario {
+        name: "books that changed here and that Hardcover has no more at all",
+        setup: r#"SELECT books_test.linked('me',n,'{"rating":4}','{"rating":3}',true) FROM unnest(ARRAY[149,159]) n"#,
+        steps: &[
+            (Poll, ""),
+            // Not again and again, until something changes, a day is over or the person asks.
+            (Poll, ""),
+            (Push(r#"{"userId":"me"}"#), ""),
+            (
+                Poll,
+                "UPDATE reading_entries SET rating=2,version=version+1 WHERE id=books_test.id('e0','me',149)",
+            ),
+            (Sync, ""),
+            (
+                Poll,
+                r#"UPDATE integration_sync_state s SET cursor=jsonb_set(cursor,'{refused}',(SELECT jsonb_object_agg(key,
+                    value||jsonb_build_object('at',now()-interval '25 hours')) FROM jsonb_each(s.cursor->'refused'))) WHERE cursor ? 'refused'"#,
+            ),
+        ],
+        shelf: one,
+        other: |ask| {
+            match ask.what {
+            // So it is for a book that does not exist, and when Hardcover breaks.
+            "KamilleInsertUserBook" => Some(Text(
+                r#"{"errors":[{"message":"not a valid json response from webhook","extensions":{"path":"$","code":"unexpected"}}]}"#.into(),
+            )),
+            // One of them became another one.
+            "KamilleBooksByIds" => Some(Data(match ask.with["ids"][0].as_i64() {
+                Some(149) => json!({"books":[]}),
+                _ => json!({"books":[merge(details(159), &json!({"canonical_id":158}))]}),
+            })),
+            _ => None,
+        }
+        },
+    },
+    Scenario {
+        name: "a book that could not be added again, because Hardcover broke",
+        setup: r#"SELECT books_test.linked('me',149,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[(Poll, ""), (Poll, AGAIN)],
+        shelf: one,
+        other: |ask| {
+            let broken = r#"{"errors":[{"message":"not a valid json response from webhook"}]}"#;
+            (ask.step == 0 && ask.what == "KamilleInsertUserBook").then(|| Text(broken.into()))
+        },
+    },
+    Scenario {
+        name: "a book that was added again and does not show yet",
+        setup: "SELECT books_test.linked('me',140), books_test.read('me',140,1)",
+        steps: &[(Poll, ""), (Poll, AGAIN)],
+        shelf: |step| {
+            let mut rows = one(step);
+            if step == 1 {
+                rows.push(row(140, json!({})));
+            }
+            rows
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "a new book that does not show yet when its read is sent",
+        setup: "SELECT books_test.entry('me',140), books_test.read('me',140,1)",
+        steps: &[(Poll, ""), (Poll, AGAIN)],
+        shelf: |step| {
+            let mut rows = one(step);
+            if step == 1 {
+                rows.push(row(140, json!({})));
+            }
+            rows
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "a refused read, and a book that is added again in the same sync by hand",
+        setup: r#"SELECT books_test.linked('me',140), books_test.read('me',140,1);
+            SELECT books_test.linked('me',138), books_test.linked_read('me',138,1,'{"progress_pages":20}','{"progressPages":10}',true)"#,
+        steps: &[(Sync, ""), (Sync, "")],
+        shelf: |step| {
+            let reads = [read(138, 1, json!({"progress_pages":10}))];
+            let mut rows = vec![row(138, json!({"user_book_reads":reads}))];
+            if step == 1 {
+                let reads = [read(140, 1, json!({"id":90_001}))];
+                rows.push(row(140, json!({"id":2140,"user_book_reads":reads})));
+            }
+            rows
+        },
+        other: |ask| match ask.what {
+            "KamilleUpdateUserBookRead" => Some(Data(
+                json!({"update_user_book_read":{"id":null,"error":"Progress is not valid"}}),
+            )),
+            "KamilleInsertUserBook" => Some(Data(
+                json!({"insert_user_book":{"id":2140,"error":null,"user_book":row(140, json!({"id":2140}))}}),
+            )),
+            "KamilleShelfSnapshot" if ask.with["ids"] == json!([2140]) => {
+                Some(Data(json!({"user_books":[row(140, json!({"id":2140}))]})))
+            }
+            _ => None,
+        },
+    },
+    Scenario {
+        name: "a push while Hardcover says that nothing is there, and the next one",
+        setup: r#"SELECT books_test.linked('me',n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM generate_series(181,187) n;
+            SELECT books_test.linked('me',188,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[
+            (Push(r#"{"userId":"me"}"#), COMPLETE),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: |step| match step {
+            0 => vec![],
+            _ => (181..=188)
+                .map(|n| row(n, json!({"rating":(n == 188).then_some(3)})))
+                .collect(),
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "an empty shelf at Hardcover, while one of two books changed here",
+        setup: r#"SELECT books_test.linked('me',145,'{"rating":4}','{"rating":3}',true), books_test.linked('me',146)"#,
+        steps: &[(Poll, "")],
+        shelf: no_rows,
+        other: plain,
+    },
+    Scenario {
+        name: "a read that Hardcover refuses",
+        setup: r#"SELECT books_test.linked('me',148), books_test.linked_read('me',148,1,'{"progress_pages":20}','{"progressPages":10}',true)"#,
+        steps: &[(Poll, ""), (Poll, "")],
+        shelf: |_| {
+            let reads = [read(148, 1, json!({"progress_pages":10}))];
+            vec![row(148, json!({"user_book_reads":reads}))]
+        },
+        other: |ask| {
+            let refused =
+                json!({"update_user_book_read":{"id":null,"error":"Progress is not valid"}});
+            (ask.what == "KamilleUpdateUserBookRead").then_some(Data(refused))
+        },
+    },
+    Scenario {
+        name: "five removals that Hardcover refuses, and a change behind them",
+        setup: r#"SELECT books_test.linked('me',n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM generate_series(181,185) n;
+            SELECT books_test.linked('me',186,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[
+            (Poll, ""),
+            (
+                Poll,
+                r#"UPDATE integration_sync_state SET cursor=jsonb_set(cursor,'{fullAttemptAt}','"2026-01-01T00:00:00Z"') WHERE cursor ? 'refused'"#,
+            ),
+        ],
+        shelf: |step| {
+            let removed = (181..=185).map(|n| row(n, json!({})));
+            let changed = row(186, json!({"rating":if step == 0 { 3 } else { 4 }}));
+            removed.chain([changed]).collect()
+        },
+        other: |ask| match ask.what {
+            "KamilleDeleteUserBook" => Some(Data(json!({"delete_user_book":null}))),
+            _ => None,
+        },
     },
     Scenario {
         name: "a book that changed here and became another one at Hardcover",
         setup: r#"SELECT books_test.linked('me',103,'{"rating":4}','{"rating":3}',true)"#,
-        steps: &[(Poll, "")],
-        shelf: |_| {
-            vec![row(
-                103,
-                json!({"rating":3,"book":{"id":103,"title":"Merged","canonical_id":150}}),
-            )]
+        steps: &[(Poll, ""), (Poll, "")],
+        shelf: |step| {
+            let rating = if step == 0 { 3 } else { 4 };
+            let book = json!({"id":103,"title":"Merged","canonical_id":150});
+            vec![row(103, json!({"rating":rating,"book":book}))]
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "the same when its entry has the number of the other one, in a push and then a sync",
+        setup: r#"SELECT books_test.linked('me',103,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[
+            (Push(r#"{"userId":"me"}"#), COMPLETE),
+            (
+                Poll,
+                "UPDATE integration_sync_state SET cursor='{}' WHERE cursor->>'complete'='true'",
+            ),
+        ],
+        shelf: |step| {
+            let merged = json!({"rating":if step == 0 { 3 } else { 4 },"book_id":150,"book":details(150),
+                "original_book_id":103,"merged_at":"2026-01-08T00:00:00Z"});
+            vec![row(103, merged)]
         },
         other: plain,
     },

@@ -1,16 +1,27 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
-use super::{Repeat, Writer, input::Input};
-use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, settings, web_date};
+use crate::inbound::{
+    forecast::forecast,
+    places,
+    saved::{Weather, WeatherResponse, temperature_unit},
+};
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},
     http::StatusCode,
-    response::Response,
-    routing::{get, put},
+    response::{IntoResponse, Response},
+    routing::get,
 };
 use chrono::{NaiveDate, TimeDelta, Utc};
-use kamille_platform::zones;
+use kamille_platform::{
+    contract::Repeat,
+    database::{record, scalar},
+    input::Input,
+    reply::ApiError,
+    request::Writer,
+    zones,
+};
+use kamille_shared::{auth::User, dates::web_date, pagination::param, text::js_trim};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
@@ -23,8 +34,11 @@ use uuid::Uuid;
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/weather", get(range))
-        .route("/api/weather/places", get(crate::place_search::places))
-        .route("/api/settings/weather", put(save).delete(clear))
+        .route("/api/weather/places", get(places::places))
+        .route(
+            "/api/settings/weather",
+            get(weather).put(save).delete(clear),
+        )
 }
 fn bad() -> ApiError {
     ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request data")
@@ -43,7 +57,7 @@ fn again(e: ApiError) -> ApiError {
 fn db(e: sqlx::Error) -> ApiError {
     again(ApiError::database(e, "Could not save weather"))
 }
-type Reply = Result<Json<settings::WeatherResponse>, ApiError>;
+type Reply = Result<Json<WeatherResponse>, ApiError>;
 async fn save(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
@@ -87,7 +101,7 @@ async fn save(
         let today = zones::day_in(&pool, &user.id, tz.map(js_trim))
             .await
             .map_err(db)?;
-        sqlx::query_scalar::<_, Value>(
+        scalar::<Value>(
             "SELECT public.kamille_api_save_weather_place($1,$2,$3,$4,$5,$6,NULL,NULL)",
         )
         .bind(&user.id)
@@ -96,41 +110,34 @@ async fn save(
         .bind(name)
         .bind(lat)
         .bind(lon)
-        .persistent(*PREPARE)
         .fetch_one(&mut *tx)
         .await
         .map_err(db)?;
     }
     if let Some(unit) = unit {
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_direct_weather($1,$2,'unit',$3)")
+        scalar::<Value>("SELECT public.kamille_api_direct_weather($1,$2,'unit',$3)")
             .bind(&user.id)
             .bind(Uuid::new_v4())
             .bind(json!({"unit":unit}))
-            .persistent(*PREPARE)
             .fetch_one(&mut *tx)
             .await
             .map_err(db)?;
     }
     tx.commit().await.map_err(db)?;
-    settings::weather(State(pool), Extension(user))
-        .await
-        .map_err(again)
+    weather(State(pool), Extension(user)).await.map_err(again)
 }
 async fn clear(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Extension(w): Extension<Writer>,
 ) -> Reply {
-    sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_clear_weather($1,$2,NULL,NULL)")
+    scalar::<Value>("SELECT public.kamille_api_clear_weather($1,$2,NULL,NULL)")
         .bind(&user.id)
         .bind(Uuid::new_v4())
-        .persistent(*PREPARE)
         .fetch_one(writer(&w)?)
         .await
         .map_err(db)?;
-    settings::weather(State(pool), Extension(user))
-        .await
-        .map_err(again)
+    weather(State(pool), Extension(user)).await.map_err(again)
 }
 
 #[derive(Clone, Copy, Hash, PartialEq, Eq)]
@@ -182,14 +189,12 @@ async fn range(
         && (0..42).contains(&(end - start).num_days())
         && let Some(pool) = w.0
     {
-        let plan: Value =
-            sqlx::query_scalar("SELECT public.kamille_api_direct_weather($1,NULL,'plan',$2)")
-                .bind(&user.id)
-                .bind(json!({"start":start,"end":end}))
-                .persistent(*PREPARE)
-                .fetch_one(&pool)
-                .await
-                .map_err(db)?;
+        let plan: Value = scalar("SELECT public.kamille_api_direct_weather($1,NULL,'plan',$2)")
+            .bind(&user.id)
+            .bind(json!({"start":start,"end":end}))
+            .fetch_one(&pool)
+            .await
+            .map_err(db)?;
         let (mut jobs, missing) = segment(serde_json::from_value(plan).map_err(|_| bad())?);
         {
             let mut recent = REFRESH.lock().unwrap();
@@ -218,11 +223,11 @@ async fn range(
             .is_err();
         }
     }
-    settings::load_weather(State(pool), Extension(user), Query(q), late).await
+    load_weather(State(pool), Extension(user), Query(q), late).await
 }
 impl Segment {
     async fn fetch(&self, pool: &PgPool, user: &str) -> Option<()> {
-        let data = kamille_api::weather_provider::fetch(
+        let data = forecast(
             self.lat,
             self.lon,
             self.start,
@@ -231,16 +236,93 @@ impl Segment {
             Utc::now().naive_utc(),
         )
         .await?;
-        sqlx::query_scalar::<_, Value>(
-            "SELECT public.kamille_api_direct_weather($1,$2,'store',$3)",
-        )
-        .bind(user)
-        .bind(Uuid::new_v4())
-        .bind(data)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await
-        .ok()?;
+        scalar::<Value>("SELECT public.kamille_api_direct_weather($1,$2,'store',$3)")
+            .bind(user)
+            .bind(Uuid::new_v4())
+            .bind(data)
+            .fetch_one(pool)
+            .await
+            .ok()?;
         Some(())
     }
+}
+
+async fn load_weather(
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+    Query(params): Query<Vec<(String, String)>>,
+    refreshing: bool,
+) -> Result<Response, ApiError> {
+    let field = |key: &str| {
+        param(&params, key)
+            .filter(|s| !s.is_empty())
+            .map(web_date)
+            .transpose()
+    };
+    let (start, end) = match (field("start"), field("end")) {
+        (Err(details), _) | (_, Err(details)) => {
+            return Ok((
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error":"Invalid request data","details":details})),
+            )
+                .into_response());
+        }
+        (Ok(Some(start)), Ok(Some(end))) if start <= end => (start, end),
+        _ => {
+            return Ok((
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error":"Pass start and end as YYYY-MM-DD"})),
+            )
+                .into_response());
+        }
+    };
+    let count = (end - start).num_days() + 1;
+    if count > 42 {
+        return Ok((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error":"Ask for at most 42 days at a time"})),
+        )
+            .into_response());
+    }
+    // Select both the current display name and the dated rows from the
+    // same snapshot. Postgres real -> JSON uses the short decimal form.
+    let (name,unit,distance,days)=record::<(Option<String>,Option<String>,Option<String>,Value)>(
+      "SELECT (SELECT name FROM weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1),
+       (SELECT preferences->>'weatherTemperatureUnit' FROM user_preferences WHERE user_id=$1),
+       (SELECT fitness_distance_unit FROM user_preferences WHERE user_id=$1),
+       COALESCE((SELECT jsonb_agg(jsonb_build_object(
+         'date',date,'temperatureMaxC',temperature_max_c,'temperatureMinC',temperature_min_c,
+         'precipitationMm',precipitation_mm,'weatherCode',weather_code,
+         'kind',CASE WHEN final THEN 'observed' ELSE 'forecast' END) ORDER BY date)
+         FROM public.kamille_api_weather_range WHERE user_id=$1 AND date BETWEEN $2 AND $3
+          AND ($4 OR final OR fetched_at > (statement_timestamp() AT TIME ZONE 'UTC') - interval '1 hour')), '[]'::jsonb)"
+    ).bind(&user.id).bind(start).bind(end).bind(true).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to load weather"))?;
+    let unit = temperature_unit(unit.as_deref(), distance.as_deref());
+    let mut result =
+        json!({"location":name.map(|name|json!({"name":name})),"temperatureUnit":unit,"days":days});
+    if refreshing {
+        result["refreshing"] = json!(true);
+    }
+    Ok(Json(result).into_response())
+}
+
+async fn weather(
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+) -> Result<Json<WeatherResponse>, ApiError> {
+    // The unit and the latest saved place can each exist without the other.
+    let row = record::<Weather>(
+        "SELECT name, effective_from,
+                preferences ->> 'weatherTemperatureUnit' AS temperature_unit,
+                fitness_distance_unit
+         FROM (VALUES ($1::text)) AS owner(user_id)
+         LEFT JOIN user_preferences USING (user_id)
+         LEFT JOIN weather_locations USING (user_id)
+         ORDER BY effective_from DESC LIMIT 1",
+    )
+    .bind(&user.id)
+    .fetch_one(&pool)
+    .await
+    .map_err(|e| ApiError::database(e, "Failed to load weather settings"))?;
+    Ok(Json(row.response()))
 }
