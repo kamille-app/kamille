@@ -207,11 +207,11 @@ Each client is next to the code that uses it. There is no common client yet.
 
 | Services | Where |
 | --- | --- |
-| Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
-| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
-| Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
-| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
+| Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
+| Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
+| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
+| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
 | Ending an old Apple sign-in when an account is deleted | [legacy_apple.rs](../api/server/src/identity/legacy_apple.rs) |
