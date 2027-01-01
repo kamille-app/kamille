@@ -176,7 +176,7 @@ fn configured() -> std::result::Result<Option<Provider>, ()> {
             .retry(reqwest::retry::never())
             .build()
             .map_err(|_| ())?,
-        base: "https://www.strava.com".into(),
+        base: super::service("https://www.strava.com").into(),
         id,
         secret,
         key: Key::load().ok_or(())?,
