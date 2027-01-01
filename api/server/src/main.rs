@@ -125,15 +125,15 @@ mod writer_db;
 // Every module reaches these through the crate root.
 pub(crate) use kamille_platform::{
     database,
+    input::{app_zone, day_for, mobile_day, stats_range, stats_year},
     reply::{ApiError, not_found, web_json},
-    stats_period,
-    zones::{app_zone, day_for, mobile_day, mobile_zone, viewer_zone},
+    zones::{mobile_zone, viewer_zone},
 };
 pub(crate) use kamille_shared::{
     auth::User,
     dates::{calendar_date, iso, time_filter, web_date, zone_shape},
     ids::{mobile_key, parse_uuid},
-    json,
+    json, stats_period,
     text::{js_trim, picture_id, query_number},
     write_auth,
 };

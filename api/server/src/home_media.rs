@@ -68,7 +68,7 @@ pub(crate) async fn home(
 // As in readShelves, a failure on one shelf leaves the other visible.
 fn settle<T: Default>(result: Result<T, sqlx::Error>) -> T {
     result.unwrap_or_else(|error| {
-        ApiError::log_database_error(error);
+        crate::database::log(&error);
         T::default()
     })
 }

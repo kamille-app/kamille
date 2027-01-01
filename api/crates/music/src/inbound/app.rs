@@ -1,8 +1,8 @@
 //! The app's listening endpoints. Configuration comes from this service, never
 //! from a header that the client supplied.
 use crate::{
-    music_status,
     outbound::{cache::Cache, reads},
+    service::music_status,
 };
 use axum::{
     Extension, Json, Router,
