@@ -247,6 +247,10 @@ BEGIN
    VALUES('b5310000-0000-4000-8000-000000000001','error','HTTP 503',now(),now());
  END IF;
 END $$;
+-- Whether there is a reading of the day where the full account lives.
+CREATE FUNCTION health_test.has_weather(day date) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ SELECT EXISTS(SELECT FROM public.weather_days WHERE (latitude_tenths,longitude_tenths,date)=(604,53,day))
+$$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA health_test FROM PUBLIC;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA health_test TO kamille_parity_auth;
 DROP TABLE health;

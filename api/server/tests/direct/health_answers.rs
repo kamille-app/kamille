@@ -20,12 +20,13 @@ use chrono::{DateTime, Days, NaiveDate, NaiveDateTime, NaiveTime, SecondsFormat,
 use regex::{Captures, Regex};
 use reqwest::{Method, RequestBuilder};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::{
     collections::BTreeMap,
     fmt::Write as _,
     sync::{Arc, LazyLock, Mutex, OnceLock},
-    time::Duration,
+    time::{Duration, Instant},
 };
 use uuid::Uuid;
 
@@ -873,6 +874,12 @@ fn each(value: &mut Value) {
             {
                 fields["localTime"] = json!("<time>");
             }
+            // That of a check-in without a day has the day that it got.
+            if let Some(Value::String(hash)) = fields.get_mut("request_hash")
+                && (-1..=1).any(|days| *hash == hash_without_a_day(days))
+            {
+                *hash = "<hash with today>".into();
+            }
             let all = std::mem::take(fields).into_iter();
             *fields = all
                 .map(|(name, mut item)| {
@@ -887,6 +894,15 @@ fn each(value: &mut Value) {
         }
         _ => {}
     }
+}
+
+/// The hash of the third check-in by a tool, which leaves out the day, on a day so far from now.
+fn hash_without_a_day(days: i64) -> String {
+    let day = Utc::now().date_naive() + chrono::TimeDelta::days(days);
+    let sent = format!(
+        r#"{{"measurements":[{{"kind":"custom","name":"ärmel","unit":"x","value":1.25}},{{"kind":"weight","name":"Weight","unit":"kg","value":77}},{{"kind":"length","name":"Zeh","unit":"cm","value":5}}],"notes":null,"recordedOn":"{day}"}}"#
+    );
+    hex::encode(Sha256::digest(sent))
 }
 
 /// The digit that an account has in all its ids.
@@ -1270,15 +1286,20 @@ async fn answers_stay_the_same() {
     }
     run.answers.reads(&[SLOW], fill).await;
     run.answers.found.push(outside(&asked));
-    for _ in 0..100 {
-        let days = full[0].get(SLOW.0, SLOW.1).send().await.unwrap();
-        let days: Value = days.json().await.unwrap();
-        if days["days"] != json!([]) {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+    // It is stored later. Look for it in the database, not on the page: a page that finds the day
+    // missing just before that, and looks who asked for it just after, asks a second time.
+    let late = Instant::now() + Duration::from_secs(30);
+    let there = "SELECT health_test.has_weather('2025-01-25')";
+    while !sqlx::query_scalar::<_, bool>(there)
+        .fetch_one(auth)
+        .await
+        .unwrap()
+    {
+        assert!(Instant::now() < late, "the slow answer is not stored");
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     run.answers.reads(&[SLOW], fill).await;
+    assert_eq!(outside(&asked)["body"], json!([]), "the day is there");
     run.answers.reads(REFUSED, fill).await;
     run.answers.reads(MORE, fill).await;
 
