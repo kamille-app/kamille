@@ -430,8 +430,8 @@ They are decided:
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
 | The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
-| Ending the access of an app or a token, [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Connections |
-| The lists of AI apps and connector tokens, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs) | Identity. The server mounts the two addresses itself until identity moves. |
+| The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
+| Apple Health: its tables, how much the phone may send, and the job that erases it | Health. The phone sends the data, so it is no `ConnectedService` and connections does not know it. |
 | Saving the place for the weather, in [writes.rs](../api/server/src/public/app_account/writes.rs) | Health |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
@@ -475,16 +475,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,581 | 469 | 4: books, social, identity |
+| Connections | 2,004 | 392 | 4: books, social, identity |
 | Books | 4,286 | 560 | 9: connections, watching, imports, social |
 | Watching | 5,787 | 2,787 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,787 | 746 | 3: social, fitness, identity |
+| Health | 3,335 | 821 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
-| Nutrition | 14,707 | 5,116 | 5: watching, fitness, productivity, identity |
-| Productivity | 13,238 | 2,323 | 2: social, nutrition, identity |
-| Identity | 6,644 | 2,679 | 7: connections, social, health, fitness, nutrition, productivity |
+| Nutrition | 14,707 | 5,124 | 5: watching, fitness, productivity, identity |
+| Productivity | 13,238 | 2,331 | 2: social, nutrition, identity |
+| Identity | 6,675 | 2,689 | 7: connections, social, health, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
