@@ -31,7 +31,19 @@ pub(super) fn routes() -> Router<PgPool> {
     router
 }
 
+/// Each change is one statement, and nothing is read after it. So a busy
+/// database saved nothing.
 async fn write(
+    reader: State<PgPool>,
+    writer: Extension<Writer>,
+    user: Extension<User>,
+    req: Request,
+) -> Response {
+    let reply = change(reader, writer, user, req).await;
+    Contract::Web.repeat(reply.unwrap_or_else(|r| r), Repeat::Safe)
+}
+
+async fn change(
     State(reader): State<PgPool>,
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -246,7 +258,7 @@ async fn manual(
             .persistent(*PREPARE)
             .fetch_one(writer.0.as_ref().ok_or_else(unavailable)?)
             .await
-            .map_err(|e| ApiError::database(e, "Failed to create activity"))?;
+            .map_err(|e| ApiError::database(e, "Failed to create activity").repeat(Repeat::Safe))?;
     if receipt["code"] == "unexecuted" {
         let prior = sqlx::query_scalar::<_, Option<Value>>(
             "SELECT public.kamille_api_manual_replay($1,$2)",
@@ -256,7 +268,8 @@ async fn manual(
         .persistent(*PREPARE)
         .fetch_one(writer.0.as_ref().ok_or_else(unavailable)?)
         .await
-        .map_err(|e| ApiError::database(e, "Failed to load activity"))?;
+        // The ID was taken, so nothing was saved.
+        .map_err(|e| ApiError::database(e, "Failed to load activity").repeat(Repeat::Safe))?;
         if let Some(row) = prior
             && row["source"] == "manual"
             && content

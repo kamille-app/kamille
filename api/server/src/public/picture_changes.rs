@@ -1,6 +1,6 @@
 //! Public picture changes. Only the owner may read the underlying file row.
 //! A stale object cannot be published using evidence from an earlier check.
-use super::{Writer, files, input::Input, pictures, uploads::camel};
+use super::{Repeat, Writer, files, input::Input, pictures, uploads::camel};
 use crate::{ApiError, User, database::PREPARE, parse_uuid};
 use axum::{
     Extension, Json, Router,
@@ -45,7 +45,9 @@ impl File<'_> {
         .persistent(*PREPARE)
         .fetch_one(self.pool)
         .await
-        .map_err(|e| ApiError::database(e, "Could not update picture"))?
+        // An earlier step can only have replaced the file by a clean copy of the
+        // same picture. A repeat goes on from there and sets the same values.
+        .map_err(|e| ApiError::database(e, "Could not update picture").repeat(Repeat::Safe))?
         .ok_or_else(|| ApiError::not_found("File not found"))?;
         if v["code"] == "stale" {
             return Err(stale());

@@ -50,7 +50,10 @@ const NOTICE: &str = "00000000-0000-4000-8000-000000000012";
 const ADDRESS: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 /// What the stored credential of every connection decrypts to.
 const TOKEN: &str = "synthetic-only";
-/// What a provider gives for it when the stored access has run out.
+/// The stored pair of a connection whose access has run out.
+const EXPIRED_ACCESS: &str = "expired-access";
+const REFRESH: &str = "first-refresh";
+/// What a provider gives for it.
 const RENEWED: &str = "renewed-access";
 const ROTATED: &str = "rotated-refresh";
 
@@ -665,7 +668,7 @@ impl Rehearsal {
             assert_eq!(request.headers["apns-expiration"], expires.to_string());
             assert_eq!(
                 request.body,
-                json!({"aps":{"alert":{"title":"Friend request","body":"Fixture sent you a friend request."},
+                json!({"aps":{"alert":{"title":"Friend request","body":"Friend sent you a friend request."},
                 "badge":1,"sound":"default","thread-id":"friend_request"},"notificationId":NOTICE,
                 "url":format!("{}/dashboard/settings/social#friend-requests", crate::origin::public())})
             );
@@ -894,14 +897,8 @@ impl Rehearsal {
             .await;
         let liked = "INSERT INTO public.kamille_api_social_effects(actor_id,recipient_id,event) VALUES('fan','phone','{\"kind\":\"likes\",\"activityId\":\"00000000-0000-4000-8000-000000000013\"}')";
         self.sql(liked).await;
-        self.alert(
-            "likes",
-            "New like",
-            "Fixture liked your workout.",
-            "like",
-            2,
-        )
-        .await;
+        self.alert("likes", "New like", "Fan liked your workout.", "like", 2)
+            .await;
 
         // The same like again is no news. The comment after it is, and its alert
         // comes second, as the pump keeps the order between two people.
@@ -909,7 +906,7 @@ impl Rehearsal {
         self.sql("INSERT INTO public.activity_comments(id,activity_id,user_id,body,created_at,updated_at) VALUES('00000000-0000-4000-8000-000000000014','00000000-0000-4000-8000-000000000013','fan','Well done',now(),now());
             INSERT INTO public.kamille_api_social_effects(actor_id,recipient_id,event) VALUES('fan','phone','{\"kind\":\"comments\",\"activityId\":\"00000000-0000-4000-8000-000000000013\",\"commentId\":\"00000000-0000-4000-8000-000000000014\"}')")
             .await;
-        let title = "Fixture commented on your workout";
+        let title = "Fan commented on your workout";
         self.alert("comments", title, "Well done", "comment", 3)
             .await;
         // No other alert waits or runs. The pump had both events.
@@ -959,12 +956,20 @@ impl Rehearsal {
              SELECT 'synced',p,'connected',now(),now() FROM unnest(ARRAY['whoop','strava','spotify','google-calendar']) p;
             INSERT INTO public.integration_sync_state(account_id,created_at,updated_at)
              SELECT id,now(),now() FROM public.integration_accounts WHERE user_id='synced';
-            INSERT INTO public.integration_credentials(account_id,kind,access_token_enc,access_token_iv,refresh_token_enc,refresh_token_iv,expires_at,created_at,updated_at)
-             SELECT id,'oauth','vEwOaMN0Yssxzxs1VyZT0zmJYm8QZ8KTM5vIjl1L','Pd7i4iMz4P+4kM+L','vEwOaMN0Yssxzxs1VyZT0zmJYm8QZ8KTM5vIjl1L','Pd7i4iMz4P+4kM+L',now()-interval '1 hour',now(),now()
-             FROM public.integration_accounts WHERE user_id='synced';
             INSERT INTO public.calendar_sources(account_id,user_id,google_calendar_id,name,access_role,is_primary,selected,created_at,updated_at)
              SELECT id,user_id,'main','Main','owner',true,true,now(),now() FROM public.integration_accounts WHERE user_id='synced' AND provider_slug='google-calendar'")
             .await;
+        let key = crate::integration_key::Key::load().unwrap();
+        let (access, access_iv) = key.seal(EXPIRED_ACCESS).unwrap();
+        let (refresh, refresh_iv) = key.seal(REFRESH).unwrap();
+        sqlx::query("INSERT INTO public.integration_credentials(account_id,kind,access_token_enc,access_token_iv,refresh_token_enc,refresh_token_iv,expires_at,created_at,updated_at) SELECT id,'oauth',$1,$2,$3,$4,now()-interval '1 hour',now(),now() FROM public.integration_accounts WHERE user_id='synced'")
+            .bind(access)
+            .bind(access_iv)
+            .bind(refresh)
+            .bind(refresh_iv)
+            .execute(&self.owner)
+            .await
+            .unwrap();
         let synced = json!({"checked":1,"failed":0,"synced":1,"deferred":0,"busy":0});
         for (name, result, token, reads, saved) in [
             (
@@ -1024,18 +1029,27 @@ impl Rehearsal {
             let seen = self.outside.take();
             assert_eq!(seen[0].what, token);
             assert_eq!(seen[0].body["grant_type"], "refresh_token");
-            assert_eq!(seen[0].body["refresh_token"], TOKEN);
+            assert_eq!(seen[0].body["refresh_token"], REFRESH);
             assert_eq!(names(&seen[1..]), reads);
             for request in &seen[1..] {
                 let access = &request.headers["authorization"];
                 assert_eq!(access, &format!("Bearer {RENEWED}"), "{}", request.what);
             }
             self.holds(saved).await;
+            // The new pair is stored encrypted, each token in its own place.
+            let stored: [String; 4] = sqlx::query_scalar("SELECT ARRAY[access_token_enc,access_token_iv,refresh_token_enc,refresh_token_iv] FROM public.integration_credentials c JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id='synced' AND a.provider_slug||'-poll'=$1 AND c.expires_at>now()")
+                .bind(name)
+                .fetch_one(&self.owner)
+                .await
+                .unwrap();
+            let [access, access_iv, refresh, refresh_iv] = stored;
+            let pair = (
+                key.open(&access, &access_iv),
+                key.open(&refresh, &refresh_iv),
+            );
+            assert_eq!(pair, (Some(RENEWED.into()), Some(ROTATED.into())), "{name}");
         }
         self.holds("(SELECT count(*)=4 AND bool_and(r.status='ok' AND r.trigger='scheduled') FROM public.integration_sync_runs r JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id='synced')")
-            .await;
-        // The new tokens are stored, and not as they came.
-        self.holds("(SELECT count(*)=4 AND bool_and(c.expires_at>now() AND c.access_token_iv<>'Pd7i4iMz4P+4kM+L' AND c.refresh_token_iv<>'Pd7i4iMz4P+4kM+L' AND c::text NOT LIKE '%renewed%' AND c::text NOT LIKE '%rotated%') FROM public.integration_credentials c JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id='synced')")
             .await;
     }
 
@@ -1150,7 +1164,15 @@ async fn every_job_has_a_consumer() {
     assert!(addresses.len() > 30);
     for address in addresses {
         // No stored token, no client secret and no signed token of our own.
-        for secret in [TOKEN, RENEWED, ROTATED, "fixture", "eyJ"] {
+        for secret in [
+            TOKEN,
+            EXPIRED_ACCESS,
+            REFRESH,
+            RENEWED,
+            ROTATED,
+            "fixture",
+            "eyJ",
+        ] {
             assert!(!address.contains(secret), "{address}");
         }
     }
