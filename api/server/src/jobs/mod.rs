@@ -251,12 +251,9 @@ async fn execute(
     conn: &RedisConnectionOptions,
 ) -> Result<Value, ()> {
     match name {
-        "github-poll" => github::poll(db, conn).await,
-        "check-in-notify" => check_ins::run(db, q, plans).await,
+        // The server itself, or several features
         "storage-erasure" => storage::run(db, store).await,
         "notification-prune" => notifications(db).await,
-        "weather-finalize" => weather(db).await,
-        "apple-health-erasure" => erase_health(db).await,
         "idempotency-key-prune" => {
             let deleted = prune(db, "idempotency", 5000, usize::MAX)
                 .await
@@ -276,10 +273,6 @@ async fn execute(
                 .ok();
             Ok(json!({"deleted":deleted,"oauthClients":clients}))
         }
-        "spotify-cleanup" => {
-            prune(db, "spotify", i64::MAX, 1).await.map_err(|_| ())?;
-            Ok(Value::Null)
-        }
         "expired-row-prune" => {
             let mut result = json!({});
             let mut failed = false;
@@ -295,6 +288,18 @@ async fn execute(
             result["jobHistory"] = history(conn).await?;
             if failed { Err(()) } else { Ok(result) }
         }
+        // music
+        "spotify-cleanup" => {
+            prune(db, "spotify", i64::MAX, 1).await.map_err(|_| ())?;
+            Ok(Value::Null)
+        }
+        // health
+        "weather-finalize" => weather(db).await,
+        "apple-health-erasure" => erase_health(db).await,
+        // nutrition
+        "check-in-notify" => check_ins::run(db, q, plans).await,
+        // productivity
+        "github-poll" => github::poll(db, conn).await,
         _ => Err(()),
     }
 }

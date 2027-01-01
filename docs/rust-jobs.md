@@ -36,10 +36,25 @@ The [registry](../api/server/src/jobs/registry.json) lists every job. Those with
 | `kamille-pictures` | `food-pictures` at seconds 10 and 40 each minute when enabled                                                            |
 | `kamille-media`    | `media-catalog-warm` at second 23 each minute when any daily limit is positive                                           |
 
-- Provider polls run at these minutes of each hour. `spotify-poll` 00/30, `hevy-poll` 10/40, `strava-poll` 05, `todoist-poll` 02/17/32/47, `hardcover-poll` 07/22/37/52, `whoop-poll` 20/50, `google-calendar-poll` 03/18/33/48 and `github-poll` 27. Several also finish disconnects or erasures.
-- `summary-emails`, `check-in-notify` and `weather-finalize` run hourly at minutes 00, 13 and 26 respectively. Summaries and check-ins are due from 07:00 in the person's time zone, also across daylight saving changes. The summary scheduler ID is `summary-emails-dispatch`.
-- `storage-erasure` runs every ten minutes starting at minute 04 and also finishes file moves. `apple-health-erasure` runs every minute.
-- Daily jobs are `spotify-cleanup` 03:17, `notification-prune` 04:23, `sync-run-prune` 04:29, `idempotency-key-prune` 04:35, `tmdb-catalog-refresh` 04:41 and `expired-row-prune` 04:47. These jobs also clean up uploads, unused OAuth clients, the task sync log, abandoned imports and the Redis job history.
+The schedules by feature, in UTC. Minutes are those of each hour. Several polls also finish disconnects or erasures. A new job goes to the entry of its feature, or gets a new entry with an empty line on both sides.
+
+- **Server**: `summary-emails` hourly at minute 00. `storage-erasure` every ten minutes from minute 04, which also finishes file moves. Daily `notification-prune` 04:23, `sync-run-prune` 04:29, `idempotency-key-prune` 04:35 and `expired-row-prune` 04:47. These also clean up uploads, unused OAuth clients, the task sync log and the Redis job history.
+
+- **Music**: `spotify-poll` at 00/30. `spotify-cleanup` daily at 03:17.
+
+- **Books**: `hardcover-poll` at 07/22/37/52.
+
+- **Watching**: `tmdb-catalog-refresh` daily at 04:41. It also cleans up abandoned imports.
+
+- **Health**: `google-calendar-poll` at 03/18/33/48. `whoop-poll` at 20/50. `weather-finalize` at 26. `apple-health-erasure` every minute.
+
+- **Fitness**: `hevy-poll` at 10/40. `strava-poll` at 05.
+
+- **Nutrition**: `check-in-notify` at 13.
+
+- **Productivity**: `todoist-poll` at 02/17/32/47. `github-poll` at 27.
+
+Summaries and check-ins are due from 07:00 in the person's time zone, also across daylight saving changes. The summary scheduler ID is `summary-emails-dispatch`.
 
 ## Delivery and recovery
 

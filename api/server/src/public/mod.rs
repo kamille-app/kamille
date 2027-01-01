@@ -148,7 +148,9 @@ pub fn router(
                 .layer(Extension(identity.clone()))
                 .layer(Extension(access.limits.clone()))
                 .merge(crate::account::routes())
+                // social
                 .merge(social::routes())
+                // The server itself
                 .route("/api/notifications", get(crate::notice_reads::list))
                 .route(
                     "/api/notifications/unread-count",
@@ -161,20 +163,27 @@ pub fn router(
             "/api/notifications/summary",
             axum::routing::post(external::summary),
         )
+        // identity
         .merge(connectors::routes())
         // connections
         .merge(integrations::routes().layer(Extension(access.limits.clone())))
+        // identity
         .route("/api/oauth/consent", axum::routing::post(consent::post))
+        // The server itself
         .merge(week::routes())
+        // health
         .merge(weather::routes())
+        // The server itself
         .route(
             "/api/notifications/read",
             axum::routing::post(notifications::read),
         )
+        // connections
         .route(
             "/api/integrations/github/sharing",
             get(crate::connection_reads::github_sharing),
         )
+        // health
         .route(
             "/api/integrations/apple-health",
             get(crate::connection_reads::apple_health),
@@ -183,11 +192,14 @@ pub fn router(
         .merge(task_api())
         // nutrition
         .merge(nutrition_routes::routes())
+        // fitness
         .route(
             "/api/fitness/preferences",
             get(settings::fitness).post(preferences::fitness),
         )
+        // health
         .route("/api/settings/weather", get(settings::weather))
+        // The server itself
         .route(
             "/api/settings/notifications",
             patch(preferences::notifications::<false>),
@@ -226,6 +238,7 @@ pub fn router(
         .merge(app_connections::routes())
         // fitness
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
+        // The server itself
         .merge(app_home::routes())
         .merge(features::app())
         // nutrition
@@ -236,14 +249,17 @@ pub fn router(
         .merge(app_tasks::routes())
         // watching
         .merge(app_watching::routes())
+        // fitness
         .route(
             "/api/v1/fitness/preferences",
             get(mobile::fitness_preferences),
         )
+        // The server itself
         .route(
             "/api/v1/settings/notifications",
             patch(preferences::notifications::<true>),
         )
+        // nutrition
         .route(
             "/api/v1/nutrition/foods/recent",
             get(crate::mobile_nutrition::recent_foods),

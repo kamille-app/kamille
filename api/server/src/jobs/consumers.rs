@@ -742,6 +742,7 @@ impl Rehearsal {
         let mut health = none(&["samples", "connections"]);
         health["done"] = json!(true);
         for (name, data, expected) in [
+            // The server itself, or several features
             (
                 "sync-run-prune",
                 json!({}),
@@ -754,49 +755,64 @@ impl Rehearsal {
                 json!({}),
                 none(&["deleted", "taskSyncLog"]),
             ),
-            ("spotify-cleanup", json!({}), Value::Null),
-            ("apple-health-erasure", json!({}), health),
             (
                 "storage-erasure",
                 json!({}),
                 none(&["moved", "notMoved", "erased", "failed", "remaining"]),
             ),
             (
-                "weather-finalize",
-                json!({}),
-                none(&["places", "fetched", "failed"]),
-            ),
-            (
-                "tmdb-catalog-refresh",
-                json!({}),
-                none(&["deleted", "pruned", "failed", "refreshed", "blanked"]),
-            ),
-            (
-                "check-in-notify",
-                json!({}),
-                none(&["checked", "refreshed", "notified", "failed"]),
-            ),
-            ("check-in-alert", json!({}), json!({"outcome":"dropped"})),
-            (
                 "summary-emails",
                 json!({}),
                 json!({"checked":1,"sent":0,"skippedEmpty":1}),
-            ),
-            ("spotify-poll", json!({}), json!({"checked":1,"failed":1})),
-            ("whoop-poll", json!({}), failed(2)),
-            ("strava-poll", json!({}), failed(3)),
-            ("google-calendar-poll", json!({}), failed(4)),
-            (
-                "hardcover-catalog",
-                book,
-                json!({"saved":1,"unchanged":0,"failed":0}),
             ),
             (
                 "media-catalog-warm",
                 json!({}),
                 json!({"hardcover":"disabled","tmdb":"disabled","covers":"idle"}),
             ),
+            // music
+            ("spotify-cleanup", json!({}), Value::Null),
+            ("spotify-poll", json!({}), json!({"checked":1,"failed":1})),
+            // connections
+
+            // books
+            (
+                "hardcover-catalog",
+                book,
+                json!({"saved":1,"unchanged":0,"failed":0}),
+            ),
+            // watching
+            (
+                "tmdb-catalog-refresh",
+                json!({}),
+                none(&["deleted", "pruned", "failed", "refreshed", "blanked"]),
+            ),
+            // imports
+
+            // social
+
+            // health
+            ("apple-health-erasure", json!({}), health),
+            (
+                "weather-finalize",
+                json!({}),
+                none(&["places", "fetched", "failed"]),
+            ),
+            ("whoop-poll", json!({}), failed(2)),
+            ("google-calendar-poll", json!({}), failed(4)),
+            // fitness
+            ("strava-poll", json!({}), failed(3)),
+            // nutrition
+            (
+                "check-in-notify",
+                json!({}),
+                none(&["checked", "refreshed", "notified", "failed"]),
+            ),
+            ("check-in-alert", json!({}), json!({"outcome":"dropped"})),
             ("food-pictures", json!({}), json!({"pictures":"fixture"})),
+            // productivity
+
+            // identity
         ] {
             assert_eq!(self.run(name, data).await, expected, "{name}");
         }
@@ -1108,6 +1124,17 @@ async fn every_job_has_a_consumer() {
     STAND_IN.set(listener.local_addr().unwrap()).unwrap();
     kamille_music::REHEARSAL.set(service).unwrap();
     let app = Router::new().fallback(answer).with_state(outside.clone());
+    // The same for the other crates as for music above. Each below its name.
+    // connections
+    // books
+    // watching
+    // imports
+    // social
+    // health
+    // fitness
+    // nutrition
+    // productivity
+    // identity
     let services = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 
     let conn = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
