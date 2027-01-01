@@ -13,6 +13,8 @@ mod features;
 mod files;
 #[cfg(test)]
 mod inventory;
+#[cfg(test)]
+mod logs;
 mod mcp;
 mod media;
 mod network;

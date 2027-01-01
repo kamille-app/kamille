@@ -1,5 +1,6 @@
 //! App fitness, health and training. Reads use the same scoped queries as
-//! the website. Resolve explicit handoffs (e.g. signed progress photos) here.
+//! the website. A read that only the workers can complete is a 204, and the app gets
+//! a 503 for it here.
 use super::{Contract, Repeat, Writer, effects::AppInput, input::invalid};
 use crate::{User, parse_uuid, write_auth::VerifiedWrite};
 use axum::{

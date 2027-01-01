@@ -259,6 +259,7 @@ describe("IntegrationsTable", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -375,7 +376,6 @@ describe("IntegrationsTable", () => {
     renderTable();
     expect(await screen.findByText("Strava")).toBeTruthy();
     expect(screen.queryByText(/Your sync goes on/)).toBeNull();
-    vi.useRealTimers();
   });
 
   it.each([
@@ -406,6 +406,8 @@ describe("IntegrationsTable", () => {
   });
 
   it("says when a part that failed is tried again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2027, 0, 1, 22, 50));
     const waiting = (minutes: number) => ({
       lastStatus: "ok",
       lastError: null,
@@ -418,11 +420,20 @@ describe("IntegrationsTable", () => {
     const first = renderTable();
     expect(
       await screen.findByText(
-        /^Liked songs couldn't be read\. Kamille tries again after \d+:\d\d [AP]M\.$/
+        "Liked songs couldn't be read. Kamille tries again after 11:30 PM."
       )
     ).toBeTruthy();
     expect(within(row("Spotify")).queryByText("Sync failed")).toBeNull();
     first.unmount();
+    // On another day.
+    accounts = [account("spotify", "connected", waiting(80))];
+    const second = renderTable();
+    expect(
+      await screen.findByText(
+        "Liked songs couldn't be read. Kamille tries again after Jan 2 at 12:10 AM."
+      )
+    ).toBeTruthy();
+    second.unmount();
     accounts = [account("spotify", "connected", waiting(-1))];
     renderTable();
     await screen.findByRole("link", { name: "Spotify" });

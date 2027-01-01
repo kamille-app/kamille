@@ -1,5 +1,4 @@
-//! The app discards live drafts or soft-deletes saved workouts. The worker
-//! handles imported activities and cancellation of any pending Hevy export.
+//! The app discards the live workout.
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -26,7 +25,6 @@ struct Envelope {
 }
 
 struct Command {
-    kind: &'static str,
     id: Uuid,
     key: Uuid,
     hash: String,
@@ -34,16 +32,8 @@ struct Command {
 
 fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
     // Read the path directly, without percent-decoding the target.
-    let (prefix, target) = uri.path().rsplit_once('/')?;
-    let kind = match prefix {
-        "/api/v1/fitness/live-workout" => "live",
-        "/api/v1/fitness/workouts" => "saved",
-        _ => return None,
-    };
-    let id = parse_uuid(target)?;
-    if kind == "live" && (id.is_nil() || id.is_max()) {
-        return None;
-    }
+    let target = uri.path().strip_prefix("/api/v1/fitness/live-workout/")?;
+    let id = parse_uuid(target).filter(|id| !id.is_nil() && !id.is_max())?;
 
     // Serde also accepts positional arrays for structs. Require an object
     // and decode from the original bytes so duplicate fields are rejected.
@@ -52,12 +42,7 @@ fn command(uri: &Uri, body: &[u8]) -> Option<Command> {
     }
     let Envelope { key, hash } = serde_json::from_slice(body).ok()?;
     let key = mobile_key(&key, &hash)?;
-    Some(Command {
-        kind,
-        id,
-        key,
-        hash,
-    })
+    Some(Command { id, key, hash })
 }
 
 fn failure(code: Option<&str>) -> Response {
@@ -105,7 +90,7 @@ pub(crate) async fn write(
     )
     .bind(verified.user_id)
     .bind(verified.operation_id)
-    .bind(cmd.kind)
+    .bind("live")
     .bind(cmd.id)
     .bind(cmd.key)
     .bind(&cmd.hash)
@@ -127,8 +112,8 @@ pub(crate) async fn write(
         let _ = tx.rollback().await;
         return failure(None);
     };
-    // A handoff retains the operation claim too. Never let Bun continue
-    // when the outcome of the commit is unknown.
+    // "Nothing was changed" is committed too, so that this operation is used up. It is
+    // said only after the commit, because before nobody knows how that ends.
     if let Err(e) = tx.commit().await {
         return failure(state(&e).as_deref());
     }
@@ -147,17 +132,13 @@ mod tests {
 
     const ID: &str = "7B99E94A-E9FD-5412-A882-9719E66841CE";
     const KEY: &str = "FF697A08-2161-509C-B385-EB8BD2B5D294";
-    const ROUTES: [(&str, &str); 2] = [
-        ("/api/v1/fitness/live-workout/{id}", "live"),
-        ("/api/v1/fitness/workouts/{id}", "saved"),
-    ];
+    const ROUTE: &str = "/api/v1/fitness/live-workout/{id}";
 
     fn routes() -> axum::Router<PgPool> {
         use axum::{Router, extract::DefaultBodyLimit, routing::delete};
 
         Router::new()
-            .route("/api/v1/fitness/live-workout/{id}", delete(write))
-            .route("/api/v1/fitness/workouts/{id}", delete(write))
+            .route(ROUTE, delete(write))
             .layer(DefaultBodyLimit::max(8192))
     }
 
@@ -165,80 +146,74 @@ mod tests {
         json!({"key":KEY,"hash":"a9".repeat(32)})
     }
 
-    fn parse(route: &str, id: &str, raw: &str) -> Option<Command> {
-        let path = route.replace("{id}", id);
+    fn parse(id: &str, raw: &str) -> Option<Command> {
+        let path = ROUTE.replace("{id}", id);
         let uri = format!("{path}?id={KEY}&kind=other").parse().unwrap();
         command(&uri, raw.as_bytes())
     }
 
     #[test]
-    fn signed_path_selects_the_target_and_kind() {
-        for (route, kind) in ROUTES {
-            let raw = envelope().to_string();
-            let cmd = parse(route, ID, &raw).unwrap();
-            assert_eq!(cmd.kind, kind);
-            assert_eq!(cmd.id.to_string(), ID.to_lowercase());
-            assert_eq!(cmd.key, parse_uuid(KEY).unwrap());
-            assert_eq!(cmd.hash, "a9".repeat(32));
-            assert!(parse(route, ID, "{}").is_none());
+    fn signed_path_selects_the_target() {
+        let raw = envelope().to_string();
+        let cmd = parse(ID, &raw).unwrap();
+        assert_eq!(cmd.id.to_string(), ID.to_lowercase());
+        assert_eq!(cmd.key, parse_uuid(KEY).unwrap());
+        assert_eq!(cmd.hash, "a9".repeat(32));
+        assert!(parse(ID, "{}").is_none());
+        let saved = format!("/api/v1/fitness/workouts/{ID}").parse().unwrap();
+        assert!(command(&saved, raw.as_bytes()).is_none());
 
-            for id in [Uuid::nil(), Uuid::max()] {
-                assert_eq!(
-                    parse(route, &id.to_string(), &raw).is_some(),
-                    kind == "saved"
-                );
-                let mut body = envelope();
-                body["key"] = json!(id);
-                assert_eq!(parse(route, ID, &body.to_string()).unwrap().key, id);
-            }
+        for id in [Uuid::nil(), Uuid::max()] {
+            assert!(parse(&id.to_string(), &raw).is_none());
+            let mut body = envelope();
+            body["key"] = json!(id);
+            assert_eq!(parse(ID, &body.to_string()).unwrap().key, id);
         }
     }
 
     #[test]
     fn requires_exact_objects_and_valid_mobile_credentials() {
-        for (route, _) in ROUTES {
-            let reject = |raw: &str| assert!(parse(route, ID, raw).is_none(), "{raw}");
-            for raw in [
-                "",
-                "null",
-                "[]",
-                "{}{}",
-                "false",
-                &json!([KEY, "a9".repeat(32)]).to_string(),
-            ] {
-                reject(raw);
-            }
-            for field in ["userId", "id", "workoutId", "kind", "version", "data"] {
-                let mut body = envelope();
-                body[field] = json!(ID);
-                reject(&body.to_string());
-            }
-            for field in ["key", "hash"] {
-                let mut body = envelope();
-                body[field] = Value::Null;
-                reject(&body.to_string());
-                body.as_object_mut().unwrap().remove(field);
-                reject(&body.to_string());
-                let valid = envelope();
-                reject(&format!(
-                    r#"{{"{field}":{},{}"#,
-                    valid[field],
-                    &valid.to_string()[1..]
-                ));
-            }
-            for (field, bad) in [
-                ("key", KEY.replace('-', "")),
-                ("key", KEY.replace("509C", "909C")),
-                ("key", KEY.replace("B385", "C385")),
-                ("hash", "a".repeat(63)),
-                ("hash", "a".repeat(65)),
-                ("hash", "A".repeat(64)),
-                ("hash", "g".repeat(64)),
-            ] {
-                let mut body = envelope();
-                body[field] = json!(bad);
-                reject(&body.to_string());
-            }
+        let reject = |raw: &str| assert!(parse(ID, raw).is_none(), "{raw}");
+        for raw in [
+            "",
+            "null",
+            "[]",
+            "{}{}",
+            "false",
+            &json!([KEY, "a9".repeat(32)]).to_string(),
+        ] {
+            reject(raw);
+        }
+        for field in ["userId", "id", "workoutId", "kind", "version", "data"] {
+            let mut body = envelope();
+            body[field] = json!(ID);
+            reject(&body.to_string());
+        }
+        for field in ["key", "hash"] {
+            let mut body = envelope();
+            body[field] = Value::Null;
+            reject(&body.to_string());
+            body.as_object_mut().unwrap().remove(field);
+            reject(&body.to_string());
+            let valid = envelope();
+            reject(&format!(
+                r#"{{"{field}":{},{}"#,
+                valid[field],
+                &valid.to_string()[1..]
+            ));
+        }
+        for (field, bad) in [
+            ("key", KEY.replace('-', "")),
+            ("key", KEY.replace("509C", "909C")),
+            ("key", KEY.replace("B385", "C385")),
+            ("hash", "a".repeat(63)),
+            ("hash", "a".repeat(65)),
+            ("hash", "A".repeat(64)),
+            ("hash", "g".repeat(64)),
+        ] {
+            let mut body = envelope();
+            body[field] = json!(bad);
+            reject(&body.to_string());
         }
     }
 
@@ -280,7 +255,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_the_exact_handoff_marker_allows_bun_to_continue() {
+    async fn only_the_exact_marker_says_that_nothing_was_changed() {
         for bad in [
             Value::Null,
             json!({}),
@@ -324,29 +299,27 @@ mod tests {
                 operation_id: parse_uuid("d4f20b38-a1c8-403f-acf2-71c69afd019e").unwrap(),
             }))
             .layer(middleware::from_fn(crate::tests::matched_route));
-        for (route, _) in ROUTES {
-            let body = envelope().to_string();
-            let room = 8192 - body.len();
-            for (method, id, padding, status) in [
-                (Method::POST, ID.to_owned(), 0, 405),
-                (Method::DELETE, ID.replace('-', ""), 0, 400),
-                (Method::DELETE, ID.replacen('7', "%37", 1), 0, 400),
-                (Method::DELETE, ID.replace("5412", "9412"), 0, 400),
-                (Method::DELETE, ID.replace("A882", "C882"), 0, 400),
-                (Method::DELETE, ID.to_owned(), room + 1, 413),
-                (Method::DELETE, ID.to_owned(), room, 500),
-                (Method::DELETE, ID.to_lowercase(), 0, 500),
-            ] {
-                let request = Request::builder()
-                    .method(method)
-                    .uri(route.replace("{id}", &id))
-                    .body(Body::from(format!("{body}{}", " ".repeat(padding))))
-                    .unwrap();
-                let reply = app.clone().oneshot(request).await.unwrap();
-                assert_eq!(reply.status(), status);
-                assert_eq!(reply.headers()["x-kamille-route"], route);
-                assert!(!reply.headers().contains_key("x-kamille-write"));
-            }
+        let body = envelope().to_string();
+        let room = 8192 - body.len();
+        for (method, id, padding, status) in [
+            (Method::POST, ID.to_owned(), 0, 405),
+            (Method::DELETE, ID.replace('-', ""), 0, 400),
+            (Method::DELETE, ID.replacen('7', "%37", 1), 0, 400),
+            (Method::DELETE, ID.replace("5412", "9412"), 0, 400),
+            (Method::DELETE, ID.replace("A882", "C882"), 0, 400),
+            (Method::DELETE, ID.to_owned(), room + 1, 413),
+            (Method::DELETE, ID.to_owned(), room, 500),
+            (Method::DELETE, ID.to_lowercase(), 0, 500),
+        ] {
+            let request = Request::builder()
+                .method(method)
+                .uri(ROUTE.replace("{id}", &id))
+                .body(Body::from(format!("{body}{}", " ".repeat(padding))))
+                .unwrap();
+            let reply = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(reply.status(), status);
+            assert_eq!(reply.headers()["x-kamille-route"], ROUTE);
+            assert!(!reply.headers().contains_key("x-kamille-write"));
         }
     }
 }

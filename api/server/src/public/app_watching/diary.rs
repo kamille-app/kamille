@@ -217,6 +217,29 @@ mod tests {
             reject("review", bad.clone());
             reject("tags", json!(["first", bad]));
         }
+        let accept = |field: &str, value: Value| {
+            assert!(valid_field(field, &value), "{field} {value}");
+        };
+        for day in ["1900-01-01", "2000-02-29", "2100-12-31"] {
+            accept("watchedOn", json!(day));
+        }
+        for rating in [1, 10] {
+            accept("rating", json!(rating));
+        }
+        for field in ["watchedOn", "rating", "review"] {
+            accept(field, Value::Null);
+        }
+        for flag in [true, false] {
+            accept("rewatch", json!(flag));
+        }
+        for tags in [
+            vec!["💡".repeat(20); 20],
+            vec!["b".into(), "a".into()],
+            vec![],
+        ] {
+            accept("tags", json!(tags));
+        }
+        accept("review", json!("one\ntwo"));
         let max = "💡".repeat(10_000);
         assert!(valid_field("review", &json!(max)));
         assert!(!valid_field("review", &json!(max + "x")));

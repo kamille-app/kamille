@@ -3,7 +3,7 @@
 use axum::{
     Extension, Json,
     extract::{Query, State},
-    http::{StatusCode, Uri},
+    http::Uri,
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
@@ -46,8 +46,6 @@ struct Hit {
     user_id: String,
     username: String,
     display_name: String,
-    has_picture: bool,
-    tied: bool,
     visibility: String,
     relationship: String,
 }
@@ -75,7 +73,6 @@ impl Hit {
 }
 
 pub(crate) async fn search(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -98,9 +95,6 @@ pub(crate) async fn search(
             }
         })?,
     };
-    if direct.is_none() && rows.iter().any(|row| row.has_picture || row.tied) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let items: Vec<_> = rows.into_iter().map(|row| row.item(mobile)).collect();
     Ok(Json(if mobile {
         json!({"items": items, "nextCursor": null})
@@ -111,11 +105,10 @@ pub(crate) async fn search(
 }
 
 async fn find(pool: &PgPool, viewer: &str, query: &str) -> Result<Vec<Hit>, sqlx::Error> {
-    // Filter both directions before ranking. A ninth row detects a legacy
-    // case collision at the cutoff, where Bun has no deterministic tie-break.
+    // Filter both directions before ranking.
     sqlx::query_as::<_, Hit>(
         r#"WITH candidates AS (
-             SELECT user_id, username, display_name, has_picture,
+             SELECT user_id, username, display_name,
                     lower(username) AS un, lower(display_name) AS fn
                FROM public.kamille_api_people_search
               WHERE user_id <> $1
@@ -131,15 +124,11 @@ async fn find(pool: &PgPool, viewer: &str, query: &str) -> Result<Vec<Hit>, sqlx
                similarity(un, $2), word_similarity($2, un),
                similarity(fn, $2), word_similarity($2, fn)
              ) AS score FROM candidates
-           ), ranked AS (
-             SELECT * FROM scored WHERE score >= 0.3
-              ORDER BY score DESC, length(un), un LIMIT 9
            ), page AS (
-             SELECT *, count(*) OVER (PARTITION BY score, un) > 1 AS tied
-               FROM ranked ORDER BY score DESC, length(un), un LIMIT 8
+             SELECT * FROM scored WHERE score >= 0.3
+              ORDER BY score DESC, length(un), un LIMIT 8
            )
            SELECT p.user_id, p.username, coalesce(nullif(p.display_name, ''), p.username) AS display_name,
-                  p.has_picture, p.tied,
                   CASE WHEN s.profile_visibility = 'public' THEN 'public' ELSE 'private' END AS visibility,
                   CASE WHEN EXISTS (SELECT FROM public.kamille_api_friends f
                                      WHERE f.owner_id = $1 AND f.user_id = p.user_id) THEN 'friends'

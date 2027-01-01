@@ -2261,7 +2261,7 @@ and can have fewer than `limit`, even none, before the last: go on until `nextCu
       "status": "failed",
       "changes": null,
       "problems": null,
-      "error": "Hevy didn't respond. Kamille tries again on the next sync."
+      "error": "The sync failed. Kamille tries again on the next sync."
     }
   ],
   "nextCursor": null
