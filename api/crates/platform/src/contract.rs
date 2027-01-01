@@ -34,10 +34,10 @@ impl Repeat {
     pub fn tool(self) -> Value {
         let text = match self {
             Self::Safe => {
-                "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment. If the call had a clientRequestId, send the same one."
+                "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment. If the call had a clientRequestId, send the same one with the same fields."
             }
             Self::CheckFirst => {
-                "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one, so that it is not saved twice."
+                "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one with the same fields, so that it is not saved twice."
             }
         };
         json!({"isError":true,"content":[{"type":"text","text":text}]})

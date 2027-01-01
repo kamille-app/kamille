@@ -150,6 +150,38 @@ pub async fn run(person: &Person<'_>) {
     )
     .await;
     saved(person, &bearer).await;
+    signed_in(person).await;
+}
+
+/// Nobody can look up a session. That is not the same as having none.
+async fn signed_in(person: &Person<'_>) {
+    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    let mut held = auth.begin().await.unwrap();
+    sqlx::query("SELECT sharing_test.hold('session')")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let water = json!({"id":Uuid::new_v4(),"date":DAY,"time":"06:00","volumeMl":250});
+    let (read, change, app, public) = tokio::join!(
+        person.get(Way::Web, "tasks/filters").send(),
+        person
+            .send(Way::Web, Method::POST, "fitness/live", json!({}))
+            .send(),
+        person
+            .send(Way::App, Method::POST, "nutrition/water", water)
+            .send(),
+        // This one also works without a session.
+        person
+            .get(Way::Web, &format!("social/profile/{}", person.id))
+            .send(),
+    );
+    held.rollback().await.unwrap();
+    auth.close().await;
+    for reply in [read, change, app, public] {
+        come_back(reply.unwrap()).await;
+    }
 }
 
 /// The tools save something and then cannot read it again. An error would make
@@ -183,12 +215,23 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     let recipe = json!({"name":"Saved","servings":2,"ingredients":["x"],"onlyMe":true,
         "clientRequestId":"saved recipe"});
     let (_, first) = call("save_recipe", recipe.clone()).await;
+    let edit = json!({"recipeId":first["recipe"]["id"],"version":first["recipe"]["version"],
+        "servings":4,"clientRequestId":"saved edit"});
+    call("edit_recipe", edit.clone()).await;
+    // Two more entries: one to delete, and one to restore.
+    let other = async |id: &str| {
+        let sent = json!({"localDate":day,"loggedHour":10,"caloriesKcal":50,"clientRequestId":id});
+        call("log_quick_add", sent).await.1["entry"]["id"].clone()
+    };
+    let (kept, gone) = (other("kept").await, other("gone").await);
+    let entry = |id: &Value, call: &str| json!({"entryId":id,"clientRequestId":call});
+    call("delete_food_entry", entry(&kept, "saved first")).await;
 
     let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
     let mut held = auth.begin().await.unwrap();
-    // Only the reads use these two. The saved recipe is asked for again,
+    // Only the reads use these two. The recipe's changes are asked for again,
     // because saving one needs its ingredients too.
     sqlx::query(
         "SELECT sharing_test.hold('nutrition_meal_photos'),sharing_test.hold('recipe_ingredients')",
@@ -202,9 +245,22 @@ async fn saved(person: &Person<'_>, bearer: &str) {
         call("update_food_entry", food("saved change")),
         call("save_recipe", recipe),
     );
+    let (edit_then, gone_then, kept_then) = tokio::join!(
+        call("edit_recipe", edit),
+        call("delete_food_entry", entry(&gone, "saved delete")),
+        call("restore_food_entry", entry(&kept, "saved restore")),
+    );
     held.rollback().await.unwrap();
     auth.close().await;
-    for (text, _) in [&water_then, &status_then, &food_then, &recipe_then] {
+    for (text, _) in [
+        &water_then,
+        &status_then,
+        &food_then,
+        &recipe_then,
+        &edit_then,
+        &gone_then,
+        &kept_then,
+    ] {
         assert!(text.contains("do not repeat this call"), "{text}");
     }
     assert_eq!(water_then.1["fluid"], Value::Null);
@@ -213,6 +269,13 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     assert_eq!(food_then.1["entry"]["caloriesKcal"].as_f64(), Some(200.));
     assert_eq!(recipe_then.1["recipe"], Value::Null);
     assert_eq!(recipe_then.1["recipeId"], first["recipe"]["id"]);
+    assert_eq!(edit_then.1["recipe"], Value::Null);
+    assert_eq!(edit_then.1["recipeId"], first["recipe"]["id"]);
+    assert_eq!(edit_then.1["notCountedNow"], Value::Null);
+    for (then, id) in [(&gone_then, &gone), (&kept_then, &kept)] {
+        assert_eq!(then.1["day"], Value::Null);
+        assert_eq!(then.1["entry"]["id"], *id);
+    }
 
     // All of it is saved, and the same call again saves nothing twice.
     let (text, again) = call("log_water", water).await;
@@ -222,4 +285,7 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     assert_eq!(seen["fluid"]["water"].as_array().unwrap().len(), 1);
     let calories = &seen["entries"][0]["nutrients"]["caloriesKcal"];
     assert_eq!(calories.as_f64(), Some(200.));
+    let left: Vec<_> = seen["entries"].as_array().unwrap().iter().collect();
+    assert!(left.iter().any(|e| e["id"] == kept));
+    assert!(left.iter().all(|e| e["id"] != gone));
 }
