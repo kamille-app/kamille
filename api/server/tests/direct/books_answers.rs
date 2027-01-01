@@ -257,7 +257,7 @@ fn known() -> &'static str {
             ids += &format!("{kind}00000-0000-4000-8000-{:012} ", 100 + n);
         }
     }
-    for kind in ["bf0", "b91", "b92", "b93", "b94"] {
+    for kind in ["bf0", "b91", "b92", "b93", "b94", "b96"] {
         for n in 1..=9 {
             ids += &format!("{kind}00000-0000-4000-8000-{n:012} ");
         }
@@ -582,7 +582,8 @@ async fn answers_stay_the_same() {
     let stranger = Person::sign_in(client, &setup.auth, "books-stranger", 3).await;
     let failed = Person::sign_in(client, &setup.auth, "books-failed", 4).await;
     let empty = Person::sign_in(client, &setup.auth, "books-empty", 5).await;
-    let all = [&reader, &friend, &stranger, &failed, &empty];
+    let interrupted = Person::sign_in(client, &setup.auth, "books-interrupted", 6).await;
+    let all = [&reader, &friend, &stranger, &failed, &empty, &interrupted];
     let owners = [&reader, &friend, &empty];
     let searching = [&reader, &stranger, &empty];
 

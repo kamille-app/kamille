@@ -62,13 +62,46 @@ const NOT_YET: &[&str] = &[
     "server/src/public/nutrition_routes/providers/pictures/worker.rs",
 ];
 
+/// Where a query is sent. A column such as `fetched_at` is not.
+const SENT: [&str; 6] = [
+    ".execute(",
+    ".fetch(",
+    ".fetch_all(",
+    ".fetch_many(",
+    ".fetch_one(",
+    ".fetch_optional(",
+];
+
+fn word(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
 /// Whether a query is sent without saying if it may be prepared. This reads only the text.
 fn forgets(source: &str) -> bool {
     let (source, _) = source.split_once("\nmod tests {").unwrap_or((source, ""));
-    source.split("sqlx::query").skip(1).any(|query| {
-        let sent = [".fetch", ".execute("].map(|end| query.find(end));
-        let end = sent.into_iter().flatten().min().unwrap_or(query.len());
-        !query[..end].contains(".persistent(")
+    // With these, a file can leave out `sqlx::`.
+    let imported: BTreeSet<_> = source
+        .split("use sqlx::")
+        .skip(1)
+        .filter_map(|rest| rest.split_once(';'))
+        .flat_map(|(names, _)| names.split(|c| !word(c)))
+        .collect();
+    let written = source.match_indices("query").filter_map(|(at, _)| {
+        let (before, rest) = source.split_at(at);
+        let (name, rest) = rest.split_at(rest.find(|c| !word(c))?);
+        let called = ["(", "!(", "::<"].iter().any(|call| rest.starts_with(call));
+        let alone = !before.ends_with(|c| word(c) || c == '.' || c == ':');
+        let sqlx = before.ends_with("sqlx::") || (alone && imported.contains(name));
+        (called && sqlx).then_some(rest)
+    });
+    let builds = imported.contains("QueryBuilder") || source.contains("sqlx::QueryBuilder");
+    let built = [".build()", ".build_query_as", ".build_query_scalar"]
+        .into_iter()
+        .filter(|_| builds)
+        .flat_map(|build| source.split(build).skip(1));
+    written.chain(built).any(|query| {
+        let sent = SENT.iter().filter_map(|end| query.find(end)).min();
+        !query[..sent.unwrap_or(query.len())].contains(".persistent(")
     })
 }
 
@@ -132,7 +165,12 @@ fn no_more_files_forget_the_setting_for_prepared_statements() {
         .collect();
     let known = NOT_YET.iter().map(|file| (*file).to_owned()).collect();
     let new: Vec<_> = found.difference(&known).collect();
-    assert!(new.is_empty(), "use kamille_platform::database in {new:#?}");
+    assert!(
+        new.is_empty(),
+        "these have a query that ignores DATABASE_PREPARED_STATEMENTS: {new:#?}\n\
+         Use the helpers of kamille_platform::database. The queries of a feature are converted \
+         when it moves into its crate, and the list names only files that have not moved."
+    );
     let done: Vec<_> = known.difference(&found).collect();
     assert!(done.is_empty(), "take these off the list: {done:#?}");
 }
@@ -153,6 +191,29 @@ fn a_query_follows_the_setting_or_forgets_it() {
         (
             r#"sqlx::query("SELECT 1").persistent(false).execute(db); sqlx::query("SELECT 2").execute(db)"#,
             true,
+        ),
+        // The column is not where the first one is sent.
+        (
+            r#"sqlx::query("SELECT 1").bind(row.fetched_at).persistent(false).execute(db)"#,
+            false,
+        ),
+        (
+            r#"use sqlx::{PgPool, query_scalar}; query_scalar("SELECT 1").fetch_one(db)"#,
+            true,
+        ),
+        (
+            r#"use sqlx::{PgPool, query_scalar}; query_scalar("SELECT 1").persistent(false).fetch_one(db)"#,
+            false,
+        ),
+        // Another function with such a name.
+        (r#"use sqlx::PgPool; query(&uri); page.query(1)"#, false),
+        (
+            r#"use sqlx::QueryBuilder; QueryBuilder::new("SELECT 1").build().fetch_one(db)"#,
+            true,
+        ),
+        (
+            r#"use sqlx::QueryBuilder; QueryBuilder::new("SELECT 1").build_query_scalar::<i32>().persistent(false).fetch_one(db)"#,
+            false,
         ),
         (
             "fn a() {}\nmod tests {\n sqlx::query(\"SELECT 1\").execute(db) }",

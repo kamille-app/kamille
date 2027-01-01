@@ -1,7 +1,7 @@
 import { apiUrl } from "@/lib/http/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
+import { format, isSameDay } from "date-fns";
 import { Bot, Ellipsis, Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -324,10 +324,14 @@ function rowDetail(row: IntegrationRow): string | null {
 function retryText(account: Account | undefined): string | null {
   const waiting = account?.sync?.waiting;
   const at = waiting && new Date(waiting.at);
+  const now = new Date();
   // The next sync after that time takes it away.
-  return at && at.getTime() > Date.now()
-    ? `${waiting.what} couldn't be read. Kamille tries again after ${format(at, "p")}.`
-    : null;
+  if (!(at && at > now)) {
+    return null;
+  }
+  // It can be up to a day away.
+  const time = format(at, isSameDay(at, now) ? "h:mm a" : "MMM d 'at' h:mm a");
+  return `${waiting.what} couldn't be read. Kamille tries again after ${time}.`;
 }
 
 /** The Google address behind a connected calendar. Other ids mean nothing. */
