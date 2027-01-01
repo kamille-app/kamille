@@ -10,7 +10,7 @@ pub(super) const GROUP: Group = Group {
     scenarios: SCENARIOS,
 };
 
-/// Answers in the form that `weather_provider::fetch` gives.
+/// Answers in the form that `kamille_health::forecast` gives.
 pub(super) async fn store(db: &PgPool) -> Result<Value, ()> {
     let now = Utc::now();
     let noon = 12 * 3600 - i64::from(now.num_seconds_from_midnight());
@@ -31,7 +31,8 @@ pub(super) async fn store(db: &PgPool) -> Result<Value, ()> {
             .map(|n| json!({"day":day(n),"high":high,"low":-1,"mm":null,"code":n + 1}))
             .collect();
         let answer = json!({"start":day(from),"end":day(from + 7),"lat":lat,"lon":lon,"at":now.naive_utc(),"offset":offset,"days":days});
-        let stored = sqlx::query("SELECT public.kamille_worker_weather_store($1)");
+        let stored =
+            kamille_platform::database::command("SELECT public.kamille_worker_weather_store($1)");
         done.push(stored.bind(answer).execute(db).await.is_ok());
     }
     Ok(json!(done))

@@ -151,7 +151,7 @@ impl<'a> Recipient<'a> {
                 data["weather"]["lat"].as_i64(),
                 data["weather"]["lon"].as_i64(),
             )
-            && let Some(result) = crate::weather_provider::fetch(
+            && let Some(result) = kamille_health::forecast(
                 lat as i32,
                 lon as i32,
                 self.today,

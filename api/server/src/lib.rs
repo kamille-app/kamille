@@ -6,9 +6,6 @@
 pub mod jobs;
 pub use kamille_platform::{integration_key, origin};
 
-// health
-pub mod weather_provider;
-
 // productivity
 pub mod todoist_note;
 pub mod todoist_refresh;

@@ -64,26 +64,6 @@ pub(super) async fn commit(
     Ok(replayed)
 }
 
-pub(super) async fn clear_weather(
-    Extension(Writer(writer)): Extension<Writer>,
-    Extension(user): Extension<User>,
-    input: AppInput<true, false>,
-) -> Response {
-    let (Some(writer), Some((key, hash))) = (writer, input.receipt) else {
-        return unavailable();
-    };
-    let query =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_clear_weather($1,$2,$3,$4)")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .bind(key)
-            .bind(hash);
-    match commit(&writer, query, 204).await {
-        Ok(replayed) => replay(StatusCode::NO_CONTENT.into_response(), replayed),
-        Err(response) => Contract::App.repeat(response, Repeat::Safe),
-    }
-}
-
 fn command(
     method: &Method,
     fields: &Map<String, Value>,
@@ -153,57 +133,6 @@ pub(super) async fn summary(
         }
         Ok(_) => unavailable(),
         Err(e) => unread(ApiError::mobile(e)),
-    }
-}
-
-pub(super) async fn save_weather(
-    State(reader): State<PgPool>,
-    Extension(Writer(writer)): Extension<Writer>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-    input: AppInput<true, true>,
-) -> Response {
-    let (Some(writer), Some((key, hash))) = (writer, input.receipt) else {
-        return unavailable();
-    };
-    let Some(name) = input
-        .fields
-        .get("name")
-        .and_then(Value::as_str)
-        .map(js_trim)
-        .filter(|s| !s.is_empty() && s.encode_utf16().count() <= 200)
-    else {
-        return invalid(true, "name", "Enter a place name of up to 200 characters.");
-    };
-    let coord = |field: &str, max: f64| {
-        input
-            .fields
-            .get(field)
-            .and_then(Value::as_f64)
-            .filter(|n| n.abs() <= max)
-            .map(|n| (n * 10.0 + 0.5).floor() as i32)
-    };
-    let Some(lat) = coord("latitude", 90.0) else {
-        return invalid(true, "latitude", "Expected a latitude from -90 to 90.");
-    };
-    let Some(lon) = coord("longitude", 180.0) else {
-        return invalid(true, "longitude", "Expected a longitude from -180 to 180.");
-    };
-    let zone = match crate::app_zone(&reader, &user.id, &params).await {
-        Ok(z) => z,
-        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
-    };
-    let query=sqlx::query_scalar("SELECT public.kamille_api_save_weather_place($1,$2,(statement_timestamp() AT TIME ZONE $3)::date,$4,$5,$6,$7,$8)")
-        .bind(&user.id).bind(Uuid::new_v4()).bind(zone).bind(name).bind(lat).bind(lon).bind(key).bind(hash);
-    let replayed = match commit(&writer, query, 200).await {
-        Ok(r) => r,
-        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
-    };
-    let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('name',name,'since',effective_from) FROM public.weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1")
-        .bind(&user.id).persistent(*PREPARE).fetch_optional(&reader).await;
-    match row {
-        Ok(place) => replay(Json(json!({"place":place})).into_response(), replayed),
-        Err(e) => ApiError::mobile(e).repeat(Repeat::Safe).into_response(),
     }
 }
 
