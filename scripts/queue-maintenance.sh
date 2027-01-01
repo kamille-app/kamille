@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -18,7 +19,7 @@ cleanup() {
   fi
   rm -rf -- "$dir"
 }
-trap cleanup EXIT
+at_exit cleanup
 export PGHOST="$dir" PGUSER=postgres PGDATABASE=postgres
 bun --no-env-file -e 'console.log(crypto.randomUUID())' > "$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" --auth-local=trust --auth-host=scram-sha-256 -E UTF8 --no-locale >/dev/null
@@ -236,7 +237,8 @@ SQL
   printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
   redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
   redis=$!
-  trap 'kill "$redis" 2>/dev/null || true' EXIT
+  stop_redis() { kill "$redis" 2>/dev/null || true; }
+  at_exit stop_redis
   redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
   wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
@@ -249,6 +251,7 @@ SQL
     cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
   # A renamed test would select nothing and still pass.
   grep -Fqx "test $test ... ok" "$dir/imports"
+  finished
 )
 psql -X -v ON_ERROR_STOP=1 -f api/parity/health-batch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/mobile-sync.sql
@@ -480,3 +483,4 @@ BEGIN
  ASSERT EXISTS(SELECT FROM public.hevy_exercise_links WHERE hevy_template_id='777' AND claim_token IS NULL);
 END $verify$;
 SQL
+finished
