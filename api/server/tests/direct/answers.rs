@@ -28,6 +28,8 @@ mod music;
 // connections
 
 // books
+#[path = "books_answers.rs"]
+mod books;
 
 // watching
 
