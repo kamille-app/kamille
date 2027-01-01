@@ -80,6 +80,8 @@ enum Reply {
     Refused(u16, Value),
     /// Too many requests, and what `Retry-After` says.
     Wait(Option<&'static str>),
+    /// Too many requests of everybody together.
+    Full(&'static str),
     Broken,
     /// An answer that sends the job somewhere else.
     Moved(&'static str),
@@ -89,7 +91,7 @@ enum Reply {
     /// one step waits.
     Beside(&'static str, Value),
 }
-use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
+use Reply::{Beside, Broken, Data, Full, Meanwhile, Moved, Refused, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -251,6 +253,11 @@ const FULL_AGAIN: &str =
     "UPDATE integration_sync_state SET last_full_sync_at=NULL,cursor=cursor-'retryAt'";
 const ASKED: &str = "INSERT INTO kamille_api_sync_jobs(account_id,generation,reason)
     SELECT id,gen_random_uuid(),'manual' FROM integration_accounts";
+/// Somebody asks who does not know of any wait yet.
+const ONE_ASKS: &str = "UPDATE integration_sync_state SET cursor='{}' WHERE account_id IN
+      (SELECT id FROM integration_accounts WHERE user_id='me');
+    INSERT INTO kamille_api_sync_jobs(account_id,generation,reason)
+    SELECT id,gen_random_uuid(),'manual' FROM integration_accounts WHERE user_id='me'";
 const EXPIRED: &str =
     "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')-interval '1 minute'";
 const NO_FEED: &str =
@@ -740,6 +747,16 @@ const SCENARIOS: &[Scenario] = &[
             _ => None,
         },
     },
+    // It has to be the last one: after it this process asks Spotify nothing more.
+    Scenario {
+        name: "two accounts, when all requests are used up",
+        setup: TWIN,
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Drain, ONE_ASKS)],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" => Some(Full("7200")),
+            _ => small(ask),
+        },
+    },
 ];
 fn null_song() -> Value {
     json!({"id":null})
@@ -805,6 +822,11 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
                 headers.insert("retry-after", time.parse().unwrap());
             }
             reply
+        }
+        Full(time) => {
+            let data = json!({"error":{"status":429,"reason":"QUOTA_EXCEEDED"}});
+            let head = [("retry-after", time)];
+            (StatusCode::TOO_MANY_REQUESTS, head, axum::Json(data)).into_response()
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),

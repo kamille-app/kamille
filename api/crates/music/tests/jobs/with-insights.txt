@@ -2748,3 +2748,38 @@ Link returns true
   integration_credentials as before
   integration_sync_state as before
   spotify_feed_settings as before
+# two accounts, when all requests are used up
+Poll returns {"checked":1,"failed":1}
+  {"request":"GET /api.spotify.com/v1/me/player/recently-played?limit=50&after=<start ~-43200 min>","token":"Bearer first"}
+  integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start +0 min>"}
+  integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start ~+0 min>"}
+  integration_credentials {"access_token":"first","created_at":"<start +0 min>","expires_at":"<start +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<start +0 min>"}
+  integration_credentials {"access_token":"first","created_at":"<start +0 min>","expires_at":"<start +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<start +0 min>"}
+  integration_sync_state {"created_at":"<start +0 min>","cursor":{"retryAt":{"milliseconds":"<start ~+120 min>"},"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+120 min>"},"what":"Spotify"}},"id":"<id>","last_error":"Spotify HTTP 429. Please try later.","last_status":"error","mode":"polling","updated_at":"<start ~+0 min>"}
+  integration_sync_state {"created_at":"<start +0 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  spotify_feed_settings {"enabled_at":"<start -1440 min>"}
+  spotify_feed_settings {"enabled_at":"<start -1440 min>"}
+  app_problems {"count":1,"error_type":"WorkerError","first_seen":"<start ~+0 min>","id":"<id>","kind":"job_failed","last_seen":"<start ~+0 min>","name":"spotify-poll","service":"worker"}
+Poll returns {"checked":1,"failed":1}
+  {"request":"GET /api.spotify.com/v1/me/player/recently-played?limit=50&after=<start ~-43200 min>","token":"Bearer first"}
+  integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start ~+0 min>"}
+  integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start ~+0 min>"}
+  integration_credentials as before
+  integration_sync_state {"created_at":"<start +0 min>","cursor":{"retryAt":{"milliseconds":"<start ~+120 min>"},"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+120 min>"},"what":"Spotify"}},"id":"<id>","last_error":"Spotify HTTP 429. Please try later.","last_status":"error","mode":"polling","updated_at":"<start ~+0 min>"}
+  integration_sync_state {"created_at":"<start +0 min>","cursor":{"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+120 min>"},"what":"Spotify"}},"id":"<id>","last_error":"Spotify HTTP 429. Please try later.","last_status":"error","mode":"polling","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  spotify_feed_settings as before
+  app_problems as before
+Drain returns true
+  {"request":"GET /api.spotify.com/v1/me/player/recently-played?limit=50&after=<start ~-43200 min>","token":"Bearer first"}
+  integration_accounts as before
+  integration_credentials as before
+  integration_sync_state {"created_at":"<start +0 min>","cursor":{"retryAt":{"milliseconds":"<start ~+120 min>"},"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+120 min>"},"what":"Spotify"}},"id":"<id>","last_error":"Spotify HTTP 429. Please try later.","last_status":"error","mode":"polling","updated_at":"<start ~+0 min>"}
+  integration_sync_state {"created_at":"<start +0 min>","cursor":{"retryAt":{"milliseconds":"<start ~+120 min>"},"unavailable":null,"waiting":{"at":{"milliseconds":"<start ~+120 min>"},"what":"Spotify"}},"id":"<id>","last_error":"Spotify HTTP 429. Please try later.","last_status":"error","mode":"polling","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify HTTP 429. Please try later.","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
+  spotify_feed_settings as before
+  app_problems as before
