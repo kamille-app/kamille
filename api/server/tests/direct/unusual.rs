@@ -53,6 +53,7 @@ async fn unusual_data_has_an_answer() {
         stored_zone(&person, &reader, shown, same).await;
         if id == "odd-oslo" {
             requested_zone(&person, &reader).await;
+            long_search(&person).await;
         }
     }
     reader.close().await;
@@ -181,4 +182,17 @@ async fn requested_zone(person: &Person<'_>, reader: &PgPool) {
     let path = "nutrition/plan?timeZone=Mars/Base";
     let no = body(person.send(Way::App, Method::PATCH, path, change), 422).await;
     assert_eq!(no["error"]["issues"][0]["path"], "timeZone");
+}
+
+/// The 60th character of a search is half of a flower.
+async fn long_search(person: &Person<'_>) {
+    let query = format!("{}%F0%9F%8C%B7", "x".repeat(59));
+    let found = body(
+        person.get(Way::Web, &format!("social/search?q={query}")),
+        200,
+    )
+    .await;
+    assert_eq!(found, json!({"people":[]}));
+    let found = body(person.get(Way::App, &format!("people?q={query}")), 200).await;
+    assert_eq!(found, json!({"items":[],"nextCursor":null}));
 }
