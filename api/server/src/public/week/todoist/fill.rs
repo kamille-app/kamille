@@ -1,4 +1,5 @@
 use super::*;
+use kamille_platform::outside;
 
 pub(super) fn start(
     reader: PgPool,
@@ -78,8 +79,10 @@ async fn fill(
         for n in 0..30 {
             let page = token
                 .request(writer, user, |c| {
-                    c.get("https://api.todoist.com/api/v1/activities")
-                        .query(&qs)
+                    c.get(outside::service(
+                        "https://api.todoist.com/api/v1/activities",
+                    ))
+                    .query(&qs)
                 })
                 .await?;
             let events = page["results"].as_array().ok_or(Error::Unreachable)?;

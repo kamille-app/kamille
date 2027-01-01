@@ -1,7 +1,7 @@
 //! Provider callbacks are authorized by the API. The OAuth secrets and
 //! provider tokens never enter Redis or the public response.
 use crate::integration_key::Key;
-use kamille_platform::settings;
+use kamille_platform::{outside, settings};
 use reqwest::Client;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -97,7 +97,7 @@ async fn exchange(t: &Value) -> Option<Value> {
     let (id, secret) = settings::credentials(text(&t["provider"])?)?;
     if t["provider"] == "hardcover" {
         let tokens = send(
-            c.post("https://api.hardcover.app/oauth2/token")
+            c.post(outside::service("https://api.hardcover.app/oauth2/token"))
                 .basic_auth(id, Some(secret))
                 .form(&[
                     ("grant_type", "authorization_code"),
@@ -112,7 +112,7 @@ async fn exchange(t: &Value) -> Option<Value> {
         .await?;
         let (access, mut d) = super::hardcover::account::replacement(&key, &Value::Null, &tokens)?;
         let me = send(
-            c.post("https://api.hardcover.app/v1/graphql")
+            c.post(outside::service("https://api.hardcover.app/v1/graphql"))
                 .bearer_auth(access)
                 .json(&json!({"query":"query KamilleMe { me(limit: 1) { id } }"})),
         )
@@ -125,16 +125,21 @@ async fn exchange(t: &Value) -> Option<Value> {
         d["profile"] = json!(profile);
         Some(d)
     } else {
-        let tokens = send(c.post("https://api.todoist.com/oauth/access_token").form(&[
-            ("client_id", id.as_str()),
-            ("client_secret", secret.as_str()),
-            ("code", code),
-            ("redirect_uri", crate::origin::callback("todoist").as_str()),
-        ]))
+        let tokens = send(
+            c.post(outside::service(
+                "https://api.todoist.com/oauth/access_token",
+            ))
+            .form(&[
+                ("client_id", id.as_str()),
+                ("client_secret", secret.as_str()),
+                ("code", code),
+                ("redirect_uri", crate::origin::callback("todoist").as_str()),
+            ]),
+        )
         .await?;
         let mut d = todoist_tokens(&key, &tokens)?;
         let me = send(
-            c.post("https://api.todoist.com/api/v1/sync")
+            c.post(outside::service("https://api.todoist.com/api/v1/sync"))
                 .bearer_auth(text(&tokens["access_token"])?)
                 .form(&[("sync_token", "*"), ("resource_types", r#"["user"]"#)]),
         )
@@ -148,9 +153,9 @@ async fn revoke(t: &Value) -> Option<()> {
     let access = Key::load()?.open(text(&v["cipher"])?, text(&v["iv"])?)?;
     let (id, secret) = settings::credentials(text(&t["provider"])?)?;
     let url = if t["provider"] == "hardcover" {
-        "https://api.hardcover.app/oauth2/revoke"
+        outside::service("https://api.hardcover.app/oauth2/revoke")
     } else {
-        "https://api.todoist.com/api/v1/revoke"
+        outside::service("https://api.todoist.com/api/v1/revoke")
     };
     client()?
         .post(url)

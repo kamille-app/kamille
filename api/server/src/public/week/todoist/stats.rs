@@ -2,6 +2,7 @@ use super::client::{Error, Token};
 use crate::database::PREPARE;
 use kamille_api::todoist_stats::parse;
 pub(super) use kamille_api::todoist_stats::{items, merge, monday, reached};
+use kamille_platform::outside;
 use serde_json::Value;
 #[cfg(test)]
 use serde_json::json;
@@ -43,7 +44,9 @@ pub(super) async fn save(
 pub(super) async fn refresh(pool: &PgPool, user: &str, mut token: Token) -> Result<Value, Error> {
     let raw = token
         .request(pool, user, |c| {
-            c.get("https://api.todoist.com/api/v1/tasks/completed/stats")
+            c.get(outside::service(
+                "https://api.todoist.com/api/v1/tasks/completed/stats",
+            ))
         })
         .await?;
     let mut stats = parse(&raw).ok_or(Error::Unreachable)?;
