@@ -57,8 +57,10 @@ INSERT INTO public.storage_file_variants(file_id,variant,bucket,region,key,conte
    FROM public.storage_files WHERE key='expire';
 INSERT INTO public.kamille_api_operations(id,created_at,request)
  SELECT gen_random_uuid(),now()-interval '3 minutes','["test","test"]' FROM generate_series(1,501);
-INSERT INTO public.kamille_api_operations(id,answer)
- VALUES('00000000-0000-4000-8000-000000000099','["fresh","test"]');
+-- From tomorrow, so that it is not too old when the workers see it, however slow the
+-- machine is. maintenance-check.sql tests the limit itself.
+INSERT INTO public.kamille_api_operations(id,created_at,answer)
+ VALUES('00000000-0000-4000-8000-000000000099',now()+interval '1 day','["fresh","test"]');
 INSERT INTO public.session(id,token,user_id,expires_at,created_at,updated_at)
  VALUES('badge','badge','probe',now()+interval '1 hour',now(),now());
 INSERT INTO public.push_devices(id,user_id,session_id,token,environment)
@@ -200,3 +202,6 @@ INSERT INTO public.reading_imports(id,user_id,status,source,progress,rows,create
 
 INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
  VALUES('digest-probe','Test','digest-probe@example.invalid',true,now(),now());
+-- The workers take a request of the last 20 seconds. This one waits for them longer.
+INSERT INTO public.kamille_api_mail_jobs(id,created_at,user_id,cadence)
+ VALUES(gen_random_uuid(),now()+interval '1 day','digest-probe','monthly');
