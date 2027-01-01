@@ -5,6 +5,10 @@ use super::{
     pages::{Page, Time, bounds, fingerprint, quarter, start, time},
 };
 use chrono::{Months, TimeDelta, Utc};
+use kamille_platform::{
+    database::scalar,
+    jobs::tokens::{Ended, Saved, Saves},
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
@@ -23,6 +27,8 @@ pub(super) type Result<T> = std::result::Result<T, Error>;
 struct Run<'a> {
     db: &'a PgPool,
     app: &'a App,
+    run: Uuid,
+    credential: Option<Uuid>,
     ticket: Value,
     cursor: Value,
     requests: u32,
@@ -32,6 +38,54 @@ struct Run<'a> {
     added: u64,
     updated: u64,
     skipped: u64,
+    saves: &'a mut Saves,
+}
+const STEP: &str = "SELECT public.kamille_worker_github_step($1,$2,$3,$4)";
+/// One step of a run. `Replaced` when the run is over or the person has connected again.
+async fn step(
+    db: &PgPool,
+    run: Uuid,
+    credential: Option<Uuid>,
+    op: &str,
+    data: Value,
+) -> Result<Value> {
+    sqlx::query_scalar::<_, Option<Value>>(STEP)
+        .bind(run)
+        .bind(credential)
+        .bind(op)
+        .bind(data)
+        .fetch_one(db)
+        .await
+        .map_err(|_| Error::Failed)?
+        .ok_or(Error::Replaced)
+}
+/// The last step of a run, with how it went. The database takes no tokens of the run after it.
+async fn end(
+    db: &PgPool,
+    credential: Option<Uuid>,
+    state: &str,
+    report: Value,
+    ended: Ended,
+) -> Result<Value> {
+    step(db, ended.run(), credential, state, report).await
+}
+/// One try to save renewed tokens. The SQL function does not compare them with the old ones.
+/// That does no harm: an account has one open run, nothing else renews its tokens, and after an
+/// answer that got lost this writes the same ones again.
+async fn renew(
+    db: PgPool,
+    run: Uuid,
+    credential: Option<Uuid>,
+    tokens: Value,
+) -> sqlx::Result<Saved> {
+    let saved: Option<Value> = scalar(STEP)
+        .bind(run)
+        .bind(credential)
+        .bind("renew")
+        .bind(tokens)
+        .fetch_one(&db)
+        .await?;
+    Ok(saved.map_or(Saved::Lost, |_| Saved::Done))
 }
 fn fresh(now: Time, viewer: &Value) -> Result<Value> {
     let created = time(&viewer["createdAt"])
@@ -80,28 +134,11 @@ fn header_number(h: &reqwest::header::HeaderMap, key: &str) -> Option<i64> {
 }
 
 impl Run<'_> {
-    async fn step(&self, op: &str, data: Value) -> Result<Value> {
-        let rid: Uuid =
-            serde_json::from_value(self.ticket["run"].clone()).map_err(|_| Error::Failed)?;
-        let cred: Option<Uuid> =
-            serde_json::from_value(self.ticket["credential"].clone()).map_err(|_| Error::Failed)?;
-        sqlx::query_scalar::<_, Option<Value>>(
-            "SELECT public.kamille_worker_github_step($1,$2,$3,$4)",
-        )
-        .bind(rid)
-        .bind(cred)
-        .bind(op)
-        .bind(data)
-        .fetch_one(self.db)
-        .await
-        .map_err(|_| Error::Failed)?
-        .ok_or(Error::Replaced)
-    }
     async fn save(&mut self, page: Option<Page>) -> Result<()> {
         let mut data = page.map(Page::body).unwrap_or_else(|| json!({}));
         data["cursor"] = self.cursor.clone();
         data["zone"] = self.ticket["zone"].clone();
-        let out = self.step("page", data).await?;
+        let out = step(self.db, self.run, self.credential, "page", data).await?;
         self.added += out["inserted"].as_u64().unwrap_or_default();
         self.updated += out["updated"].as_u64().unwrap_or_default();
         self.skipped += out["skipped"].as_u64().unwrap_or_default();
@@ -149,7 +186,13 @@ impl Run<'_> {
         let data = json!({"access":cipher,"iv":iv,"refresh":refresh.as_ref().map(|x|&x.0),"nonce":refresh.as_ref().map(|x|&x.1),
           "seconds":connection::seconds(&grant["expires_in"]),"refresh_seconds":connection::seconds(&grant["refresh_token_expires_in"]),
           "type":grant["token_type"].as_str().unwrap_or("bearer")});
-        self.step("renew", data.clone()).await?;
+        let (db, run, credential, tokens) =
+            (self.db.clone(), self.run, self.credential, data.clone());
+        let attempt = move |_| renew(db.clone(), run, credential, tokens.clone());
+        let saved = self.saves.save("GitHub", None, attempt).await;
+        if saved.map_err(|_| Error::Failed)? != Saved::Done {
+            return Err(Error::Failed);
+        }
         for field in ["refresh", "nonce"] {
             self.ticket[field] = data[field].clone();
         }
@@ -627,9 +670,14 @@ pub(super) async fn once(
     else {
         return Ok(None);
     };
+    let ids = serde_json::from_value(json!([ticket["run"], ticket["credential"]]));
+    let (id, credential) = ids.map_err(|_| Error::Failed)?;
+    let mut saves = Saves::of(id);
     let mut run = Run {
         db,
         app,
+        run: id,
+        credential,
         cursor: ticket["cursor"].clone(),
         ticket,
         requests: 0,
@@ -639,22 +687,34 @@ pub(super) async fn once(
         added: 0,
         updated: 0,
         skipped: 0,
+        saves: &mut saves,
     };
     let result = tokio::time::timeout(time, run.run())
         .await
         .unwrap_or(Err(Error::Failed));
+    let Run {
+        ticket,
+        requests,
+        added,
+        updated,
+        skipped,
+        ..
+    } = run;
+    let ended = saves.close().await;
     let mut changes = vec![];
-    if run.added + run.updated > 0 {
+    if added + updated > 0 {
         let mut change = json!({"kind":"contribution"});
-        if run.added > 0 {
-            change["added"] = json!(run.added)
+        if added > 0 {
+            change["added"] = json!(added)
         }
-        if run.updated > 0 {
-            change["updated"] = json!(run.updated)
+        if updated > 0 {
+            change["updated"] = json!(updated)
         }
         changes.push(change);
     }
-    let mut stats = json!({"inserted":run.added,"updated":run.updated,"skipped":run.skipped,"requests":run.requests});
+    let mut stats =
+        json!({"inserted":added,"updated":updated,"skipped":skipped,"requests":requests});
+    let replaced = Ok(Some((json!({"skipped":"replaced"}), None)));
     let (state, retry) = match result {
         Ok(()) => ("ok", None),
         Err(Error::Budget) => ("ok", Some(2000)),
@@ -666,10 +726,14 @@ pub(super) async fn once(
             )
         }
         Err(Error::Auth) => ("auth", None),
-        Err(Error::Replaced) => return Ok(Some((json!({"skipped":"replaced"}), None))),
+        Err(Error::Replaced) => return replaced,
         Err(_) => ("failed", None),
     };
-    let answer=run.step(state,json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated})).await?;
+    let report = json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":added+updated});
+    let answer = match end(db, credential, state, report, ended).await {
+        Err(Error::Replaced) => return replaced,
+        answer => answer?,
+    };
     if let Some(to) = answer["to"].as_str() {
         let _ = crate::identity::notification_email(
             to,
@@ -686,7 +750,7 @@ pub(super) async fn once(
     stats["complete"] = json!(retry.is_none());
     let next = match retry {
         Some(delay) => {
-            let user = run.ticket["user"].as_str().ok_or(Error::Failed)?;
+            let user = ticket["user"].as_str().ok_or(Error::Failed)?;
             Some((user.to_owned(), delay))
         }
         None => None,
