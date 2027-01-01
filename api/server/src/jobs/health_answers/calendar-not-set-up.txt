@@ -1,0 +1,21 @@
+# no credentials of the service
+CalendarPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+CalendarRequest returns true
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"google-calendar","scopes":[],"settings":{},"status":"connected","updated_at":"<today -30> 00:00","user_id":"me"}
+  - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
+  + integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","last_error":"Google Calendar sync failed","provider_slug":"google-calendar","scopes":[],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
+  + integration_sync_runs {"account_id":"first","created_at":"<now>","error":"Google Calendar sync failed","finished_at":"<now>","id":"<id>","started_at":"<now>","status":"error","trigger":"manual","updated_at":"<now>"}
+  + integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","last_error":"Google Calendar sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"google-calendar"},"dedupe_key":"sync:google-calendar","id":"<id>","kind":"syncFailures","user_id":"me"}
+CalendarRequest returns true
+  outcome {"result":"failed"}
+  + integration_sync_runs {"account_id":"first","created_at":"<now>","error":"Google Calendar sync failed","finished_at":"<now>","id":"<id>","started_at":"<now>","status":"error","trigger":"push","updated_at":"<now>"}
+CalendarRequest returns false
+CalendarLink returns true
+  outcome {"result":"failed"}
+CalendarLink returns true
+  outcome {"result":"ok"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","last_error":"Google Calendar sync failed","provider_slug":"google-calendar","scopes":[],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
+  - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
+  - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","last_error":"Google Calendar sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"google-calendar","settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}

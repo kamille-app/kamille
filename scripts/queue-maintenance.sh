@@ -395,6 +395,37 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND sum(change_count)=1 FROM public.integration_sync_runs WHERE status='ok');
 END $verify$;
 SQL
+# What every job of health asks and leaves, and once more without the two services. The
+# parts have databases of their own, so they can wait for slow answers at the same time.
+# A request that is for none of the stand-ins ends at a port of this machine.
+health_jobs() {
+ local database=$1 name=$2 proxy
+ shift 2
+ proxy=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
+ env EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY="http://127.0.0.1:$proxy" \
+  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  JOBS_OWNER_URL="${migration_url%/*}/$database" \
+  JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$database" "$@" \
+  scripts/fixture-test.sh kamille-api "jobs::health_answers::$name" --features queue-rehearsal --lib
+}
+health_services=(WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret
+ GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret)
+for database in km_health_whoop km_health; do
+ createdb -T postgres "$database"
+ psql -X -v ON_ERROR_STOP=1 -d "$database" <<'SQL'
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at) VALUES
+ ('whoop','Whoop','fitness','oauth',now(),now()),('google-calendar','Google Calendar','tasks','oauth',now(),now()) ON CONFLICT DO NOTHING;
+SQL
+done
+(
+ health_jobs km_health_whoop whoop_asks_and_leaves_the_same "${health_services[@]}"
+ health_jobs km_health_whoop whoop_asks_and_leaves_the_same
+) &
+health_whoop=$!
+health_jobs km_health calendar_asks_and_leaves_the_same "${health_services[@]}"
+health_jobs km_health calendar_asks_and_leaves_the_same
+health_jobs km_health weather_and_phone_ask_and_leave_the_same "${health_services[@]}"
+wait "$health_whoop"
 createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
 createdb -T postgres km_consumers
