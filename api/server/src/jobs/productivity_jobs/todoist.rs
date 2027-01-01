@@ -21,7 +21,7 @@ pub(super) fn quiet(ask: &Ask) -> Option<Reply> {
 fn karma() -> Value {
     json!({
         "karma":1234.4,"karma_trend":"up","karma_last_update":12.6,"completed_count":77,
-        "karma_graph_data":[{"date":"2020-02-02","karma_avg":1200},{"date":"2020-02-01","karma_avg":1100.5},{"date":"2020-02-03"}],
+        "karma_graph_data":[{"date":"2020-02-02","karma_avg":1200},{"date":"2020-02-01","karma_avg":1100.5},{"date":"2020-02-03","karma_avg":1230},{"date":"2020-02-04"}],
         "karma_update_reasons":[{"time":"2020-02-03T09:00:00.000000Z","new_karma":1234.4,"positive_karma":5,"negative_karma":-1,
             "positive_karma_reasons":[1,2],"negative_karma_reasons":[50]}],
         "days_items":[{"date":"2020-02-03","total_completed":2,"items":[{"id":"work","completed":2},{"id":"none","completed":0}]}],
@@ -63,6 +63,7 @@ fn everything() -> Value {
                 "due":{"date":"2050-03-03","string":"Every 2 days ","is_recurring":true,"lang":"en"},"duration":{"amount":0,"unit":"day"}},
             {"id":"done","content":"Done before","project_id":"inbox-there","checked":true,"completed_at":"2020-01-01T10:00:00.000000Z",
                 "due":{"date":"2020-01-01"}},
+            {"id":"long","content":"x".repeat(501),"project_id":"inbox-there","labels":["y".repeat(61)]},
             {"id":"lasting","content":"","project_id":"inbox-there","is_uncompletable":true,"labels":null},
             {"id":"deleted","content":"Deleted there","project_id":"inbox-there","is_deleted":true}],
         "notes":[
@@ -166,7 +167,8 @@ pub(super) const SITUATIONS: &[Situation] = &[
         setup: "UPDATE tasks SET content='Changed here last',version=2,updated_at='@now-10m' WHERE id='#d5';
             UPDATE tasks SET content='Changed here first',version=2,updated_at='@now-90m' WHERE id='#d3';
             UPDATE tasks SET content='Changed here',version=2,updated_at='@now-90m' WHERE id='#d2';
-            UPDATE todoist_links SET remote_updated_at='@now-30m' WHERE user_id='me' AND remote_id='numbers'",
+            UPDATE todoist_links SET remote_updated_at='@now-30m' WHERE user_id='me' AND remote_id='numbers';
+            UPDATE task_view_options SET grouped_by='project',version=2 WHERE id='#21'",
         jobs: &[(Job::TodoistPoll, "")],
         answer: |ask| match ask.what() {
             "read" => {
@@ -175,7 +177,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
                     {"id":"plumber","content":"Changed there","project_id":"inbox","child_order":5,"updated_at":at("now-20m")},
                     {"id":"plants","content":"Changed there","project_id":"inbox","child_order":3,"updated_at":at("now-20m")},
                     {"id":"numbers","content":"Changed there","project_id":"work","section_id":"now","parent_id":"report","updated_at":at("now-30m")}
-                ]}))
+                ],"view_options":[{"view_type":"today","sorted_by":"due_date"}]}))
             }
             _ => quiet(ask),
         },
@@ -191,6 +193,24 @@ pub(super) const SITUATIONS: &[Situation] = &[
                 "due":{"date":"2050-01-06","string":"every day","is_recurring":true}}]})),
             ("read", 2) => news(ask, json!({"items":[{"id":"plants","content":"Water the plants","project_id":"inbox","child_order":3,
                 "checked":true,"completed_at":"2020-01-05T00:00:00Z","due":{"date":"2050-01-06","string":"every day","is_recurring":true}}]})),
+            _ => quiet(ask),
+        },
+    },
+    Situation {
+        name: "a repeating task whose next day only Todoist knows",
+        setup: "INSERT INTO task_completions(id,user_id,task_id,content,completed_at,due_date,due_string,next_due_date,closed,created_at)
+             VALUES('#13','me','#d3','Water the plants','@now-60m','2050-01-04','every day','2050-01-04',false,'@now-60m');
+            UPDATE tasks SET version=2,updated_at='@now-60m' WHERE id='#d3'",
+        jobs: &[
+            (Job::TodoistPoll, ""),
+            (Job::TodoistPoll, ""),
+            (Job::TodoistPoll, "INSERT INTO task_completions(id,user_id,task_id,content,completed_at,due_date,due_string,next_due_date,closed,created_at)
+                 VALUES('#15','me','#d3','Water the plants','@now-5m','2050-01-06','every day','2050-01-06',false,'@now-5m');
+                UPDATE tasks SET version=version+1,updated_at='@now-5m' WHERE id='#d3'"),
+        ],
+        answer: |ask| match (ask.what(), ask.job) {
+            ("read", 1 | 2) => news(ask, json!({"items":[{"id":"plants","content":"Water the plants","project_id":"inbox","child_order":3,
+                "checked":ask.job == 2,"completed_at":"2020-01-05T00:00:00Z","due":{"date":"2050-01-06","string":"every day","is_recurring":true}}]})),
             _ => quiet(ask),
         },
     },

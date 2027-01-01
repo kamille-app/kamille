@@ -15,6 +15,9 @@ const KNOWN: &str = r#"UPDATE integration_sync_state SET cursor=jsonb_build_obje
      'lists',jsonb_build_object('pullRequests',jsonb_build_object('doneAt','@previous+20d'),'issues',jsonb_build_object('doneAt','@previous+20d'),
        'comments',jsonb_build_object('doneAt','@previous+20d')),
      'privateCommits',jsonb_build_object('backfillDoneAt','@previous+20d','recentDoneAt','@previous+20d')) WHERE account_id='#a2'"#;
+/// The same for a history that a job has just read, because the last quarters are read from
+/// two weeks before the last time.
+const LATELY: &str = "UPDATE integration_sync_state SET cursor=jsonb_set(cursor,'{recent,doneAt}','\"@previous+20d\"') WHERE account_id='#a2'";
 
 fn graph(data: Value) -> Option<Reply> {
     Some(Data(json!({"data":data})))
@@ -185,8 +188,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         jobs: &[
             (Job::GithubManual, ""),
             (Job::GithubManual, ""),
-            // The last quarters are read from two weeks before the last time.
-            (QUEUED, "UPDATE integration_sync_state SET cursor=jsonb_set(cursor,'{recent,doneAt}','\"@previous+20d\"') WHERE account_id='#a2'"),
+            (QUEUED, LATELY),
         ],
         answer: account,
     },
@@ -205,12 +207,63 @@ pub(super) const SITUATIONS: &[Situation] = &[
     Situation {
         name: "lists that end at what is known",
         setup: "",
-        jobs: &[(QUEUED, KNOWN)],
+        // Ten minutes before the last time are read again.
+        jobs: &[(QUEUED, KNOWN), (QUEUED, KNOWN)],
         answer: |ask| match ask.what() {
-            "KamillePullRequests" => graph(json!({"viewer":{"pullRequests":page(json!([{"id":"pull-9","number":9,"title":"Old","state":"OPEN",
-                "createdAt":ask.clock.at("previous+6d"),"updatedAt":ask.clock.at("previous+19d"),"repository":open()}]), Some("more"))}})),
+            "KamillePullRequests" if after(ask).is_none() => graph(json!({"viewer":{"pullRequests":page(json!([{"id":"pull-9","number":9,"title":"Old","state":"OPEN",
+                "createdAt":ask.clock.at("previous+6d"),"updatedAt":ask.clock.at(["previous+19d23:49", "previous+19d23:51"][ask.job]),"repository":open()}]), Some("more"))}})),
             _ => account(ask),
         },
+    },
+    Situation {
+        name: "a last sync shortly after a quarter began, so the one before it is read again",
+        setup: KNOWN,
+        jobs: &[(QUEUED, "UPDATE integration_sync_state SET cursor=cursor||jsonb_build_object('accountCreatedAt','@earlier+20d',
+            'recent',jsonb_build_object('doneAt','@previous+10d'),
+            'privateCommits',jsonb_build_object('backfillDoneAt','@previous+10d','recentDoneAt','@previous+10d')) WHERE account_id='#a2'")],
+        answer: account,
+    },
+    Situation {
+        name: "a private repository that GitHub counts with the public ones too",
+        setup: "",
+        jobs: &[(QUEUED, KNOWN)],
+        answer: |ask| match ask.what() {
+            "KamilleContributions" if asks_previous(ask) => graph(json!({"viewer":{"contributionsCollection":{"restrictedContributionsCount":0,
+                "commitContributionsByRepository":[{"repository":private(),"contributions":{"nodes":[{"occurredAt":ask.clock.at("previous+6d"),"commitCount":2}]}}],
+                "pullRequestReviewContributions":page(json!([]), None)}}})),
+            _ => account(ask),
+        },
+    },
+    Situation {
+        name: "a history with more pages than one sync may ask for, and the last page",
+        setup: ASKED,
+        jobs: &[(Job::GithubManual, KNOWN), (QUEUED, LATELY)],
+        answer: |ask| except(ask, "KamilleRepoHistory", || {
+            let (hour, next) = match after(ask) {
+                None => ("10:00", Some("second")),
+                Some("second") => ("11:00", Some("third")),
+                Some("third") => ("12:00", Some("fourth")),
+                _ => ("13:00", None),
+            };
+            let mut days = vec![format!("previous+6d{hour}")];
+            if next.is_none() {
+                // A commit says itself when it was made, which may be outside of what was asked.
+                days.extend(["previous-2d".into(), "now+1d".into()]);
+            }
+            let commits: Vec<_> = days.iter().map(|day| json!({"authoredDate":ask.clock.at(day)})).collect();
+            let mut repository = private();
+            repository["defaultBranchRef"] = json!({"target":{"history":page(json!(commits), next)}});
+            Data(json!({"data":{"repository":repository}}))
+        }),
+    },
+    Situation {
+        name: "more than twenty pull requests, of which the last twenty keep their titles",
+        setup: "INSERT INTO github_repositories(user_id,repo_id,name_with_owner,is_private,created_at,updated_at) VALUES('me','open','me/open',false,'@now-20d','@now-2d');
+            INSERT INTO github_pull_requests(id,user_id,pr_id,repo_id,number,title,state,is_draft,opened_at,remote_updated_at,created_at,updated_at)
+             SELECT ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'me','old-'||n,'open',100+n,'Old '||n,'open',false,'@previous','@previous','@now-20d','@now-2d'
+             FROM generate_series(1,21) n",
+        jobs: &[(QUEUED, KNOWN)],
+        answer: account,
     },
     Situation {
         name: "another installation, so everything is read again",
@@ -305,6 +358,17 @@ pub(super) const SITUATIONS: &[Situation] = &[
             ("token", 0) => Some(Data(json!({"access_token":"second-access","refresh_token":"second-refresh","expires_in":"28800","refresh_token_expires_in":15811200}))),
             ("token", _) => Some(Data(json!({"access_token":"third-access","token_type":"Bearer"}))),
             ("KamilleIssues", 1) if ask.before == 0 => Some(Status(401)),
+            _ => account(ask),
+        },
+    },
+    Situation {
+        name: "access that is renewed twice in one sync",
+        setup: EXPIRED,
+        jobs: &[(QUEUED, "")],
+        answer: |ask| match ask.what() {
+            "token" if ask.before == 0 => Some(Data(json!({"access_token":"second-access","refresh_token":"second-refresh","expires_in":28800}))),
+            "token" => Some(Data(json!({"access_token":"third-access","refresh_token":"third-refresh","expires_in":28800}))),
+            "KamilleIssues" if ask.before == 0 => Some(Status(401)),
             _ => account(ask),
         },
     },

@@ -8,7 +8,8 @@ use std::{collections::HashMap, sync::LazyLock};
 #[derive(Clone)]
 pub(super) struct Clock {
     start: DateTime<Utc>,
-    /// The first moments of the quarter before this one, and of this one.
+    /// The first moments of this quarter and of the two before it.
+    earlier: DateTime<Utc>,
     previous: DateTime<Utc>,
     current: DateTime<Utc>,
 }
@@ -24,6 +25,7 @@ impl Clock {
         let at = |day: NaiveDate| day.and_time(NaiveTime::MIN).and_utc();
         Self {
             start,
+            earlier: at(first - Months::new(6)),
             previous: at(first - Months::new(3)),
             current: at(first),
         }
@@ -31,11 +33,13 @@ impl Clock {
     /// `now-10m`, or `previous+3d02:30` for a day and time in the last quarter.
     pub(super) fn at(&self, text: &str) -> String {
         static FORM: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"^(now|previous|current)(?:([+-]\d+)([md]))?(?:(\d\d):(\d\d))?$").unwrap()
+            Regex::new(r"^(now|earlier|previous|current)(?:([+-]\d+)([md]))?(?:(\d\d):(\d\d))?$")
+                .unwrap()
         });
         let found = FORM.captures(text).unwrap_or_else(|| panic!("{text}"));
         let from = match &found[1] {
             "now" => self.start,
+            "earlier" => self.earlier,
             "previous" => self.previous,
             _ => self.current,
         };
@@ -63,8 +67,9 @@ impl Clock {
     }
     /// SQL with `@now-10m` for a time and `#b2` for the id of the second project.
     pub(super) fn fill(&self, sql: &str) -> String {
-        static TIME: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"@((?:now|previous|current)[-+0-9:md]*)").unwrap());
+        static TIME: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r"@((?:now|earlier|previous|current)[-+0-9:md]*)").unwrap()
+        });
         static ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"#([0-9a-f])(\d+)").unwrap());
         static QUARTER: LazyLock<Regex> =
             LazyLock::new(|| Regex::new("%(previous|current)").unwrap());
@@ -79,11 +84,14 @@ impl Clock {
         const MINUTE: i64 = 60_000_000;
         let whole = at.timestamp_micros() % MINUTE == 0;
         let near = |from: DateTime<Utc>, days| (at - from).abs() <= TimeDelta::days(days);
-        if at == self.current - TimeDelta::milliseconds(1) {
-            return Some("<end of the previous quarter>".into());
+        for (name, next) in [("earlier", self.previous), ("previous", self.current)] {
+            if at == next - TimeDelta::milliseconds(1) {
+                return Some(format!("<end of the {name} quarter>"));
+            }
         }
         for (name, from, days) in [
             ("previous", self.previous, 60),
+            ("earlier", self.earlier, 20),
             ("current", self.current, 20),
         ] {
             if whole && near(from, days) {
