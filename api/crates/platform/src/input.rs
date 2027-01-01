@@ -5,7 +5,7 @@ mod period;
 mod zones;
 pub use app::AppInput;
 pub use period::{stats_range, stats_year};
-pub use zones::{app_zone, day_for, mobile_day};
+pub use zones::{account_day, app_zone, day_for, mobile_day};
 
 use crate::{
     contract::Contract,

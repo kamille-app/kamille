@@ -4,7 +4,7 @@ use super::*;
 use crate::{
     ApiError, User,
     database::PREPARE,
-    public::{contract, nutrition_routes as routes, streak},
+    public::{account_day, contract, nutrition_routes as routes},
 };
 use axum::body::Body;
 use chrono::NaiveDate;
@@ -107,7 +107,7 @@ impl Food<'_> {
                 .filter(|v| v.to_string() == raw && raw >= "0001-01-01")
                 .ok_or_else(unavailable)
         } else {
-            streak::account_day(self.reader, self.user)
+            account_day(self.reader, self.user)
                 .await
                 .map_err(|e| unread(e, unavailable))
         }

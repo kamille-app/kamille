@@ -420,7 +420,7 @@ pub(super) async fn search(
             )
         });
     }
-    let hits=match book_catalogue::search(&native, &user.id,q,&catalog_search::normalize(q),shared).await{
+    let hits=match book_catalogue::search(&native, &user.id,q,&kamille_shared::search::normalize(q),shared).await{
  Ok(h)=>h,
  Err(Error::Busy)=>return Ok((StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Try searching again in a minute."}}))).into_response()),
  Err(Error::Waited)=>return Ok(Contract::App.busy(Repeat::Safe)),

@@ -1,3 +1,4 @@
+//! How often an account, a network or a token may ask, counted in memory.
 use std::{
     collections::HashMap,
     mem::{Discriminant, discriminant},
@@ -7,7 +8,7 @@ use std::{
 };
 
 #[derive(Clone, Hash, PartialEq, Eq)]
-pub(super) enum Bucket {
+pub enum Bucket {
     Active(String),
     Erasure(String),
     Complete(String),
@@ -69,7 +70,7 @@ const SITE_KEYS: usize = 256;
 
 /// Accounts, networks and tokens are counted in separate tables, so that none
 /// takes room from another.
-pub(super) struct Limits {
+pub struct Limits {
     accounts: Mutex<Table>,
     networks: Mutex<Table>,
     tokens: Mutex<Table>,
@@ -162,13 +163,13 @@ impl Table {
 }
 
 impl Limits {
-    pub(super) fn hit(&self, key: Bucket) -> Option<u64> {
+    pub fn hit(&self, key: Bucket) -> Option<u64> {
         self.hit_at(key, Instant::now())
     }
     /// Some requests are counted per network before it is known who asks.
     /// Where a network has no window of its own, a visitor with a token that
     /// this server signed is counted by that instead.
-    pub(super) fn hit_visitor(
+    pub fn hit_visitor(
         &self,
         key: Bucket,
         token: impl FnOnce() -> Option<[u8; 32]>,
