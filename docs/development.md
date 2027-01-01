@@ -132,8 +132,6 @@ It needs no migration.
 - **Port 58081 is in use.** The API accepts sign-ins only from this address, so
   only one checkout can run `scripts/dev.sh` at a time. The browser suite uses the same
   port unless you add `--random-port`.
-- **`api/parity/ci.sh` fails at the start.** It always uses ports 55432, 18080
-  and 58085, so you cannot run it twice at the same time.
 - **`No module named 'tomllib'`.** `scripts/crate-layers.py`, `scripts/rust-notices.py`
   and `scripts/outside.py` need Python 3.11 or later. The `python3` that comes with macOS
   is older, so use for example `python3.13`.

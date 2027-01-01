@@ -41,8 +41,9 @@ async fn kept(db: &mut PgConnection, text: &str) -> i64 {
 #[ignore = "needs the database of api/parity/ci.sh"]
 async fn each_helper_follows_the_setting_on_a_pool_and_in_a_transaction() {
     let password = env::var("READER_PARITY_DB_PASSWORD").unwrap();
+    let port = env::var("PARITY_DB_PORT").unwrap();
     let url =
-        format!("postgres://kamille_parity_reader:{password}@127.0.0.1:55432/kamille_api_test");
+        format!("postgres://kamille_parity_reader:{password}@127.0.0.1:{port}/kamille_api_test");
     // One connection, so that all of this is about the same one.
     let pool = PgPoolOptions::new().max_connections(1);
     let pool = pool.connect(&url).await.unwrap();
