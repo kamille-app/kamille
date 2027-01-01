@@ -4,6 +4,7 @@
 use super::*;
 use chrono::Duration;
 use serde_json::json;
+use sqlx::postgres::PgPoolOptions;
 
 const LIBRARY: &str = "music-library";
 
@@ -164,4 +165,50 @@ async fn a_connection_says_its_status_and_switches() {
     for user in ["music-ended", "music-none"] {
         assert_eq!(last_synced(&pool, user).await.unwrap(), None);
     }
+}
+
+/// Whoever answers a request tells a busy database from a real failure by this.
+#[tokio::test]
+#[ignore = "needs the database of api/parity/ci.sh"]
+async fn errors_and_prepared_statements_are_those_of_sqlx() {
+    let pool = PgPoolOptions::new()
+        .max_connections(1)
+        .acquire_timeout(std::time::Duration::from_millis(200))
+        .connect_with((*reader().await.connect_options()).clone())
+        .await
+        .unwrap();
+    for _ in 0..3 {
+        sharing(&pool, LIBRARY).await.unwrap();
+    }
+    let mut only = pool.acquire().await.unwrap();
+    let kept: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_prepared_statements WHERE statement LIKE '%liked_enabled%'",
+    )
+    .persistent(false)
+    .fetch_one(&mut *only)
+    .await
+    .unwrap();
+    // `ci.sh` runs this with the setting on and off.
+    assert_eq!(kept, i64::from(*PREPARE));
+    let busy = sharing(&pool, LIBRARY).await;
+    assert!(matches!(
+        busy,
+        Err(Error::Database(sqlx::Error::PoolTimedOut))
+    ));
+    drop(only);
+
+    sqlx::query("SET statement_timeout='1ms'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let slow: Result<Vec<(String,)>, sqlx::Error> = sqlx::query_as("SELECT pg_sleep(1)::text")
+        .fetch_all(&pool)
+        .await;
+    let Error::Database(slow) = Error::from(slow.unwrap_err()) else {
+        panic!("not the database's error");
+    };
+    assert_eq!(
+        slow.as_database_error().unwrap().code().as_deref(),
+        Some("57014")
+    );
 }

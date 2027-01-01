@@ -2,6 +2,7 @@
 use crate::core::Malformed;
 
 pub(crate) mod cache;
+mod entities;
 pub(crate) mod feed;
 pub(crate) mod owned;
 pub(crate) mod reads;

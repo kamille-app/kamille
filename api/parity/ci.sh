@@ -233,13 +233,16 @@ require_test "$parser_test" public::media::imports::letterboxd::tests::letterbox
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
 for name in plays_have_one_order_and_every_page_continues_it \
-  playlists_keep_the_order_of_the_library_and_their_empty_values a_connection_says_its_status_and_switches; do
+  playlists_keep_the_order_of_the_library_and_their_empty_values a_connection_says_its_status_and_switches \
+  errors_and_prepared_statements_are_those_of_sqlx; do
   require_test "$music_test" "outbound::reads::database::$name"
 done
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
 # Before the API runs, so that the rows are those of the fixture.
-scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
-  "$music_test" --ignored outbound::reads::database
+for prepared in on off; do
+  scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
+    DATABASE_PREPARED_STATEMENTS=$prepared "$music_test" --ignored outbound::reads::database
+done
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)

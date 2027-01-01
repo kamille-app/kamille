@@ -60,16 +60,16 @@ which crate may use which.
 
 - `shared` stays pure. `platform` may use only `shared`.
 - A feature crate may use both, but no other feature.
-- In a feature crate `src/core` knows no framework, no database and no
-  `kamille-platform`. `src/outbound` does not know `src/inbound`. `src/inbound` makes no
-  query and no request to an outside service.
+- In a feature crate `src/core` knows no framework, no database, no
+  `kamille-platform` and no other part of its crate. `src/outbound` does not know `src/inbound`. `src/inbound` makes no
+  query and no request to an outside service. Of SQLx it may name only `PgPool`.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
 An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
 with a reason. One that is no longer needed fails the check. The other rules have no
-exceptions. `music` is the first feature crate. Its files came from the server as they
-were, so all of them are in `src/inbound` and most need an exception until they are sorted.
+exceptions. `music` is the first feature crate. Only its jobs still need an exception,
+until they are sorted too.
 
 ### How a request travels
 
@@ -258,7 +258,8 @@ Each gets the same three folders, for example in `api/crates/music/src/`.
 - **Traits only in front of outside services**, so that a test can replace them.
   Code that uses the database calls it directly.
 - **SQL functions stay, called with SQLx.** Plain reads move to SeaORM over time.
-  Today only [identity](../api/server/src/identity/mod.rs) uses SeaORM.
+  [music](../api/crates/music/src/outbound/reads.rs) is the first: SeaORM builds the
+  query and SQLx runs it, so `DATABASE_PREPARED_STATEMENTS` still counts.
 - **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
   crates would depend on each other.
 - **A move changes no behavior.** Routes, answers and settings stay the same.
