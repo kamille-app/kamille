@@ -19,12 +19,14 @@ INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
 SELECT p.id,jsonb_build_object('timezone',CASE p.id WHEN 'plan-manual' THEN ahead WHEN 'plan-nowhere' THEN 'Example/Nowhere' ELSE zone END),now(),now()
 FROM clock CROSS JOIN (VALUES ('plan-coached'),('plan-holding'),('plan-manual'),('plan-none'),('plan-nowhere'),('plan-zero')) p(id);
 
+-- Nobody counts as older than 90. So three of the ages stay the same where one zone is
+-- already in the next year and another is not.
 INSERT INTO public.nutrition_profiles(user_id,sex,birth_year,height_cm,activity_level,initial_expenditure_kcal,checkin_day_of_week,
  min_valid_day_kcal,timeline_start_hour,timeline_end_hour,created_at,updated_at)
 SELECT p.owner,p.sex,year-p.age,p.cm,p.activity,p.kcal,weekday,p.least,6,p.until,now(),now() FROM clock CROSS JOIN (VALUES
- ('plan-coached','male',41,183,'light',NULL,600,22),('plan-holding','female',35,170,'active',NULL,500,22),
- ('plan-manual','female',29,164.5,'sedentary',1700,500,23),('plan-nowhere','female',33,166,'light',NULL,500,22),
- ('plan-zero','male',44,179,'light',NULL,500,22)) p(owner,sex,age,cm,activity,kcal,least,until);
+ ('plan-coached','male',95,183,'light',NULL,600,22),('plan-holding','female',35,170,'active',NULL,500,22),
+ ('plan-manual','female',29,164.5,'sedentary',1700,500,23),('plan-nowhere','female',94,166,'light',NULL,500,22),
+ ('plan-zero','male',93,179,'light',NULL,500,22)) p(owner,sex,age,cm,activity,kcal,least,until);
 INSERT INTO public.nutrition_goals(id,user_id,goal_type,target_rate_pct_per_week,target_weight_kg,started_on,ended_on,is_active,created_at,updated_at)
 SELECT ('c1670000-0000-4000-8000-00000000000'||g.n)::uuid,g.owner,g.kind,g.rate,g.target,today-g.since,today-g.until,g.until IS NULL,
  today-g.since+time '08:00',today-g.since+time '08:00' FROM clock CROSS JOIN (VALUES

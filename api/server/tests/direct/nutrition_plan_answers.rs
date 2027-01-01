@@ -351,7 +351,7 @@ async fn answers_stay_the_same() {
         ask.patch(person, 1, weight.clone()).await;
         let path = "nutrition/plan";
         ask.send(person, Method::PATCH, path, 2, weight).await;
-        let path = "nutrition/statistics?interval=day&from={today}&timeZone={here}";
+        let path = "nutrition/statistics?interval=day&from={today}&to={today}";
         ask.get(person, &[path]).await;
         let saved = person.get(Way::Web, "nutrition/profile");
         let name = format!("{} GET /api/nutrition/profile", person.id);

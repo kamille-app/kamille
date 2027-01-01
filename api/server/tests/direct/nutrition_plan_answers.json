@@ -151,36 +151,36 @@
     "body": {
       "current": {
         "confidence": "updating",
-        "expenditureKcal": 2334.0,
+        "expenditureKcal": 2306.0,
         "loggedDays": 6,
         "weighInDays": 4
       },
       "points": [
-        "{date:<today -24>,expenditureKcal:2439.0,intakeKcal:2240.0,trendWeightKg:null}",
-        "{date:<today -23>,expenditureKcal:2439.0,intakeKcal:2230.0,trendWeightKg:null}",
-        "{date:<today -22>,expenditureKcal:2439.0,intakeKcal:2220.0,trendWeightKg:null}",
-        "{date:<today -21>,expenditureKcal:2439.0,intakeKcal:2210.0,trendWeightKg:null}",
-        "{date:<today -20>,expenditureKcal:2439.0,intakeKcal:2200.0,trendWeightKg:83.0}",
-        "{date:<today -19>,expenditureKcal:2439.0,intakeKcal:2190.0,trendWeightKg:83.0}",
-        "{date:<today -18>,expenditureKcal:2439.0,intakeKcal:2180.0,trendWeightKg:83.0}",
-        "{date:<today -17>,expenditureKcal:2439.0,intakeKcal:2170.0,trendWeightKg:83.0}",
-        "{date:<today -16>,expenditureKcal:2439.0,intakeKcal:2160.0,trendWeightKg:83.0}",
-        "{date:<today -15>,expenditureKcal:2439.0,intakeKcal:2150.0,trendWeightKg:83.0}",
-        "{date:<today -14>,expenditureKcal:2439.0,intakeKcal:2140.0,trendWeightKg:83.0}",
-        "{date:<today -13>,expenditureKcal:2439.0,intakeKcal:2130.0,trendWeightKg:82.7}",
-        "{date:<today -12>,expenditureKcal:2439.0,intakeKcal:2120.0,trendWeightKg:82.7}",
-        "{date:<today -11>,expenditureKcal:2439.0,intakeKcal:2110.0,trendWeightKg:82.7}",
-        "{date:<today -10>,expenditureKcal:2455.0,intakeKcal:2100.0,trendWeightKg:82.7}",
-        "{date:<today -9>,expenditureKcal:2465.0,intakeKcal:2090.0,trendWeightKg:82.7}",
-        "{date:<today -8>,expenditureKcal:2542.0,intakeKcal:2080.0,trendWeightKg:82.42}",
-        "{date:<today -7>,expenditureKcal:2524.0,intakeKcal:2070.0,trendWeightKg:82.42}",
-        "{date:<today -6>,expenditureKcal:2509.0,intakeKcal:null,trendWeightKg:82.42}",
-        "{date:<today -5>,expenditureKcal:2426.0,intakeKcal:0.0,trendWeightKg:82.42}",
-        "{date:<today -4>,expenditureKcal:2357.0,intakeKcal:2040.0,trendWeightKg:82.42}",
-        "{date:<today -3>,expenditureKcal:2393.0,intakeKcal:2030.0,trendWeightKg:82.06}",
-        "{date:<today -2>,expenditureKcal:2349.0,intakeKcal:2020.0,trendWeightKg:82.06}",
-        "{date:<today -1>,expenditureKcal:2352.0,intakeKcal:2010.0,trendWeightKg:81.9}",
-        "{date:<today +0>,expenditureKcal:2334.0,intakeKcal:null,trendWeightKg:81.9}"
+        "{date:<today -24>,expenditureKcal:2102.0,intakeKcal:2240.0,trendWeightKg:null}",
+        "{date:<today -23>,expenditureKcal:2102.0,intakeKcal:2230.0,trendWeightKg:null}",
+        "{date:<today -22>,expenditureKcal:2102.0,intakeKcal:2220.0,trendWeightKg:null}",
+        "{date:<today -21>,expenditureKcal:2102.0,intakeKcal:2210.0,trendWeightKg:null}",
+        "{date:<today -20>,expenditureKcal:2102.0,intakeKcal:2200.0,trendWeightKg:83.0}",
+        "{date:<today -19>,expenditureKcal:2102.0,intakeKcal:2190.0,trendWeightKg:83.0}",
+        "{date:<today -18>,expenditureKcal:2102.0,intakeKcal:2180.0,trendWeightKg:83.0}",
+        "{date:<today -17>,expenditureKcal:2102.0,intakeKcal:2170.0,trendWeightKg:83.0}",
+        "{date:<today -16>,expenditureKcal:2102.0,intakeKcal:2160.0,trendWeightKg:83.0}",
+        "{date:<today -15>,expenditureKcal:2102.0,intakeKcal:2150.0,trendWeightKg:83.0}",
+        "{date:<today -14>,expenditureKcal:2102.0,intakeKcal:2140.0,trendWeightKg:83.0}",
+        "{date:<today -13>,expenditureKcal:2102.0,intakeKcal:2130.0,trendWeightKg:82.7}",
+        "{date:<today -12>,expenditureKcal:2102.0,intakeKcal:2120.0,trendWeightKg:82.7}",
+        "{date:<today -11>,expenditureKcal:2102.0,intakeKcal:2110.0,trendWeightKg:82.7}",
+        "{date:<today -10>,expenditureKcal:2185.0,intakeKcal:2100.0,trendWeightKg:82.7}",
+        "{date:<today -9>,expenditureKcal:2250.0,intakeKcal:2090.0,trendWeightKg:82.7}",
+        "{date:<today -8>,expenditureKcal:2370.0,intakeKcal:2080.0,trendWeightKg:82.42}",
+        "{date:<today -7>,expenditureKcal:2386.0,intakeKcal:2070.0,trendWeightKg:82.42}",
+        "{date:<today -6>,expenditureKcal:2398.0,intakeKcal:null,trendWeightKg:82.42}",
+        "{date:<today -5>,expenditureKcal:2338.0,intakeKcal:0.0,trendWeightKg:82.42}",
+        "{date:<today -4>,expenditureKcal:2287.0,intakeKcal:2040.0,trendWeightKg:82.42}",
+        "{date:<today -3>,expenditureKcal:2337.0,intakeKcal:2030.0,trendWeightKg:82.06}",
+        "{date:<today -2>,expenditureKcal:2304.0,intakeKcal:2020.0,trendWeightKg:82.06}",
+        "{date:<today -1>,expenditureKcal:2315.0,intakeKcal:2010.0,trendWeightKg:81.9}",
+        "{date:<today +0>,expenditureKcal:2306.0,intakeKcal:null,trendWeightKg:81.9}"
       ]
     },
     "headers": {
@@ -193,15 +193,15 @@
     "body": {
       "current": {
         "confidence": "updating",
-        "expenditureKcal": 2334.0,
+        "expenditureKcal": 2306.0,
         "loggedDays": 6,
         "weighInDays": 4
       },
       "points": [
-        "{date:<today -3>,expenditureKcal:2393.0,intakeKcal:2030.0,trendWeightKg:82.06}",
-        "{date:<today -2>,expenditureKcal:2349.0,intakeKcal:2020.0,trendWeightKg:82.06}",
-        "{date:<today -1>,expenditureKcal:2352.0,intakeKcal:2010.0,trendWeightKg:81.9}",
-        "{date:<today +0>,expenditureKcal:2334.0,intakeKcal:null,trendWeightKg:81.9}"
+        "{date:<today -3>,expenditureKcal:2337.0,intakeKcal:2030.0,trendWeightKg:82.06}",
+        "{date:<today -2>,expenditureKcal:2304.0,intakeKcal:2020.0,trendWeightKg:82.06}",
+        "{date:<today -1>,expenditureKcal:2315.0,intakeKcal:2010.0,trendWeightKg:81.9}",
+        "{date:<today +0>,expenditureKcal:2306.0,intakeKcal:null,trendWeightKg:81.9}"
       ]
     },
     "headers": {
@@ -214,16 +214,16 @@
     "body": {
       "current": {
         "confidence": "updating",
-        "expenditureKcal": 2307.0,
+        "expenditureKcal": 2283.0,
         "loggedDays": 6,
         "weighInDays": 3
       },
       "points": [
-        "{date:<today -3>,expenditureKcal:2393.0,intakeKcal:2030.0,trendWeightKg:82.06}",
-        "{date:<today -2>,expenditureKcal:2349.0,intakeKcal:2020.0,trendWeightKg:82.06}",
-        "{date:<today -1>,expenditureKcal:2352.0,intakeKcal:2010.0,trendWeightKg:81.9}",
-        "{date:<today +0>,expenditureKcal:2334.0,intakeKcal:null,trendWeightKg:81.9}",
-        "{date:<today +1>,expenditureKcal:2307.0,intakeKcal:null,trendWeightKg:81.9}"
+        "{date:<today -3>,expenditureKcal:2337.0,intakeKcal:2030.0,trendWeightKg:82.06}",
+        "{date:<today -2>,expenditureKcal:2304.0,intakeKcal:2020.0,trendWeightKg:82.06}",
+        "{date:<today -1>,expenditureKcal:2315.0,intakeKcal:2010.0,trendWeightKg:81.9}",
+        "{date:<today +0>,expenditureKcal:2306.0,intakeKcal:null,trendWeightKg:81.9}",
+        "{date:<today +1>,expenditureKcal:2283.0,intakeKcal:null,trendWeightKg:81.9}"
       ]
     },
     "headers": {
@@ -398,8 +398,8 @@
         "appliedTargets": null,
         "decidedAt": null,
         "id": "<id 2>",
-        "newExpenditureKcal": 2334,
-        "previousExpenditureKcal": 2524,
+        "newExpenditureKcal": 2306,
+        "previousExpenditureKcal": 2386,
         "previousTargets": {
           "caloriesKcal": 2100,
           "carbsG": 231.0,
@@ -408,9 +408,9 @@
           "proteinG": 126.0
         },
         "proposedTargets": {
-          "caloriesKcal": 1884,
-          "carbsG": 165.0,
-          "fatG": 63.0,
+          "caloriesKcal": 1856,
+          "carbsG": 161.0,
+          "fatG": 62.0,
           "fiberG": 26.0,
           "proteinG": 164.0
         },
@@ -420,37 +420,37 @@
         "trendWeightKg": 81.9
       },
       "expenditure": {
-        "caloriesKcal": 2334.0,
+        "caloriesKcal": 2306.0,
         "confidence": "updating",
         "loggedDaysLast7": 6,
         "points": [
-          "{date:<today -24>,expenditureKcal:2439.0,included:true,intakeKcal:2240.0,trendKg:null}",
-          "{date:<today -23>,expenditureKcal:2439.0,included:true,intakeKcal:2230.0,trendKg:null}",
-          "{date:<today -22>,expenditureKcal:2439.0,included:true,intakeKcal:2220.0,trendKg:null}",
-          "{date:<today -21>,expenditureKcal:2439.0,included:true,intakeKcal:2210.0,trendKg:null}",
-          "{date:<today -20>,expenditureKcal:2439.0,included:true,intakeKcal:2200.0,trendKg:83.0}",
-          "{date:<today -19>,expenditureKcal:2439.0,included:true,intakeKcal:2190.0,trendKg:83.0}",
-          "{date:<today -18>,expenditureKcal:2439.0,included:true,intakeKcal:2180.0,trendKg:83.0}",
-          "{date:<today -17>,expenditureKcal:2439.0,included:true,intakeKcal:2170.0,trendKg:83.0}",
-          "{date:<today -16>,expenditureKcal:2439.0,included:true,intakeKcal:2160.0,trendKg:83.0}",
-          "{date:<today -15>,expenditureKcal:2439.0,included:true,intakeKcal:2150.0,trendKg:83.0}",
-          "{date:<today -14>,expenditureKcal:2439.0,included:true,intakeKcal:2140.0,trendKg:83.0}",
-          "{date:<today -13>,expenditureKcal:2439.0,included:true,intakeKcal:2130.0,trendKg:82.7}",
-          "{date:<today -12>,expenditureKcal:2439.0,included:true,intakeKcal:2120.0,trendKg:82.7}",
-          "{date:<today -11>,expenditureKcal:2439.0,included:true,intakeKcal:2110.0,trendKg:82.7}",
-          "{date:<today -10>,expenditureKcal:2455.0,included:true,intakeKcal:2100.0,trendKg:82.7}",
-          "{date:<today -9>,expenditureKcal:2465.0,included:true,intakeKcal:2090.0,trendKg:82.7}",
-          "{date:<today -8>,expenditureKcal:2542.0,included:true,intakeKcal:2080.0,trendKg:82.42}",
-          "{date:<today -7>,expenditureKcal:2524.0,included:true,intakeKcal:2070.0,trendKg:82.42}",
-          "{date:<today -6>,expenditureKcal:2509.0,included:false,intakeKcal:null,trendKg:82.42}",
-          "{date:<today -5>,expenditureKcal:2426.0,included:true,intakeKcal:0.0,trendKg:82.42}",
-          "{date:<today -4>,expenditureKcal:2357.0,included:true,intakeKcal:2040.0,trendKg:82.42}",
-          "{date:<today -3>,expenditureKcal:2393.0,included:true,intakeKcal:2030.0,trendKg:82.06}",
-          "{date:<today -2>,expenditureKcal:2349.0,included:true,intakeKcal:2020.0,trendKg:82.06}",
-          "{date:<today -1>,expenditureKcal:2352.0,included:true,intakeKcal:2010.0,trendKg:81.9}",
-          "{date:<today +0>,expenditureKcal:2334.0,included:false,intakeKcal:null,trendKg:81.9}"
+          "{date:<today -24>,expenditureKcal:2102.0,included:true,intakeKcal:2240.0,trendKg:null}",
+          "{date:<today -23>,expenditureKcal:2102.0,included:true,intakeKcal:2230.0,trendKg:null}",
+          "{date:<today -22>,expenditureKcal:2102.0,included:true,intakeKcal:2220.0,trendKg:null}",
+          "{date:<today -21>,expenditureKcal:2102.0,included:true,intakeKcal:2210.0,trendKg:null}",
+          "{date:<today -20>,expenditureKcal:2102.0,included:true,intakeKcal:2200.0,trendKg:83.0}",
+          "{date:<today -19>,expenditureKcal:2102.0,included:true,intakeKcal:2190.0,trendKg:83.0}",
+          "{date:<today -18>,expenditureKcal:2102.0,included:true,intakeKcal:2180.0,trendKg:83.0}",
+          "{date:<today -17>,expenditureKcal:2102.0,included:true,intakeKcal:2170.0,trendKg:83.0}",
+          "{date:<today -16>,expenditureKcal:2102.0,included:true,intakeKcal:2160.0,trendKg:83.0}",
+          "{date:<today -15>,expenditureKcal:2102.0,included:true,intakeKcal:2150.0,trendKg:83.0}",
+          "{date:<today -14>,expenditureKcal:2102.0,included:true,intakeKcal:2140.0,trendKg:83.0}",
+          "{date:<today -13>,expenditureKcal:2102.0,included:true,intakeKcal:2130.0,trendKg:82.7}",
+          "{date:<today -12>,expenditureKcal:2102.0,included:true,intakeKcal:2120.0,trendKg:82.7}",
+          "{date:<today -11>,expenditureKcal:2102.0,included:true,intakeKcal:2110.0,trendKg:82.7}",
+          "{date:<today -10>,expenditureKcal:2185.0,included:true,intakeKcal:2100.0,trendKg:82.7}",
+          "{date:<today -9>,expenditureKcal:2250.0,included:true,intakeKcal:2090.0,trendKg:82.7}",
+          "{date:<today -8>,expenditureKcal:2370.0,included:true,intakeKcal:2080.0,trendKg:82.42}",
+          "{date:<today -7>,expenditureKcal:2386.0,included:true,intakeKcal:2070.0,trendKg:82.42}",
+          "{date:<today -6>,expenditureKcal:2398.0,included:false,intakeKcal:null,trendKg:82.42}",
+          "{date:<today -5>,expenditureKcal:2338.0,included:true,intakeKcal:0.0,trendKg:82.42}",
+          "{date:<today -4>,expenditureKcal:2287.0,included:true,intakeKcal:2040.0,trendKg:82.42}",
+          "{date:<today -3>,expenditureKcal:2337.0,included:true,intakeKcal:2030.0,trendKg:82.06}",
+          "{date:<today -2>,expenditureKcal:2304.0,included:true,intakeKcal:2020.0,trendKg:82.06}",
+          "{date:<today -1>,expenditureKcal:2315.0,included:true,intakeKcal:2010.0,trendKg:81.9}",
+          "{date:<today +0>,expenditureKcal:2306.0,included:false,intakeKcal:null,trendKg:81.9}"
         ],
-        "staticPriorKcal": 2439.0,
+        "staticPriorKcal": 2102.0,
         "weighInsLast14": 4
       },
       "goal": {
@@ -509,7 +509,7 @@
       "pastGoals": [],
       "profile": {
         "activityLevel": "light",
-        "birthYear": "<this year -41>",
+        "birthYear": "<this year -95>",
         "checkinDayOfWeek": "<weekday of today +0>",
         "heightCm": 183.0,
         "initialExpenditureKcal": null,
@@ -605,7 +605,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-manual POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-manual POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 404
   },
   {
@@ -618,7 +618,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-none POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-none POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 404
   },
   {
@@ -637,7 +637,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"maybe\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"maybe\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 422
   },
   {
@@ -656,15 +656,15 @@
             },
             "date": "<today +0>",
             "decidedAt": null,
-            "expenditureKcal": 2334.0,
+            "expenditureKcal": 2306.0,
             "id": "<id 2>",
             "keepRecommended": false,
             "loggedDays": 6,
-            "previousExpenditureKcal": 2524.0,
+            "previousExpenditureKcal": 2386.0,
             "proposedTargets": {
-              "caloriesKcal": 1884.0,
-              "carbsGrams": 165.0,
-              "fatGrams": 63.0,
+              "caloriesKcal": 1856.0,
+              "carbsGrams": 161.0,
+              "fatGrams": 62.0,
               "fiberGrams": 26.0,
               "proteinGrams": 164.0
             },
@@ -679,7 +679,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1885,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 2)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1857,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 2)",
     "status": 409
   },
   {
@@ -698,15 +698,15 @@
             },
             "date": "<today +0>",
             "decidedAt": null,
-            "expenditureKcal": 2334.0,
+            "expenditureKcal": 2306.0,
             "id": "<id 2>",
             "keepRecommended": false,
             "loggedDays": 6,
-            "previousExpenditureKcal": 2524.0,
+            "previousExpenditureKcal": 2386.0,
             "proposedTargets": {
-              "caloriesKcal": 1884.0,
-              "carbsGrams": 165.0,
-              "fatGrams": 63.0,
+              "caloriesKcal": 1856.0,
+              "carbsGrams": 161.0,
+              "fatGrams": 62.0,
               "fiberGrams": 26.0,
               "proteinGrams": 164.0
             },
@@ -721,15 +721,15 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today-1}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 3)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today-1}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 3)",
     "status": 409
   },
   {
     "body": {
       "appliedTargets": {
-        "caloriesKcal": 1884.0,
-        "carbsGrams": 165.0,
-        "fatGrams": 63.0,
+        "caloriesKcal": 1856.0,
+        "carbsGrams": 161.0,
+        "fatGrams": 62.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -742,15 +742,15 @@
       },
       "date": "<today +0>",
       "decidedAt": "<now>",
-      "expenditureKcal": 2334.0,
+      "expenditureKcal": 2306.0,
       "id": "<id 2>",
       "keepRecommended": false,
       "loggedDays": 6,
-      "previousExpenditureKcal": 2524.0,
+      "previousExpenditureKcal": 2386.0,
       "proposedTargets": {
-        "caloriesKcal": 1884.0,
-        "carbsGrams": 165.0,
-        "fatGrams": 63.0,
+        "caloriesKcal": 1856.0,
+        "carbsGrams": 161.0,
+        "fatGrams": 62.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -761,15 +761,15 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 200
   },
   {
     "body": {
       "appliedTargets": {
-        "caloriesKcal": 1884.0,
-        "carbsGrams": 165.0,
-        "fatGrams": 63.0,
+        "caloriesKcal": 1856.0,
+        "carbsGrams": 161.0,
+        "fatGrams": 62.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -782,15 +782,15 @@
       },
       "date": "<today +0>",
       "decidedAt": "<now>",
-      "expenditureKcal": 2334.0,
+      "expenditureKcal": 2306.0,
       "id": "<id 2>",
       "keepRecommended": false,
       "loggedDays": 6,
-      "previousExpenditureKcal": 2524.0,
+      "previousExpenditureKcal": 2386.0,
       "proposedTargets": {
-        "caloriesKcal": 1884.0,
-        "carbsGrams": 165.0,
-        "fatGrams": 63.0,
+        "caloriesKcal": 1856.0,
+        "carbsGrams": 161.0,
+        "fatGrams": 62.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -802,7 +802,7 @@
       "content-type": "application/json",
       "idempotency-replayed": "true"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 200
   },
   {
@@ -815,7 +815,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1885,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1857,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 409
   },
   {
@@ -828,7 +828,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1884,\"carbsGrams\":165.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 5)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 5)",
     "status": 404
   },
   {
@@ -851,7 +851,7 @@
       "pastGoals": [],
       "profile": {
         "activityLevel": "light",
-        "birthYear": "<this year -41>",
+        "birthYear": "<this year -95>",
         "checkInWeekday": "<weekday of today +0>",
         "dayEndHour": 22,
         "dayStartHour": 6,
@@ -866,9 +866,9 @@
         "proteinLevel": "high",
         "startedOn": "<today +0>",
         "targets": {
-          "caloriesKcal": 1884,
-          "carbsGrams": 165.0,
-          "fatGrams": 63.0,
+          "caloriesKcal": 1856,
+          "carbsGrams": 161.0,
+          "fatGrams": 62.0,
           "fiberGrams": 26.0,
           "proteinGrams": 164.0
         }
@@ -902,9 +902,9 @@
       "items": [
         {
           "appliedTargets": {
-            "caloriesKcal": 1884.0,
-            "carbsGrams": 165.0,
-            "fatGrams": 63.0,
+            "caloriesKcal": 1856.0,
+            "carbsGrams": 161.0,
+            "fatGrams": 62.0,
             "fiberGrams": 26.0,
             "proteinGrams": 164.0
           },
@@ -917,15 +917,15 @@
           },
           "date": "<today +0>",
           "decidedAt": "<now>",
-          "expenditureKcal": 2334.0,
+          "expenditureKcal": 2306.0,
           "id": "<id 2>",
           "keepRecommended": false,
           "loggedDays": 6,
-          "previousExpenditureKcal": 2524.0,
+          "previousExpenditureKcal": 2386.0,
           "proposedTargets": {
-            "caloriesKcal": 1884.0,
-            "carbsGrams": 165.0,
-            "fatGrams": 63.0,
+            "caloriesKcal": 1856.0,
+            "carbsGrams": 161.0,
+            "fatGrams": 62.0,
             "fiberGrams": 26.0,
             "proteinGrams": 164.0
           },
@@ -2313,7 +2313,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-nowhere GET /api/v1/nutrition/statistics?interval=day&from={today}&timeZone={here}",
+    "request": "plan-nowhere GET /api/v1/nutrition/statistics?interval=day&from={today}&to={today}",
     "status": 200
   },
   {
@@ -2332,7 +2332,7 @@
       },
       "profile": {
         "activityLevel": "light",
-        "birthYear": "<this year -33>",
+        "birthYear": "<this year -94>",
         "checkinDayOfWeek": "<weekday of today +0>",
         "heightCm": 166.0,
         "initialExpenditureKcal": null,
@@ -2403,7 +2403,7 @@
     "body": {
       "current": {
         "confidence": "calibrating",
-        "expenditureKcal": 2205.0,
+        "expenditureKcal": 1889.0,
         "loggedDays": 0,
         "weighInDays": 0
       },
@@ -2469,7 +2469,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-zero GET /api/v1/nutrition/statistics?interval=day&from={today}&timeZone={here}",
+    "request": "plan-zero GET /api/v1/nutrition/statistics?interval=day&from={today}&to={today}",
     "status": 200
   },
   {
@@ -2488,7 +2488,7 @@
       },
       "profile": {
         "activityLevel": "light",
-        "birthYear": "<this year -44>",
+        "birthYear": "<this year -93>",
         "checkinDayOfWeek": "<weekday of today +0>",
         "heightCm": 179.0,
         "initialExpenditureKcal": null,
