@@ -296,10 +296,10 @@ describe("comment helpers", () => {
   });
 
   it("says when a comment was posted", () => {
-    expect(commentTime("2026-12-16T14:05:00.000Z", TODAY)).toMatch(/^Today/);
-    expect(commentTime("2026-12-15T14:05:00.000Z", TODAY)).toMatch(
-      /^Yesterday/
-    );
-    expect(commentTime("2025-03-02T14:05:00.000Z", TODAY)).toContain("2025");
+    // In the browser's time zone, as the answer is.
+    const posted = (day: string) => new Date(`${day}T14:05:00`).toISOString();
+    expect(commentTime(posted("2026-12-16"), TODAY)).toMatch(/^Today/);
+    expect(commentTime(posted("2026-12-15"), TODAY)).toMatch(/^Yesterday/);
+    expect(commentTime(posted("2025-03-02"), TODAY)).toContain("2025");
   });
 });
