@@ -79,7 +79,7 @@ FROM (VALUES
  (32,NULL,'open_food_facts','16803200','Tamsin stock','Shared Kitchen',12,'[{"label":"2 tbsp","gramWeight":30}]',NULL)
 ) f(n,owner,source,external,name,brand,kcal,servings,deleted);
 
--- Recipes. 1 to 9 are the owner's, 21 to 23 the friend's and 31 belongs to the blocked one.
+-- Recipes. 1 to 8 are the owner's, 21 to 23 the friend's and 31 belongs to the blocked one.
 INSERT INTO public.recipes(id,user_id,name,description,source_url,prep_minutes,cook_minutes,servings,cooked_weight_g,steps,
  visibility,photo_file_id,photo_width,photo_height,food_id,copied_from_recipe_id,created_at,updated_at)
 SELECT pg_temp.fid('c',n),owner,name,about,source,prep,cook,servings,weight,steps::jsonb,visibility,
