@@ -6,7 +6,7 @@ mod diary;
 pub(super) mod rehearsal;
 use kamille_api::jobs::catalogue::Catalogue;
 
-use super::{Contract, Writer, effects::AppInput};
+use super::{Contract, Repeat, Writer, contract, effects::AppInput};
 use crate::{
     User,
     import_states::{current, detail},
@@ -188,6 +188,11 @@ fn operation<const KEY: bool, const BODY: bool>(
             catalogue::unavailable()
         },
     )
+    // A search, or a change that has an `Idempotency-Key` or starts an import that
+    // can only start once.
+    .route_layer(middleware::map_response(|reply: Response| async {
+        Contract::App.repeat(reply, Repeat::Safe)
+    }))
 }
 
 #[cfg(test)]

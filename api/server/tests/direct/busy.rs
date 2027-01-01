@@ -5,7 +5,7 @@ use super::{
 };
 use reqwest::{Method, RequestBuilder, Response, header};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use uuid::Uuid;
@@ -38,6 +38,125 @@ pub async fn waiting(writer: &PgPool, count: i64, first: &JoinHandle<Response>) 
     {
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
+}
+
+/// What was there before and after the changes of `turns`.
+pub struct Seen {
+    before: Value,
+    after: Value,
+}
+impl Seen {
+    /// The account itself, and the two that see it or hear of it.
+    const PEOPLE: [&str; 3] = ["sharing-other", "sharing-owner", "sharing-friend"];
+
+    /// The rows of all of them, and what a friend sees of them.
+    async fn now(friend: &Person<'_>, auth: &PgPool) -> Value {
+        let mut all = json!({});
+        for id in Self::PEOPLE {
+            all[id] = sqlx::query_scalar("SELECT sharing_test.owned($1)")
+                .bind(id)
+                .fetch_one(auth)
+                .await
+                .unwrap();
+        }
+        for path in ["feed?timeZone=UTC&limit=50", "notifications"] {
+            all[path] = body(friend.get(Way::App, path), 200).await;
+        }
+        all
+    }
+    /// How many rows came to a table of an account.
+    pub fn more(&self, id: &str, table: &str) -> usize {
+        let rows = |seen: &Value| seen[id][table].as_array().unwrap().len();
+        rows(&self.after) - rows(&self.before)
+    }
+    pub fn feed_changed(&self) -> bool {
+        let path = "feed?timeZone=UTC&limit=50";
+        self.before[path] != self.after[path]
+    }
+}
+
+/// Sends 15 changes while changes of `tables` have to wait. Five of them wait and
+/// take all connections for changes, so that the next five do not even get one.
+/// Each is in both places once. Then all have to work, and nothing may have been
+/// saved before.
+pub async fn turns(
+    friend: &Person<'_>,
+    auth: &PgPool,
+    writer: &PgPool,
+    tables: &[&str],
+    changes: impl Fn() -> [(u16, RequestBuilder); 15],
+) -> Seen {
+    let before = Seen::now(friend, auth).await;
+    for turn in 0..3 {
+        let mut held = auth.begin().await.unwrap();
+        for table in tables {
+            sqlx::query("SELECT sharing_test.hold_changes($1)")
+                .bind(table)
+                .execute(&mut *held)
+                .await
+                .unwrap();
+        }
+        let mut requests: Vec<_> = changes().into_iter().map(|(_, r)| r).collect();
+        requests.rotate_left(turn * 5);
+        requests.truncate(10);
+        let mut replies = Vec::new();
+        for (n, request) in requests.into_iter().enumerate() {
+            replies.push(tokio::spawn(async { request.send().await.unwrap() }));
+            if n == 4 {
+                waiting(writer, 5, &replies[0]).await;
+            }
+        }
+        for reply in replies {
+            come_back(reply.await.unwrap()).await;
+        }
+        held.rollback().await.unwrap();
+    }
+    assert!(
+        Seen::now(friend, auth).await == before,
+        "something was saved"
+    );
+    for (status, request) in changes() {
+        let reply = check(request, status).await;
+        let replayed = reply.headers().get("idempotency-replayed");
+        assert!(replayed.is_none_or(|v| v != "true"), "{}", reply.url());
+    }
+    let after = Seen::now(friend, auth).await;
+    Seen { before, after }
+}
+
+/// Reads while nobody can read `tables`. Each says that it can be sent again.
+pub async fn reads(person: &Person<'_>, auth: &PgPool, tables: &[&str], paths: &[(Way, &str)]) {
+    let held = hold(auth, tables).await;
+    let mut wrong = vec![];
+    for some in paths.chunks(5) {
+        let sent = some.iter().map(|(way, path)| {
+            let request = person.get(*way, path);
+            tokio::spawn(async { request.send().await.unwrap() })
+        });
+        for reply in sent.collect::<Vec<_>>() {
+            let reply = reply.await.unwrap();
+            if reply.status() == 503 && reply.headers().contains_key(header::RETRY_AFTER) {
+                come_back(reply).await;
+            } else {
+                wrong.push(format!("{} {}", reply.status(), reply.url()));
+            }
+        }
+    }
+    held.rollback().await.unwrap();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Nobody can read or change these tables until the transaction ends.
+pub async fn hold(auth: &PgPool, tables: &[&str]) -> Transaction<'static, Postgres> {
+    let mut held = auth.begin().await.unwrap();
+    for table in tables {
+        sqlx::query("SELECT sharing_test.hold($1)")
+            .bind(table)
+            .execute(&mut *held)
+            .await
+            .unwrap();
+    }
+    held
 }
 
 /// Changes of nutrition and workouts while the database is busy. Five of them
@@ -196,7 +315,7 @@ async fn signed_in(person: &Person<'_>) {
 }
 
 /// The result of a tool.
-async fn tool(person: &Person<'_>, bearer: &str, name: &str, sent: Value) -> Value {
+pub async fn tool(person: &Person<'_>, bearer: &str, name: &str, sent: Value) -> Value {
     let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
         "params":{"name":name,"arguments":sent}});
     let request = person.client.post(format!("{URL}/mcp"));

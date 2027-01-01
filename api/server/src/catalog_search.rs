@@ -9,6 +9,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use kamille_platform::contract::{Contract, Repeat};
 use serde::Serialize;
 use serde_json::json;
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
@@ -234,7 +235,7 @@ pub(crate) async fn provider_books(
             StatusCode::TOO_MANY_REQUESTS,
             "Too many book searches. Try again in a minute.",
         )),
-        Err(_) => {
+        Err(e) => {
             if editions.is_none()
                 && !needle.is_empty()
                 && short(&needle)
@@ -244,10 +245,13 @@ pub(crate) async fn provider_books(
                 cached = full;
             }
             if cached.is_empty() {
-                return Err(ApiError::Web(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "Catalogue unavailable right now. Try again shortly.",
-                ));
+                return Err(match e {
+                    Error::Waited => ApiError::Busy(Contract::Web, Repeat::Safe),
+                    _ => ApiError::Web(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        "Catalogue unavailable right now. Try again shortly.",
+                    ),
+                });
             }
             Ok(Json(json!({"source":"fallback","results":cached})).into_response())
         }

@@ -80,6 +80,10 @@ impl<'a> Person<'a> {
     pub fn workout(&self, k: u8) -> String {
         format!("a{}000000-0000-4000-8000-00000000000{k}", self.number)
     }
+    /// The entries of those two books.
+    pub fn reading(&self, k: u8) -> String {
+        format!("e{}000000-0000-4000-8000-00000000000{k}", self.number)
+    }
     /// The first is for friends, the second private.
     pub fn book(&self, k: u8) -> String {
         format!(

@@ -66,7 +66,7 @@ impl<'a> Run<'a> {
             return Err(());
         }
         self.requests += 1;
-        self.client.query(q, vars).await
+        self.client.query(q, vars).await.map_err(|_| ())
     }
     async fn step(&self, op: &str, mut d: Value) -> Result<Value, ()> {
         d["credential"] = self.grant["credential"].clone();

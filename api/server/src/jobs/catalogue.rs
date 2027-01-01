@@ -1,6 +1,7 @@
 //! Provider reads share the existing restricted worker pool. Expose typed
 //! operations to HTTP without making the pool available to route handlers.
 use super::{Runtime, covers, hardcover, storage::Store};
+use kamille_platform::database::{BUSY, state};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -17,7 +18,11 @@ impl Runtime {
 #[derive(Debug)]
 pub enum Error {
     Unavailable,
+    /// The provider, or its limit.
     Busy,
+    /// The database was busy. Only the catalogue is written here, so this can be
+    /// asked again.
+    Waited,
     Missing,
 }
 impl From<()> for Error {
@@ -26,8 +31,11 @@ impl From<()> for Error {
     }
 }
 impl From<sqlx::Error> for Error {
-    fn from(_: sqlx::Error) -> Self {
-        Self::Unavailable
+    fn from(error: sqlx::Error) -> Self {
+        match state(&error).as_deref() {
+            Some(BUSY) => Self::Waited,
+            _ => Self::Unavailable,
+        }
     }
 }
 

@@ -167,13 +167,15 @@ async fn write(
             let bid = if let Some(catalogue) = catalogue {
                 let (bid, url) = catalogue.book(&user.id, h).await.map_err(|e| match e {
                     kamille_api::jobs::catalogue::Error::Missing => missing("Book not found"),
+                    kamille_api::jobs::catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
                     _ => unavailable(),
                 })?;
                 copy_cover = url.map(|url| (catalogue, bid, url));
                 bid
             } else {
                 let book =
-                    jobs::run(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h})).await?;
+                    jobs::fetch(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h}))
+                        .await?;
                 book["id"]
                     .as_str()
                     .and_then(parse_uuid)
@@ -278,7 +280,7 @@ async fn write(
     let raw = reply["id"].as_str().ok_or_else(unavailable)?;
     let detail = crate::reading::entry(State(reader), Extension(user), Path(raw.to_owned()))
         .await
-        .map_err(IntoResponse::into_response)?;
+        .map_err(saved)?;
     Ok((
         if matches!(action, Start | Add) {
             StatusCode::CREATED
