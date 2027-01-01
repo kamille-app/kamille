@@ -533,6 +533,17 @@ mod tests {
     use axum::{Json, http::StatusCode, routing::post};
 
     #[tokio::test]
+    async fn a_busy_database_is_not_a_failure() {
+        // Nothing listens there, so the wait for a connection ends without one.
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/busy")
+            .unwrap();
+        let reply = run(&pool, &pool, "me", "list_tasks", json!({"view":"today"})).await;
+        assert_eq!(reply.unwrap_err(), Repeat::Safe.tool());
+    }
+
+    #[tokio::test]
     async fn an_account_without_room_or_in_line_is_told_so() {
         let room = "Your account can't hold more tasks.";
         let reply = async move || (StatusCode::FORBIDDEN, Json(json!({"error":room})));

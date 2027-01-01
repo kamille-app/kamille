@@ -8,8 +8,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-/// A task of this account in `sharing.sql`.
-const TASK: &str = "d3000000-0000-4000-8000-000000000004";
+/// A project of this account with a task, in `sharing.sql`.
+const PROJECT: &str = "tasks/projects/d3000000-0000-4000-8000-000000000002";
 
 /// Reads that `src/public/busy_reads.rs` cannot ask, and reads that fail only at a later
 /// step. Then the tools for measurements, the band and tasks.
@@ -51,7 +51,6 @@ pub async fn run(person: &Person<'_>) {
     };
     let workout = format!("fitness/workouts/{}", first("fitness/workouts").await);
     let recipe = format!("recipes/{}", first("nutrition/recipes").await);
-    let comments = format!("tasks/{TASK}/comments");
     let tables = [
         "nutrition_water_logs",
         "profile_pictures",
@@ -60,11 +59,10 @@ pub async fn run(person: &Person<'_>) {
         "whoop_cycles",
     ];
     let paths = [
-        (Way::Web, comments.as_str()),
         (Way::Web, workout.as_str()),
         (Way::Web, "nutrition/day?date=2026-03-04"),
         (Way::Web, recipe.as_str()),
-        (Way::App, comments.as_str()),
+        (Way::App, PROJECT),
         (Way::App, workout.as_str()),
         (Way::App, "nutrition/days/2026-03-04"),
         (Way::App, "nutrition/recipes"),
@@ -87,11 +85,8 @@ async fn tools(person: &Person<'_>, auth: &PgPool) {
         list["items"].as_array().unwrap().len()
     };
     let before = saved().await;
-    let tables = [
-        "fitness_progress_entries",
-        "user_preferences",
-        "whoop_cycles",
-    ];
+    // The access check reads none of these, so each tool really starts.
+    let tables = ["fitness_progress_entries", "tasks", "whoop_cycles"];
     let held = hold(auth, &tables).await;
     let (logged, listed, days, day, tasks) = tokio::join!(
         log(),
