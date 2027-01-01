@@ -4,29 +4,25 @@ use serde_json::Value;
 use sqlx::PgExecutor;
 use uuid::Uuid;
 
-/// Why a job was not queued.
+/// The database did not take the job.
 #[derive(Debug)]
-pub enum Error {
-    /// The account has too many.
-    Limited,
-    Database(database::Error),
-}
+pub struct Error(pub database::Error);
 
-/// Leaves a job for the worker, in the transaction of a change if `db` is one.
+/// Leaves a job for the worker, in the transaction of a change if `db` is one. There is
+/// no limit for the jobs that nobody waits for, and the ones queued here are such.
 pub async fn queue(
     db: impl PgExecutor<'_>,
     user: &str,
     action: &str,
     payload: Value,
-) -> Result<Uuid, Error> {
-    let id = Uuid::new_v4();
-    let queued: bool = scalar("SELECT public.kamille_api_media_job($1,$2,$3,$4)")
+) -> Result<(), Error> {
+    let _: bool = scalar("SELECT public.kamille_api_media_job($1,$2,$3,$4)")
         .bind(user)
-        .bind(id)
+        .bind(Uuid::new_v4())
         .bind(action)
         .bind(payload)
         .fetch_one(db)
         .await
-        .map_err(|e| Error::Database(e.into()))?;
-    if queued { Ok(id) } else { Err(Error::Limited) }
+        .map_err(|e| Error(e.into()))?;
+    Ok(())
 }

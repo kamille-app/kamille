@@ -139,32 +139,68 @@ fn exception(text: &str) -> Result<u16, &'static str> {
     }
 }
 
+/// The two imports of the account "reads", with what the first row found.
+const IMPORTS: [(&str, &str, &str); 2] = [
+    (
+        "books/imports/c5030000-0000-4000-8000-000000000003/rows",
+        "The Test Garden",
+        "c5010000-0000-4000-8000-000000000001",
+    ),
+    (
+        "watching/imports/c5030000-0000-4000-8000-000000000011/rows",
+        "A Test Film",
+        "",
+    ),
+];
+
+/// What an import found is private: a friend and a stranger hear that there is none.
+async fn only_the_owner_sees_an_import(client: &reqwest::Client) {
+    for (email, status) in [
+        ("reads@example.test", 200),
+        ("reads-friend@example.test", 404),
+        ("odd-eastern@example.test", 404),
+    ] {
+        let login = json!({"email":email,"password":"Café parity 42"});
+        let app = check(client.post(format!("{URL}{LOGIN}")).json(&login), 200).await;
+        let token = app.headers()["set-auth-token"].to_str().unwrap();
+        for (rows, title, image) in IMPORTS {
+            let request = client
+                .get(format!("{URL}/api/v1/{rows}"))
+                .bearer_auth(token);
+            let body: Value = check(request, status).await.json().await.unwrap();
+            if status == 404 {
+                let missing = json!({"error":{"code":"not_found","message":"Import not found."}});
+                assert_eq!(body, missing, "{email}");
+                continue;
+            }
+            let [row] = body["items"].as_array().unwrap().as_slice() else {
+                panic!("{body}");
+            };
+            assert_eq!(row["match"]["title"], title);
+            assert_eq!(row["match"]["imageId"].as_str().unwrap_or(""), image);
+        }
+    }
+}
+
 /// A server that cannot save still shows what an import found, without the picture of a file,
 /// because it cannot sign the address. The film has no poster.
-pub async fn imports_while_read_only(client: &reqwest::Client) {
+pub async fn imports_while_read_only(client: &reqwest::Client, auth: &sqlx::PgPool) {
+    // It cannot clean old ones.
+    let new: i64 = sqlx::query_scalar("SELECT reads_test.imports_from_now()")
+        .fetch_one(auth)
+        .await
+        .unwrap();
+    assert!(new > 1);
+    only_the_owner_sees_an_import(client).await;
     let login = json!({"email":"reads@example.test","password":"Café parity 42"});
     let app = check(client.post(format!("{URL}{LOGIN}")).json(&login), 200).await;
     let token = app.headers()["set-auth-token"].to_str().unwrap();
-    for (area, number, title, image) in [
-        (
-            "books",
-            3,
-            "The Test Garden",
-            "c5010000-0000-4000-8000-000000000001",
-        ),
-        ("watching", 11, "A Test Film", ""),
-    ] {
-        let rows = format!("{area}/imports/c5030000-0000-4000-8000-{number:012}/rows");
+    for (rows, ..) in IMPORTS {
         let request = client
             .get(format!("{URL}/api/v1/{rows}"))
             .bearer_auth(token);
         let body: Value = check(request, 200).await.json().await.unwrap();
-        let [row] = body["items"].as_array().unwrap().as_slice() else {
-            panic!("{body}");
-        };
-        assert_eq!(row["match"]["title"], title);
-        assert_eq!(row["match"]["imageId"].as_str().unwrap_or(""), image);
-        assert!(row["match"]["imageUrl"].is_null());
+        assert!(body["items"][0]["match"]["imageUrl"].is_null());
     }
 }
 
@@ -204,6 +240,8 @@ async fn every_get_route_answers() {
     let cookie = cookie.split(';').next().unwrap();
     let app = check(login(), 200).await;
     let token = app.headers()["set-auth-token"].to_str().unwrap();
+
+    only_the_owner_sees_an_import(&client).await;
 
     let mut asked = BTreeSet::new();
     let mut wrong = vec![];

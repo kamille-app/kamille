@@ -273,13 +273,9 @@ impl IntoResponse for uploads::SignedPut {
 /// The answers of the website.
 impl From<media_jobs::Error> for Response {
     fn from(error: media_jobs::Error) -> Self {
-        const FAILED: &str = "Failed to update media";
-        let busy = StatusCode::TOO_MANY_REQUESTS;
-        let error = match error {
-            media_jobs::Error::Limited => ApiError::Web(busy, "Too many requests"),
-            media_jobs::Error::Database(e) => ApiError::database(e, FAILED).repeat(Repeat::Safe),
-        };
-        error.into_response()
+        ApiError::database(error.0, "Failed to update media")
+            .repeat(Repeat::Safe)
+            .into_response()
     }
 }
 

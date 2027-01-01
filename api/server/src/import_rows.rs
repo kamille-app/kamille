@@ -71,8 +71,8 @@ fn page(params: &[(String, String)]) -> Result<Page<'_>, Vec<Value>> {
     })
 }
 
-// The sweep of book imports covers all accounts. So the first answer is true for anybody's old
-// import, and also for a request that ends in a 404.
+// The first answer is true for anybody's old import, and also for a request that ends in a 404.
+// The sweep that it starts cleans only the imports of the one who asks. The schedule does the rest.
 pub(crate) const BOOK_STATUS: &str = r#"
     SELECT EXISTS (
         SELECT 1 FROM public.kamille_api_reading_imports
