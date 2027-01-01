@@ -48,6 +48,7 @@ struct Outside {
     seen: Mutex<Vec<Seen>>,
     /// The address of every request, for the search for secrets at the end.
     addresses: Mutex<Vec<String>>,
+    unexpected: Mutex<Vec<String>>,
     failing: Mutex<Vec<(String, StatusCode, Value)>>,
 }
 impl Outside {
@@ -60,6 +61,7 @@ impl Outside {
     }
     fn take(&self) -> Vec<Seen> {
         assert!(self.failing.lock().unwrap().is_empty(), "no request failed");
+        assert_eq!(*self.unexpected.lock().unwrap(), Vec::<String>::new());
         std::mem::take(&mut self.seen.lock().unwrap())
     }
 }
@@ -96,25 +98,29 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         let next = failing.iter().position(|(name, ..)| *name == what);
         next.map(|n| failing.remove(n))
     };
-    let reply = failing.map_or_else(
-        || (StatusCode::OK, reply(&what, &body)),
-        |(_, status, body)| (status, body),
-    );
     outside
         .addresses
         .lock()
         .unwrap()
         .push(parts.uri.to_string());
     outside.seen.lock().unwrap().push(Seen {
-        what,
+        what: what.clone(),
         version: parts.version,
         headers: parts.headers,
-        body,
+        body: body.clone(),
     });
-    (reply.0, Json(reply.1)).into_response()
+    let answer = failing
+        .map(|(_, status, body)| (status, body))
+        .or_else(|| Some((StatusCode::OK, reply(&what, &body)?)));
+    let (status, body) = answer.unwrap_or_else(|| {
+        outside.unexpected.lock().unwrap().push(what);
+        (StatusCode::NOT_IMPLEMENTED, Value::Null)
+    });
+    (status, Json(body)).into_response()
 }
 
-fn reply(what: &str, body: &Value) -> Value {
+/// None for a request that no job should send.
+fn reply(what: &str, body: &Value) -> Option<Value> {
     let done = json!({"nodes":[],"pageInfo":{"hasNextPage":false}});
     let graph = |data: Value| json!({"data":data});
     // One quarter, so one page of contributions, on any day.
@@ -123,7 +129,7 @@ fn reply(what: &str, body: &Value) -> Value {
         .with_day(1)
         .and_then(|day| day.with_month0(today.month0() / 3 * 3));
     let quarter = quarter.unwrap().and_time(chrono::NaiveTime::MIN).and_utc();
-    match what {
+    Some(match what {
         "GET api.hevyapp.com/v1/workouts" => json!({"page_count":1,"workouts":[{"id":"imported",
             "title":"Train","start_time":"2026-02-01T00:00:00Z","end_time":"2026-02-01T01:00:00Z","exercises":[]}]}),
         "GET api.hevyapp.com/v1/routines" => json!({"page_count":0,"routines":[]}),
@@ -145,8 +151,9 @@ fn reply(what: &str, body: &Value) -> Value {
         "POST api.todoist.com/api/v1/sync read" => json!({"sync_token":"after","full_sync":false}),
         "POST api.todoist.com/api/v1/sync commands" => {
             let batch: Value = serde_json::from_str(body["commands"].as_str().unwrap()).unwrap();
-            let [command] = batch.as_array().unwrap().as_slice() else {
-                panic!("one change at a time");
+            // One change at a time.
+            let [command] = batch.as_array()?.as_slice() else {
+                return None;
             };
             let remote = format!("remote-{}", command["args"]["name"].as_str().unwrap());
             json!({"sync_status":{command["uuid"].as_str().unwrap():"ok"},
@@ -184,8 +191,8 @@ fn reply(what: &str, body: &Value) -> Value {
         "GET api.github.com/user/installations" => json!({"installations":[]}),
 
         push if push.starts_with("POST api.push.apple.com/3/device/") => Value::Null,
-        other => panic!("unexpected request: {other}"),
-    }
+        _ => return None,
+    })
 }
 
 /// Note the first line of every request that is not for this machine.
@@ -252,7 +259,13 @@ async fn postpone(conn: &RedisConnectionOptions) {
     for name in schedules::QUEUES {
         let queue = schedules::connect(name, conn).await.unwrap();
         for old in queue.get_job_schedulers(0, -1, true).await.unwrap() {
-            installed.push((old.name.clone(), name, old.pattern.clone()));
+            let attempts = old.opts.as_ref().unwrap()["attempts"].as_u64().unwrap_or(1);
+            installed.push((
+                old.name.clone(),
+                name,
+                old.pattern.clone().unwrap(),
+                attempts,
+            ));
             let repeat = RepeatOptions {
                 pattern: old.pattern,
                 tz: old.tz,
@@ -274,8 +287,10 @@ async fn postpone(conn: &RedisConnectionOptions) {
     installed.sort();
     let mut listed: Vec<_> = JOBS
         .into_iter()
-        .filter(|(_, _, at)| at.is_some())
-        .map(|(name, queue, at)| (name.to_owned(), queue, at.map(str::to_owned)))
+        .filter_map(|(name, queue, schedule)| {
+            let (at, attempts) = schedule?;
+            Some((name.to_owned(), queue, at.to_owned(), u64::from(attempts)))
+        })
         .collect();
     listed.sort();
     assert_eq!(installed, listed);
@@ -299,7 +314,9 @@ impl Rehearsal {
     }
     /// The next job of this name that comes into this state, whoever added it.
     async fn next(&mut self, name: &str, state: JobState) -> Job {
-        let deadline = Instant::now() + Duration::from_secs(30);
+        // A lost lock or lease on a slow machine is only taken over after up to a
+        // minute.
+        let deadline = Instant::now() + Duration::from_secs(90);
         loop {
             let queue = self.queue(name);
             let jobs = queue
@@ -362,6 +379,16 @@ impl Rehearsal {
     async fn sql(&self, statement: &'static str) {
         sqlx::raw_sql(statement).execute(&self.owner).await.unwrap();
     }
+    /// What the API leaves for a pump. The row of the change before this one may
+    /// still be there.
+    async fn note(&self, user: &str, action: &str) {
+        sqlx::query("INSERT INTO public.kamille_api_effects(user_id,action,generation) VALUES($1,$2,gen_random_uuid()) ON CONFLICT(user_id,action) DO UPDATE SET generation=excluded.generation,available_at=excluded.available_at")
+            .bind(user)
+            .bind(action)
+            .execute(&self.owner)
+            .await
+            .unwrap();
+    }
     async fn holds(&self, condition: &str) {
         let found: bool = sqlx::query_scalar(&format!("SELECT {condition}"))
             .fetch_one(&self.owner)
@@ -387,6 +414,11 @@ impl Rehearsal {
         assert!(seen.iter().all(|s| s.headers["api-key"] == TOKEN));
         let sent: Vec<_> = seen.iter().filter(|s| s.what == post).collect();
         assert_eq!(sent.len(), 1, "an unclear answer is not sent again at once");
+        let writes = names(&seen)
+            .into_iter()
+            .filter(|what| !what.starts_with("GET "));
+        let template = "POST api.hevyapp.com/v1/exercise_templates";
+        assert_eq!(writes.collect::<Vec<_>>(), [template, post]);
         let first = sent[0].body.clone();
         assert_eq!(
             first,
@@ -418,7 +450,8 @@ impl Rehearsal {
         let synced = json!({"checked":1,"synced":1,"failed":0,"busy":0,"deferred":0});
         assert_eq!(result, synced);
         let seen = self.outside.take();
-        assert_eq!(names(&seen)[..2], [read, write]);
+        let stats = "GET api.todoist.com/api/v1/tasks/completed/stats";
+        assert_eq!(names(&seen), [read, write, stats]);
         self.holds(
             "EXISTS(SELECT FROM public.tasks WHERE user_id='owner' AND content='From Todoist')",
         )
@@ -427,11 +460,10 @@ impl Rehearsal {
             .await;
 
         // A change that the API noted, and a service that fails once.
-        let changed = "INSERT INTO public.kamille_api_effects(user_id,action,generation) VALUES('owner','todoist-push',gen_random_uuid())";
         self.sql("INSERT INTO public.task_projects(user_id,name,created_at,updated_at) VALUES('owner','Second',now(),now())")
             .await;
         self.outside.fail(write, StatusCode::BAD_GATEWAY, json!({}));
-        self.sql(changed).await;
+        self.note("owner", "todoist-push").await;
         assert_eq!(self.failed("todoist-push").await, "Todoist sync failed");
         self.holds("(SELECT count(*)=1 FROM public.integration_sync_runs r JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.provider_slug='todoist' AND r.trigger='push' AND r.status='error')")
             .await;
@@ -445,7 +477,7 @@ impl Rehearsal {
         assert!(batch[0]["uuid"].is_string() && batch[0]["temp_id"].is_string());
 
         // The same commands, so that Todoist can recognize them.
-        self.sql(changed).await;
+        self.note("owner", "todoist-push").await;
         assert_eq!(self.done("todoist-push").await, json!({"deferred":false}));
         let seen = self.outside.take();
         assert_eq!(names(&seen), [write, read]);
@@ -576,8 +608,7 @@ impl Rehearsal {
         }
         assert_ne!(seen[0].headers["apns-id"], seen[1].headers["apns-id"]);
 
-        let read = "INSERT INTO public.kamille_api_effects(user_id,action,generation) VALUES('phone','badge',gen_random_uuid())";
-        self.sql(read).await;
+        self.note("phone", "badge").await;
         assert_eq!(self.hurry("push-badge").await, 15_000);
         assert_eq!(self.done("push-badge").await, json!({"sent":true}));
         let seen = self.outside.take();
@@ -589,7 +620,7 @@ impl Rehearsal {
         let gone =
             json!({"reason":"Unregistered","timestamp":chrono::Utc::now().timestamp_millis()});
         self.outside.fail(&send, StatusCode::GONE, gone);
-        self.sql(read).await;
+        self.note("phone", "badge").await;
         self.hurry("push-badge").await;
         let removed = json!({"refused":"Unregistered","removed":true});
         assert_eq!(self.done("push-badge").await, removed);
@@ -760,6 +791,21 @@ impl Rehearsal {
     }
 }
 
+/// Nothing is read or changed before every address is known to be disposable.
+fn only_here() {
+    for (name, path) in [
+        ("REDIS_URL", "/2"),
+        ("KAMILLE_JOBS_DATABASE_URL", "/km_consumers"),
+        ("KAMILLE_PUSH_DATABASE_URL", "/km_consumers"),
+    ] {
+        let address: url::Url = env::var(name).unwrap().parse().unwrap();
+        assert_eq!(address.host_str(), Some("127.0.0.1"), "{name}");
+        assert_eq!(address.path(), path, "{name}");
+    }
+    // The socket of the disposable cluster. No other server has this directory.
+    assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
+}
+
 #[tokio::test]
 #[ignore = "isolated database, local Redis and local services only"]
 async fn every_job_has_a_consumer() {
@@ -769,6 +815,7 @@ async fn every_job_has_a_consumer() {
     // This process never checked its mail settings either, so none can leave.
     assert!(!crate::identity::mail_enabled());
     assert!(schedules::standalone());
+    only_here();
     let caught = trap().await;
     let outside = Arc::new(Outside::default());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -782,8 +829,6 @@ async fn every_job_has_a_consumer() {
     for name in schedules::QUEUES {
         queues.insert(name, schedules::connect(name, &conn).await.unwrap());
     }
-    // The socket of the disposable cluster. No other server has this directory.
-    assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
     let owner = PgPoolOptions::new()
         .max_connections(1)
         .connect_with(PgConnectOptions::new().database("km_consumers"))
@@ -824,6 +869,7 @@ async fn every_job_has_a_consumer() {
     for runtime in &runtimes {
         assert!(runtime.health().iter().all(|alive| alive()));
     }
+    assert!(rehearsal.outside.take().is_empty());
     let addresses = rehearsal.outside.addresses.lock().unwrap().clone();
     assert!(addresses.len() > 30);
     for address in addresses {
