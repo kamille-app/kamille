@@ -368,6 +368,62 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         other: plain,
     },
     Scenario {
+        name: "a new book that does not show yet when its read is sent",
+        setup: "SELECT books_test.entry('me',140), books_test.read('me',140,1)",
+        steps: &[(Poll, ""), (Poll, AGAIN)],
+        shelf: |step| {
+            let mut rows = one(step);
+            if step == 1 {
+                rows.push(row(140, json!({})));
+            }
+            rows
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "a refused read, and a book that is added again in the same sync by hand",
+        setup: r#"SELECT books_test.linked('me',140), books_test.read('me',140,1);
+            SELECT books_test.linked('me',138), books_test.linked_read('me',138,1,'{"progress_pages":20}','{"progressPages":10}',true)"#,
+        steps: &[(Sync, ""), (Sync, "")],
+        shelf: |step| {
+            let reads = [read(138, 1, json!({"progress_pages":10}))];
+            let mut rows = vec![row(138, json!({"user_book_reads":reads}))];
+            if step == 1 {
+                let reads = [read(140, 1, json!({"id":90_001}))];
+                rows.push(row(140, json!({"id":2140,"user_book_reads":reads})));
+            }
+            rows
+        },
+        other: |ask| match ask.what {
+            "KamilleUpdateUserBookRead" => Some(Data(
+                json!({"update_user_book_read":{"id":null,"error":"Progress is not valid"}}),
+            )),
+            "KamilleInsertUserBook" => Some(Data(
+                json!({"insert_user_book":{"id":2140,"error":null,"user_book":row(140, json!({"id":2140}))}}),
+            )),
+            "KamilleShelfSnapshot" if ask.with["ids"] == json!([2140]) => {
+                Some(Data(json!({"user_books":[row(140, json!({"id":2140}))]})))
+            }
+            _ => None,
+        },
+    },
+    Scenario {
+        name: "a push while Hardcover says that nothing is there, and the next one",
+        setup: r#"SELECT books_test.linked('me',n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM generate_series(181,187) n;
+            SELECT books_test.linked('me',188,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[
+            (Push(r#"{"userId":"me"}"#), COMPLETE),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: |step| match step {
+            0 => vec![],
+            _ => (181..=188)
+                .map(|n| row(n, json!({"rating":(n == 188).then_some(3)})))
+                .collect(),
+        },
+        other: plain,
+    },
+    Scenario {
         name: "an empty shelf at Hardcover, while one of two books changed here",
         setup: r#"SELECT books_test.linked('me',145,'{"rating":4}','{"rating":3}',true), books_test.linked('me',146)"#,
         steps: &[(Poll, "")],
