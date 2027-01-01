@@ -72,6 +72,7 @@ impl Seeder {
         let days = self.plan();
         self.keep_catalogue(self.now).await?;
         self.sleep(&days).await?;
+        self.note("demoSeed", json!(self.seed.to_string())).await?;
         self.training(&days).await?;
         self.body().await?;
         self.food(&days).await?;

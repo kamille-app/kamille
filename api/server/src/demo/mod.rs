@@ -315,6 +315,19 @@ impl Seeder {
             .collect()
     }
 
+    /// The number that the demo data of this account was made from.
+    async fn noted_seed(&mut self) -> Result<Option<u64>> {
+        let noted = sqlx::query_scalar::<_, String>(&format!(
+            "SELECT settings->>'demoSeed' FROM public.integration_accounts
+              WHERE user_id=$1 AND id BETWEEN '{FIRST_ID}' AND '{LAST_ID}' AND settings?'demoSeed'"
+        ))
+        .bind(&self.user)
+        .fetch_optional(&mut *self.tx)
+        .await
+        .map_err(database)?;
+        Ok(noted.and_then(|seed| seed.parse().ok()))
+    }
+
     /// The friends count too: somebody may have deleted the rest in the app.
     async fn has_demo(&mut self) -> Result<bool> {
         // Only letters, digits and signs that an address of ours can have.
@@ -380,10 +393,11 @@ impl Seeder {
                     AND a.settings?'demoNotice' AND p.preferences#>'{path}'='{{}}'"
             )
         };
-        // Not the person's own photo, nor a food that they logged themselves.
+        // Only what still searches by itself. A picture that the person chose
+        // stays, and so does one for a food that they logged themselves.
         let pictures = |keys: &str| {
             format!(
-                "DELETE FROM public.nutrition_user_food_pictures p WHERE user_id=$1 AND choice<>'own' AND food_key IN ({keys})
+                "DELETE FROM public.nutrition_user_food_pictures p WHERE user_id=$1 AND choice='auto' AND food_key IN ({keys})
                    AND NOT EXISTS (SELECT FROM public.nutrition_log_entries WHERE user_id=$1 AND food_key=p.food_key
                      AND deleted_at IS NULL AND id NOT {demo})"
             )
@@ -430,16 +444,19 @@ impl Seeder {
             format!("DELETE FROM public.nutrition_profiles WHERE user_id=$1 AND id {demo}"),
             format!("DELETE FROM public.tasks WHERE user_id=$1 AND id {demo}"),
             // Keep a project or section that has since been put to real use. `kept`
-            // finds it again. A project takes the projects inside it along.
+            // finds it again. A project takes the projects inside it along, so keep
+            // those around one that is in use, too.
             format!(
                 "DELETE FROM public.task_sections s WHERE user_id=$1 AND id {demo}
                    AND NOT EXISTS (SELECT FROM public.tasks WHERE section_id=s.id)"
             ),
             format!(
-                "DELETE FROM public.task_projects p WHERE user_id=$1 AND id {demo}
-                   AND NOT EXISTS (SELECT FROM public.tasks WHERE project_id=p.id)
-                   AND NOT EXISTS (SELECT FROM public.task_sections WHERE project_id=p.id)
-                   AND NOT EXISTS (SELECT FROM public.task_projects WHERE parent_project_id=p.id)"
+                "WITH RECURSIVE used(id,parent) AS (
+                   SELECT id,parent_project_id FROM public.task_projects p WHERE user_id=$1 AND (id NOT {demo}
+                       OR EXISTS (SELECT FROM public.tasks WHERE project_id=p.id)
+                       OR EXISTS (SELECT FROM public.task_sections WHERE project_id=p.id))
+                   UNION SELECT p.id,p.parent_project_id FROM public.task_projects p JOIN used ON p.id=used.parent)
+                 DELETE FROM public.task_projects WHERE user_id=$1 AND id {demo} AND id NOT IN (SELECT id FROM used)"
             ),
             format!(
                 "DELETE FROM public.task_labels l WHERE user_id=$1 AND id {demo}
@@ -515,6 +532,11 @@ pub fn picture_keys() -> Vec<String> {
 pub fn food_names() -> Vec<&'static str> {
     let foods = data::FOODS.iter().map(|f| f.name);
     foods.chain(data::RECIPES.iter().map(|r| r.name)).collect()
+}
+
+/// Whether a number of the book or film catalogue belongs to a demo title.
+pub(crate) fn is_demo_title(number: i64) -> bool {
+    number >= i64::from(data::CATALOGUE)
 }
 
 const FRIEND_DOMAIN: &str = "@demo.invalid";

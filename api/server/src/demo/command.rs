@@ -6,15 +6,18 @@ use std::env;
 
 pub const HELP: &str = "Usage
   kamille demo-seed EMAIL [--seed NUMBER] [--time-zone ZONE] [--force]
-  kamille demo-seed EMAIL --refresh [--seed NUMBER]
+  kamille demo-seed EMAIL --refresh
   kamille demo-seed EMAIL --remove
 
 Fills one account with four months of invented data. Set EMAIL_DELIVERY to the
 value that the API uses. Unless it is off or allowlist, add --mail-is-live to
 confirm that you mean an installation that sends mail to real people.";
 
-const STAYS: &str = "What the account added itself stays, but not its changes to demo rows, its subtasks \
-     under demo tasks, its diary entries on demo titles, nor a goal that it set in the demo plan.";
+const STAYS: &str = "What the account added itself stays, except\n\
+    - its changes to demo rows, its subtasks under demo tasks, and its diary entries on demo titles.\n\
+    - the nutrition plan, if it came from the demo: every goal, daily target, weekly check-in and the\n\
+    \u{20} body data in it, also those that the account set itself.\n\
+    Likes and comments by other people on the demo workouts are deleted, too.";
 const DEMO_PLAN: &str = "The weekly check-in of the invented nutrition plan sends nothing: its mail, push \
      message and notice are switched off in the notification settings of the account.";
 const OWN_PLAN: &str = "The account has a nutrition plan of its own. The invented food can make its weekly \
@@ -37,7 +40,7 @@ enum Action {
 pub struct Command<'a> {
     email: &'a str,
     action: Action,
-    seed: u64,
+    seed: Option<u64>,
     /// The account's time zone, if it has none yet. The website sets it when
     /// somebody first signs in.
     time_zone: Option<&'a str>,
@@ -85,7 +88,7 @@ impl<'a> Command<'a> {
         Ok(Self {
             email,
             action,
-            seed: seed.unwrap_or(1),
+            seed,
             time_zone,
             mail_is_live,
         })
@@ -119,10 +122,23 @@ impl<'a> Command<'a> {
             println!("Removed {gone} invented friends.");
             return Ok(());
         };
-        let mut s = Seeder::new(tx, user, self.seed, self.time_zone).await?;
+        let mut s = Seeder::new(tx, user, self.seed.unwrap_or(1), self.time_zone).await?;
         let has_demo = s.has_demo().await?;
         let friends = s.friend_emails().join(" and ");
         let who = s.describe().await?;
+        // IDs come from the seed. With another one, a project that `remove` keeps
+        // would not be found again and appear twice.
+        if self.action == Action::Refresh
+            && let Some(noted) = s.noted_seed().await?
+        {
+            if self.seed.is_some_and(|seed| seed != noted) {
+                return Err(format!(
+                    "The demo data of {who} was made with --seed {noted}, and --refresh keeps that. \
+                     Leave --seed out. For other data, use --remove and then add it again."
+                ));
+            }
+            s.seed = noted;
+        }
         // A real connection to Whoop has the row of the demo one, so it would go
         // with it. A refresh also adds workouts, which Hevy would receive.
         let connected = match self.action {
@@ -266,7 +282,7 @@ mod tests {
                 mail_is_live,
             })
         };
-        assert_eq!(Command::parse(&[email]), seed(false, 1, None, false));
+        assert_eq!(Command::parse(&[email]), seed(false, None, None, false));
         assert_eq!(
             Command::parse(&[
                 email,
@@ -277,7 +293,7 @@ mod tests {
                 "7",
                 "--mail-is-live"
             ]),
-            seed(true, 7, Some("Europe/Berlin"), true)
+            seed(true, Some(7), Some("Europe/Berlin"), true)
         );
         for (flag, action) in [("--refresh", Action::Refresh), ("--remove", Action::Remove)] {
             assert_eq!(Command::parse(&[email, flag]).unwrap().action, action);

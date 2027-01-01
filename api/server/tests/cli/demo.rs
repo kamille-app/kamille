@@ -212,8 +212,20 @@ async fn demo_data_is_repeatable_and_removable() {
     f.seed(&[FIRST, "--remove"], true);
     assert_eq!(f.content(FIRST, true).await, Vec::<String>::new());
     f.seed(&[FIRST, "--seed", "2"], true);
+    let other = f.content(FIRST, true).await;
     assert_ne!(f.content(FIRST, false).await, second);
-    f.seed(&[FIRST, "--refresh"], true);
+    // A refresh keeps the seed, and says so if it is asked for another one.
+    let refused = f.seed(&[FIRST, "--refresh", "--seed", "1"], false);
+    assert!(refused.contains("made with --seed 2"), "{refused}");
+    for args in [
+        &[FIRST, "--refresh"][..],
+        &[FIRST, "--refresh", "--seed", "2"],
+    ] {
+        f.seed(args, true);
+        assert_eq!(f.content(FIRST, true).await, other);
+    }
+    f.seed(&[FIRST, "--remove"], true);
+    f.seed(&[FIRST], true);
     assert_eq!(f.content(FIRST, true).await, original);
 
     // Only the journal still names a removed row, by its ID. The friends go too
@@ -336,6 +348,24 @@ async fn demo_data_follows_the_rules_of_a_real_account() {
         );
     }
 
+    // The import of a film diary recognizes a demo film by its number, which comes
+    // with the cached films and not with the exact match. See `without_demo`.
+    f.run(
+        "INSERT INTO public.watching_imports(id,user_id,status,counts,created_at,updated_at)
+           SELECT '70000000-0000-4000-8000-000000000001',id,'matching','{}',now(),now() FROM public.\"user\" WHERE username='demo';
+         INSERT INTO public.watching_import_films(import_id,key,position,payload)
+           SELECT '70000000-0000-4000-8000-000000000001','film',1,jsonb_build_object('name',title,'year',year,'logs','[]'::jsonb)
+             FROM public.screen_titles WHERE kind='movie' ORDER BY tmdb_id LIMIT 1;
+         DO $$ DECLARE f jsonb; BEGIN
+           SELECT public.kamille_worker_film_next(user_id,id) INTO f FROM public.watching_imports;
+           ASSERT f->>'exact' IS NOT NULL AND (SELECT bool_or(c->>'id'=f->>'exact' AND (c->>'tmdb')::int>=2000000000)
+             FROM jsonb_array_elements(f->'cached') c), f::text;
+         END $$",
+        "",
+        "",
+    )
+    .await;
+
     // A server with TMDB or Hardcover never asks for the demo books and films,
     // and an answer that they do not exist clears nothing.
     f.run(
@@ -449,7 +479,26 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
     f.seed(&[SECOND], true);
     f.run(new_goal, &other, "").await;
     assert!(f.yes(moved).await);
+    // Demo projects inside each other, with nothing of the person in them.
+    let inside = |name: &str, around: &str| {
+        format!(
+            "SELECT public.kamille_api_task_structure($me,gen_random_uuid(),'project',a.id,jsonb_build_object('parentProjectId',b.id))
+               FROM public.task_projects a JOIN public.task_projects b USING(user_id)
+              WHERE a.user_id=$me AND a.name='{name}' AND b.name='{around}'"
+        )
+    };
+    for (name, around) in [("Home", "Work"), ("Work", "Training")] {
+        f.run(&inside(name, around), &other, "").await;
+    }
+    assert!(
+        f.yes("SELECT count(*)=2 FROM public.task_projects WHERE parent_project_id IS NOT NULL")
+            .await
+    );
     f.seed(&[SECOND, "--remove"], true);
+    assert!(
+        f.yes("SELECT NOT EXISTS (SELECT FROM public.task_projects)")
+            .await
+    );
     assert!(
         f.yes("SELECT NOT EXISTS (SELECT FROM public.nutrition_goals) AND NOT EXISTS (SELECT FROM public.nutrition_programs)")
             .await
@@ -461,7 +510,7 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
 
     f.seed(&[FIRST], true);
     // Own tasks in a demo section and in a demo project that is archived later,
-    // and an own project inside a demo project.
+    // and an own project inside a demo project, which is inside another one.
     f.run(
         "INSERT INTO public.task_projects(id,user_id,parent_project_id,name,created_at,updated_at)
            SELECT '70000000-0000-4000-8000-000000000001',$me,id,'My project',now(),now()
@@ -479,8 +528,9 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
         "",
     )
     .await;
+    f.run(&inside("Home", "Lisbon in spring"), &me, "").await;
     // What the job for product pictures does, with the names of the demo foods.
-    // One of them is in the person's own log, and one has the person's own photo.
+    // One of them is in the person's own log, and for two the person chose a photo or a product.
     let pictures = "INSERT INTO public.nutrition_log_entries(user_id,entry_kind,food_name,local_date,logged_hour,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,created_at,updated_at)
            SELECT $me,'quick_add','Banana',now()::date,12,90,1,20,0,2,now(),now()
             WHERE NOT EXISTS (SELECT FROM public.nutrition_log_entries WHERE entry_kind='quick_add');
@@ -488,7 +538,8 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
            PERFORM public.kamille_worker_food_keys((SELECT jsonb_agg(jsonb_build_object('id',entry,'looking',true,'name',food->>'foodName',
              'key',replace(lower(food->>'foodName'),',',''))) FROM public.kamille_worker_food_entries()));
          END LOOP; END $$;
-         UPDATE public.nutrition_user_food_pictures SET choice='own' WHERE food_key='honey'";
+         UPDATE public.nutrition_user_food_pictures SET choice=CASE food_key WHEN 'honey' THEN 'own' ELSE 'picked' END
+          WHERE food_key IN ('honey','avocado')";
     f.run(pictures, &me, "").await;
     assert!(
         f.yes("SELECT count(*)>20 AND bool_or(food_key='brown rice cooked') FROM public.nutrition_user_food_pictures")
@@ -501,7 +552,7 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
         "",
     )
     .await;
-    let kept = "SELECT array_agg(food_key ORDER BY food_key)=ARRAY['banana','honey'] FROM public.nutrition_user_food_pictures";
+    let kept = "SELECT array_agg(food_key ORDER BY food_key)=ARRAY['avocado','banana','honey'] FROM public.nutrition_user_food_pictures";
     let projects = "SELECT string_agg(name||CASE WHEN archived_at IS NULL THEN '' ELSE ' (archived)' END,',' ORDER BY name,archived_at NULLS FIRST)
         ='Home,Inbox,Lisbon in spring,My project,Training,Training (archived),Work' FROM public.task_projects WHERE user_id=(SELECT user_id FROM public.tasks WHERE id='70000000-0000-4000-8000-000000000002')";
     let mine = "SELECT count(*)=3 AND bool_or(s.name='This week') FROM public.tasks t LEFT JOIN public.task_sections s ON s.id=t.section_id
@@ -528,7 +579,7 @@ async fn demo_data_can_be_replaced_after_it_was_used() {
     assert!(f.yes(mine).await);
     // Only what holds something of the person is left.
     assert!(
-        f.yes("SELECT string_agg(name,',' ORDER BY name)='Home,My project,Training,Work' FROM public.task_projects")
+        f.yes("SELECT string_agg(name,',' ORDER BY name)='Home,Lisbon in spring,My project,Training,Work' FROM public.task_projects")
             .await
     );
     assert!(f.yes("SELECT count(*)=1 FROM public.task_sections").await);

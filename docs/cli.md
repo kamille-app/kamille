@@ -145,15 +145,20 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
 - The command prints the account and what it is about to do. It then does all of
   it or, after an error, nothing.
 - The days count back from today. `--refresh` replaces the data after a while.
-  The same `--seed NUMBER` gives the same data. The default is 1.
+  The same `--seed NUMBER` gives the same data. The default is 1. `--refresh`
+  keeps the number that the data was made with and refuses another one.
 - A second run changes nothing. `--remove` removes what the command added. The
   time zone stays. **It also takes the person's own changes to demo rows, and any
   subtasks that they added to demo tasks.** The same goes for their own diary
-  entries, ratings and reviews of a demo film, show or book, and for a nutrition
-  goal that they set in the demo plan. `--refresh` removes the same before it adds
-  the data again.
-- A demo project or section with the person's own tasks stays, and `--refresh`
-  goes on using it.
+  entries, ratings and reviews of a demo film, show or book. `--refresh` removes
+  the same before it adds the data again.
+- **If the nutrition plan came from the demo, all of it goes:** every goal, daily
+  target and weekly check-in, also those that the person set or accepted, and the
+  body data in the plan (sex, birth year, height and activity level). Their own
+  food log and weigh-ins stay. A plan that they had before is not touched.
+- A demo project or section with the person's own tasks or projects stays, and
+  `--refresh` goes on using it. If you add demo data again after `--remove`, use
+  the same `--seed`. Otherwise such a project appears twice.
 - An account with data is refused. `--force` puts the demo data next to it and
   changes none of it. **The person's real friends then see the invented posts in
   their feed**: workouts, films, books and recipes are shared with friends.
@@ -165,13 +170,18 @@ docker compose run --rm cli demo-seed demo@demo.invalid --remove
   ratings and reviews. Whoop replaces the demo recovery.
 - If `EMAIL_DELIVERY` is `live`, the command refuses to run, because real people
   probably use the installation. `--mail-is-live` confirms that you mean it.
-- No other account is changed. The two friends are accounts that the command
-  creates. Nobody can sign in as them.
+- Adding demo data changes no other account. The two friends are accounts that
+  the command creates. Nobody can sign in as them.
+- **`--remove` and `--refresh` also delete what other people wrote or liked on the
+  demo workouts**, for example real friends of the person. Their likes and comments
+  on demo films, books and recipes stay in the database, as for any deleted post.
+  Those on a film show again after a `--refresh`.
 - When the account is deleted in the app, its data goes with it, but the two
   friends and the demo books and films stay. Run `--remove` with the same address
   afterwards to remove them.
 - Demo books and films are in the catalog that all accounts share, so others
-  can find them in a search. No refresh from TMDB or Hardcover touches them.
+  can find them in a search. No refresh from TMDB or Hardcover touches them, and
+  an import from Letterboxd never picks or suggests a demo film.
 
 **Whoop and Spotify look connected.** The dashboard, Fitness and Health show
 recovery, and Music shows plays, only for a connected account. These two
