@@ -192,6 +192,18 @@ impl Run<'_> {
             .map_err(|_| ())?;
         self.apply(&row).await
     }
+    /// The books that changed here, or have a read that did. If they are gone at Hardcover,
+    /// they are added again with all their reads, so no read may go before.
+    async fn to_add_again(&self) -> Result<Vec<String>, ()> {
+        let mut books = vec![];
+        for (kind, of) in [("entry", "remote"), ("session", "parent")] {
+            let rows = self.step("outbox", json!({"kind":kind})).await?;
+            let changed = rows.as_array().ok_or(())?.iter();
+            let kept = changed.filter(|row| row["deleted"] != true);
+            books.extend(kept.filter_map(|row| text(&row[of]).map(str::to_owned)));
+        }
+        Ok(books)
+    }
     pub(super) async fn pull(&mut self) -> Result<(), ()> {
         let mut after = text(&self.cursor["since"]).unwrap_or_default().to_owned();
         self.full = self.grant["incremental"] != true || cursor(&after).is_none();
@@ -305,6 +317,10 @@ impl Run<'_> {
         self.failed += retry.len() as u64;
         if !retry.is_empty() {
             return Err(());
+        }
+        // An empty shelf is rather a mistake, and `prune` refuses it.
+        if !seen.is_empty() {
+            seen.extend(self.to_add_again().await?);
         }
         let removed = self
             .step("prune", json!({"ids":seen,"reads":read_ids}))

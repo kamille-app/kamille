@@ -48,6 +48,8 @@ pub mod check_ins;
 
 // productivity
 mod github;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod productivity_jobs;
 mod todoist;
 #[cfg(feature = "queue-rehearsal")]
 pub use todoist::rehearse_refresh;
