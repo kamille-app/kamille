@@ -39,8 +39,19 @@ pub(super) enum Fault {
     Overtaken,
     /// The database refuses every save for three seconds, and the connection stays.
     Refusing,
+    /// The same for as long as the situation lasts.
+    Never,
     /// The stored access token has no `iv`, so no save could find what to replace.
     Nameless,
+    /// Another process keeps the account for four seconds from the start, so that the job cannot
+    /// read the tokens.
+    Unread,
+    /// The service does not work for so many requests for new tokens. Of the others, so many are
+    /// too many for it.
+    Down {
+        tokens: usize,
+        data: usize,
+    },
 }
 /// Too little for a save while another process has the account.
 pub(super) const SHORT: Duration = Duration::from_secs(2);
@@ -92,7 +103,9 @@ struct Provider {
     /// Another process waits for the account, from the next new tokens on.
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
-    refusing: bool,
+    refusing: Option<&'static str>,
+    /// How many requests for tokens, and how many others, it does not answer.
+    down: (usize, usize),
     /// Which token that process finds.
     found: Option<String>,
 }
@@ -135,15 +148,15 @@ impl World {
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
     /// The database gives errors, as a function that fails does.
-    async fn refuse(&self) {
-        sqlx::raw_sql(
-            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '3 seconds' AS until;
+    async fn refuse(&self, time: &str) {
+        sqlx::raw_sql(&format!(
+            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '{time}' AS until;
              CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
                IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;
                RETURN NEW;
              END $$;
-             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()",
-        )
+             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()"
+        ))
         .execute(&self.owner)
         .await
         .unwrap();
@@ -193,6 +206,10 @@ async fn token<S: Service>(
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
         provider.asked.push(format!("new tokens with {refresh}"));
+        if provider.down.0 > 0 {
+            provider.down.0 -= 1;
+            return (StatusCode::SERVICE_UNAVAILABLE, Json(Value::Null));
+        }
         if !known {
             let (status, body) = S::REFUSED;
             let status = StatusCode::from_u16(status).unwrap();
@@ -204,11 +221,11 @@ async fn token<S: Service>(
             "refresh_token":format!("refresh {name}"),"expires_in":21600});
         provider.newest = name;
         let waiting = std::mem::take(&mut provider.waiting);
-        let refusing = std::mem::take(&mut provider.refusing);
+        let refusing = provider.refusing.take();
         (answer, provider.busy.take(), waiting, refusing)
     };
-    if refusing {
-        world.refuse().await;
+    if let Some(time) = refusing {
+        world.refuse(time).await;
     }
     if waiting {
         world.wait().await;
@@ -226,6 +243,10 @@ async fn data<S: Service>(
     let path = request.uri().path().trim_start_matches(S::DATA);
     let mut provider = world.provider.lock().unwrap();
     provider.asked.push(format!("{path} with {token}"));
+    if provider.down.1 > 0 {
+        provider.down.1 -= 1;
+        return Err(StatusCode::TOO_MANY_REQUESTS);
+    }
     if token != format!("Bearer access {}", provider.newest) {
         return Err(StatusCode::UNAUTHORIZED);
     }
@@ -260,7 +281,15 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
-        refusing: situation.fault == Fault::Refusing,
+        refusing: match situation.fault {
+            Fault::Refusing => Some("3 seconds"),
+            Fault::Never => Some("1 day"),
+            _ => None,
+        },
+        down: match situation.fault {
+            Fault::Down { tokens, data } => (tokens, data),
+            _ => (0, 0),
+        },
         ..Provider::default()
     };
 }
@@ -273,6 +302,9 @@ async fn play<S: Service>(
     all: &Situation<S::Step>,
 ) -> String {
     prepare::<S>(world, all).await;
+    if all.fault == Fault::Unread {
+        world.keep(Duration::from_secs(4)).await;
+    }
     let cut = match all.fault {
         Fault::Lost(cut) => Some(cut),
         Fault::Renewed | Fault::LostAndBusy | Fault::Overtaken => Some(Cut::Before),

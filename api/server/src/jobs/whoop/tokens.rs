@@ -56,9 +56,44 @@ const SITUATIONS: &[Situation<Step>] = &[
         steps: &[Short, Later, Sync],
     },
     Situation {
+        name: "disconnect: nothing fails",
+        fault: Fault::None,
+        steps: &[Erase],
+    },
+    Situation {
         name: "disconnect: the connection ends before the save",
         fault: Fault::Lost(Cut::Before),
         steps: &[Erase],
+    },
+    Situation {
+        name: "disconnect: only the answer of the save is lost",
+        fault: Fault::Lost(Cut::After),
+        steps: &[Erase],
+    },
+    Situation {
+        name: "disconnect: the save never works",
+        fault: Fault::Never,
+        steps: &[Erase],
+    },
+    Situation {
+        name: "disconnect: the tokens cannot be read at first",
+        fault: Fault::Unread,
+        steps: &[Erase, Later, Erase],
+    },
+    Situation {
+        name: "disconnect: WHOOP gives no new tokens at first",
+        fault: Fault::Down { tokens: 1, data: 0 },
+        steps: &[Erase, Later, Erase],
+    },
+    Situation {
+        name: "disconnect: WHOOP does not end the access at first",
+        fault: Fault::Down { tokens: 0, data: 2 },
+        steps: &[Erase, Later, Erase],
+    },
+    Situation {
+        name: "disconnect: WHOOP does not work at all",
+        fault: Fault::Down { tokens: 9, data: 9 },
+        steps: &[Erase, Later, Erase, Later, Erase],
     },
 ];
 impl Service for Provider {
@@ -70,7 +105,8 @@ impl Service for Provider {
     const DATA: &'static str = "/developer/v2/";
     const REFUSED: (u16, &'static str) = (400, r#"{"error":"invalid_grant"}"#);
     const LEFT: &'static str =
-        "'erasure',CASE WHEN a.settings?'whoopErasurePending' THEN 'pending' END";
+        "'erasure',CASE WHEN a.settings?'whoopErasurePending' THEN 'pending' END,
+        'tries',a.settings->'whoopErasureFailures'";
 
     fn at(base: String) -> Self {
         Self {
@@ -102,7 +138,8 @@ impl Service for Provider {
             Sync | Erase => RUN,
             Later => {
                 sqlx::query(
-                    "UPDATE integration_sync_runs SET started_at=started_at-interval '1 day'",
+                    "WITH r AS (UPDATE integration_sync_runs SET started_at=started_at-interval '1 day')
+                     UPDATE integration_accounts SET updated_at=updated_at-interval '1 day'",
                 )
                 .execute(owner)
                 .await

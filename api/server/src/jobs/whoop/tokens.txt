@@ -97,8 +97,58 @@ Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks activity/workout with Bearer access 1
   asks user/measurement/body with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","runs":["error: Whoop sync failed","ok"],"status":"connected"}
+# disconnect: nothing fails
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: the connection ends before the save
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: only the answer of the save is lost
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: the save never works
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: the tokens cannot be read at first
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Later: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: WHOOP gives no new tokens at first
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Later: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: WHOOP does not end the access at first
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Later: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: WHOOP does not work at all
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Later: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Later: null
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   leaves {"access":null,"refresh":null,"status":"revoked"}
