@@ -1,55 +1,78 @@
 //! The HTTP routes of the API. Only mount handlers whose input and output
 //! match the client contract.
-mod account;
-pub(crate) mod app_account;
-mod app_books;
-mod app_connections;
-pub(crate) mod app_fitness;
+// By feature, as in main.rs.
+
+// The server itself, or several features
 mod app_home;
-pub(crate) mod app_imports;
-pub(crate) mod app_nutrition;
-mod app_social;
-mod app_tasks;
-mod app_watching;
 mod bootstrap;
 mod browser;
-mod connectors;
-mod consent;
-use kamille_api::integration_key as crypto;
 mod external;
+mod features;
 mod files;
-pub(crate) use files::FileStore;
-pub(crate) use files::{book_cover, loadable};
-mod fitness;
-pub(crate) mod integrations;
-mod mcp;
-mod media;
-mod oauth;
-mod picture_changes;
-mod pictures;
-pub(crate) mod social;
-mod streak;
-mod uploads;
-mod weather;
-mod week;
-pub(crate) use streak::account_day;
 #[cfg(test)]
 mod inventory;
-mod lane;
 mod limits;
+mod mcp;
+mod media;
 mod network;
 pub(crate) mod notifications;
-mod nutrition_routes;
 #[cfg(test)]
 mod path_rules;
-pub(crate) use nutrition_routes::food_picture_work;
+mod picture_changes;
+mod pictures;
 mod preferences;
 mod readiness;
+mod streak;
+mod uploads;
+mod week;
+use kamille_api::integration_key as crypto;
+pub(crate) use {
+    files::{FileStore, book_cover, loadable},
+    streak::account_day,
+};
+
+// connections
+mod app_connections;
+pub(crate) mod integrations;
+
+// books
+mod app_books;
+
+// watching
+mod app_watching;
+
+// imports
+pub(crate) mod app_imports;
+
+// social
+mod app_social;
+pub(crate) mod social;
+
+// health
+mod weather;
+
+// fitness
+pub(crate) mod app_fitness;
+mod fitness;
+
+// nutrition
+pub(crate) mod app_nutrition;
+mod nutrition_routes;
+pub(crate) use nutrition_routes::food_picture_work;
+
+// productivity
+mod app_tasks;
+mod lane;
 mod task_reads;
 mod task_routes;
-pub(crate) use task_routes::comments::display as display_comment;
+pub(crate) use task_routes::{comments::display as display_comment, history as task_history};
 
-pub(crate) use task_routes::history as task_history;
+// identity
+mod account;
+pub(crate) mod app_account;
+mod connectors;
+mod consent;
+mod oauth;
 
 use crate::{User, database, mobile, mobile_nutrition, mobile_tasks, settings, task_views, tasks};
 use axum::{
@@ -116,7 +139,8 @@ pub fn router(
         .merge(uploads::routes())
         .merge(picture_changes::routes())
         .merge(media::routes().layer(Extension(pool.clone())))
-        .merge(kamille_music::web_routes())
+        .merge(features::web())
+        // fitness
         .merge(fitness::routes())
         .merge(
             account::routes()
@@ -128,6 +152,7 @@ pub fn router(
             axum::routing::post(external::summary),
         )
         .merge(connectors::routes())
+        // connections
         .merge(integrations::routes().layer(Extension(access.limits.clone())))
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         .merge(crate::account::routes())
@@ -147,7 +172,9 @@ pub fn router(
             "/api/integrations/apple-health",
             get(crate::connection_reads::apple_health),
         )
+        // productivity
         .merge(task_api())
+        // nutrition
         .merge(nutrition_routes::routes())
         .route(
             "/api/fitness/preferences",
@@ -186,14 +213,21 @@ pub fn router(
                 .layer(Extension(identity.clone()))
                 .layer(Extension(access.limits.clone())),
         )
+        // books
         .merge(app_books::routes())
+        // connections
         .merge(app_connections::routes())
+        // fitness
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         .merge(app_home::routes())
-        .merge(kamille_music::app_routes())
+        .merge(features::app())
+        // nutrition
         .merge(app_nutrition::routes())
+        // social
         .merge(app_social::routes())
+        // productivity
         .merge(app_tasks::routes())
+        // watching
         .merge(app_watching::routes())
         .route(
             "/api/v1/fitness/preferences",

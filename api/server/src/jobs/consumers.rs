@@ -355,7 +355,8 @@ async fn postpone(conn: &RedisConnectionOptions) {
     }
     installed.sort();
     let mut listed: Vec<_> = JOBS
-        .into_iter()
+        .iter()
+        .copied()
         .filter_map(|(name, queue, schedule)| {
             let (at, attempts) = schedule?;
             Some((name.to_owned(), queue, at.to_owned(), u64::from(attempts)))
@@ -1139,8 +1140,8 @@ async fn every_job_has_a_consumer() {
         .holds("(SELECT jsonb_object_agg(name,n)='{\"summary-emails\":1,\"todoist-push\":1,\"hardcover-push\":1,\"github-sync\":1,\"unknown\":4,\"spotify-poll\":1,\"whoop-poll\":2,\"strava-poll\":3,\"google-calendar-poll\":4}' FROM (SELECT name,sum(count) n FROM public.app_problems GROUP BY name) p)")
         .await;
 
-    let listed = JOBS.map(|(name, ..)| name.to_owned());
-    assert_eq!(rehearsal.ran, listed.into());
+    let listed = JOBS.iter().map(|(name, ..)| (*name).to_owned());
+    assert_eq!(rehearsal.ran, listed.collect());
     for runtime in &runtimes {
         assert!(runtime.health().iter().all(|alive| alive()));
     }

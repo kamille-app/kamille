@@ -151,7 +151,9 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
 "${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
-"${owner[@]}" -f api/server/tests/direct/music_answers.sql
+for file in api/server/tests/direct/*_answers.sql; do
+  "${owner[@]}" -f "$file"
+done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
@@ -216,6 +218,10 @@ require_test() {
 }
 require_test "$public_test" without_gateway
 require_test "$public_test" direct_reads::every_get_route_answers
+for file in api/server/tests/direct/*_answers.*; do
+  name=$(basename "${file%_answers.*}")
+  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
+done
 require_test "$identity_test" existing_credentials
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery

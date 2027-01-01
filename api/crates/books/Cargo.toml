@@ -1,0 +1,14 @@
+[package]
+name = "kamille-books"
+edition = "2024"
+version = "0.1.0"
+publish = false
+license = "AGPL-3.0-only"
+
+[features]
+# Only scripts/queue-maintenance.sh prepares the isolated worker database.
+queue-rehearsal = []
+
+[dependencies]
+axum = { workspace = true }
+sqlx = { workspace = true }

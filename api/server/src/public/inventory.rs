@@ -145,6 +145,32 @@ fn reads_the_routes_of_a_router() {
     assert_eq!(mounted(&app), expected.map(String::from).into());
 }
 
+/// The first part of a path, which one feature has for itself: `tasks` for `/api/v1/tasks/today`.
+fn area(path: &str) -> &str {
+    let mut parts = path.split('/');
+    parts
+        .find(|part| !["", "api", "v1"].contains(part))
+        .unwrap_or_default()
+}
+
+/// Two people who each add a route of their own feature then change different places.
+#[test]
+fn an_empty_line_separates_the_areas_of_the_list() {
+    let text = include_str!("../../../routes.json");
+    for group in text.split("\n  }") {
+        let mut areas = BTreeSet::new();
+        for block in group.split("\n\n") {
+            let routes = block.lines().filter_map(|line| line.split('"').nth(1));
+            let paths = routes.filter_map(|route| route.split_once(' '));
+            let found: BTreeSet<_> = paths.map(|(_, path)| area(path)).collect();
+            assert!(found.len() < 2, "No empty line between {found:?}");
+            for area in found {
+                assert!(areas.insert(area), "The routes of {area} are in two places");
+            }
+        }
+    }
+}
+
 #[tokio::test]
 async fn every_mounted_route_is_listed_with_its_signed_out_status() {
     let listed: BTreeMap<String, BTreeMap<String, u16>> =
