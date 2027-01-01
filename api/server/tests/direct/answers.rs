@@ -15,7 +15,10 @@ use regex::{Captures, Regex};
 use reqwest::{Client, Method, RequestBuilder};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Mutex,
+};
 use uuid::Uuid;
 
 // One line for each feature, below its name. The names stay, so that two people can add
@@ -245,6 +248,20 @@ impl<'a> Answers<'a> {
         self.names.replace(&mut body);
         self.found
             .push(json!({"request":name,"status":status,"headers":headers,"body":body}));
+    }
+
+    /// What a server behind the proxy of `trap` asked, and how often. In this build the
+    /// address of a public service is one of this machine, where nothing answers.
+    pub fn outside(&mut self, asked: &Mutex<Vec<String>>) {
+        let mut lines = BTreeMap::<_, usize>::new();
+        for line in asked.lock().unwrap().iter() {
+            let service = line.replace("http://127.0.0.1:1/", "");
+            let store = line.starts_with("CONNECT storage.example.test:443 ");
+            assert!(store || service != *line, "{line}");
+            *lines.entry(service).or_default() += 1;
+        }
+        self.found
+            .push(json!({"request":"what left the server","asked":lines}));
     }
 
     /// Compare with what is stored in `NAME_answers.json`.

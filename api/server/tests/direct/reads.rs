@@ -116,7 +116,7 @@ pub async fn trap() -> (String, Arc<Mutex<Vec<String>>>) {
     let notes = asked.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
-            let mut start = [0; 200];
+            let mut start = [0; 1000];
             let length = socket.read(&mut start).await.unwrap_or(0);
             let start = String::from_utf8_lossy(&start[..length]);
             let line = start.lines().next().unwrap_or_default();

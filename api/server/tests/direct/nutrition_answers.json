@@ -25689,8 +25689,17 @@
   },
   {
     "asked": {
-      "CONNECT api.nal.usda.gov:443 HTTP/1.1": 30,
-      "CONNECT world.openfoodfacts.org:443 HTTP/1.1": 21
+      "GET api.nal.usda.gov/fdc/v1/food/999?api_key=DEMO_KEY HTTP/1.1": 9,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=40999997&pageSize=10&dataType=Branded HTTP/1.1": 6,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=MARROWBY&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 3,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=hidden&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 3,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=m_rrowby&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 3,
+      "GET api.nal.usda.gov/fdc/v1/foods/search?api_key=DEMO_KEY&query=quillon&pageSize=10&dataType=Foundation%2CSR+Legacy%2CBranded HTTP/1.1": 6,
+      "GET world.openfoodfacts.org/api/v2/product/40999997.json HTTP/1.1": 6,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=MARROWBY&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 3,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=hidden&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 3,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=m_rrowby&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 3,
+      "GET world.openfoodfacts.org/cgi/search.pl?search_terms=quillon&search_simple=1&action=process&json=1&page_size=10&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cnutriments%2Cserving_size%2Cserving_quantity%2Cserving_quantity_unit HTTP/1.1": 6
     },
     "request": "what left the server"
   }
