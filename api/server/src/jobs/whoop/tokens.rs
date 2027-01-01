@@ -120,6 +120,11 @@ const SITUATIONS: &[Situation<Step>] = &[
         steps: &[Left],
     },
     Situation {
+        name: "disconnect: the person connects again meanwhile",
+        fault: Fault::Reconnected,
+        steps: &[Left, HalfHour, HalfHour, HalfHour, HalfHour, Due, Sync],
+    },
+    Situation {
         name: "disconnect: the person deletes the account meanwhile",
         fault: Fault::Deleted,
         steps: &[Left],
@@ -164,9 +169,19 @@ impl Service for Provider {
     async fn step(&self, db: &PgPool, owner: &PgPool, step: Step) -> Value {
         let time = match step {
             Short => SHORT,
-            Sync | Left | Erase => RUN,
+            Left => {
+                let sql = "SELECT id,settings->>'whoopErasurePending' FROM integration_accounts";
+                let (account, mark): (Uuid, String) =
+                    sqlx::query_as(sql).fetch_one(owner).await.unwrap();
+                disconnect::begin(account, &mark, std::time::SystemTime::now());
+                RUN
+            }
+            Sync | Erase => RUN,
             Off => return poll_with(db, Ok(None)).await.unwrap(),
-            Due => return Value::Null,
+            Due => {
+                disconnect::due(db).await;
+                return Value::Null;
+            }
             Later | HalfHour => {
                 let time = if matches!(step, Later) {
                     "1 day"
@@ -181,6 +196,9 @@ impl Service for Provider {
                 .execute(owner)
                 .await
                 .unwrap();
+                if matches!(step, HalfHour) {
+                    disconnect::pass(Duration::from_secs(30 * 60));
+                }
                 return Value::Null;
             }
         };

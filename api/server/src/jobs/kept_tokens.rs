@@ -28,6 +28,8 @@ pub(super) enum Fault {
     Lost(Cut),
     /// It ends before the save, and another process has newer tokens then.
     Renewed,
+    /// The person connects again while the service answers.
+    Reconnected,
     /// It ends before the save, and another process keeps the account for five seconds then.
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
@@ -110,6 +112,8 @@ struct Provider {
     refusing: Option<&'static str>,
     /// How many requests for tokens, and how many others, it does not answer.
     down: (usize, usize),
+    /// The person connects again, at the next new tokens.
+    reconnects: bool,
     /// The person deletes the account, at the next new tokens.
     deletes: bool,
     /// What that process finds, or what became of the account.
@@ -234,7 +238,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing, deletes) = {
+    let (answer, busy, waiting, refusing, reconnects, deletes) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -252,17 +256,38 @@ async fn token<S: Service>(
         let name = provider.renewed.to_string();
         let answer = json!({"access_token":format!("access {name}"),
             "refresh_token":format!("refresh {name}"),"expires_in":21600});
-        provider.newest = name;
+        let reconnects = std::mem::take(&mut provider.reconnects);
+        provider.newest = if reconnects {
+            "of the new connection".into()
+        } else {
+            name
+        };
         let waiting = std::mem::take(&mut provider.waiting);
         let refusing = provider.refusing.take();
         let deletes = std::mem::take(&mut provider.deletes);
-        (answer, provider.busy.take(), waiting, refusing, deletes)
+        (
+            answer,
+            provider.busy.take(),
+            waiting,
+            refusing,
+            reconnects,
+            deletes,
+        )
     };
     if let Some(time) = refusing {
         world.refuse(time).await;
     }
     if waiting {
         world.wait().await;
+    }
+    if reconnects {
+        world.store("of the new connection", 6).await;
+        for sql in [
+            "UPDATE integration_credentials SET id=gen_random_uuid()",
+            "UPDATE integration_accounts SET status='connected',settings='{}'",
+        ] {
+            sqlx::query(sql).execute(&world.owner).await.unwrap();
+        }
     }
     if deletes {
         world.delete().await;
@@ -328,6 +353,7 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
+        reconnects: situation.fault == Fault::Reconnected,
         deletes: situation.fault == Fault::Deleted,
         refusing: match situation.fault {
             Fault::Refusing => Some("3 seconds"),

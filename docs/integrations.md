@@ -104,16 +104,28 @@ wrong callback address appear when someone connects.
 
 ### Turn a service off
 
-1. Ask people to disconnect it on **Integrations** first. Disconnecting
-   deletes the stored access. For all services except Hevy, Spotify and Google
-   Calendar, Kamille also asks the provider to end the access. This can fail
-   if the provider cannot be reached, and people can remove the app at the
-   provider themselves.
-2. Remove the settings from `.env.integrations` and recreate the API.
+1. Ask people to disconnect it on **Integrations** first. Kamille then deletes
+   the keys it has stored, and asks the provider to end the access:
+   - **Hevy, Spotify and Google Calendar**: it deletes the keys at once and asks
+     nobody.
+   - **Strava, Todoist and Hardcover**: it deletes the keys at once and then asks
+     the provider once.
+   - **GitHub**: it asks GitHub once and then deletes the keys, also if GitHub
+     does not work. If the API stops in between, the hourly check finishes this,
+     but only while the settings of GitHub are there.
+   - **Whoop**: it asks Whoop and then deletes the keys. If Whoop does not work,
+     the keys stay for up to two hours, and Kamille asks again every half hour.
+     It uses them for nothing else. If the API stops in that time, it asks once
+     more when it runs again, and then deletes them.
+
+   People can also remove the app at the provider themselves.
+2. Remove the settings from `.env.integrations` and recreate the API. You don't
+   have to wait for Whoop. Without its settings, Kamille deletes the keys that
+   are left of a disconnect within half an hour and does not ask Whoop.
 
 Removing the settings alone hides the service and stops its syncs. It deletes
-no tokens or imported data, and nobody can disconnect in the web app until
-the settings are back.
+no keys or imported data of people who are still connected, and nobody can
+disconnect in the web app until the settings are back.
 
 ## Hevy
 
@@ -326,7 +338,8 @@ If one is missing, Whoop is hidden. Kamille has no Whoop webhook.
 
 **Disconnect** deletes the synced Whoop data in Kamille at once and ends the
 access at Whoop. If Whoop or the database does not work at that moment, Kamille
-keeps the keys and tries again twice, within about an hour. Then it deletes them.
+keeps the keys for up to two hours and asks Whoop again every half hour. Then it
+deletes them. It uses them for nothing else.
 
 ## Webhooks
 

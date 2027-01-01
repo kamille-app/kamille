@@ -392,7 +392,7 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
-        name: "somebody who left, and whom the database keeps: three tries, a wait, and then",
+        name: "somebody who left, and whom the database keeps for five polls",
         setup: LEFT_AND_KEPT,
         jobs: &[
             (Poll, ""),

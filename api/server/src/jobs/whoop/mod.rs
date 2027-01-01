@@ -1,5 +1,6 @@
 //! Sequential polling with an app-wide rate limit and interrupted disconnect recovery.
 mod connection;
+mod disconnect;
 mod project;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
@@ -21,6 +22,8 @@ enum Error {
     Failed,
     Rate,
     Auth,
+    /// The stored tokens were encrypted with another key.
+    Sealed,
     Stale,
 }
 type Result<T> = std::result::Result<T, Error>;
@@ -117,16 +120,22 @@ impl Run<'_> {
     async fn token(&mut self, rejected: Option<&str>) -> Result<String> {
         // Once more when another process was faster, because its tokens are there then.
         for _ in 0..2 {
-            let read = statement(self.account, "read", self.claim.clone());
-            let (locked, v) = Locked::read(self.db, read).await?;
-            let v = v.ok_or(Error::Stale)?;
+            let (locked, v) = if self.claim["mark"].is_null() {
+                let read = statement(self.account, "read", self.claim.clone());
+                let (locked, v) = Locked::read(self.db, read).await?;
+                (Some(locked), v.ok_or(Error::Stale)?)
+            } else {
+                // No sync needs these tokens, and the person may be deleting the whole account,
+                // which cannot wait until WHOOP answers.
+                (None, self.step("read", json!({})).await?)
+            };
             let key = &self.api.key;
             let open = |k: &str, iv: &str| {
                 key.open(
                     text(&v[k]).ok_or(Error::Auth)?,
                     text(&v[iv]).ok_or(Error::Auth)?,
                 )
-                .ok_or(Error::Failed)
+                .ok_or(Error::Sealed)
             };
             if v["fresh"] == true {
                 let token = open("access", "iv")?;
@@ -148,7 +157,7 @@ impl Run<'_> {
             };
             let token = text(&t["access_token"]).ok_or(Error::Auth)?.to_owned();
             self.unsaved = Some(token.clone());
-            match self.saves.save("WHOOP", Some(locked), attempt).await? {
+            match self.saves.save("WHOOP", locked, attempt).await? {
                 Saved::Done => return Ok(token),
                 Saved::Newer => self.unsaved = None,
                 Saved::Lost => return Err(Error::Failed),
@@ -224,65 +233,6 @@ impl Run<'_> {
         let measures = body(self.get("user/measurement/body", &[]).await?);
         Ok(json!({"days":days,"skipped":skipped,"body":measures,"next":w["next"]}))
     }
-    /// Asks WHOOP to end the access. `Auth` means that there is nothing to ask it with.
-    async fn revoke(&mut self) -> Result<()> {
-        let access = match self.token(None).await {
-            Ok(access) => access,
-            Err(e) => self.unsaved.take().ok_or(e)?,
-        };
-        for attempt in 0..2 {
-            if attempt > 0 {
-                tokio::time::sleep(Duration::from_secs(1)).await;
-            }
-            // Somebody who has connected again must not lose the new access.
-            self.step("read", json!({})).await?;
-            let response = self
-                .api
-                .client
-                .delete(format!("{}/developer/v2/user/access", self.api.base))
-                .bearer_auth(&access)
-                .timeout(Duration::from_secs(8))
-                .send()
-                .await;
-            if response.is_ok_and(|r| !r.status().is_server_error() && r.status() != 429) {
-                return Ok(());
-            }
-        }
-        Err(Error::Failed)
-    }
-}
-/// How often a disconnect asks WHOOP before Kamille forgets the keys anyway. The next poll is the
-/// next try, so this takes about an hour.
-const TRIES: i64 = 3;
-/// Ends the access of a person who has disconnected, and forgets it. Their days and measurements
-/// are gone already, and they have their answer.
-async fn erase(db: &PgPool, api: &Provider, account: Uuid, claim: &Value) -> Result<()> {
-    let mut saves = Saves::of(account);
-    let mut job = Run {
-        db,
-        api,
-        account,
-        claim: claim.clone(),
-        access: String::new(),
-        unsaved: None,
-        saves: &mut saves,
-    };
-    let asked = job.revoke().await;
-    let ended = saves.close().await;
-    match asked {
-        Ok(()) | Err(Error::Auth) => {}
-        Err(Error::Stale) => return Err(Error::Stale),
-        // This can pass, and without the keys nobody could ask again.
-        Err(_) => {
-            let tries = ask(db, account, "retry", claim.clone()).await?;
-            if tries.as_i64().is_some_and(|tries| tries < TRIES) {
-                return Ok(());
-            }
-            tracing::warn!("WHOOP could not be asked to end an access");
-        }
-    }
-    end(db, account, "erase", claim.clone(), &ended).await?;
-    Ok(())
 }
 /// How a sync went, and whether the database knows that.
 type Outcome = (Result<()>, Result<()>);
@@ -351,34 +301,18 @@ fn counts() -> Value {
 const RUN: Duration = Duration::from_secs(720);
 async fn run(db: &PgPool, api: &Provider, time: Duration) -> Result<Value> {
     let mut summary = counts();
-    let targets = sqlx::query_as::<_, (Uuid, Option<String>)>(
-        "SELECT * FROM public.kamille_worker_whoop_targets()",
-    )
-    .fetch_all(db)
-    .await?;
     let mut limited = false;
     let mut problems = vec![];
-    for (account, mark) in targets {
-        let claim = json!({"mark":mark});
-        if mark.is_some() {
-            if let Err(e) = erase(db, api, account, &claim).await
-                && e != Error::Stale
-                && ask(db, account, "retry", claim)
-                    .await
-                    .ok()
-                    .and_then(|r| r.as_i64())
-                    .unwrap_or(3)
-                    >= 3
-            {
-                super::record_problem(db, "whoop-poll").await
-            }
+    for (account, mark) in disconnect::targets(db).await? {
+        if let Some(mark) = mark {
+            disconnect::finish(db, api, account, mark).await;
             continue;
         }
         summary["checked"] = json!(summary["checked"].as_u64().unwrap() + 1);
         let k = if limited {
             "deferred"
         } else {
-            let start = ask(db, account, "start", claim).await;
+            let start = ask(db, account, "start", json!({})).await;
             match start {
                 Err(Error::Stale) => "busy",
                 Err(e) => return Err(e),
@@ -434,8 +368,9 @@ async fn poll_with(
     db: &PgPool,
     api: std::result::Result<Option<Provider>, ()>,
 ) -> std::result::Result<Value, ()> {
-    let Some(api) = api? else {
-        return Ok(counts());
+    let Ok(Some(api)) = api else {
+        disconnect::forget_all(db).await.map_err(|_| ())?;
+        return api.map(|_| counts());
     };
     run(db, &api, RUN).await.map_err(|_| ())
 }
