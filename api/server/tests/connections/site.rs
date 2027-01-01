@@ -22,7 +22,7 @@ use std::{
     net::SocketAddr,
     process::{Child, Command, Stdio},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
         atomic::{AtomicBool, Ordering::Relaxed},
     },
     time::{Duration, Instant},
@@ -51,6 +51,9 @@ const OWN: [&str; 6] = [
     "verification",
 ];
 
+/// Answers a request with this token and this body, and says what to note of it.
+pub type Books = fn(&str, &Value) -> Option<(String, Response)>;
+
 /// The services, as far as a new connection or a disconnect asks them for
 /// something. They refuse everything that a sync wants.
 #[derive(Default)]
@@ -58,6 +61,8 @@ pub struct Outside {
     sent: Mutex<Vec<String>>,
     /// Whether the person put the GitHub app on a repository.
     pub installed: AtomicBool,
+    /// Hardcover, for the test that asks it about books.
+    pub books: OnceLock<Books>,
 }
 impl Outside {
     pub fn take(&self) -> Vec<String> {
@@ -89,6 +94,21 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         .or(parts.headers.get("api-key").map(|v| v.to_str().unwrap()))
         .unwrap_or_default();
     let route = format!("{}{}", parts.method, parts.uri.path().replacen('/', " ", 1));
+    if parts.uri.path().starts_with("/api.hardcover.app/")
+        && let Some(books) = outside.books.get()
+    {
+        let asked = if form.contains_key("grant_type") {
+            json!(form)
+        } else {
+            json.clone()
+        };
+        let Some((note, reply)) = books(token, &asked) else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        let by = if of_app { " by the app" } else { "" };
+        outside.sent.lock().unwrap().push(format!("{note}{by}"));
+        return reply;
+    }
     let mut sent = format!("{route} {token}{}", if of_app { " by the app" } else { "" });
     if let Some(back) = form.get("redirect_uri") {
         sent += &format!(" from {back}");
@@ -233,6 +253,14 @@ impl Site {
     /// The same with a storage on this machine, which the program takes only for a site
     /// that is on this machine too. The requests of `app` do not name the site.
     pub async fn start_with(workers: bool, storage: Option<SocketAddr>) -> Self {
+        Self::start_as(workers, storage, &[]).await
+    }
+    /// The same with more settings.
+    pub async fn start_as(
+        workers: bool,
+        storage: Option<SocketAddr>,
+        settings: &[(&str, &str)],
+    ) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
         sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
@@ -283,7 +311,8 @@ impl Site {
             .env("S3_REGION", "auto")
             .env("S3_ENDPOINT", "https://storage.example.test")
             .env("S3_ACCESS_KEY_ID", "synthetic")
-            .env("S3_SECRET_ACCESS_KEY", "synthetic-only");
+            .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
+            .envs(settings.iter().copied());
         if let Some(address) = storage {
             command
                 .env("S3_ENDPOINT", format!("http://{address}"))

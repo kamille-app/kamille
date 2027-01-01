@@ -228,6 +228,7 @@ require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
 require_test "$connections_test" a_disconnect_removes_what_is_promised
+require_test "$connections_test" books::hardcover_finds_and_adds_books
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$connections_test" films::a_search_shows_what_tmdb_finds

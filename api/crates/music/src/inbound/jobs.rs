@@ -155,10 +155,8 @@ pub async fn drain(db: &PgPool) -> std::result::Result<bool, ()> {
 async fn give_up(db: &PgPool, account: Uuid, start: Start) -> Result<()> {
     let cursor = Cursor::of(start.cursor, now());
     let mut report = Progress::new(cursor).report(Err(Error::Unavailable), false, now());
-    report["run"] = json!(start.run);
     report["credential"] = json!(start.credential);
-    let ended = Saves::default().close().await;
-    worker::end(db, account, "error", report, ended).await
+    worker::end(db, account, "error", report, Saves::none(start.run)).await
 }
 
 async fn sync(
