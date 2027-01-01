@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, SPEED_TEST_TIMEOUT } from "@/test/growth";
 import {
   type FilterContext,
   type FilterTask,
@@ -318,18 +319,42 @@ describe("nameMatcher", () => {
     expect(matched).toBeLessThan(19000);
   });
 
-  it("stays fast with many stars and a long name", () => {
-    const name = "a".repeat(400);
-    const started = performance.now();
-    for (let stars = 10; stars <= 50; stars++) {
-      const pieces = Array.from({ length: stars + 1 }, () => "a");
-      expect(match(`${pieces.join("*")}b`, name)).toBe(false);
-      expect(match(`*${pieces.join("*")}*b*`, name)).toBe(false);
-      expect(match(pieces.join("*"), name)).toBe(true);
-    }
-    // Microseconds in practice; the RegExp took minutes or more here.
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
+  it(
+    "stays fast with many stars and a long name",
+    () => {
+      const name = "a".repeat(400);
+      const starred = (stars: number) =>
+        Array.from({ length: stars + 1 }, () => "a").join("*");
+      // A RegExp took minutes or more for these. The first of them shows that at
+      // a small size, before the rest would hang.
+      for (const stars of [4, 10, 50]) {
+        for (const pattern of [
+          `${starred(stars)}b`,
+          `*${starred(stars)}*b*`,
+          starred(stars),
+        ]) {
+          expectLinearTime(
+            `${stars} stars and a longer name`,
+            (times) => "a".repeat(25 * times),
+            (longer) => match(pattern, longer)
+          );
+        }
+      }
+      for (const end of ["", "b", "*b*"]) {
+        expectLinearTime(
+          "more stars",
+          (times) => `*${starred(3 * times)}${end}`,
+          (pattern) => match(pattern, name)
+        );
+      }
+      for (let stars = 10; stars <= 50; stars++) {
+        expect(match(`${starred(stars)}b`, name)).toBe(false);
+        expect(match(`*${starred(stars)}*b*`, name)).toBe(false);
+        expect(match(starred(stars), name)).toBe(true);
+      }
+    },
+    SPEED_TEST_TIMEOUT
+  );
 
   it("matches names once per run, and again for a new context", () => {
     const tasks = [

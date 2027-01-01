@@ -354,7 +354,7 @@ describe("a live workout", () => {
     return Number(/"weightKg":"?([\d.]+)/.exec(sent.at(-1)?.body ?? "")?.[1]);
   };
   const sends = (kg: number) =>
-    waitFor(() => expect(sentKg()).toBeCloseTo(kg, 1), { timeout: 2000 });
+    waitFor(() => expect(sentKg()).toBeCloseTo(kg, 1));
 
   it("still sends pounds when the units and the sign-in lookup both fail", async () => {
     const client = open(<LiveWorkout initial={live} />);
@@ -445,9 +445,7 @@ describe("a live workout", () => {
     expect(screen.getByLabelText(inKg)).toBeDisabled();
     expect(screen.getByLabelText(/^Bench Press set 1 reps$/i)).toBeEnabled();
     expect(
-      await screen.findByText(/Your units are still loading/, undefined, {
-        timeout: 3000,
-      })
+      await screen.findByText(/Your units are still loading/)
     ).toBeInTheDocument();
     server.hangs = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));

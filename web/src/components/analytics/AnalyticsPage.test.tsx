@@ -91,11 +91,7 @@ it("shows one empty state instead of zero KPIs and an empty chart", async () => 
 
   expect(
     // The first render also loads the page module, which can take a moment.
-    await screen.findByText(
-      "No strength workouts in the last 30 days",
-      {},
-      { timeout: 5000 }
-    )
+    await screen.findByText("No strength workouts in the last 30 days")
   ).toBeInTheDocument();
   expect(screen.queryByText("Total Workouts")).not.toBeInTheDocument();
   expect(
@@ -149,7 +145,7 @@ describe("numbers that did not load", () => {
     down = ["/areas"];
     stub(3);
     await renderAnalytics();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Nutrition" }));
+    await choose("Nutrition");
     expect(
       await screen.findByText("Couldn't load these numbers.")
     ).toBeInTheDocument();
@@ -199,7 +195,7 @@ it("shows the KPIs once there are workouts", async () => {
 });
 
 async function choose(name: string) {
-  const tab = await screen.findByRole("tab", { name }, { timeout: 5000 });
+  const tab = await screen.findByRole("tab", { name });
   // Radix tabs switch on mouse down, not click.
   fireEvent.mouseDown(tab, { button: 0 });
 }

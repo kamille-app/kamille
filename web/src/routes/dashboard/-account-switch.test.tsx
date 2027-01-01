@@ -171,7 +171,7 @@ beforeAll(async () => {
       .component as { preload?: () => Promise<unknown> };
     await page.preload?.();
   }
-}, 30_000);
+});
 
 const sent: string[] = [];
 beforeEach(() => {

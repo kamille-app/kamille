@@ -213,7 +213,7 @@ async function search(value: string) {
 // it takes seconds on a busy computer, so do it before any test is timed.
 beforeAll(async () => {
   await Route.options.component!.preload?.();
-}, 60_000);
+});
 
 beforeEach(() => {
   vi.useFakeTimers();

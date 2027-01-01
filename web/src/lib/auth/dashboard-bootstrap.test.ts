@@ -3,6 +3,7 @@ import {
   QueryClient,
   QueryObserver,
 } from "@tanstack/react-query";
+import { waitFor } from "@testing-library/dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { watchAccount } from "./account-channel";
 import { authQueryOptions } from "./queries";
@@ -103,7 +104,7 @@ it("keeps a pending dashboard check alive across an auth provider remount", asyn
   const pending = Promise.withResolvers<Response>();
   fetchMock.mockReturnValueOnce(pending.promise);
   const navigation = load();
-  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
   const provider = new QueryObserver(queryClient, authQueryOptions());
   const stop = provider.subscribe(() => {});
   stop();
@@ -136,9 +137,9 @@ it.each(["initial", "refresh"])(
     try {
       const navigation = load();
       const waiting = queryClient.fetchQuery(authQueryOptions());
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
       other.postMessage(ben.id);
-      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
       expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
 
       fresh.resolve(Response.json({ user: ben, storedTimeZone: "UTC" }));
@@ -163,7 +164,7 @@ it("waits for the replacement 401 when another window signs out during bootstrap
     const redirect = expect(load()).rejects.toMatchObject({
       options: { to: "/", search: { redirect: href } },
     });
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     other.postMessage(null);
     await redirect;
     old.resolve(Response.json({ user: sam }));
@@ -189,7 +190,7 @@ it("rechecks the loader's account on focus and cross-tab invalidation", async ()
     fetchMock.mockResolvedValueOnce(Response.json({ user: ben }));
     focusManager.setFocused(false);
     focusManager.setFocused(true);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(observer.getCurrentResult().data).toMatchObject(ben)
     );
     fetchMock.mockResolvedValueOnce(

@@ -1166,7 +1166,8 @@ describe("TasksPage", () => {
       ).toBeNull();
       handle.focus();
       fireEvent.keyDown(handle, { code: "Space", key: " " });
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      // What a screen reader hears tells that the next key can be pressed.
+      await screen.findByText("Pick a launch date moved to position 1 of 2.");
       // The floating card carries the same count as the row.
       const floating = (await screen.findAllByTestId("subtask-count")).filter(
         (count) => count.closest("li") === null
@@ -1177,7 +1178,7 @@ describe("TasksPage", () => {
         within(floating[0]).getByText("1 of 3 subtasks done")
       ).toBeTruthy();
       fireEvent.keyDown(handle, { code: "ArrowDown", key: "ArrowDown" });
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await screen.findByText("Pick a launch date moved to position 2 of 2.");
       fireEvent.keyDown(handle, { code: "Space", key: " " });
       await waitFor(() =>
         expect(
@@ -1427,9 +1428,10 @@ describe("TasksPage", () => {
           });
           card.focus();
           fireEvent.keyDown(card, { code: "Space", key: " " });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          // What a screen reader hears tells that the next key can be pressed.
+          await screen.findByText("Pick a launch date is over No section.");
           fireEvent.keyDown(card, { code: "ArrowRight", key: "ArrowRight" });
-          await new Promise((resolve) => setTimeout(resolve, 20));
+          await screen.findByText("Pick a launch date is over Backend.");
           // The card now sits in the Backend column, as a new element.
           const moved = within(backend).getByRole("group", {
             name: "Pick a launch date",
@@ -2374,9 +2376,7 @@ describe("calendar events in Tasks", () => {
     calendarResponse = () => json({ error: "no" }, 500);
     renderPage({ kind: "today" });
     await screen.findByText("Call the plumber");
-    await waitFor(() => expect(eventCalls()).toHaveLength(2), {
-      timeout: 4000,
-    });
+    await waitFor(() => expect(eventCalls()).toHaveLength(2));
     await waitFor(() =>
       expect(screen.queryByTestId("events-pending")).toBeNull()
     );
