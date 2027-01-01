@@ -347,7 +347,11 @@ impl Tasks {
                         &Default::default(),
                     )
                     .await
-                    .map_err(|_| invalid())?;
+                    // Any text is fine, so only reading the account's lists fails.
+                    .map_err(|r| match crate::public::contract::busy(&r) {
+                        Some(_) => Repeat::Safe.tool(),
+                        None => refused("Could not process this task."),
+                    })?;
                     args["content"] = typed["title"].take();
                     if args.get("due").is_none() && !typed["due"].is_null() {
                         if !self.saved {
@@ -548,5 +552,20 @@ mod tests {
         let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
         let told = sent.await.unwrap_err().to_string();
         assert!(told.contains("may already be saved") && told.contains("send the same one"));
+
+        // The text of a task is read with the account's lists.
+        let busy = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/offline")
+            .unwrap();
+        let user = User { id: "me".into() };
+        let add = async || {
+            let (writer, text) = (Writer(None), json!({"text":"Water the plants"}));
+            let added = tasks.change(&busy, writer, &user, "add_task", text);
+            added.await.unwrap_err()
+        };
+        assert_eq!(add().await, Repeat::Safe.tool());
+        busy.close().await;
+        assert_eq!(add().await, refused("Could not process this task."));
     }
 }

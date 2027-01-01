@@ -163,7 +163,7 @@ pub(super) async fn run(
                 })
             })?;
     if let Some(err) = data["error"].as_str() {
-        return Err(refused(err));
+        return Err(reported(err));
     }
     let zone = data["timeZone"].as_str().unwrap_or("UTC").to_owned();
     let mut rows = data["rows"].take();

@@ -34,15 +34,19 @@ impl Repeat {
     pub fn tool(self) -> Value {
         let text = match self {
             Self::Safe => {
-                "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment. If the call had a clientRequestId, send the same one."
+                "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment. If the call had a clientRequestId, send the same one with the same fields."
             }
             Self::CheckFirst => {
-                "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one, so that it is not saved twice."
+                "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one with the same fields, so that it is not saved twice."
             }
         };
         json!({"isError":true,"content":[{"type":"text","text":text}]})
     }
 }
+
+/// The refusal of a `clientRequestId` that came with other fields before. It may
+/// have been meant as a repeat, and a new ID would then save a duplicate.
+pub const REUSED_ID: &str = "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId.";
 
 /// Whether a response says that the database was busy. An `ApiError` that
 /// nobody has given a `Repeat` counts as `CheckFirst`.

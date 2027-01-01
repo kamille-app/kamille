@@ -150,6 +150,97 @@ pub async fn run(person: &Person<'_>) {
     )
     .await;
     saved(person, &bearer).await;
+    reused(person, &bearer).await;
+    signed_in(person).await;
+}
+
+/// Nobody can look up a session. That is not the same as having none.
+async fn signed_in(person: &Person<'_>) {
+    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    let mut held = auth.begin().await.unwrap();
+    sqlx::query("SELECT sharing_test.hold('session')")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let water = json!({"id":Uuid::new_v4(),"date":DAY,"time":"06:00","volumeMl":250});
+    let (read, change, app, public) = tokio::join!(
+        person.get(Way::Web, "tasks/filters").send(),
+        person
+            .send(Way::Web, Method::POST, "fitness/live", json!({}))
+            .send(),
+        person
+            .send(Way::App, Method::POST, "nutrition/water", water)
+            .send(),
+        // This one also works without a session.
+        person
+            .get(Way::Web, &format!("social/profile/{}", person.id))
+            .send(),
+    );
+    held.rollback().await.unwrap();
+    auth.close().await;
+    for reply in [read, change, app, public] {
+        come_back(reply.unwrap()).await;
+    }
+}
+
+/// The result of a tool.
+async fn tool(person: &Person<'_>, bearer: &str, name: &str, sent: Value) -> Value {
+    let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+        "params":{"name":name,"arguments":sent}});
+    let request = person.client.post(format!("{URL}/mcp"));
+    let request = request
+        .header("accept", "application/json, text/event-stream")
+        .bearer_auth(bearer)
+        .json(&sent);
+    let mut reply = check(request, 200).await.json::<Value>().await.unwrap();
+    reply["result"].take()
+}
+
+/// An ID that comes again with other fields may have been meant as a repeat, so
+/// the refusal says how to repeat the call. Some of these come from SQL.
+async fn reused(person: &Person<'_>, bearer: &str) {
+    let day = "2026-03-06";
+    let weight = |value: u8| json!([{"name":"Weight","kind":"weight","unit":"kg","value":value}]);
+    for (name, first, second) in [
+        (
+            "log_water",
+            json!({"localDate":day,"loggedHour":9,"volumeMl":250}),
+            json!({"localDate":day,"loggedHour":9,"volumeMl":300}),
+        ),
+        (
+            "save_recipe",
+            json!({"name":"One","servings":2,"ingredients":["x"],"onlyMe":true}),
+            json!({"name":"Two","servings":2,"ingredients":["x"],"onlyMe":true}),
+        ),
+        (
+            "log_activity",
+            json!({"sport":"walk","startTime":"2026-03-06T08:00:00Z","durationSec":600}),
+            json!({"sport":"walk","startTime":"2026-03-06T08:00:00Z","durationSec":900}),
+        ),
+        (
+            "log_measurements",
+            json!({"recordedOn":day,"measurements":weight(70)}),
+            json!({"recordedOn":day,"measurements":weight(71)}),
+        ),
+    ] {
+        let send = async |mut sent: Value| {
+            sent["clientRequestId"] = json!("used again");
+            tool(person, bearer, name, sent).await
+        };
+        let saved = send(first.clone()).await;
+        assert!(saved["isError"] != true, "{name}: {saved}");
+        let refused = send(second).await;
+        assert_eq!(refused["isError"], true, "{name}");
+        let text = refused["content"][0]["text"].as_str().unwrap();
+        assert!(
+            text.contains("send the same fields again"),
+            "{name}: {text}"
+        );
+        let repeated = send(first).await;
+        assert!(repeated["isError"] != true, "{name}: {repeated}");
+    }
 }
 
 /// The tools save something and then cannot read it again. An error would make
@@ -157,16 +248,9 @@ pub async fn run(person: &Person<'_>) {
 async fn saved(person: &Person<'_>, bearer: &str) {
     let day = "2026-03-05";
     let call = async |name: &str, sent: Value| {
-        let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
-            "params":{"name":name,"arguments":sent}});
-        let request = person.client.post(format!("{URL}/mcp"));
-        let request = request
-            .header("accept", "application/json, text/event-stream")
-            .bearer_auth(bearer)
-            .json(&sent);
-        let reply = check(request, 200).await.json::<Value>().await.unwrap();
-        assert!(reply["result"]["isError"] != true, "{name}: {reply}");
-        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        let reply = tool(person, bearer, name, sent).await;
+        assert!(reply["isError"] != true, "{name}: {reply}");
+        let text = reply["content"][0]["text"].as_str().unwrap();
         // The data is JSON in a marked block.
         let data = text.lines().find(|l| l.starts_with('{')).unwrap();
         let data = serde_json::from_str::<Value>(data).unwrap();
@@ -183,12 +267,23 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     let recipe = json!({"name":"Saved","servings":2,"ingredients":["x"],"onlyMe":true,
         "clientRequestId":"saved recipe"});
     let (_, first) = call("save_recipe", recipe.clone()).await;
+    let edit = json!({"recipeId":first["recipe"]["id"],"version":first["recipe"]["version"],
+        "servings":4,"clientRequestId":"saved edit"});
+    call("edit_recipe", edit.clone()).await;
+    // Two more entries: one to delete, and one to restore.
+    let other = async |id: &str| {
+        let sent = json!({"localDate":day,"loggedHour":10,"caloriesKcal":50,"clientRequestId":id});
+        call("log_quick_add", sent).await.1["entry"]["id"].clone()
+    };
+    let (kept, gone) = (other("kept").await, other("gone").await);
+    let entry = |id: &Value, call: &str| json!({"entryId":id,"clientRequestId":call});
+    call("delete_food_entry", entry(&kept, "saved first")).await;
 
     let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
     let mut held = auth.begin().await.unwrap();
-    // Only the reads use these two. The saved recipe is asked for again,
+    // Only the reads use these two. The recipe's changes are asked for again,
     // because saving one needs its ingredients too.
     sqlx::query(
         "SELECT sharing_test.hold('nutrition_meal_photos'),sharing_test.hold('recipe_ingredients')",
@@ -202,9 +297,22 @@ async fn saved(person: &Person<'_>, bearer: &str) {
         call("update_food_entry", food("saved change")),
         call("save_recipe", recipe),
     );
+    let (edit_then, gone_then, kept_then) = tokio::join!(
+        call("edit_recipe", edit),
+        call("delete_food_entry", entry(&gone, "saved delete")),
+        call("restore_food_entry", entry(&kept, "saved restore")),
+    );
     held.rollback().await.unwrap();
     auth.close().await;
-    for (text, _) in [&water_then, &status_then, &food_then, &recipe_then] {
+    for (text, _) in [
+        &water_then,
+        &status_then,
+        &food_then,
+        &recipe_then,
+        &edit_then,
+        &gone_then,
+        &kept_then,
+    ] {
         assert!(text.contains("do not repeat this call"), "{text}");
     }
     assert_eq!(water_then.1["fluid"], Value::Null);
@@ -213,6 +321,13 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     assert_eq!(food_then.1["entry"]["caloriesKcal"].as_f64(), Some(200.));
     assert_eq!(recipe_then.1["recipe"], Value::Null);
     assert_eq!(recipe_then.1["recipeId"], first["recipe"]["id"]);
+    assert_eq!(edit_then.1["recipe"], Value::Null);
+    assert_eq!(edit_then.1["recipeId"], first["recipe"]["id"]);
+    assert_eq!(edit_then.1["notCountedNow"], Value::Null);
+    for (then, id) in [(&gone_then, &gone), (&kept_then, &kept)] {
+        assert_eq!(then.1["day"], Value::Null);
+        assert_eq!(then.1["entry"]["id"], *id);
+    }
 
     // All of it is saved, and the same call again saves nothing twice.
     let (text, again) = call("log_water", water).await;
@@ -222,4 +337,7 @@ async fn saved(person: &Person<'_>, bearer: &str) {
     assert_eq!(seen["fluid"]["water"].as_array().unwrap().len(), 1);
     let calories = &seen["entries"][0]["nutrients"]["caloriesKcal"];
     assert_eq!(calories.as_f64(), Some(200.));
+    let left: Vec<_> = seen["entries"].as_array().unwrap().iter().collect();
+    assert!(left.iter().any(|e| e["id"] == kept));
+    assert!(left.iter().all(|e| e["id"] != gone));
 }

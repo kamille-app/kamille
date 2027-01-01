@@ -26,6 +26,6 @@ for (const tool of catalog.tools) {
 }
 assert.equal(
   createHash("sha256").update(JSON.stringify(catalog)).digest("hex"),
-  "7ff82abeceeb87556ea5b49a11c6fcf149df06756fb3833a0be1bfd92b122cb8",
+  "282f5aff8b91ae3e2131eabbb63b27ff7ed860913e93a1ae83f2d13cf6746966",
   "Review changes to the public MCP contract before updating its digest."
 );

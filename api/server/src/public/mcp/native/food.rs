@@ -2,7 +2,7 @@ mod recipes;
 mod writes;
 use super::*;
 use crate::{
-    User,
+    ApiError, User,
     database::PREPARE,
     public::{contract, nutrition_routes as routes, streak},
 };
@@ -119,7 +119,7 @@ impl Food<'_> {
             .map_err(|e| unread(e, unavailable))?;
         let photos = routes::day::photos(self.reader, self.user, date)
             .await
-            .map_err(lost)?;
+            .map_err(|e| unread(ApiError::mobile(e), unavailable))?;
         let mut linked: HashMap<Value, Vec<Value>> = HashMap::new();
         for p in &photos {
             for key in p["entryIds"].as_array().ok_or_else(unavailable)? {
