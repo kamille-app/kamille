@@ -51,6 +51,9 @@ const OWN: [&str; 6] = [
     "verification",
 ];
 
+/// Answers a request with this token and this body, and says what to note of it.
+pub type Books = fn(&str, &Value) -> Option<(String, Response)>;
+
 /// The services, as far as a new connection or a disconnect asks them for
 /// something. They refuse everything that a sync wants.
 #[derive(Default)]
@@ -60,7 +63,7 @@ pub struct Outside {
     pub installed: AtomicBool,
     /// What Hardcover says about books, for the test that asks. It gets the token and the
     /// request and returns what to note of it and the reply.
-    pub books: OnceLock<fn(&str, &Value) -> Option<(String, Response)>>,
+    pub books: OnceLock<Books>,
 }
 impl Outside {
     pub fn take(&self) -> Vec<String> {

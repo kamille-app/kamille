@@ -1,7 +1,10 @@
 //! Every background job, through the workers that a complete installation starts.
 //! One local server answers for the outside services. All other requests end at a
 //! proxy that notes them and answers nothing.
+
+// books
 mod books;
+
 use super::{schedules::JOBS, *};
 use crate::identity::Delivery;
 use axum::{

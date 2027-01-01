@@ -630,9 +630,10 @@ impl Stage {
                 tokio::time::sleep(Duration::from_millis(40)).await;
                 continue;
             }
-            let first = self.hardcover.running.lock().unwrap();
-            self.names.swapped = first.as_ref().unwrap().first.starts_with("Bearer twin");
-            drop(first);
+            self.names.swapped = {
+                let running = self.hardcover.running.lock().unwrap();
+                running.as_ref().unwrap().first.starts_with("Bearer twin")
+            };
             found.sort_by_key(|(id, ..)| *id);
             for (_, key, job) in found {
                 let state = key.2;
