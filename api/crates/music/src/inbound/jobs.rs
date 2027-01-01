@@ -90,9 +90,16 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
     prune(db, "spotify", i64::MAX, 1).await?;
     let targets = worker::targets(db).await?;
     let mut problems = vec![];
+    let mut all_started = true;
     for &account in &targets {
-        let Some(start) = worker::start(db, account).await? else {
-            continue;
+        let start = match worker::start(db, account).await {
+            Ok(Some(start)) => start,
+            Ok(None) => continue,
+            // Another process may hold it. The other accounts do not wait for that.
+            Err(_) => {
+                all_started = false;
+                continue;
+            }
         };
         let id = start.run;
         if sync(db, spotify, key, account, start, false).await.is_err() {
@@ -103,6 +110,10 @@ async fn sync_all(db: &PgPool, spotify: &impl Spotify, key: &Key) -> Result<Valu
     poll_problem(db, "spotify", problems)
         .await
         .map_err(|_| Error::Unavailable)?;
+    // There is no run that says so, and so the job itself has to fail.
+    if !all_started {
+        return Err(Error::Unavailable);
+    }
     Ok(json!({"checked":targets.len(),"failed":failed}))
 }
 

@@ -93,6 +93,11 @@ impl Page {
         self.commits
             .push(json!({"kind":"commit","repo":repo,"at_time":at,"n":n,"bucket":bucket}));
     }
+    /// Add the next page of the same history, to save both at once.
+    pub fn extend(&mut self, next: Self) {
+        self.repos.extend(next.repos);
+        self.commits.extend(next.commits);
+    }
     pub fn list(field: &str, v: &Value) -> Result<Self> {
         let conn = &v["viewer"][field];
         let mut page = Self {
