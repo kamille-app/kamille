@@ -1,7 +1,7 @@
 -- Accounts for nutrition_plan_answers.rs: a coached plan whose check-in is due today, the
 -- same with too little logged for it, a manual one that started today, one without a plan,
--- and one without a plan that measured two heights at one moment. No other test uses or
--- changes them.
+-- one without a plan that measured two heights at one moment, a coached one in a zone that
+-- does not exist, and one with a goal of zero. No other test uses or changes them.
 -- The app asks the clock which day it is. So every date here is a number of days before
 -- today, in a zone where the day has hours left. A second zone is a day ahead of it.
 SET timezone='UTC';
@@ -11,31 +11,32 @@ FROM (SELECT CASE WHEN h<10 THEN 'Etc/GMT+12' WHEN h<21 THEN 'UTC' ELSE 'Etc/GMT
   CASE WHEN h<10 THEN 'Etc/GMT-10' ELSE 'Etc/GMT-14' END AS ahead FROM extract(hour FROM now()) h) zones;
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT id,'Name of '||id,id,id||'@example.test',true,now(),now()
-FROM unnest(ARRAY['plan-coached','plan-holding','plan-manual','plan-none','plan-heights']) id;
+FROM unnest(ARRAY['plan-coached','plan-holding','plan-manual','plan-none','plan-heights','plan-nowhere','plan-zero']) id;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
 SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
 FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.id LIKE 'plan-%';
 INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
-SELECT p.id,jsonb_build_object('timezone',CASE p.id WHEN 'plan-manual' THEN ahead ELSE zone END),now(),now()
-FROM clock CROSS JOIN (VALUES ('plan-coached'),('plan-holding'),('plan-manual'),('plan-none')) p(id);
+SELECT p.id,jsonb_build_object('timezone',CASE p.id WHEN 'plan-manual' THEN ahead WHEN 'plan-nowhere' THEN 'Example/Nowhere' ELSE zone END),now(),now()
+FROM clock CROSS JOIN (VALUES ('plan-coached'),('plan-holding'),('plan-manual'),('plan-none'),('plan-nowhere'),('plan-zero')) p(id);
 
 INSERT INTO public.nutrition_profiles(user_id,sex,birth_year,height_cm,activity_level,initial_expenditure_kcal,checkin_day_of_week,
  min_valid_day_kcal,timeline_start_hour,timeline_end_hour,created_at,updated_at)
 SELECT p.owner,p.sex,year-p.age,p.cm,p.activity,p.kcal,weekday,p.least,6,p.until,now(),now() FROM clock CROSS JOIN (VALUES
  ('plan-coached','male',41,183,'light',NULL,600,22),('plan-holding','female',35,170,'active',NULL,500,22),
- ('plan-manual','female',29,164.5,'sedentary',1700,500,23)) p(owner,sex,age,cm,activity,kcal,least,until);
+ ('plan-manual','female',29,164.5,'sedentary',1700,500,23),('plan-nowhere','female',33,166,'light',NULL,500,22),
+ ('plan-zero','male',44,179,'light',NULL,500,22)) p(owner,sex,age,cm,activity,kcal,least,until);
 INSERT INTO public.nutrition_goals(id,user_id,goal_type,target_rate_pct_per_week,target_weight_kg,started_on,ended_on,is_active,created_at,updated_at)
 SELECT ('c1670000-0000-4000-8000-00000000000'||g.n)::uuid,g.owner,g.kind,g.rate,g.target,today-g.since,today-g.until,g.until IS NULL,
  today-g.since+time '08:00',today-g.since+time '08:00' FROM clock CROSS JOIN (VALUES
  (1,'plan-coached','lose',0.5,76,20,NULL),(2,'plan-manual','gain',0.25,61,60,18),(3,'plan-manual','lose',0.5,59.5,18,NULL),
- (4,'plan-holding','lose',0.5,64,10,NULL)
+ (4,'plan-holding','lose',0.5,64,10,NULL),(5,'plan-nowhere','maintain',0,NULL,3,NULL),(6,'plan-zero','lose',0.5,0,3,NULL)
  ) g(n,owner,kind,rate,target,since,until);
 INSERT INTO public.nutrition_programs(id,user_id,goal_id,mode,protein_level,macro_split,target_calories_kcal,target_protein_g,target_carbs_g,
  target_fat_g,target_fiber_g,effective_from,is_active,created_at,updated_at)
 SELECT ('d1670000-0000-4000-8000-00000000000'||p.n)::uuid,p.owner,('c1670000-0000-4000-8000-00000000000'||p.goal)::uuid,p.mode,'high','balanced',
  p.kcal,p.kcal*0.06,p.kcal*0.11,p.kcal*0.035,p.kcal*0.014,today-p.since,true,today-p.since+time '08:00',today-p.since+time '08:00'
 FROM clock CROSS JOIN (VALUES (1,'plan-coached',1,'coached',2100,20),(2,'plan-manual',3,'manual',1500,0),
- (3,'plan-holding',4,'coached',1900,10)) p(n,owner,goal,mode,kcal,since);
+ (3,'plan-holding',4,'coached',1900,10),(4,'plan-nowhere',5,'coached',1950,3),(5,'plan-zero',6,'manual',2150,3)) p(n,owner,goal,mode,kcal,since);
 -- The last decision is two weeks old, and the next one is for today.
 INSERT INTO public.nutrition_check_ins(id,user_id,program_id,scheduled_for,status,adherence_logged_days,adherence_weigh_in_days,
  previous_expenditure_kcal,new_expenditure_kcal,trend_weight_kg,previous_targets,proposed_targets,applied_targets,decided_at,created_at,updated_at)

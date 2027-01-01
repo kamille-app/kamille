@@ -171,7 +171,11 @@ async fn answers_stay_the_same() {
     let none = Person::sign_in(client, &setup.auth, "plan-none", 3).await;
     let heights = Person::sign_in(client, &setup.auth, "plan-heights", 4).await;
     let holding = Person::sign_in(client, &setup.auth, "plan-holding", 5).await;
-    let people = [&coached, &manual, &none, &heights, &holding];
+    let nowhere = Person::sign_in(client, &setup.auth, "plan-nowhere", 6).await;
+    let zero = Person::sign_in(client, &setup.auth, "plan-zero", 7).await;
+    let people = [
+        &coached, &manual, &none, &heights, &holding, &nowhere, &zero,
+    ];
     let fixture = include_str!("nutrition_plan_answers.sql");
     // No time counts from a newest one here, as all count from today or from the clock.
     let answers = Answers::new(client, &people, DateTime::<Utc>::MIN_UTC, fixture, prepare);
@@ -329,6 +333,30 @@ async fn answers_stay_the_same() {
         .await;
 
     ask.get(&heights, &["nutrition/plan"]).await;
+    // A zone that nobody knows, and then a goal that no plan has. The phone names a real
+    // zone, and the change is saved.
+    for person in [&nowhere, &zero] {
+        let path = "nutrition/strategy?today={today}";
+        let request = person.get(Way::Web, &zones.fill(path));
+        let name = format!("{} GET /api/{path}", person.id);
+        ask.answers.add(name, request).await;
+        let paths = [
+            "nutrition/plan",
+            "nutrition/plan?timeZone={here}",
+            "nutrition/expenditure?timeZone={here}&from={today-1}",
+        ];
+        ask.get(person, &paths).await;
+        let weight = json!({"currentWeightKg":70.5});
+        ask.patch(person, 1, weight.clone()).await;
+        ask.patch(person, 1, weight.clone()).await;
+        let path = "nutrition/plan";
+        ask.send(person, Method::PATCH, path, 2, weight).await;
+        let path = "nutrition/statistics?interval=day&from={today}&timeZone={here}";
+        ask.get(person, &[path]).await;
+        let saved = person.get(Way::Web, "nutrition/profile");
+        let name = format!("{} GET /api/nutrition/profile", person.id);
+        ask.answers.add(name, saved).await;
+    }
     // The website names no day here, and then it is the one of UTC.
     *TODAY.lock().unwrap() = Utc::now().date_naive();
     let setup = json!({"sex":"female","birthYear":today().year()-50,"heightCm":181,"activityLevel":"light","currentWeightKg":74,
