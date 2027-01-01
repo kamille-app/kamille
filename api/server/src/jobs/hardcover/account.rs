@@ -9,7 +9,16 @@ use sqlx::{PgConnection, PgPool};
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until};
 
-async fn bounded(mut r: Response, limit: usize) -> Result<Value, ()> {
+pub(super) fn client() -> Option<Client> {
+    Client::builder()
+        .timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .user_agent("Kamille/1.0")
+        .build()
+        .ok()
+}
+pub(super) async fn bounded(mut r: Response, limit: usize) -> Result<Value, ()> {
     let mut bytes = Vec::new();
     while let Some(c) = r.chunk().await.map_err(|_| ())? {
         if bytes.len() + c.len() > limit {
@@ -34,7 +43,7 @@ async fn state(
             .await?,
     )
 }
-pub(in crate::jobs) fn replacement(key: &Key, old: &Value, r: &Value) -> Option<(String, Value)> {
+pub(super) fn replacement(key: &Key, old: &Value, r: &Value) -> Option<(String, Value)> {
     let token = text(&r["access_token"])?;
     let (access, iv) = key.seal(token)?;
     let (refresh, nonce) = key.seal(text(&r["refresh_token"])?)?;
@@ -68,13 +77,7 @@ pub(super) struct Session<'a> {
 }
 impl<'a> Session<'a> {
     pub(super) fn new(db: &'a PgPool, user: &'a str) -> Result<Self, ()> {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(15))
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
-            .user_agent("Kamille/1.0")
-            .build()
-            .map_err(|_| ())?;
+        let client = client().ok_or(())?;
         Ok(Self {
             db,
             user,

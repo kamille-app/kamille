@@ -236,8 +236,7 @@ pub(super) async fn linked(
             prefs["timezone"].as_str(),
         )
         .await
-        .map_err(|e| ApiError::database(e, "Failed to load time zone"))?
-        .ok_or_else(super::invalid)?;
+        .map_err(|e| ApiError::database(e, "Failed to load time zone"))?;
         filling = fill::start(reader.clone(), writer.clone(), user.id.clone(), zone, stats);
     }
     tasks["filling"] = json!(filling);

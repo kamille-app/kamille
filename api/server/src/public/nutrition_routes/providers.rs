@@ -10,6 +10,7 @@ use crate::{
     pagination::param,
 };
 use axum::extract::Query;
+use kamille_platform::outside;
 use normalize::text;
 pub(crate) use pictures::worker::run as food_picture_work;
 use reqwest::{Client, RequestBuilder};
@@ -25,11 +26,16 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/nutrition/foods/barcode/{code}", get(scan))
         .route("/api/nutrition/food-pictures/search", get(pictures::search))
 }
-const OFF: &str = "https://world.openfoodfacts.org";
-const USDA: &str = "https://api.nal.usda.gov/fdc/v1";
+fn off() -> &'static str {
+    outside::service("https://world.openfoodfacts.org")
+}
+fn usda() -> &'static str {
+    outside::service("https://api.nal.usda.gov/fdc/v1")
+}
 static CLIENT: LazyLock<Option<Client>> = LazyLock::new(|| {
     Client::builder()
-        .https_only(true)
+        // A stand-in on this machine has no certificate.
+        .https_only(!cfg!(feature = "queue-rehearsal"))
         .redirect(reqwest::redirect::Policy::none())
         .timeout(Duration::from_secs(8))
         .user_agent("Kamille/1.0 (nutrition tracker)")
@@ -84,7 +90,7 @@ async fn off_search(term: &str, images: bool) -> Option<Vec<Value>> {
     let body = fetch(
         CLIENT
             .as_ref()?
-            .get(format!("{OFF}/cgi/search.pl"))
+            .get(format!("{}/cgi/search.pl", off()))
             .query(&[
                 ("search_terms", term),
                 ("search_simple", "1"),
@@ -119,7 +125,7 @@ async fn usda_search(term: &str, scan: bool) -> Option<Vec<Value>> {
     let body = fetch(
         CLIENT
             .as_ref()?
-            .get(format!("{USDA}/foods/search"))
+            .get(format!("{}/foods/search", usda()))
             .query(&[
                 ("api_key", api_key().as_str()),
                 ("query", term),
@@ -141,7 +147,7 @@ async fn off_by_code(code: &str) -> Option<Option<Value>> {
     let mut body = fetch(
         CLIENT
             .as_ref()?
-            .get(format!("{OFF}/api/v2/product/{code}.json")),
+            .get(format!("{}/api/v2/product/{code}.json", off())),
     )
     .await?;
     let Some(product) = body["product"].as_object_mut() else {
@@ -154,7 +160,7 @@ async fn usda_by_code(key: &str) -> Option<Value> {
     let body = fetch(
         CLIENT
             .as_ref()?
-            .get(format!("{USDA}/food/{key}"))
+            .get(format!("{}/food/{key}", usda()))
             .query(&[("api_key", api_key())]),
     )
     .await?;
@@ -390,6 +396,14 @@ async fn scan(
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A build without the feature sends nothing unencrypted. A refused connection is another error.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test]
+    async fn only_an_encrypted_address_is_asked() {
+        let client = CLIENT.as_ref().unwrap();
+        let error = client.get("http://127.0.0.1:1/").send().await.unwrap_err();
+        assert!(error.is_builder(), "{error:?}");
+    }
     #[test]
     fn caller_food_wins_and_unanswered_sources_are_visible() {
         let local =
