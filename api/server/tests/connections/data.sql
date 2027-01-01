@@ -1,5 +1,6 @@
 -- Three accounts with every service connected except Google Calendar, and with
--- data from each. Every id says whose row it is by its first letter.
+-- data from each, and one without any. Every id says whose row it is by its
+-- first letter.
 SET TIME ZONE 'UTC';
 CREATE FUNCTION pg_temp.id(who text, n integer) RETURNS uuid LANGUAGE sql AS
  $$ SELECT (who||'0000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
@@ -8,6 +9,8 @@ INSERT INTO people VALUES('a','web'),('b','app'),('c','stays');
 
 INSERT INTO public."user"(id,name,email,created_at,updated_at)
  SELECT name,name,name||'@example.invalid',now(),now() FROM people;
+INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('new','new','new@example.invalid',now(),now());
+INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at) VALUES('new','new','new',now()+interval '1 hour',now(),now());
 -- The cookie of the website and the token of the app.
 INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
  SELECT p||name,name,p||name,now()+interval '1 hour',now(),now() FROM people, unnest(ARRAY['','app_']) p;

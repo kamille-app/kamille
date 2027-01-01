@@ -6,17 +6,24 @@ use axum::{
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{
+    Engine,
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+};
 use bullmq::{job_scheduler::RepeatOptions, options::RedisConnectionOptions};
 use hmac::{Hmac, Mac};
 use kamille_api::{integration_key::Key, jobs::schedules, origin};
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::{
     collections::BTreeMap,
     env,
     process::{Child, Command, Stdio},
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering::Relaxed},
+    },
     time::{Duration, Instant},
 };
 use tokio::net::TcpListener;
@@ -34,21 +41,30 @@ const DATABASE: &str = "kamille_parity_connections";
 pub const KEY: &str = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 const SECRET: &str = "synthetic-connections-only-session-key";
 /// What the program does not write for a person: its own notes about requests.
-const OWN: [&str; 4] = [
+const OWN: [&str; 6] = [
+    "app_problems",
     "kamille_api_effect_pulse",
     "kamille_api_provider_jobs",
     "kamille_api_write_claims",
     "route_performance",
+    "verification",
 ];
 
-/// The services, as far as a disconnect asks them for something.
+/// The services, as far as a new connection or a disconnect asks them for
+/// something. They refuse everything that a sync wants.
 #[derive(Default)]
-pub struct Outside(Mutex<Vec<String>>);
+pub struct Outside {
+    sent: Mutex<Vec<String>>,
+    /// Whether the person put the GitHub app on a repository.
+    pub installed: AtomicBool,
+}
 impl Outside {
     pub fn take(&self) -> Vec<String> {
-        std::mem::take(&mut self.0.lock().unwrap())
+        std::mem::take(&mut self.sent.lock().unwrap())
     }
 }
+/// The id of the new account at every service.
+pub const PERSON: u32 = 77;
 
 /// Note each request with the token that it is about and who sends it.
 async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Response {
@@ -64,15 +80,37 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     let of_app = sender == app
         || form.get("client_id").map(String::as_str) == Some("synthetic-id")
             && form.get("client_secret").map(String::as_str) == Some("synthetic-secret");
-    let token = ["token", "refresh_token"]
+    let token = ["code", "token", "refresh_token"]
         .iter()
         .find_map(|name| form.get(*name).map(String::as_str))
         .or(json["access_token"].as_str())
         .or(sender.strip_prefix("Bearer "))
+        .or(parts.headers.get("api-key").map(|v| v.to_str().unwrap()))
         .unwrap_or_default();
     let route = format!("{}{}", parts.method, parts.uri.path().replacen('/', " ", 1));
-    let sent = format!("{route} {token}{}", if of_app { " by the app" } else { "" });
-    outside.0.lock().unwrap().push(sent);
+    let mut sent = format!("{route} {token}{}", if of_app { " by the app" } else { "" });
+    if let Some(back) = form.get("redirect_uri") {
+        sent += &format!(" from {back}");
+    }
+    if let Some(verifier) = form.get("code_verifier") {
+        sent += &format!(" for {}", URL_SAFE_NO_PAD.encode(Sha256::digest(verifier)));
+    }
+    outside.sent.lock().unwrap().push(sent);
+    if form.get("grant_type").map(String::as_str) != Some("refresh_token")
+        && form.contains_key("code")
+    {
+        let of = |kind: &str| token.replace("-code", kind);
+        return Json(
+            json!({"access_token":of("-access"),"refresh_token":of("-refresh"),
+            "expires_in":7200,"refresh_token_expires_in":7200,"token_type":"Bearer",
+            "scope":"given","athlete":{"id":PERSON}}),
+        )
+        .into_response();
+    }
+    // Who a person is, a service says for the keys that it just gave.
+    let given = token.starts_with("new-") && token.ends_with("-access");
+    let asks = |name: &str| given && json["query"].as_str().is_some_and(|q| q.contains(name));
+    let user_only = given && form.get("resource_types").map(String::as_str) == Some(r#"["user"]"#);
     match route.as_str() {
         "DELETE api.github.com/applications/synthetic-id/grant"
         | "DELETE api.prod.whoop.com/developer/v2/user/access" => {
@@ -86,6 +124,30 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
             let pair = json!({"access_token":fresh("renewed"),"refresh_token":fresh("rotated"),"expires_in":3600});
             Json(pair).into_response()
         }
+        "POST api.github.com/graphql" if asks("KamilleViewer") => {
+            let viewer = json!({"id":"V","databaseId":PERSON,"login":"new-login","createdAt":"2020-01-01T00:00:00Z"});
+            Json(json!({"data":{"viewer":viewer}})).into_response()
+        }
+        "GET api.github.com/user/installations" if given => {
+            let count = u8::from(outside.installed.load(Relaxed));
+            Json(json!({"total_count":count,"installations":[]})).into_response()
+        }
+        "POST api.hardcover.app/v1/graphql" if asks("KamilleMe") => {
+            Json(json!({"data":{"me":[{"id":PERSON}]}})).into_response()
+        }
+        "GET api.spotify.com/v1/me" if given => {
+            Json(json!({"id":PERSON.to_string()})).into_response()
+        }
+        "POST api.todoist.com/api/v1/sync" if user_only => {
+            Json(json!({"user":{"id":PERSON.to_string()}})).into_response()
+        }
+        "GET api.prod.whoop.com/developer/v2/user/profile/basic" if given => {
+            Json(json!({"user_id":PERSON})).into_response()
+        }
+        "GET api.hevyapp.com/v1/workouts" if token == "new-hevy-access" => {
+            Json(json!({"page":1,"page_count":1,"workouts":[]})).into_response()
+        }
+        "GET api.hevyapp.com/v1/workouts" => StatusCode::UNAUTHORIZED.into_response(),
         _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
@@ -160,7 +222,7 @@ impl Site {
     /// Start the program on a database with the data of data.sql.
     pub async fn start(workers: bool) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
-        sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections CASCADE"#)
+        sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
             .await
             .unwrap();
@@ -295,21 +357,21 @@ impl Site {
         }
     }
 
-    /// `web` has the cookie of the website and `app` the token of the phone app.
+    /// `app` has the token of the phone app, `web` and `new` the cookie of the website.
     pub fn request(&self, who: &str, route: &str) -> reqwest::RequestBuilder {
         let (method, path) = route.split_once(' ').unwrap();
         let request = self
             .client
             .request(method.parse().unwrap(), format!("{}{path}", self.base));
         let sign = |token: &str| {
-            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET.as_bytes()).unwrap();
+            let mut mac = Hmac::<Sha256>::new_from_slice(SECRET.as_bytes()).unwrap();
             mac.update(token.as_bytes());
             format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
         };
         match who {
-            "web" => request.header("origin", origin::DEFAULT).header(
+            "web" | "new" => request.header("origin", origin::DEFAULT).header(
                 "cookie",
-                format!("__Secure-better-auth.session_token={}", sign("web")),
+                format!("__Secure-better-auth.session_token={}", sign(who)),
             ),
             "app" => request.bearer_auth(sign("app_app")),
             _ => request.header("origin", origin::DEFAULT),
@@ -385,8 +447,8 @@ async fn store_tokens(owner: &PgPool) {
 pub type Rows = Vec<(String, Value)>;
 /// What changed between two moments, one line for each table and kind of change:
 /// `-` for lost rows, `+` for new ones and `~` for other values. Every row must
-/// be one of this account.
-pub fn difference(who: &str, before: &Rows, after: &Rows) -> Vec<String> {
+/// be one of this account: it has one of these marks.
+pub fn difference(own: &[String], before: &Rows, after: &Rows) -> Vec<String> {
     let only = |these: &Rows, those: &Rows| -> Rows {
         let mut those = those.clone();
         let mut rest = these.clone();
@@ -400,10 +462,8 @@ pub fn difference(who: &str, before: &Rows, after: &Rows) -> Vec<String> {
         rest
     };
     let (lost, mut new) = (only(before, after), only(after, before));
-    let letter = if who == "web" { "a" } else { "b" };
     for (table, row) in lost.iter().chain(&new) {
         let text = row.to_string();
-        let own = [format!("\"{letter}0000000-"), format!("\"{who}\"")];
         assert!(
             own.iter().any(|o| text.contains(o)),
             "{table} of another account: {text}"
