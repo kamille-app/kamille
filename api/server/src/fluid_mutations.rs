@@ -6,7 +6,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 // An externally tagged variant requires exactly one field, including when
 // the input repeats goalMl. A struct would also accept a positional array.
@@ -64,6 +68,7 @@ fn failure(state: Option<&str>, mobile: bool) -> Failure {
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("K0002") if mobile => (StatusCode::CONFLICT, "idempotency_key_reused"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -76,12 +81,7 @@ fn failure(state: Option<&str>, mobile: bool) -> Failure {
 }
 
 fn response(result: Result<Value, sqlx::Error>, mobile: bool, goal_ml: i32) -> Reply {
-    let value = result.map_err(|e| {
-        failure(
-            e.as_database_error().and_then(|db| db.code()).as_deref(),
-            mobile,
-        )
-    })?;
+    let value = result.map_err(|e| failure(state(&e).as_deref(), mobile))?;
     // The app reads the current goal after either a fresh commit or a replay.
     let valid = if mobile {
         value["replayed"].as_bool().is_some_and(|replayed| {

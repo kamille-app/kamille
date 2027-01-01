@@ -48,9 +48,7 @@ pub(super) async fn update(
     let _ = crate::day_mutations::write(writer(pool)?, operation(&user), uri, command(data))
         .await
         .map_err(|e| error(e, "Day not found"))?;
-    let body = web_day(&reader, &user.id, date)
-        .await
-        .map_err(IntoResponse::into_response)?;
+    let body = web_day(&reader, &user.id, date).await.map_err(safe)?;
     Ok(Json(body).into_response())
 }
 

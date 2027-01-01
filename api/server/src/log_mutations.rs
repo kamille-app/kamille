@@ -7,7 +7,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, js_trim, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    js_trim, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,6 +100,7 @@ fn failure(state: Option<&str>) -> Failure {
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0003") => (StatusCode::CONFLICT, "id_taken"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -123,7 +128,10 @@ pub(crate) async fn write(
     body: Bytes,
 ) -> Reply {
     let cmd = command(&body).ok_or_else(|| failure(Some("22023")))?;
-    let mut tx = pool.begin().await.map_err(|_| failure(None))?;
+    let mut tx = pool
+        .begin()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     let value = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_quick_add(
             $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
@@ -145,10 +153,12 @@ pub(crate) async fn write(
     .persistent(*PREPARE)
     .fetch_one(&mut *tx)
     .await
-    .map_err(|e| failure(e.as_database_error().and_then(|db| db.code()).as_deref()))?;
+    .map_err(|e| failure(state(&e).as_deref()))?;
     // A malformed or mismatched receipt must roll back the insert and claim.
     let reply = response(value, cmd.id)?;
-    tx.commit().await.map_err(|_| failure(None))?;
+    tx.commit()
+        .await
+        .map_err(|e| failure(state(&e).as_deref()))?;
     Ok(reply)
 }
 

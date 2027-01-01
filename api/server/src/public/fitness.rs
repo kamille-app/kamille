@@ -1,7 +1,7 @@
 //! Cookie-authenticated fitness endpoints. Provider calls run on the existing
 //! worker. No provider credentials or private command envelopes cross the edge.
 use super::{
-    Writer,
+    Contract, Repeat, Writer,
     input::{Input, invalid},
 };
 use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param, parse_uuid};
@@ -87,8 +87,9 @@ fn writer(pool: Writer) -> Result<PgPool, ApiError> {
         "Fitness service unavailable",
     ))
 }
+// Every change here is one transaction, so a busy database saved nothing.
 fn failed(error: sqlx::Error) -> ApiError {
-    ApiError::database(error, "Could not complete workout request")
+    ApiError::database(error, "Could not complete workout request").repeat(Repeat::Safe)
 }
 fn bad() -> ApiError {
     ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request payload")

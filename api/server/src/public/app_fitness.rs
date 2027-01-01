@@ -1,6 +1,6 @@
 //! App fitness, health and training. Reads use the same scoped queries as
 //! the website. Resolve explicit handoffs (e.g. signed progress photos) here.
-use super::{Contract, Writer, effects::AppInput, input::invalid};
+use super::{Contract, Repeat, Writer, effects::AppInput, input::invalid};
 use crate::{User, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
     Extension, Json, Router,
@@ -97,6 +97,10 @@ fn unavailable() -> Response {
 }
 fn failed() -> Response {
     Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR)
+}
+/// A failed step of a change, which still tells when the database was only busy.
+fn lost(e: sqlx::Error) -> Response {
+    crate::ApiError::mobile(e).into_response()
 }
 
 /// The reads that can answer 204 or need `NativeFitness`.

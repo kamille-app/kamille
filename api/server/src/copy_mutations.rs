@@ -14,7 +14,11 @@ use sqlx::PgPool;
 use std::collections::HashSet;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -171,6 +175,7 @@ fn failure(state: Option<&str>, mobile: bool) -> Response {
         Some("K0003") => (StatusCode::CONFLICT, "id_taken"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "invalid"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = state.unwrap_or("unavailable"),
@@ -190,8 +195,9 @@ pub(crate) async fn write<const MOBILE: bool>(
     let Some(cmd) = command(&body, MOBILE) else {
         return failure(Some("22023"), MOBILE);
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None, MOBILE);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref(), MOBILE),
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_write_entry_copies($1,$2,$3,$4,$5,$6,$7,$8)",
@@ -213,7 +219,7 @@ pub(crate) async fn write<const MOBILE: bool>(
     let reply = match result {
         Ok(value) => checked_reply(&cmd, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             if tx.rollback().await.is_err() {
                 return failure(None, MOBILE);
             }
@@ -224,8 +230,8 @@ pub(crate) async fn write<const MOBILE: bool>(
         let _ = tx.rollback().await;
         return failure(None, MOBILE);
     };
-    if tx.commit().await.is_err() {
-        return failure(None, MOBILE);
+    if let Err(e) = tx.commit().await {
+        return failure(state(&e).as_deref(), MOBILE);
     }
     reply
 }
@@ -592,7 +598,7 @@ mod tests {
                 (Some("K0004"), 404, "not_found"),
                 (Some("22023"), 400, "invalid"),
                 (Some("K0007"), 500, "internal_error"),
-                (Some("57014"), 500, "internal_error"),
+                (Some(BUSY), 503, BUSY),
                 (None, 500, "internal_error"),
             ] {
                 expect_json(failure(state, mobile), status, json!({"code":code})).await;

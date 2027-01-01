@@ -64,7 +64,7 @@ file of the feature lists them.
 | 422    | `invalid_request`        | A parameter or the body is not valid                                                                |
 | 429    | `rate_limited`           | Too many requests. Wait `Retry-After` seconds. See [below](#how-many-requests)                      |
 | 500    | `internal_error`         | Our fault. Keep the token and try again                                                             |
-| 503    | `unavailable`            | Another service we need did not answer. Try again later                                             |
+| 503    | `unavailable`            | Kamille is busy, or another service we need did not answer. See [below](#when-a-503-says-when)      |
 
 A 409 changes nothing. Features have more codes for it, listed in their files.
 
@@ -82,9 +82,10 @@ the response is `application/json` before reading `code`, and retry a 5xx withou
 
 ### When a 503 says when
 
-A 503 can have `Retry-After` too, in seconds. It is there when the service that is asked has told Kamille to
-slow down, or its limit is known to end at a certain time, such as Strava's at the next quarter of the hour.
-Without it, nothing is known: wait longer each time, starting with a few seconds.
+A 503 can have `Retry-After` too, in seconds. It is there when Kamille itself is busy, which is over in
+seconds, or when the service that is asked has told Kamille to slow down, or its limit is known to end at a
+certain time, such as Strava's at the next quarter of the hour. Without it, nothing is known: wait longer
+each time, starting with a few seconds.
 
 - **At most 60**: wait that long and send the same request again by itself, with the same key.
 - **More than 60**: do not hold a screen or a queue for it. Say that it does not work right now, with the
@@ -94,6 +95,9 @@ Without it, nothing is known: wait longer each time, starting with a few seconds
 
 The same goes for a 429 of one feature with more than 60, such as for uploads. It never means that the app as
 a whole has to wait: that is only the 429 of [the limits below](#how-many-requests), at most 60.
+
+Any route can answer that Kamille is busy, also where its file does not list a 503. Nothing was wrong with
+the request. Some routes still answer 500 then; both are retried in the same way.
 
 ### How many requests
 

@@ -200,7 +200,7 @@ async fn write(
     if log {
         let entry = crate::entry_reads::by_id(&reader, &user.id, &[id])
             .await
-            .map_err(IntoResponse::into_response)?
+            .map_err(check_first)?
             .remove(&id)
             .flatten()
             .filter(|e| e["entryKind"] == "food")
@@ -212,9 +212,10 @@ async fn write(
 }
 
 async fn saved(pool: &PgPool, user: &User, id: Uuid, new: bool) -> Web {
-    let recipe = direct::read(pool, &user.id, id)
-        .await
-        .map_err(IntoResponse::into_response)?;
+    let recipe =
+        direct::read(pool, &user.id, id)
+            .await
+            .map_err(if new { check_first } else { safe })?;
     if recipe["isOwner"] != true {
         return Err(failed());
     }
@@ -230,9 +231,7 @@ pub(in crate::public) async fn copy_lines(
     user: &str,
     source: Uuid,
 ) -> Result<Vec<Value>, Response> {
-    let recipe = direct::read(reader, user, source)
-        .await
-        .map_err(IntoResponse::into_response)?;
+    let recipe = direct::read(reader, user, source).await.map_err(safe)?;
     let lines = recipe["ingredients"]
         .as_array()
         .ok_or_else(failed)?
@@ -276,7 +275,7 @@ async fn copy(
                 .persistent(*crate::database::PREPARE)
                 .fetch_one(&writer)
                 .await
-                .map_err(|e| ApiError::database(e, "Failed to copy recipe").into_response())?;
+                .map_err(|e| safe(ApiError::database(e, "Failed to copy recipe")))?;
         if reply["code"] == "not_found" {
             return Err(missing(MISSING));
         }
@@ -329,4 +328,25 @@ async fn remove(
         return Err(failed());
     }
     Ok(Json(json!({"success":true,"erasingFiles":0})).into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    /// The recipe is saved, and the database is busy when it is read again.
+    #[tokio::test]
+    async fn only_a_change_that_is_safe_to_repeat_asks_for_it() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/offline")
+            .unwrap();
+        let user = User { id: "me".into() };
+        for (new, again) in [(true, false), (false, true)] {
+            let answer = saved(&pool, &user, Uuid::new_v4(), new).await.unwrap_err();
+            assert_eq!(answer.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert_eq!(answer.headers().contains_key(RETRY_AFTER), again);
+        }
+    }
 }

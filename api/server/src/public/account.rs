@@ -332,5 +332,9 @@ async fn erase(
         )
             .into_response();
     }
-    identity.erase_self(headers,&user.id,sign.id(),expected,password).await.unwrap_or_else(|_|(StatusCode::SERVICE_UNAVAILABLE,Json(json!({"code":"unavailable","error":"Could not check your account. Please try again."}))).into_response())
+    identity.erase_self(headers,&user.id,sign.id(),expected,password).await.unwrap_or_else(|e| match e {
+        // The deletion has not begun.
+        super::CheckError::Busy => super::Contract::Web.busy(super::Repeat::Safe),
+        _ => (StatusCode::SERVICE_UNAVAILABLE,Json(json!({"code":"unavailable","error":"Could not check your account. Please try again."}))).into_response(),
+    })
 }

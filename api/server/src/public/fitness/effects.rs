@@ -126,7 +126,10 @@ pub(super) async fn integration(
     if !refresh {
         return Ok(Json(json!({"ok":true})).into_response());
     }
-    let outcome = outcome(&pool, &user.id, Some(id), pending, 30).await?;
+    // The refresh goes on, and a repeat would ask for another one.
+    let outcome = outcome(&pool, &user.id, Some(id), pending, 30)
+        .await
+        .map_err(|e| e.repeat(Repeat::CheckFirst))?;
     match outcome["status"].as_str(){
    Some("done")=>Ok(Json(json!({"success":true,"photosImported":outcome["photosImported"],"photosFailed":outcome["photosFailed"]})).into_response()),
    Some("busy")=>Err(ApiError::Web(StatusCode::CONFLICT,"Kamille is loading this workout from Strava already.")),

@@ -2,7 +2,11 @@
 //! The app starts an upload and removes the photo under its own key. Using an
 //! upload needs none: a repeat finds the photo in place.
 use crate::staged_photo::Photo;
-use crate::{database::PREPARE, mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 use axum::{
     Extension, Json,
     body::Bytes,
@@ -56,6 +60,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -118,8 +123,9 @@ pub(crate) async fn write_app(
     let Some((id, action, data, keyed)) = app_command(&method, &uri, &body) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     let value = match &keyed {
         Some((key, hash)) => {
@@ -153,15 +159,15 @@ pub(crate) async fn write_app(
         Ok(value) if keyed.is_some() => app_receipt(action, &data, value),
         Ok(value) => receipt(id, action, &data, value),
         Err(error) => {
-            let code = error.as_database_error().and_then(|e| e.code());
+            let code = state(&error);
             return failure(code.as_deref());
         }
     };
     let Some(reply) = reply else {
         return failure(None);
     };
-    if tx.commit().await.is_err() {
-        return failure(None);
+    if let Err(e) = tx.commit().await {
+        return failure(state(&e).as_deref());
     }
     reply
 }
