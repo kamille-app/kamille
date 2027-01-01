@@ -58,31 +58,31 @@
   {
     "body": {
       "checkIn": {
-        "adherenceLoggedDays": 0,
-        "adherenceWeighInDays": 2,
         "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 1900.0,
+          "carbsGrams": 209.0,
+          "fatGrams": 66.5,
+          "fiberGrams": 26.6,
+          "proteinGrams": 114.0
+        },
+        "date": "<today +0>",
         "decidedAt": null,
+        "expenditureKcal": 2392.0,
         "id": "<id 1>",
-        "newExpenditureKcal": 2392,
-        "previousExpenditureKcal": 2392,
-        "previousTargets": {
-          "caloriesKcal": 1900,
-          "carbsG": 209.0,
-          "fatG": 66.5,
-          "fiberG": 26.6,
-          "proteinG": 114.0
-        },
+        "keepRecommended": true,
+        "loggedDays": 0,
+        "previousExpenditureKcal": 2392.0,
         "proposedTargets": {
-          "caloriesKcal": 1900,
-          "carbsG": 209.0,
-          "fatG": 66.5,
-          "fiberG": 26.6,
-          "proteinG": 114.0
+          "caloriesKcal": 1900.0,
+          "carbsGrams": 209.0,
+          "fatGrams": 66.5,
+          "fiberGrams": 26.6,
+          "proteinGrams": 114.0
         },
-        "recommendHold": true,
-        "scheduledFor": "<today +0>",
         "status": "pending",
-        "trendWeightKg": 66.55
+        "trendWeightKg": 66.55,
+        "weighInDays": 2
       },
       "goal": {
         "ratePercentPerWeek": 0.5,
@@ -137,31 +137,31 @@
   {
     "body": {
       "checkIn": {
-        "adherenceLoggedDays": 6,
-        "adherenceWeighInDays": 4,
         "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
         "decidedAt": null,
+        "expenditureKcal": 2306.0,
         "id": "<id 2>",
-        "newExpenditureKcal": 2306,
-        "previousExpenditureKcal": 2306,
-        "previousTargets": {
-          "caloriesKcal": 2100,
-          "carbsG": 231.0,
-          "fatG": 73.5,
-          "fiberG": 29.4,
-          "proteinG": 126.0
-        },
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2306.0,
         "proposedTargets": {
-          "caloriesKcal": 1856,
-          "carbsG": 161.0,
-          "fatG": 62.0,
-          "fiberG": 26.0,
-          "proteinG": 164.0
+          "caloriesKcal": 1856.0,
+          "carbsGrams": 161.0,
+          "fatGrams": 62.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
         },
-        "recommendHold": false,
-        "scheduledFor": "<today +0>",
         "status": "pending",
-        "trendWeightKg": 81.9
+        "trendWeightKg": 81.9,
+        "weighInDays": 4
       },
       "goal": {
         "ratePercentPerWeek": 0.5,
@@ -759,31 +759,31 @@
   {
     "body": {
       "checkIn": {
-        "adherenceLoggedDays": 6,
-        "adherenceWeighInDays": 4,
         "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
         "decidedAt": null,
+        "expenditureKcal": 2306.0,
         "id": "<id 2>",
-        "newExpenditureKcal": 2306,
-        "previousExpenditureKcal": 2306,
-        "previousTargets": {
-          "caloriesKcal": 2100,
-          "carbsG": 231.0,
-          "fatG": 73.5,
-          "fiberG": 29.4,
-          "proteinG": 126.0
-        },
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2306.0,
         "proposedTargets": {
-          "caloriesKcal": 1856,
-          "carbsG": 161.0,
-          "fatG": 62.0,
-          "fiberG": 26.0,
-          "proteinG": 164.0
+          "caloriesKcal": 1856.0,
+          "carbsGrams": 161.0,
+          "fatGrams": 62.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
         },
-        "recommendHold": false,
-        "scheduledFor": "<today +0>",
         "status": "pending",
-        "trendWeightKg": 81.9
+        "trendWeightKg": 81.9,
+        "weighInDays": 4
       },
       "goal": {
         "ratePercentPerWeek": 0.5,
@@ -838,31 +838,31 @@
   {
     "body": {
       "checkIn": {
-        "adherenceLoggedDays": 6,
-        "adherenceWeighInDays": 5,
         "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
         "decidedAt": null,
+        "expenditureKcal": 2327.0,
         "id": "<id 2>",
-        "newExpenditureKcal": 2327,
-        "previousExpenditureKcal": 2327,
-        "previousTargets": {
-          "caloriesKcal": 2100,
-          "carbsG": 231.0,
-          "fatG": 73.5,
-          "fiberG": 29.4,
-          "proteinG": 126.0
-        },
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2327.0,
         "proposedTargets": {
-          "caloriesKcal": 1877,
-          "carbsG": 164.0,
-          "fatG": 63.0,
-          "fiberG": 26.0,
-          "proteinG": 164.0
+          "caloriesKcal": 1877.0,
+          "carbsGrams": 164.0,
+          "fatGrams": 63.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
         },
-        "recommendHold": false,
-        "scheduledFor": "<today +0>",
         "status": "pending",
-        "trendWeightKg": 81.81
+        "trendWeightKg": 81.81,
+        "weighInDays": 5
       },
       "goal": {
         "ratePercentPerWeek": 0.5,

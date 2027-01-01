@@ -561,7 +561,12 @@ async fn calculate(
             if waiting.is_null() {
                 return Ok(None);
             }
-            body["checkIn"] = waiting;
+            body["checkIn"] = if mobile {
+                let shown = crate::recipe_reads::app_check_in(&waiting);
+                shown.ok_or_else(|| ApiError::Mobile.into_response())?
+            } else {
+                waiting
+            };
         }
         if refresh_only {
             return Ok(Some(body));
