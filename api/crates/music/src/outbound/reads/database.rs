@@ -11,8 +11,9 @@ const LIBRARY: &str = "music-library";
 async fn reader() -> PgPool {
     let password = std::env::var("READER_PARITY_DB_PASSWORD").unwrap();
     let login = format!("kamille_parity_reader:{password}");
+    let port = std::env::var("PARITY_DB_PORT").unwrap();
     PgPool::connect(&format!(
-        "postgres://{login}@127.0.0.1:55432/kamille_api_test"
+        "postgres://{login}@127.0.0.1:{port}/kamille_api_test"
     ))
     .await
     .unwrap()
