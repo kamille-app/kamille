@@ -291,6 +291,8 @@ An account can connect Hardcover, on the website; [`GET
 both. A change here is sent there shortly after, and changes there come with the next sync, so a
 book can change, come and go without the app. `isSyncedWithHardcover` says that a book is in both. **Deleting it
 in Kamille deletes it in Hardcover too**, so say that when asking.
+A book that was deleted in Hardcover goes here too, unless it has a change that was not sent yet. Then it is
+added to Hardcover again.
 
 ## Errors
 

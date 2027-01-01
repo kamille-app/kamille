@@ -3,6 +3,11 @@ query KamilleShelfSnapshot($userId: Int!, $ids: [Int!]!) {
     id
     user_id
     book_id
+    merged_at
+    original_book_id
+    book {
+      canonical_id
+    }
     status_id
     rating
     review

@@ -137,7 +137,8 @@ INSERT INTO public.reading_links(user_id,kind,local_id,remote_id,local_version,s
 SELECT 'books-reader','entry',pg_temp.entry(1,n),(700+n)::text,1,now(),now() FROM unnest(ARRAY[1,3,12]) n
 UNION ALL SELECT 'books-reader','session',pg_temp.entry(1,5),'799',1,now(),now()
 UNION ALL SELECT 'books-stranger','entry',pg_temp.entry(3,1),'711',1,now(),now();
--- The history of the syncs. 2 and 3 started together, 4 changed nothing and 5 failed.
+-- The history of the syncs. 2 and 3 started together, 4 changed nothing, 5 failed and
+-- Hardcover did not take all of 6.
 -- That of the friend began in the future, so it runs for as long as the test does.
 INSERT INTO public.integration_sync_runs(id,account_id,started_at,finished_at,status,trigger,error,summary,stats,change_count,failed_count,created_at,updated_at)
 SELECT ('b9'||r.person||'00000-0000-4000-8000-00000000000'||r.k)::uuid,l.id,c.newest-r.ago*interval '1 minute',
@@ -148,6 +149,7 @@ FROM clock c CROSS JOIN (VALUES
  (1,3,20,'ok','manual',NULL,'{"v":1,"changes":[{"kind":"reading_session","added":1}]}',1,0),
  (1,4,30,'ok','scheduled',NULL,'{"v":1,"changes":[]}',0,0),
  (1,5,40,'error','scheduled','never-return','{"v":1,"changes":[{"kind":"book","added":3,"failed":1}]}',3,1),
+ (1,6,50,'ok','scheduled',NULL,'{"v":1,"changes":[{"kind":"book","added":0,"updated":0,"removed":0,"sent":1,"sendFailed":2},{"kind":"reading_session","sent":0,"sendFailed":1}]}',1,3),
  (2,1,-4320,'running','manual',NULL,NULL,NULL,NULL),
  (3,1,50,'error','scheduled','never-return',NULL,NULL,1),
  (4,1,60,'error','scheduled','never-return','{"v":1,"changes":[]}',0,1),

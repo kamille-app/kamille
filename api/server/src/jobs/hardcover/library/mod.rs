@@ -11,7 +11,7 @@ use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use state::*;
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 struct Run<'a> {
     db: &'a PgPool,
@@ -22,6 +22,14 @@ struct Run<'a> {
     full: bool,
     changes: [[u64; 3]; 2],
     failed: u64,
+    /// Books and reads that Hardcover does not take.
+    refused: [u64; 2],
+    /// The entries that this sync added to the shelf there.
+    added: HashSet<i32>,
+    /// How much was gone there, and is done or added again.
+    gone: usize,
+    /// Whether the person asked for this sync.
+    asked: bool,
     client: Session<'a>,
     requests: usize,
     sent: [u64; 2],
@@ -55,6 +63,10 @@ impl<'a> Run<'a> {
             cursor,
             full: false,
             failed: 0,
+            refused: [0; 2],
+            added: HashSet::new(),
+            gone: 0,
+            asked: false,
             changes: [[0; 3]; 2],
             requests: 0,
             sent: [0; 2],
@@ -79,14 +91,18 @@ impl<'a> Run<'a> {
             ok = self.send().await.is_ok() && self.failed == 0
         }
         if !ok {
-            self.failed = self.failed.max(1);
+            if self.refused == [0; 2] {
+                self.failed = self.failed.max(1);
+            }
             if self.full {
                 self.cursor["complete"] = json!(false)
             }
         }
         let changes=["book","reading_session"].into_iter().enumerate().map(|(i,kind)|{
  let [added,updated,removed]=self.changes[i];
- json!({"kind":kind,"added":added,"updated":updated,"removed":removed,"sent":self.sent[i]})
+ let mut change=json!({"kind":kind,"added":added,"updated":updated,"removed":removed,"sent":self.sent[i]});
+ if self.refused[i]>0{change["sendFailed"]=json!(self.refused[i])}
+ change
  }).collect::<Vec<_>>();
         let count = self
             .changes
@@ -94,8 +110,9 @@ impl<'a> Run<'a> {
             .flatten()
             .chain(self.sent.iter())
             .sum::<u64>();
-        let stats = json!({"requests":self.requests,"failed":self.failed,"sent":self.sent.iter().sum::<u64>(),"changes":count});
-        self.step(if ok{"finish"}else{"error"},json!({"stats":stats,"summary":{"v":1,"changes":changes},"count":count,"failed":self.failed,"cursor":self.cursor,"full":self.full})).await?;
+        let failed = self.failed + self.refused.iter().sum::<u64>();
+        let stats = json!({"requests":self.requests,"failed":failed,"sent":self.sent.iter().sum::<u64>(),"changes":count});
+        self.step(if ok{"finish"}else{"error"},json!({"stats":stats,"summary":{"v":1,"changes":changes},"count":count,"failed":failed,"cursor":self.cursor,"full":self.full})).await?;
         ok.then_some(stats).ok_or(())
     }
 }
@@ -123,11 +140,26 @@ async fn enqueue(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
         .map_err(|_| ())?;
     Ok(())
 }
-async fn sync(db: &PgPool, q: &Queue, user: &str, grant: Value, push: bool) -> Result<Value, ()> {
+#[derive(PartialEq)]
+enum Reason {
+    Push,
+    /// The person asks for it.
+    Asked,
+    Scheduled,
+}
+async fn sync(
+    db: &PgPool,
+    q: &Queue,
+    user: &str,
+    grant: Value,
+    reason: Reason,
+) -> Result<Value, ()> {
+    let push = reason == Reason::Push;
     let Ok(mut run) = Run::new(db, user, grant.clone()) else {
         call(db,user,"error",json!({"credential":grant["credential"],"run":grant["run"],"stats":{},"summary":{"v":1,"changes":[]},"count":0,"failed":1,"cursor":grant["cursor"]})).await?;
         return Err(());
     };
+    run.asked = reason == Reason::Asked;
     let result = run.execute(push).await;
     if !push
         && run.changes[0][0] + run.changes[0][1] > 0
@@ -141,7 +173,8 @@ async fn sync(db: &PgPool, q: &Queue, user: &str, grant: Value, push: bool) -> R
     {
         tracing::warn!("Reading cover dispatch unavailable")
     }
-    if run.continuation && enabled() {
+    // Without a book that got there, the next push would only try the same ones again.
+    if run.continuation && run.sent[0] > 0 && enabled() {
         enqueue(q, user, 0).await?
     }
     result
@@ -162,7 +195,9 @@ pub(in crate::jobs) async fn push(db: &PgPool, q: &Queue, data: &Value) -> bullm
         }
         return Ok(json!({"deferred":true}));
     }
-    sync(db, q, user, grant, true).await.map_err(|_| failed())
+    sync(db, q, user, grant, Reason::Push)
+        .await
+        .map_err(|_| failed())
 }
 pub(in crate::jobs) async fn drain(db: &PgPool, q: &Queue) -> Result<bool, ()> {
     let Some(job) =
@@ -179,7 +214,7 @@ pub(in crate::jobs) async fn drain(db: &PgPool, q: &Queue) -> Result<bool, ()> {
             q,
             text(&job["actor"]).ok_or(())?,
             job["grant"].clone(),
-            false,
+            Reason::Asked,
         )
         .await?;
     }
@@ -205,7 +240,7 @@ pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
                 continue;
             }
             let key = text(&grant["run"]).ok_or(())?.parse().map_err(|_| ())?;
-            if sync(db, q, &user, grant, false).await.is_ok() {
+            if sync(db, q, &user, grant, Reason::Scheduled).await.is_ok() {
                 synced += 1
             } else {
                 failed += 1;
