@@ -8,14 +8,17 @@
 use super::{
     Server, URL, client, database,
     direct_sharing::{Person, Way},
-    start,
+    start_behind,
 };
 use chrono::{DateTime, Utc};
 use regex::{Captures, Regex};
 use reqwest::{Client, Method, RequestBuilder, Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Mutex,
+};
 use uuid::Uuid;
 
 // One line for each feature, below its name. The names stay, so that two people can add
@@ -46,6 +49,10 @@ mod health;
 // fitness
 
 // nutrition
+#[path = "nutrition_answers.rs"]
+mod nutrition;
+#[path = "nutrition_plan_answers.rs"]
+mod nutrition_plan;
 
 // productivity
 #[path = "github_answers.rs"]
@@ -79,9 +86,16 @@ pub struct Setup {
 }
 impl Setup {
     pub async fn new() -> Self {
+        Self::start(None).await
+    }
+    /// The same, whose requests to other hosts all go to this address.
+    pub async fn behind(proxy: &str) -> Self {
+        Self::start(Some(proxy)).await
+    }
+    async fn start(proxy: Option<&str>) -> Self {
         let client = client();
         let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-        let server = start(&client, &auth, false).await;
+        let server = start_behind(&client, &auth, false, proxy).await;
         let auth = PgPool::connect(&auth).await.unwrap();
         Self {
             client,
@@ -254,6 +268,19 @@ impl<'a> Answers<'a> {
         self.names.replace(&mut body);
         self.found
             .push(json!({"request":name,"status":status,"headers":headers,"body":body}));
+    }
+
+    /// What a server behind `trap` asked, and how often. `trap` stands in for the public
+    /// services too, and there the path begins with the name of the service.
+    pub fn outside(&mut self, asked: &Mutex<Vec<String>>) {
+        let mut lines = BTreeMap::<_, usize>::new();
+        for line in asked.lock().unwrap().iter() {
+            let store = line.starts_with("CONNECT storage.example.test:443 ");
+            assert!(store || line.contains(" /"), "{line}");
+            *lines.entry(line.replacen(" /", " ", 1)).or_default() += 1;
+        }
+        self.found
+            .push(json!({"request":"what left the server","asked":lines}));
     }
 
     /// Compare with what is stored in `NAME_answers.json`.
