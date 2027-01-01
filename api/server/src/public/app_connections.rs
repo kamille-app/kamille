@@ -22,8 +22,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-mod health;
 pub(super) mod sync;
+
+// health
+mod health;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()

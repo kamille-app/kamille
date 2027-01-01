@@ -18,6 +18,11 @@ pub(super) struct HashSlots {
     known: Semaphore,
     #[cfg(test)]
     hashes: std::sync::atomic::AtomicUsize,
+    /// With this, the wait ends when a test says so and not with the clock.
+    #[cfg(test)]
+    by_hand: std::sync::atomic::AtomicBool,
+    #[cfg(test)]
+    wait_is_over: tokio::sync::Notify,
 }
 
 pub(super) static HASH_SLOTS: HashSlots = HashSlots::new();
@@ -50,7 +55,19 @@ impl HashSlots {
             known: Semaphore::const_new(LONGEST_LINE),
             #[cfg(test)]
             hashes: std::sync::atomic::AtomicUsize::new(0),
+            #[cfg(test)]
+            by_hand: std::sync::atomic::AtomicBool::new(false),
+            #[cfg(test)]
+            wait_is_over: tokio::sync::Notify::const_new(),
         }
+    }
+
+    async fn longest_wait(&self) {
+        #[cfg(test)]
+        if self.by_hand.load(std::sync::atomic::Ordering::SeqCst) {
+            return self.wait_is_over.notified().await;
+        }
+        tokio::time::sleep(LONGEST_WAIT).await;
     }
 
     async fn take(&'static self, caller: Caller) -> Result<HashSlot, CheckError> {
@@ -70,10 +87,11 @@ impl HashSlots {
                 },
             }
         };
-        let permit = tokio::time::timeout(LONGEST_WAIT, slot)
-            .await
-            .map_err(|_| CheckError::Busy)?
-            .map_err(|_| CheckError::Unavailable)?;
+        let permit = tokio::select! {
+            biased;
+            permit = slot => permit.map_err(|_| CheckError::Unavailable)?,
+            () = self.longest_wait() => return Err(CheckError::Busy),
+        };
         Ok(HashSlot {
             permit: Arc::new(permit),
             #[cfg(test)]
@@ -172,6 +190,34 @@ fn parse(hash: &str) -> Option<(&str, [u8; 64])> {
     let mut expected = [0; 64];
     hex::decode_to_slice(key, &mut expected).ok()?;
     Some((salt, expected))
+}
+
+/// For tests of anything but the wait itself, so that a slow machine changes nothing.
+#[cfg(test)]
+impl HashSlots {
+    pub(super) fn by_hand() -> &'static Self {
+        let slots = Self::new();
+        slots
+            .by_hand
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        Box::leak(Box::new(slots))
+    }
+    /// Refuses everyone who is in line now.
+    fn end_wait(&self) {
+        self.wait_is_over.notify_waiters();
+    }
+    fn strangers_in_line(&self) -> usize {
+        LONGEST_LINE - self.strangers.available_permits()
+    }
+}
+
+/// The result of a test step that does not depend on time. The limit is far longer
+/// than a slow machine needs, and only ends a test that would never end.
+#[cfg(test)]
+pub(super) async fn unhurried<T>(step: impl Future<Output = T>) -> T {
+    tokio::time::timeout(Duration::from_secs(120), step)
+        .await
+        .expect("this waits for something that never happens")
 }
 
 #[cfg(test)]

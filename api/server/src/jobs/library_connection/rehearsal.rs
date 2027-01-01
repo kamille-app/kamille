@@ -2,7 +2,7 @@
 //! them, and what it leaves in the database, whole. `rehearsal.txt` holds it, a line for
 //! each request and row, so a move of the code shows any difference.
 //! `scripts/queue-maintenance.sh` prepares the database.
-use super::*;
+use super::{super::effects, *};
 use axum::{
     Router,
     body::to_bytes,
@@ -11,12 +11,14 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{DateTime, Utc};
+use kamille_platform::outside;
 use regex::{Captures, Regex};
 use sqlx::{ConnectOptions, Connection, PgConnection, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     env,
     sync::{Arc, LazyLock, Mutex},
+    time::Duration,
 };
 
 const SERVICES: [&str; 2] = ["hardcover", "todoist"];
@@ -238,7 +240,7 @@ impl Test {
     /// The worker looks for a ticket once.
     async fn run(&mut self, replies: impl IntoIterator<Item = Reply>) {
         self.service.0.lock().unwrap().replies = replies.into_iter().collect();
-        let result = drain(&self.worker).await;
+        let result = drain(&self.worker, effects::exchange, effects::revoke).await;
         let Running { asked, others, .. } = std::mem::take(&mut *self.service.0.lock().unwrap());
         for other in others {
             other.close().await.unwrap();
