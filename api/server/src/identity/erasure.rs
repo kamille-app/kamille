@@ -40,7 +40,7 @@ fn last_admin() -> Response {
     )
 }
 
-pub const UNFINISHED: &str = "An earlier try to delete your account has not finished. Some connected services may already be disconnected. Wait ten minutes, then try again.";
+pub const UNFINISHED: &str = "An earlier try to delete your account has not finished. Your connected services and AI connectors may already be disconnected. Wait ten minutes, then try again.";
 
 fn unclear() -> ErasureOutcome {
     tracing::warn!("an account deletion had begun and could not be confirmed");
