@@ -4,6 +4,7 @@ use super::{
     direct_answers::Setup,
     direct_sharing::{Person, Way, body},
 };
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::NaiveDate;
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -59,6 +60,7 @@ async fn unusual_data_has_an_answer() {
             "odd-oslo" => {
                 requested_zone(&person, &reader).await;
                 long_search(&person).await;
+                odd_comments(&person).await;
                 // This changes the stored zone, so it comes last.
                 saved_zone(&person).await;
             }
@@ -310,4 +312,35 @@ async fn assistant(person: &Person<'_>) {
         .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
     let told = request.send().await.unwrap().text().await.unwrap();
     assert!(told.contains("2026-07-02T00:30:00.000+02:00"), "{told}");
+}
+
+/// A cursor for the year 0 is as wrong as any other that no list gave. A comment with a
+/// date that no cursor can name is still shown.
+async fn odd_comments(person: &Person<'_>) {
+    let workout = "0dd40000-0000-4000-8000-000000000001";
+    let book = "book:0dd40000-0000-4000-8000-000000000004:finished";
+    let after = |year: &str| {
+        let position = json!(["comments", format!("{year}-06-01T12:00:00.000Z"), workout]);
+        URL_SAFE_NO_PAD.encode(position.to_string())
+    };
+    for [app, web] in [
+        [
+            format!("posts/workout:{workout}/comments"),
+            format!("activities/{workout}/comments"),
+        ],
+        [
+            format!("posts/{book}/comments"),
+            format!("feed/updates/{book}/comments"),
+        ],
+    ] {
+        for (way, path, list) in [(Way::App, &app, "items"), (Way::Web, &web, "comments")] {
+            let page = body(person.get(way, path), 200).await;
+            assert_eq!(page[list].as_array().unwrap().len(), 2, "{path}");
+            assert_eq!(page[list][0]["body"], "Far");
+        }
+        let page = |year| person.get(Way::App, &format!("{app}?cursor={}", after(year)));
+        assert_eq!(body(page("0001"), 200).await["items"], json!([]));
+        let no = body(page("0000"), 422).await;
+        assert_eq!(no["error"]["issues"][0]["path"], "cursor");
+    }
 }

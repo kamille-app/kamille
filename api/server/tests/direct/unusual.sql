@@ -54,3 +54,18 @@ INSERT INTO public.task_projects(id,user_id,name,is_inbox,created_at,updated_at)
  VALUES('0dd30000-0000-4000-8000-000000000001','odd-cet','Inbox',true,now(),now());
 INSERT INTO public.tasks(id,user_id,project_id,content,checked,completed_at,created_at,updated_at)
  VALUES('0dd30000-0000-4000-8000-000000000002','odd-cet','0dd30000-0000-4000-8000-000000000001','Late task',true,'2026-07-01 22:30','2026-06-30','2026-07-01 22:30');
+-- Comments from a year that no cursor can name, below a workout and below a book.
+INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,start_time,created_at,updated_at)
+ VALUES('0dd40000-0000-4000-8000-000000000001','odd-oslo','manual','walk','Walk','private','active','2026-08-01 10:00',now(),now());
+INSERT INTO public.activity_comments(activity_id,user_id,body,created_at,updated_at) VALUES
+ ('0dd40000-0000-4000-8000-000000000001','odd-oslo','Now',now(),now()),
+ ('0dd40000-0000-4000-8000-000000000001','odd-oslo','Far','10000-01-01','10000-01-01');
+INSERT INTO public.books(id,hardcover_book_id,title,authors,created_at,updated_at)
+ VALUES('0dd40000-0000-4000-8000-000000000002',1974531121,'Odd book','{"Ada Example"}',now(),now());
+INSERT INTO public.reading_entries(id,user_id,book_id,status,visibility,added_at,created_at,updated_at)
+ VALUES('0dd40000-0000-4000-8000-000000000003','odd-oslo','0dd40000-0000-4000-8000-000000000002','read','private',now(),now(),now());
+INSERT INTO public.reading_sessions(id,user_id,entry_id,started_on,finished_on,created_at,updated_at)
+ VALUES('0dd40000-0000-4000-8000-000000000004','odd-oslo','0dd40000-0000-4000-8000-000000000003','2026-03-02','2026-03-20',now(),now());
+INSERT INTO public.feed_update_comments(update_key,owner_id,user_id,body,created_at,updated_at)
+ SELECT 'book:0dd40000-0000-4000-8000-000000000004:finished','odd-oslo','odd-oslo',body,at,at
+ FROM (VALUES ('Now',now()::timestamp),('Far','10000-01-01')) c(body,at);
