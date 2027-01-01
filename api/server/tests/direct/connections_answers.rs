@@ -332,6 +332,13 @@ async fn work(
             minute += 1;
             let began = (newest + Duration::minutes(minute)).naive_utc();
             let status = if status == "lost" { "error" } else { status };
+            // A worker that starts first ends the run that was interrupted.
+            sqlx::query("UPDATE public.integration_sync_runs SET status='error',error='Sync interrupted',finished_at=$2,updated_at=$2 WHERE account_id=$1 AND status='running' AND started_at<(now() AT TIME ZONE 'UTC')-interval '15 minutes'")
+                .bind(account)
+                .bind(began)
+                .execute(&pool)
+                .await
+                .unwrap();
             sqlx::query("WITH job AS (DELETE FROM public.kamille_api_sync_jobs WHERE account_id=$1 RETURNING account_id) INSERT INTO public.integration_sync_runs(account_id,started_at,finished_at,status,trigger,error,stats,summary,created_at,updated_at) SELECT account_id,$2,CASE WHEN $3<>'running' THEN $2+interval '1 minute' END,$3,$4,$5,$6,$7,now(),now() FROM job")
                 .bind(account)
                 .bind(began)

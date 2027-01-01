@@ -2,7 +2,11 @@
 //! `DATABASE_PREPARED_STATEMENTS` yet. A query follows it through the helpers in
 //! `kamille_platform::database`. The list may only get shorter: take a file off when its
 //! last query is changed, and use the helpers in a new one.
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
 
 const NOT_YET: &[&str] = &[
     "server/src/identity/email.rs",
@@ -72,43 +76,60 @@ fn api() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
 }
 
-fn look(folder: &Path, found: &mut BTreeSet<String>) {
-    // These run only in tests.
-    const TESTS: [&str; 5] = [
-        "rehearsal.rs",
-        "consumers.rs",
-        "integration.rs",
-        "tests.rs",
-        "statements.rs",
-    ];
+/// The modules that a file has only for tests, as their paths without `.rs`.
+fn only_tests(file: &Path, source: &str) -> Vec<PathBuf> {
+    let folder = match file.file_stem().unwrap().to_str().unwrap() {
+        "mod" | "lib" | "main" => file.parent().unwrap().to_owned(),
+        _ => file.with_extension(""),
+    };
+    let lines: Vec<_> = source.lines().map(str::trim).collect();
+    let after = lines.windows(2).filter(|lines| {
+        let test = ["#[cfg(test)]", "#[cfg(all(test,"];
+        test.iter().any(|test| lines[0].starts_with(test))
+    });
+    let names = after.filter_map(|lines| lines[1].split_once("mod ")?.1.strip_suffix(';'));
+    names.map(|name| folder.join(name)).collect()
+}
+
+fn look(folder: &Path, files: &mut BTreeMap<PathBuf, String>) {
     for entry in fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
-        let name = path.file_name().unwrap().to_str().unwrap();
         if path.is_dir() {
-            if name != "tests" {
-                look(&path, found);
+            // Those beside `src` are tests too.
+            if !path.ends_with("tests") {
+                look(&path, files);
             }
-        } else if name.ends_with(".rs")
-            && !TESTS.contains(&name)
-            && forgets(&fs::read_to_string(&path).unwrap())
-        {
-            let path = path.strip_prefix(api()).unwrap();
-            found.insert(path.to_str().unwrap().replace('\\', "/"));
+        } else if path.extension().is_some_and(|end| end == "rs") {
+            let source = fs::read_to_string(&path).unwrap();
+            files.insert(path, source);
         }
     }
 }
 
 #[test]
 fn no_more_files_forget_the_setting_for_prepared_statements() {
-    let mut found = BTreeSet::new();
+    let mut files = BTreeMap::new();
     for folder in [
         "crates",
         "server/src/identity",
         "server/src/jobs",
         "server/src/public/nutrition_routes/providers/pictures",
     ] {
-        look(&api().join(folder), &mut found);
+        look(&api().join(folder), &mut files);
     }
+    let tests: Vec<_> = files
+        .iter()
+        .flat_map(|(file, source)| only_tests(file, source))
+        .collect();
+    let found: BTreeSet<_> = files
+        .iter()
+        .filter(|(file, source)| {
+            let module = file.with_extension("");
+            forgets(source) && !tests.iter().any(|test| module.starts_with(test))
+        })
+        .map(|(file, _)| file.strip_prefix(api()).unwrap().to_str().unwrap())
+        .map(|file| file.replace('\\', "/"))
+        .collect();
     let known = NOT_YET.iter().map(|file| (*file).to_owned()).collect();
     let new: Vec<_> = found.difference(&known).collect();
     assert!(new.is_empty(), "use kamille_platform::database in {new:#?}");
