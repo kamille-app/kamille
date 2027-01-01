@@ -133,6 +133,8 @@ pub(crate) fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
     frames.then_some(result)
 }
 
+// A WebP made from pixels must not be lossy-encoded again when hiding it.
+// Reject a metadata chunk, inconsistent lengths, or any trailing bytes.
 fn pixels_only(bytes: &[u8]) -> bool {
     if bytes.get(..4) != Some(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
         return false;

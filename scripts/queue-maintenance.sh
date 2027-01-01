@@ -472,7 +472,8 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND sum(count)=4 FROM public.github_activity WHERE kind='commit' AND user_id='gh');
  ASSERT EXISTS(SELECT FROM public.github_activity WHERE repo_id='private' AND count=2);
  ASSERT EXISTS(SELECT FROM public.integration_sync_state WHERE cursor->>'backfillDoneAt' IS NOT NULL AND last_status='ok');
- ASSERT (SELECT count(*)=3 AND bool_and(status='ok') FROM public.integration_sync_runs);
+ ASSERT (SELECT count(*)=3 AND bool_and(r.status='ok') FROM public.integration_sync_runs r
+   JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id='gh');
  ASSERT EXISTS(SELECT FROM public.integration_sync_runs WHERE trigger='manual' AND stats ? 'retryAt');
 END $test$;
 SQL
