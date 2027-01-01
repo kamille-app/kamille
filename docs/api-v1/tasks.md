@@ -231,19 +231,23 @@ not answer, it sends the new tasks and the completions of repeating tasks once m
 skips what it already has. Kamille first looks at what Todoist has for those repeating tasks: one
 that was completed or moved there in the meantime is not completed again.
 
-**A project, section or parent task that was deleted in Kamille** comes back when a task was added
-to it in Todoist after that. What was added before goes with it. When it was moved in Kamille, the
-new task goes along.
+**A project, section or parent task that was deleted in Kamille** comes back when a task in it was
+added or changed in Todoist after that, or when a task from elsewhere was moved into it. Only such
+tasks come back with it. Its other tasks stay deleted in Kamille, and are then deleted in Todoist
+too. When it was moved in Kamille, a new task goes along.
 
 **When a change could not be sent for about two weeks**, for example because Todoist was not
 reachable, Kamille first reads what Todoist has and compares the two field by field. What was
 changed later stays, here or there, and is sent if Todoist does not have it. New tasks and
 completions that did arrive are not sent twice. A task that was deleted in Kamille and changed in
-Todoist after that comes back, as a new task. A change that gave way, or that Todoist does not
-accept, is listed in the
-[sync history](connections.md#get-apiv1connectionssyncsserviceincludelimitcursor) as
-"1 task couldn't be sent to Todoist". One that Todoist does not accept stays in Kamille. It is tried
-three times, and again when it is changed or with "Sync now".
+Todoist after that comes back, as a new task without its subtasks.
+
+**What could not be sent** is in the
+[sync history](connections.md#get-apiv1connectionssyncsserviceincludelimitcursor), such as
+"1 task couldn't be sent to Todoist": a change that waited those two weeks and then gave way to a
+later one in Todoist, and one that Todoist does not accept. Any other change that gives way to a
+later one is not listed. A change that Todoist does not accept stays in Kamille. It is tried three
+times, and again when it is changed or with "Sync now".
 
 ### Not here
 

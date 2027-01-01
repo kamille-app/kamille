@@ -160,7 +160,10 @@ async fn answer(
         service.seen.push(Value::Null);
         let mut data = std::mem::take(&mut service.news);
         if form["sync_token"] == "*" {
+            // A full read has only the open tasks.
             data = service.all.clone();
+            let items = data["items"].as_array_mut().unwrap();
+            items.retain(|item| item["checked"] != true && item["is_deleted"] != true);
         }
         if data.is_null() {
             data = json!({"full_sync":false});
@@ -218,7 +221,7 @@ impl Account {
         // Everything is the same on both sides.
         account.service.lock().unwrap().all = json!({"full_sync":true,"user":{"id":300},
  "projects":[{"id":"in","inbox_project":true,"name":"Inbox"},{"id":"shed","name":"Shed"}],"sections":[],"labels":[],"filters":[],"notes":[],"view_options":[],
- "items":[{"id":"4","content":"Rake","project_id":"shed"},{"id":"1","content":"One","project_id":"in"},{"id":"2","content":"Two","project_id":"in"},
+ "items":[{"id":"4","content":"Rake","project_id":"shed"},{"id":"8","content":"Mail","project_id":"in"},{"id":"9","content":"Junk","project_id":"in"},{"id":"1","content":"One","project_id":"in"},{"id":"2","content":"Two","project_id":"in"},
  {"id":"3","content":"Water","project_id":"in","due":{"date":"2026-12-01","string":"every day","is_recurring":true}}]});
         assert!(account.sync().await.is_ok());
         assert_eq!(account.seen(), [Value::Null]);
@@ -334,6 +337,8 @@ async fn todoist_old_changes() {
     assert_eq!(
         late.value(tasks).await,
         json!([
+            "Junk",
+            "Mail",
             "One here",
             "Paint",
             "Plant",
@@ -426,7 +431,9 @@ async fn todoist_old_changes_and_newer_ones() {
  {"id":"3","content":"Water","project_id":"in","updated_at":arrived,"due":{"date":"2026-12-03","string":"every day","is_recurring":true}},
  {"id":"5","content":"Call","project_id":"in","parent_id":"2","updated_at":arrived},
  {"id":"6","content":"Call","project_id":"in","parent_id":"1","updated_at":arrived},
- {"id":"7","content":"Shovel","project_id":"shed","updated_at":later}]);
+ {"id":"7","content":"Shovel","project_id":"shed","updated_at":later},
+ {"id":"8","content":"Mail","project_id":"in","checked":true,"completed_at":later,"updated_at":later},
+ {"id":"9","is_deleted":true}]);
         service.news = json!({"full_sync":false,"items":items});
         // The project did not change, so only a full read has it.
         service.all["items"] = items;
@@ -463,4 +470,28 @@ async fn todoist_old_changes_and_newer_ones() {
     // Both sides are the same now.
     assert_eq!(account.sync().await.unwrap()["pushed"], 0);
     assert_eq!(account.seen(), [Value::Null]);
+}
+
+/// Reading the same again leaves every stored row as it is.
+#[tokio::test]
+#[ignore = "temporary test database and local provider only"]
+async fn todoist_old_changes_without_any() {
+    let account = Account::new("td-same").await;
+    let rows = "SELECT jsonb_agg(concat_ws(' ',name,id,version,mark) ORDER BY name,id) FROM (SELECT 'task' AS name,id,version,xmin::text AS mark,user_id FROM public.tasks UNION ALL SELECT 'project',id,version,xmin::text,user_id FROM public.task_projects UNION ALL SELECT 'link',id,local_version,xmin::text,user_id FROM public.todoist_links) all_rows WHERE user_id=$1";
+    let changes = "SELECT to_jsonb(revision) FROM public.task_changes WHERE user_id=$1";
+    let before = account.value(rows).await;
+    assert_eq!(array(&before).len(), 6 + 2 + 8);
+    let revision = account.value(changes).await;
+    {
+        let mut service = account.service.lock().unwrap();
+        service.news = json!({"full_sync":false,"items":service.all["items"],"projects":service.all["projects"]});
+    }
+    let nothing = json!({"inserted":0,"updated":0,"deleted":0,"pushed":0,"pushFailed":0});
+    assert_eq!(account.sync().await.unwrap(), nothing);
+    assert_eq!(account.value(rows).await, before);
+    assert_eq!(account.value(changes).await, revision);
+    account.sql("UPDATE public.integration_sync_state SET cursor=cursor-'syncToken' WHERE account_id=(SELECT id FROM public.integration_accounts WHERE user_id=$1)").await;
+    assert_eq!(account.sync().await.unwrap(), nothing);
+    assert_eq!(account.value(rows).await, before);
+    assert_eq!(account.seen(), [Value::Null, Value::Null]);
 }

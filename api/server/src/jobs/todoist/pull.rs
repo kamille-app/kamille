@@ -51,6 +51,7 @@ struct Place {
     section: Option<String>,
     parent: Option<String>,
 }
+type Key = (&'static str, String);
 struct Plan<'a> {
     data: &'a Value,
     /// The items here before the pull, and where each is during it.
@@ -58,10 +59,14 @@ struct Plan<'a> {
     places: HashMap<String, Place>,
     /// The id here of an item of Todoist, and the other way round. One that
     /// Todoist does not have goes by its own.
-    links: HashMap<(&'static str, String), String>,
+    links: HashMap<Key, String>,
     refs: HashMap<String, String>,
-    /// Items that go with what they belong to, which was deleted here.
-    left: HashSet<(&'static str, String)>,
+    /// What was deleted here, or would go with that, and has to stay. `missing` is
+    /// what this attempt found in addition.
+    back: &'a HashSet<Key>,
+    missing: HashSet<Key>,
+    /// Unknown items that go with what was deleted here, and when that was.
+    left: HashMap<Key, Option<DateTime<Utc>>>,
     edits: Vec<Value>,
 }
 fn list(kind: &str) -> &'static str {
@@ -74,14 +79,16 @@ fn list(kind: &str) -> &'static str {
     }
 }
 impl<'a> Plan<'a> {
-    fn new(rows: &'a [Value], data: &'a Value) -> Result<Self, ()> {
+    fn new(rows: &'a [Value], data: &'a Value, back: &'a HashSet<Key>) -> Result<Self, ()> {
         let mut plan = Self {
             data,
             rows: HashMap::new(),
             places: HashMap::new(),
             links: HashMap::new(),
             refs: HashMap::new(),
-            left: HashSet::new(),
+            back,
+            missing: HashSet::new(),
+            left: HashMap::new(),
             edits: vec![],
         };
         for row in rows {
@@ -119,50 +126,57 @@ impl<'a> Plan<'a> {
         let row = self.rows.get(id)?;
         (!row["deleted_at"].is_null()).then_some(*row)
     }
-    /// Todoist's place. What was deleted of it here comes back for a later change,
-    /// or with `force` for any. None when the item goes with what was deleted.
+    /// The items that this one belongs to at Todoist.
+    fn belongs(kind: &'static str, incoming: &Value) -> [Option<Key>; 3] {
+        [
+            ("project", "projectId"),
+            ("section", "sectionId"),
+            (kind, "parentId"),
+        ]
+        .map(|(kind, field)| Some((kind, remote_id(&incoming[field])?)))
+    }
+    /// Todoist's place, or the time of the last deletion here that takes it away.
+    /// What was added or changed after that stays, and with `force` everything.
+    /// Then the next attempt has to keep the place.
     fn place(
         &mut self,
         kind: &'static str,
         raw: &Value,
         incoming: &Value,
         force: bool,
-    ) -> Result<Option<Place>, ()> {
-        let belongs = [
-            ("project", &incoming["projectId"]),
-            ("section", &incoming["sectionId"]),
-            (kind, &incoming["parentId"]),
-        ];
-        let belongs = belongs.map(|(kind, id)| remote_id(id).map(|id| (kind, id)));
-        let time = instant(&raw["updated_at"]).or_else(|| instant(&raw["added_at"]));
+    ) -> Result<Result<Place, Option<DateTime<Utc>>>, ()> {
+        let belongs = Self::belongs(kind, incoming);
+        let mut gone = HashMap::new();
         for key in belongs.iter().flatten() {
-            if self.left.contains(key) {
-                return Ok(None);
-            }
-            let id = self.links.get(key).ok_or(())?;
-            if let Some(row) = self.deleted(id)
-                && !force
-                && time.is_some()
-                && time <= instant(&row["deleted_at"])
-            {
-                return Ok(None);
+            if let Some(at) = self.left.get(key) {
+                gone.insert(key.clone(), *at);
+            } else if let Some(row) = self.deleted(self.links.get(key).ok_or(())?) {
+                gone.insert(key.clone(), instant(&row["deleted_at"]));
             }
         }
-        for (kind, remote) in belongs.iter().flatten() {
-            if self
-                .deleted(&self.links[&(*kind, remote.clone())])
-                .is_some()
-                && !self.restore(kind, remote, true)?
-            {
-                return Ok(None);
+        if !gone.is_empty() {
+            let time = instant(&raw["updated_at"]).or_else(|| instant(&raw["added_at"]));
+            let last = gone.values().max().copied().flatten();
+            if force || time.is_none() || time > last {
+                self.missing.extend(gone.into_keys());
             }
+            return Ok(Err(last));
         }
         let [project, section, parent] = belongs.map(|key| key.map(|key| self.links[&key].clone()));
-        Ok(Some(Place {
+        Ok(Ok(Place {
             project,
             section,
             parent,
         }))
+    }
+    /// Whether this is in something at Todoist that was deleted here.
+    fn leaves(&self, kind: &'static str, incoming: &Value) -> bool {
+        Self::belongs(kind, incoming).iter().flatten().any(|key| {
+            let deleted = |id: &String| self.deleted(id).is_some();
+            self.back.contains(key)
+                || self.left.contains_key(key)
+                || self.links.get(key).is_some_and(deleted)
+        })
     }
     /// A change here may have moved what the item belongs to. It goes along,
     /// because a section and a parent are always in the same project.
@@ -215,43 +229,46 @@ impl<'a> Plan<'a> {
         self.places.insert(id.to_owned(), place);
     }
     /// Keep an item that was deleted here. It comes back as a new one, because the
-    /// deleted one stays deleted. False when Todoist does not show it.
-    fn restore(&mut self, kind: &'static str, remote: &str, force: bool) -> Result<bool, ()> {
-        let raw = array(&self.data[list(kind)])
-            .iter()
-            .find(|raw| remote_id(&raw["id"]).as_deref() == Some(remote));
-        let Some(raw) = raw.filter(|raw| raw["is_deleted"] != true) else {
-            // Only a full read has the items without a change.
-            return if self.data["full_sync"] == true {
-                Ok(false)
-            } else {
-                Err(())
-            };
-        };
-        let incoming = state::remote(kind, raw)?;
-        let row = self.rows[self.links[&(kind, remote.to_owned())].as_str()];
-        let Some(place) = self.place(kind, raw, &incoming, force)? else {
-            return Ok(false);
+    /// deleted one stays deleted.
+    fn restore(&mut self, key: &Key, row: &Value, raw: &Value, incoming: &Value) -> Result<(), ()> {
+        let (kind, remote) = key;
+        // Only a full read has all that is in it.
+        if self.data["full_sync"] != true {
+            return Err(());
+        }
+        let Ok(place) = self.place(kind, raw, incoming, self.back.contains(key))? else {
+            return Ok(());
         };
         self.edits.push(json!({"kind":kind,"id":row["id"],"action":"drop","remote":remote,"version":row["version"]}));
         let id = Uuid::new_v4().to_string();
         self.link(kind, remote, &id);
-        self.save(
-            kind,
-            &id,
-            remote,
-            &incoming,
-            raw,
-            &Value::Null,
-            place,
-            false,
-        );
-        Ok(true)
+        self.save(kind, &id, remote, incoming, raw, &Value::Null, place, false);
+        Ok(())
     }
 }
+/// What was deleted here stays when something in it was added or changed later at
+/// Todoist. That can be far below, so this plans again until nothing is missing.
 pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Value>, ()> {
+    let mut back = HashSet::new();
+    loop {
+        let (edits, missing) = attempt(rows, data, batch, &back)?;
+        if missing.is_subset(&back) {
+            return Ok(edits);
+        }
+        if data["full_sync"] != true {
+            return Err(());
+        }
+        back.extend(missing);
+    }
+}
+fn attempt(
+    rows: &[Value],
+    data: &Value,
+    batch: &Value,
+    back: &HashSet<Key>,
+) -> Result<(Vec<Value>, HashSet<Key>), ()> {
     let mut old = old::Old::new(batch);
-    let mut plan = Plan::new(rows, data)?;
+    let mut plan = Plan::new(rows, data, back)?;
     let mut deletes = vec![];
     let mut claimed = HashSet::new();
     for kind in KINDS {
@@ -294,8 +311,8 @@ pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Va
                 })
                 .unwrap_or(&Value::Null);
             if !local["deleted_at"].is_null() {
-                if old.outlives(kind, local, raw, &incoming) {
-                    plan.restore(kind, &remote, false)?;
+                if back.contains(&key) || old.outlives(kind, local, raw, &incoming) {
+                    plan.restore(&key, local, raw, &incoming)?;
                 }
                 continue;
             }
@@ -305,6 +322,11 @@ pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Va
             claimed.insert(lid.clone());
             plan.link(kind, &remote, &lid);
             let write = old.write(kind, local);
+            // Todoist's version is what the next push compares with.
+            let ack = |synced: &Value| {
+                json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":incoming,
+ "version":0,"at":instant(&raw["updated_at"]),"syncedAt":synced})
+            };
             let settled = if let Some(write) = write {
                 old.linked(write, &remote);
                 let now = state::local(kind, local, &plan.refs)?;
@@ -312,13 +334,15 @@ pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Va
             } else if take(local, raw, &incoming) {
                 None
             } else {
+                // It is somewhere else here. The push takes it there, before what
+                // it is in at Todoist is deleted.
+                if local["before"] != incoming && plan.leaves(kind, &incoming) {
+                    plan.edits.push(ack(&local["synced"]));
+                }
                 continue;
             };
-            // Todoist's version is what the next push compares with.
-            let rest = settled.as_ref().filter(|s| s.keeps).map(|s| {
-                json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":incoming,
- "version":0,"at":instant(&raw["updated_at"]),"syncedAt":s.synced})
-            });
+            let rest = settled.as_ref().filter(|s| s.keeps);
+            let rest = rest.map(|s| ack(&s.synced));
             if let Some(settled) = &settled
                 && settled.keeps
                 && !settled.takes
@@ -328,14 +352,25 @@ pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Va
             }
             let stays = settled.as_ref().is_some_and(|s| s.stays);
             let place = if stays {
-                Some(plan.places[&lid].clone())
+                Ok(plan.places[&lid].clone())
             } else {
-                plan.place(kind, raw, &incoming, !local.is_null())?
+                plan.place(
+                    kind,
+                    raw,
+                    &incoming,
+                    !local.is_null() || back.contains(&key),
+                )?
             };
-            let Some(place) = place else {
-                plan.links.remove(&key);
-                plan.left.insert(key);
-                continue;
+            let place = match place {
+                Ok(place) => place,
+                Err(at) if local.is_null() => {
+                    plan.left.insert(key, at);
+                    continue;
+                }
+                Err(_) => {
+                    plan.edits.push(ack(&local["synced"]));
+                    continue;
+                }
             };
             let mut raw = raw.clone();
             let (state, lost) = match &settled {
@@ -371,7 +406,7 @@ pub(super) fn plan(rows: &[Value], data: &Value, batch: &Value) -> Result<Vec<Va
         }
     }
     plan.edits.extend(deletes.into_iter().rev());
-    Ok(plan.edits)
+    Ok((plan.edits, plan.missing))
 }
 fn checkpoint(cursor: &Value, data: &Value) -> Result<Value, ()> {
     let mut next = cursor.clone();
@@ -407,6 +442,20 @@ fn checkpoint(cursor: &Value, data: &Value) -> Result<Value, ()> {
     }
     Ok(next)
 }
+/// A full read does not have to show what was completed or deleted. The read before
+/// it did. Going on from that one also reads again what changed between the two.
+pub(super) fn add_missing(full: &mut Value, first: &Value) {
+    let name = |raw: &Value| json!([remote_id(&raw["id"]), raw["view_type"], raw["object_id"]]);
+    full["sync_token"] = first["sync_token"].clone();
+    for list in KINDS.map(list).into_iter().chain(["notes", "view_options"]) {
+        let Some(all) = full.get_mut(list).and_then(Value::as_array_mut) else {
+            continue;
+        };
+        let known = all.iter().map(name).collect::<HashSet<_>>();
+        let more = array(&first[list]).iter().cloned();
+        all.extend(more.filter(|raw| !known.contains(&name(raw))));
+    }
+}
 impl Run<'_> {
     pub(super) async fn pull(&mut self) -> Result<(), ()> {
         let complete = ["notesSynced", "filtersSynced", "viewOptionsSynced"]
@@ -418,6 +467,7 @@ impl Run<'_> {
             "*"
         };
         let mut data = self.read(token).await?;
+        let mut first = (data["full_sync"] != true).then(|| data.clone());
         for round in 0..2 {
             if let Some(items) = data["items"].as_array_mut() {
                 for raw in items {
@@ -440,6 +490,9 @@ impl Run<'_> {
                 Err(()) if round == 0 && data["full_sync"] != true => {
                     tx.rollback().await.map_err(|_| ())?;
                     data = self.read("*").await?;
+                    if let Some(first) = first.take() {
+                        add_missing(&mut data, &first);
+                    }
                     continue;
                 }
                 _ => return Err(()),

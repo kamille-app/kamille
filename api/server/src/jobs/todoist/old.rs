@@ -43,13 +43,17 @@ pub(super) struct Settled {
 
 impl<'a> Old<'a> {
     pub(super) fn new(batch: &'a Value) -> Self {
+        // Only new items have a name that Todoist does not know.
+        let names = array(&batch["commands"]).iter();
+        let names = names.filter_map(|cmd| text(&cmd["temp_id"]));
+        let names = names.collect::<HashSet<_>>();
         let mut ids = HashMap::new();
         let mut writes = HashMap::new();
         for write in array(&batch["writes"]) {
             let (Some(kind), Some(local)) = (text(&write["kind"]), text(&write["localId"])) else {
                 continue;
             };
-            if let Some(name) = text(&write["remoteRef"]) {
+            if let Some(name) = text(&write["remoteRef"]).filter(|name| names.contains(name)) {
                 ids.insert(name.to_owned(), local.to_owned());
             }
             if !array(&write["requires"]).is_empty() {
@@ -223,6 +227,7 @@ mod tests {
     }
     fn group(kind: &str, id: &str, more: Value) -> Value {
         let mut group = json!({"kind":kind,"id":id,"version":1,"linked":1,"remote":format!("r-{id}"),"name":id,
+ "color":"charcoal","view_style":"list","is_favorite":false,"is_collapsed":false,
  "updated_at":"2026-11-01T12:00:00"});
         merge(&mut group, more);
         group["before"] = state(&group);
@@ -255,13 +260,17 @@ mod tests {
     fn batch(rows: &[&Value]) -> Value {
         let writes = rows.iter().map(|row| {
             let create = row["remote"].is_null();
-            json!({"kind":row["kind"],"localId":row["id"],"remoteRef":if create{json!(format!("temp-{}",row["id"]))}else{row["remote"].clone()},
+            json!({"kind":row["kind"],"localId":row["id"],"remoteRef":if create{json!(format!("temp-{}",text(&row["id"]).unwrap()))}else{row["remote"].clone()},
  "localVersion":row["version"],"remoteState":if row["deleted_at"].is_null(){state(row)}else{Value::Null},"requires":["u"],
  "drop":!row["deleted_at"].is_null(),"syncedAt":text(&row["waiting"]).unwrap_or(SENT)})
         });
         let closes = rows.iter().filter(|row| !row["waiting"].is_null());
         let closes = closes.map(|row| json!({"type":"item_close","args":{"id":row["remote"]}}));
-        json!({"plannedAt":SENT,"writes":writes.collect::<Vec<_>>(),"commands":closes.collect::<Vec<_>>()})
+        let adds = rows.iter().filter(|row| row["remote"].is_null());
+        let adds = adds.map(
+            |row| json!({"type":"item_add","temp_id":format!("temp-{}",text(&row["id"]).unwrap())}),
+        );
+        json!({"plannedAt":SENT,"writes":writes.collect::<Vec<_>>(),"commands":closes.chain(adds).collect::<Vec<_>>()})
     }
     fn item(id: &str, content: &str, at: &str, more: Value) -> Value {
         let mut item = json!({"id":id,"content":content,"project_id":"r-home","updated_at":at});
@@ -401,6 +410,40 @@ mod tests {
         assert_eq!(result.row("shed")["remote"], "p");
         assert_eq!(result.row("a")["remote"], "1");
         assert!(result.sent.is_empty());
+        assert_eq!(result.rows.len(), 8);
+    }
+    #[test]
+    fn a_new_item_is_joined_beside_a_change_of_its_place() {
+        // The section was only folded, which has no command. The parent was refused.
+        let section = groups().remove(2);
+        let parent = linked(
+            row("first", "first"),
+            "r-first",
+            json!({"section_id":"one","content":"Refused"}),
+        );
+        let mut task = row("a", "Call");
+        task["section_id"] = json!("one");
+        let mut below = row("b", "Dial");
+        below["section_id"] = json!("one");
+        below["parent_task_id"] = json!("first");
+        let mut sent = batch(&[&section, &parent, &task, &below]);
+        sent["writes"][0]["requires"] = json!([]);
+        let mut rows = with(&[&task, &below]);
+        rows[4] = parent;
+        let place = json!({"section_id":"r-one"});
+        let there = items(&[
+            item("1", "Call", ARRIVED, place.clone()),
+            item(
+                "2",
+                "Dial",
+                ARRIVED,
+                json!({"section_id":"r-one","parent_id":"r-first"}),
+            ),
+        ]);
+        let result = read(rows, &sent, there);
+        assert_eq!(result.row("a")["remote"], "1");
+        assert_eq!(result.row("b")["remote"], "2");
+        assert!(!result.kinds().contains(&"item_add"));
         assert_eq!(result.rows.len(), 8);
     }
     #[test]
@@ -568,8 +611,9 @@ mod tests {
         );
         let sent = batch(&[&here]);
         let sync = |content, at, sent: &Value| {
-            let there = item("r", content, at, json!({}));
-            read(with(&[&here]), sent, items(&[there]))
+            let mut there = items(&[item("r", content, at, json!({}))]);
+            there["full_sync"] = json!(true);
+            read(with(&[&here]), sent, there)
         };
         let result = sync("There", LATER, &sent);
         let back = result.rows.iter().find(|row| row["remote"] == "r").unwrap();
@@ -585,61 +629,227 @@ mod tests {
             assert_eq!(sync(content, at, sent).kinds(), ["item_delete"]);
         }
     }
-    #[test]
-    fn a_deleted_project_does_not_stop_the_sync() {
-        let mut rows = groups();
-        for row in &mut rows[1..4] {
-            row["deleted_at"] = json!("2026-12-03T12:00:00");
-            row["version"] = json!(2);
+    /// What Todoist has after these commands.
+    fn there(data: &Value, sent: &[(String, Value)]) -> Vec<(String, Value)> {
+        let mut all = vec![];
+        for (kind, list) in [
+            ("project", "projects"),
+            ("section", "sections"),
+            ("item", "items"),
+        ] {
+            for raw in array(&data[list]) {
+                all.push((format!("{kind} {}", text(&raw["id"]).unwrap()), raw.clone()));
+            }
         }
-        let there = |at, place| item("new", "New", at, place);
+        for (command, args) in sent {
+            let (kind, op) = command.split_once('_').unwrap();
+            let name = format!("{kind} {}", text(&args["id"]).unwrap());
+            if op == "move" {
+                let item = &mut all.iter_mut().find(|(other, _)| *other == name).unwrap().1;
+                for key in ["project_id", "section_id", "parent_id"] {
+                    item[key] = args[key].clone();
+                }
+            }
+            assert!(matches!(op, "move" | "delete"), "{command}");
+            let mut gone = vec![name];
+            while op == "delete"
+                && let Some(next) = gone.pop()
+            {
+                let inside = |(_, raw): &&(String, Value)| {
+                    [
+                        ("project", "project_id"),
+                        ("section", "section_id"),
+                        ("item", "parent_id"),
+                    ]
+                    .iter()
+                    .any(|(kind, key)| {
+                        text(&raw[key]).is_some_and(|id| next == format!("{kind} {id}"))
+                    })
+                };
+                gone.extend(all.iter().filter(inside).map(|(name, _)| name.clone()));
+                all.retain(|(name, _)| *name != next);
+            }
+        }
+        all
+    }
+    fn here(result: &Result) -> Vec<String> {
+        let live = result.rows.iter().filter(|row| row["deleted_at"].is_null());
+        let mut names: Vec<_> = live
+            .map(|row| {
+                let kind = text(&row["kind"]).unwrap().replace("task", "item");
+                format!("{kind} {}", text(&row["remote"]).unwrap())
+            })
+            .collect();
+        names.sort();
+        names
+    }
+    #[test]
+    fn a_deletion_takes_nothing_that_came_later() {
+        // A project with a section and a task in each was deleted here. Todoist has a
+        // task, one below it, one beside it, and one from here that was moved there.
+        const DELETED: &str = "2026-12-03T12:00:00";
+        let mut rows = groups();
+        rows.push(group("section", "bed", json!({"project_id":"garden"})));
+        rows.push(linked(row("old", "old"), "r-old", json!({"linked":2})));
+        rows.push(linked(
+            row("older", "older"),
+            "r-older",
+            json!({"linked":2}),
+        ));
+        for (at, section) in [(1, None), (6, None), (7, None), (8, Some("bed"))] {
+            let row = &mut rows[at];
+            if at > 6 {
+                row["project_id"] = json!("garden");
+                row["section_id"] = json!(section);
+                row["before"]["projectId"] = json!("r-garden");
+            }
+            merge(row, json!({"deleted_at":DELETED,"version":3}));
+        }
+        let places = [
+            json!({}),
+            json!({"section_id":"r-bed"}),
+            json!({"parent_id":"r-old"}),
+            json!({"parent_id":"r-older","section_id":"r-bed"}),
+        ];
+        let mut tried = 0;
+        for place in &places {
+            for times in 0..16 {
+                let at = |bit: u32| {
+                    if times >> bit & 1 == 1 {
+                        LATER
+                    } else {
+                        ARRIVED
+                    }
+                };
+                let inside = |mut place: Value| {
+                    place["project_id"] = json!("r-garden");
+                    place
+                };
+                let mut below = inside(place.clone());
+                below["parent_id"] = json!("new");
+                let mut last = below.clone();
+                last["parent_id"] = json!("below");
+                let mut all = vec![
+                    item("r-second", "second", "2026-11-01T12:00:00Z", json!({})),
+                    item("r-old", "old", "2026-11-01T12:00:00Z", inside(json!({}))),
+                    item(
+                        "r-older",
+                        "older",
+                        "2026-11-01T12:00:00Z",
+                        inside(json!({"section_id":"r-bed"})),
+                    ),
+                    item("new", "New", at(0), inside(place.clone())),
+                    item("below", "Below", at(1), below),
+                    item("r-first", "first", at(2), last),
+                    item("beside", "Beside", at(3), inside(json!({}))),
+                ];
+                for turn in 0..all.len() {
+                    all.rotate_left(1);
+                    // The task from here was changed here too, before or after.
+                    for changed in [None, Some("2026-12-02T12:00:00"), Some(LAST)] {
+                        let mut rows = rows.clone();
+                        if let Some(at) = changed {
+                            merge(&mut rows[4], json!({"version":3,"updated_at":at}));
+                        }
+                        let data = json!({"full_sync":true,"items":all,"projects":[{"id":"r-home","name":"home"},{"id":"r-garden","name":"garden"}],
+ "sections":[{"id":"r-one","name":"one","project_id":"r-home"},{"id":"r-two","name":"two","project_id":"r-home"},{"id":"r-bed","name":"bed","project_id":"r-garden"}]});
+                        let name = format!("{place} {times:b} {turn} {changed:?}");
+                        let result = read(rows, &Value::Null, data.clone());
+                        let there = there(&data, &result.sent);
+                        let mut names: Vec<_> =
+                            there.iter().map(|(name, _)| name.clone()).collect();
+                        names.sort();
+                        assert_eq!(here(&result), names, "{name}");
+                        let stays = |id: &str| names.contains(&format!("item {id}"));
+                        assert!(stays("r-first") && stays("r-second"), "{name}");
+                        for (bit, id) in [(0, "new"), (1, "below"), (3, "beside")] {
+                            assert!(at(bit) == ARRIVED || stays(id), "{id}: {name}");
+                        }
+                        // The same place on both sides.
+                        for row in result.rows.iter().filter(|row| row["kind"] == "task") {
+                            let Some((_, raw)) = there.iter().find(|(name, _)| {
+                                *name == format!("item {}", text(&row["remote"]).unwrap())
+                            }) else {
+                                continue;
+                            };
+                            let place = |key: &str| {
+                                text(&row[key]).map(|id| result.row(id)["remote"].clone())
+                            };
+                            // A move names only the closest.
+                            if !raw["parent_id"].is_null() || !raw["project_id"].is_null() {
+                                assert_eq!(
+                                    json!(place("parent_task_id")),
+                                    raw["parent_id"],
+                                    "{name}"
+                                );
+                            }
+                            if !raw["project_id"].is_null() {
+                                assert_eq!(json!(place("project_id")), raw["project_id"], "{name}");
+                            }
+                        }
+                        tried += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(tried, 4 * 16 * 7 * 3);
+    }
+    #[test]
+    fn a_deleted_project_comes_back_only_from_a_full_read() {
+        let mut rows = groups();
+        merge(
+            &mut rows[1],
+            json!({"deleted_at":"2026-12-03T12:00:00","version":2}),
+        );
         let garden = json!({"project_id":"r-garden"});
-        // Added before the deletion: it goes with the project.
-        let early = items(&[
-            there(ARRIVED, garden.clone()),
-            item(
-                "below",
-                "Below",
-                ARRIVED,
-                json!({"project_id":"r-garden","parent_id":"new"}),
-            ),
-        ]);
+        let early = items(&[item("new", "New", ARRIVED, garden.clone())]);
         let result = read(rows.clone(), &Value::Null, early);
         assert_eq!(result.rows.len(), rows.len());
-        assert!(result.kinds().contains(&"project_delete"));
-
-        // Added later: the project stays. Only a full read can show it.
-        let mut late = items(&[there(LATER, garden)]);
-        assert!(pull::plan(&rows, &late, &Value::Null).is_err());
+        assert_eq!(result.kinds(), ["project_delete"]);
+        let mut late = items(&[item("new", "New", LATER, garden)]);
         late["projects"] = json!([{"id":"r-garden","name":"garden"}]);
-        let result = read(rows.clone(), &Value::Null, late);
-        assert_eq!(result.kinds(), ["section_delete", "section_delete"]);
-        let task = result
-            .rows
-            .iter()
-            .find(|row| row["remote"] == "new")
-            .unwrap();
-        let home = result.row(text(&task["project_id"]).unwrap());
-        assert_eq!(home["remote"], "r-garden");
-
-        // A task from here that was moved there is never given up.
-        let mut moved = items(&[item(
-            "r-first",
-            "first",
-            ARRIVED,
-            json!({"section_id":"r-one"}),
-        )]);
-        moved["sections"] = json!([{"id":"r-one","name":"one","project_id":"r-home"}]);
-        let result = read(rows.clone(), &Value::Null, moved);
-        let home = text(&result.row("first")["section_id"]).unwrap();
-        assert_eq!(result.row(home)["remote"], "r-one");
-        // A full read without the project, such as an archived one.
-        let mut without = items(&[there(LATER, json!({"project_id":"r-garden"}))]);
-        without["full_sync"] = json!(true);
+        assert!(pull::plan(&rows, &late, &Value::Null).is_err());
+        late["full_sync"] = json!(true);
+        assert!(
+            read(rows.clone(), &Value::Null, late.clone())
+                .sent
+                .is_empty()
+        );
+        // Todoist does not show the project. That does not stop the others.
+        late["projects"] = json!([]);
         assert_eq!(
-            read(rows.clone(), &Value::Null, without).rows.len(),
+            read(rows.clone(), &Value::Null, late).rows.len(),
             rows.len()
         );
+    }
+    #[test]
+    fn a_full_read_keeps_what_only_the_first_one_has() {
+        let first = json!({"sync_token":"first","items":[{"id":"1","checked":true},{"id":"2","is_deleted":true},{"id":"3","content":"Before"}],
+ "notes":[{"id":"n","is_deleted":true}],"view_options":[{"view_type":"today"}]});
+        let mut full = json!({"sync_token":"full","full_sync":true,"items":[{"id":"3","content":"After"}],"projects":[],"notes":[],
+ "view_options":[{"view_type":"today","sorted_by":"priority"}]});
+        pull::add_missing(&mut full, &first);
+        assert_eq!(
+            full,
+            json!({"sync_token":"first","full_sync":true,"projects":[],"notes":[{"id":"n","is_deleted":true}],
+ "items":[{"id":"3","content":"After"},{"id":"1","checked":true},{"id":"2","is_deleted":true}],"view_options":[{"view_type":"today","sorted_by":"priority"}]})
+        );
+    }
+    #[test]
+    fn a_sync_without_a_change_changes_nothing() {
+        let daily = daily(json!({}));
+        let rows = with(&[&daily]);
+        let mut water = item("r", "Daily", LATER, due("2026-12-01"));
+        water["child_order"] = json!(0);
+        let data = json!({"items":[item("r-first","first",LATER,json!({})),item("r-second","second",LATER,json!({})),water],
+ "projects":[{"id":"r-home","name":"home"},{"id":"r-garden","name":"garden"}],
+ "sections":[{"id":"r-one","name":"one","project_id":"r-home"},{"id":"r-two","name":"two","project_id":"r-home"}]});
+        for full in [false, true] {
+            let mut data = data.clone();
+            data["full_sync"] = json!(full);
+            assert!(pull::plan(&rows, &data, &Value::Null).unwrap().is_empty());
+            assert!(read(rows.clone(), &Value::Null, data).sent.is_empty());
+        }
     }
     #[test]
     fn a_moved_section_or_parent_does_not_stop_the_sync() {
