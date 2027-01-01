@@ -50,7 +50,7 @@ use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker
 use kamille_platform::{
     catalogue::Catalogue,
     files::Store,
-    jobs::{poll_problem, prune},
+    jobs::{poll_problem, prune, record_problem},
     settings,
 };
 use serde_json::{Value, json};
@@ -72,7 +72,7 @@ pub async fn notify_devices(item: &Value) {
         let q = schedules::connect("kamille-push", &conn)
             .await
             .map_err(|_| ())?;
-        social::alert(&q, item).await
+        push::alert(&q, item).await
     };
     if !matches!(
         tokio::time::timeout(Duration::from_secs(2), enqueue).await,
@@ -308,38 +308,13 @@ async fn report_failure(db: &PgPool, job: &Job, error: &bullmq::Error) {
     {
         return;
     }
-    record_problem(db, job.name()).await;
-}
-
-async fn record_problem(db: &PgPool, name: &str) {
+    let name = job.name();
     let safe = if schedules::listed(name) {
         name
     } else {
         "unknown"
     };
-    if !matches!(
-        tokio::time::timeout(
-            Duration::from_secs(2),
-            sqlx::query("SELECT public.kamille_worker_failed($1)")
-                .bind(safe)
-                .execute(db)
-        )
-        .await,
-        Ok(Ok(_))
-    ) {
-        tracing::warn!(job = safe, "could not record terminal failure");
-        return;
-    }
-    if !matches!(
-        tokio::time::timeout(
-            Duration::from_secs(10),
-            crate::identity::worker_alert(db, safe)
-        )
-        .await,
-        Ok(Ok(()))
-    ) {
-        tracing::warn!(job = safe, "could not confirm worker alert delivery");
-    }
+    record_problem(db, safe).await;
 }
 
 pub struct Runtime {

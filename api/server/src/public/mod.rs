@@ -13,7 +13,6 @@ mod features;
 mod files;
 #[cfg(test)]
 mod inventory;
-mod limits;
 mod mcp;
 mod media;
 mod network;
@@ -27,7 +26,6 @@ mod streak;
 mod uploads;
 mod week;
 use kamille_api::integration_key as crypto;
-pub(crate) use streak::account_day;
 
 // connections
 mod app_connections;
@@ -85,14 +83,14 @@ use axum::{
 };
 use kamille_api::identity::{CheckError, Identity, Session};
 use kamille_api::jobs::Runtime;
-pub(crate) use kamille_platform::request::Writer;
+pub(crate) use kamille_platform::{input::account_day, request::Writer};
 // Handlers reach these by their earlier paths.
 use kamille_platform::{
     contract::{self, Contract, Repeat},
     input::{self, self as effects},
+    limits::{Bucket, Limits},
     request::{AppSession, SignIn},
 };
-use limits::{Bucket, Limits};
 use sqlx::PgPool;
 use std::{
     net::SocketAddr,

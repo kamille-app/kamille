@@ -9,6 +9,7 @@ use crate::{
     core::{
         answers::{Start, Ticket},
         spotify::{Ask, Error, Grant, Result, Spotify, text},
+        sync::{Cursor, Progress},
     },
     outbound::{
         spotify::Api,
@@ -23,6 +24,7 @@ use kamille_platform::{
     settings,
 };
 use run::Run;
+use serde::de::IgnoredAny;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -130,11 +132,25 @@ pub async fn drain(db: &PgPool) -> std::result::Result<bool, ()> {
         return Ok(false);
     };
     if let (Some(account), Some(start)) = (asked.account, asked.grant) {
-        let (api, key) = configured().map_err(|_| ())?.ok_or(())?;
+        let Ok(Some((api, key))) = configured() else {
+            // The run is open already, and nothing else would end it soon.
+            let _ = give_up(db, account, start).await;
+            return Err(());
+        };
         // The run has stored how it ended.
         let _ = sync(db, &api, &key, account, start, true).await;
     }
     Ok(true)
+}
+
+/// Ends a run that could not do anything.
+async fn give_up(db: &PgPool, account: Uuid, start: Start) -> Result<()> {
+    let cursor = Cursor::of(start.cursor, now());
+    let mut report = Progress::new(cursor).report(Err(Error::Unavailable), false, now());
+    report["run"] = json!(start.run);
+    report["credential"] = json!(start.credential);
+    let ended: Option<IgnoredAny> = worker::call(db, account, "error", report).await?;
+    ended.map(|_| ()).ok_or(Error::Unavailable)
 }
 
 async fn sync(

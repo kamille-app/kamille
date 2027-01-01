@@ -19,6 +19,15 @@ use std::time::Duration;
 use tokio::time::Instant;
 use uuid::Uuid;
 
+/// How long the save of renewed tokens is tried again. The jobs share two connections to the
+/// database, and another job can keep each of them for 15 seconds.
+const SAVING: Duration = Duration::from_secs(if cfg!(feature = "queue-rehearsal") {
+    // The stored test has a save that never works, and should not take a minute longer.
+    9
+} else {
+    45
+});
+
 pub(super) struct Run<'a, S> {
     spotify: &'a S,
     db: &'a PgPool,
@@ -90,18 +99,36 @@ impl<'a, S: Spotify> Run<'a, S> {
             .ok_or(Error::Unavailable)?
             .to_owned())
     }
-    /// Saves renewed tokens, at the third try if need be. Spotify ends a refresh token when it
-    /// gives a new one. Without the new one the person would have to connect again.
+    /// Saves renewed tokens, and tries again while the database gives errors. Spotify may end a
+    /// refresh token when it gives a new one. Then the person would have to connect again if
+    /// the new one got lost.
     async fn save(&self, tokens: Value) -> Result<()> {
-        for _ in 0..2 {
-            let saved = self.try_step::<IgnoredAny>("renew", tokens.clone()).await;
-            if let Ok(saved) = saved {
-                // Nothing when the run has lost its turn. Trying again would not help.
-                return saved.map(|_| ()).ok_or(Error::Unavailable);
+        let end = Instant::now() + SAVING;
+        loop {
+            match self.try_save(&tokens).await {
+                Ok(true) => return Ok(()),
+                // Trying again would not help.
+                Ok(false) => return Err(Error::Unavailable),
+                Err(_) if Instant::now() < end => {
+                    tokio::time::sleep(Duration::from_secs(1)).await;
+                }
+                Err(error) => {
+                    tracing::warn!("Spotify sent a new token but it could not be saved");
+                    return Err(error);
+                }
             }
-            tokio::time::sleep(Duration::from_secs(1)).await;
         }
-        self.tell("renew", tokens).await
+    }
+    /// Whether the tokens are saved. They are not when another process has renewed them, or
+    /// when the run has lost its turn.
+    async fn try_save(&self, tokens: &Value) -> Result<bool> {
+        let saved: Option<IgnoredAny> = self.try_step("renew", tokens.clone()).await?;
+        if saved.is_some() {
+            return Ok(true);
+        }
+        // An earlier try may have saved them, and only its answer got lost.
+        let stored: Option<Tokens> = self.try_step("read", json!({})).await?;
+        Ok(stored.is_some_and(|stored| stored.iv.as_deref() == tokens["iv"].as_str()))
     }
     /// Asks Spotify for something. Once the time of the run counts, a scheduled one leaves
     /// room between two requests.
@@ -181,6 +208,13 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(100)).await;
             Ok(json!(access))
         }
+    }
+
+    /// The rehearsal has a shorter time. This is the one that counts.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[test]
+    fn new_tokens_get_time_to_be_saved() {
+        assert_eq!(SAVING, Duration::from_secs(45));
     }
 
     #[tokio::test(start_paused = true)]

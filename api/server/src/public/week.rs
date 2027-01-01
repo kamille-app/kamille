@@ -1,6 +1,10 @@
+// productivity
 pub(super) mod todoist;
+
+// health
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod whoop_days;
+
 use super::{Contract, Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, pagination::param, training_week, weekly_goals};
 use axum::{

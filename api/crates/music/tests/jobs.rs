@@ -50,6 +50,8 @@ enum Job {
     PollBeside,
     /// A sync that the person asked for.
     Drain,
+    /// The same on a server that has lost its encryption key.
+    DrainWithoutKey,
     Link,
 }
 
@@ -83,8 +85,9 @@ enum Reply {
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(&'static str, Value),
-    /// Another process works on the account for a moment, longer than one step waits.
-    Beside(Value),
+    /// Another process does this and keeps the account for four seconds, which is longer than
+    /// one step waits.
+    Beside(&'static str, Value),
 }
 use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
 
@@ -273,6 +276,24 @@ const TWIN: &str = "INSERT INTO \"user\"(id,name,email,created_at,updated_at) VA
     INSERT INTO spotify_feed_settings SELECT (jsonb_populate_record(s,jsonb_build_object('account_id',twin.id))).* FROM spotify_feed_settings s,twin;
     INSERT INTO integration_credentials SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_credentials s,twin;
     DROP TABLE twin";
+/// The access of the other process is the text of the old refresh token, to tell them apart.
+const RENEWED: &str = "WITH held AS (SELECT FROM integration_accounts FOR UPDATE)
+    UPDATE integration_credentials SET access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv,
+      expires_at=(now() AT TIME ZONE 'UTC')+interval '1 hour' WHERE EXISTS(SELECT FROM held)";
+const NEVER_SAVED: &str = "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')-interval '1 minute';
+    CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'not now'; END $$;
+    CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()";
+/// The function of the jobs does its work, and then says nothing about a renewal. It stays the
+/// same function for the connections that know it already.
+const ANSWER_LOST: &str = "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')-interval '1 minute';
+    DO $do$ BEGIN EXECUTE replace(pg_get_functiondef('kamille_worker_spotify(uuid,text,jsonb)'::regprocedure),
+      'public.kamille_worker_spotify(','public.kept_worker_spotify('); END $do$;
+    CREATE OR REPLACE FUNCTION kamille_worker_spotify(ref uuid,op text,d jsonb) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER AS $$
+      DECLARE answer jsonb:=public.kept_worker_spotify(ref,op,d);
+      BEGIN RETURN CASE WHEN op<>'renew' THEN answer END; END $$";
+const ANSWER_BACK: &str = "DO $do$ BEGIN EXECUTE replace(pg_get_functiondef('kept_worker_spotify(uuid,text,jsonb)'::regprocedure),
+      'public.kept_worker_spotify(','public.kamille_worker_spotify('); END $do$;
+    DROP FUNCTION kept_worker_spotify";
 /// What `kamille_worker_spotify_link` changes for somebody who was connected before. The two
 /// tokens change places, so that the new ones differ from the old ones.
 const CONNECTED: &str = "UPDATE integration_credentials SET id=gen_random_uuid(),
@@ -522,6 +543,16 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "a playlist that goes on, and then access to it stays refused",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, FULL_AGAIN)],
+        answer: |ask| match (ask.path, ask.job, ask.query("offset")) {
+            ("/playlists/Mine/items", 0, "2") => Some(Wait(Some("1"))),
+            ("/playlists/Mine/items", 1, "0") => Some(Status(401)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a play from a playlist that cannot be looked up",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
@@ -556,6 +587,12 @@ const SCENARIOS: &[Scenario] = &[
             ("/me/top/artists", 2) => Some(Data(json!({"items":[{"id":"Nameless"}]}))),
             _ => small(ask),
         },
+    },
+    Scenario {
+        name: "a sync by hand without the encryption key",
+        setup: "",
+        jobs: &[(Job::DrainWithoutKey, ASKED), (Job::Drain, ASKED)],
+        answer: small,
     },
     Scenario {
         name: "nobody asked, or the account has no credentials",
@@ -595,7 +632,36 @@ const SCENARIOS: &[Scenario] = &[
         setup: EXPIRED,
         jobs: &[(Job::Poll, "")],
         answer: |ask| match ask.path {
-            "/token" => Some(Beside(json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
+            "/token" => Some(Beside("SELECT FROM integration_accounts FOR UPDATE", json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "another process that renews the access while the new refresh token waits",
+        setup: EXPIRED,
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Beside(RENEWED, json!({"access_token":"late","refresh_token":"lost","expires_in":3600}))),
+            ("/token", _) => None,
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a new refresh token that cannot be saved at all",
+        setup: NEVER_SAVED,
+        jobs: &[(Job::Poll, ""), (Job::Poll, "DROP FUNCTION refuse CASCADE")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Data(json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a new refresh token that is saved, but the answer gets lost",
+        setup: ANSWER_LOST,
+        jobs: &[(Job::Poll, ""), (Job::Poll, ANSWER_BACK)],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Data(json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
+            ("/token", _) => None,
             _ => small(ask),
         },
     },
@@ -714,11 +780,11 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
-        Beside(data) => {
-            let other = "SELECT FROM integration_accounts FOR UPDATE";
-            let other = hold(&owner, other).await;
+        Beside(sql, data) => {
+            let mut other = hold(&owner, sql).await;
             tokio::spawn(async move {
                 tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+                sqlx::query("COMMIT").execute(&mut other).await.unwrap();
                 other.close().await.unwrap();
             });
             axum::Json(data).into_response()
@@ -776,6 +842,7 @@ impl Times {
     }
 }
 
+const KEY: &str = "INTEGRATIONS_KMS_KEY";
 fn key() -> Key {
     Key::load().unwrap()
 }
@@ -930,6 +997,14 @@ async fn play(
                 result
             }
             Job::Drain => kamille_music::drain(worker).await.map(Value::from),
+            Job::DrainWithoutKey => {
+                let key = env::var(KEY).unwrap();
+                // SAFETY: the test has one thread, and nothing else runs on it now.
+                unsafe { env::remove_var(KEY) };
+                let result = kamille_music::drain(worker).await.map(Value::from);
+                unsafe { env::set_var(KEY, key) };
+                result
+            }
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };
         let mut asked = {
