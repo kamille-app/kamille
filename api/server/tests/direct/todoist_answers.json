@@ -471,11 +471,6 @@
     "status": 200
   },
   {
-    "The worker gets": [
-      "todoist-open"
-    ]
-  },
-  {
     "body": {
       "comments": [
         {
@@ -563,11 +558,6 @@
     "status": 200
   },
   {
-    "The worker gets": [
-      "todoist-open"
-    ]
-  },
-  {
     "body": {
       "revision": 0
     },
@@ -576,11 +566,6 @@
     },
     "request": "todoist-linked GET /api/tasks/changes",
     "status": 200
-  },
-  {
-    "The worker gets": [
-      "todoist-open"
-    ]
   },
   {
     "body": {
@@ -9055,6 +9040,9 @@
           "task": "task-3"
         }
       ],
+      "effects": [
+        "todoist-open"
+      ],
       "karma days": [
         [
           "<today -20>",
@@ -10996,6 +10984,9 @@
           "task": "task-1"
         }
       ],
+      "effects": [
+        "todoist-open"
+      ],
       "karma days": [
         [
           "<today -20>",
@@ -11019,6 +11010,9 @@
   {
     "todoist-other has": {
       "comments": [],
+      "effects": [
+        "todoist-open"
+      ],
       "karma days": [
         [
           "<today -20>",
@@ -11045,6 +11039,9 @@
           "remote": "note-1",
           "task": "task-1"
         }
+      ],
+      "effects": [
+        "todoist-open"
       ],
       "karma days": [
         [
@@ -11100,7 +11097,6 @@
   },
   {
     "The worker gets": [
-      "todoist-open",
       "todoist-push"
     ]
   },

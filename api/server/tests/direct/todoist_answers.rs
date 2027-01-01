@@ -343,7 +343,7 @@ async fn ask(answers: &mut Answers<'_>, todoist: &Todoist, people: &[&Person<'_>
     }
 }
 
-/// What the worker has to do for a person, noted since the last look.
+/// What changes noted for the worker since the last look.
 async fn noted(auth: &PgPool, person: &str) -> Vec<String> {
     sqlx::query_scalar("SELECT productivity_test.noted($1)")
         .bind(person)
