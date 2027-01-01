@@ -653,7 +653,7 @@ pub(super) async fn execute(
     };
     let data =
         json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated});
-    let end = record("github", || async {
+    let end = record("GitHub", || async {
         match run.step(state, data.clone()).await {
             Ok(answer) => Ok(Some(answer)),
             Err(Error::Replaced) => Ok(None),

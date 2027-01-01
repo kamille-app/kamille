@@ -13356,19 +13356,13 @@
   },
   {
     "body": {
-      "comment": {
-        "attachment": null,
-        "content": "Deleted since",
-        "id": "<id 61>",
-        "mine": true,
-        "postedAt": "<now>"
-      }
+      "error": "Comment not found"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "todoist-linked POST /api/tasks/TASK103/comments {\"clientRequestId\":\"OWN2\",\"content\":\"Deleted since\"}",
-    "status": 201
+    "status": 404
   },
   {
     "Todoist was asked": [
@@ -13428,9 +13422,9 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 62>",
+              "temp_id": "<id 61>",
               "type": "note_add",
-              "uuid": "<id 63>"
+              "uuid": "<id 62>"
             }
           ]
         },
@@ -13446,17 +13440,16 @@
   },
   {
     "body": {
-      "attachment": null,
-      "content": "Deleted since",
-      "id": "<id 64>",
-      "isMine": true,
-      "postedAt": "<now>"
+      "error": {
+        "code": "not_found",
+        "message": "Comment not found."
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Deleted since\"} (key 32)",
-    "status": 201
+    "status": 404
   },
   {
     "Todoist was asked": [
@@ -13470,9 +13463,9 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 62>",
+              "temp_id": "<id 61>",
               "type": "note_add",
-              "uuid": "<id 63>"
+              "uuid": "<id 62>"
             }
           ]
         },
@@ -13496,17 +13489,16 @@
   },
   {
     "body": {
-      "attachment": null,
-      "content": "Deleted at once",
-      "id": "<id 65>",
-      "isMine": true,
-      "postedAt": "<now>"
+      "error": {
+        "code": "not_found",
+        "message": "Comment not found."
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Deleted at once\"} (key 33)",
-    "status": 201
+    "status": 404
   },
   {
     "Todoist was asked": [
@@ -13520,9 +13512,9 @@
                 "content": "Deleted at once",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 66>",
+              "temp_id": "<id 63>",
               "type": "note_add",
-              "uuid": "<id 67>"
+              "uuid": "<id 64>"
             }
           ]
         },
