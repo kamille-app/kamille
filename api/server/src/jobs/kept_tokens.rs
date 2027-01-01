@@ -32,6 +32,15 @@ pub(super) enum Fault {
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
     Busy,
+    /// Another process waits for the account while the service answers. It may get it only when
+    /// the new tokens are there.
+    Waiting,
+    /// It ends before the save, and `BESIDE` runs before the next try.
+    Overtaken,
+    /// The database refuses every save for three seconds, and the connection stays.
+    Refusing,
+    /// The stored access token has no `iv`, so no save could find what to replace.
+    Nameless,
 }
 /// Too little for a save while another process has the account.
 pub(super) const SHORT: Duration = Duration::from_secs(2);
@@ -55,6 +64,8 @@ pub(super) trait Service: Sized + 'static {
     const REFUSED: (u16, &'static str);
     /// More of what the person has: names and SQL, for `jsonb_build_object`. `a` is the account.
     const LEFT: &'static str;
+    /// A job that can renew the tokens of an account while another one saves them.
+    const BESIDE: Option<Self::Step> = None;
 
     /// Its jobs ask the service at this address.
     fn at(base: String) -> Self;
@@ -78,6 +89,12 @@ struct Provider {
     asked: Vec<String>,
     /// Keeps the account in the database for so long, from the next new tokens on.
     busy: Option<Duration>,
+    /// Another process waits for the account, from the next new tokens on.
+    waiting: bool,
+    /// The database refuses to save, from the next new tokens on.
+    refusing: bool,
+    /// Which token that process finds.
+    found: Option<String>,
 }
 #[derive(Clone)]
 struct World {
@@ -99,6 +116,37 @@ impl World {
             tx.rollback().await.unwrap();
         });
         *self.other.lock().unwrap() = Some(other);
+    }
+    /// Another process waits for the account and reads its token.
+    async fn wait(&self) {
+        let world = self.clone();
+        let other = tokio::spawn(async move {
+            let mut tx = world.owner.begin().await.unwrap();
+            sqlx::query("SELECT FROM integration_accounts FOR UPDATE")
+                .execute(&mut *tx)
+                .await
+                .unwrap();
+            let sql = "SELECT access_token_enc,access_token_iv FROM integration_credentials";
+            let token: (String, String) = sqlx::query_as(sql).fetch_one(&mut *tx).await.unwrap();
+            world.provider.lock().unwrap().found = key().open(&token.0, &token.1);
+        });
+        *self.other.lock().unwrap() = Some(other);
+        // It has to be there before the job goes on.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    /// The database gives errors, as a function that fails does.
+    async fn refuse(&self) {
+        sqlx::raw_sql(
+            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '3 seconds' AS until;
+             CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
+               IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;
+               RETURN NEW;
+             END $$;
+             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()",
+        )
+        .execute(&self.owner)
+        .await
+        .unwrap();
     }
     async fn store(&self, name: &str, hours: i32) {
         let seal = |kind: &str| key().seal(&format!("{kind} {name}")).unwrap();
@@ -140,7 +188,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy) = {
+    let (answer, busy, waiting, refusing) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -155,8 +203,16 @@ async fn token<S: Service>(
         let answer = json!({"access_token":format!("access {name}"),
             "refresh_token":format!("refresh {name}"),"expires_in":21600});
         provider.newest = name;
-        (answer, provider.busy.take())
+        let waiting = std::mem::take(&mut provider.waiting);
+        let refusing = std::mem::take(&mut provider.refusing);
+        (answer, provider.busy.take(), waiting, refusing)
     };
+    if refusing {
+        world.refuse().await;
+    }
+    if waiting {
+        world.wait().await;
+    }
     if let Some(time) = busy {
         world.keep(time).await;
     }
@@ -182,7 +238,8 @@ pub(super) fn key() -> Key {
 /// One person, whose tokens are of yesterday.
 async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
     let sql = format!(
-        "DELETE FROM \"user\" WHERE id='me';
+        "DROP TABLE IF EXISTS refusing; DROP FUNCTION IF EXISTS refuse CASCADE;
+         DELETE FROM \"user\" WHERE id='me';
          INSERT INTO \"user\"(id,name,email,created_at,updated_at) VALUES('me','Me','me@example.test',now(),now());
          WITH a AS (INSERT INTO integration_accounts(user_id,provider_slug,external_account_id,status,created_at,updated_at)
            VALUES('me','{}','7','connected',now(),now()) RETURNING id)
@@ -193,9 +250,17 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
     );
     sqlx::raw_sql(&sql).execute(&world.owner).await.unwrap();
     world.store("0", -24).await;
+    if situation.fault == Fault::Nameless {
+        sqlx::query("UPDATE integration_credentials SET access_token_iv=NULL")
+            .execute(&world.owner)
+            .await
+            .unwrap();
+    }
     *world.provider.lock().unwrap() = Provider {
         newest: "0".into(),
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
+        waiting: situation.fault == Fault::Waiting,
+        refusing: situation.fault == Fault::Refusing,
         ..Provider::default()
     };
 }
@@ -209,9 +274,9 @@ async fn play<S: Service>(
 ) -> String {
     prepare::<S>(world, all).await;
     let cut = match all.fault {
-        Fault::None | Fault::Busy => None,
         Fault::Lost(cut) => Some(cut),
-        Fault::Renewed | Fault::LostAndBusy => Some(Cut::Before),
+        Fault::Renewed | Fault::LostAndBusy | Fault::Overtaken => Some(Cut::Before),
+        _ => None,
     };
     let cut = cut.map(|cut| line.cut(cut, S::words(all.steps[0])));
     let meanwhile = async {
@@ -226,6 +291,9 @@ async fn play<S: Service>(
                 // The next try comes after a second, and everything else at once.
                 tokio::time::sleep(Duration::from_millis(500)).await;
                 world.keep(Duration::from_secs(5)).await
+            }
+            Fault::Overtaken => {
+                service.step(db, &world.owner, S::BESIDE.unwrap()).await;
             }
             _ => {}
         }
@@ -250,6 +318,9 @@ async fn play<S: Service>(
         let other = world.other.lock().unwrap().take();
         if let Some(other) = other {
             other.await.unwrap();
+        }
+        if let Some(found) = world.provider.lock().unwrap().found.take() {
+            told += &format!("  another process finds {found}\n");
         }
     }
     told

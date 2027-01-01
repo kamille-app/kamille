@@ -38,6 +38,21 @@ const SITUATIONS: &[Situation<Step>] = &[
         steps: &[Sync, Sync],
     },
     Situation {
+        name: "sync: another process waits for the account",
+        fault: Fault::Waiting,
+        steps: &[Sync],
+    },
+    Situation {
+        name: "sync: the database refuses the save at first",
+        fault: Fault::Refusing,
+        steps: &[Sync],
+    },
+    Situation {
+        name: "sync: the stored token has no iv",
+        fault: Fault::Nameless,
+        steps: &[Sync],
+    },
+    Situation {
         name: "sync: the time of the run ends before the save works",
         fault: Fault::LostAndBusy,
         steps: &[Short, Later(1), Sync],
@@ -45,6 +60,12 @@ const SITUATIONS: &[Situation<Step>] = &[
     Situation {
         name: "one workout: the time of the job ends before the save works",
         fault: Fault::LostAndBusy,
+        steps: &[Refresh, Sync],
+    },
+    // The tokens are lost here. Only a change in SQL could save them.
+    Situation {
+        name: "one workout: a sync uses the old tokens between two tries",
+        fault: Fault::Overtaken,
         steps: &[Refresh, Sync],
     },
     Situation {
@@ -79,6 +100,8 @@ impl Service for Provider {
         "'reported',CASE WHEN a.settings?'stravaRevocationReported' THEN true END,
         'workouts',(SELECT count(*) FROM activities),
         'refreshed',(SELECT j.status FROM kamille_api_fitness_effects j)";
+
+    const BESIDE: Option<Step> = Some(Sync);
 
     fn at(base: String) -> Self {
         Self {
