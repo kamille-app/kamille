@@ -37,6 +37,8 @@ mod direct_limits;
 mod direct_media;
 #[path = "direct/music.rs"]
 mod direct_music;
+#[path = "direct/music_answers.rs"]
+mod direct_music_answers;
 #[path = "direct/nutrition.rs"]
 mod direct_nutrition;
 #[path = "direct/picture_changes.rs"]
@@ -579,6 +581,7 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;
+    direct_music_answers::run(&client, &pool).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),

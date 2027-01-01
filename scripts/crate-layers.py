@@ -3,7 +3,8 @@
 
 kamille-shared stays pure, kamille-platform builds only on it, and in a feature
 crate src/core knows no framework and no kamille-platform, whose types come from
-one, and src/outbound does not know src/inbound.
+one, and src/outbound does not know src/inbound. src/inbound holds the handlers and
+jobs and leaves queries and requests to outside services to src/outbound.
 Only the sign-in check may say that a request comes from a signed-in session.
 Exceptions live in api/layers.toml. An exception that nothing needs is an error.
 Run --self-test to check the rules themselves.
@@ -21,6 +22,8 @@ SHARED, PLATFORM = "kamille-shared", "kamille-platform"
 # Matches both the crate names (sea-orm) and the paths in code (sea_orm).
 OUTSIDE = r"(?:axum|hyper|sqlx|sea[-_]orm|reqwest|redis|aws)(?:[-_]\w+)*"
 IMPURE = re.compile(rf"{OUTSIDE}|tower(?:-\w+)*")
+# What src/inbound leaves to src/outbound. It may hold a pool and pass it on.
+REACHES_OUT = re.compile(r"\b(?:sqlx(?=\s*::\s*(?:\{[^}]*\b)?(?:query|raw_sql))|sea_orm\b|reqwest\b)")
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
 # Where kamille-platform defines the call, and the sign-in check that makes it.
 SIGNED_IN = "after_sign_in"
@@ -107,6 +110,10 @@ def check(root):
                 errors.append(f"{name} must not depend on {package}")
             elif name != PLATFORM and package not in (SHARED, PLATFORM):
                 found[name, package] = "depends on another feature"
+        for path in layer_files(folder, "inbound"):
+            file = path.relative_to(root).as_posix()
+            for used in REACHES_OUT.findall(COMMENT_OR_TEXT.sub(" ", path.read_text())):
+                found[file, used] = "inbound must leave queries and requests to outbound"
         for layer in ("core", "outbound"):
             for path in layer_files(folder, layer):
                 file = path.relative_to(root).as_posix()
@@ -167,6 +174,10 @@ def self_test():
         (core, "\nuse crate::{core::{a, b}, outbound::read};", f"{core} -> outbound"),
         (core, "\nuse super::super::inbound::page;", f"{core} -> inbound"),
         (outbound, "\nuse crate::inbound::page;", f"{outbound} -> inbound"),
+        (inbound, "\nfn a() { sqlx::query_scalar(SQL); }", f"{inbound} -> sqlx"),
+        (inbound, "\nuse sqlx::{PgPool, query};", f"{inbound} -> sqlx"),
+        (inbound, "\nuse reqwest::Client;", f"{inbound} -> reqwest"),
+        (inbound, "\nuse sqlx::{PgPool, Row};", None),
         (inbound, "\nfn a() { AppSession::after_sign_in(id, 0); }", f"{inbound} must not call"),
         (inbound, "\n// after_sign_in is not for this file", None),
         (music, 'kamille-shared = { features = ["test-sessions"] }', "only in [dev-dependencies]"),

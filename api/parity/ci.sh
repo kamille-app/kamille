@@ -151,6 +151,7 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
 "${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
+"${owner[@]}" -f api/server/tests/direct/music_answers.sql
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql

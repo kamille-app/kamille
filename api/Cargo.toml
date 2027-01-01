@@ -6,6 +6,7 @@ resolver = "3"
 # their own crates. The rest stay with their crate. Each crate names the Tokio
 # features it needs, because kamille-shared may not use all of them.
 [workspace.dependencies]
+kamille-music = { path = "crates/music" }
 kamille-platform = { path = "crates/platform" }
 kamille-shared = { path = "crates/shared" }
 axum = "0.8"

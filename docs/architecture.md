@@ -36,11 +36,12 @@ mobile app and AI assistants, and it runs the background jobs in the same proces
 
 ### Crates
 
-Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has three crates.
+Start with [api/Cargo.toml](../api/Cargo.toml). The workspace has four crates.
 
 | Crate | What it holds |
 | --- | --- |
-| [api/server](../api/server) | The package `kamille-api`: all routes, jobs and features. It builds the API, the `kamille` account tool and `kamille-migrate`. |
+| [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature without a crate. It builds the API, the `kamille` account tool and `kamille-migrate`. |
+| [api/crates/music](../api/crates/music/src/lib.rs) | Listening from Spotify: its routes, queries and sync. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
 | [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
 
@@ -60,14 +61,15 @@ which crate may use which.
 - `shared` stays pure. `platform` may use only `shared`.
 - A feature crate may use both, but no other feature.
 - In a feature crate `src/core` knows no framework, no database and no
-  `kamille-platform`. `src/outbound` does not know `src/inbound`.
+  `kamille-platform`. `src/outbound` does not know `src/inbound`. `src/inbound` makes no
+  query and no request to an outside service.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
 An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
 with a reason. One that is no longer needed fails the check. The other rules have no
-exceptions. There is no feature crate yet, so the rules for them have nothing to check
-today.
+exceptions. `music` is the first feature crate. Its files came from the server as they
+were, so all of them are in `src/inbound` and most need an exception until they are sorted.
 
 ### How a request travels
 
@@ -186,7 +188,7 @@ lost if Redis does not answer.
 A job that syncs a connected service works in short steps: take the work from the database,
 call the service without an open transaction, store the result. Each step names its run or
 its lease, so a job that lost its turn cannot save an old answer. Read
-[jobs/spotify/mod.rs](../api/server/src/jobs/spotify/mod.rs) as an example.
+[jobs/spotify/mod.rs](../api/crates/music/src/inbound/jobs/spotify/mod.rs) as an example.
 [Background jobs](rust-jobs.md) describes every queue, job and flag.
 
 ### Outside services
@@ -195,7 +197,8 @@ Each client is next to the code that uses it. There is no common client yet.
 
 | Services | Where |
 | --- | --- |
-| Strava, Spotify, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each |
+| Spotify | [jobs/spotify/](../api/crates/music/src/inbound/jobs/spotify) in the `music` crate |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
 | Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |

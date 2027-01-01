@@ -7,7 +7,7 @@ fn missing() -> ApiError {
     ApiError::not_found("Playlist not found.")
 }
 
-pub(in crate::public) fn fold(input: &str) -> String {
+pub(crate) fn fold(input: &str) -> String {
     static MARK: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"\p{M}+").unwrap());
     let normalized = input.nfkd().collect::<String>();
     let mut result = String::new();
@@ -26,7 +26,7 @@ pub(in crate::public) fn fold(input: &str) -> String {
     }
     result
 }
-pub(in crate::public) fn words(input: &str) -> Vec<String> {
+pub(crate) fn words(input: &str) -> Vec<String> {
     let raw = input.chars().filter(|c| *c != '\0').collect::<String>();
     let cut: Vec<_> = raw.encode_utf16().take(200).collect();
     fold(&String::from_utf16_lossy(&cut))
@@ -107,7 +107,7 @@ fn view(cache: &Cache, assets: &Resources, row: &Value) -> Result<Value, ApiErro
 
 // Only hold one batch of encrypted rows and their song details. The
 // unfiltered case asks Postgres for a single page, never the full library.
-pub(in crate::public) async fn scan(
+pub(crate) async fn scan(
     cache: &Cache,
     playlist: Option<&str>,
     words: &[String],

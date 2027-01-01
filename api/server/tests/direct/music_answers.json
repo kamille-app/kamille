@@ -1,0 +1,4545 @@
+[
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/dashboard/media",
+    "status": 401
+  },
+  {
+    "body": {
+      "recent": [
+        {
+          "artists": "Élodie, Björn",
+          "id": "Song1",
+          "imageUrl": "https://example.test/first",
+          "name": "Aurora",
+          "playedAt": "<newest +0 min>",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "artists": "Björn",
+          "id": "Song2",
+          "imageUrl": null,
+          "name": "Borealis",
+          "playedAt": "<newest -1 min>",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "artists": "Élodie",
+          "id": "Song3",
+          "imageUrl": "https://example.test/first",
+          "name": "Čas",
+          "playedAt": "<newest -2 min>",
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ],
+      "topArtists": [
+        {
+          "genre": "rock",
+          "id": "Artist2",
+          "imageUrl": null,
+          "name": "Björn",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "genre": "indie",
+          "id": "Artist1",
+          "imageUrl": "https://example.test/elodie",
+          "name": "Élodie",
+          "url": "https://open.spotify.com/artist/Artist1"
+        }
+      ],
+      "topTracks": [
+        {
+          "artists": "Björn",
+          "id": "Song2",
+          "imageUrl": null,
+          "name": "Borealis",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "artists": "Élodie, Björn",
+          "id": "Song1",
+          "imageUrl": "https://example.test/first",
+          "name": "Aurora",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "artists": "Élodie",
+          "id": "Song3",
+          "imageUrl": "https://example.test/first",
+          "name": "Čas",
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-library GET /api/dashboard/media",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-ended GET /api/dashboard/media",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-none GET /api/dashboard/media",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/data",
+    "status": 401
+  },
+  {
+    "body": {
+      "days": 30,
+      "insights": true,
+      "likedSongs": {
+        "count": 2,
+        "expiresAt": {
+          "milliseconds": "<newest +7200 min>"
+        },
+        "id": "liked-songs",
+        "image": null,
+        "list": "playlist",
+        "name": "Liked Songs",
+        "needsLibraryAccess": false,
+        "range": "all",
+        "url": "https://open.spotify.com/collection/tracks"
+      },
+      "lists": [
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +5760 min>"
+            },
+            "id": "Album2",
+            "image": "http://example.test/second",
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "albumId": "Album2",
+          "artistIds": [
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "id": "Song2",
+          "list": "track",
+          "name": "Borealis",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Song1",
+          "list": "track",
+          "name": "Aurora",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ],
+      "next": "<newest -154 min>_Gone",
+      "plays": [
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song1",
+          "name": "Aurora",
+          "playedAt": "<newest +0 min>",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +5760 min>"
+            },
+            "id": "Album2",
+            "image": "http://example.test/second",
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "albumId": "Album2",
+          "artistIds": [
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "id": "Song2",
+          "name": "Borealis",
+          "playedAt": "<newest -1 min>",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "name": "Čas",
+          "playedAt": "<newest -2 min>",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "name": "Čas",
+          "playedAt": "<newest -3 min>",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +5760 min>"
+            },
+            "id": "Album2",
+            "image": "http://example.test/second",
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "albumId": "Album2",
+          "artistIds": [
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "id": "Song2",
+          "name": "Borealis",
+          "playedAt": "<newest -3 min>",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song1",
+          "name": "Aurora",
+          "playedAt": "<newest -3 min>",
+          "url": "https://open.spotify.com/track/Song1"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/data",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/data",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/data",
+    "status": 200
+  },
+  {
+    "body": {
+      "days": 30,
+      "insights": true,
+      "likedSongs": {
+        "count": 2,
+        "expiresAt": {
+          "milliseconds": "<newest +7200 min>"
+        },
+        "id": "liked-songs",
+        "image": null,
+        "list": "playlist",
+        "name": "Liked Songs",
+        "needsLibraryAccess": false,
+        "range": "all",
+        "url": "https://open.spotify.com/collection/tracks"
+      },
+      "lists": [
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +5760 min>"
+            },
+            "id": "Album2",
+            "image": "http://example.test/second",
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "albumId": "Album2",
+          "artistIds": [
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "id": "Song2",
+          "list": "track",
+          "name": "Borealis",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Song1",
+          "list": "track",
+          "name": "Aurora",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ],
+      "next": "<newest -159 min>_Gone",
+      "plays": [
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song1",
+          "name": "Aurora",
+          "playedAt": "<newest -3 min>",
+          "url": "https://open.spotify.com/track/Song1"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/data?before=PLAY_Song2",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/data?before=PLAY_Song2",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/data?before=PLAY_Song2",
+    "status": 200
+  },
+  {
+    "body": {
+      "days": 30,
+      "insights": true,
+      "likedSongs": {
+        "count": 2,
+        "expiresAt": {
+          "milliseconds": "<newest +7200 min>"
+        },
+        "id": "liked-songs",
+        "image": null,
+        "list": "playlist",
+        "name": "Liked Songs",
+        "needsLibraryAccess": false,
+        "range": "all",
+        "url": "https://open.spotify.com/collection/tracks"
+      },
+      "lists": [
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "long_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Artist2",
+          "list": "artist",
+          "name": "Björn",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Artist1",
+          "image": "https://example.test/elodie",
+          "list": "artist",
+          "name": "Élodie",
+          "range": "short_term",
+          "url": "https://open.spotify.com/artist/Artist1"
+        },
+        {
+          "artists": [],
+          "count": 7,
+          "description": "Slow songs",
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListA",
+          "image": "https://example.test/zulu",
+          "list": "playlist",
+          "name": "Zulu",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListA"
+        },
+        {
+          "artists": [],
+          "count": 2,
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "ListB",
+          "list": "playlist",
+          "name": "Alpha",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListB"
+        },
+        {
+          "artists": [],
+          "count": 40,
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "ListC",
+          "list": "playlist",
+          "name": "From a friend",
+          "range": "all",
+          "url": "https://open.spotify.com/playlist/ListC"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "medium_term",
+          "url": "https://open.spotify.com/track/Song3"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +5760 min>"
+            },
+            "id": "Album2",
+            "image": "http://example.test/second",
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "albumId": "Album2",
+          "artistIds": [
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "id": "Song2",
+          "list": "track",
+          "name": "Borealis",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1",
+            "Artist2"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist2",
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "id": "Song1",
+          "list": "track",
+          "name": "Aurora",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "album": {
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Album1",
+            "image": "https://example.test/first",
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "albumId": "Album1",
+          "artistIds": [
+            "Artist1"
+          ],
+          "artists": [
+            {
+              "expiresAt": {
+                "milliseconds": "<newest +8640 min>"
+              },
+              "id": "Artist1",
+              "image": "https://example.test/elodie",
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "id": "Song3",
+          "list": "track",
+          "name": "Čas",
+          "range": "short_term",
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ],
+      "next": null,
+      "plays": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/data?before=PLAY",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/data?before=PLAY",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/data?before=PLAY",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Invalid date"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/data?before=yesterday",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid date"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/data?before=yesterday",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid date"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/data?before=yesterday",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/insights",
+    "status": 401
+  },
+  {
+    "body": {
+      "days": 30,
+      "mostPlaylists": {
+        "countedPlaylists": 2,
+        "ownPlaylists": 2,
+        "songs": [
+          {
+            "album": {
+              "name": "First Album",
+              "url": "https://open.spotify.com/album/Album1"
+            },
+            "artists": [
+              {
+                "id": "Artist1",
+                "name": "Élodie",
+                "url": "https://open.spotify.com/artist/Artist1"
+              },
+              {
+                "id": "Artist2",
+                "name": "Björn",
+                "url": "https://open.spotify.com/artist/Artist2"
+              }
+            ],
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Song1",
+            "image": "https://example.test/first",
+            "name": "Aurora",
+            "playlistCount": 2,
+            "playlists": [
+              {
+                "id": "ListB",
+                "name": "Alpha"
+              },
+              {
+                "id": "ListA",
+                "name": "Zulu"
+              }
+            ],
+            "url": "https://open.spotify.com/track/Song1"
+          },
+          {
+            "album": {
+              "name": "First Album",
+              "url": "https://open.spotify.com/album/Album1"
+            },
+            "artists": [
+              {
+                "id": "Artist1",
+                "name": "Élodie",
+                "url": "https://open.spotify.com/artist/Artist1"
+              }
+            ],
+            "expiresAt": {
+              "milliseconds": "<newest +8640 min>"
+            },
+            "id": "Song3",
+            "image": "https://example.test/first",
+            "name": "Čas",
+            "playlistCount": 2,
+            "playlists": [
+              {
+                "id": "ListB",
+                "name": "Alpha"
+              },
+              {
+                "id": "ListA",
+                "name": "Zulu"
+              }
+            ],
+            "url": "https://open.spotify.com/track/Song3"
+          }
+        ]
+      },
+      "othersPlaylists": {
+        "playlists": [
+          {
+            "expiresAt": {
+              "milliseconds": "<newest +7200 min>"
+            },
+            "id": "ListC",
+            "image": "https://example.test/theirs",
+            "lastPlayedAt": "<newest +0 min>",
+            "listed": true,
+            "name": "Theirs",
+            "owner": {
+              "name": "Pat",
+              "url": "https://open.spotify.com/user/pat%2B1"
+            },
+            "plays": 3,
+            "songs": 2,
+            "url": "https://open.spotify.com/playlist/ListC"
+          }
+        ],
+        "since": "<newest -3 min>",
+        "spotifyPlays": 1,
+        "unknownPlays": 1
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/insights",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/insights",
+    "status": 200
+  },
+  {
+    "body": null,
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/insights",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/feed",
+    "status": 401
+  },
+  {
+    "body": {
+      "connected": true,
+      "enabled": true,
+      "likedSongs": {
+        "enabled": true,
+        "followsPlaylists": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-library GET /api/integrations/spotify/feed",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": false,
+      "enabled": false,
+      "likedSongs": {
+        "enabled": false,
+        "followsPlaylists": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-ended GET /api/integrations/spotify/feed",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": false,
+      "enabled": false,
+      "likedSongs": {
+        "enabled": false,
+        "followsPlaylists": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-none GET /api/integrations/spotify/feed",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/playlists/ListA",
+    "status": 401
+  },
+  {
+    "body": {
+      "needsLibraryAccess": false,
+      "next": null,
+      "offset": 0,
+      "playlist": {
+        "count": 7,
+        "description": "Slow songs",
+        "expiresAt": {
+          "milliseconds": "<newest +8640 min>"
+        },
+        "id": "ListA",
+        "image": "https://example.test/zulu",
+        "name": "Zulu",
+        "url": "https://open.spotify.com/playlist/ListA"
+      },
+      "refreshing": true,
+      "state": "ok",
+      "stored": 6,
+      "total": 6,
+      "tracks": [
+        {
+          "addedAt": "2026-01-02T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Aurora",
+          "position": 0,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +4320 min>"
+          },
+          "image": "http://example.test/second",
+          "kind": "track",
+          "name": "Borealis",
+          "position": 1,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/show",
+          "kind": "episode",
+          "name": "An Episode",
+          "position": 2,
+          "show": "A Podcast",
+          "url": "https://open.spotify.com/episode/Episode1"
+        },
+        {
+          "addedAt": null,
+          "album": {
+            "name": "Tapes",
+            "url": null
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": null
+            },
+            {
+              "name": "Someone",
+              "url": null
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": null,
+          "kind": "local",
+          "name": "From my computer",
+          "position": 3,
+          "show": null,
+          "url": null
+        },
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": null,
+          "kind": "missing",
+          "name": null,
+          "position": 4,
+          "show": null,
+          "url": null
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Čas",
+          "position": 6,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/ListA",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/ListA",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/ListA",
+    "status": 404
+  },
+  {
+    "body": {
+      "needsLibraryAccess": false,
+      "next": null,
+      "offset": 4,
+      "playlist": {
+        "count": 7,
+        "description": "Slow songs",
+        "expiresAt": {
+          "milliseconds": "<newest +8640 min>"
+        },
+        "id": "ListA",
+        "image": "https://example.test/zulu",
+        "name": "Zulu",
+        "url": "https://open.spotify.com/playlist/ListA"
+      },
+      "refreshing": true,
+      "state": "ok",
+      "stored": 6,
+      "total": 6,
+      "tracks": [
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": null,
+          "kind": "missing",
+          "name": null,
+          "position": 4,
+          "show": null,
+          "url": null
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Čas",
+          "position": 6,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/ListA?offset=4",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/ListA?offset=4",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/ListA?offset=4",
+    "status": 404
+  },
+  {
+    "body": {
+      "needsLibraryAccess": false,
+      "next": null,
+      "offset": 0,
+      "playlist": {
+        "count": 7,
+        "description": "Slow songs",
+        "expiresAt": {
+          "milliseconds": "<newest +8640 min>"
+        },
+        "id": "ListA",
+        "image": "https://example.test/zulu",
+        "name": "Zulu",
+        "url": "https://open.spotify.com/playlist/ListA"
+      },
+      "refreshing": true,
+      "state": "ok",
+      "stored": 6,
+      "total": 3,
+      "tracks": [
+        {
+          "addedAt": "2026-01-02T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Aurora",
+          "position": 0,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song1"
+        },
+        {
+          "addedAt": null,
+          "album": {
+            "name": "Tapes",
+            "url": null
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": null
+            },
+            {
+              "name": "Someone",
+              "url": null
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": null,
+          "kind": "local",
+          "name": "From my computer",
+          "position": 3,
+          "show": null,
+          "url": null
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Čas",
+          "position": 6,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song3"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/ListA?q=elodie",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/ListA?q=elodie",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/ListA?q=elodie",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/ListA?offset=1.5",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/ListA?offset=1.5",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/ListA?offset=1.5",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/playlists/ListC",
+    "status": 401
+  },
+  {
+    "body": {
+      "needsLibraryAccess": false,
+      "next": null,
+      "offset": 0,
+      "playlist": {
+        "count": 40,
+        "description": null,
+        "expiresAt": {
+          "milliseconds": "<newest +4320 min>"
+        },
+        "id": "ListC",
+        "image": null,
+        "name": "From a friend",
+        "url": "https://open.spotify.com/playlist/ListC"
+      },
+      "refreshing": false,
+      "state": "refused",
+      "stored": 0,
+      "total": 0,
+      "tracks": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/ListC",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/ListC",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/ListC",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/playlists/liked-songs",
+    "status": 401
+  },
+  {
+    "body": {
+      "needsLibraryAccess": false,
+      "next": null,
+      "offset": 0,
+      "playlist": {
+        "count": 2,
+        "description": null,
+        "expiresAt": {
+          "milliseconds": "<newest +7200 min>"
+        },
+        "id": "liked-songs",
+        "image": null,
+        "name": "Liked Songs",
+        "url": "https://open.spotify.com/collection/tracks"
+      },
+      "refreshing": false,
+      "state": "ok",
+      "stored": 2,
+      "total": 2,
+      "tracks": [
+        {
+          "addedAt": "2026-01-06T03:04:05.000Z",
+          "album": {
+            "name": "Second Album",
+            "url": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +5760 min>"
+          },
+          "image": "http://example.test/second",
+          "kind": "track",
+          "name": "Borealis",
+          "position": 0,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song2"
+        },
+        {
+          "addedAt": "2026-01-05T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "url": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "url": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "url": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": {
+            "milliseconds": "<newest +8640 min>"
+          },
+          "image": "https://example.test/first",
+          "kind": "track",
+          "name": "Aurora",
+          "position": 1,
+          "show": null,
+          "url": "https://open.spotify.com/track/Song1"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/liked-songs",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/liked-songs",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/liked-songs",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/playlists/unlisted",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlists/unlisted",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlists/unlisted",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Playlist not found."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlists/unlisted",
+    "status": 404
+  },
+  {
+    "body": {
+      "matches": [
+        {
+          "count": 1,
+          "playlistId": "liked-songs",
+          "song": {
+            "album": "First Album",
+            "artists": [
+              "Élodie",
+              "Björn"
+            ],
+            "kind": "track",
+            "name": "Aurora"
+          }
+        },
+        {
+          "count": 3,
+          "playlistId": "ListA",
+          "song": {
+            "album": "First Album",
+            "artists": [
+              "Élodie",
+              "Björn"
+            ],
+            "kind": "track",
+            "name": "Aurora"
+          }
+        },
+        {
+          "count": 2,
+          "playlistId": "ListB",
+          "song": {
+            "album": "First Album",
+            "artists": [
+              "Élodie",
+              "Björn"
+            ],
+            "kind": "track",
+            "name": "Aurora"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlist-search?q=ELODIE",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlist-search?q=ELODIE",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlist-search?q=ELODIE",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": [
+        {
+          "count": 1,
+          "playlistId": "ListA",
+          "song": {
+            "album": null,
+            "artists": [],
+            "kind": "episode",
+            "name": "An Episode"
+          }
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlist-search?q=podcast",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlist-search?q=podcast",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlist-search?q=podcast",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/spotify/playlist-search",
+    "status": 401
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-library GET /api/integrations/spotify/playlist-search",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-ended GET /api/integrations/spotify/playlist-search",
+    "status": 200
+  },
+  {
+    "body": {
+      "matches": []
+    },
+    "headers": {
+      "content-type": "application/json",
+      "server-timing": "search;dur"
+    },
+    "request": "music-none GET /api/integrations/spotify/playlist-search",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/connection",
+    "status": 401
+  },
+  {
+    "body": {
+      "canReadLikedSongs": true,
+      "canSyncAt": null,
+      "historyDays": 30,
+      "isSyncing": false,
+      "lastSyncedAt": "<newest +120 min>",
+      "problem": null,
+      "status": "connected",
+      "webUrl": "https://kamille.app/dashboard/integrations#spotify"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/connection",
+    "status": 200
+  },
+  {
+    "body": {
+      "canReadLikedSongs": false,
+      "canSyncAt": null,
+      "historyDays": 30,
+      "isSyncing": false,
+      "lastSyncedAt": null,
+      "problem": "access_ended",
+      "status": "needs_reconnect",
+      "webUrl": "https://kamille.app/dashboard/integrations#spotify"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/connection",
+    "status": 200
+  },
+  {
+    "body": {
+      "canReadLikedSongs": false,
+      "canSyncAt": null,
+      "historyDays": 30,
+      "isSyncing": false,
+      "lastSyncedAt": null,
+      "problem": null,
+      "status": "not_connected",
+      "webUrl": "https://kamille.app/dashboard/integrations#spotify"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/connection",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/summary",
+    "status": 401
+  },
+  {
+    "body": {
+      "lastSyncedAt": "<newest +120 min>",
+      "recentPlays": [
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest +0 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        },
+        {
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +5760 min>",
+          "imageUrl": "http://example.test/second",
+          "playedAt": "<newest -1 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest -2 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ],
+      "topArtists": [
+        {
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": null,
+          "name": "Björn",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "https://example.test/elodie",
+          "name": "Élodie",
+          "rank": 2,
+          "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+        }
+      ],
+      "topTracks": [
+        {
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +5760 min>",
+          "imageUrl": "http://example.test/second",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "https://example.test/first",
+          "rank": 2,
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "rank": 4,
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/summary",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/summary",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/summary",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/top",
+    "status": 401
+  },
+  {
+    "body": {
+      "artists": [
+        {
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": null,
+          "name": "Björn",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+        },
+        {
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "https://example.test/elodie",
+          "name": "Élodie",
+          "rank": 2,
+          "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+        }
+      ],
+      "period": "four_weeks",
+      "tracks": [
+        {
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +5760 min>",
+          "imageUrl": "http://example.test/second",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "https://example.test/first",
+          "rank": 2,
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "rank": 4,
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/top",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/top",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/top",
+    "status": 409
+  },
+  {
+    "body": {
+      "artists": [],
+      "period": "six_months",
+      "tracks": [
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/top?period=six_months",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/top?period=six_months",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/top?period=six_months",
+    "status": 409
+  },
+  {
+    "body": {
+      "artists": [
+        {
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/elodie",
+          "name": "Élodie",
+          "rank": 1,
+          "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+        }
+      ],
+      "period": "one_year",
+      "tracks": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/top?period=one_year",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/top?period=one_year",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/top?period=one_year",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "period must be one of four_weeks, six_months, one_year",
+            "path": "period"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/top?period=ever",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "period must be one of four_weeks, six_months, one_year",
+            "path": "period"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/top?period=ever",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "period must be one of four_weeks, six_months, one_year",
+            "path": "period"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/top?period=ever",
+    "status": 422
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest +0 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        },
+        {
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +5760 min>",
+          "imageUrl": "http://example.test/second",
+          "playedAt": "<newest -1 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest -2 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        },
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest -3 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ],
+      "nextCursor": "<newest -3 min>_Song3"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/plays?limit=4",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/plays?limit=4",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/plays?limit=4",
+    "status": 409
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "playedAt": "<newest -3 min>",
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        }
+      ],
+      "nextCursor": "<newest -79 min>_Gone"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/plays?cursor=PLAY_Song2",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/plays?cursor=PLAY_Song2",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/plays?cursor=PLAY_Song2",
+    "status": 409
+  },
+  {
+    "body": {
+      "items": [],
+      "nextCursor": "<newest -80 min>_Gone"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/plays?cursor=PLAY",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/plays?cursor=PLAY",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/plays?cursor=PLAY",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/plays?limit=0&cursor=yesterday",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/plays?limit=0&cursor=yesterday",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/plays?limit=0&cursor=yesterday",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/playlists",
+    "status": 401
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "expiresAt": "<newest +7200 min>",
+          "id": "liked-songs",
+          "imageUrl": null,
+          "kind": "liked_songs",
+          "match": null,
+          "name": "Liked Songs",
+          "spotifyUrl": "https://open.spotify.com/collection/tracks",
+          "trackCount": 2,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListA",
+          "imageUrl": "https://example.test/zulu",
+          "kind": "playlist",
+          "match": null,
+          "name": "Zulu",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+          "trackCount": 7,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListB",
+          "imageUrl": null,
+          "kind": "playlist",
+          "match": null,
+          "name": "Alpha",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListB",
+          "trackCount": 2,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +4320 min>",
+          "id": "ListC",
+          "imageUrl": null,
+          "kind": "playlist",
+          "match": null,
+          "name": "From a friend",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListC",
+          "trackCount": 40,
+          "tracksState": "refused"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists",
+    "status": 409
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "expiresAt": "<newest +7200 min>",
+          "id": "liked-songs",
+          "imageUrl": null,
+          "kind": "liked_songs",
+          "match": null,
+          "name": "Liked Songs",
+          "spotifyUrl": "https://open.spotify.com/collection/tracks",
+          "trackCount": 2,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListA",
+          "imageUrl": "https://example.test/zulu",
+          "kind": "playlist",
+          "match": null,
+          "name": "Zulu",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+          "trackCount": 7,
+          "tracksState": "ready"
+        }
+      ],
+      "nextCursor": "WyJtdXNpYy1wbGF5bGlzdHMiLCIyIl0"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists?limit=2",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists?limit=2",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists?limit=2",
+    "status": 409
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "expiresAt": "<newest +7200 min>",
+          "id": "liked-songs",
+          "imageUrl": null,
+          "kind": "liked_songs",
+          "match": {
+            "count": 1,
+            "track": {
+              "addedAt": "2026-01-05T03:04:05.000Z",
+              "album": {
+                "name": "First Album",
+                "spotifyUrl": "https://open.spotify.com/album/Album1"
+              },
+              "artists": [
+                {
+                  "name": "Élodie",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+                },
+                {
+                  "name": "Björn",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+                }
+              ],
+              "expiresAt": "<newest +8640 min>",
+              "imageUrl": "https://example.test/first",
+              "kind": "song",
+              "podcast": null,
+              "position": 1,
+              "spotifyUrl": "https://open.spotify.com/track/Song1",
+              "title": "Aurora"
+            }
+          },
+          "name": "Liked Songs",
+          "spotifyUrl": "https://open.spotify.com/collection/tracks",
+          "trackCount": 2,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListA",
+          "imageUrl": "https://example.test/zulu",
+          "kind": "playlist",
+          "match": {
+            "count": 3,
+            "track": {
+              "addedAt": "2026-01-02T03:04:05.000Z",
+              "album": {
+                "name": "First Album",
+                "spotifyUrl": "https://open.spotify.com/album/Album1"
+              },
+              "artists": [
+                {
+                  "name": "Élodie",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+                },
+                {
+                  "name": "Björn",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+                }
+              ],
+              "expiresAt": "<newest +8640 min>",
+              "imageUrl": "https://example.test/first",
+              "kind": "song",
+              "podcast": null,
+              "position": 0,
+              "spotifyUrl": "https://open.spotify.com/track/Song1",
+              "title": "Aurora"
+            }
+          },
+          "name": "Zulu",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+          "trackCount": 7,
+          "tracksState": "ready"
+        },
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListB",
+          "imageUrl": null,
+          "kind": "playlist",
+          "match": {
+            "count": 2,
+            "track": {
+              "addedAt": "2026-01-05T03:04:05.000Z",
+              "album": {
+                "name": "First Album",
+                "spotifyUrl": "https://open.spotify.com/album/Album1"
+              },
+              "artists": [
+                {
+                  "name": "Élodie",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+                },
+                {
+                  "name": "Björn",
+                  "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+                }
+              ],
+              "expiresAt": "<newest +8640 min>",
+              "imageUrl": "https://example.test/first",
+              "kind": "song",
+              "podcast": null,
+              "position": 0,
+              "spotifyUrl": "https://open.spotify.com/track/Song1",
+              "title": "Aurora"
+            }
+          },
+          "name": "Alpha",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListB",
+          "trackCount": 2,
+          "tracksState": "ready"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists?q=elodie",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists?q=elodie",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists?q=elodie",
+    "status": 409
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "expiresAt": "<newest +8640 min>",
+          "id": "ListB",
+          "imageUrl": null,
+          "kind": "playlist",
+          "match": null,
+          "name": "Alpha",
+          "spotifyUrl": "https://open.spotify.com/playlist/ListB",
+          "trackCount": 2,
+          "tracksState": "ready"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists?q=alpha",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists?q=alpha",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists?q=alpha",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists?limit=x&cursor=y",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists?limit=x&cursor=y",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          },
+          {
+            "message": "cursor must be a nextCursor from this list",
+            "path": "cursor"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists?limit=x&cursor=y",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/playlists/ListA",
+    "status": 401
+  },
+  {
+    "body": {
+      "isUpdating": true,
+      "items": [
+        {
+          "addedAt": "2026-01-02T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "kind": "song",
+          "podcast": null,
+          "position": 0,
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "http://example.test/second",
+          "kind": "song",
+          "podcast": null,
+          "position": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/show",
+          "kind": "episode",
+          "podcast": "A Podcast",
+          "position": 2,
+          "spotifyUrl": "https://open.spotify.com/episode/Episode1",
+          "title": "An Episode"
+        },
+        {
+          "addedAt": null,
+          "album": {
+            "name": "Tapes",
+            "spotifyUrl": null
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": null
+            },
+            {
+              "name": "Someone",
+              "spotifyUrl": null
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": null,
+          "kind": "local_file",
+          "podcast": null,
+          "position": 3,
+          "spotifyUrl": null,
+          "title": "From my computer"
+        },
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": null,
+          "kind": "pending",
+          "podcast": null,
+          "position": 4,
+          "spotifyUrl": null,
+          "title": null
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "kind": "song",
+          "podcast": null,
+          "position": 6,
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        }
+      ],
+      "nextCursor": null,
+      "playlist": {
+        "expiresAt": "<newest +8640 min>",
+        "id": "ListA",
+        "imageUrl": "https://example.test/zulu",
+        "kind": "playlist",
+        "name": "Zulu",
+        "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+        "trackCount": 7,
+        "tracksState": "ready"
+      },
+      "total": 6
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/ListA",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/ListA",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/ListA",
+    "status": 409
+  },
+  {
+    "body": {
+      "isUpdating": true,
+      "items": [
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +4320 min>",
+          "imageUrl": "http://example.test/second",
+          "kind": "song",
+          "podcast": null,
+          "position": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "addedAt": "2026-01-04T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "kind": "song",
+          "podcast": null,
+          "position": 6,
+          "spotifyUrl": "https://open.spotify.com/track/Song3",
+          "title": "Čas"
+        },
+        {
+          "addedAt": "2026-01-03T03:04:05.000Z",
+          "album": null,
+          "artists": [],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/show",
+          "kind": "episode",
+          "podcast": "A Podcast",
+          "position": 2,
+          "spotifyUrl": "https://open.spotify.com/episode/Episode1",
+          "title": "An Episode"
+        }
+      ],
+      "nextCursor": "WyJtdXNpYy1wbGF5bGlzdCIsIjMiXQ",
+      "playlist": {
+        "expiresAt": "<newest +8640 min>",
+        "id": "ListA",
+        "imageUrl": "https://example.test/zulu",
+        "kind": "playlist",
+        "name": "Zulu",
+        "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+        "trackCount": 7,
+        "tracksState": "ready"
+      },
+      "total": 6
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/ListA?sort=recently_added&limit=3",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/ListA?sort=recently_added&limit=3",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/ListA?sort=recently_added&limit=3",
+    "status": 409
+  },
+  {
+    "body": {
+      "isUpdating": true,
+      "items": [
+        {
+          "addedAt": null,
+          "album": {
+            "name": "Tapes",
+            "spotifyUrl": null
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": null
+            },
+            {
+              "name": "Someone",
+              "spotifyUrl": null
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": null,
+          "kind": "local_file",
+          "podcast": null,
+          "position": 3,
+          "spotifyUrl": null,
+          "title": "From my computer"
+        }
+      ],
+      "nextCursor": null,
+      "playlist": {
+        "expiresAt": "<newest +8640 min>",
+        "id": "ListA",
+        "imageUrl": "https://example.test/zulu",
+        "kind": "playlist",
+        "name": "Zulu",
+        "spotifyUrl": "https://open.spotify.com/playlist/ListA",
+        "trackCount": 7,
+        "tracksState": "ready"
+      },
+      "total": 1
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/ListA?q=computer",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/ListA?q=computer",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/ListA?q=computer",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/playlists/ListC",
+    "status": 401
+  },
+  {
+    "body": {
+      "isUpdating": false,
+      "items": [],
+      "nextCursor": null,
+      "playlist": {
+        "expiresAt": "<newest +4320 min>",
+        "id": "ListC",
+        "imageUrl": null,
+        "kind": "playlist",
+        "name": "From a friend",
+        "spotifyUrl": "https://open.spotify.com/playlist/ListC",
+        "trackCount": 40,
+        "tracksState": "refused"
+      },
+      "total": 0
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/ListC",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/ListC",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/ListC",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/playlists/liked-songs",
+    "status": 401
+  },
+  {
+    "body": {
+      "isUpdating": false,
+      "items": [
+        {
+          "addedAt": "2026-01-06T03:04:05.000Z",
+          "album": {
+            "name": "Second Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album2"
+          },
+          "artists": [
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +5760 min>",
+          "imageUrl": "http://example.test/second",
+          "kind": "song",
+          "podcast": null,
+          "position": 0,
+          "spotifyUrl": "https://open.spotify.com/track/Song2",
+          "title": "Borealis"
+        },
+        {
+          "addedAt": "2026-01-05T03:04:05.000Z",
+          "album": {
+            "name": "First Album",
+            "spotifyUrl": "https://open.spotify.com/album/Album1"
+          },
+          "artists": [
+            {
+              "name": "Élodie",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist1"
+            },
+            {
+              "name": "Björn",
+              "spotifyUrl": "https://open.spotify.com/artist/Artist2"
+            }
+          ],
+          "expiresAt": "<newest +8640 min>",
+          "imageUrl": "https://example.test/first",
+          "kind": "song",
+          "podcast": null,
+          "position": 1,
+          "spotifyUrl": "https://open.spotify.com/track/Song1",
+          "title": "Aurora"
+        }
+      ],
+      "nextCursor": null,
+      "playlist": {
+        "expiresAt": "<newest +7200 min>",
+        "id": "liked-songs",
+        "imageUrl": null,
+        "kind": "liked_songs",
+        "name": "Liked Songs",
+        "spotifyUrl": "https://open.spotify.com/collection/tracks",
+        "trackCount": 2,
+        "tracksState": "ready"
+      },
+      "total": 2
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/liked-songs",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/liked-songs",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/liked-songs",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "sort must be one of playlist, recently_added",
+            "path": "sort"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/playlists/unlisted?sort=name",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "sort must be one of playlist, recently_added",
+            "path": "sort"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/playlists/unlisted?sort=name",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "sort must be one of playlist, recently_added",
+            "path": "sort"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/playlists/unlisted?sort=name",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/music/feed-sharing",
+    "status": 401
+  },
+  {
+    "body": {
+      "likedSongsFollowPlaylists": true,
+      "sharesLikedSongs": true,
+      "sharesPlaylists": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library GET /api/v1/music/feed-sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended GET /api/v1/music/feed-sharing",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none GET /api/v1/music/feed-sharing",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send an Idempotency-Key header with a UUID",
+            "path": "Idempotency-Key"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (no key)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send an Idempotency-Key header with a UUID",
+            "path": "Idempotency-Key"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (no key)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send an Idempotency-Key header with a UUID",
+            "path": "Idempotency-Key"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (no key)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "must be boolean",
+            "path": "sharesPlaylists"
+          },
+          {
+            "message": "must be boolean",
+            "path": "sharesLikedSongs"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":1,\"sharesPlaylists\":\"no\"} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "must be boolean",
+            "path": "sharesPlaylists"
+          },
+          {
+            "message": "must be boolean",
+            "path": "sharesLikedSongs"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":1,\"sharesPlaylists\":\"no\"} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "must be boolean",
+            "path": "sharesPlaylists"
+          },
+          {
+            "message": "must be boolean",
+            "path": "sharesLikedSongs"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":1,\"sharesPlaylists\":\"no\"} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send sharesPlaylists or sharesLikedSongs",
+            "path": ""
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send sharesPlaylists or sharesLikedSongs",
+            "path": ""
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Send sharesPlaylists or sharesLikedSongs",
+            "path": ""
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "likedSongsFollowPlaylists": false,
+      "sharesLikedSongs": true,
+      "sharesPlaylists": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "connected": true,
+      "enabled": true,
+      "likedSongs": {
+        "enabled": false,
+        "followsPlaylists": false
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-library POST /api/integrations/spotify/feed {\"enabled\":true,\"likedSongsEnabled\":false} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Spotify is not connected."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended POST /api/integrations/spotify/feed {\"enabled\":true,\"likedSongsEnabled\":false} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Spotify is not connected."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none POST /api/integrations/spotify/feed {\"enabled\":true,\"likedSongsEnabled\":false} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "likedSongsFollowPlaylists": false,
+      "sharesLikedSongs": false,
+      "sharesPlaylists": true
+    },
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesLikedSongs\":true,\"sharesPlaylists\":false} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "idempotency_key_reused",
+        "message": "This Idempotency-Key belongs to another request."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":true} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "likedSongsFollowPlaylists": false,
+      "sharesLikedSongs": false,
+      "sharesPlaylists": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":false} (key 2)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":false} (key 2)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none PATCH /api/v1/music/feed-sharing {\"sharesPlaylists\":false} (key 2)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library POST /api/integrations/spotify/feed {\"enabled\":\"no\"} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended POST /api/integrations/spotify/feed {\"enabled\":\"no\"} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none POST /api/integrations/spotify/feed {\"enabled\":\"no\"} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-library POST /api/integrations/spotify/feed {} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended POST /api/integrations/spotify/feed {} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none POST /api/integrations/spotify/feed {} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "connected": true,
+      "enabled": false,
+      "likedSongs": {
+        "enabled": true,
+        "followsPlaylists": false
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "music-library POST /api/integrations/spotify/feed {\"likedSongsEnabled\":true} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Spotify is not connected."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended POST /api/integrations/spotify/feed {\"likedSongsEnabled\":true} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Spotify is not connected."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none POST /api/integrations/spotify/feed {\"likedSongsEnabled\":true} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody POST /api/integrations/spotify/feed",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody PATCH /api/v1/music/feed-sharing",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody POST /api/v1/music/sync",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_reconnect",
+        "message": "Spotify has to be connected again on the website."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-ended POST /api/v1/music/sync",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "spotify_not_connected",
+        "message": "Spotify is not connected."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "music-none POST /api/v1/music/sync",
+    "status": 409
+  }
+]

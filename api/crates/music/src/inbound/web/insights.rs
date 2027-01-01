@@ -32,7 +32,7 @@ pub(super) async fn get_insights(
     let Some(cache) = Cache::load(writer, &user.id).await? else {
         return Ok(Json(Value::Null).into_response());
     };
-    let Json(owner) = crate::music_web::insights(State(pool), Extension(user)).await?;
+    let Json(owner) = crate::inbound::owned::insights(State(pool), Extension(user)).await?;
     if owner["binding"] != cache.binding {
         return Ok(Json(Value::Null).into_response());
     }

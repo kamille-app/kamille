@@ -24,7 +24,6 @@ mod fitness;
 pub(crate) mod integrations;
 mod mcp;
 mod media;
-mod music;
 mod oauth;
 mod picture_changes;
 mod pictures;
@@ -117,7 +116,7 @@ pub fn router(
         .merge(uploads::routes())
         .merge(picture_changes::routes())
         .merge(media::routes().layer(Extension(pool.clone())))
-        .merge(music::routes())
+        .merge(kamille_music::web_routes())
         .merge(fitness::routes())
         .merge(
             account::routes()
@@ -147,10 +146,6 @@ pub fn router(
         .route(
             "/api/integrations/apple-health",
             get(crate::connection_reads::apple_health),
-        )
-        .route(
-            "/api/integrations/spotify/feed",
-            get(crate::connection_details::spotify_feed),
         )
         .merge(task_api())
         .merge(nutrition_routes::routes())
@@ -195,6 +190,7 @@ pub fn router(
         .merge(app_connections::routes())
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         .merge(app_home::routes())
+        .merge(kamille_music::app_routes())
         .merge(app_nutrition::routes())
         .merge(app_social::routes())
         .merge(app_tasks::routes())

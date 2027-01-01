@@ -2052,6 +2052,7 @@ dependencies = [
  "image",
  "ipnet",
  "jsonwebtoken",
+ "kamille-music",
  "kamille-platform",
  "kamille-shared",
  "memchr",
@@ -2080,6 +2081,27 @@ dependencies = [
  "uuid",
  "webp",
  "zip",
+]
+
+[[package]]
+name = "kamille-music"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "kamille-platform",
+ "kamille-shared",
+ "regex",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tower",
+ "unicode-normalization",
+ "url",
+ "uuid",
 ]
 
 [[package]]
