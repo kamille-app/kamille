@@ -142,22 +142,22 @@ async fn answers_stay_the_same() {
     let newest: DateTime<Utc> = newest.parse().unwrap();
 
     let mut answers = Answers::new(client, &people, newest, FIXTURE, prepare);
+    // Before `setup` asks for a sync as well, because then this one would have to wait for
+    // a number of seconds that depends on the machine. Of the second it shows what `setup` does.
+    let path = "integrations/github/sync";
+    let sync = (Way::Web, Method::POST, path, None, Value::Null);
+    send(&mut answers, &[&full, &ended, &none], &day, vec![sync]).await;
     answers.reads(&READS, str::to_owned).await;
     send(&mut answers, &people, &day, steps()).await;
     answers.reads(&READS[..3], str::to_owned).await;
-    // Not for the connected ones: the worker of the server takes up their sync at once.
-    let path = "integrations/github/sync";
-    let sync = (Way::Web, Method::POST, path, None, Value::Null);
-    send(&mut answers, &[&ended, &none], &day, vec![sync]).await;
-    let waits: Option<String> = sqlx::query_scalar("SELECT github_test.sync_of($1)")
-        .bind(ended.id)
-        .fetch_one(&setup.auth)
-        .await
-        .unwrap();
-    note(
-        &mut answers,
-        "The worker gets for github-ended",
-        json!(waits),
-    );
+    for person in [&full, &first, &ended] {
+        let waits: Option<String> = sqlx::query_scalar("SELECT github_test.sync_of($1)")
+            .bind(person.id)
+            .fetch_one(&setup.auth)
+            .await
+            .unwrap();
+        let name = format!("The worker gets for {}", person.id);
+        note(&mut answers, &name, json!(waits));
+    }
     answers.compare("github", include_str!("github_answers.json"));
 }
