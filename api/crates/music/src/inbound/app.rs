@@ -1,8 +1,9 @@
 //! The app's listening endpoints. Configuration comes from this service, never
 //! from a header that the client supplied.
-use crate::{
-    ApiError, User,
-    inbound::{connection as music_connection, feed::change_feed, web as music},
+use crate::outbound::{
+    Error,
+    cache::{self, Cache},
+    reads,
 };
 use axum::{
     Extension, Json, Router,
@@ -12,18 +13,27 @@ use axum::{
     routing::get,
 };
 use kamille_platform::{
-    contract::Contract,
-    input::{AppInput, invalid},
-    request::Writer,
+    contract::Contract, input::AppInput, origin::app_origin, reply::ApiError, request::Writer,
+    settings,
 };
-use serde_json::json;
+use kamille_shared::auth::User;
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 mod listening;
 mod playlists;
+mod sharing;
 
 type Params = Vec<(String, String)>;
 type Read = AppInput<false, false>;
+
+/// A missing key, for example, looks the same to the app as a database that failed.
+fn failure(error: Error) -> ApiError {
+    match error {
+        Error::Database(error) => ApiError::mobile(error),
+        Error::Unusable => ApiError::Mobile,
+    }
+}
 
 pub fn app_routes() -> Router<PgPool> {
     Router::new()
@@ -38,7 +48,7 @@ pub fn app_routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/music/feed-sharing",
-            get(music_connection::feed_sharing).patch(sharing),
+            get(sharing::read).patch(sharing::change),
         )
 }
 
@@ -51,86 +61,17 @@ async fn connection(
 }
 /// How the connection is, as the app shows it after a sync.
 pub async fn music_status(pool: &PgPool, user: &str) -> Result<Response, ApiError> {
-    let days = music::days().map_err(|_| ApiError::Mobile)?;
-    let mut data = sqlx::query_scalar::<_, Option<serde_json::Value>>(
-        "SELECT public.kamille_api_music_cache($1,NULL,'connection',NULL,NULL,0,0)",
-    )
-    .bind(user)
-    .persistent(*crate::database::PREPARE)
-    .fetch_one(pool)
-    .await
-    .map_err(ApiError::mobile)?
-    .unwrap_or_else(|| {
-        json!({"status":"not_connected","problem":null,"canReadLikedSongs":false,
-            "lastSyncedAt":null,"isSyncing":false,"canSyncAt":null})
-    });
-    data["historyDays"] = json!(days);
-    data["webUrl"] = json!(format!(
-        "{}/dashboard/integrations#spotify",
-        kamille_platform::origin::app_origin()
-    ));
-    Ok(Json(data).into_response())
-}
-
-async fn sharing(
-    state: State<PgPool>,
-    user: Extension<User>,
-    Extension(Writer(writer)): Extension<Writer>,
-    input: AppInput<true, true>,
-) -> Response {
-    let (Some(pool), Some(receipt)) = (writer, input.receipt) else {
-        return Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
-    };
-    let mut values = [None, None];
-    let mut issues = vec![];
-    for (slot, key) in values
-        .iter_mut()
-        .zip(["sharesPlaylists", "sharesLikedSongs"])
-    {
-        if let Some(value) = input.fields.get(key) {
-            *slot = value.as_bool();
-            if slot.is_none() {
-                issues.push(json!({"path":key,"message":"must be boolean"}));
-            }
-        }
-    }
-    if !issues.is_empty() {
-        return crate::pagination::invalid(issues);
-    }
-    let [playlists, liked] = values;
-    if playlists.is_none() && liked.is_none() {
-        return invalid(true, "", "Send sharesPlaylists or sharesLikedSongs");
-    }
-    let replayed = match change_feed(&pool, &user.id, playlists, liked, Some(receipt)).await {
-        Ok(Some(replayed)) => replayed,
-        Ok(None) => {
-            let current = music_connection::feed_sharing(state, user)
-                .await
-                .into_response();
-            if current.status() == StatusCode::CONFLICT {
-                return current;
-            }
-            return problem(
-                StatusCode::CONFLICT,
-                "spotify_not_connected",
-                "Spotify is not connected.",
-            );
-        }
-        Err(e) if e.as_database_error().and_then(|db| db.code()).as_deref() == Some("K0002") => {
-            return (StatusCode::CONFLICT,Json(json!({"error":{"code":"idempotency_key_reused","message":"This Idempotency-Key belongs to another request."}}))).into_response();
-        }
-        Err(e) => return ApiError::mobile(e).into_response(),
-    };
-    let mut reply = music_connection::feed_sharing(state, user)
+    let days = settings::spotify_retention_days().map_err(|_| ApiError::Mobile)?;
+    let mut data = cache::connection(pool, user)
         .await
-        .into_response();
-    if replayed && reply.status().is_success() {
-        reply.headers_mut().insert(
-            "idempotency-replayed",
-            axum::http::HeaderValue::from_static("true"),
-        );
-    }
-    reply
+        .map_err(failure)?
+        .unwrap_or_else(|| {
+            json!({"status":"not_connected","problem":null,"canReadLikedSongs":false,
+                "lastSyncedAt":null,"isSyncing":false,"canSyncAt":null})
+        });
+    data["historyDays"] = json!(days);
+    data["webUrl"] = json!(format!("{}/dashboard/integrations#spotify", app_origin()));
+    Ok(Json(data).into_response())
 }
 
 fn problem(status: StatusCode, code: &str, message: &str) -> Response {
@@ -141,49 +82,42 @@ fn problem(status: StatusCode, code: &str, message: &str) -> Response {
         .into_response()
 }
 
-async fn cache(
-    pool: &PgPool,
-    writer: Writer,
-    user: &User,
-) -> Result<music::cache::Cache, Response> {
-    if writer.0.is_none() {
+/// The cache of a connected account, or the answer that says why there is none.
+async fn open(pool: &PgPool, writer: Writer, user: &User) -> Result<Cache, Response> {
+    let Some(writer) = writer.0 else {
         return Err(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
-    }
-    if let Some(cache) = music::cache::Cache::load(writer, &user.id)
-        .await
-        .map_err(|_| ApiError::Mobile.into_response())?
-    {
+    };
+    let failed = |error| failure(error).into_response();
+    if let Some(cache) = Cache::load(writer, &user.id).await.map_err(failed)? {
         return Ok(cache);
     }
-    let status = sqlx::query_scalar::<_, String>(
-        "SELECT status FROM public.kamille_api_music_connection WHERE user_id=$1",
+    let connection = reads::sharing(pool, &user.id).await.map_err(failed)?;
+    Err(
+        match connection.as_ref().map(|(status, ..)| status.as_str()) {
+            Some("error") => reconnect(),
+            Some("connected") => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
+            _ => not_connected(),
+        },
     )
-    .bind(&user.id)
-    .persistent(*crate::database::PREPARE)
-    .fetch_optional(pool)
-    .await
-    .map_err(|e| ApiError::mobile(e).into_response())?;
-    Err(match status.as_deref() {
-        Some("error") => problem(
-            StatusCode::CONFLICT,
-            "spotify_reconnect",
-            "Spotify has to be connected again on the website.",
-        ),
-        Some("connected") => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
-        _ => problem(
-            StatusCode::CONFLICT,
-            "spotify_not_connected",
-            "Spotify is not connected.",
-        ),
-    })
+}
+fn reconnect() -> Response {
+    problem(
+        StatusCode::CONFLICT,
+        "spotify_reconnect",
+        "Spotify has to be connected again on the website.",
+    )
+}
+fn not_connected() -> Response {
+    problem(
+        StatusCode::CONFLICT,
+        "spotify_not_connected",
+        "Spotify is not connected.",
+    )
 }
 
 // Discard the entire result if the connection changed during a multi-batch read.
-async fn present(
-    cache: &music::cache::Cache,
-    body: serde_json::Value,
-) -> Result<Response, ApiError> {
-    if !cache.current().await.map_err(|_| ApiError::Mobile)? {
+async fn present(cache: &Cache, body: Value) -> Result<Response, ApiError> {
+    if !cache.current().await.map_err(failure)? {
         return Ok(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
     }
     Ok(Json(body).into_response())
@@ -230,7 +164,7 @@ mod tests {
                 "{suffix}"
             );
             let body = to_bytes(response.into_body(), 4096).await.unwrap();
-            let data: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            let data: Value = serde_json::from_slice(&body).unwrap();
             assert_eq!(data["error"]["code"], "invalid_request");
             assert_eq!(data["error"]["issues"][0]["path"], field);
         }

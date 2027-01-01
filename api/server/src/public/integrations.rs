@@ -60,8 +60,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/integrations/apple-health", delete(unlink))
         .route("/api/integrations/hevy/connect", post(hevy))
         .route("/api/integrations/hevy/settings", patch(switch))
-        .route("/api/integrations/github/sharing", post(switch))
-        .route("/api/integrations/spotify/feed", post(switch));
+        .route("/api/integrations/github/sharing", post(switch));
     for provider in PROVIDERS {
         if provider != "hevy" {
             router = router
@@ -453,7 +452,6 @@ async fn unlink(
 }
 
 async fn switch(
-    State(pool): State<PgPool>,
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
     uri: Uri,
@@ -462,34 +460,7 @@ async fn switch(
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     let (kind, key) = match uri.path() {
         "/api/integrations/github/sharing" => ("github", "enabled"),
-        "/api/integrations/hevy/settings" => ("hevy", "sendWorkouts"),
-        _ => {
-            let mut data = json!({});
-            for k in ["enabled", "likedSongsEnabled"] {
-                if let Some(value) = input.fields.get(k) {
-                    data[k] = json!(value.as_bool().ok_or_else(invalid)?);
-                }
-            }
-            if data == json!({}) {
-                return Err(invalid());
-            }
-            let result = kamille_music::change_feed(
-                writer,
-                &user.id,
-                data["enabled"].as_bool(),
-                data["likedSongsEnabled"].as_bool(),
-                None,
-            )
-            .await
-            .map_err(|e| ApiError::database(e, "Failed to update Spotify sharing"))?;
-            if result.is_none() {
-                return Err(ApiError::Web(
-                    StatusCode::BAD_REQUEST,
-                    "Spotify is not connected.",
-                ));
-            }
-            return kamille_music::spotify_feed(State(pool), Extension(user)).await;
-        }
+        _ => ("hevy", "sendWorkouts"),
     };
     let enabled = input
         .fields

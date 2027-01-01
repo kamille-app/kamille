@@ -190,7 +190,7 @@ SQL
 # Compile once, before the time-sensitive fixtures. Execute only artifacts
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
-cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal \
+cargo test --locked --manifest-path api/Cargo.toml -p kamille-api -p kamille-music --features queue-rehearsal \
   --bin kamille-api --lib --test public_api --test native_auth \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
@@ -205,6 +205,7 @@ test_binary() {
 public_test=$(test_binary public_api)
 identity_test=$(test_binary native_auth)
 library_test=$(test_binary kamille_api)
+music_test=$(test_binary kamille_music)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
 cp api/target/debug/kamille-api "$scratch/kamille-api"
@@ -231,7 +232,14 @@ require_test "$parser_test" public::media::imports::csv::tests::library_csv_matc
 require_test "$parser_test" public::media::imports::letterboxd::tests::letterboxd_matches_spa
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
+for name in plays_have_one_order_and_every_page_continues_it \
+  playlists_keep_the_order_of_the_library_and_their_empty_values a_connection_says_its_status_and_switches; do
+  require_test "$music_test" "outbound::reads::database::$name"
+done
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
+# Before the API runs, so that the rows are those of the fixture.
+scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
+  "$music_test" --ignored outbound::reads::database
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)

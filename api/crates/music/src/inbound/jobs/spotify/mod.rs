@@ -88,7 +88,7 @@ impl Provider {
         }))
     }
     async fn grant(&self, code: &str, refresh: bool) -> Result<Value> {
-        let redirect = crate::origin::callback("spotify");
+        let redirect = kamille_platform::origin::callback("spotify");
         let form = if refresh {
             vec![("grant_type", "refresh_token"), ("refresh_token", code)]
         } else {
