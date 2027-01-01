@@ -663,7 +663,7 @@ fn pushes() -> Vec<Ask> {
             json!({"version":2,"color":"blue"}),
         ),
         // Its comments go with it.
-        web(delete(), "tasks/TASK103", Value::Null),
+        web(delete(), "tasks/TASK101", Value::Null),
     ]
 }
 

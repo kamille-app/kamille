@@ -11575,7 +11575,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "todoist-linked DELETE /api/tasks/TASK103",
+    "request": "todoist-linked DELETE /api/tasks/TASK101",
     "status": 200
   },
   {
@@ -11596,13 +11596,20 @@
         ]
       },
       "deleted": {
-        "commentIds": [],
+        "commentIds": [
+          "NOTE102",
+          "<id 1>",
+          "<id 2>",
+          "<id 5>",
+          "<id 21>",
+          "<id 26>"
+        ],
         "filterIds": [],
         "labelIds": [],
         "projectIds": [],
         "sectionIds": [],
         "taskIds": [
-          "TASK103"
+          "TASK101"
         ]
       },
       "filters": [],
@@ -11625,6 +11632,32 @@
       "reset": false,
       "sections": [],
       "tasks": [
+        {
+          "commentCount": 0,
+          "completedAt": null,
+          "createdAt": "<newest -2 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": null,
+          "duration": null,
+          "id": "TASK103",
+          "isCompletable": true,
+          "isCompleted": false,
+          "labels": [],
+          "order": 1,
+          "parentId": null,
+          "priority": 4,
+          "projectId": "PROJECT102",
+          "sectionId": null,
+          "subtaskCount": {
+            "completed": 0,
+            "total": 0
+          },
+          "title": "Rake the leaves",
+          "updatedAt": "<newest -2 min>",
+          "version": 2
+        },
         {
           "commentCount": 0,
           "completedAt": null,
@@ -11655,9 +11688,6 @@
           "title": "Too new",
           "updatedAt": "<now>",
           "version": 4
-        },
-        {
-          "as before": "TASK101"
         },
         {
           "commentCount": 0,
