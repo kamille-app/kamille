@@ -901,13 +901,32 @@ let page: Page = self.step("page", json!({"playlist":id,"offset":offset,"entries
 self.tell("refuse", json!({"playlist":id,"snapshot":snapshot})).await?;
 ```
 
-**Save renewed tokens with `save`** in
+**Save renewed tokens with `Saves`** from
 [jobs/tokens.rs](../api/crates/platform/src/jobs/tokens.rs). A service may end the old refresh
 token at once, so one failed save can cost the person the connection. `save` repeats one try for
-45 seconds, also when the time of the job is over. The try has to find out itself whether an
-earlier one worked and only its answer got lost, as `renew` does in
-[worker.rs](../api/crates/music/src/outbound/worker.rs). Never write over tokens that another
-process has renewed.
+45 seconds. Four rules come with it:
+
+- **The run ends after its save.** The save goes on when the time limit of the job is over, but
+  the database takes the tokens only for a run that is still open. So make the `Saves` outside
+  of the time limit, and `close` it before you record the end, also after an error. What records
+  the end takes the `Ended` that only `close` gives, as `end` does in
+  [worker.rs](../api/crates/music/src/outbound/worker.rs). Then code that forgets to wait does
+  not compile. A save can take 65 seconds after the time limit, so the lease of the
+  job has to last that long.
+- **Hand over the lock.** Some jobs keep the account locked in a transaction while they ask the
+  service. If such a job waited for a save that needs the same lock, both would wait. So it gives
+  its transaction to `save` as `held`, and the first try saves the tokens in it and commits. The
+  lock holds without a gap until the tokens are saved. Only when that fails, usually because the
+  connection is gone and the lock with it, each later try begins a short transaction of its own.
+- **Never write over newer tokens.** The SQL function replaces only the tokens that were read,
+  which it knows by the `iv` of the access token. If it changes nothing, the try reads again and
+  lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these
+  tokens and only its answer got lost, another process has newer ones, or the database does not
+  take them any more. The log has a line for the last one, because the tokens are lost then.
+- **Need no second connection.** All jobs share two. A run that waits for its save does nothing
+  else, and a job that renews the tokens of several accounts takes one after the other. Never
+  start several saves at once, and never hold a transaction or a connection while you wait for
+  `save` or `close`.
 
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job

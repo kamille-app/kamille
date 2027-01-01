@@ -20,11 +20,10 @@ use crate::{
 use chrono::Utc;
 use kamille_platform::{
     integration_key::Key,
-    jobs::{poll_problem, prune},
+    jobs::{poll_problem, prune, tokens::Saves},
     settings,
 };
 use run::Run;
-use serde::de::IgnoredAny;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -158,8 +157,8 @@ async fn give_up(db: &PgPool, account: Uuid, start: Start) -> Result<()> {
     let mut report = Progress::new(cursor).report(Err(Error::Unavailable), false, now());
     report["run"] = json!(start.run);
     report["credential"] = json!(start.credential);
-    let ended: Option<IgnoredAny> = worker::call(db, account, "error", report).await?;
-    ended.map(|_| ()).ok_or(Error::Unavailable)
+    let ended = Saves::default().close().await;
+    worker::end(db, account, "error", report, ended).await
 }
 
 async fn sync(

@@ -4,7 +4,10 @@ use crate::core::{
     answers::{Requested, Start, Ticket, Tokens},
     spotify::{Error, Result},
 };
-use kamille_platform::database::{command, scalar};
+use kamille_platform::{
+    database::{command, scalar},
+    jobs::tokens::{Ended, Saved},
+};
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -66,15 +69,25 @@ pub(crate) async fn call<T: DeserializeOwned>(
         .await?;
     typed(answer)
 }
-/// One try to save renewed tokens: whether the database has them now. It does not when
-/// another process has renewed them, or when the run has lost its turn.
-pub(crate) async fn renew(db: PgPool, account: Uuid, tokens: Value) -> Result<bool> {
+/// One try to save renewed tokens.
+pub(crate) async fn renew(db: PgPool, account: Uuid, tokens: Value) -> Result<Saved> {
     let saved: Option<IgnoredAny> = call(&db, account, "renew", tokens.clone()).await?;
     if saved.is_some() {
-        return Ok(true);
+        return Ok(Saved::Done);
     }
-    // An earlier try may have saved them, and only its answer got lost.
-    let own = tokens["iv"].clone();
-    let stored: Option<Tokens> = call(&db, account, "read", tokens).await?;
-    Ok(stored.is_some_and(|stored| stored.iv.as_deref() == own.as_str()))
+    let stored: Option<Tokens> = call(&db, account, "read", tokens.clone()).await?;
+    let stored = stored.and_then(|stored| stored.iv);
+    Ok(Saved::compare(stored.as_deref(), &tokens))
+}
+/// The last step of a run: `finish`, or `error`. The database takes no tokens of the run
+/// after it.
+pub(crate) async fn end(
+    db: &PgPool,
+    account: Uuid,
+    action: &str,
+    report: Value,
+    _: Ended,
+) -> Result<()> {
+    let ended: Option<IgnoredAny> = call(db, account, action, report).await?;
+    ended.map(|_| ()).ok_or(Error::Unavailable)
 }

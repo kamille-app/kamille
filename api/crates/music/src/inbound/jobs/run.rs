@@ -11,7 +11,10 @@ use crate::{
         worker,
     },
 };
-use kamille_platform::{integration_key::Key, jobs::tokens};
+use kamille_platform::{
+    integration_key::Key,
+    jobs::tokens::{Saved, Saves},
+};
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -32,6 +35,7 @@ pub(super) struct Run<'a, S> {
     deadline: Option<Instant>,
     pause: Option<Instant>,
     access: Option<String>,
+    saves: Saves,
     pub progress: Progress,
 }
 impl<'a, S: Spotify> Run<'a, S> {
@@ -55,6 +59,7 @@ impl<'a, S: Spotify> Run<'a, S> {
             deadline: None,
             pause: None,
             access: None,
+            saves: Saves::default(),
             progress: Progress::new(cursor),
         }
     }
@@ -74,7 +79,7 @@ impl<'a, S: Spotify> Run<'a, S> {
     pub(super) async fn tell(&self, op: &str, data: Value) -> Result<()> {
         self.step::<IgnoredAny>(op, data).await.map(|_| ())
     }
-    async fn token(&self, force: bool) -> Result<String> {
+    async fn token(&mut self, force: bool) -> Result<String> {
         let stored: Tokens = self.step("read", json!({})).await?;
         if self.start.credential.is_none() {
             return Err(Error::Grant);
@@ -92,12 +97,13 @@ impl<'a, S: Spotify> Run<'a, S> {
             .to_owned())
     }
     /// Saves renewed tokens, and waits for a busy database.
-    async fn save(&self, tokens: Value) -> Result<()> {
+    async fn save(&mut self, tokens: Value) -> Result<()> {
         let (db, account, tokens) = (self.db.clone(), self.account, self.packet(tokens));
-        let save = move || worker::renew(db.clone(), account, tokens.clone());
-        // Without an error, trying again would not help.
-        let saved = tokens::save("Spotify", save).await?;
-        saved.then_some(()).ok_or(Error::Unavailable)
+        let attempt = move |_| worker::renew(db.clone(), account, tokens.clone());
+        match self.saves.save("Spotify", (), attempt).await? {
+            Saved::Done => Ok(()),
+            Saved::Newer | Saved::Lost => Err(Error::Unavailable),
+        }
     }
     /// Asks Spotify for something. Once the time of the run counts, a scheduled one leaves
     /// room between two requests.
@@ -117,13 +123,15 @@ impl<'a, S: Spotify> Run<'a, S> {
         result
     }
     async fn fetch(&mut self, ask: Ask<'_>) -> Result<Value> {
-        let access = match &self.access {
+        let access = match self.access.take() {
             Some(access) => access,
-            None => self.access.insert(self.token(false).await?),
+            None => self.token(false).await?,
         };
+        let access = self.access.insert(access);
         let v = self.spotify.get(access, ask).await;
         if v == Err(Error::Denied(401)) {
-            let fresh = self.access.insert(self.token(true).await?);
+            let fresh = self.token(true).await?;
+            let fresh = self.access.insert(fresh);
             self.spotify.get(fresh, ask).await
         } else {
             v
@@ -154,11 +162,13 @@ impl<'a, S: Spotify> Run<'a, S> {
         let seconds = if self.manual { 15 } else { 75 };
         self.deadline = Some(Instant::now() + Duration::from_secs(seconds));
     }
-    pub(super) async fn finish(&mut self, out: Result<()>) -> Result<()> {
+    pub(super) async fn finish(mut self, out: Result<()>) -> Result<()> {
         let full = self.full();
         let report = self.progress.report(out, full, now());
+        let report = self.packet(report);
         let op = if out.is_err() { "error" } else { "finish" };
-        self.tell(op, report).await?;
+        let ended = self.saves.close().await;
+        worker::end(self.db, self.account, op, report, ended).await?;
         out
     }
 }
