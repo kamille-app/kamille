@@ -1,7 +1,7 @@
 use super::*;
 use crate::database;
 use axum::{Json, http::header};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, SecondsFormat, Utc};
 use tokio::time::{Duration, Instant, sleep};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -32,6 +32,55 @@ fn refusal(surface: Surface, slug: &str, status: &str, delay: Option<u64>) -> Re
         err["service"] = json!(slug);
     }
     (StatusCode::CONFLICT, Json(json!({"error":err}))).into_response()
+}
+
+/// Spotify asked Kamille to wait. A sync by hand would not start before that, so it is
+/// refused and not queued.
+pub(in crate::public) struct Wait {
+    until: DateTime<Utc>,
+    seconds: u64,
+}
+impl Wait {
+    pub(in crate::public) async fn of(
+        writer: &PgPool,
+        user: &str,
+        slug: &str,
+    ) -> Result<Option<Self>, database::Error> {
+        if slug != "spotify" {
+            return Ok(None);
+        }
+        let until = kamille_music::asked_to_wait(writer, user).await?;
+        Ok(until.and_then(|until| Self::at(until, Utc::now())))
+    }
+    fn at(until: DateTime<Utc>, now: DateTime<Utc>) -> Option<Self> {
+        let left = (until - now).num_milliseconds();
+        // A day is the longest wait that a sync takes from Spotify.
+        let seconds = u64::try_from(left).ok()?.div_ceil(1000).min(86400);
+        (seconds > 0).then_some(Self { until, seconds })
+    }
+    fn sentence(&self) -> String {
+        let minutes = self.seconds.div_ceil(60);
+        let (n, unit) = if minutes < 120 {
+            (minutes, "minute")
+        } else {
+            (minutes.div_ceil(60), "hour")
+        };
+        let s = if n == 1 { "" } else { "s" };
+        format!("Spotify asked Kamille to wait. Try again in {n} {unit}{s}.")
+    }
+    fn refuse(&self, body: Value) -> Response {
+        let wait = [(header::RETRY_AFTER, self.seconds.to_string())];
+        (StatusCode::TOO_MANY_REQUESTS, wait, Json(body)).into_response()
+    }
+    fn app(&self) -> Response {
+        let until = self.until.to_rfc3339_opts(SecondsFormat::Millis, true);
+        self.refuse(
+            json!({"error":{"code":"rate_limited","message":self.sentence(),"canSyncAt":until}}),
+        )
+    }
+    pub(in crate::public) fn web(&self) -> Response {
+        self.refuse(json!({"retryAfter":self.seconds,"error":self.sentence()}))
+    }
 }
 
 async fn ticket(
@@ -84,6 +133,11 @@ async fn request(
     if !integrations::configured(slug) {
         return Ok(refusal(surface, slug, "missing", None));
     }
+    let wait = Wait::of(&writer, &user.id, slug).await;
+    // Nothing is asked for yet.
+    if let Some(wait) = wait.map_err(|e| ApiError::mobile(e).repeat(Repeat::Safe))? {
+        return Ok(wait.app());
+    }
     let op = Uuid::new_v4();
     let result = match ticket(&writer, &user.id, op, slug, None).await {
         Ok(result) => result,
@@ -113,7 +167,13 @@ async fn request(
             Some("done") => break result,
             Some("running" | "waiting") if Instant::now() >= deadline => break Value::Null,
             Some("running" | "waiting") => pause = (pause * 2).min(Duration::from_millis(500)),
-            other => return Ok(refusal(surface, slug, other.unwrap_or_default(), None)),
+            other => {
+                // It can have failed because Spotify asked Kamille to wait.
+                if let Ok(Some(wait)) = Wait::of(&writer, &user.id, slug).await {
+                    return Ok(wait.app());
+                }
+                return Ok(refusal(surface, slug, other.unwrap_or_default(), None));
+            }
         }
     };
     if surface == Surface::Music {
@@ -173,6 +233,25 @@ mod tests {
     use super::*;
     use crate::public::contract::busy;
 
+    #[test]
+    fn a_wait_says_how_long() {
+        let now = Utc::now();
+        let wait = |ms| Wait::at(now + chrono::Duration::milliseconds(ms), now);
+        assert!(wait(0).is_none() && wait(-5000).is_none());
+        for (seconds, header, words) in [
+            (1, 1, "1 minute"),
+            (61, 61, "2 minutes"),
+            (119 * 60, 7140, "119 minutes"),
+            (119 * 60 + 1, 7141, "2 hours"),
+            (40 * 3600, 86400, "24 hours"),
+        ] {
+            let wait = wait(seconds * 1000).unwrap();
+            assert_eq!(wait.seconds, header);
+            let sentence = format!("Spotify asked Kamille to wait. Try again in {words}.");
+            assert_eq!(wait.sentence(), sentence);
+        }
+        assert_eq!(wait(1200).unwrap().seconds, 2);
+    }
     #[test]
     fn a_sync_that_was_asked_for_is_not_asked_for_again() {
         let reply = unseen(sqlx::Error::PoolTimedOut.into()).into_response();

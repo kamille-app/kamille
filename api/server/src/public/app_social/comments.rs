@@ -222,9 +222,6 @@ impl Context<'_> {
         } else {
             let owner=self.submit("list",&json!({"updateKey":d["updateKey"],"checkedOwner":d["checkedOwner"],"checkedKey":d["checkedKey"]}),None).await?;
             let (time, after_id) = after.unzip();
-            if time.as_deref().is_some_and(|s| s.starts_with("0000-")) {
-                return Ok(vec![]);
-            }
             sqlx::query_as::<_,Comment>(r#"WITH blocked AS (
  SELECT blocked_id AS id FROM public.user_blocks WHERE blocker_id=$1
  UNION SELECT blocker_id FROM public.user_blocks WHERE blocked_id=$1
