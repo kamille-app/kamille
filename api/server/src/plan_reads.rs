@@ -546,19 +546,22 @@ async fn calculate(
             return Ok(None);
         };
         if let Some((writer, scheduled)) = pending {
+            // The calculation reads the names of the website, whoever asks.
+            let goal = active.map_or(Value::Null, |g| g.present(false));
             let proposal = super::coaching::Proposal {
                 scheduled,
                 today,
                 estimate: &result,
                 reference: (!trend.is_empty()).then_some(reference),
-                goal: &body["goal"],
+                goal: &goal,
                 program: schedule.program.as_ref().unwrap(),
                 sex: &profile.sex,
             };
-            body["checkIn"] = proposal.refresh(writer, user).await.map_err(failed)?;
-            if body["checkIn"].is_null() {
+            let waiting = proposal.refresh(writer, user).await.map_err(failed)?;
+            if waiting.is_null() {
                 return Ok(None);
             }
+            body["checkIn"] = waiting;
         }
         if refresh_only {
             return Ok(Some(body));
