@@ -48,7 +48,12 @@
             "caloriesKcal": 523.5,
             "proteinG": 26.18
           },
-          "photo": null,
+          "photo": {
+            "height": 607,
+            "thumbUrl": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000&variant=medium",
+            "url": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000",
+            "width": 807
+          },
           "servings": 2,
           "totalMinutes": null,
           "updatedAt": "2021-04-02T07:00:00.000Z",
@@ -930,7 +935,12 @@
             "caloriesKcal": 523.5,
             "proteinG": 26.18
           },
-          "photo": null,
+          "photo": {
+            "height": 607,
+            "thumbUrl": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000&variant=medium",
+            "url": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000",
+            "width": 807
+          },
           "servings": 2,
           "totalMinutes": null,
           "updatedAt": "2021-04-02T07:00:00.000Z",
@@ -1229,7 +1239,7 @@
             "amountMax": null,
             "grams": 288.0,
             "gramsSource": "serving",
-            "id": "11680000-0000-4000-8000-000000000011",
+            "id": "11680000-0000-4000-8000-000000000018",
             "macros": {
               "caloriesKcal": 1015.2,
               "carbsG": 101.52,
@@ -1262,7 +1272,7 @@
             "amountMax": 3.0,
             "grams": 152.5,
             "gramsSource": "estimate",
-            "id": "11680000-0000-4000-8000-000000000012",
+            "id": "11680000-0000-4000-8000-000000000017",
             "macros": {
               "caloriesKcal": 62.53,
               "carbsG": 6.25,
@@ -1295,7 +1305,7 @@
             "amountMax": null,
             "grams": 10.0,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000013",
+            "id": "11680000-0000-4000-8000-000000000016",
             "macros": {
               "caloriesKcal": 0.0,
               "carbsG": 0.0,
@@ -1328,7 +1338,7 @@
             "amountMax": null,
             "grams": null,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000014",
+            "id": "11680000-0000-4000-8000-000000000015",
             "macros": null,
             "match": null,
             "matched": false,
@@ -1404,7 +1414,7 @@
             "amountMax": null,
             "grams": 288.0,
             "gramsSource": "serving",
-            "id": "11680000-0000-4000-8000-000000000011",
+            "id": "11680000-0000-4000-8000-000000000018",
             "macros": {
               "caloriesKcal": 1015.2,
               "carbsG": 101.52,
@@ -1423,7 +1433,7 @@
             "amountMax": 3.0,
             "grams": 152.5,
             "gramsSource": "estimate",
-            "id": "11680000-0000-4000-8000-000000000012",
+            "id": "11680000-0000-4000-8000-000000000017",
             "macros": {
               "caloriesKcal": 62.53,
               "carbsG": 6.25,
@@ -1442,7 +1452,7 @@
             "amountMax": null,
             "grams": 10.0,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000013",
+            "id": "11680000-0000-4000-8000-000000000016",
             "macros": {
               "caloriesKcal": 0.0,
               "carbsG": 0.0,
@@ -1461,7 +1471,7 @@
             "amountMax": null,
             "grams": null,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000014",
+            "id": "11680000-0000-4000-8000-000000000015",
             "macros": null,
             "matched": false,
             "name": "pepper",
@@ -1566,7 +1576,7 @@
             "amountMax": null,
             "grams": 1000.0,
             "gramsSource": "manual",
-            "id": "11680000-0000-4000-8000-000000000021",
+            "id": "11680000-0000-4000-8000-000000000028",
             "macros": {
               "caloriesKcal": 10.0,
               "carbsG": 1.0,
@@ -1693,7 +1703,7 @@
             "amountMax": null,
             "grams": null,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000031",
+            "id": "11680000-0000-4000-8000-000000000038",
             "macros": null,
             "match": null,
             "matched": false,
@@ -1707,7 +1717,7 @@
             "amountMax": null,
             "grams": 20.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000032",
+            "id": "11680000-0000-4000-8000-000000000037",
             "macros": {
               "caloriesKcal": 2.4,
               "carbsG": 0.24,
@@ -1801,7 +1811,7 @@
             "amountMax": null,
             "grams": null,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000031",
+            "id": "11680000-0000-4000-8000-000000000038",
             "macros": null,
             "matched": false,
             "name": "flour",
@@ -1814,7 +1824,7 @@
             "amountMax": null,
             "grams": 20.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000032",
+            "id": "11680000-0000-4000-8000-000000000037",
             "macros": {
               "caloriesKcal": 2.4,
               "carbsG": 0.24,
@@ -2060,7 +2070,7 @@
             "amountMax": null,
             "grams": 1.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000061",
+            "id": "11680000-0000-4000-8000-000000000068",
             "macros": {
               "caloriesKcal": 3.38,
               "carbsG": 0.34,
@@ -2147,7 +2157,7 @@
             "amountMax": null,
             "grams": 1.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000061",
+            "id": "11680000-0000-4000-8000-000000000068",
             "macros": {
               "caloriesKcal": 3.38,
               "carbsG": 0.34,
@@ -2250,7 +2260,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000071",
+            "id": "11680000-0000-4000-8000-000000000078",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -2295,7 +2305,12 @@
           "fiberG": 6.55,
           "proteinG": 26.18
         },
-        "photo": null,
+        "photo": {
+          "height": 607,
+          "thumbUrl": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000&variant=medium",
+          "url": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000",
+          "width": 807
+        },
         "prepMinutes": null,
         "servingGrams": 150.0,
         "servings": 2,
@@ -2379,7 +2394,7 @@
             "amountMax": null,
             "grams": 425.0,
             "gramsSource": "manual",
-            "id": "11680000-0000-4000-8000-000000000081",
+            "id": "11680000-0000-4000-8000-000000000088",
             "macros": {
               "caloriesKcal": 298.78,
               "carbsG": 29.88,
@@ -2506,7 +2521,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000221",
+            "id": "11680000-0000-4000-8000-000000000228",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -2586,7 +2601,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000221",
+            "id": "11680000-0000-4000-8000-000000000228",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -2720,7 +2735,7 @@
             "amountMax": null,
             "grams": null,
             "gramsSource": null,
-            "id": "11680000-0000-4000-8000-000000000231",
+            "id": "11680000-0000-4000-8000-000000000238",
             "macros": null,
             "match": null,
             "matched": false,
@@ -2838,7 +2853,7 @@
             "amountMax": null,
             "grams": 5.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000311",
+            "id": "11680000-0000-4000-8000-000000000318",
             "macros": {
               "caloriesKcal": 0.05,
               "carbsG": 0.01,
@@ -3766,7 +3781,7 @@
                 "brand": null,
                 "license": "CC BY-SA 3.0",
                 "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-                "productName": " ",
+                "productName": "Product",
                 "productUrl": "https://world.openfoodfacts.org/product/01668003"
               },
               "height": 307,
@@ -3884,17 +3899,7 @@
         {
           "createdAt": "2021-04-07T12:00:00.000Z",
           "entryIds": [
-            "e1680000-0000-4000-8000-000000000010"
-          ],
-          "height": 212,
-          "id": "31680000-0000-4000-8000-000000000012",
-          "thumbUrl": "/api/files/21680000-0000-4000-8000-000000000012/view?variant=medium",
-          "url": "/api/files/21680000-0000-4000-8000-000000000012/view",
-          "width": 312
-        },
-        {
-          "createdAt": "2021-04-07T12:00:00.000Z",
-          "entryIds": [
+            "e1680000-0000-4000-8000-000000000009",
             "e1680000-0000-4000-8000-000000000011",
             "e1680000-0000-4000-8000-000000000012"
           ],
@@ -3903,6 +3908,17 @@
           "thumbUrl": "/api/files/21680000-0000-4000-8000-000000000011/view?variant=medium",
           "url": "/api/files/21680000-0000-4000-8000-000000000011/view",
           "width": 311
+        },
+        {
+          "createdAt": "2021-04-07T12:00:00.000Z",
+          "entryIds": [
+            "e1680000-0000-4000-8000-000000000010"
+          ],
+          "height": 212,
+          "id": "31680000-0000-4000-8000-000000000012",
+          "thumbUrl": "/api/files/21680000-0000-4000-8000-000000000012/view?variant=medium",
+          "url": "/api/files/21680000-0000-4000-8000-000000000012/view",
+          "width": 312
         },
         {
           "createdAt": "2021-04-07T12:13:00.000Z",
@@ -4726,7 +4742,13 @@
             "id": "recipe-owner",
             "username": "recipe-owner"
           },
-          "photo": null,
+          "photo": {
+            "height": 607,
+            "id": "21680000-0000-4000-8000-000000000004",
+            "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+            "url": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+            "width": 807
+          },
           "servings": 2,
           "totalMinutes": null,
           "updatedAt": "2021-04-02T07:00:00.000Z",
@@ -5601,7 +5623,13 @@
             "id": "recipe-owner",
             "username": "recipe-owner"
           },
-          "photo": null,
+          "photo": {
+            "height": 607,
+            "id": "21680000-0000-4000-8000-000000000004",
+            "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+            "url": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+            "width": 807
+          },
           "servings": 2,
           "totalMinutes": null,
           "updatedAt": "2021-04-02T07:00:00.000Z",
@@ -5941,7 +5969,7 @@
           "foodName": "Tamsin lentils (Private Mill)",
           "grams": 288.0,
           "gramsSource": "serving",
-          "id": "11680000-0000-4000-8000-000000000011",
+          "id": "11680000-0000-4000-8000-000000000018",
           "name": "lentils",
           "nutrients": {
             "caloriesKcal": 1015.2,
@@ -5961,7 +5989,7 @@
           "foodName": "Tamsin carrots, raw",
           "grams": 152.5,
           "gramsSource": "estimate",
-          "id": "11680000-0000-4000-8000-000000000012",
+          "id": "11680000-0000-4000-8000-000000000017",
           "name": "carrots",
           "nutrients": {
             "caloriesKcal": 62.53,
@@ -5981,7 +6009,7 @@
           "foodName": "salt",
           "grams": 10.0,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000013",
+          "id": "11680000-0000-4000-8000-000000000016",
           "name": "salt",
           "nutrients": {
             "caloriesKcal": 0.0,
@@ -6001,7 +6029,7 @@
           "foodName": null,
           "grams": null,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000014",
+          "id": "11680000-0000-4000-8000-000000000015",
           "name": "pepper",
           "nutrients": null,
           "text": "Pepper to taste",
@@ -6074,7 +6102,7 @@
           "foodName": null,
           "grams": 288.0,
           "gramsSource": "serving",
-          "id": "11680000-0000-4000-8000-000000000011",
+          "id": "11680000-0000-4000-8000-000000000018",
           "name": "lentils",
           "nutrients": {
             "caloriesKcal": 1015.2,
@@ -6094,7 +6122,7 @@
           "foodName": null,
           "grams": 152.5,
           "gramsSource": "estimate",
-          "id": "11680000-0000-4000-8000-000000000012",
+          "id": "11680000-0000-4000-8000-000000000017",
           "name": "carrots",
           "nutrients": {
             "caloriesKcal": 62.53,
@@ -6114,7 +6142,7 @@
           "foodName": null,
           "grams": 10.0,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000013",
+          "id": "11680000-0000-4000-8000-000000000016",
           "name": "salt",
           "nutrients": {
             "caloriesKcal": 0.0,
@@ -6134,7 +6162,7 @@
           "foodName": null,
           "grams": null,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000014",
+          "id": "11680000-0000-4000-8000-000000000015",
           "name": "pepper",
           "nutrients": null,
           "text": "Pepper to taste",
@@ -6247,7 +6275,7 @@
           "foodName": "Water",
           "grams": 1000.0,
           "gramsSource": "manual",
-          "id": "11680000-0000-4000-8000-000000000021",
+          "id": "11680000-0000-4000-8000-000000000028",
           "name": "water",
           "nutrients": {
             "caloriesKcal": 10.0,
@@ -6370,7 +6398,7 @@
           "foodName": null,
           "grams": null,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000031",
+          "id": "11680000-0000-4000-8000-000000000038",
           "name": "flour",
           "nutrients": null,
           "text": "500 g flour",
@@ -6384,7 +6412,7 @@
           "foodName": "Tamsin stock (Shared Kitchen)",
           "grams": 20.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000032",
+          "id": "11680000-0000-4000-8000-000000000037",
           "name": "stock",
           "nutrients": {
             "caloriesKcal": 2.4,
@@ -6462,7 +6490,7 @@
           "foodName": null,
           "grams": null,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000031",
+          "id": "11680000-0000-4000-8000-000000000038",
           "name": "flour",
           "nutrients": null,
           "text": "500 g flour",
@@ -6476,7 +6504,7 @@
           "foodName": null,
           "grams": 20.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000032",
+          "id": "11680000-0000-4000-8000-000000000037",
           "name": "stock",
           "nutrients": {
             "caloriesKcal": 2.4,
@@ -6732,7 +6760,7 @@
           "foodName": "Rye",
           "grams": 1.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000061",
+          "id": "11680000-0000-4000-8000-000000000068",
           "name": "rye",
           "nutrients": {
             "caloriesKcal": 3.38,
@@ -6802,7 +6830,7 @@
           "foodName": null,
           "grams": 1.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000061",
+          "id": "11680000-0000-4000-8000-000000000068",
           "name": "rye",
           "nutrients": {
             "caloriesKcal": 3.38,
@@ -6912,7 +6940,7 @@
           "foodName": "rice",
           "grams": 300.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000071",
+          "id": "11680000-0000-4000-8000-000000000078",
           "name": "rice",
           "nutrients": {
             "caloriesKcal": 1047.0,
@@ -6948,7 +6976,13 @@
         "id": "recipe-owner",
         "username": "recipe-owner"
       },
-      "photo": null,
+      "photo": {
+        "height": 607,
+        "id": "21680000-0000-4000-8000-000000000004",
+        "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+        "url": "https://storage.example.test/images/users/recipe-owner/recipe/fixture/file-4?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+        "width": 807
+      },
       "prepMinutes": null,
       "servingGrams": 150.0,
       "servings": 2,
@@ -7037,7 +7071,7 @@
           "foodName": "Lentil soup of Tamsin",
           "grams": 425.0,
           "gramsSource": "manual",
-          "id": "11680000-0000-4000-8000-000000000081",
+          "id": "11680000-0000-4000-8000-000000000088",
           "name": "soup",
           "nutrients": {
             "caloriesKcal": 298.78,
@@ -7160,7 +7194,7 @@
           "foodName": null,
           "grams": 300.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000221",
+          "id": "11680000-0000-4000-8000-000000000228",
           "name": "rice",
           "nutrients": {
             "caloriesKcal": 1047.0,
@@ -7238,7 +7272,7 @@
           "foodName": "Tamsin rice of the friend",
           "grams": 300.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000221",
+          "id": "11680000-0000-4000-8000-000000000228",
           "name": "rice",
           "nutrients": {
             "caloriesKcal": 1047.0,
@@ -7369,7 +7403,7 @@
           "foodName": null,
           "grams": null,
           "gramsSource": null,
-          "id": "11680000-0000-4000-8000-000000000231",
+          "id": "11680000-0000-4000-8000-000000000238",
           "name": "leek",
           "nutrients": null,
           "text": "1 leek",
@@ -7499,7 +7533,7 @@
           "foodName": "Tea",
           "grams": 5.0,
           "gramsSource": "weight",
-          "id": "11680000-0000-4000-8000-000000000311",
+          "id": "11680000-0000-4000-8000-000000000318",
           "name": "tea",
           "nutrients": {
             "caloriesKcal": 0.05,
@@ -7822,7 +7856,7 @@
               "brand": null,
               "license": "CC BY-SA 3.0",
               "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-              "productName": " ",
+              "productName": "Product",
               "productUrl": "https://world.openfoodfacts.org/product/01668003"
             },
             "height": 307,
@@ -8049,17 +8083,7 @@
         {
           "createdAt": "2021-04-07T12:00:00.000Z",
           "entryIds": [
-            "e1680000-0000-4000-8000-000000000010"
-          ],
-          "height": 212,
-          "id": "31680000-0000-4000-8000-000000000012",
-          "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-12?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
-          "url": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-12?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
-          "width": 312
-        },
-        {
-          "createdAt": "2021-04-07T12:00:00.000Z",
-          "entryIds": [
+            "e1680000-0000-4000-8000-000000000009",
             "e1680000-0000-4000-8000-000000000011",
             "e1680000-0000-4000-8000-000000000012"
           ],
@@ -8068,6 +8092,17 @@
           "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-11-medium?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
           "url": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-11?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
           "width": 311
+        },
+        {
+          "createdAt": "2021-04-07T12:00:00.000Z",
+          "entryIds": [
+            "e1680000-0000-4000-8000-000000000010"
+          ],
+          "height": 212,
+          "id": "31680000-0000-4000-8000-000000000012",
+          "thumbnailUrl": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-12?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+          "url": "https://storage.example.test/images/users/recipe-owner/meal/fixture/file-12?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+          "width": 312
         },
         {
           "createdAt": "2021-04-07T12:13:00.000Z",
@@ -9424,6 +9459,20 @@
       "www-authenticate": "Bearer"
     },
     "request": "nobody /api/v1/nutrition/recipes",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy",
     "status": 401
   },
   {
@@ -11234,7 +11283,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000221",
+            "id": "11680000-0000-4000-8000-000000000228",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -11358,7 +11407,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000221",
+            "id": "11680000-0000-4000-8000-000000000228",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -13711,89 +13760,316 @@
   {
     "body": {
       "suggestion": {
-        "amount": 212.5,
-        "amountMax": null,
+        "amount": 200.0,
+        "amountMax": 300.0,
         "best": null,
         "candidates": [],
         "gramsNote": null,
         "incomplete": "no_answer",
         "match": null,
-        "name": "lentil soup of Tamsin",
-        "searchTerm": "lentil soup Tamsin",
-        "text": "212.5 g lentil soup of Tamsin",
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
         "unit": "g"
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"212.5 g lentil soup of Tamsin\"} (no key)",
+    "request": "recipe-owner POST /api/recipes/match {\"text\":\"200-300 g lentil soup changed\"} (no key)",
     "status": 200
   },
   {
     "body": {
       "suggestion": {
-        "amount": 212.5,
-        "amountMax": null,
+        "amount": 200.0,
+        "amountMax": 300.0,
         "best": null,
         "candidates": [],
         "gramsNote": null,
         "incomplete": "no_answer",
         "match": null,
-        "name": "lentil soup of Tamsin",
-        "searchTerm": "lentil soup Tamsin",
-        "text": "212.5 g lentil soup of Tamsin",
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
         "unit": "g"
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"212.5 g lentil soup of Tamsin\"} (no key)",
+    "request": "recipe-friend POST /api/recipes/match {\"text\":\"200-300 g lentil soup changed\"} (no key)",
     "status": 200
   },
   {
     "body": {
       "suggestion": {
-        "amount": 212.5,
-        "amountMax": null,
+        "amount": 200.0,
+        "amountMax": 300.0,
         "best": null,
         "candidates": [],
         "gramsNote": null,
         "incomplete": "no_answer",
         "match": null,
-        "name": "lentil soup of Tamsin",
-        "searchTerm": "lentil soup Tamsin",
-        "text": "212.5 g lentil soup of Tamsin",
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
         "unit": "g"
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"212.5 g lentil soup of Tamsin\"} (no key)",
+    "request": "recipe-blocked POST /api/recipes/match {\"text\":\"200-300 g lentil soup changed\"} (no key)",
     "status": 200
   },
   {
     "body": {
       "suggestion": {
-        "amount": 212.5,
-        "amountMax": null,
+        "amount": 200.0,
+        "amountMax": 300.0,
         "best": null,
         "candidates": [],
         "gramsNote": null,
         "incomplete": "no_answer",
         "match": null,
-        "name": "lentil soup of Tamsin",
-        "searchTerm": "lentil soup Tamsin",
-        "text": "212.5 g lentil soup of Tamsin",
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
         "unit": "g"
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"212.5 g lentil soup of Tamsin\"} (no key)",
+    "request": "recipe-other POST /api/recipes/match {\"text\":\"200-300 g lentil soup changed\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 200.0,
+        "amountMax": 300.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
+        "unit": "g"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-owner POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"200-300 g lentil soup changed\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 200.0,
+        "amountMax": 300.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
+        "unit": "g"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-friend POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"200-300 g lentil soup changed\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 200.0,
+        "amountMax": 300.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
+        "unit": "g"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-blocked POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"200-300 g lentil soup changed\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 200.0,
+        "amountMax": 300.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "lentil soup changed",
+        "searchTerm": "lentil soup changed",
+        "text": "200-300 g lentil soup changed",
+        "unit": "g"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-other POST /api/recipes/match {\"recipeId\":\"c1680000-0000-4000-8000-000000000001\",\"text\":\"200-300 g lentil soup changed\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 2.0,
+        "amountMax": 3.0,
+        "best": {
+          "brand": "Private Mill",
+          "foodId": "f1680000-0000-4000-8000-000000000011",
+          "name": "Tamsin lentils",
+          "per100g": {
+            "caloriesKcal": 352.5,
+            "carbsG": 35.25,
+            "fatG": 8.81,
+            "fiberG": 4.41,
+            "proteinG": 17.63
+          },
+          "servings": [
+            {
+              "gramWeight": 192.0,
+              "label": "1 cup"
+            }
+          ],
+          "source": "custom"
+        },
+        "candidates": [
+          {
+            "brand": "Private Mill",
+            "foodId": "f1680000-0000-4000-8000-000000000011",
+            "name": "Tamsin lentils",
+            "per100g": {
+              "caloriesKcal": 352.5,
+              "carbsG": 35.25,
+              "fatG": 8.81,
+              "fiberG": 4.41,
+              "proteinG": 17.63
+            },
+            "servings": [
+              {
+                "gramWeight": 192.0,
+                "label": "1 cup"
+              }
+            ],
+            "source": "custom"
+          }
+        ],
+        "gramsNote": "Estimated as 1 g per ml",
+        "incomplete": "no_answer",
+        "match": {
+          "foodId": "f1680000-0000-4000-8000-000000000011",
+          "foodName": "Tamsin lentils (Private Mill)",
+          "foodSource": "custom",
+          "grams": 38.0,
+          "gramsSource": "estimate",
+          "per100g": {
+            "caloriesKcal": 352.5,
+            "carbsG": 35.25,
+            "fatG": 8.81,
+            "fiberG": 4.41,
+            "proteinG": 17.63
+          }
+        },
+        "name": "tamsin lentils",
+        "searchTerm": "tamsin lentils",
+        "text": "2-3 tbsp tamsin lentils",
+        "unit": "tbsp"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-owner POST /api/recipes/match {\"text\":\"2-3 tbsp tamsin lentils\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 2.0,
+        "amountMax": 3.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "tamsin lentils",
+        "searchTerm": "tamsin lentils",
+        "text": "2-3 tbsp tamsin lentils",
+        "unit": "tbsp"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-friend POST /api/recipes/match {\"text\":\"2-3 tbsp tamsin lentils\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 2.0,
+        "amountMax": 3.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "tamsin lentils",
+        "searchTerm": "tamsin lentils",
+        "text": "2-3 tbsp tamsin lentils",
+        "unit": "tbsp"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-blocked POST /api/recipes/match {\"text\":\"2-3 tbsp tamsin lentils\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "suggestion": {
+        "amount": 2.0,
+        "amountMax": 3.0,
+        "best": null,
+        "candidates": [],
+        "gramsNote": null,
+        "incomplete": "no_answer",
+        "match": null,
+        "name": "tamsin lentils",
+        "searchTerm": "tamsin lentils",
+        "text": "2-3 tbsp tamsin lentils",
+        "unit": "tbsp"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-other POST /api/recipes/match {\"text\":\"2-3 tbsp tamsin lentils\"} (no key)",
     "status": 200
   },
   {
@@ -14643,7 +14919,7 @@
             "amountMax": null,
             "grams": 300.0,
             "gramsSource": "weight",
-            "id": "11680000-0000-4000-8000-000000000221",
+            "id": "11680000-0000-4000-8000-000000000228",
             "macros": {
               "caloriesKcal": 1047.0,
               "carbsG": 104.7,
@@ -15004,6 +15280,50 @@
   },
   {
     "body": {
+      "code": "too_large",
+      "error": "This photo is too large. Choose a smaller one."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-owner POST /api/nutrition/photos/uploads {\"contentType\":\"image/PNG\",\"entryIds\":[\"e1680000-0000-4000-8000-000000000001\"],\"sizeBytes\":10485761} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "code": "too_large",
+      "error": "This photo is too large. Choose a smaller one."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-friend POST /api/nutrition/photos/uploads {\"contentType\":\"image/PNG\",\"entryIds\":[\"e1680000-0000-4000-8000-000000000001\"],\"sizeBytes\":10485761} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "code": "too_large",
+      "error": "This photo is too large. Choose a smaller one."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-blocked POST /api/nutrition/photos/uploads {\"contentType\":\"image/PNG\",\"entryIds\":[\"e1680000-0000-4000-8000-000000000001\"],\"sizeBytes\":10485761} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "code": "too_large",
+      "error": "This photo is too large. Choose a smaller one."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-other POST /api/nutrition/photos/uploads {\"contentType\":\"image/PNG\",\"entryIds\":[\"e1680000-0000-4000-8000-000000000001\"],\"sizeBytes\":10485761} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
       "error": "File storage unavailable"
     },
     "headers": {
@@ -15049,6 +15369,7 @@
     "body": {
       "photo": {
         "entryIds": [
+          "e1680000-0000-4000-8000-000000000009",
           "e1680000-0000-4000-8000-000000000011",
           "e1680000-0000-4000-8000-000000000012",
           "e1680000-0000-4000-8000-000000000014"
@@ -15194,6 +15515,7 @@
       "deleted": false,
       "remainingEntryIds": [
         "e1680000-0000-4000-8000-000000000011",
+        "e1680000-0000-4000-8000-000000000009",
         "e1680000-0000-4000-8000-000000000014"
       ]
     },
@@ -16219,7 +16541,12 @@
             "caloriesKcal": 523.5,
             "proteinG": 26.18
           },
-          "photo": null,
+          "photo": {
+            "height": 607,
+            "thumbUrl": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000&variant=medium",
+            "url": "/api/recipes/c1680000-0000-4000-8000-000000000007/photo?v=21680000",
+            "width": 807
+          },
           "servings": 2,
           "totalMinutes": null,
           "updatedAt": "2021-04-02T07:00:00.000Z",
@@ -18129,7 +18456,7 @@
                 "brand": null,
                 "license": "CC BY-SA 3.0",
                 "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-                "productName": " ",
+                "productName": "Product",
                 "productUrl": "https://world.openfoodfacts.org/product/01668003"
               },
               "height": 307,
@@ -18260,6 +18587,7 @@
         {
           "createdAt": "2021-04-07T12:00:00.000Z",
           "entryIds": [
+            "e1680000-0000-4000-8000-000000000009",
             "e1680000-0000-4000-8000-000000000011"
           ],
           "height": 211,
@@ -19800,7 +20128,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
+    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
     "status": 409
   },
   {
@@ -19819,7 +20147,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
+    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
     "status": 422
   },
   {
@@ -19838,7 +20166,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
+    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
     "status": 422
   },
   {
@@ -19857,7 +20185,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
+    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.001Z\"} (key 7)",
     "status": 422
   },
   {
@@ -19947,7 +20275,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 200
   },
   {
@@ -19966,7 +20294,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -19985,7 +20313,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20004,7 +20332,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20023,7 +20351,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20042,7 +20370,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20061,7 +20389,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20080,7 +20408,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
+    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 8)",
     "status": 422
   },
   {
@@ -20099,7 +20427,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
+    "request": "recipe-owner PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
     "status": 422
   },
   {
@@ -20118,7 +20446,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
+    "request": "recipe-friend PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
     "status": 422
   },
   {
@@ -20137,7 +20465,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
+    "request": "recipe-blocked PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
     "status": 422
   },
   {
@@ -20156,7 +20484,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000051\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
+    "request": "recipe-other PUT /api/v1/nutrition/recipes/c1680000-0000-4000-8000-000000000005 {\"cookMinutes\":30,\"cookedWeightGrams\":95.5,\"description\":\"\",\"ingredients\":[{\"foodId\":null,\"grams\":75,\"gramsSource\":\"weight\",\"id\":\"11680000-0000-4000-8000-000000000058\",\"text\":\"75 g rye\"},{\"foodId\":\"f1680000-0000-4000-8000-000000000031\",\"grams\":100,\"gramsSource\":\"weight\",\"id\":null,\"text\":\"100 g carrots\"}],\"name\":\"Rye bread\",\"prepMinutes\":null,\"servings\":4,\"sourceUrl\":null,\"steps\":[],\"updatedAt\":\"2021-04-02T05:00:00.000Z\"} (key 9)",
     "status": 422
   },
   {
@@ -21095,6 +21423,297 @@
   },
   {
     "body": {
+      "cookMinutes": 2,
+      "cookedWeightGrams": null,
+      "createdAt": "<now>",
+      "description": null,
+      "dishGrams": 91.5,
+      "dishGramsEstimated": true,
+      "id": "91680000-0000-4000-8000-000000000015",
+      "ingredients": [
+        {
+          "amount": 2.0,
+          "amountMax": null,
+          "counted": true,
+          "foodId": "f1680000-0000-4000-8000-000000000032",
+          "foodName": "Tamsin stock (Shared Kitchen)",
+          "grams": 30.5,
+          "gramsSource": "serving",
+          "id": "<id 97>",
+          "name": "stock",
+          "nutrients": {
+            "caloriesKcal": 3.66,
+            "carbsGrams": 0.37,
+            "fatGrams": 0.09,
+            "fiberGrams": 0.05,
+            "proteinGrams": 0.18
+          },
+          "text": "2 tbsp stock",
+          "unit": "tbsp"
+        },
+        {
+          "amount": 1.0,
+          "amountMax": null,
+          "counted": true,
+          "foodId": "f1680000-0000-4000-8000-000000000031",
+          "foodName": "Tamsin carrots, raw",
+          "grams": 61.0,
+          "gramsSource": "manual",
+          "id": "<id 98>",
+          "name": "carrot",
+          "nutrients": {
+            "caloriesKcal": 25.01,
+            "carbsGrams": 2.5,
+            "fatGrams": 0.63,
+            "fiberGrams": 0.31,
+            "proteinGrams": 1.25
+          },
+          "text": "1 carrot",
+          "unit": null
+        },
+        {
+          "amount": null,
+          "amountMax": null,
+          "counted": false,
+          "foodId": null,
+          "foodName": null,
+          "grams": null,
+          "gramsSource": null,
+          "id": "<id 99>",
+          "name": "Salt",
+          "nutrients": null,
+          "text": "Salt",
+          "unit": null
+        }
+      ],
+      "isCopy": true,
+      "isMine": true,
+      "name": "App dish",
+      "nutrients": {
+        "caloriesKcal": 28.67,
+        "carbsGrams": 2.87,
+        "fatGrams": 0.72,
+        "fiberGrams": 0.36,
+        "proteinGrams": 1.43
+      },
+      "nutrientsPerServing": {
+        "caloriesKcal": 14.34,
+        "carbsGrams": 1.44,
+        "fatGrams": 0.36,
+        "fiberGrams": 0.18,
+        "proteinGrams": 0.72
+      },
+      "owner": {
+        "avatarUrl": "https://storage.example.test/images/users/recipe-owner/profile/fixture/file-8?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+        "displayName": "Olive Example",
+        "id": "recipe-owner",
+        "username": "recipe-owner"
+      },
+      "photo": null,
+      "prepMinutes": 1,
+      "servingGrams": 45.75,
+      "servings": 2,
+      "sourceUrl": null,
+      "steps": [
+        "Mix."
+      ],
+      "totalMinutes": 3,
+      "updatedAt": "<now>",
+      "visibility": "private"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-owner POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 201
+  },
+  {
+    "body": {
+      "error": {
+        "code": "id_taken",
+        "message": "That id is already in use."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-friend POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Recipe not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-blocked POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Recipe not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-other POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 404
+  },
+  {
+    "body": {
+      "cookMinutes": 2,
+      "cookedWeightGrams": null,
+      "createdAt": "<now>",
+      "description": null,
+      "dishGrams": 91.5,
+      "dishGramsEstimated": true,
+      "id": "91680000-0000-4000-8000-000000000015",
+      "ingredients": [
+        {
+          "amount": 2.0,
+          "amountMax": null,
+          "counted": true,
+          "foodId": "f1680000-0000-4000-8000-000000000032",
+          "foodName": "Tamsin stock (Shared Kitchen)",
+          "grams": 30.5,
+          "gramsSource": "serving",
+          "id": "<id 97>",
+          "name": "stock",
+          "nutrients": {
+            "caloriesKcal": 3.66,
+            "carbsGrams": 0.37,
+            "fatGrams": 0.09,
+            "fiberGrams": 0.05,
+            "proteinGrams": 0.18
+          },
+          "text": "2 tbsp stock",
+          "unit": "tbsp"
+        },
+        {
+          "amount": 1.0,
+          "amountMax": null,
+          "counted": true,
+          "foodId": "f1680000-0000-4000-8000-000000000031",
+          "foodName": "Tamsin carrots, raw",
+          "grams": 61.0,
+          "gramsSource": "manual",
+          "id": "<id 98>",
+          "name": "carrot",
+          "nutrients": {
+            "caloriesKcal": 25.01,
+            "carbsGrams": 2.5,
+            "fatGrams": 0.63,
+            "fiberGrams": 0.31,
+            "proteinGrams": 1.25
+          },
+          "text": "1 carrot",
+          "unit": null
+        },
+        {
+          "amount": null,
+          "amountMax": null,
+          "counted": false,
+          "foodId": null,
+          "foodName": null,
+          "grams": null,
+          "gramsSource": null,
+          "id": "<id 99>",
+          "name": "Salt",
+          "nutrients": null,
+          "text": "Salt",
+          "unit": null
+        }
+      ],
+      "isCopy": true,
+      "isMine": true,
+      "name": "App dish",
+      "nutrients": {
+        "caloriesKcal": 28.67,
+        "carbsGrams": 2.87,
+        "fatGrams": 0.72,
+        "fiberGrams": 0.36,
+        "proteinGrams": 1.43
+      },
+      "nutrientsPerServing": {
+        "caloriesKcal": 14.34,
+        "carbsGrams": 1.44,
+        "fatGrams": 0.36,
+        "fiberGrams": 0.18,
+        "proteinGrams": 0.72
+      },
+      "owner": {
+        "avatarUrl": "https://storage.example.test/images/users/recipe-owner/profile/fixture/file-8?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+        "displayName": "Olive Example",
+        "id": "recipe-owner",
+        "username": "recipe-owner"
+      },
+      "photo": null,
+      "prepMinutes": 1,
+      "servingGrams": 45.75,
+      "servings": 2,
+      "sourceUrl": null,
+      "steps": [
+        "Mix."
+      ],
+      "totalMinutes": 3,
+      "updatedAt": "<now>",
+      "visibility": "private"
+    },
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
+    },
+    "request": "recipe-owner POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 201
+  },
+  {
+    "body": {
+      "error": {
+        "code": "id_taken",
+        "message": "That id is already in use."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-friend POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Recipe not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-blocked POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Recipe not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "recipe-other POST /api/v1/nutrition/recipes/91680000-0000-4000-8000-000000000001/copy {\"id\":\"91680000-0000-4000-8000-000000000015\"} (key 1)",
+    "status": 404
+  },
+  {
+    "body": {
       "brand": null,
       "date": "2021-04-10",
       "foodId": null,
@@ -21238,7 +21857,7 @@
     "body": {
       "brand": null,
       "date": "2021-04-10",
-      "foodId": "<id 97>",
+      "foodId": "<id 100>",
       "grams": 120.0,
       "id": "91680000-0000-4000-8000-000000000010",
       "kind": "food",
@@ -21699,9 +22318,9 @@
           "recipeId": null,
           "servings": [
             {
-              "grams": 15.0,
+              "grams": 30.0,
               "isDefault": true,
-              "label": "1 tbsp"
+              "label": "2 tbsp"
             },
             {
               "grams": 100.0,
@@ -21712,7 +22331,7 @@
           "source": "open_food_facts"
         },
         "grams": 30.0,
-        "gramsNote": "From the food's \"1 tbsp\" serving",
+        "gramsNote": "From the food's \"2 tbsp\" serving",
         "gramsSource": "serving"
       },
       "others": [],
@@ -21753,9 +22372,9 @@
           "recipeId": null,
           "servings": [
             {
-              "grams": 15.0,
+              "grams": 30.0,
               "isDefault": true,
-              "label": "1 tbsp"
+              "label": "2 tbsp"
             },
             {
               "grams": 100.0,
@@ -21766,7 +22385,7 @@
           "source": "open_food_facts"
         },
         "grams": 30.0,
-        "gramsNote": "From the food's \"1 tbsp\" serving",
+        "gramsNote": "From the food's \"2 tbsp\" serving",
         "gramsSource": "serving"
       },
       "others": [],
@@ -21807,9 +22426,9 @@
           "recipeId": null,
           "servings": [
             {
-              "grams": 15.0,
+              "grams": 30.0,
               "isDefault": true,
-              "label": "1 tbsp"
+              "label": "2 tbsp"
             },
             {
               "grams": 100.0,
@@ -21820,7 +22439,7 @@
           "source": "open_food_facts"
         },
         "grams": 30.0,
-        "gramsNote": "From the food's \"1 tbsp\" serving",
+        "gramsNote": "From the food's \"2 tbsp\" serving",
         "gramsSource": "serving"
       },
       "others": [],
@@ -21861,9 +22480,9 @@
           "recipeId": null,
           "servings": [
             {
-              "grams": 15.0,
+              "grams": 30.0,
               "isDefault": true,
-              "label": "1 tbsp"
+              "label": "2 tbsp"
             },
             {
               "grams": 100.0,
@@ -21874,7 +22493,7 @@
           "source": "open_food_facts"
         },
         "grams": 30.0,
-        "gramsNote": "From the food's \"1 tbsp\" serving",
+        "gramsNote": "From the food's \"2 tbsp\" serving",
         "gramsSource": "serving"
       },
       "others": [],
@@ -21989,9 +22608,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 98>",
+      "id": "<id 101>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/recipe-owner/recipe-upload/<day>/<id 99>-recipe.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
+      "putUrl": "https://storage.example.test/images/users/recipe-owner/recipe-upload/<day>/<id 102>-recipe.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
       "useBefore": "<now +50 min>"
     },
     "headers": {
@@ -22044,9 +22663,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 98>",
+      "id": "<id 101>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/recipe-owner/recipe-upload/<day>/<id 99>-recipe.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
+      "putUrl": "https://storage.example.test/images/users/recipe-owner/recipe-upload/<day>/<id 102>-recipe.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
       "useBefore": "<now +50 min>"
     },
     "headers": {
@@ -22453,9 +23072,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 100>",
+      "id": "<id 103>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 101>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
+      "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 104>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
     },
     "headers": {
       "content-type": "application/json"
@@ -22512,9 +23131,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 100>",
+      "id": "<id 103>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 101>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
+      "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 104>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
     },
     "headers": {
       "content-type": "application/json",
@@ -22879,6 +23498,7 @@
       "photo": {
         "createdAt": "2021-04-07T12:00:00.000Z",
         "entryIds": [
+          "e1680000-0000-4000-8000-000000000009",
           "e1680000-0000-4000-8000-000000000011"
         ],
         "height": 211,
@@ -22942,6 +23562,7 @@
       "photo": {
         "createdAt": "2021-04-07T12:00:00.000Z",
         "entryIds": [
+          "e1680000-0000-4000-8000-000000000009",
           "e1680000-0000-4000-8000-000000000011"
         ],
         "height": 211,
@@ -23247,9 +23868,9 @@
       "headers": {
         "Content-Type": "image/jpeg"
       },
-      "id": "<id 102>",
+      "id": "<id 105>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/recipe-owner/food-upload/<day>/<id 103>-food.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
+      "putUrl": "https://storage.example.test/images/users/recipe-owner/food-upload/<day>/<id 106>-food.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>",
       "useBefore": "<now +50 min>"
     },
     "headers": {
@@ -23370,7 +23991,7 @@
           "brand": null,
           "license": "CC BY-SA 3.0",
           "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-          "productName": " ",
+          "productName": "Product",
           "productUrl": "https://world.openfoodfacts.org/product/01668003"
         },
         "height": 307,
@@ -23792,6 +24413,30 @@
   {
     "body": {
       "items": [
+        {
+          "description": null,
+          "id": "91680000-0000-4000-8000-000000000015",
+          "isMine": true,
+          "name": "App dish",
+          "nutrientsPerServing": {
+            "caloriesKcal": 14.34,
+            "carbsGrams": 1.44,
+            "fatGrams": 0.36,
+            "fiberGrams": 0.18,
+            "proteinGrams": 0.72
+          },
+          "owner": {
+            "avatarUrl": "https://storage.example.test/images/users/recipe-owner/profile/fixture/file-8?response-content-type=image%2Fwebp&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<it>",
+            "displayName": "Olive Example",
+            "id": "recipe-owner",
+            "username": "recipe-owner"
+          },
+          "photo": null,
+          "servings": 2,
+          "totalMinutes": 3,
+          "updatedAt": "<now>",
+          "visibility": "private"
+        },
         {
           "description": "Shared with friends",
           "id": "91680000-0000-4000-8000-000000000007",
@@ -25568,7 +26213,7 @@
               "brand": null,
               "license": "CC BY-SA 3.0",
               "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-              "productName": " ",
+              "productName": "Product",
               "productUrl": "https://world.openfoodfacts.org/product/01668003"
             },
             "height": 307,
@@ -25684,7 +26329,7 @@
               "brand": null,
               "license": "CC BY-SA 3.0",
               "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
-              "productName": " ",
+              "productName": "Product",
               "productUrl": "https://world.openfoodfacts.org/product/01668003"
             },
             "height": 307,
@@ -26062,7 +26707,7 @@
         {
           "brand": null,
           "date": "2021-04-10",
-          "foodId": "<id 97>",
+          "foodId": "<id 100>",
           "grams": 120.0,
           "id": "91680000-0000-4000-8000-000000000010",
           "kind": "food",
@@ -26260,9 +26905,9 @@
           "headers": {
             "Content-Type": "image/jpeg"
           },
-          "id": "<id 100>",
+          "id": "<id 103>",
           "putExpiresAt": "<now +10 min>",
-          "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 101>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
+          "putUrl": "https://storage.example.test/images/users/recipe-owner/meal/<day>/<id 104>-meal.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<it>&X-Amz-Date=<it>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<it>"
         },
         {
           "attachBefore": "<newest +60 min>",
@@ -26475,7 +27120,7 @@
           "fatG": 0.79,
           "fiberG": 0.39,
           "fluidMlPer100g": null,
-          "id": "<id 104>",
+          "id": "<id 107>",
           "lastLogged": null,
           "name": "App dish",
           "proteinG": 1.56,
@@ -26503,13 +27148,41 @@
           "fatG": 0.36,
           "fiberG": 0.18,
           "fluidMlPer100g": null,
-          "id": "<id 105>",
+          "id": "<id 108>",
           "lastLogged": null,
           "name": "App dish",
           "proteinG": 0.72,
           "servings": [
             {
               "gramWeight": 100.0,
+              "isDefault": true,
+              "label": "1 serving"
+            },
+            {
+              "gramWeight": 100.0,
+              "isDefault": false,
+              "label": "100 g"
+            }
+          ],
+          "source": "recipe"
+        },
+        {
+          "barcode": null,
+          "brand": null,
+          "caloriesKcal": 31.33,
+          "carbsG": 3.14,
+          "externalId": "91680000-0000-4000-8000-000000000015",
+          "extraNutrients": null,
+          "fatG": 0.79,
+          "fiberG": 0.39,
+          "fluidMlPer100g": null,
+          "id": "<id 109>",
+          "lastLogged": null,
+          "name": "App dish",
+          "proteinG": 1.56,
+          "servings": [
+            {
+              "gramWeight": 45.75,
               "isDefault": true,
               "label": "1 serving"
             },
@@ -26620,7 +27293,7 @@
           "fatG": 0.11,
           "fiberG": 0.05,
           "fluidMlPer100g": null,
-          "id": "<id 106>",
+          "id": "<id 110>",
           "lastLogged": null,
           "name": "Pie",
           "proteinG": 0.21,
@@ -26676,7 +27349,7 @@
           "fatG": 8.72,
           "fiberG": 4.36,
           "fluidMlPer100g": null,
-          "id": "<id 107>",
+          "id": "<id 111>",
           "lastLogged": null,
           "name": "Rice of the friend",
           "proteinG": 17.45,
@@ -26704,7 +27377,7 @@
           "fatG": 7.72,
           "fiberG": 3.85,
           "fluidMlPer100g": null,
-          "id": "<id 97>",
+          "id": "<id 100>",
           "lastLogged": {
             "gramWeight": 120.0,
             "servingLabel": "100 g",
@@ -26793,7 +27466,7 @@
           "fatG": 1.02,
           "fiberG": 0.51,
           "fluidMlPer100g": null,
-          "id": "<id 108>",
+          "id": "<id 112>",
           "lastLogged": null,
           "name": "Soup of the friend",
           "proteinG": 2.05,
@@ -26832,7 +27505,7 @@
           "fatG": 9.0,
           "fiberG": 4.0,
           "fluidMlPer100g": null,
-          "id": "<id 109>",
+          "id": "<id 113>",
           "lastLogged": null,
           "name": "App dish",
           "proteinG": 17.0,
@@ -27162,9 +27835,9 @@
   },
   {
     "asked": {
-      "CONNECT api.nal.usda.gov:443 HTTP/1.1": 20,
+      "CONNECT api.nal.usda.gov:443 HTTP/1.1": 28,
       "CONNECT storage.example.test:443 HTTP/1.1": 10,
-      "CONNECT world.openfoodfacts.org:443 HTTP/1.1": 23
+      "CONNECT world.openfoodfacts.org:443 HTTP/1.1": 31
     },
     "request": "what left the server"
   }

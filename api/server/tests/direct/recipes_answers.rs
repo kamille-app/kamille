@@ -372,7 +372,17 @@ fn web() -> Vec<Write> {
         send(
             M::POST,
             "recipes/match",
-            json!({"text":"212.5 g lentil soup of Tamsin","recipeId":"RECIPE1"}),
+            json!({"text":"200-300 g lentil soup changed"}),
+        ),
+        send(
+            M::POST,
+            "recipes/match",
+            json!({"text":"200-300 g lentil soup changed","recipeId":"RECIPE1"}),
+        ),
+        send(
+            M::POST,
+            "recipes/match",
+            json!({"text":"2-3 tbsp tamsin lentils"}),
         ),
         send(M::POST, "recipes/match", json!({"text":""})),
         // Old addresses of an app in a browser that was not loaded again.
@@ -421,6 +431,11 @@ fn web() -> Vec<Write> {
         meal(json!(["ENTRY14"])),
         meal(json!(["ENTRY31"])),
         meal(json!([])),
+        send(
+            M::POST,
+            "nutrition/photos/uploads",
+            with(json!({"entryIds":["ENTRY1"],"sizeBytes":10_485_761})),
+        ),
         send(
             M::POST,
             "nutrition/photos/uploads/UPLOAD21/attach",
@@ -519,7 +534,7 @@ fn app() -> Vec<Write> {
     // The line that is there keeps its numbers, though its food has others.
     let mut edit = json!({"updatedAt":"2021-04-02T05:00:00.000Z","name":"Rye bread","description":"","sourceUrl":null,"servings":4,
         "prepMinutes":null,"cookMinutes":30,"cookedWeightGrams":95.5,"steps":[],"ingredients":[
-            {"id":"LINE51","text":"75 g rye","foodId":null,"grams":75,"gramsSource":"weight"},
+            {"id":"LINE58","text":"75 g rye","foodId":null,"grams":75,"gramsSource":"weight"},
             {"id":null,"text":"100 g carrots","foodId":"FOOD31","grams":100,"gramsSource":"weight"}]});
     let first = edit.clone();
     edit["updatedAt"] = json!("2021-04-02T05:00:00.001Z");
@@ -639,6 +654,19 @@ fn app() -> Vec<Write> {
             "nutrition/recipes/RECIPE21/copy",
             15,
             json!({"id":"RECIPE21"}),
+        ),
+        // Not every line of this one has a food.
+        send(
+            M::POST,
+            "nutrition/recipes/NEW1/copy",
+            51,
+            json!({"id":"NEW15"}),
+        ),
+        send(
+            M::POST,
+            "nutrition/recipes/NEW1/copy",
+            51,
+            json!({"id":"NEW15"}),
         ),
         log("RECIPE21", 16, "NEW9", json!({})),
         log("RECIPE21", 16, "NEW9", json!({})),

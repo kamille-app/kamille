@@ -6,7 +6,7 @@
 SET timezone='UTC';
 INSERT INTO public."user"(id,name,username,email,email_verified,first_name,last_name,created_at,updated_at)
 SELECT u.id,'Name of '||u.id,u.id,u.id||'@example.test',true,u.first,u.last,now(),now()
-FROM (VALUES ('recipe-owner','Olive','Example'),('recipe-friend',NULL,NULL),('recipe-blocked','Only',NULL),
+FROM (VALUES ('recipe-owner','Olive','Example'),('recipe-friend',NULL,NULL),('recipe-blocked','Only',''),
  ('recipe-other',NULL,NULL)) u(id,first,last);
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
 SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
@@ -27,6 +27,7 @@ INSERT INTO made VALUES
  (1,'recipe-owner','recipe','image/webp',1001,'verified','2021-04-01',false),
  (2,'recipe-friend','recipe','image/webp',1002,'verified','2021-04-01',false),
  (3,'recipe-owner','recipe','image/webp',1003,'verified','2021-04-01',false),
+ (4,'recipe-owner','recipe','image/webp',1004,'verified','2021-04-01',false),
  (5,'recipe-owner','food','image/webp',1005,'verified','2021-04-01',false),
  (6,NULL,'product','image/webp',1006,'verified','2021-04-01',true),
  (7,NULL,'product','image/webp',1007,'verified','2021-04-01',true),
@@ -75,14 +76,14 @@ FROM (VALUES
  (13,'recipe-owner','recipe',pg_temp.fid('c',8)::text,'Pie, as it was',NULL,210,'[{"label":"1 serving","gramWeight":90}]','2021-03-01'),
  (21,'recipe-friend','custom',NULL,'Tamsin rice of the friend',NULL,349,'[{"label":"Bowl","gramWeight":150}]',NULL),
  (31,NULL,'usda','168031','Tamsin carrots, raw',NULL,41,'[{"label":"1 medium","gramWeight":61,"isDefault":true}]',NULL),
- (32,NULL,'open_food_facts','16803200','Tamsin stock','Shared Kitchen',12,'[{"label":"1 tbsp","gramWeight":15}]',NULL)
+ (32,NULL,'open_food_facts','16803200','Tamsin stock','Shared Kitchen',12,'[{"label":"2 tbsp","gramWeight":30}]',NULL)
 ) f(n,owner,source,external,name,brand,kcal,servings,deleted);
 
 -- Recipes. 1 to 9 are the owner's, 21 to 23 the friend's and 31 belongs to the blocked one.
 INSERT INTO public.recipes(id,user_id,name,description,source_url,prep_minutes,cook_minutes,servings,cooked_weight_g,steps,
  visibility,photo_file_id,photo_width,photo_height,food_id,copied_from_recipe_id,created_at,updated_at)
 SELECT pg_temp.fid('c',n),owner,name,about,source,prep,cook,servings,weight,steps::jsonb,visibility,
- CASE WHEN photo THEN pg_temp.fid('2',CASE n WHEN 22 THEN 2 ELSE n END) END,CASE WHEN photo THEN 800+n END,CASE WHEN photo THEN 600+n END,
+ CASE WHEN photo THEN pg_temp.fid('2',CASE n WHEN 22 THEN 2 WHEN 7 THEN 4 ELSE n END) END,CASE WHEN photo THEN 800+n END,CASE WHEN photo THEN 600+n END,
  CASE n WHEN 1 THEN pg_temp.fid('f',12) END,pg_temp.fid('c',copied),timestamp '2021-04-01'+n*interval '1 hour',timestamp '2021-04-02'+changed*interval '1 hour'
 FROM (VALUES
  (1,'recipe-owner','Lentil soup of Tamsin','For a cold day','https://recipes.example.test/soup?of=the+day',10,35,4,850,
@@ -93,7 +94,7 @@ FROM (VALUES
  -- Changed at one time, which the ids then order.
  (5,'recipe-owner','100% rye_bread','',NULL,0,0,7,NULL,'[]','followers',false,NULL,5),
  (6,'recipe-owner','100 rye bread','Without the SOUP',NULL,NULL,NULL,6,0.5,'[]','followers',false,NULL,5),
- (7,'recipe-owner','Rice from the friend',NULL,NULL,NULL,NULL,2,NULL,'["Steam."]','private',false,22,7),
+ (7,'recipe-owner','Rice from the friend',NULL,NULL,NULL,NULL,2,NULL,'["Steam."]','private',true,22,7),
  (8,'recipe-owner','Pie','Made of the soup',NULL,NULL,90,8,1200,'[]','private',false,NULL,8),
  (21,'recipe-friend','Soup of the friend','Shared with friends',NULL,5,5,2,NULL,'["Stir."]','followers',false,NULL,1),
  (22,'recipe-friend','Rice of the friend',NULL,NULL,NULL,20,2,NULL,'["Steam."]','followers',true,NULL,10),
@@ -103,7 +104,8 @@ FROM (VALUES
 UPDATE public.recipes SET description='Only the owner reads this' WHERE id=pg_temp.fid('c',2);
 INSERT INTO public.recipe_ingredients(id,recipe_id,position,text,amount,amount_max,unit,name,food_id,food_name,food_source,per_100g,
  grams,grams_source,calories_kcal,protein_g,carbs_g,fat_g,fiber_g,matched,created_at)
-SELECT pg_temp.fid('1',recipe*10+pos),pg_temp.fid('c',recipe),pos,text,amount,up_to,unit,name,pg_temp.fid('f',food),food_name,source,
+-- The ids of the lines go the other way than their places.
+SELECT pg_temp.fid('1',recipe*10+9-pos),pg_temp.fid('c',recipe),pos,text,amount,up_to,unit,name,pg_temp.fid('f',food),food_name,source,
  CASE WHEN kcal IS NOT NULL THEN jsonb_build_object('caloriesKcal',kcal,'proteinG',kcal/20,'carbsG',kcal/10,'fatG',kcal/40,'fiberG',kcal/80) END,
  grams,how,round(kcal*grams/100,2),round(kcal*grams/2000,2),round(kcal*grams/1000,2),round(kcal*grams/4000,2),round(kcal*grams/8000,2),
  matched,'2021-04-01'
@@ -160,7 +162,7 @@ SELECT pg_temp.fid('3',n),CASE WHEN n=18 THEN 'recipe-friend' ELSE 'recipe-owner
  timestamp '2021-04-07 12:00'+CASE WHEN n>12 THEN n ELSE 0 END*interval '1 minute' FROM generate_series(11,18) n;
 -- Two photos have one time. The entry with four can take no more.
 INSERT INTO public.nutrition_meal_photo_entries(photo_id,entry_id,created_at)
-SELECT pg_temp.fid('3',photo),pg_temp.fid('e',entry),'2021-04-07' FROM (VALUES (11,11),(11,12),(12,10),(13,13),(14,13),(15,13),(16,13),
+SELECT pg_temp.fid('3',photo),pg_temp.fid('e',entry),'2021-04-07' FROM (VALUES (11,11),(11,9),(11,12),(12,10),(13,13),(14,13),(15,13),(16,13),
  (11,14),(17,14),(18,21)) l(photo,entry);
 INSERT INTO public.nutrition_meal_photo_uploads(id,user_id,file_id,entry_ids,status,photo_id,processing_at,expires_at,created_at,updated_at)
 SELECT pg_temp.fid('4',n),u.owner,pg_temp.fid('2',n),ARRAY(SELECT pg_temp.fid('e',e) FROM unnest(u.entries) e),u.status,
@@ -175,7 +177,7 @@ UNION ALL SELECT pg_temp.fid('4',n),'recipe-blocked',f.id,ARRAY[pg_temp.fid('e',
 INSERT INTO public.nutrition_food_pictures(id,code,product_name,brand,file_id,width,height,status,created_at,updated_at) VALUES
  (pg_temp.fid('5',1),'01668001','Marrow Cola Zero','Marrow',pg_temp.fid('2',6),406,306,'stored','2021-04-01','2021-04-01'),
  (pg_temp.fid('5',2),'01668002',NULL,NULL,NULL,NULL,NULL,'pending','2021-04-01','2021-04-01'),
- (pg_temp.fid('5',3),'01668003',' ',NULL,pg_temp.fid('2',7),407,307,'stored','2021-04-01','2021-04-01'),
+ (pg_temp.fid('5',3),'01668003','',NULL,pg_temp.fid('2',7),407,307,'stored','2021-04-01','2021-04-01'),
  (pg_temp.fid('5',4),'01668004','Salt','Marrow',NULL,NULL,NULL,'failed','2021-04-01','2021-04-01');
 INSERT INTO public.nutrition_user_food_pictures(user_id,food_key,search_name,choice,picture_id,own_file_id,own_width,own_height,
  lookup_status,created_at,updated_at)
