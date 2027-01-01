@@ -1,0 +1,38 @@
+-- One account for each kind of time zone that somebody can have stored, with the same
+-- three runs and a coached plan. Each time is in another day somewhere: 02:30 is still
+-- the day before in New York, 15:30 the day after in Tokyo, 22:30 the day after in
+-- Brussels in summer.
+SET timezone='UTC';
+CREATE TEMP TABLE odd(n int, id text, zone text);
+INSERT INTO odd VALUES
+ (1,'odd-eastern','US/Eastern'),(2,'odd-gmt','GMT'),(3,'odd-japan','Japan'),
+ (4,'odd-est5edt','EST5EDT'),(5,'odd-cet','CET'),(6,'odd-calcutta','Asia/Calcutta'),
+ (7,'odd-offset','+05:30'),(8,'odd-unknown','Mars/Base'),(9,'odd-factory','Factory'),
+ (10,'odd-new','US/Pacific-New'),(11,'odd-oslo','europe/oslo');
+INSERT INTO public."user"(id,name,email,email_verified,created_at,updated_at)
+ SELECT id,id,id||'@example.test',true,now(),now() FROM odd;
+INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
+ SELECT o.id,o.id,o.id,'credential',a.password,now(),now() FROM odd o, public.account a WHERE a.id='auth-parity';
+INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
+ SELECT id,jsonb_build_object('timezone',zone),now(),now() FROM odd;
+INSERT INTO public.activities(user_id,source,sport,title,visibility,status,start_time,duration_sec,distance_m,created_at,updated_at)
+ SELECT id,'manual','run','Run','private','active',t::timestamp,1800,5000,now(),now()
+ FROM odd, unnest(ARRAY['2026-07-01 02:30','2026-07-01 15:30','2026-07-01 22:30']) t;
+INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) SELECT id,'bowel_movement_tracking',now() FROM odd;
+INSERT INTO public.bowel_movements(user_id,occurred_at,client_request_id,request_hash,created_at,updated_at)
+ SELECT id,(t||'Z')::timestamptz,t,repeat('0',64),now(),now()
+ FROM odd, unnest(ARRAY['2026-07-01 02:30','2026-07-01 15:30','2026-07-01 22:30']) t;
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
+ VALUES('github','GitHub','developer','oauth',now(),now()) ON CONFLICT(slug) DO NOTHING;
+INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
+ SELECT id,'github','connected',now(),now() FROM odd;
+INSERT INTO public.nutrition_profiles(user_id,sex,birth_year,height_cm,activity_level,created_at,updated_at)
+ SELECT id,'female',1990,170,'moderate',now(),now() FROM odd;
+INSERT INTO public.nutrition_goals(id,user_id,goal_type,target_rate_pct_per_week,started_on,created_at,updated_at)
+ SELECT ('0dd00000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,id,'lose',0.4,current_date-2,now(),now() FROM odd;
+INSERT INTO public.nutrition_programs(user_id,goal_id,mode,protein_level,macro_split,target_calories_kcal,target_protein_g,target_carbs_g,target_fat_g,target_fiber_g,effective_from,created_at,updated_at)
+ SELECT id,('0dd00000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'coached','moderate','balanced',2000,120,220,70,28,current_date-2,now(),now() FROM odd;
+INSERT INTO public.fitness_progress_entries(id,user_id,recorded_at,created_at,updated_at)
+ SELECT ('0dd10000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,id,now()-interval '3 days',now(),now() FROM odd;
+INSERT INTO public.fitness_progress_measurements(entry_id,name,kind,value,unit,created_at)
+ SELECT ('0dd10000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'Weight','weight',70,'kg',now() FROM odd;
