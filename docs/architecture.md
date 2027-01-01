@@ -37,7 +37,7 @@ mobile app and AI assistants, and it runs the background jobs in the same proces
 ### Crates
 
 Start with [api/Cargo.toml](../api/Cargo.toml). Each feature has a crate,
-but so far only music has moved into its own.
+but not everything has moved into its own yet. Some features move in parts.
 
 | Crate | What it holds |
 | --- | --- |
@@ -75,11 +75,20 @@ which crate may use which.
 An exception to the rules for feature crates goes in a `layers.toml` beside the `Cargo.toml`
 of the crate, with a reason. The first lines of the script show the form. One that is no
 longer needed fails the check. One for a file also says how often the file names the thing and
-until when. The check fails when it is named more often, and when one crate waits for two
-different things. So a new query cannot hide in a file that has an exception, and the next part
-of a feature moves only after the last one is [sorted](#how-to-move-a-feature). When all is well,
-the check prints how many exceptions are left. The other rules have no exceptions. Music needs
-none any more.
+until when, and so does one for `user_preferences`. The check fails when it is named more often,
+and when one crate waits for two different things. So a new query in a file that has an exception
+usually shows, and the next part of a feature moves only after the last one is
+[sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
+left. The other rules have no exceptions. Music needs none any more.
+
+**What the check does not see**, so that whoever reviews a move reads it by hand:
+
+- More queries after `use sqlx::query`, or more calls of a helper that was imported under another
+  name. Only the import counts then.
+- A query on a generic type in `core/`, such as `c.execute("…")`.
+- A table whose name is put together from pieces, or comes from a type with `derive(Iden)`.
+- SQL in a file named `database` or `rehearsal`, because the tests with a real database are
+  there, in the folder `tests` of a crate, or outside the crate.
 
 ### How a request travels
 
@@ -163,9 +172,10 @@ it is a 500 and is logged.
   sign-in or a connection is not: its code works once. The layer replaces what the handler says
   itself, so a GET that needs `CheckFirst` must stay outside.
 
-  **So give the layer to single routers, never to a whole feature.** All routes of connections,
-  for example, include the callbacks. Under the layer, a client would be told to send a code again
-  that is used up. A feature with both kinds keeps the reads in a router of their own:
+  **So give the layer only to a router in which every GET can be sent again.**
+  All routes of connections, for example, include the callbacks. Under the layer, a client would be
+  told to send a code again that is used up. A feature with both kinds keeps the reads in a router
+  of their own:
 
   ```rust
   Router::new()
@@ -175,8 +185,9 @@ it is a 500 and is logged.
 
   In the end a crate needs no layer: it says so itself where it turns an error into an answer, as
   `failed` does in [music](../api/crates/music/src/inbound/web.rs). A
-  [test](../api/server/src/public/busy_reads.rs) fails when a route that begins or completes a
-  connection is under the layer. Changes may be under it, because they pass through untouched.
+  [test](../api/server/src/public/busy_reads.rs) fails when a route of the website that ends in
+  `connect`, `callback` or `setup` is under the layer. Look at any other one yourself.
+  Changes may be under it, because they pass through untouched.
 - **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
   the result again: that part is left out. Assistants repeat a call that fails, often with a new
   `clientRequestId`, and would save it twice.
@@ -395,11 +406,13 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
      request waits for
 
-   **No feature crate names `user_preferences`**, and no exception for it may stay. Each gets what
-   it needs from a function in `preferences.rs`, or in `zones.rs` for the time zone and the day.
-   If there is none yet, add it there before or with the move. The layer check says so too. Where
-   the code joins the table today, this is one more query, and that is fine. If the answer has to
-   fit to other rows of the same moment, let the function take the transaction.
+   **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
+   function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none
+   yet, add it to `platform` in a pull request before the move. If a query joins the table, it may
+   move as it is, with an exception in `layers.toml` that has `uses` and `until`. The second step
+   splits the query and removes the exception. No such exception stays after that. Splitting means
+   one more query, and that is fine. If the answer has to fit to other rows of the same moment, let
+   the function take the transaction.
 
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
@@ -489,9 +502,10 @@ itself, each with an id of its own such as `weekly-…`, so that a second try se
 not replace that with `platform::jobs::alert`, which has no place for an id. The server passes
 in a function that adds the message with its id.
 
-**Most of the work comes before the move.** Only music has stored answers and a test for its
-jobs. Every other feature needs [both](#how-to-move-a-feature) before any of its code moves.
-They only add files, so they can be written for all features at once.
+**Most of the work comes before the move.** A feature needs stored answers and a test for its
+jobs, [both](#how-to-move-a-feature) before any of its code moves. Many have them by now. The
+answers are in [tests/direct](../api/server/tests/direct), so look there what yours still lacks.
+These tests only add files, so they can be written for all features at once.
 
 #### What is left to move
 
@@ -791,6 +805,11 @@ files has no test. Run it on the old code twice and commit the result.
    count after it. Add an
    exception in the `layers.toml` of the crate for each rule that a file breaks. Several for one
    file are normal. All have the same `until`, such as "the weather is sorted".
+
+   If this part then has to wait for another pull request before it can be sorted, files that need
+   no exception can still move. If the next part cannot wait either, give all exceptions of the
+   crate one `until` that names both, such as "the weather and the calendar are sorted", and say
+   why in the pull request. Whoever reviews that move decides if it is worth it.
 4. Change the places in this table, and search the repository for the old paths.
 
 | Place | What | If you forget |
@@ -799,7 +818,7 @@ files has no test. Run it on the old code twice and commit the result.
 | `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
 | [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
-| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to routes that had it, [never to a whole crate](#when-the-database-is-busy): the callback of a sign-in or a connection must not get it, because its code works once. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
+| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to a router in which [every GET](#when-the-database-is-busy) had it. If the crate also begins or completes connections, let it offer those reads as a router of their own, such as `web_reads`, and put the layer on that one: the code of a callback works once. Where the layer is around all routes of a crate, do not copy that without looking at each GET. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. Clippy refuses `Result<_, ()>` for a public function. Return the `Error` of `platform`, and let the server make its plain failure of it. | It does not compile, or the queue rehearsal fails |
 | A job test that stays in `api/server`, because its setup is shared | The path of the job in it | Only a build with `--features queue-rehearsal` fails |
 | [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting. The test reads every crate, so each query of a job is converted to the [helpers](#the-parts-of-a-feature-crate) as it moves. | `cargo test` fails |
