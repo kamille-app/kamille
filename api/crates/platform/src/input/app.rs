@@ -2,7 +2,7 @@
 use super::{invalid, storable};
 use crate::{
     contract::Contract,
-    lane::{self, Turn},
+    lane::{self, Missed, Turn},
     request::AppSession,
 };
 use axum::{
@@ -105,7 +105,9 @@ impl<S: Send + Sync, const KEY: bool, const BODY: bool> FromRequest<S> for AppIn
             )
         });
         let _turn = match key {
-            Some(key) => lane::key(parts.extensions.get(), key).await?,
+            Some(key) => lane::key(parts.extensions.get(), key)
+                .await
+                .map_err(Missed::app)?,
             None => None,
         };
         Ok(Self {

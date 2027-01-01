@@ -6,13 +6,13 @@ use axum::{
     Extension, Json,
     extract::{Query, State},
     http::StatusCode,
-    response::Response,
+    response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, pagination::param, stats_period::Range};
+use crate::{ApiError, User, pagination::param, stats_range};
 
 // The web calendar uses four-digit years, including the cursor one day
 // beyond the last day of the week.
@@ -109,7 +109,7 @@ pub(crate) async fn statistics(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let range = match Range::read(&pool, &user.id, &params).await {
+    let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
         Err(response) => return Ok(response),
     };
@@ -154,7 +154,7 @@ pub(crate) async fn statistics(
         })
         .collect();
 
-    Ok(range.response(
+    Ok(Json(range.body(
         json!({
             "loggedDayCount": total.days,
             "averageCaloriesKcal": total.mean(total.calories),
@@ -164,6 +164,7 @@ pub(crate) async fn statistics(
         }),
         series,
     ))
+    .into_response())
 }
 
 #[cfg(test)]
