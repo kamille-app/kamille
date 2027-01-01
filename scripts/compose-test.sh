@@ -3,6 +3,7 @@
 # existing installation env files or the shell's application variables.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/at-exit.sh
 umask 077
 project=kmtest-$(openssl rand -hex 8)
 scratch=$(mktemp -d)
@@ -32,7 +33,7 @@ cleanup() {
   done
   rm -rf "$scratch"
 }
-trap cleanup EXIT
+at_exit cleanup
 mkdir "$install"
 cp compose.yaml "$install/"
 sh scripts/configure.sh "$install/.env"
@@ -162,3 +163,4 @@ for image in "$project-api" "$project-web" "$project-storage-init"; do
   fi
 done
 echo 'Compose passed the page policy, signup controls, login, signed upload and download, revocation, restart, a repeated deploy migration, visitor addresses, backup, restore and removal.'
+finished

@@ -22,6 +22,13 @@ fn unknown() -> Response {
     ])
 }
 
+/// The day it is for an account now, for a route of the website.
+pub async fn account_day(pool: &PgPool, user: &str) -> Result<NaiveDate, ApiError> {
+    zones::account_day(pool, user)
+        .await
+        .map_err(|e| ApiError::database(e, "Could not determine the account day"))
+}
+
 pub async fn app_zone(
     pool: &PgPool,
     user: &str,

@@ -126,6 +126,19 @@ impl Range<'_> {
     }
 }
 
+/// The stars given in a period.
+#[derive(Default)]
+pub struct Ratings {
+    pub sum: f64,
+    pub count: i64,
+}
+
+impl Ratings {
+    pub fn average(&self) -> Option<f64> {
+        (self.count > 0).then(|| (self.sum / self.count as f64 * 100.0).round() / 100.0)
+    }
+}
+
 /// The year in the query, if it has one, or what is wrong with it.
 pub fn year(params: &[(String, String)]) -> Result<Option<i32>, Vec<Value>> {
     // URLSearchParams.get takes the first value. An empty year is invalid.
