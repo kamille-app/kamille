@@ -830,6 +830,12 @@ code behind them moves. A small server on this machine plays the service:
   nobody to sync. Let something happen in the database in the middle, too: another process
   renews the token, or the person connects again. Always let one or two more jobs follow,
   because how the next run goes on is the hard part.
+- **Lose the connection to the database** while the job saves something that exists only once.
+  `Line` in [database/line.rs](../api/crates/platform/src/database/line.rs) stands between the
+  job and the database, and cuts the next connection that says certain words. It does so before
+  the database gets the last one, or after it has done the work and only the answer is missing.
+  [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) shows both, and what another
+  process can do meanwhile.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test

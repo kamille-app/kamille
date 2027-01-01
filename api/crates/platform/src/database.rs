@@ -13,6 +13,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[cfg(any(test, feature = "queue-rehearsal"))]
+pub mod line;
+
 pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
     let value = env::var("DATABASE_PREPARED_STATEMENTS").unwrap_or_default();
     !matches!(

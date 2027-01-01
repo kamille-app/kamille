@@ -12,7 +12,7 @@ test-sessions = []
 # Connected services get nothing from this build: a local stand-in takes their place.
 # Only tests and lints turn it on, through the feature of api/server, and a release
 # build with it does not compile.
-queue-rehearsal = []
+queue-rehearsal = ["tokio/io-util"]
 
 [dependencies]
 kamille-shared = { workspace = true }

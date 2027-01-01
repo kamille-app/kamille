@@ -245,6 +245,8 @@ fn grant_lost(body: &Value) -> bool {
     }
     lost
 }
+/// How long one run may take.
+const RUN: Duration = Duration::from_secs(720);
 async fn execute(
     db: &PgPool,
     store: &impl Covers,
@@ -252,6 +254,7 @@ async fn execute(
     account: Uuid,
     mut claim: Value,
     left: &mut i64,
+    time: Duration,
 ) -> Result<()> {
     let mut job = Run {
         db,
@@ -263,12 +266,9 @@ async fn execute(
         failures: 0,
         access: String::new(),
     };
-    let result = tokio::time::timeout(
-        Duration::from_secs(720),
-        job.sync(claim["cursor"].take(), left),
-    )
-    .await
-    .unwrap_or(Err(Error::Failed));
+    let result = tokio::time::timeout(time, job.sync(claim["cursor"].take(), left))
+        .await
+        .unwrap_or(Err(Error::Failed));
     if let Err(e) = result {
         job.fail(e).await?;
         if e == Error::Rate {
@@ -286,7 +286,7 @@ async fn note_wait(db: &PgPool, account: Uuid) -> Result<()> {
         .await?;
     Ok(())
 }
-async fn run(db: &PgPool, store: &impl Covers, api: &Provider) -> Result<Value> {
+async fn run(db: &PgPool, store: &impl Covers, api: &Provider, time: Duration) -> Result<Value> {
     reports::check(db, api).await?;
     let mut summary = counts();
     let accounts: Vec<Uuid> =
@@ -314,7 +314,7 @@ async fn run(db: &PgPool, store: &impl Covers, api: &Provider) -> Result<Value> 
             if let Some(ticket) = claim {
                 let id =
                     serde_json::from_value(ticket["run"].clone()).map_err(|_| Error::Failed)?;
-                match execute(db, store, api, account, ticket, &mut share).await {
+                match execute(db, store, api, account, ticket, &mut share, time).await {
                     Ok(()) => "synced",
                     Err(Error::Stale) => "busy",
                     Err(Error::Rate) => {
@@ -344,7 +344,7 @@ pub(super) async fn poll(db: &PgPool, store: &impl Covers) -> std::result::Resul
     let Some(api) = configured()? else {
         return Ok(counts());
     };
-    run(db, store, &api).await.map_err(|_| ())
+    run(db, store, &api, RUN).await.map_err(|_| ())
 }
 pub(super) async fn drain(db: &PgPool, store: &impl Covers) -> std::result::Result<bool, ()> {
     let Some(api) = configured()? else {
@@ -360,7 +360,7 @@ pub(super) async fn drain(db: &PgPool, store: &impl Covers) -> std::result::Resu
     };
     if let Some(grant) = ticket.get("grant") {
         let account = serde_json::from_value(ticket["account"].clone()).map_err(|_| ())?;
-        let _ = execute(db, store, &api, account, grant.clone(), &mut 50).await;
+        let _ = execute(db, store, &api, account, grant.clone(), &mut 50, RUN).await;
     }
     Ok(true)
 }
@@ -376,6 +376,8 @@ fn invalid_application_does_not_revoke_the_athlete() {
 }
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod tokens;
 async fn refresh_one(
     db: &PgPool,
     store: &impl Covers,
@@ -403,35 +405,39 @@ async fn refresh_one(
     }
     Ok(json!({"done":true,"imported":imported,"failed":failed}))
 }
+const REFRESH: &str = "SELECT public.kamille_worker_strava_refresh($1)";
 pub(super) async fn refresh(db: &PgPool, store: &impl Covers) -> std::result::Result<bool, ()> {
-    let sql = "SELECT public.kamille_worker_strava_refresh($1)";
-    let Some(mut claim) = sqlx::query_scalar::<_, Option<Value>>(sql)
-        .bind(json!({}))
-        .fetch_one(db)
-        .await
-        .map_err(|_| ())?
-    else {
+    let Some(claim) = claim_refresh(db).await? else {
         return Ok(false);
     };
     if claim.get("lease").is_none() {
         return Ok(true);
     }
-    if let Some(api) = configured()?
-        && let Ok(Ok(result)) = tokio::time::timeout(
-            Duration::from_secs(27),
-            refresh_one(db, store, &api, &claim),
-        )
-        .await
+    let api = configured()?;
+    refresh_claimed(db, store, api.as_ref(), claim, Duration::from_secs(27)).await?;
+    Ok(true)
+}
+async fn claim_refresh(db: &PgPool) -> std::result::Result<Option<Value>, ()> {
+    let claim = sqlx::query_scalar(REFRESH).bind(json!({}));
+    claim.fetch_one(db).await.map_err(|_| ())
+}
+/// Reads the workout anew in this time, and records how that went.
+async fn refresh_claimed(
+    db: &PgPool,
+    store: &impl Covers,
+    api: Option<&Provider>,
+    mut claim: Value,
+    time: Duration,
+) -> std::result::Result<(), ()> {
+    if let Some(api) = api
+        && let Ok(Ok(result)) =
+            tokio::time::timeout(time, refresh_one(db, store, api, &claim)).await
     {
         claim
             .as_object_mut()
             .unwrap()
             .extend(result.as_object().unwrap().clone());
     }
-    sqlx::query(sql)
-        .bind(claim)
-        .execute(db)
-        .await
-        .map_err(|_| ())?;
-    Ok(true)
+    let end = sqlx::query(REFRESH).bind(claim).execute(db).await;
+    end.map(|_| ()).map_err(|_| ())
 }
