@@ -1,7 +1,10 @@
 //! Runs only against the disposable parity cluster, through the restricted
 //! auth login. The fixture owner cleans up auth-email-parity+... accounts.
 use super::*;
-use crate::identity::CookieName;
+use crate::identity::{
+    CookieName,
+    password::{HashSlots, unhurried},
+};
 use axum::{
     body::{Body, to_bytes},
     http::Request,
@@ -35,9 +38,26 @@ fn code(to: &str, fragment: &str) -> String {
     subject.split_whitespace().next().unwrap().to_owned()
 }
 
-// Mail about a sign-in leaves in the background.
+// A reset link is sent in the background, after a few queries.
+async fn reset_mail(to: &str) -> (String, String) {
+    let subject = "Reset your Kamille password";
+    let sent = || {
+        let messages = OUTBOX.lock().unwrap();
+        messages.iter().any(|(a, s, _)| a == to && s == subject)
+    };
+    unhurried(async {
+        while !sent() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await;
+    mail(to, subject)
+}
+
+// Mail about a sign-in leaves in the background too, but waits for nothing before.
+// This runtime has one thread, so letting the others go once is enough.
 async fn announced(to: &str) -> Vec<String> {
-    tokio::time::sleep(Duration::from_millis(50)).await;
+    tokio::task::yield_now().await;
     let mut messages = OUTBOX.lock().unwrap();
     let (found, rest) = messages.drain(..).partition(|(address, subject, _)| {
         address == to && subject == "New sign-in to your Kamille account"
@@ -116,7 +136,9 @@ async fn connect() -> (sqlx::PgPool, Router) {
         .await
         .unwrap();
     let secret = std::env::var("AUTH_PARITY_SECRET").unwrap();
-    let auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
+    let mut auth = Identity::new(pool.clone(), secret.as_bytes(), CookieName::LocalHttp).unwrap();
+    // These tests are not about the wait for a slot.
+    auth.hash_slots = HashSlots::by_hand();
     // Without the peer address layer, so a request can name its own address.
     (pool, Arc::new(auth).auth_routes())
 }
@@ -272,7 +294,7 @@ async fn inbox_proofs_and_recovery() {
     )
     .await;
     assert_eq!(unknown, known);
-    let (_, message) = mail(&to, "Reset your Kamille password");
+    let (_, message) = reset_mail(&to).await;
     let path = message.split_once("/api/auth/").unwrap().1;
     assert!(!path.contains("evil"));
     let (headers, _) = request(&app, path, "", None, 303).await;
@@ -317,7 +339,7 @@ async fn inbox_proofs_and_recovery() {
         200,
     )
     .await;
-    let (_, message) = mail(existing, "Reset your Kamille password");
+    let (_, message) = reset_mail(existing).await;
     let path = message.split_once("/api/auth/").unwrap().1;
     let (headers, _) = request(&app, path, "", None, 303).await;
     let token = headers[header::LOCATION]
@@ -519,7 +541,7 @@ async fn new_devices_are_announced() {
     }
     let reset = Some(json!({"email":email}));
     request(&app, "request-password-reset", "", reset, 200).await;
-    let (_, message) = self::mail(&email, "Reset your Kamille password");
+    let (_, message) = reset_mail(&email).await;
     let path = message.split_once("/api/auth/reset-password/").unwrap().1;
     let token = path.split('?').next().unwrap();
     let reset = json!({"token":token,"newPassword":PASSWORD});
