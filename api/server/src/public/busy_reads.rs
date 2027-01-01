@@ -192,7 +192,7 @@ async fn what_works_once_is_not_under_the_layer_for_reads() {
         let reply = app.clone().oneshot(request).await.unwrap();
         reply.extensions().get::<Repeatable>().is_some()
     };
-    assert!(under("/api/weather").await, "the test sees the layer");
+    assert!(under("/api/training-week").await, "the test sees the layer");
     for path in ONCE {
         assert!(!under(path).await, "{path} must not be under `reads`");
     }
