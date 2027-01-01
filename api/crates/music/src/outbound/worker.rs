@@ -1,11 +1,14 @@
 //! The SQL functions of the jobs. Each names the link or the run that it is for, and
 //! does nothing once that is no longer the current one.
 use crate::core::{
-    answers::{Requested, Start, Ticket},
+    answers::{Requested, Start, Ticket, Tokens},
     spotify::{Error, Result},
 };
-use kamille_platform::database::{command, scalar};
-use serde::de::DeserializeOwned;
+use kamille_platform::{
+    database::{command, scalar},
+    jobs::tokens::{Ended, Saved},
+};
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -65,4 +68,26 @@ pub(crate) async fn call<T: DeserializeOwned>(
         .fetch_one(db)
         .await?;
     typed(answer)
+}
+/// One try to save renewed tokens.
+pub(crate) async fn renew(db: PgPool, account: Uuid, tokens: Value) -> Result<Saved> {
+    let saved: Option<IgnoredAny> = call(&db, account, "renew", tokens.clone()).await?;
+    if saved.is_some() {
+        return Ok(Saved::Done);
+    }
+    let stored: Option<Tokens> = call(&db, account, "read", tokens.clone()).await?;
+    let stored = stored.and_then(|stored| stored.iv);
+    Ok(Saved::compare(stored.as_deref(), &tokens))
+}
+/// The last step of a run: `finish`, or `error`. The database takes no tokens of the run
+/// after it.
+pub(crate) async fn end(
+    db: &PgPool,
+    account: Uuid,
+    action: &str,
+    report: Value,
+    _: Ended,
+) -> Result<()> {
+    let ended: Option<IgnoredAny> = call(db, account, action, report).await?;
+    ended.map(|_| ()).ok_or(Error::Unavailable)
 }

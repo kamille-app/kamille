@@ -101,6 +101,20 @@ fn date(v: &Value, due: bool, today: NaiveDate) -> Result<Value, Response> {
     Ok(data)
 }
 
+/// Gives the zone of a due date the name that PostgreSQL reads as people do, because the
+/// SQL that saves a task and sends it to Todoist reads the zone itself. False if there is
+/// no such zone.
+pub(in crate::public) async fn name_zone(pool: &PgPool, data: &mut Value) -> sqlx::Result<bool> {
+    let Some(zone) = data["due"]["timezone"].as_str() else {
+        return Ok(true);
+    };
+    let Some(name) = zones::zone_name(pool, zone).await? else {
+        return Ok(false);
+    };
+    data["due"]["timezone"] = json!(name);
+    Ok(true)
+}
+
 pub(in crate::public) fn normalized(
     action: &str,
     fields: &Fields,
@@ -370,6 +384,9 @@ pub(super) async fn run(
     } else {
         normalized(action, fields, base)?
     };
+    if !name_zone(&pool, &mut data).await.map_err(fail)? {
+        return Err(invalid("due", "must be an IANA time zone"));
+    }
     let mut tx = pool.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for attempt in 0..2 {

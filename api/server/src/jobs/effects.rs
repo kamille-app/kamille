@@ -216,14 +216,14 @@ impl Pump {
 }
 
 /// Each service is asked by the feature that it belongs to.
-async fn exchange(service: String, data: Value) -> Option<Value> {
+pub(super) async fn exchange(service: String, data: Value) -> Option<Value> {
     match service.as_str() {
         "hardcover" => super::hardcover::connection::exchange(&data).await,
         "todoist" => super::todoist::connection::exchange(&data).await,
         _ => None,
     }
 }
-async fn revoke(service: String, access: String) -> Option<()> {
+pub(super) async fn revoke(service: String, access: String) -> Option<()> {
     match service.as_str() {
         "hardcover" => super::hardcover::connection::revoke(&access).await,
         "todoist" => super::todoist::connection::revoke(&access).await,
