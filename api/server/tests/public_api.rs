@@ -188,12 +188,28 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
     start_behind(client, auth_url, paused, None).await
 }
 
-/// Start the server. With a `proxy`, its requests to other hosts go there.
+/// Start the server as another installation has it. An empty setting is not there.
+async fn start_set_up(client: &Client, auth_url: &str, settings: &[(&str, &str)]) -> Server {
+    start_with(client, auth_url, false, None, settings).await
+}
+
+/// Start the server. With a `proxy`, its requests to other hosts go there, and those to the
+/// services that have a stand-in do so directly.
 async fn start_behind(
     client: &Client,
     auth_url: &str,
     paused: bool,
     proxy: Option<&str>,
+) -> Server {
+    start_with(client, auth_url, paused, proxy, &[]).await
+}
+
+async fn start_with(
+    client: &Client,
+    auth_url: &str,
+    paused: bool,
+    proxy: Option<&str>,
+    settings: &[(&str, &str)],
 ) -> Server {
     // The sign-in windows are in the database, so a restart alone does not end
     // them. They count per address, and every group here has the same one.
@@ -211,6 +227,9 @@ async fn start_behind(
     command.env_clear().env("EMAIL_DELIVERY", "off");
     if let Some(proxy) = proxy {
         command.env("HTTP_PROXY", proxy).env("HTTPS_PROXY", proxy);
+        let stand_in = proxy.trim_start_matches("http://");
+        command.env("KAMILLE_REHEARSAL_STAND_IN", stand_in);
+        command.env("NO_PROXY", "127.0.0.1");
     }
     if !paused {
         command
@@ -288,6 +307,7 @@ async fn start_behind(
                 "BETTER_AUTH_SECRET",
                 "synthetic-direct-only-test-session-key",
             )
+            .envs(settings.iter().copied())
             .spawn()
             .unwrap(),
     );

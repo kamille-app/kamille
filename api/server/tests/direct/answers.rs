@@ -12,7 +12,7 @@ use super::{
 };
 use chrono::{DateTime, Utc};
 use regex::{Captures, Regex};
-use reqwest::{Client, Method, RequestBuilder};
+use reqwest::{Client, Method, RequestBuilder, Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::{BTreeMap, HashMap};
@@ -26,8 +26,12 @@ use uuid::Uuid;
 mod music;
 
 // connections
+#[path = "connections_answers.rs"]
+mod connections;
 
 // books
+#[path = "books_answers.rs"]
+mod books;
 
 // watching
 
@@ -36,6 +40,8 @@ mod music;
 // social
 
 // health
+#[path = "health_answers.rs"]
+mod health;
 
 // fitness
 
@@ -222,7 +228,11 @@ impl<'a> Answers<'a> {
 
     /// One more answer, for a request that the lists cannot describe.
     pub async fn add(&mut self, name: String, request: RequestBuilder) {
-        let response = request.send().await.unwrap();
+        self.store(name, request.send().await.unwrap()).await;
+    }
+
+    /// The same for an answer that is there already.
+    async fn store(&mut self, name: String, response: Response) {
         let status = response.status().as_u16();
         let mut headers = BTreeMap::new();
         for (name, value) in response.headers() {

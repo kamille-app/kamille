@@ -1,6 +1,7 @@
 use super::routines::{exercises, integer, notes};
 use super::*;
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
+use kamille_platform::zones;
 use sqlx::PgConnection;
 
 pub(super) fn visibility(v: &Value) -> &str {
@@ -37,8 +38,12 @@ async fn start(pool: &PgPool, v: &Value) -> Result<String, ApiError> {
         .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
         .map(|t| t.with_timezone(&Utc))
         .filter(|t| *t <= Utc::now());
+    let zone = zones::zone_name(pool, zone)
+        .await
+        .map_err(failed)?
+        .ok_or_else(bad)?;
     let instant=sqlx::query_scalar::<_,DateTime<Utc>>(
-   "WITH zone AS (SELECT name FROM pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
+   "WITH zone AS (SELECT $1::text AS name),
     probes AS (SELECT name,($2::timestamp AT TIME ZONE 'UTC') + drift AS probe FROM zone
       CROSS JOIN (VALUES (interval '-1 day'),(interval '1 day')) p(drift)),
     candidates AS (

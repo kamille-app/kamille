@@ -14,6 +14,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDate, NaiveTime, Utc};
+use kamille_platform::zones;
 use regex::Regex;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -98,6 +99,20 @@ fn date(v: &Value, due: bool, today: NaiveDate) -> Result<Value, Response> {
         return Err(invalid(field, "must be a YYYY-MM-DD date"));
     }
     Ok(data)
+}
+
+/// Gives the zone of a due date the name that PostgreSQL reads as people do, because the
+/// SQL that saves a task and sends it to Todoist reads the zone itself. False if there is
+/// no such zone.
+pub(in crate::public) async fn name_zone(pool: &PgPool, data: &mut Value) -> sqlx::Result<bool> {
+    let Some(zone) = data["due"]["timezone"].as_str() else {
+        return Ok(true);
+    };
+    let Some(name) = zones::zone_name(pool, zone).await? else {
+        return Ok(false);
+    };
+    data["due"]["timezone"] = json!(name);
+    Ok(true)
 }
 
 pub(in crate::public) fn normalized(
@@ -360,14 +375,18 @@ pub(super) async fn run(
         && let Some(due) = fields.get("due").filter(|v| v["date"].is_null())
         && let Some(zone) = due["timezone"].as_str().filter(|z| z.len() <= 128)
     {
-        base=sqlx::query_scalar("SELECT timezone(name,now())::date FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1")
-            .bind(zone).persistent(*PREPARE).fetch_optional(&pool).await.map_err(fail)?.ok_or_else(||invalid("due","must be an IANA time zone"))?;
+        let name = zones::zone_name(&pool, zone).await.map_err(fail)?;
+        let name = name.ok_or_else(|| invalid("due", "must be an IANA time zone"))?;
+        base = zones::today(&pool, &name).await.map_err(fail)?;
     }
     let mut data = if delete {
         json!({})
     } else {
         normalized(action, fields, base)?
     };
+    if !name_zone(&pool, &mut data).await.map_err(fail)? {
+        return Err(invalid("due", "must be an IANA time zone"));
+    }
     let mut tx = pool.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for attempt in 0..2 {

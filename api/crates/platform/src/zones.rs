@@ -15,35 +15,28 @@ pub async fn stored_zone(pool: &PgPool, user: &str) -> sqlx::Result<Option<Strin
     Ok(stored.flatten())
 }
 
-/// The day it is for an account now. Without a zone that PostgreSQL knows, that of UTC.
+/// The day it is for an account now, in its own zone or else in UTC. The SQL functions
+/// that keep a day for an account fall back to UTC as well, so `TZ` does not count here.
 pub async fn account_day(pool: &PgPool, user: &str) -> Result<NaiveDate, Error> {
-    Ok(scalar(
-        "SELECT (current_timestamp AT TIME ZONE coalesce((
-             SELECT z.name FROM user_preferences p
-             JOIN pg_timezone_names z ON lower(z.name) = lower(p.preferences ->> 'timezone')
-             WHERE p.user_id = $1 LIMIT 1
-         ), 'UTC'))::date",
-    )
-    .bind(user)
-    .fetch_one(pool)
-    .await?)
+    Ok(day_in(pool, user, None).await?)
 }
 
 /// The day it is now in a requested zone, or else in that of the account, or else in UTC.
 pub async fn day_in(pool: &PgPool, user: &str, zone: Option<&str>) -> sqlx::Result<NaiveDate> {
-    scalar(
-        "SELECT (statement_timestamp() AT TIME ZONE coalesce(
-            (SELECT name FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
-            (SELECT name FROM pg_catalog.pg_timezone_names z JOIN public.user_preferences p ON lower(z.name)=lower(p.preferences->>'timezone') WHERE p.user_id=$2 LIMIT 1),'UTC'))::date",
-    )
-    .bind(zone)
-    .bind(user)
-    .fetch_one(pool)
-    .await
+    let mut name = None;
+    if let Some(zone) = zone {
+        name = zone_name(pool, zone).await?;
+    }
+    if name.is_none()
+        && let Some(zone) = stored_zone(pool, user).await?
+    {
+        name = zone_name(pool, &zone).await?;
+    }
+    today(pool, name.as_deref().unwrap_or("UTC")).await
 }
 
 /// The name to give to PostgreSQL for the zone that somebody wrote, or nothing if there is
-/// no such zone. Every helper below goes by it, because `AT TIME ZONE` takes more than names:
+/// no such zone. Every helper here goes by it, because `AT TIME ZONE` takes more than names:
 /// abbreviations such as `IST`, and `+05:30`, which it reads as west of Greenwich.
 pub async fn zone_name(pool: &PgPool, zone: &str) -> sqlx::Result<Option<String>> {
     let lower = zone.to_ascii_lowercase();
@@ -131,7 +124,8 @@ pub async fn days_of(
     .await
 }
 
-async fn today(pool: &PgPool, name: &str) -> sqlx::Result<NaiveDate> {
+/// The day it is now in a zone with the name that `zone_name` gives it.
+pub async fn today(pool: &PgPool, name: &str) -> sqlx::Result<NaiveDate> {
     scalar("SELECT (now() AT TIME ZONE $1)::date")
         .bind(name)
         .fetch_one(pool)
@@ -213,4 +207,104 @@ pub async fn mobile_day(
         return Ok(None);
     };
     Ok(Some((today(pool, &name).await?, zone)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `api/parity/ci.sh` runs this with the login of the reader.
+    mod database {
+        use super::*;
+        use sqlx::Connection;
+
+        async fn reader() -> PgPool {
+            let password = std::env::var("READER_PARITY_DB_PASSWORD").unwrap();
+            let login = format!("kamille_parity_reader:{password}");
+            let port = std::env::var("PARITY_DB_PORT").unwrap();
+            PgPool::connect(&format!(
+                "postgres://{login}@127.0.0.1:{port}/kamille_api_test"
+            ))
+            .await
+            .unwrap()
+        }
+
+        /// The clock of a zone by its own rules. Unlike `AT TIME ZONE`, a session does not
+        /// take its zone for an abbreviation.
+        async fn clock(pool: &PgPool, zone: &str) -> Vec<NaiveDateTime> {
+            let mut session = pool.acquire().await.unwrap();
+            let mut session = session.begin().await.unwrap();
+            sqlx::query("SELECT set_config('timezone',$1,true)")
+                .bind(zone)
+                .execute(&mut *session)
+                .await
+                .unwrap();
+            sqlx::query_scalar(
+                "SELECT t::timestamp FROM generate_series(timestamptz '2000-01-01 12:00Z','2031-01-01','240 hours') t",
+            )
+            .fetch_all(&mut *session)
+            .await
+            .unwrap()
+        }
+
+        #[tokio::test]
+        #[ignore = "needs the database of api/parity/ci.sh"]
+        async fn every_zone_keeps_its_name_and_clock() {
+            let pool = reader().await;
+            let names: Vec<String> = sqlx::query_scalar(
+                "SELECT name FROM pg_timezone_names WHERE name !~ '^(posix|right)/' ORDER BY name",
+            )
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+            assert!(names.len() > 400);
+            let mut renamed = vec![];
+            let mut refused = vec![];
+            for name in &names {
+                let Some(known) = zone_name(&pool, name).await.unwrap() else {
+                    refused.push(name.as_str());
+                    continue;
+                };
+                if known != *name {
+                    renamed.push((name.as_str(), known.clone()));
+                }
+                let used: Vec<NaiveDateTime> = sqlx::query_scalar(
+                    "SELECT t AT TIME ZONE $1 FROM generate_series(timestamptz '2000-01-01 12:00Z','2031-01-01','240 hours') t",
+                )
+                .bind(&known)
+                .fetch_all(&pool)
+                .await
+                .unwrap();
+                assert!(
+                    used == clock(&pool, name).await,
+                    "AT TIME ZONE '{known}' has another clock than the zone {name}. If zone_name did \
+                     not change, the zone data of the database did, so this is no fault in the \
+                     code. Give {name} a city with the same clock in zone_name, and change the \
+                     list of cities below."
+                );
+            }
+            let cities = [
+                ("CET", "Europe/Brussels"),
+                ("EET", "Europe/Athens"),
+                ("MET", "Europe/Brussels"),
+                ("WET", "Europe/Lisbon"),
+            ];
+            let renamed: Vec<_> = renamed.iter().map(|(a, b)| (*a, b.as_str())).collect();
+            for (name, city) in cities {
+                assert!(
+                    names.iter().any(|known| known == name),
+                    "The zone data of this database has no {name}. That is no fault in the code, \
+                     which uses {city} for it. Some systems keep the old names in a package of \
+                     their own, such as tzdata-legacy: install it where this test runs."
+                );
+            }
+            assert_eq!(renamed, cities, "zone_name has another name for a zone");
+            // Some systems have more of these files.
+            let files = ["Factory", "localtime", "posixrules"];
+            assert!(
+                refused.iter().all(|name| files.contains(name)),
+                "{refused:?}"
+            );
+        }
+    }
 }

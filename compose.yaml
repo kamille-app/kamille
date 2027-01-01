@@ -175,6 +175,8 @@ services:
       timeout: 5s
       retries: 20
     networks: [default, front]
+    # Running jobs get 26 seconds to end. Docker would stop the API after 10.
+    stop_grace_period: 40s
     # Docker stops and restarts the API above this, instead of the database.
     mem_limit: ${KAMILLE_API_MEMORY:-1g}
     restart: unless-stopped
