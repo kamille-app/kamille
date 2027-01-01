@@ -64,9 +64,10 @@ which crate may use which.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
-An exception goes in [layers.toml](../api/layers.toml) with a reason. One that is
-no longer needed fails the check. There is no feature crate yet, so today only the
-rules for `shared` and `platform` have something to check.
+An exception to the rules for feature crates goes in [layers.toml](../api/layers.toml)
+with a reason. One that is no longer needed fails the check. The other rules have no
+exceptions. There is no feature crate yet, so the rules for them have nothing to check
+today.
 
 ### How a request travels
 

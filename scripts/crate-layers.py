@@ -69,14 +69,22 @@ def layer_files(crate, layer):
 
 def check(root):
     api = root / "api"
-    common = tomllib.loads((api / "Cargo.toml").read_text())["workspace"].get("dependencies", {})
+    workspace = tomllib.loads((api / "Cargo.toml").read_text())
+    common = workspace["workspace"].get("dependencies", {})
     crates, errors = {}, []
+    # Tests alone may build a session, so nothing else may ask for the helper.
+    # A feature in the workspace's list counts for every kind of dependency.
+    if TEST_SESSIONS in str(workspace):
+        errors.append(f"api/Cargo.toml must not turn on {TEST_SESSIONS} for every crate")
     for path in [api / "server/Cargo.toml", *sorted(api.glob("crates/*/Cargo.toml"))]:
         manifest = tomllib.loads(path.read_text())
         name = manifest["package"]["name"]
         crates[name] = (path.parent, [*dependencies(manifest, common)])
-        # Tests alone may build a session, so nothing else may ask for the helper.
-        if TEST_SESSIONS in str({**manifest, "dev-dependencies": {}}) and name != PLATFORM:
+        elsewhere = {**manifest, "dev-dependencies": {}}
+        if name == PLATFORM:  # It defines the feature, but no other feature may include it.
+            features = manifest.get("features", {})
+            elsewhere["features"] = {k: v for k, v in features.items() if k != TEST_SESSIONS}
+        if TEST_SESSIONS in str(elsewhere):
             errors.append(f"{name} may turn on {TEST_SESSIONS} only in [dev-dependencies]")
         for file in path.parent.glob("src/**/*.rs"):
             source = file.relative_to(root).as_posix()
@@ -163,6 +171,9 @@ def self_test():
         (inbound, "\n// after_sign_in is not for this file", None),
         (music, 'kamille-shared = { features = ["test-sessions"] }', "only in [dev-dependencies]"),
         (music, '[dev-dependencies]\nkamille-platform = { features = ["test-sessions"] }', None),
+        ("api/Cargo.toml", '\nkamille-platform = { features = ["test-sessions"] }', "every crate"),
+        (platform, "[features]\ntest-sessions = []", None),
+        (platform, '[features]\ntest-sessions = []\ndefault = ["test-sessions"]', "only in [dev"),
         ("api/layers.toml", stale, "no longer needed"),
         ("api/layers.toml", stale.replace("Old", ""), "needs a reason"),
     ]
