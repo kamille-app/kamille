@@ -40,9 +40,39 @@ fn last_admin() -> Response {
     )
 }
 
+pub const UNFINISHED: &str = "An earlier try to delete your account has not finished. Some connected services may already be disconnected. Wait ten minutes, then try again.";
+
 fn unclear() -> ErasureOutcome {
     tracing::warn!("an account deletion had begun and could not be confirmed");
     ErasureOutcome::Unclear
+}
+
+/// Whether this is the only deletion of the account.
+async fn submit(
+    tx: &mut Transaction<'_, Postgres>,
+    id: Uuid,
+    uid: &str,
+    sid: &str,
+) -> Result<bool, CheckError> {
+    let binding: Option<Vec<u8>> =
+        sqlx::query_scalar("SELECT kamille_auth.erasure_binding($1,$2,$3)")
+            .bind(uid)
+            .bind(sid)
+            .bind(id)
+            .fetch_one(&mut **tx)
+            .await?;
+    let binding = binding.ok_or(CheckError::Unavailable)?;
+    let row = sqlx::query(
+        "INSERT INTO kamille_auth.erasures(id,user_id,session_id,binding)
+         VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING",
+    )
+    .bind(id)
+    .bind(uid)
+    .bind(sid)
+    .bind(binding)
+    .execute(&mut **tx)
+    .await?;
+    Ok(row.rows_affected() == 1)
 }
 
 /// A deletion request has no transferable proof. Each transport authenticates
@@ -55,6 +85,8 @@ pub enum ErasureOutcome {
     Expired,
     LastAdmin,
     Failed,
+    /// An earlier one of this account has no end yet.
+    Running,
     /// It had begun, and how it ended is not known. Most likely the account is
     /// still there, but its services may be disconnected.
     Unclear,
@@ -105,6 +137,7 @@ impl Identity {
             ).into_response(),
             ErasureOutcome::Expired => expired(),
             ErasureOutcome::LastAdmin => last_admin(),
+            ErasureOutcome::Running => refusal(StatusCode::CONFLICT, "in_progress", UNFINISHED),
             ErasureOutcome::Failed | ErasureOutcome::Unclear => refusal(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "unavailable",
@@ -180,18 +213,17 @@ impl Identity {
                 .execute(&mut *tx)
                 .await?;
         }
-        let row = sqlx::query(
-            "INSERT INTO kamille_auth.erasures(id,user_id,session_id,binding)
-             SELECT $1,$2,$3,b FROM kamille_auth.erasure_binding($2,$3,$1) b
-             WHERE b IS NOT NULL ON CONFLICT DO NOTHING",
-        )
-        .bind(id)
-        .bind(uid)
-        .bind(sid)
-        .execute(&mut *tx)
-        .await?;
-        if row.rows_affected() != 1 {
-            return Err(CheckError::Unavailable);
+        if !submit(&mut tx, id, uid, sid).await? {
+            // An earlier one has no outcome: it is still running, or its process
+            // stopped. Every claim first removes the records that are older than
+            // ten minutes, and nothing runs that long. This one claims nothing.
+            sqlx::query("SELECT kamille_auth.erase_account($1,'claim')")
+                .bind(id)
+                .execute(&mut *tx)
+                .await?;
+            if !submit(&mut tx, id, uid, sid).await? {
+                return Ok(ErasureOutcome::Running);
+            }
         }
         let native = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
         let mut verified = false;

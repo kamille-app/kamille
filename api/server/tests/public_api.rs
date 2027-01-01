@@ -555,8 +555,8 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_sharing::end(&owner, &friend, &other).await;
     drop(server);
-    let server = start(&client, &auth_url, false).await;
-    direct_account_deletion::run(&pool, &owner, &other).await;
+    let mut server = start(&client, &auth_url, false).await;
+    direct_account_deletion::run(&pool, &auth_url, &mut server, &owner, &other).await;
     direct_task_order::run(&owner, &other).await;
     direct_connector_handshake::run(&owner, &other).await;
     drop(server);
