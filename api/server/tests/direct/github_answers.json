@@ -1,0 +1,1881 @@
+[
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/activity",
+    "status": 401
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": true,
+      "days": [
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday -364>",
+          "issuesOpened": 0,
+          "prsClosed": 4,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday -1>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 2,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday +0>",
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 3,
+          "commits": 13,
+          "day": "<today>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 1
+        },
+        {
+          "comments": 0,
+          "commits": 4,
+          "day": "<tomorrow>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      ],
+      "installUrl": "https://github.com/apps/kamille-test/installations/new",
+      "lastSyncedAt": "<newest +0 min>",
+      "login": "github-full-name",
+      "recentPullRequests": [
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 11,
+          "openedAt": "2026-02-12T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": null,
+          "url": "https://github.com/alpha/1/pull/11"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 12,
+          "openedAt": "2026-02-12T00:00:00.000Z",
+          "repo": "alpha/3",
+          "state": "merged",
+          "title": "Change 12",
+          "url": "https://github.com/alpha/3/pull/12"
+        },
+        {
+          "closedAt": null,
+          "isDraft": true,
+          "mergedAt": null,
+          "number": 10,
+          "openedAt": "2026-02-11T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 10",
+          "url": "https://github.com/alpha/1/pull/10"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 9,
+          "openedAt": "2026-02-10T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 9",
+          "url": "https://github.com/alpha/1/pull/9"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 8,
+          "openedAt": "2026-02-09T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": "Change 8",
+          "url": "https://github.com/alpha/1/pull/8"
+        },
+        {
+          "closedAt": null,
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 7,
+          "openedAt": "2026-02-08T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 7",
+          "url": "https://github.com/alpha/1/pull/7"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 6,
+          "openedAt": "2026-02-07T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 6",
+          "url": "https://github.com/alpha/1/pull/6"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 5,
+          "openedAt": "2026-02-06T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": "Change 5",
+          "url": "https://github.com/alpha/1/pull/5"
+        },
+        {
+          "closedAt": null,
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 4,
+          "openedAt": "2026-02-05T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 4",
+          "url": "https://github.com/alpha/1/pull/4"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 3,
+          "openedAt": "2026-02-04T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 3",
+          "url": "https://github.com/alpha/1/pull/3"
+        }
+      ],
+      "repos": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/1",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 0,
+          "total": 6
+        },
+        {
+          "comments": 3,
+          "commits": 0,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "Alpha/Two",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 1,
+          "total": 4
+        },
+        {
+          "comments": 0,
+          "commits": 2,
+          "isPrivate": true,
+          "issuesOpened": 0,
+          "name": "alpha/3",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 2
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/10",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/11",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/12",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/4",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/5",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/6",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/7",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/8",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/9",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        }
+      ],
+      "restrictedCount": 3,
+      "shareTotals": true,
+      "status": "connected",
+      "sync": {
+        "accountCreatedAt": "2019-02-03T04:05:06Z",
+        "message": null,
+        "phase": "current",
+        "reachedQuarter": null,
+        "running": false
+      },
+      "today": "<today>",
+      "totals": {
+        "week": {
+          "comments": 3,
+          "commits": 13,
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 1
+        }
+      },
+      "weekStart": "<monday>",
+      "years": [
+        {
+          "comments": 16,
+          "commits": 15,
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "year": 2020
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 3,
+          "year": 2019
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": true,
+      "days": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "day": "<today>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      ],
+      "installUrl": "https://github.com/apps/kamille-test/installations/new",
+      "lastSyncedAt": null,
+      "login": "github-first-name",
+      "recentPullRequests": [],
+      "repos": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "beta/one",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 5
+        }
+      ],
+      "restrictedCount": 0,
+      "shareTotals": false,
+      "status": "connected",
+      "sync": {
+        "accountCreatedAt": "2018-02-03T04:05:06Z",
+        "message": null,
+        "phase": "backfilling",
+        "reachedQuarter": "2023Q3",
+        "running": true
+      },
+      "today": "<today>",
+      "totals": {
+        "week": {
+          "comments": 0,
+          "commits": 5,
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      },
+      "weekStart": "<monday>",
+      "years": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": false,
+      "status": "error"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": false,
+      "status": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/available",
+    "status": 401
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/sharing",
+    "status": 401
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-full GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": false
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-first GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-ended GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": false,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-none GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/setup",
+    "status": 401
+  },
+  {
+    "body": "",
+    "headers": {
+      "location": "/dashboard/productivity?tab=github"
+    },
+    "request": "github-full GET /api/integrations/github/setup",
+    "status": 302
+  },
+  {
+    "body": "",
+    "headers": {
+      "location": "/dashboard/productivity?tab=github"
+    },
+    "request": "github-first GET /api/integrations/github/setup",
+    "status": 302
+  },
+  {
+    "body": "",
+    "headers": {
+      "location": "/dashboard/productivity?tab=github"
+    },
+    "request": "github-ended GET /api/integrations/github/setup",
+    "status": 302
+  },
+  {
+    "body": "",
+    "headers": {
+      "location": "/dashboard/productivity?tab=github"
+    },
+    "request": "github-none GET /api/integrations/github/setup",
+    "status": 302
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/github/activity",
+    "status": 401
+  },
+  {
+    "body": {
+      "activity": {
+        "days": [
+          {
+            "comments": 0,
+            "commits": 0,
+            "date": "<monday -364>",
+            "issuesOpened": 0,
+            "prsClosed": 4,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0
+          },
+          {
+            "comments": 0,
+            "commits": 0,
+            "date": "<monday -1>",
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 2,
+            "prsOpened": 0,
+            "reviews": 0
+          },
+          {
+            "comments": 0,
+            "commits": 0,
+            "date": "<monday +0>",
+            "issuesOpened": 1,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0
+          },
+          {
+            "comments": 3,
+            "commits": 13,
+            "date": "<today>",
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 1,
+            "reviews": 1
+          },
+          {
+            "comments": 0,
+            "commits": 4,
+            "date": "<tomorrow>",
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0
+          }
+        ],
+        "import": null,
+        "isSyncing": false,
+        "login": "github-full-name",
+        "pullRequests": [
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": null,
+            "number": 11,
+            "openedAt": "2026-02-12T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "closed",
+            "title": null,
+            "url": "https://github.com/alpha/1/pull/11"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": "2026-03-01T00:00:00.000Z",
+            "number": 12,
+            "openedAt": "2026-02-12T00:00:00.000Z",
+            "repository": "alpha/3",
+            "state": "merged",
+            "title": "Change 12",
+            "url": "https://github.com/alpha/3/pull/12"
+          },
+          {
+            "closedAt": null,
+            "isDraft": true,
+            "mergedAt": null,
+            "number": 10,
+            "openedAt": "2026-02-11T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "open",
+            "title": "Change 10",
+            "url": "https://github.com/alpha/1/pull/10"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": "2026-03-01T00:00:00.000Z",
+            "number": 9,
+            "openedAt": "2026-02-10T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "merged",
+            "title": "Change 9",
+            "url": "https://github.com/alpha/1/pull/9"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": null,
+            "number": 8,
+            "openedAt": "2026-02-09T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "closed",
+            "title": "Change 8",
+            "url": "https://github.com/alpha/1/pull/8"
+          },
+          {
+            "closedAt": null,
+            "isDraft": false,
+            "mergedAt": null,
+            "number": 7,
+            "openedAt": "2026-02-08T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "open",
+            "title": "Change 7",
+            "url": "https://github.com/alpha/1/pull/7"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": "2026-03-01T00:00:00.000Z",
+            "number": 6,
+            "openedAt": "2026-02-07T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "merged",
+            "title": "Change 6",
+            "url": "https://github.com/alpha/1/pull/6"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": null,
+            "number": 5,
+            "openedAt": "2026-02-06T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "closed",
+            "title": "Change 5",
+            "url": "https://github.com/alpha/1/pull/5"
+          },
+          {
+            "closedAt": null,
+            "isDraft": false,
+            "mergedAt": null,
+            "number": 4,
+            "openedAt": "2026-02-05T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "open",
+            "title": "Change 4",
+            "url": "https://github.com/alpha/1/pull/4"
+          },
+          {
+            "closedAt": "2026-03-02T00:00:00.000Z",
+            "isDraft": false,
+            "mergedAt": "2026-03-01T00:00:00.000Z",
+            "number": 3,
+            "openedAt": "2026-02-04T00:00:00.000Z",
+            "repository": "alpha/1",
+            "state": "merged",
+            "title": "Change 3",
+            "url": "https://github.com/alpha/1/pull/3"
+          }
+        ],
+        "repositories": [
+          {
+            "comments": 0,
+            "commits": 5,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/1",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 1,
+            "reviews": 0,
+            "total": 6
+          },
+          {
+            "comments": 3,
+            "commits": 0,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "Alpha/Two",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 1,
+            "total": 4
+          },
+          {
+            "comments": 0,
+            "commits": 2,
+            "isPrivate": true,
+            "issuesOpened": 0,
+            "name": "alpha/3",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 2
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/10",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/11",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/12",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/4",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/5",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/6",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/7",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/8",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          },
+          {
+            "comments": 0,
+            "commits": 1,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "alpha/9",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 1
+          }
+        ],
+        "repositoriesUrl": "https://github.com/apps/kamille-test/installations/new",
+        "today": "<today>",
+        "totals": {
+          "week": {
+            "comments": 3,
+            "commits": 13,
+            "issuesOpened": 1,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 1,
+            "reviews": 1
+          }
+        },
+        "uncountedContributions": 3,
+        "weekStart": "<monday>",
+        "years": [
+          {
+            "comments": 16,
+            "commits": 15,
+            "issuesOpened": 1,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "year": 2020
+          },
+          {
+            "comments": 0,
+            "commits": 0,
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 3,
+            "year": 2019
+          }
+        ]
+      },
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest +0 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#github",
+        "name": "GitHub",
+        "service": "github",
+        "state": "connected"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full GET /api/v1/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "activity": {
+        "days": [
+          {
+            "comments": 0,
+            "commits": 5,
+            "date": "<today>",
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0
+          }
+        ],
+        "import": {
+          "joinedAt": "2018-02-03T04:05:06Z",
+          "reachedQuarter": "2023Q3"
+        },
+        "isSyncing": true,
+        "login": "github-first-name",
+        "pullRequests": [],
+        "repositories": [
+          {
+            "comments": 0,
+            "commits": 5,
+            "isPrivate": false,
+            "issuesOpened": 0,
+            "name": "beta/one",
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0,
+            "total": 5
+          }
+        ],
+        "repositoriesUrl": "https://github.com/apps/kamille-test/installations/new",
+        "today": "<today>",
+        "totals": {
+          "week": {
+            "comments": 0,
+            "commits": 5,
+            "issuesOpened": 0,
+            "prsClosed": 0,
+            "prsMerged": 0,
+            "prsOpened": 0,
+            "reviews": 0
+          }
+        },
+        "uncountedContributions": 0,
+        "weekStart": "<monday>",
+        "years": []
+      },
+      "connection": {
+        "error": null,
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#github",
+        "name": "GitHub",
+        "service": "github",
+        "state": "connected"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first GET /api/v1/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "activity": null,
+      "connection": {
+        "error": "GitHub needs to be reconnected.",
+        "lastSyncedAt": "<newest -20 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#github",
+        "name": "GitHub",
+        "service": "github",
+        "state": "needs_reconnect"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended GET /api/v1/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "activity": null,
+      "connection": {
+        "error": null,
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#github",
+        "name": "GitHub",
+        "service": "github",
+        "state": "not_connected"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none GET /api/v1/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full POST /api/integrations/github/sharing {}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first POST /api/integrations/github/sharing {}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sharing {}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sharing {}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full POST /api/integrations/github/sharing {\"enabled\":\"no\"}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first POST /api/integrations/github/sharing {\"enabled\":\"no\"}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sharing {\"enabled\":\"no\"}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sharing {\"enabled\":\"no\"}",
+    "status": 400
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full POST /api/integrations/github/sharing {\"enabled\":false}",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first POST /api/integrations/github/sharing {\"enabled\":false}",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": false
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sharing {\"enabled\":false}",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "GitHub is not connected"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sharing {\"enabled\":false}",
+    "status": 400
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full POST /api/integrations/github/sharing {\"enabled\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first POST /api/integrations/github/sharing {\"enabled\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sharing {\"enabled\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "GitHub is not connected"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sharing {\"enabled\":true}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full POST /api/integrations/github/sharing {\"shareTotals\":false}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first POST /api/integrations/github/sharing {\"shareTotals\":false}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended POST /api/integrations/github/sharing {\"shareTotals\":false}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none POST /api/integrations/github/sharing {\"shareTotals\":false}",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/activity",
+    "status": 401
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": true,
+      "days": [
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday -364>",
+          "issuesOpened": 0,
+          "prsClosed": 4,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday -1>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 2,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "day": "<monday +0>",
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        },
+        {
+          "comments": 3,
+          "commits": 13,
+          "day": "<today>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 1
+        },
+        {
+          "comments": 0,
+          "commits": 4,
+          "day": "<tomorrow>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      ],
+      "installUrl": "https://github.com/apps/kamille-test/installations/new",
+      "lastSyncedAt": "<newest +0 min>",
+      "login": "github-full-name",
+      "recentPullRequests": [
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 11,
+          "openedAt": "2026-02-12T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": null,
+          "url": "https://github.com/alpha/1/pull/11"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 12,
+          "openedAt": "2026-02-12T00:00:00.000Z",
+          "repo": "alpha/3",
+          "state": "merged",
+          "title": "Change 12",
+          "url": "https://github.com/alpha/3/pull/12"
+        },
+        {
+          "closedAt": null,
+          "isDraft": true,
+          "mergedAt": null,
+          "number": 10,
+          "openedAt": "2026-02-11T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 10",
+          "url": "https://github.com/alpha/1/pull/10"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 9,
+          "openedAt": "2026-02-10T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 9",
+          "url": "https://github.com/alpha/1/pull/9"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 8,
+          "openedAt": "2026-02-09T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": "Change 8",
+          "url": "https://github.com/alpha/1/pull/8"
+        },
+        {
+          "closedAt": null,
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 7,
+          "openedAt": "2026-02-08T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 7",
+          "url": "https://github.com/alpha/1/pull/7"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 6,
+          "openedAt": "2026-02-07T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 6",
+          "url": "https://github.com/alpha/1/pull/6"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 5,
+          "openedAt": "2026-02-06T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "closed",
+          "title": "Change 5",
+          "url": "https://github.com/alpha/1/pull/5"
+        },
+        {
+          "closedAt": null,
+          "isDraft": false,
+          "mergedAt": null,
+          "number": 4,
+          "openedAt": "2026-02-05T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "open",
+          "title": "Change 4",
+          "url": "https://github.com/alpha/1/pull/4"
+        },
+        {
+          "closedAt": "2026-03-02T00:00:00.000Z",
+          "isDraft": false,
+          "mergedAt": "2026-03-01T00:00:00.000Z",
+          "number": 3,
+          "openedAt": "2026-02-04T00:00:00.000Z",
+          "repo": "alpha/1",
+          "state": "merged",
+          "title": "Change 3",
+          "url": "https://github.com/alpha/1/pull/3"
+        }
+      ],
+      "repos": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/1",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 0,
+          "total": 6
+        },
+        {
+          "comments": 3,
+          "commits": 0,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "Alpha/Two",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 1,
+          "total": 4
+        },
+        {
+          "comments": 0,
+          "commits": 2,
+          "isPrivate": true,
+          "issuesOpened": 0,
+          "name": "alpha/3",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 2
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/10",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/11",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/12",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/4",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/5",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/6",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/7",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/8",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        },
+        {
+          "comments": 0,
+          "commits": 1,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "alpha/9",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 1
+        }
+      ],
+      "restrictedCount": 3,
+      "shareTotals": true,
+      "status": "connected",
+      "sync": {
+        "accountCreatedAt": "2019-02-03T04:05:06Z",
+        "message": null,
+        "phase": "current",
+        "reachedQuarter": null,
+        "running": false
+      },
+      "today": "<today>",
+      "totals": {
+        "week": {
+          "comments": 3,
+          "commits": 13,
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 1,
+          "reviews": 1
+        }
+      },
+      "weekStart": "<monday>",
+      "years": [
+        {
+          "comments": 16,
+          "commits": 15,
+          "issuesOpened": 1,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "year": 2020
+        },
+        {
+          "comments": 0,
+          "commits": 0,
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 3,
+          "year": 2019
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": true,
+      "days": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "day": "<today>",
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      ],
+      "installUrl": "https://github.com/apps/kamille-test/installations/new",
+      "lastSyncedAt": null,
+      "login": "github-first-name",
+      "recentPullRequests": [],
+      "repos": [
+        {
+          "comments": 0,
+          "commits": 5,
+          "isPrivate": false,
+          "issuesOpened": 0,
+          "name": "beta/one",
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0,
+          "total": 5
+        }
+      ],
+      "restrictedCount": 0,
+      "shareTotals": true,
+      "status": "connected",
+      "sync": {
+        "accountCreatedAt": "2018-02-03T04:05:06Z",
+        "message": null,
+        "phase": "backfilling",
+        "reachedQuarter": "2023Q3",
+        "running": true
+      },
+      "today": "<today>",
+      "totals": {
+        "week": {
+          "comments": 0,
+          "commits": 5,
+          "issuesOpened": 0,
+          "prsClosed": 0,
+          "prsMerged": 0,
+          "prsOpened": 0,
+          "reviews": 0
+        }
+      },
+      "weekStart": "<monday>",
+      "years": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": false,
+      "status": "error"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "configured": true,
+      "connected": false,
+      "status": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none GET /api/integrations/github/activity",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/available",
+    "status": 401
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-full GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-first GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-ended GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "available": true
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-none GET /api/integrations/github/available",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/github/sharing",
+    "status": 401
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-full GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-first GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-ended GET /api/integrations/github/sharing",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": false,
+      "shareTotals": true
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "github-none GET /api/integrations/github/sharing",
+    "status": 200
+  }
+]
