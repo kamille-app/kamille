@@ -13575,5 +13575,206 @@
         "with the token of": "todoist-linked"
       }
     ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "error": "Comment not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"clientRequestId\":\"OWN3\",\"content\":\"Not there yet\"}",
+    "status": 404
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Not there yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 65>",
+              "type": "note_add",
+              "uuid": "OWN3"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-13",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      {
+        "content": "Not there yet",
+        "id": "new-13",
+        "posted_at": "2026-03-04T10:00:00Z",
+        "posted_uid": "person-1",
+        "task_id": "task-3"
+      }
+    ]
+  },
+  {
+    "body": {
+      "comment": {
+        "attachment": null,
+        "content": "Not there yet",
+        "id": "<id 66>",
+        "mine": true,
+        "postedAt": "2026-03-04T10:00:00.000Z"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"clientRequestId\":\"OWN3\",\"content\":\"Not there yet\"}",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Not there yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 65>",
+              "type": "note_add",
+              "uuid": "OWN3"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-13",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Comment not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Not in the app yet\"} (key 34)",
+    "status": 404
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Not in the app yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 67>",
+              "type": "note_add",
+              "uuid": "<id 68>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-14",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      {
+        "content": "Not in the app yet",
+        "id": "new-14",
+        "posted_at": "2026-03-04T10:00:00Z",
+        "posted_uid": "person-1",
+        "task_id": "task-3"
+      }
+    ]
+  },
+  {
+    "body": {
+      "attachment": null,
+      "content": "Not in the app yet",
+      "id": "<id 69>",
+      "isMine": true,
+      "postedAt": "2026-03-04T10:00:00.000Z"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Not in the app yet\"} (key 34)",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Not in the app yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 67>",
+              "type": "note_add",
+              "uuid": "<id 68>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-14",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
   }
 ]

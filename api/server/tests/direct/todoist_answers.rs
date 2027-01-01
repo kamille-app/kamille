@@ -69,6 +69,8 @@ struct Todoist {
     earlier: Mutex<(Vec<Value>, u16)>,
     /// The comments that were added or changed here.
     notes: Mutex<HashMap<String, String>>,
+    /// The comment that each command has added. A command that is repeated adds no other one.
+    added: Mutex<HashMap<String, String>>,
     auth: PgPool,
     day: Mutex<Option<Day>>,
 }
@@ -196,7 +198,9 @@ impl Todoist {
                 let mut reply = json!({"sync_status":{id:"ok"}});
                 if command["type"] == "note_add" {
                     let mut notes = self.notes.lock().unwrap();
-                    let note = format!("new-{}", notes.len() + 1);
+                    let mut added = self.added.lock().unwrap();
+                    let note = added.entry(id.to_owned());
+                    let note = note.or_insert_with(|| format!("new-{}", notes.len() + 1));
                     let content = command["args"]["content"].as_str().unwrap();
                     notes.insert(note.clone(), content.to_owned());
                     let temporary = command["temp_id"].as_str().unwrap();
@@ -292,6 +296,7 @@ async fn start() -> (Setup, Arc<Todoist>) {
         next: Mutex::default(),
         earlier: Mutex::new((vec![], 200)),
         notes: Mutex::default(),
+        added: Mutex::default(),
         auth: PgPool::connect(&auth).await.unwrap(),
         day: Mutex::default(),
     });
@@ -603,6 +608,16 @@ fn unread() -> Vec<Ask> {
         let sent = json!({"content":"Deleted since","clientRequestId":"OWN2"});
         (Way::Web, Method::POST, "tasks/TASK103/comments", None, sent)
     };
+    let slow = || {
+        let sent = json!({"content":"Not there yet","clientRequestId":"OWN3"});
+        (Way::Web, Method::POST, "tasks/TASK103/comments", None, sent)
+    };
+    let found = |id: &str, text: &str| {
+        Body(
+            json!({"id":id,"task_id":"task-3","posted_uid":"person-1","content":text,
+            "posted_at":"2026-03-04T10:00:00Z"}),
+        )
+    };
     let post = |key: Option<u32>, text, next| {
         let way = if key.is_some() { Way::App } else { Way::Web };
         let sent = json!({ "content": text });
@@ -638,6 +653,15 @@ fn unread() -> Vec<Ask> {
             get(Way::Web, "tasks/TASK103/comments").0,
             vec![Body(json!({"results":[
             {"id":"new-6","task_id":"task-3","posted_uid":"person-1","content":"Saved, and read too late","posted_at":"2026-03-04T10:00:00Z"}]}))],
+        ),
+        // Todoist does not show a comment that it has only just made. The repeat finds the same one.
+        (slow(), vec![Usual, Status(404)]),
+        (slow(), vec![Usual, found("new-13", "Not there yet")]),
+        post(Some(34), "Not in the app yet", vec![Usual, Status(404)]),
+        post(
+            Some(34),
+            "Not in the app yet",
+            vec![Usual, found("new-14", "Not in the app yet")],
         ),
     ]
 }
