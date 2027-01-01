@@ -909,20 +909,27 @@ token at once, so one failed save can cost the person the connection. `save` rep
 - **The run ends after its save.** The save goes on when the time limit of the job is over, but
   the database takes the tokens only for a run that is still open. So make the `Saves` outside
   of the time limit, and `close` it before you record the end, also after an error. What records
-  the end takes the `Ended` that only `close` gives, as `end` does in
-  [worker.rs](../api/crates/music/src/outbound/worker.rs). Then code that forgets to wait does
-  not compile. A save can take 65 seconds after the time limit, so the lease of the
-  job has to last that long.
+  the end takes the `Ended` that `close` gives, and the id of the run from it, as `end` does in
+  [worker.rs](../api/crates/music/src/outbound/worker.rs). This reminds you, but it is no proof:
+  a second `Saves` for the same run knows nothing of the first. A run that has asked for no
+  tokens ends with `Saves::none`. Look at each use of that in a review. A save can take 66
+  seconds after the time limit, so the lease of the job has to last that long.
 - **Hand over the lock.** Some jobs keep the account locked in a transaction while they ask the
-  service. If such a job waited for a save that needs the same lock, both would wait. So it gives
-  its transaction to `save` as `held`, and the first try saves the tokens in it and commits. The
-  lock holds without a gap until the tokens are saved. Only when that fails, usually because the
-  connection is gone and the lock with it, each later try begins a short transaction of its own.
+  service. If such a job waited for a save that needs the same lock, both would wait. So it reads
+  the tokens with `Locked::read` and gives that to `save`. The first try saves the tokens in the
+  same transaction and commits, and the lock holds without a gap until then. Only when that
+  fails, usually because the connection is gone and the lock with it, each later try begins a
+  short transaction of its own. What else the first transaction had changed would be lost then,
+  although the tokens are saved. So nothing but that one statement can run in it. The statement
+  itself must not change anything.
 - **Never write over newer tokens.** The SQL function replaces only the tokens that were read,
   which it knows by the `iv` of the access token. If it changes nothing, the try reads again and
   lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
+  GitHub is the one exception, until a migration changes it: its SQL function checks the run and
+  not the old tokens, and has no step that reads them again. It has at most one open run for each
+  account, and nothing else renews its tokens.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for
