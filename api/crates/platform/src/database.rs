@@ -4,7 +4,7 @@ use sea_query_binder::SqlxBinder;
 use sqlx::{
     ConnectOptions, Connection, FromRow, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
     postgres::{PgArguments, PgConnectOptions, PgRow},
-    query::QueryScalar,
+    query::{QueryAs, QueryScalar},
 };
 use std::{
     borrow::Cow,
@@ -42,9 +42,26 @@ impl From<Malformed> for Error {
     }
 }
 
-/// The rows of a query that names its columns. SeaORM builds it, so the compiler
-/// checks them. SQLx runs it, because SeaORM cannot follow `PREPARE`.
-pub async fn rows<E, T>(pool: &PgPool, select: Select<E>) -> Result<Vec<T>, Error>
+impl Error {
+    /// Whether waiting may help. See `is_busy`.
+    pub fn is_busy(&self) -> bool {
+        matches!(self, Self::Database(error) if is_busy(error))
+    }
+
+    /// The SQLSTATE, or `BUSY`. Nothing for data that cannot be used.
+    pub fn state(&self) -> Option<Cow<'_, str>> {
+        match self {
+            Self::Database(error) => state(error),
+            Self::Unusable => None,
+        }
+    }
+}
+
+// The three ways of a feature to run a query. They follow `PREPARE`, which plain
+// SQLx and SeaORM do not. Each runs on a pool, or on `&mut *tx` inside a transaction.
+
+/// The rows of a query that SeaORM builds, so that the compiler checks its columns.
+pub async fn rows<'c, E, T>(db: impl PgExecutor<'c>, select: Select<E>) -> Result<Vec<T>, Error>
 where
     E: EntityTrait,
     T: for<'r> FromRow<'r, PgRow> + Send + Unpin,
@@ -52,17 +69,35 @@ where
     let (sql, values) = select.into_query().build_sqlx(PostgresQueryBuilder);
     Ok(sqlx::query_as_with(&sql, values)
         .persistent(*PREPARE)
-        .fetch_all(pool)
+        .fetch_all(db)
         .await?)
 }
 
-/// A query for one value, such as the answer of an SQL function. It follows
-/// `PREPARE`, which a plain `sqlx::query_scalar` does not.
+/// SQL with one column: the answer of an SQL function, also of one that changes
+/// something, or one value of a query. A function without an answer gives `()`.
 pub fn scalar<'q, T>(sql: &'q str) -> QueryScalar<'q, Postgres, T, PgArguments>
 where
     (T,): for<'r> FromRow<'r, PgRow>,
 {
     sqlx::query_scalar(sql).persistent(*PREPARE)
+}
+
+/// SQL with several columns, as a tuple or a struct with `FromRow`.
+pub fn record<'q, T>(sql: &'q str) -> QueryAs<'q, Postgres, T, PgArguments>
+where
+    T: for<'r> FromRow<'r, PgRow>,
+{
+    sqlx::query_as(sql).persistent(*PREPARE)
+}
+
+/// Log that a query failed, without SQL, values or connection details.
+pub fn log(error: &sqlx::Error) {
+    let code = error.as_database_error().and_then(|e| e.code());
+    tracing::error!(
+        sql_state = code.as_deref().unwrap_or("unavailable"),
+        waited_for = waited_for(error),
+        "database read failed"
+    );
 }
 
 /// Whether a statement only waited too long: for a connection, for a lock
@@ -218,72 +253,6 @@ pub async fn ready(db: impl PgExecutor<'_>) -> sqlx::Result<bool> {
 }
 
 #[cfg(test)]
-mod tests {
-    use serde_json::{Value, json};
-    use std::{fs, path::Path};
-
-    /// The view and the columns of a file in `src/outbound/entities`. It knows no
-    /// other attributes than these, because one could give a column another name.
-    fn columns(entity: &str) -> Result<(String, Vec<String>), String> {
-        let (_, model) = entity.split_once("DeriveEntityModel").ok_or("no entity")?;
-        let (model, _) = model.split_once("\n}").ok_or("no end")?;
-        let (mut view, mut columns) = (None, vec![]);
-        for line in model.lines().map(str::trim) {
-            let table = "#[sea_orm(schema_name = \"public\", table_name = \"";
-            if let Some(name) = line.strip_prefix(table) {
-                view = name.strip_suffix("\")]").map(str::to_owned);
-            } else if let Some(field) = line.strip_prefix("pub ") {
-                if let Some((name, _)) = field.split_once(':') {
-                    columns.push(name.trim_start_matches("r#").to_owned());
-                }
-            } else if line.starts_with('#')
-                && line != "#[sea_orm(primary_key, auto_increment = false)]"
-            {
-                return Err(format!("{line} is new to this test"));
-            }
-        }
-        Ok((view.ok_or("no view in the schema public")?, columns))
-    }
-
-    /// One column too many, and a whole query fails for lack of rights.
-    #[test]
-    fn the_reader_may_see_every_column_of_every_entity() {
-        let rights: Value = serde_json::from_str(include_str!("../../../reader.json")).unwrap();
-        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let mut views = vec![];
-        for feature in fs::read_dir(crates).unwrap() {
-            let folder = feature.unwrap().path().join("src/outbound/entities");
-            for file in fs::read_dir(folder).into_iter().flatten() {
-                let file = file.unwrap().path();
-                let found = columns(&fs::read_to_string(&file).unwrap());
-                let (view, columns) = found.unwrap_or_else(|e| panic!("{}: {e}", file.display()));
-                assert!(!columns.is_empty(), "{view}");
-                let allowed = rights[&view].as_array();
-                let allowed = allowed.unwrap_or_else(|| panic!("the reader may not see {view}"));
-                for column in columns {
-                    assert!(allowed.contains(&json!(column)), "{view}.{column}");
-                }
-                views.push(view);
-            }
-        }
-        assert!(views.iter().any(|view| view == "kamille_api_music_plays"));
-    }
-
-    #[test]
-    fn an_entity_it_cannot_read_is_an_error() {
-        let entity = |attribute: &str| {
-            format!(
-                "#[derive(DeriveEntityModel)]\n#[sea_orm(schema_name = \"public\", table_name = \"v\")]\npub struct Model {{\n    {attribute}\n    pub r#type: String,\n    pub b: i32,\n}}\n"
-            )
-        };
-        let plain = columns(&entity("/// Text with a colon: here."));
-        assert_eq!(plain, Ok(("v".into(), vec!["type".into(), "b".into()])));
-        for bad in [
-            entity("#[sea_orm(column_name = \"c\")]"),
-            entity("").replace("public", "private"),
-            entity("").replace("DeriveEntityModel", "Clone"),
-        ] {
-            assert!(columns(&bad).is_err(), "{bad}");
-        }
-    }
-}
+mod entities;
+#[cfg(test)]
+mod tests;

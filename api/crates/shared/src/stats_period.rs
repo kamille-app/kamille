@@ -1,17 +1,16 @@
-//! The period a statistics page covers, from its query or the account's day.
+//! The period a statistics page covers, from its query and the account's day.
+use crate::pagination::param;
+use chrono::{Datelike, Days, Months, NaiveDate, Weekday};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-use axum::{
-    Json,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
-use chrono::{Datelike, Days, Months, NaiveDate, Weekday};
-use kamille_shared::pagination::param;
-use serde_json::{Value, json};
-use sqlx::PgPool;
-
-use crate::reply::{ApiError, invalid};
+/// A period as the query has it. Without an end it ends today.
+#[derive(Debug, PartialEq)]
+pub struct Asked<'a> {
+    interval: &'a str,
+    from: Option<NaiveDate>,
+    pub to: Option<NaiveDate>,
+}
 
 pub struct Range<'a> {
     pub interval: &'a str,
@@ -34,12 +33,9 @@ fn day(params: &[(String, String)], name: &str, issues: &mut Vec<Value>) -> Opti
     parsed
 }
 
-impl<'a> Range<'a> {
-    pub async fn read(
-        pool: &PgPool,
-        user_id: &str,
-        params: &'a [(String, String)],
-    ) -> Result<Self, Response> {
+impl<'a> Asked<'a> {
+    /// What the query asks for, or what is wrong with it.
+    pub fn parse(params: &'a [(String, String)]) -> Result<Self, Vec<Value>> {
         let mut issues = Vec::new();
         let interval = param(params, "interval").unwrap_or("week");
         if !matches!(interval, "day" | "week" | "month") {
@@ -49,31 +45,26 @@ impl<'a> Range<'a> {
         }
         let from = day(params, "from", &mut issues);
         let to = day(params, "to", &mut issues);
-        if !issues.is_empty() {
-            return Err(invalid(issues));
+        if issues.is_empty() {
+            Ok(Self { interval, from, to })
+        } else {
+            Err(issues)
         }
-        let to = match to {
-            Some(day) => day,
-            None => sqlx::query_scalar::<_, NaiveDate>(
-                "SELECT (current_timestamp AT TIME ZONE coalesce((
-                     SELECT z.name FROM user_preferences p
-                     JOIN pg_timezone_names z ON lower(z.name) = lower(p.preferences ->> 'timezone')
-                     WHERE p.user_id = $1 LIMIT 1
-                 ), 'UTC'))::date",
-            )
-            .bind(user_id)
-            .persistent(*crate::database::PREPARE)
-            .fetch_one(pool)
-            .await
-            .map_err(|e| ApiError::mobile(e).into_response())?,
-        };
-        let range = Self { interval, from, to };
-        if let Some(message) = range.error() {
-            return Err(invalid(vec![json!({"path": "from", "message": message})]));
-        }
-        Ok(range)
     }
 
+    /// The period up to `end`, or what is wrong with it.
+    pub fn until(self, end: NaiveDate) -> Result<Range<'a>, Vec<Value>> {
+        let Self { interval, from, .. } = self;
+        let to = end;
+        let range = Range { interval, from, to };
+        match range.error() {
+            Some(message) => Err(vec![json!({"path": "from", "message": message})]),
+            None => Ok(range),
+        }
+    }
+}
+
+impl Range<'_> {
     fn error(&self) -> Option<&'static str> {
         if self.from.is_some_and(|from| from > self.to) {
             return Some("from must not be after to");
@@ -126,57 +117,27 @@ impl<'a> Range<'a> {
         dates
     }
 
-    pub fn response(&self, totals: Value, series: Vec<Value>) -> Response {
-        Json(json!({
+    /// The answer of a statistics route.
+    pub fn body(&self, totals: Value, series: Vec<Value>) -> Value {
+        json!({
             "interval": self.interval, "from": self.from, "to": self.to,
             "totals": totals, "series": series,
-        }))
-        .into_response()
+        })
     }
 }
 
-// Both v1 media stats routes use the same yearParam and accountToday.
-pub async fn stats_year(
-    pool: &PgPool,
-    user_id: &str,
-    params: &[(String, String)],
-) -> Result<i32, Response> {
+/// The year in the query, if it has one, or what is wrong with it.
+pub fn year(params: &[(String, String)]) -> Result<Option<i32>, Vec<Value>> {
     // URLSearchParams.get takes the first value. An empty year is invalid.
-    if let Some((_, raw)) = params.iter().find(|(key, _)| key == "year") {
-        let Some(year) = raw
-            .parse::<i32>()
-            .ok()
-            .filter(|year| raw.len() == 4 && (1900..=2100).contains(year))
-        else {
-            return Err((
-                StatusCode::UNPROCESSABLE_ENTITY,
-                Json(json!({
-                    "error": {
-                        "code": "invalid_request",
-                        "message": "The request is not valid.",
-                        "issues": [{"path": "year", "message": "year must be from 1900 to 2100"}]
-                    }
-                })),
-            )
-                .into_response());
-        };
-        Ok(year)
-    } else {
-        // Missing or unrecognized account zones use the UTC calendar year.
-        sqlx::query_scalar::<_, i32>(
-            "SELECT extract(year FROM current_timestamp AT TIME ZONE coalesce((
-                 SELECT z.name
-                   FROM user_preferences p
-                   JOIN pg_timezone_names z ON lower(z.name) = lower(p.preferences ->> 'timezone')
-                  WHERE p.user_id = $1
-                  LIMIT 1
-             ), 'UTC'))::int",
-        )
-        .bind(user_id)
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(pool)
-        .await
-        .map_err(|e| ApiError::mobile(e).into_response())
+    let Some(raw) = param(params, "year") else {
+        return Ok(None);
+    };
+    let year = raw.parse::<i32>().ok();
+    match year.filter(|year| raw.len() == 4 && (1900..=2100).contains(year)) {
+        Some(year) => Ok(Some(year)),
+        None => Err(vec![
+            json!({"path": "year", "message": "year must be from 1900 to 2100"}),
+        ]),
     }
 }
 
@@ -239,5 +200,33 @@ mod tests {
         let retained = range.dates(&buckets);
         assert_eq!(retained.len(), 1400);
         assert_eq!(retained.last(), Some(&date("2026-02-01")));
+    }
+
+    #[test]
+    fn a_period_without_an_end_needs_the_day_of_the_account() {
+        let query = |pairs: &[(&str, &str)]| {
+            let pair = |(name, value): &(&str, &str)| (name.to_string(), value.to_string());
+            pairs.iter().map(pair).collect::<Vec<_>>()
+        };
+        let params = query(&[("interval", "day"), ("from", "2026-01-01")]);
+        let asked = Asked::parse(&params).unwrap();
+        assert_eq!(asked.to, None);
+        let range = asked.until(date("2026-01-31")).ok().unwrap();
+        assert_eq!((range.interval, range.to), ("day", date("2026-01-31")));
+        let late = Asked::parse(&params).unwrap().until(date("2025-12-31"));
+        assert_eq!(late.err().unwrap()[0]["path"], "from");
+        let params = query(&[("interval", "year"), ("from", "x"), ("to", "y")]);
+        let issues = Asked::parse(&params).unwrap_err();
+        let paths: Vec<_> = issues.iter().map(|issue| &issue["path"]).collect();
+        assert_eq!(paths, ["interval", "from", "to"]);
+
+        assert_eq!(year(&params), Ok(None));
+        assert_eq!(
+            year(&query(&[("year", "2024"), ("year", "x")])),
+            Ok(Some(2024))
+        );
+        for bad in ["", "1899", "2101", "+200", "02024"] {
+            assert!(year(&query(&[("year", bad)])).is_err(), "{bad}");
+        }
     }
 }

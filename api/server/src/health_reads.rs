@@ -20,7 +20,7 @@ pub(crate) use kamille_platform::origin::app_origin;
 use crate::{
     ApiError, User, js_trim,
     pagination::{invalid, param},
-    stats_period::Range,
+    stats_range,
 };
 
 pub fn routes() -> Router<PgPool> {
@@ -425,7 +425,7 @@ async fn statistics(
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let range = match Range::read(&pool, &user.id, &params).await {
+    let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
         Err(response) => return Ok(response),
     };
