@@ -357,8 +357,7 @@ SQL functions. The others get the data in the first of these ways that fits:
 3. **Nobody owns it**, such as the time zone of an account. Then one function in `platform`
    reads it, and the feature crates do not name it:
    - [zones.rs](../api/crates/platform/src/zones.rs): the zone and the day of an account
-   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings,
-     such as the unit for temperatures
+   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings
    - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
      switches, and the jobs that connect and disconnect them. A feature may change only its own
      services. `SERVICES` in the layer check lists them.
@@ -739,22 +738,15 @@ files has no test. Run it on the old code twice and commit the result.
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
 1. List who uses the feature: routes, jobs, other features. `scripts/features.py NAME`
-   [starts that list](#what-is-left-to-move). It counts each file for one feature, so also
-   search the server for the name of yours: part of the weather was in `settings.rs`, in
-   `jobs/mod.rs` and beside the devices of an account. What another feature needs too
+   [starts that list](#what-is-left-to-move). What another feature needs too
    goes to `platform` or `shared` first, in a pull request of its own.
-2. Split the files that hold two features, still inside `api/server`. If they share a helper
-   that words the refusals of both, take only what your SQL functions can raise. Read the
-   functions to see which that are.
+2. Split the files that hold two features, still inside `api/server`.
 3. Move the files into `inbound/` of the crate with `git mv`. It is there already, empty, and
    the server mounts its `web_routes` and `app_routes`. Then change what they
    import: names from the crate root of the server, such as `crate::ApiError`, come from
    `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. A handler
    that counts requests keeps taking `Extension<Arc<Limits>>` from the server. Never make
-   `Limits` in the crate: everybody would get a second allowance there. Some paths are
-   counted in the sign-in check in [public/mod.rs](../api/server/src/public/mod.rs), before the
-   general limit. They stay there until identity moves, because in a handler they would
-   count after it. Add an
+   `Limits` in the crate: everybody would get a second allowance there. Add an
    exception in the `layers.toml` of the crate for each file that breaks a rule.
 4. Change the places in this table, and search the repository for the old paths.
 
@@ -764,13 +756,10 @@ files has no test. Run it on the old code twice and commit the result.
 | `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
 | [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
-| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves: the one with the limits, and `reads`, which says that a read can be sent again. `reads` goes as soon as the [crate says that itself](#when-the-database-is-busy). Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401 |
-| [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. Clippy refuses `Result<_, ()>` for a public function. Return the `Error` of `platform`, and let the server make its plain failure of it. | It does not compile, or the queue rehearsal fails |
-| A job test that stays in `api/server`, because its setup is shared | The path of the job in it | Only a build with `--features queue-rehearsal` fails |
-| [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting | `cargo test` fails |
-| Tests of `api/server` that list the routes of several features | Move the lines of your routes to a test in the crate | They answer 404 there |
+| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401 |
+| [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. | It does not compile, or the queue rehearsal fails |
 | [queue-maintenance.sh](../scripts/queue-maintenance.sh) | The package name of each job test that moved | The rehearsal says that the test is missing |
-| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths. Remove its rows in [What belongs where](#what-belongs-where) once they are done. | `doc-links.py` finds dead links only |
+| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths | `doc-links.py` finds dead links only |
 | Web tests | The paths of the Rust files that they read | The web tests fail, or a search for files finds none |
 
 The crates are already in `api/Cargo.toml`, `api/server/Cargo.toml` and the

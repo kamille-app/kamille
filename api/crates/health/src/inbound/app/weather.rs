@@ -1,5 +1,4 @@
 //! The place for the weather, in the app. A change has a key.
-use super::failure;
 use crate::{
     core::{
         places::{app_places, search_text},
@@ -22,6 +21,7 @@ use kamille_platform::{
     database::Error,
     input::{AppInput, app_zone, invalid},
     limits::{Bucket, Limits},
+    reply::ApiError,
     request::Writer,
 };
 use kamille_shared::{auth::User, pagination::param, text::js_trim};
@@ -35,6 +35,10 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/v1/settings/weather/places", get(search))
 }
 
+/// A repeat is always safe: these routes read, or a change has a key.
+fn failure(error: Error) -> ApiError {
+    ApiError::mobile(error).repeat(Repeat::Safe)
+}
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }

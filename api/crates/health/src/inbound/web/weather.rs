@@ -1,6 +1,5 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
-use super::failure;
 use crate::{
     core::{
         forecast::{Ask, LONGEST, asks},
@@ -17,7 +16,9 @@ use axum::{
     routing::get,
 };
 use chrono::Utc;
-use kamille_platform::{database::Error, input::Input, reply::ApiError, request::Writer};
+use kamille_platform::{
+    contract::Repeat, database::Error, input::Input, reply::ApiError, request::Writer,
+};
 use kamille_shared::{auth::User, dates::web_date, pagination::param, text::js_trim};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -32,6 +33,10 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/weather", get(range))
         .route("/api/weather/places", get(search))
         .route("/api/settings/weather", get(read).put(save).delete(clear))
+}
+/// A repeat is always safe: these routes read, or set the same again.
+fn failure(error: Error, message: &'static str) -> ApiError {
+    ApiError::database(error, message).repeat(Repeat::Safe)
 }
 fn bad() -> ApiError {
     ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request data")
