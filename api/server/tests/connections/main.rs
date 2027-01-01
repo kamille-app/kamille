@@ -33,7 +33,7 @@ fn promised(who: &str, service: &str) -> (Vec<&'static str>, Vec<String>) {
                 "- calendar_sources",
                 "- integration_credentials",
                 "- integration_sync_state",
-                r#"~ integration_accounts {"external_account_id":null,"status":"revoked"}"#,
+                r#"~ integration_accounts {"external_account_id":null,"last_synced_at":null,"scopes":null,"status":"revoked"}"#,
             ],
             &["POST oauth2.googleapis.com/revoke refresh"],
         ),
