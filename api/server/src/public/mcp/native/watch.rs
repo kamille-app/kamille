@@ -1,7 +1,7 @@
 use super::*;
 use crate::{
     database::PREPARE,
-    public::{contract, media::screens, streak},
+    public::{account_day, contract, media::screens},
     watching, web_watching,
 };
 use chrono::{Datelike, NaiveDate};
@@ -196,7 +196,7 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
 async fn stats(reader: &PgPool, user: &str, d: &Value) -> Result<Value> {
     let year = match d["year"].as_i64() {
         Some(n) => n as i32,
-        None => streak::account_day(reader, user)
+        None => account_day(reader, user)
             .await
             .map_err(|e| unread(e, FAILED))?
             .year(),

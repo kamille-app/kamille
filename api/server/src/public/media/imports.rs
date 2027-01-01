@@ -3,10 +3,48 @@ mod letterboxd;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 pub(in crate::public) mod staged;
-use super::*;
+use super::preview;
+use crate::{
+    ApiError, User,
+    database::PREPARE,
+    import_states, js_trim,
+    pagination::param,
+    parse_uuid,
+    public::{Contract, Repeat, Writer, contract, input::Input},
+};
+use axum::{
+    Extension, Json, Router,
+    extract::{FromRequest, Query, Request, State},
+    http::{Method, StatusCode, Uri},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{delete, get, post},
+};
+use kamille_platform::{
+    catalogue, files,
+    media_changes::{bad, database, invalid, message, missing, positive, unavailable},
+    media_jobs, settings,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
-    let mut routes = Router::new();
+    let mut routes = Router::new()
+        .route("/api/reading/imports", get(import_states::current::<true>))
+        .route(
+            "/api/reading/imports/{id}",
+            get(import_states::detail::<true>),
+        )
+        .route(
+            "/api/watching/imports",
+            get(import_states::current::<false>),
+        )
+        .route(
+            "/api/watching/imports/{id}",
+            get(import_states::detail::<false>),
+        )
+        .route_layer(middleware::from_fn(handoff));
     for area in ["reading", "watching"] {
         let base = format!("/api/{area}/imports");
         routes = routes
@@ -17,6 +55,83 @@ pub(super) fn routes() -> Router<PgPool> {
             .route(&format!("{base}/{{id}}/confirm"), post(write));
     }
     routes
+}
+
+/// The page of an import that a read asks for.
+fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {
+    let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
+    let get = |k| param(&params, k);
+    let parts = uri
+        .path()
+        .trim_start_matches("/api/")
+        .split('/')
+        .collect::<Vec<_>>();
+    let id = |s: &str| parse_uuid(s).ok_or_else(invalid);
+    match parts.as_slice() {
+        [area, "imports"] => Ok((
+            if *area == "reading" {
+                "goodreads-list"
+            } else {
+                "letterboxd-list"
+            },
+            json!({}),
+        )),
+        ["watching", "imports", raw] if get("view") == Some("films") => {
+            let number = |s: &str| {
+                if s.is_empty() {
+                    Ok(0)
+                } else {
+                    s.parse::<u32>().map_err(|_| {
+                        ApiError::Web(
+                            StatusCode::BAD_REQUEST,
+                            "Page offset must be a whole number.",
+                        )
+                        .into_response()
+                    })
+                }
+            };
+            let section = get("section");
+            if section.is_some_and(|s| s.len() > 80 || s.contains('\0')) {
+                return Err(invalid());
+            }
+            Ok((
+                "letterboxd-films",
+                json!({"id":id(raw)?,"section":section,"offset":number(get("offset").unwrap_or(""))?,"after":get("after").map(number).transpose()?}),
+            ))
+        }
+        [area, "imports", raw] => Ok((
+            if *area == "reading" {
+                "goodreads-open"
+            } else {
+                "letterboxd-open"
+            },
+            json!({"id":id(raw)?}),
+        )),
+        _ => Err(unavailable()),
+    }
+}
+
+/// Shows an import whose page the stored status alone does not give.
+async fn handoff(
+    Extension(reader): Extension<PgPool>,
+    Extension(writer): Extension<Writer>,
+    Extension(user): Extension<User>,
+    req: Request,
+    next: Next,
+) -> Result<Response, Response> {
+    let uri = req.uri().clone();
+    let response = next.run(req).await;
+    if response.status() != StatusCode::NO_CONTENT {
+        return Ok(response);
+    }
+    let (action, payload) = query(&uri)?;
+    let pool = writer.0.as_ref().ok_or_else(unavailable)?;
+    let page = if catalogue::enabled(action.starts_with("goodreads-")) {
+        preview::page(&reader, pool, &user.id, action, payload).await?
+    } else {
+        media_jobs::run(pool, &user.id, action, payload).await?
+    };
+    Ok(Json(page).into_response())
 }
 
 fn reload() -> Response {
