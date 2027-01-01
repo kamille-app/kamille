@@ -101,6 +101,35 @@
               "sportName": "Stranger cycling",
               "start": "2025-02-19T12:00:00Z",
               "strain": 5.5
+            },
+            {
+              "id": "s-5",
+              "sportName": "Stranger missing"
+            },
+            {
+              "id": "s-6",
+              "sportName": "Stranger null",
+              "start": null
+            },
+            {
+              "id": "s-7",
+              "sportName": "Stranger empty",
+              "start": ""
+            },
+            {
+              "id": "s-8",
+              "sportName": "Stranger number",
+              "start": 1739962800
+            },
+            {
+              "id": "s-9",
+              "sportName": "Stranger words",
+              "start": "at noon"
+            },
+            {
+              "id": "s-10",
+              "sportName": "",
+              "start": "2025-02-19"
             }
           ]
         },
@@ -133,18 +162,18 @@
           "workouts": []
         },
         {
-          "avgHr": 66,
+          "avgHr": 67,
           "endTime": "2025-02-18T05:00:00.000Z",
-          "hrvRmssd": 36.5,
+          "hrvRmssd": 37.5,
           "id": "b5520000-0000-4000-8000-000000000002",
           "inBedMilli": null,
-          "kilojoule": 6000.0,
+          "kilojoule": 7000.0,
           "localDate": "2025-02-17",
-          "maxHr": 156,
+          "maxHr": 157,
           "napCount": 0,
-          "recoveryScore": 46,
+          "recoveryScore": 47,
           "recoveryState": "SCORED",
-          "restingHr": 56,
+          "restingHr": 57,
           "skinTempC": null,
           "sleepConsistency": null,
           "sleepEfficiency": null,
@@ -154,8 +183,8 @@
           "sleepState": null,
           "spo2": null,
           "startTime": "2025-02-17T05:00:00.000Z",
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "SCORED",
           "timezoneOffset": "+00:00",
           "workouts": []
@@ -3180,11 +3209,11 @@
       "area": "recovery",
       "hasData": true,
       "kpis": {
-        "avg_hrv_ms": 35.5,
-        "avg_recovery": 45.0,
-        "avg_resting_hr": 55.0,
+        "avg_hrv_ms": 35.83,
+        "avg_recovery": 45.33,
+        "avg_resting_hr": 55.33,
         "avg_sleep_hours": null,
-        "avg_strain": 5.5
+        "avg_strain": 5.83
       },
       "series": [
         {
@@ -3201,12 +3230,12 @@
         {
           "ts": "2025-02-17 00:00:00",
           "values": {
-            "hrv_ms": 36.5,
-            "recovery": 46.0,
-            "resting_hr": 56.0,
+            "hrv_ms": 37.0,
+            "recovery": 46.5,
+            "resting_hr": 56.5,
             "sleep_hours": null,
-            "steps": 6600.0,
-            "strain": 6.5
+            "steps": 7150.0,
+            "strain": 7.0
           }
         },
         {
@@ -3511,22 +3540,22 @@
       "area": "recovery",
       "hasData": true,
       "kpis": {
-        "avg_hrv_ms": 35.5,
-        "avg_recovery": 45.0,
-        "avg_resting_hr": 55.0,
+        "avg_hrv_ms": 35.83,
+        "avg_recovery": 45.33,
+        "avg_resting_hr": 55.33,
         "avg_sleep_hours": null,
-        "avg_strain": 5.5
+        "avg_strain": 5.83
       },
       "series": [
         {
           "ts": "2025-02-17 00:00:00",
           "values": {
-            "hrv_ms": 35.5,
-            "recovery": 45.0,
-            "resting_hr": 55.0,
+            "hrv_ms": 35.83,
+            "recovery": 45.33,
+            "resting_hr": 55.33,
             "sleep_hours": null,
-            "steps": 5500.0,
-            "strain": 5.5
+            "steps": 5866.67,
+            "strain": 5.83
           }
         }
       ]
@@ -3710,6 +3739,12 @@
             {
               "endedAt": null,
               "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "workout",
               "startedAt": "2025-02-19T10:00:00.000Z",
               "strain": null
             },
@@ -3728,20 +3763,20 @@
           ]
         },
         {
-          "burnedKcal": 1434.0,
+          "burnedKcal": 1673.0,
           "date": "2025-02-17",
-          "hrvMilliseconds": 36.5,
+          "hrvMilliseconds": 37.5,
           "inBedSeconds": null,
           "isInProgress": false,
           "napCount": 0,
-          "recoveryPercent": 46,
+          "recoveryPercent": 47,
           "recoveryState": "scored",
-          "restingHeartRateBpm": 56,
+          "restingHeartRateBpm": 57,
           "sleepPerformancePercent": null,
           "sleepSeconds": null,
           "sleepState": null,
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "scored",
           "workouts": []
         }
@@ -3930,20 +3965,20 @@
       },
       "items": [
         {
-          "burnedKcal": 1434.0,
+          "burnedKcal": 1673.0,
           "date": "2025-02-17",
-          "hrvMilliseconds": 36.5,
+          "hrvMilliseconds": 37.5,
           "inBedSeconds": null,
           "isInProgress": false,
           "napCount": 0,
-          "recoveryPercent": 46,
+          "recoveryPercent": 47,
           "recoveryState": "scored",
-          "restingHeartRateBpm": 56,
+          "restingHeartRateBpm": 57,
           "sleepPerformancePercent": null,
           "sleepSeconds": null,
           "sleepState": null,
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "scored",
           "workouts": []
         }
@@ -4566,6 +4601,12 @@
           {
             "endedAt": null,
             "sport": "workout",
+            "startedAt": "2025-02-19T00:00:00.000Z",
+            "strain": null
+          },
+          {
+            "endedAt": null,
+            "sport": "workout",
             "startedAt": "2025-02-19T10:00:00.000Z",
             "strain": null
           },
@@ -5024,12 +5065,12 @@
           "date": "2025-02-16"
         },
         {
-          "averageHrvMilliseconds": 36.5,
-          "averageRecoveryPercent": 46.0,
-          "averageRestingHeartRateBpm": 56.0,
+          "averageHrvMilliseconds": 37.0,
+          "averageRecoveryPercent": 46.5,
+          "averageRestingHeartRateBpm": 56.5,
           "averageSleepSeconds": null,
-          "averageStepCount": 6600.0,
-          "averageStrain": 6.5,
+          "averageStepCount": 7150.0,
+          "averageStrain": 7.0,
           "date": "2025-02-17"
         },
         {
@@ -5062,11 +5103,11 @@
       ],
       "to": "2025-02-20",
       "totals": {
-        "averageHrvMilliseconds": 35.5,
-        "averageRecoveryPercent": 45.0,
-        "averageRestingHeartRateBpm": 55.0,
+        "averageHrvMilliseconds": 35.83,
+        "averageRecoveryPercent": 45.33,
+        "averageRestingHeartRateBpm": 55.33,
         "averageSleepSeconds": null,
-        "averageStrain": 5.5
+        "averageStrain": 5.83
       }
     },
     "headers": {
@@ -5358,12 +5399,12 @@
       "interval": "month",
       "series": [
         {
-          "averageHrvMilliseconds": 35.5,
-          "averageRecoveryPercent": 45.0,
-          "averageRestingHeartRateBpm": 55.0,
+          "averageHrvMilliseconds": 35.83,
+          "averageRecoveryPercent": 45.33,
+          "averageRestingHeartRateBpm": 55.33,
           "averageSleepSeconds": null,
-          "averageStepCount": 5500.0,
-          "averageStrain": 5.5,
+          "averageStepCount": 5867.0,
+          "averageStrain": 5.83,
           "date": "2025-02-01"
         },
         {
@@ -5378,11 +5419,11 @@
       ],
       "to": "2025-03-31",
       "totals": {
-        "averageHrvMilliseconds": 35.5,
-        "averageRecoveryPercent": 45.0,
-        "averageRestingHeartRateBpm": 55.0,
+        "averageHrvMilliseconds": 35.83,
+        "averageRecoveryPercent": 45.33,
+        "averageRestingHeartRateBpm": 55.33,
         "averageSleepSeconds": null,
-        "averageStrain": 5.5
+        "averageStrain": 5.83
       }
     },
     "headers": {
@@ -10188,6 +10229,35 @@
               "sportName": "Stranger cycling",
               "start": "2025-02-19T12:00:00Z",
               "strain": 5.5
+            },
+            {
+              "id": "s-5",
+              "sportName": "Stranger missing"
+            },
+            {
+              "id": "s-6",
+              "sportName": "Stranger null",
+              "start": null
+            },
+            {
+              "id": "s-7",
+              "sportName": "Stranger empty",
+              "start": ""
+            },
+            {
+              "id": "s-8",
+              "sportName": "Stranger number",
+              "start": 1739962800
+            },
+            {
+              "id": "s-9",
+              "sportName": "Stranger words",
+              "start": "at noon"
+            },
+            {
+              "id": "s-10",
+              "sportName": "",
+              "start": "2025-02-19"
             }
           ]
         },
@@ -10220,18 +10290,18 @@
           "workouts": []
         },
         {
-          "avgHr": 66,
+          "avgHr": 67,
           "endTime": "2025-02-18T05:00:00.000Z",
-          "hrvRmssd": 36.5,
+          "hrvRmssd": 37.5,
           "id": "b5520000-0000-4000-8000-000000000002",
           "inBedMilli": null,
-          "kilojoule": 6000.0,
+          "kilojoule": 7000.0,
           "localDate": "2025-02-17",
-          "maxHr": 156,
+          "maxHr": 157,
           "napCount": 0,
-          "recoveryScore": 46,
+          "recoveryScore": 47,
           "recoveryState": "SCORED",
-          "restingHr": 56,
+          "restingHr": 57,
           "skinTempC": null,
           "sleepConsistency": null,
           "sleepEfficiency": null,
@@ -10241,8 +10311,8 @@
           "sleepState": null,
           "spo2": null,
           "startTime": "2025-02-17T05:00:00.000Z",
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "SCORED",
           "timezoneOffset": "+00:00",
           "workouts": []
@@ -10286,6 +10356,12 @@
           "strain": 3.5,
           "strainState": "scored",
           "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
             {
               "endedAt": null,
               "sport": "workout",
@@ -10364,6 +10440,35 @@
               "sportName": "Stranger cycling",
               "start": "2025-02-19T12:00:00Z",
               "strain": 5.5
+            },
+            {
+              "id": "s-5",
+              "sportName": "Stranger missing"
+            },
+            {
+              "id": "s-6",
+              "sportName": "Stranger null",
+              "start": null
+            },
+            {
+              "id": "s-7",
+              "sportName": "Stranger empty",
+              "start": ""
+            },
+            {
+              "id": "s-8",
+              "sportName": "Stranger number",
+              "start": 1739962800
+            },
+            {
+              "id": "s-9",
+              "sportName": "Stranger words",
+              "start": "at noon"
+            },
+            {
+              "id": "s-10",
+              "sportName": "",
+              "start": "2025-02-19"
             }
           ]
         },
@@ -10396,18 +10501,18 @@
           "workouts": []
         },
         {
-          "avgHr": 66,
+          "avgHr": 67,
           "endTime": "2025-02-18T05:00:00.000Z",
-          "hrvRmssd": 36.5,
+          "hrvRmssd": 37.5,
           "id": "b5520000-0000-4000-8000-000000000002",
           "inBedMilli": null,
-          "kilojoule": 6000.0,
+          "kilojoule": 7000.0,
           "localDate": "2025-02-17",
-          "maxHr": 156,
+          "maxHr": 157,
           "napCount": 0,
-          "recoveryScore": 46,
+          "recoveryScore": 47,
           "recoveryState": "SCORED",
-          "restingHr": 56,
+          "restingHr": 57,
           "skinTempC": null,
           "sleepConsistency": null,
           "sleepEfficiency": null,
@@ -10417,8 +10522,8 @@
           "sleepState": null,
           "spo2": null,
           "startTime": "2025-02-17T05:00:00.000Z",
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "SCORED",
           "timezoneOffset": "+00:00",
           "workouts": []
@@ -10462,6 +10567,12 @@
           "strain": 3.5,
           "strainState": "scored",
           "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
             {
               "endedAt": null,
               "sport": "workout",
@@ -10540,6 +10651,35 @@
               "sportName": "Stranger cycling",
               "start": "2025-02-19T12:00:00Z",
               "strain": 5.5
+            },
+            {
+              "id": "s-5",
+              "sportName": "Stranger missing"
+            },
+            {
+              "id": "s-6",
+              "sportName": "Stranger null",
+              "start": null
+            },
+            {
+              "id": "s-7",
+              "sportName": "Stranger empty",
+              "start": ""
+            },
+            {
+              "id": "s-8",
+              "sportName": "Stranger number",
+              "start": 1739962800
+            },
+            {
+              "id": "s-9",
+              "sportName": "Stranger words",
+              "start": "at noon"
+            },
+            {
+              "id": "s-10",
+              "sportName": "",
+              "start": "2025-02-19"
             }
           ]
         },
@@ -10572,18 +10712,18 @@
           "workouts": []
         },
         {
-          "avgHr": 66,
+          "avgHr": 67,
           "endTime": "2025-02-18T05:00:00.000Z",
-          "hrvRmssd": 36.5,
+          "hrvRmssd": 37.5,
           "id": "b5520000-0000-4000-8000-000000000002",
           "inBedMilli": null,
-          "kilojoule": 6000.0,
+          "kilojoule": 7000.0,
           "localDate": "2025-02-17",
-          "maxHr": 156,
+          "maxHr": 157,
           "napCount": 0,
-          "recoveryScore": 46,
+          "recoveryScore": 47,
           "recoveryState": "SCORED",
-          "restingHr": 56,
+          "restingHr": 57,
           "skinTempC": null,
           "sleepConsistency": null,
           "sleepEfficiency": null,
@@ -10593,8 +10733,8 @@
           "sleepState": null,
           "spo2": null,
           "startTime": "2025-02-17T05:00:00.000Z",
-          "stepCount": 6600,
-          "strain": 6.5,
+          "stepCount": 7700,
+          "strain": 7.5,
           "strainState": "SCORED",
           "timezoneOffset": "+00:00",
           "workouts": []
@@ -10641,6 +10781,12 @@
             {
               "endedAt": null,
               "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "workout",
               "startedAt": "2025-02-19T10:00:00.000Z",
               "strain": null
             },
@@ -10665,6 +10811,39 @@
       "content-type": "application/json"
     },
     "request": "stranger GET /api/v1/health/days?limit=1 after: unknown",
+    "status": 200
+  },
+  {
+    "body": {
+      "connected": true,
+      "cycles": [],
+      "lastError": "Whoop didn't respond. Kamille tries again on the next sync.",
+      "lastSyncedAt": null,
+      "status": "connected"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/health/whoop after: no good sync",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": "Whoop didn't respond. Kamille tries again on the next sync.",
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "sync_failed"
+      },
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/v1/health/days?limit=1 after: no good sync",
     "status": 200
   },
   {
@@ -12293,12 +12472,12 @@
             "text": {
               "data": {
                 "averages": {
-                  "caloriesBurnedKcal": 1195,
-                  "hrvMs": 35.5,
-                  "recoveryScore": 45,
-                  "restingHr": 55,
-                  "steps": 5500,
-                  "strain": 5.5,
+                  "caloriesBurnedKcal": 1274.7,
+                  "hrvMs": 35.8,
+                  "recoveryScore": 45.3,
+                  "restingHr": 55.3,
+                  "steps": 5866.7,
+                  "strain": 5.8,
                   "timeAsleepMin": null
                 },
                 "connected": true,
@@ -12323,26 +12502,26 @@
                     "strain": 3.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
-                    "workoutCount": 3
+                    "workoutCount": 5
                   },
                   {
-                    "avgHr": 66,
-                    "caloriesBurnedKcal": 1434,
+                    "avgHr": 67,
+                    "caloriesBurnedKcal": 1673,
                     "date": "2025-02-17",
-                    "energyKj": 6000,
-                    "hrvMs": 36.5,
-                    "maxHr": 156,
+                    "energyKj": 7000,
+                    "hrvMs": 37.5,
+                    "maxHr": 157,
                     "napCount": 0,
-                    "recoveryScore": 46,
+                    "recoveryScore": 47,
                     "recoveryState": "SCORED",
-                    "restingHr": 56,
+                    "restingHr": 57,
                     "sleepConsistency": null,
                     "sleepEfficiency": null,
                     "sleepEnd": null,
                     "sleepPerformance": null,
                     "sleepStart": null,
-                    "steps": 6600,
-                    "strain": 6.5,
+                    "steps": 7700,
+                    "strain": 7.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
                     "workoutCount": 0
@@ -12396,12 +12575,12 @@
             "text": {
               "data": {
                 "averages": {
-                  "caloriesBurnedKcal": 1075.5,
-                  "hrvMs": 35,
-                  "recoveryScore": 44.5,
-                  "restingHr": 54.5,
-                  "steps": 4950,
-                  "strain": 5,
+                  "caloriesBurnedKcal": 1195,
+                  "hrvMs": 35.5,
+                  "recoveryScore": 45,
+                  "restingHr": 55,
+                  "steps": 5500,
+                  "strain": 5.5,
                   "timeAsleepMin": null
                 },
                 "connected": true,
@@ -12426,26 +12605,26 @@
                     "strain": 3.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
-                    "workoutCount": 3
+                    "workoutCount": 5
                   },
                   {
-                    "avgHr": 66,
-                    "caloriesBurnedKcal": 1434,
+                    "avgHr": 67,
+                    "caloriesBurnedKcal": 1673,
                     "date": "2025-02-17",
-                    "energyKj": 6000,
-                    "hrvMs": 36.5,
-                    "maxHr": 156,
+                    "energyKj": 7000,
+                    "hrvMs": 37.5,
+                    "maxHr": 157,
                     "napCount": 0,
-                    "recoveryScore": 46,
+                    "recoveryScore": 47,
                     "recoveryState": "SCORED",
-                    "restingHr": 56,
+                    "restingHr": 57,
                     "sleepConsistency": null,
                     "sleepEfficiency": null,
                     "sleepEnd": null,
                     "sleepPerformance": null,
                     "sleepStart": null,
-                    "steps": 6600,
-                    "strain": 6.5,
+                    "steps": 7700,
+                    "strain": 7.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
                     "workoutCount": 0
@@ -12477,34 +12656,34 @@
             "text": {
               "data": {
                 "averages": {
-                  "caloriesBurnedKcal": 1434,
-                  "hrvMs": 36.5,
-                  "recoveryScore": 46,
-                  "restingHr": 56,
-                  "steps": 6600,
-                  "strain": 6.5,
+                  "caloriesBurnedKcal": 1553.5,
+                  "hrvMs": 37,
+                  "recoveryScore": 46.5,
+                  "restingHr": 56.5,
+                  "steps": 7150,
+                  "strain": 7,
                   "timeAsleepMin": null
                 },
                 "connected": true,
                 "days": [
                   {
-                    "avgHr": 66,
-                    "caloriesBurnedKcal": 1434,
+                    "avgHr": 67,
+                    "caloriesBurnedKcal": 1673,
                     "date": "2025-02-17",
-                    "energyKj": 6000,
-                    "hrvMs": 36.5,
-                    "maxHr": 156,
+                    "energyKj": 7000,
+                    "hrvMs": 37.5,
+                    "maxHr": 157,
                     "napCount": 0,
-                    "recoveryScore": 46,
+                    "recoveryScore": 47,
                     "recoveryState": "SCORED",
-                    "restingHr": 56,
+                    "restingHr": 57,
                     "sleepConsistency": null,
                     "sleepEfficiency": null,
                     "sleepEnd": null,
                     "sleepPerformance": null,
                     "sleepStart": null,
-                    "steps": 6600,
-                    "strain": 6.5,
+                    "steps": 7700,
+                    "strain": 7.5,
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
                     "workoutCount": 0
@@ -12600,26 +12779,26 @@
                 "connected": true,
                 "cycles": [
                   {
-                    "avgHr": 66,
+                    "avgHr": 67,
                     "awakeMin": null,
                     "calibrating": null,
-                    "caloriesBurnedKcal": 1434,
+                    "caloriesBurnedKcal": 1673,
                     "cycleEnd": "2025-02-18T05:00:00.000Z",
                     "cycleStart": "2025-02-17T05:00:00.000Z",
                     "date": "2025-02-17",
                     "disturbanceCount": null,
-                    "energyKj": 6000,
-                    "hrvMs": 36.5,
+                    "energyKj": 7000,
+                    "hrvMs": 37.5,
                     "lightMin": null,
-                    "maxHr": 156,
+                    "maxHr": 157,
                     "napCount": 0,
                     "naps": [],
                     "noDataMin": null,
-                    "recoveryScore": 46,
+                    "recoveryScore": 47,
                     "recoveryState": "SCORED",
                     "remMin": null,
                     "respiratoryRate": null,
-                    "restingHr": 56,
+                    "restingHr": 57,
                     "skinTempC": null,
                     "sleepConsistency": null,
                     "sleepCycleCount": null,
@@ -12631,8 +12810,8 @@
                     "sleepState": null,
                     "slowWaveMin": null,
                     "spo2": null,
-                    "steps": 6600,
-                    "strain": 6.5,
+                    "steps": 7700,
+                    "strain": 7.5,
                     "strainState": "SCORED",
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
@@ -12776,7 +12955,7 @@
                     "timeAsleepMin": null,
                     "timeInBedMin": null,
                     "timezoneOffset": "+00:00",
-                    "workoutCount": 3,
+                    "workoutCount": 5,
                     "workouts": [
                       {
                         "avgHr": null,
@@ -12816,6 +12995,32 @@
                         "start": "2025-02-19T12:00:00.000Z",
                         "state": null,
                         "strain": 5.5
+                      },
+                      {
+                        "avgHr": null,
+                        "caloriesBurnedKcal": null,
+                        "distance": null,
+                        "distanceM": null,
+                        "end": null,
+                        "energyKj": null,
+                        "maxHr": null,
+                        "sport": "Stranger words",
+                        "start": "at noon",
+                        "state": null,
+                        "strain": null
+                      },
+                      {
+                        "avgHr": null,
+                        "caloriesBurnedKcal": null,
+                        "distance": null,
+                        "distanceM": null,
+                        "end": null,
+                        "energyKj": null,
+                        "maxHr": null,
+                        "sport": "workout",
+                        "start": "2025-02-19",
+                        "state": null,
+                        "strain": null
                       }
                     ]
                   }

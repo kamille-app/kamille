@@ -949,6 +949,18 @@ impl<'a> Run<'a> {
         }
     }
 
+    /// The WHOOP days on the website and in the app, after this happened.
+    async fn whoop(&mut self, person: &Person<'_>, what: &str) {
+        for (way, path) in [
+            (Way::Web, "health/whoop"),
+            (Way::App, "health/days?limit=1"),
+        ] {
+            let url = Answers::url(way, path);
+            let name = format!("{} GET {url} after: {what}", person.id);
+            self.answers.add(name, person.get(way, path)).await;
+        }
+    }
+
     /// The counter of the private log on the dashboard. Only today has a fixed name.
     async fn counter(&mut self) {
         let id = "b5000000-0000-4000-8000-000000000001";
@@ -1270,22 +1282,22 @@ async fn answers_stay_the_same() {
     run.answers.reads(REFUSED, fill).await;
     run.answers.reads(MORE, fill).await;
 
-    // The page shows the days that it has, and says what the app says.
-    let stranger = everybody[1];
-    for reason in [Some("HTTP 503"), Some("HTTP 401"), Some("unknown"), None] {
+    // The page shows the days that it has, if any, and says what the app says.
+    let (stranger, empty) = (everybody[1], everybody[2]);
+    for reason in ["HTTP 503", "HTTP 401", "unknown"] {
         let fail = sqlx::query("SELECT health_test.whoop_failed($1,$2)");
         let fail = fail.bind(stranger.id).bind(reason);
         fail.execute(auth).await.unwrap();
-        let Some(reason) = reason else { break };
-        for (way, path) in [
-            (Way::Web, "health/whoop"),
-            (Way::App, "health/days?limit=1"),
-        ] {
-            let url = Answers::url(way, path);
-            let name = format!("{} GET {url} after: {reason}", stranger.id);
-            run.answers.add(name, stranger.get(way, path)).await;
-        }
+        run.whoop(stranger, reason).await;
     }
+    let well = sqlx::query("SELECT health_test.whoop_failed($1,NULL)");
+    well.bind(stranger.id).execute(auth).await.unwrap();
+    let without_days = "SELECT health_test.whoop_without_days($1)";
+    let connect = sqlx::query(without_days).bind(true);
+    connect.execute(auth).await.unwrap();
+    run.whoop(empty, "no good sync").await;
+    let disconnect = sqlx::query(without_days).bind(false);
+    disconnect.execute(auth).await.unwrap();
     run.answers.people = &everybody;
 
     run.tools(&LOG).await;
