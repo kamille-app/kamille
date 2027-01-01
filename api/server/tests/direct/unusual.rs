@@ -298,20 +298,26 @@ async fn typed_time(person: &Person<'_>, reader: &PgPool, stored: &str, shown: &
     }
 }
 
-/// An assistant gets the times of tasks on the clock of the person.
+/// An assistant gets the times of tasks and workouts on the clock of the person.
 async fn assistant(person: &Person<'_>) {
     let mint = person.send(Way::Web, Method::POST, "muse/token", json!({"label":"Odd"}));
     let mint = body(mint, 201).await;
-    let task = "0dd30000-0000-4000-8000-000000000002";
-    let call = json!({"name":"get_task","arguments":{"taskId":task}});
-    let request = person
-        .client
-        .post(format!("{URL}/mcp"))
-        .header("accept", "application/json, text/event-stream")
-        .bearer_auth(mint["token"].as_str().unwrap())
-        .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
-    let told = request.send().await.unwrap().text().await.unwrap();
-    assert!(told.contains("2026-07-02T00:30:00.000+02:00"), "{told}");
+    let task = json!({"taskId":"0dd30000-0000-4000-8000-000000000002"});
+    for (tool, arguments, time) in [
+        ("get_task", task, "2026-07-02T00:30:00.000+02:00"),
+        // The ride of `typed_time`.
+        ("list_workouts", json!({}), "2026-07-20T12:00:00.000+02:00"),
+    ] {
+        let call = json!({"name":tool,"arguments":arguments});
+        let request = person
+            .client
+            .post(format!("{URL}/mcp"))
+            .header("accept", "application/json, text/event-stream")
+            .bearer_auth(mint["token"].as_str().unwrap())
+            .json(&json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":call}));
+        let told = request.send().await.unwrap().text().await.unwrap();
+        assert!(told.contains(time), "{tool}: {told}");
+    }
 }
 
 /// A cursor for the year 0 is as wrong as any other that no list gave. A comment with a
