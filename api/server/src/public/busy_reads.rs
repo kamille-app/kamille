@@ -15,8 +15,8 @@ pub(super) fn mark(mut reply: Response) -> Response {
     reply
 }
 
-/// They begin or complete a connection. What they bring works once, so `reads` must not say
-/// that they can be sent again.
+/// They begin or complete a connection. What most of them bring works once, so `reads` must not
+/// say that they can be sent again. `setup` only asks for a sync, but it belongs to the same steps.
 const ONCE: &[&str] = &[
     "/api/integrations/github/callback",
     "/api/integrations/github/connect",
@@ -29,7 +29,6 @@ const ONCE: &[&str] = &[
     "/api/integrations/spotify/connect",
     "/api/integrations/strava/callback",
     "/api/integrations/strava/connect",
-    "/api/integrations/strava/webhook/callback",
     "/api/integrations/todoist/callback",
     "/api/integrations/todoist/connect",
     "/api/integrations/whoop/callback",
@@ -74,6 +73,8 @@ const OTHERS: &[(&str, &[&str])] = &[
         "They need no database with this address or these settings",
         &[
             "/api/integrations/spotify/playlist-search",
+            // Strava asks this one, without a sign-in, and may ask again.
+            "/api/integrations/strava/webhook/callback",
             "/api/notifications/fixture",
             "/api/nutrition/food-pictures/search",
             "/api/nutrition/foods/search",
@@ -176,6 +177,10 @@ async fn every_read_can_be_sent_again() {
 
 /// `reads` may cover only routes that can be sent again. It is easy to give it to all routes of
 /// a feature, and the answer of a callback without a valid state would not show that.
+///
+/// It cannot see a GET that connects something but ends in another word than these three, one of
+/// the app, or one outside `website` and `phone`, such as the sign-in itself. Today none of those
+/// is under `reads`. Whoever adds one has to look.
 #[tokio::test]
 async fn what_works_once_is_not_under_the_layer_for_reads() {
     let app = busy();
@@ -183,7 +188,9 @@ async fn what_works_once_is_not_under_the_layer_for_reads() {
         serde_json::from_str(include_str!("../../../routes.json")).unwrap();
     let begins_or_completes = routes["web"].as_object().unwrap().keys().filter(|route| {
         let last = route.rsplit('/').next().unwrap();
-        route.starts_with("GET ") && ["callback", "connect", "setup"].contains(&last)
+        route.starts_with("GET ")
+            && ["callback", "connect", "setup"].contains(&last)
+            && !route.ends_with("/webhook/callback")
     });
     let listed: Vec<_> = begins_or_completes.map(|route| &route[4..]).collect();
     assert_eq!(listed, ONCE, "ONCE has every route that works once");
