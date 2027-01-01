@@ -100,7 +100,7 @@ async fn request_from(
     } else {
         request.body(Body::empty()).unwrap()
     };
-    let response = app.clone().oneshot(request).await.unwrap();
+    let response = unhurried(app.clone().oneshot(request)).await.unwrap();
     let (parts, body) = response.into_parts();
     let bytes = to_bytes(body, 65536).await.unwrap();
     let body: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);

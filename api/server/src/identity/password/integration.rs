@@ -79,7 +79,7 @@ impl Service {
             request = request.header("cookie", cookie).header("origin", ORIGIN);
         }
         let request = request.body(Body::from(body.to_string())).unwrap();
-        let response = self.app.clone().oneshot(request).await.unwrap();
+        let response = unhurried(self.app.clone().oneshot(request)).await.unwrap();
         let (parts, body) = response.into_parts();
         let bytes = to_bytes(body, 65536).await.unwrap();
         let body = serde_json::from_slice(&bytes).unwrap();
@@ -221,8 +221,7 @@ async fn sign_ins_wait_for_a_slot() {
     // A network this account signed in from is served while the open slot is
     // taken, without a wait that has to end.
     let taken = service.slots.take(Caller::Stranger).await.unwrap();
-    let home = unhurried(service.sign_in(&ips[0], PASSWORD)).await;
-    assert_eq!(home.0, 200);
+    assert_eq!(service.sign_in(&ips[0], PASSWORD).await.0, 200);
     // Another one is refused after the real wait, whoever it asks for.
     service.slots.by_hand.store(false, SeqCst);
     let elsewhere = [network(), network()];
@@ -271,7 +270,7 @@ async fn only_checked_passwords_count() {
     assert!(until > 1000 * hour, "no wait was running");
     // A running wait is told at once, and needs no slot.
     let _open = service.slots.take(Caller::Stranger).await.unwrap();
-    let (status, body) = unhurried(service.sign_in(&ips[2], PASSWORD)).await;
+    let (status, body) = service.sign_in(&ips[2], PASSWORD).await;
     assert_eq!(status, 429);
     assert_eq!(body["code"], "TOO_MANY_WRONG_PASSWORDS");
     let seconds = body["retryAfter"].as_i64().unwrap();
@@ -331,17 +330,15 @@ async fn sessions_and_proofs_use_the_kept_slot() {
     let headers = HeaderMap::from_iter([(header::COOKIE, session.parse().unwrap())]);
     let current = service.auth.web_session(&headers).await.unwrap().unwrap();
     let before = service.hashes();
-    let outcome = service
-        .auth
-        .erase_self(
-            headers,
-            &current.user_id,
-            &current.session_id,
-            &service.name,
-            "wrong",
-        )
-        .await
-        .unwrap();
+    let outcome = unhurried(service.auth.erase_self(
+        headers,
+        &current.user_id,
+        &current.session_id,
+        &service.name,
+        "wrong",
+    ))
+    .await
+    .unwrap();
     assert_eq!(outcome.status(), 403);
     assert_eq!(service.hashes(), before + 1);
 
