@@ -284,7 +284,7 @@ def mentions(folder, name):
 
 def until(entry):
     """Return what has to be done before an exception can go, if it says that."""
-    first = entry["to"] in FIRST_MOVE.get(entry["from"], ()) and "uses" not in entry
+    first = entry.get("to") in FIRST_MOVE.get(entry.get("from"), ()) and "uses" not in entry
     first = first and FIRST_REASON.search(entry.get("reason", ""))
     return entry.get("until", "").strip() or (first and first[1]) or None
 
@@ -480,6 +480,10 @@ def check(root):
         crate = next((name for name, (folder, _) in crates.items() if folder == path.parent), None)
         steps = set()
         for entry in exceptions(path.parent):
+            texts = [entry.get("from"), entry.get("to"), entry.get("until", ""), entry.get("reason", "")]
+            if not all(isinstance(text, str) for text in texts):
+                errors.append(f"{own}/layers.toml has an exception without from or to, or with a number for text")
+                continue
             pair = entry["from"], entry["to"]
             table = pair[1].removeprefix("public.")
             # Only what one feature asks of another may stay for good.
@@ -496,11 +500,12 @@ def check(root):
                 else:
                     now = uses(COMMENT_OR_TEXT.sub(" ", (root / pair[0]).read_text()), pair[1])
                 before = entry.get("uses")
-                if before is None or now < before:
+                if type(before) is not int or now < before:
                     errors.append(f"Exception {pair[0]} -> {pair[1]} needs uses = {now}")
                 elif now > before:
                     errors.append(f"{pair[0]} names {pair[1]} {now} times, and its exception allows "
-                                  f"{before}. Put what is new into the layer where it belongs")
+                                  f"{before}. Put a new query or request into the layer where it belongs. If it "
+                                  "is neither, raise uses and say so in the pull request")
             if passes:
                 if not until(entry):
                     errors.append(f"Exception {pair[0]} -> {pair[1]} needs an until: what has to be done first")
@@ -522,7 +527,8 @@ def left(root):
     """Say how many exceptions each crate has until something is done."""
     for path in sorted(root.glob("api/crates/*/layers.toml")):
         if waits := [*filter(None, map(until, exceptions(path.parent)))]:
-            yield f"{path.parent.name} has {len(waits)} exceptions until {waits[0]}"
+            many = "exception" if len(waits) == 1 else "exceptions"
+            yield f"{path.parent.name} has {len(waits)} {many} until {waits[0]}"
 
 
 def self_test():
@@ -756,6 +762,8 @@ def self_test():
         ({inbound: asks + "\nfn b() { sqlx::query(MORE); }", music_exceptions: allow}, "sqlx 3 times, and its exception allows 2"),
         ({inbound: "fn a() { sqlx::query(SQL); }", music_exceptions: allow}, "needs uses = 1"),
         ({inbound: asks, music_exceptions: allow.replace("uses = 2\n", "")}, "needs uses = 2"),
+        ({inbound: asks, music_exceptions: allow.replace("uses = 2", 'uses = "2"')}, "needs uses = 2"),
+        ({inbound: asks, music_exceptions: allow.replace("from", "form")}, "an exception without from"),
         ({inbound: asks, music_exceptions: allow.replace("music is sorted", "")}, "needs an until"),
         ({inbound: asks + "\nfn b() { pool.begin(); }", music_exceptions: allow}, f"{inbound} -> begin"),
         ({inbound: "fn a() { pool.begin_with(SQL); }", music_exceptions: begin_with}, None),
