@@ -9,6 +9,8 @@ mod consumers;
 pub mod effects;
 pub mod push;
 pub mod schedules;
+#[cfg(test)]
+mod statements;
 pub mod storage;
 mod summaries;
 
