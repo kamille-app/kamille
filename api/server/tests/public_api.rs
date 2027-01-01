@@ -69,7 +69,14 @@ mod direct_tasks;
 mod direct_uploads;
 #[path = "direct/week.rs"]
 mod direct_week;
-const URL: &str = "http://127.0.0.1:58085";
+/// Where the program listens. `api/parity/ci.sh` chooses the port.
+struct Address;
+impl std::fmt::Display for Address {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "http://127.0.0.1:{}", port("PARITY_API_PORT"))
+    }
+}
+const URL: Address = Address;
 const ORIGIN: &str = "https://kamille.app";
 const LOGIN: &str = "/api/auth/sign-in/email";
 const LABELS: &str = "/api/tasks/labels";
@@ -82,6 +89,10 @@ impl Drop for Server {
     }
 }
 
+fn port(variable: &str) -> u16 {
+    env::var(variable).unwrap().parse().unwrap()
+}
+
 fn database(role: &str, variable: &str) -> String {
     let password = parity_password(variable);
     let db = if matches!(role, "jobs" | "push") {
@@ -89,7 +100,8 @@ fn database(role: &str, variable: &str) -> String {
     } else {
         "kamille_api_test"
     };
-    format!("postgresql://kamille_parity_{role}:{password}@127.0.0.1:55432/{db}")
+    let port = port("PARITY_DB_PORT");
+    format!("postgresql://kamille_parity_{role}:{password}@127.0.0.1:{port}/{db}")
 }
 
 fn parity_password(variable: &str) -> String {
@@ -262,7 +274,7 @@ async fn start_behind(
             .env("S3_SECRET_ACCESS_KEY", "synthetic-only")
             .stdout(Stdio::null())
             .env("KAMILLE_API_BIND", "127.0.0.1")
-            .env("PORT", "58085")
+            .env("PORT", port("PARITY_API_PORT").to_string())
             .env("KAMILLE_API_WRITER_PAUSED", if paused { "1" } else { "0" })
             .env(
                 "DATABASE_URL",

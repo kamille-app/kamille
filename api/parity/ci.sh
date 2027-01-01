@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Accept no external database URL or credentials. With --local or --direct-only create
-# an isolated local cluster, otherwise use only the disposable CI service.
+# Accept no external database URL or credentials. Everything runs on a cluster, a Redis
+# and ports of this run alone, so several checkouts can run this at the same time.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/wait-ready.sh
+source scripts/ports.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -28,28 +29,25 @@ cleanup() {
   rm -rf -- "$scratch"
 }
 trap cleanup EXIT
-db=127.0.0.1:55432/kamille_api_test
-if [[ $# == 1 && ( $1 == --direct-only || $1 == --local ) ]]; then
-  [[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
-  owner_password=$("${clean[@]}" openssl rand -hex 24)
-  printf '%s\n' "$owner_password" >"$scratch/password"
-  "${clean[@]}" initdb -U kamille_parity_owner -D "$scratch/data" --no-locale --encoding=UTF8 \
-    -A scram-sha-256 --pwfile="$scratch/password"
-  "${clean[@]}" pg_ctl -D "$scratch/data" -l "$scratch/postgres.log" \
-    -o "-k $scratch -p 55432 -h 127.0.0.1" -w start || { tail -n 10 "$scratch/postgres.log" >&2; exit 1; }
-  "${clean[@]}" PGPASSWORD="$owner_password" createdb -w -h "$scratch" -p 55432 -U kamille_parity_owner kamille_api_test
-  owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
-elif [[ $# == 0 && ${CI:-} == true && ${GITHUB_ACTIONS:-} == true ]]; then
-  owner_password=parity-test-only
-  owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
-else
-  echo "Run with --local (full suite) or --direct-only locally, or without arguments in the Rust API CI job." >&2
+if [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
+  echo "Run with --local (full suite) or --direct-only." >&2
   exit 1
 fi
+[[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
+owner_password=$("${clean[@]}" openssl rand -hex 24)
+printf '%s\n' "$owner_password" >"$scratch/password"
+"${clean[@]}" initdb -U kamille_parity_owner -D "$scratch/data" --no-locale --encoding=UTF8 \
+  -A scram-sha-256 --pwfile="$scratch/password"
+start_postgres "$scratch/data" "$scratch/postgres.log" "-k $scratch" "${clean[@]}"
+"${clean[@]}" PGPASSWORD="$owner_password" createdb -w -h "$scratch" -p "$postgres_port" -U kamille_parity_owner kamille_api_test
+db=127.0.0.1:$postgres_port/kamille_api_test
+owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
+# The tests connect to this cluster, each with the login it needs.
+clean+=("PARITY_DB_PORT=$postgres_port")
 psql_ci=("${clean[@]}" PGCONNECT_TIMEOUT=5 psql -X -w -v ON_ERROR_STOP=1)
 owner=("${psql_ci[@]}" -d "$owner_url")
 
-# Fail before DDL if the port is occupied by a different or reused database.
+# Fail before DDL if this is a different or reused database.
 fresh=$("${owner[@]}" -At <<'SQL'
 SELECT current_database() = 'kamille_api_test'
    AND current_user = 'kamille_parity_owner'
@@ -64,7 +62,7 @@ SELECT current_database() = 'kamille_api_test'
 SQL
 )
 if [[ $fresh != t ]]; then
-  echo "Expected a fresh Postgres 16 CI database." >&2
+  echo "Expected a fresh Postgres 16 database." >&2
   exit 1
 fi
 
@@ -226,6 +224,7 @@ require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$connections_test" callbacks::a_connection_is_made_once
+require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery
 require_test "$library_test" identity::email::integration::new_devices_are_announced
@@ -298,9 +297,7 @@ done
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)
-redis_port=$("${clean[@]}" bun --no-env-file -e '
-  const s = Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}});
-  console.log(s.port); s.stop()')
+redis_port=$(free_port)
 printf 'requirepass %s\n' "$redis_password" >"$scratch/redis.conf"
 "${clean[@]}" redis-server "$scratch/redis.conf" --bind 127.0.0.1 --port "$redis_port" \
   --dir "$scratch" --save '' --appendonly no >"$scratch/redis.log" 2>&1 &
@@ -323,7 +320,7 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
   JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
   PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
+  PARITY_API_PORT="$(free_port)" PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
 touch "$scratch/done"
 wait "$runner"
 runner=
@@ -405,9 +402,7 @@ fi
 
 # Exercise live readiness on the public router. This pass intentionally runs
 # without workers, keeping the worker heartbeat fresh between fault injections.
-# The port is below those that a system gives to outgoing connections. Linux
-# refuses a listener on a port that such a connection had within the last minute.
-port=18080
+port=$(free_port)
 base="http://127.0.0.1:$port"
 server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
