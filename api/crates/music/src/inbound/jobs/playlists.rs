@@ -248,7 +248,8 @@ impl<S: Spotify> Run<'_, S> {
             match self.feed_only(&mut pass, &pid, &snap).await {
                 Ok(()) => pass.errors = 0,
                 Err(Error::Missing | Error::Denied(403)) => pass.feed_complete = false,
-                Err(Error::Unavailable) => {
+                // Like `attempt`. Everything else may still work with this access.
+                Err(Error::Unavailable | Error::Denied(401)) => {
                     pass.feed_complete = false;
                     self.progress.failed.insert(pid);
                     pass.fail()?

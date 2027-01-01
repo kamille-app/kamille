@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -16,7 +17,7 @@ cleanup() {
   fi
   rm -rf -- "$dir"
 }
-trap cleanup EXIT
+at_exit cleanup
 password=$(openssl rand -hex 24)
 printf '%s\n' "$password" >"$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" -A scram-sha-256 -E UTF8 --no-locale >/dev/null
@@ -232,3 +233,4 @@ sql installed -c 'REVOKE CREATE ON SCHEMA public FROM new_worker' -c 'GRANT SELE
 state installed >"$dir/before"
 refuses 'Role new_worker has direct access to tables' installed KAMILLE_PUSH_ROLE=new_worker
 echo "Verified unsafe worker logins"
+finished
