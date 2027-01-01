@@ -488,20 +488,13 @@ async fn answer(
         return failed();
     };
     let target = Path(id.to_string());
-    let native = Some(Extension(crate::exercise_reads::NativeFitness(
-        writer.clone(),
-    )));
+    let writer = Extension(Writer(Some(writer.clone())));
     match op {
-        PostCheck | PatchCheck => crate::body_checks::detail(
-            Extension(Writer(Some(writer.clone()))),
-            state,
-            viewer,
-            target,
-        )
-        .await
-        .into_response(),
+        PostCheck | PatchCheck => crate::body_checks::detail(writer, state, viewer, target)
+            .await
+            .into_response(),
         CreateExercise | EditExercise => {
-            crate::exercise_reads::detail(native, state, viewer, target)
+            crate::exercise_reads::detail(writer, state, viewer, target)
                 .await
                 .into_response()
         }
@@ -516,7 +509,7 @@ async fn answer(
             };
             super::super::fitness::details::mobile(
                 state,
-                Extension(Writer(Some(writer.clone()))),
+                writer,
                 viewer,
                 target,
                 uri,
@@ -526,7 +519,7 @@ async fn answer(
             .into_response()
         }
         Start => {
-            let reply = crate::live_workout::mobile(native, state, viewer)
+            let reply = crate::live_workout::mobile(state, viewer)
                 .await
                 .into_response();
             if reply.status() != StatusCode::OK {
