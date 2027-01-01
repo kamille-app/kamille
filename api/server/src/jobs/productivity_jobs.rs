@@ -345,6 +345,19 @@ async fn rows(
             // The start of the hour, at another distance in every run.
             fields.remove("hour");
             fields.retain(|_, value| !value.is_null());
+            // Without the counts that are zero, so that a new count changes only the runs
+            // that have it.
+            if let Some(changes) = fields
+                .get_mut("summary")
+                .and_then(|summary| summary.get_mut("changes"))
+                .and_then(Value::as_array_mut)
+            {
+                for change in &mut *changes {
+                    let counts = change.as_object_mut().unwrap();
+                    counts.retain(|_, count| *count != 0);
+                }
+                changes.retain(|change| change.as_object().unwrap().len() > 1);
+            }
             let key = ["id", "account_id", "user_id", "action", "day"]
                 .map(|name| fields.get(name).map(Value::to_string).unwrap_or_default());
             let end = if fields.contains_key("id") { 1 } else { 5 };
