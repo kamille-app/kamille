@@ -3,6 +3,8 @@ mod connection;
 mod project;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod tokens;
 use crate::{identity::notification_email, integration_key::Key};
 use kamille_platform::settings;
 use project::{instant, project, text, window};
@@ -229,7 +231,9 @@ impl Run<'_> {
 fn counts() -> Value {
     json!({"checked":0,"failed":0,"synced":0,"deferred":0,"busy":0})
 }
-async fn run(db: &PgPool, api: &Provider) -> Result<Value> {
+/// How long one scheduled run may take.
+const RUN: Duration = Duration::from_secs(720);
+async fn run(db: &PgPool, api: &Provider, time: Duration) -> Result<Value> {
     let mut summary = counts();
     let targets = sqlx::query_as::<_, (Uuid, Option<String>)>(
         "SELECT * FROM public.kamille_worker_whoop_targets()",
@@ -270,7 +274,7 @@ async fn run(db: &PgPool, api: &Provider) -> Result<Value> {
                 Err(e) => return Err(e),
                 Ok(claim) => {
                     job.claim = claim;
-                    match tokio::time::timeout(Duration::from_secs(720), job.sync())
+                    match tokio::time::timeout(time, job.sync())
                         .await
                         .unwrap_or(Err(Error::Failed))
                     {
@@ -323,7 +327,7 @@ pub(super) async fn poll(db: &PgPool) -> std::result::Result<Value, ()> {
     let Some(api) = configured()? else {
         return Ok(counts());
     };
-    run(db, &api).await.map_err(|_| ())
+    run(db, &api, RUN).await.map_err(|_| ())
 }
 pub(super) async fn drain(db: &PgPool, link: bool) -> std::result::Result<bool, ()> {
     connection::drain(db, link).await.map_err(|_| ())
