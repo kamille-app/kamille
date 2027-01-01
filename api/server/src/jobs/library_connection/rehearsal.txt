@@ -270,7 +270,14 @@ The worker returns Ok(true)
 The worker returns Ok(true)
   {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
 # hardcover: nobody
+The worker returns Ok(true)
+  {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"hardcover","user_id":"me"}
 The worker returns Ok(true)
   {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
   {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
@@ -351,6 +358,9 @@ The worker returns Ok(true)
 The worker returns Ok(true)
   {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
 # todoist: nobody
 The worker returns Ok(true)
   {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
@@ -391,6 +401,14 @@ The worker returns Ok(true)
 The worker returns Ok(true)
   {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
   {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
+  {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+# todoist: a service that takes too long
+The worker returns Ok(true)
+  {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
 # todoist: a name instead of a number, as long as it may be
 The worker returns Ok(true)

@@ -57,6 +57,8 @@ enum Reply {
     Data(Value),
     Status(u16),
     Text(String),
+    /// An answer that comes after the worker has stopped waiting for it.
+    Late(Value),
     /// An answer that sends the worker somewhere else.
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
@@ -64,7 +66,7 @@ enum Reply {
     /// Somebody else locks this until the job has ended.
     Locked(&'static str, Value),
 }
-use Reply::{Data, Locked, Meanwhile, Moved, Status, Text};
+use Reply::{Data, Late, Locked, Meanwhile, Moved, Status, Text};
 
 /// What the stand-in for both services knows while a job runs.
 #[derive(Default)]
@@ -120,6 +122,10 @@ async fn answer(State((running, owner)): State<Service>, request: Request) -> Re
         }
         Text(text) => return text.into_response(),
         Moved(place) => return (StatusCode::FOUND, [("location", place)]).into_response(),
+        Late(data) => {
+            tokio::time::sleep(Duration::from_secs(20)).await;
+            data
+        }
         Meanwhile(sql, data) => {
             sqlx::raw_sql(sql).execute(&owner).await.unwrap();
             data
@@ -377,6 +383,7 @@ impl Test {
             let here = "/api.todoist.com/api/v1/sync";
             let mut replies = vec![
                 Status(400),
+                Status(429),
                 Status(500),
                 Moved(here),
                 Text("<html>".into()),
@@ -400,6 +407,7 @@ impl Test {
             self.start(&format!("{service}: nobody")).await;
             let mut replies = vec![
                 Status(401),
+                Status(429),
                 Moved(here),
                 Text("<html>".into()),
                 Data(json!({})),
@@ -424,6 +432,9 @@ impl Test {
                     .await;
             }
         }
+        self.start("todoist: a service that takes too long").await;
+        let late = [Late(keys(json!({}))), Data(person("todoist", 7))];
+        self.link("me", "todoist", late).await;
         self.start("todoist: a name instead of a number, as long as it may be")
             .await;
         let name = person("todoist", "n".repeat(128));
