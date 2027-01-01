@@ -213,7 +213,7 @@ async fn together(person: &Person<'_>) {
     }
 }
 
-/// Of two WHOOP cycles that began together, the first id counts everywhere.
+/// Of WHOOP cycles that began together, the first id counts everywhere.
 async fn one_start(person: &Person<'_>) {
     for (way, path, score) in [
         (Way::App, "health/days?limit=1", "/items/0/recoveryPercent"),
@@ -232,6 +232,20 @@ async fn one_start(person: &Person<'_>) {
     ] {
         let found = body(person.get(way, path), 200).await;
         assert_eq!(found.pointer(score), Some(&json!(10)), "{path}: {found}");
+    }
+    // The day is also beside each workout of it.
+    for (way, path, score) in [
+        (Way::Web, "fitness/summary?tz=UTC", "recoveryScore"),
+        (Way::App, "fitness/workouts", "recoveryPercent"),
+        (Way::Web, "feed", "recoveryScore"),
+        (Way::App, "feed", "recoveryPercent"),
+    ] {
+        let found = body(person.get(way, path), 200).await;
+        let items = found["items"].as_array().unwrap().iter();
+        let content = |item: &'_ Value| item.get("content").unwrap_or(item).clone();
+        let scores = items.map(|item| content(item)["whoop"][score].clone());
+        let scores: Vec<Value> = scores.filter(|score| !score.is_null()).collect();
+        assert_eq!(scores, [10, 10], "{path}: {found}");
     }
 }
 
