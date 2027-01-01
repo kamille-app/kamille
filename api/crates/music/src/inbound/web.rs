@@ -16,7 +16,7 @@ use axum::{
     routing::get,
 };
 use chrono::Utc;
-use kamille_platform::{database::Error, reply::ApiError, request::Writer};
+use kamille_platform::{contract::Repeat, database::Error, reply::ApiError, request::Writer};
 use kamille_shared::{auth::User, pagination::param};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -49,8 +49,12 @@ pub fn web_routes() -> Router<PgPool> {
             get(playlists::search),
         )
 }
+/// A repeat is always safe: these routes read, or set the switches to the same again.
 fn failure(error: Error) -> ApiError {
-    ApiError::database(error, FAILED)
+    failed(error, FAILED)
+}
+fn failed(error: Error, message: &'static str) -> ApiError {
+    ApiError::database(error, message).repeat(Repeat::Safe)
 }
 /// The cache of a connected account.
 async fn open(writer: Writer, user: &str) -> Result<Option<Cache>, ApiError> {

@@ -20,14 +20,14 @@ async fn recent(
     let since = Utc::now() - chrono::Duration::days(cache.days.into());
     let plays = reads::plays(pool, user, &cache.binding, since, before, limit as u32 + 1)
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     // A missing song still occupies a place on this page.
     let next = (plays.len() > limit).then(|| plays[limit - 1].cursor());
     let plays = &plays[..plays.len().min(limit)];
     let assets = cache
         .resources(plays.iter().map(|play| play.track.as_str()))
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     let now = Utc::now().timestamp_millis();
     let items = plays.iter().filter_map(|play| {
         let mut item = song(&play.song(&assets, cache.ttl(), now)?);
@@ -62,10 +62,10 @@ pub(super) async fn plays(
 }
 
 async fn ranking(cache: &Cache, range: &str) -> Result<(Vec<Value>, Vec<Value>), ApiError> {
-    let mut places = cache.lists().await.map_err(ApiError::mobile)?;
+    let mut places = cache.lists().await.map_err(failure)?;
     places.retain(|p| p.range == range && (p.kind == "artist" || p.kind == "track"));
     let ids = places.iter().map(|place| place.id.as_str());
-    let assets = cache.resources(ids).await.map_err(ApiError::mobile)?;
+    let assets = cache.resources(ids).await.map_err(failure)?;
     let now = Utc::now().timestamp_millis();
     let (mut tracks, mut artists) = (Vec::new(), Vec::new());
     for place in &places {
@@ -117,9 +117,7 @@ pub(super) async fn summary(
         Err(r) => return Ok(r),
     };
     let (mut tracks, mut artists) = ranking(&cache, "short_term").await?;
-    let synced = reads::last_synced(&pool, &user.id)
-        .await
-        .map_err(ApiError::mobile)?;
+    let synced = reads::last_synced(&pool, &user.id).await.map_err(failure)?;
     let (mut plays, _) = recent(&pool, &user.id, &cache, 12, None).await?;
     plays.truncate(3);
     tracks.truncate(3);
