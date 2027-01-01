@@ -76,7 +76,7 @@ impl<'a> Session<'a> {
             next: Instant::now(),
             credential: None,
             search_shared: None,
-            endpoint: "https://api.hardcover.app/v1/graphql".into(),
+            endpoint: crate::jobs::service("https://api.hardcover.app/v1/graphql").into(),
         })
     }
     pub(super) fn library(db: &'a PgPool, user: &'a str, credential: &str) -> Result<Self, ()> {
