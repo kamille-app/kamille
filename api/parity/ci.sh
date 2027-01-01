@@ -323,7 +323,7 @@ GRANT SELECT(id,claimed,cipher,nonce,outcome), UPDATE(outcome) ON public.kamille
 GRANT SELECT(user_id,provider,operation) ON public.kamille_api_provider_jobs TO kamille_parity_fixture;
 GRANT SELECT, DELETE ON public.kamille_api_sync_jobs TO kamille_parity_fixture;
 GRANT SELECT(id,user_id,provider_slug), UPDATE(status) ON public.integration_accounts TO kamille_parity_fixture;
-GRANT INSERT ON public.integration_sync_runs TO kamille_parity_fixture;
+GRANT SELECT(account_id,status,started_at), INSERT, UPDATE(status,error,finished_at,updated_at) ON public.integration_sync_runs TO kamille_parity_fixture;
 GRANT SELECT(slug), UPDATE(enabled,deleted_at) ON public.integration_providers TO kamille_parity_fixture;
 SQL
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &

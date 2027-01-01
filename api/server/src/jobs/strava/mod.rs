@@ -12,14 +12,12 @@ fn text(v: &Value) -> Option<&str> {
 }
 use crate::{identity::notification_email, integration_key::Key};
 use kamille_platform::{
-    jobs::tokens::{Ended, Locked, Saved, Saves},
+    jobs::tokens::{Ended, Locked, Saved, Saves, renew},
     settings,
 };
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
-use sqlx::{
-    PgConnection, PgPool, Postgres, Transaction, postgres::PgArguments, query::QueryScalar,
-};
+use sqlx::{PgConnection, PgPool, Postgres, postgres::PgArguments, query::QueryScalar};
 use std::time::Duration;
 use uuid::Uuid;
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
@@ -58,12 +56,10 @@ async fn read(mut r: Response) -> Result<Value> {
     }
     serde_json::from_slice(&buf).map_err(|_| Error::Failed)
 }
+const STEP: &str = "SELECT public.kamille_worker_strava($1,$2,$3)";
 type Statement = QueryScalar<'static, Postgres, Option<Value>, PgArguments>;
 fn statement(account: Uuid, op: &'static str, data: Value) -> Statement {
-    sqlx::query_scalar("SELECT public.kamille_worker_strava($1,$2,$3)")
-        .bind(account)
-        .bind(op)
-        .bind(data)
+    sqlx::query_scalar(STEP).bind(account).bind(op).bind(data)
 }
 async fn call(c: &mut PgConnection, account: Uuid, op: &'static str, data: Value) -> Result<Value> {
     let answer = statement(account, op, data).fetch_one(c).await?;
@@ -88,33 +84,6 @@ async fn end(
     data["run"] = json!(ended.run());
     let mut c = db.acquire().await?;
     call(&mut c, account, op, data).await
-}
-/// One try to save renewed tokens. The first one gets the transaction in which the old ones
-/// were read, and keeps the account locked. `old` and `new` are the `iv` of the two access
-/// tokens.
-async fn renew(
-    db: PgPool,
-    held: Option<Transaction<'static, Postgres>>,
-    account: Uuid,
-    tokens: Value,
-    old: String,
-    new: String,
-) -> Result<Saved> {
-    let mut tx = match held {
-        Some(tx) => tx,
-        None => db.begin().await?,
-    };
-    let saved = match call(&mut tx, account, "renew", tokens.clone()).await {
-        Ok(_) => Saved::Done,
-        Err(Error::Stale) => match call(&mut tx, account, "read", tokens).await {
-            Ok(stored) => Saved::compare(text(&stored["iv"]), &old, &new),
-            Err(Error::Stale) => Saved::Lost,
-            Err(e) => return Err(e),
-        },
-        Err(e) => return Err(e),
-    };
-    tx.commit().await?;
-    Ok(saved)
 }
 struct Run<'a, S: Covers> {
     db: &'a PgPool,
@@ -156,14 +125,13 @@ impl<S: Covers> Run<'_, S> {
             // The save could not find what to replace without it.
             let old = text(&v["iv"]).ok_or(Error::Auth)?.to_owned();
             let t = self.api.refresh(&refresh).await?;
-            let mut update = self.api.seal(&t)?;
+            let update = self.api.seal(&t)?;
             let new = text(&update["iv"]).ok_or(Error::Failed)?.to_owned();
-            update["old"] = json!(old);
             let (db, account) = (self.db.clone(), self.account);
             let update = packet(&self.claim, update);
             let attempt = move |held| {
                 let (update, old, new) = (update.clone(), old.clone(), new.clone());
-                renew(db.clone(), held, account, update, old, new)
+                renew(db.clone(), held, STEP, account, update, old, new)
             };
             match self.saves.save("Strava", Some(locked), attempt).await? {
                 Saved::Done => return Ok(text(&t["access_token"]).ok_or(Error::Auth)?.to_owned()),

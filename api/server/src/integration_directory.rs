@@ -5,6 +5,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDateTime, SecondsFormat};
+use kamille_platform::connections::slowed;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
@@ -51,15 +52,21 @@ pub(crate) async fn accounts(
             "provider":{"slug":r.provider_slug,"displayName":r.display_name,"category":r.category},
             "syncContinuesAt":r.continues_at,"sync":sync});
         if r.needs_bun {
-            let hints = sqlx::query_scalar::<_,Value>("SELECT to_jsonb(h) FROM public.kamille_api_account_hints h WHERE user_id=$1 AND id=$2")
-                .bind(&user.id).bind(r.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch accounts"))?;
+            let hints = sqlx::query_scalar::<_,Value>("SELECT to_jsonb(h)||jsonb_build_object('limited',EXISTS(SELECT FROM public.kamille_api_service_connections c WHERE c.user_id=$1 AND c.provider_slug=$3 AND c.settings_state='rate_limited')) FROM public.kamille_api_account_hints h WHERE user_id=$1 AND id=$2")
+                .bind(&user.id).bind(r.id).bind(&r.provider_slug).persistent(*PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to fetch accounts"))?;
             row["externalAccountId"] = hints["calendar_address"].clone();
             let message = json!("The sync failed. Kamille tries again on the next sync.");
             if hints["has_error"] == true {
                 row["lastError"] = message.clone();
             }
             if !r.interrupted && hints["sync_error"] == true {
-                row["sync"]["lastError"] = message;
+                // Spotify records too many requests as a failure, and the others as a state.
+                let limited = hints["limited"] == true && r.last_status.as_deref() == Some("error");
+                row["sync"]["lastError"] = if limited {
+                    json!(slowed(&r.display_name))
+                } else {
+                    message
+                };
             }
             if let (Some(what), Some(at)) = (
                 hints["waiting"].as_str(),

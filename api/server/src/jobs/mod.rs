@@ -7,8 +7,12 @@
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod consumers;
 pub mod effects;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod kept_tokens;
 pub mod push;
 pub mod schedules;
+#[cfg(test)]
+mod statements;
 pub mod storage;
 mod summaries;
 
