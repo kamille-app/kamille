@@ -1,12 +1,43 @@
-use super::*;
-use axum::{
-    body::to_bytes,
-    routing::{patch, put},
+use super::screens;
+use crate::{
+    ApiError, User,
+    database::PREPARE,
+    pagination::param,
+    parse_uuid,
+    public::{Repeat, Writer, account_day, input::Input},
+    screen_search, top_picks,
+    web_watching::{self, Direct},
 };
-use web_watching::Direct;
+use axum::{
+    Extension, Json, Router,
+    body::to_bytes,
+    extract::{FromRequest, Query, Request, State},
+    http::{Method, StatusCode, Uri},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, patch, post, put},
+};
+use kamille_api::jobs::screen_catalogue;
+use kamille_platform::{
+    catalogue::{self, Catalogue},
+    media_changes::{
+        bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
+        trimmed, unavailable, unread, version_conflict, visibility,
+    },
+    media_jobs, settings,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
+        .merge(crate::watching::routes())
+        .merge(web_watching::routes())
+        .merge(crate::film_credits::routes())
+        .route("/api/watching/titles/{id}", get(top_picks::title))
+        .route("/api/watching/search", get(screen_search::screens))
+        .route_layer(middleware::from_fn(handoff))
         .route("/api/watching/entries", post(write))
         .route("/api/watching/entries/{id}", patch(write).delete(write))
         .route("/api/watching/entries/{id}/episodes", post(write))
@@ -19,6 +50,69 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/watching/logs/{id}", patch(write).delete(write))
         .route("/api/watching/sharing", put(write))
         .route("/api/watching/favourites", put(write))
+}
+
+/// What a read needs from TMDB that the stored catalogue does not have.
+fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {
+    let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
+    let parts = uri
+        .path()
+        .trim_start_matches("/api/watching/")
+        .split('/')
+        .collect::<Vec<_>>();
+    let id = |s: &str| parse_uuid(s).ok_or_else(invalid);
+    match parts.as_slice() {
+        ["search"] => {
+            let mut body = search(&params)?;
+            if let Some(kind) = param(&params, "kind").filter(|s| !s.is_empty()) {
+                if !matches!(kind, "tv" | "movie") {
+                    return Err(invalid());
+                }
+                body["kind"] = json!(kind)
+            }
+            Ok(("search-screens", body))
+        }
+        ["titles", raw] => Ok(("catalog-title", json!({"id":id(raw)?}))),
+        ["movies", raw, "credits"] => Ok(("movie-credits", json!({"id":id(raw)?}))),
+        ["movies", raw, "credits", person] => Ok((
+            "movie-person",
+            json!({"id":id(raw)?,"person":person.parse::<i32>().ok().filter(|i|*i>0).ok_or_else(invalid)?}),
+        )),
+        _ => Err(unavailable()),
+    }
+}
+
+/// Asks TMDB where the stored catalogue is not enough.
+async fn handoff(
+    Extension(reader): Extension<PgPool>,
+    Extension(writer): Extension<Writer>,
+    Extension(user): Extension<User>,
+    mut req: Request,
+    next: Next,
+) -> Result<Response, Response> {
+    let catalogue = req.extensions().get::<Catalogue>().cloned();
+    let uri = req.uri().clone();
+    req.headers_mut().remove("x-kamille-tmdb");
+    if settings::tmdb().is_some() {
+        req.headers_mut()
+            .insert("x-kamille-tmdb", "1".parse().unwrap());
+    }
+    if let Some(pool) = writer.0.as_ref() {
+        req.extensions_mut().insert(Direct(pool.clone()));
+    }
+    let response = next.run(req).await;
+    if response.status() != StatusCode::NO_CONTENT {
+        return Ok(response);
+    }
+    let (action, payload) = query(&uri)?;
+    let writer = writer.0.as_ref().ok_or_else(unavailable)?;
+    if catalogue::enabled(false)
+        && let Some(native) = catalogue
+    {
+        return screens::read(&reader, writer, &native, &user.id, action, &payload).await;
+    }
+    let reply = media_jobs::run(writer, &user.id, action, payload).await?;
+    Ok(Json(reply).into_response())
 }
 
 fn db(e: sqlx::Error) -> Response {
@@ -192,7 +286,7 @@ fn episode_fields(d: &Value) -> Option<(Value, Vec<u64>)> {
 }
 
 struct UserShelf {
-    native: Option<kamille_platform::catalogue::Catalogue>,
+    native: Option<Catalogue>,
     reader: PgPool,
     writer: Extension<Direct>,
     user: String,
@@ -214,7 +308,7 @@ impl UserShelf {
             Some(&self.writer),
         )
         .await
-        .map_err(super::saved)
+        .map_err(unread)
     }
     async fn mutate(&self, action: &str, id: Uuid, data: Value) -> Result<Value, Response> {
         checked(
@@ -301,13 +395,17 @@ impl UserShelf {
         let create = matches!(action, "log-title" | "log-entry");
         let mut data = prepare_log(d, create).ok_or_else(invalid)?;
         if create && data.get("watchedOn").is_none() {
-            data["watchedOn"] = json!(day(&self.reader, &self.user).await?)
+            data["watchedOn"] = json!(
+                account_day(&self.reader, &self.user)
+                    .await
+                    .map_err(|e| e.repeat(Repeat::Safe).into_response())?
+            )
         }
         let saved = self.mutate(action, id, data).await?;
         let lid = uuid(&saved["id"]).ok_or_else(unavailable)?;
         let log = web_watching::one_log(&self.reader, &self.user, &self.writer, lid)
             .await
-            .map_err(super::saved)?;
+            .map_err(unread)?;
         if !create {
             return Ok(Json(json!({"log":log})).into_response());
         }
@@ -351,7 +449,11 @@ impl UserShelf {
             }
         }
         if data.get("watchedOn").is_none() {
-            data["watchedOn"] = json!(day(&self.reader, &self.user).await?)
+            data["watchedOn"] = json!(
+                account_day(&self.reader, &self.user)
+                    .await
+                    .map_err(|e| e.repeat(Repeat::Safe).into_response())?
+            )
         }
         data["ended"] = json!(ended);
         data["titleId"] = json!(title);
@@ -460,7 +562,7 @@ impl UserShelf {
         )?;
         let sharing = crate::watching::sharing_of(&self.reader, &self.user)
             .await
-            .map_err(|e| super::saved(ApiError::database(e, "Failed to load sharing")))?;
+            .map_err(|e| unread(ApiError::database(e, "Failed to load sharing")))?;
         Ok(Json(json!({"sharing":sharing})).into_response())
     }
 }
@@ -480,7 +582,7 @@ async fn write(
     let owner = UserShelf {
         native: req
             .extensions()
-            .get::<kamille_platform::catalogue::Catalogue>()
+            .get::<Catalogue>()
             .cloned()
             .filter(|_| catalogue::enabled(false)),
         reader,
@@ -557,6 +659,19 @@ async fn write(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bounded_catalogue_job() {
+        assert!(query(&"/api/watching/search?q=test&kind=bad".parse().unwrap()).is_err());
+        assert!(query(&"/api/watching/search?q=%00".parse().unwrap()).is_err());
+        let (action, d) = query(
+            &"/api/watching/search?q=%00test&kind=tv&source=provider&token=something"
+                .parse()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(action, "search-screens");
+        assert_eq!(d, json!({"kind":"tv","localFirst":false,"query":"test"}));
+    }
     #[test]
     fn bounded_selectors_and_logs() {
         assert!(episode_fields(&json!({"watched":true,"episodeNumber":5})).is_none());
