@@ -535,11 +535,12 @@ async fn calculate(
             .await
             .map_err(failed)?;
         let first = weights.first_key_value().map_or(70.0, |(_, &kg)| kg);
+        // A check-in also says what was burned a week ago.
         let Some(result) = estimate(
             profile,
             today,
             open,
-            from.unwrap_or(today),
+            from.unwrap_or(today).min(today - Days::new(7)),
             weights.clone(),
             food,
         ) else {
