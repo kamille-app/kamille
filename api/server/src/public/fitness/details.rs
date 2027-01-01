@@ -1,4 +1,5 @@
 use super::*;
+use kamille_platform::files;
 
 pub(in crate::public) async fn mobile(
     pool: State<PgPool>,
@@ -80,8 +81,8 @@ pub(super) async fn workout(
             }
             let mut signed = Vec::new();
             for p in photos.as_array().into_iter().flatten() {
-                let url = super::super::files::avatar(
-                    &write,
+                let url = files::avatar(
+                    write.0.as_ref(),
                     &user.id,
                     p["url"].as_str().unwrap_or_default(),
                 )

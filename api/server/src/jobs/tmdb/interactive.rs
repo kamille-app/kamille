@@ -1,7 +1,11 @@
-use super::{cut, daily, fetch, get, id, letterboxd, num, text};
-use crate::jobs::catalogue::{Catalogue, Error};
+//! What the website and the app ask TMDB while a request waits. Each keeps what it finds
+//! in the catalogue.
+use super::{cut, daily, fetch, get, hits, id, num, text};
 use chrono::NaiveDateTime;
-use kamille_platform::settings::{self, Tmdb};
+use kamille_platform::{
+    catalogue::{Catalogue, Error},
+    settings::{self, Tmdb},
+};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use uuid::Uuid;
@@ -38,8 +42,7 @@ fn movies(body: &Value, person: i32) -> Option<Value> {
                     if !item["media_type"].is_null() && item["media_type"] != "movie" {
                         continue;
                     }
-                    let mut hits =
-                        letterboxd::hits(&json!({"results":[item]}), Some("movie")).ok()?;
+                    let mut hits = hits(&json!({"results":[item]}), Some("movie")).ok()?;
                     let Some(mut hit) = hits.pop() else { continue };
                     hit["idx"] = json!(position);
                     hit["role"] = json!(role);
@@ -63,124 +66,121 @@ fn movies(body: &Value, person: i32) -> Option<Value> {
     Some(Value::Array(parts.into_values().collect()))
 }
 
-impl Catalogue {
-    async fn stamp(&self) -> Result<NaiveDateTime, Error> {
-        Ok(
-            sqlx::query_scalar("SELECT timezone('utc',clock_timestamp())")
-                .fetch_one(&self.0)
-                .await?,
-        )
-    }
-    pub async fn screens(
-        &self,
-        query: &str,
-        kind: Option<&str>,
-        year: Option<i32>,
-    ) -> Result<Vec<Value>, Error> {
-        let stream = match kind {
-            Some("movie") => "movie",
-            Some("tv") => "tv",
-            None => "multi",
-            _ => return Err(Error::Missing),
-        };
-        let mut query = url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("query", query)
-            .finish();
-        if let Some(year) = year {
-            match stream {
-                "movie" => query.push_str(&format!("&year={year}")),
-                "tv" => query.push_str(&format!("&first_air_date_year={year}")),
-                _ => {}
-            }
+async fn stamp(catalogue: &Catalogue) -> Result<NaiveDateTime, Error> {
+    Ok(
+        sqlx::query_scalar("SELECT timezone('utc',clock_timestamp())")
+            .fetch_one(catalogue.db())
+            .await?,
+    )
+}
+pub async fn screens(
+    catalogue: &Catalogue,
+    query: &str,
+    kind: Option<&str>,
+    year: Option<i32>,
+) -> Result<Vec<Value>, Error> {
+    let stream = match kind {
+        Some("movie") => "movie",
+        Some("tv") => "tv",
+        None => "multi",
+        _ => return Err(Error::Missing),
+    };
+    let mut query = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("query", query)
+        .finish();
+    if let Some(year) = year {
+        match stream {
+            "movie" => query.push_str(&format!("&year={year}")),
+            "tv" => query.push_str(&format!("&first_air_date_year={year}")),
+            _ => {}
         }
-        let stamp = self.stamp().await?;
-        let (body, _, _) = get(
-            &format!("search/{stream}?{query}&include_adult=false&language=en-US&page=1"),
-            &access()?,
-        )
-        .await?;
-        let mut hits = letterboxd::hits(&body.ok_or(())?, kind)?;
-        hits.truncate(20);
-        sqlx::query("SELECT public.kamille_worker_screen_hits($1,$2)")
-            .bind(json!(hits))
-            .bind(stamp)
-            .execute(&self.0)
-            .await?;
-        Ok(hits)
     }
-
-    pub async fn title(
-        &self,
-        kind: &str,
-        tmdb: i32,
-        existing: Option<Uuid>,
-    ) -> Result<Uuid, Error> {
-        let stamp = self.stamp().await?;
-        let ticket = json!({"kind":kind,"tmdb":tmdb,"id":existing});
-        let (detail, status, _) = fetch(&ticket, &access()?).await?;
-        if matches!(status, "gone" | "excluded") {
-            return Err(Error::Missing);
-        }
-        let data = detail.ok_or(())?;
-        let id = sqlx::query_scalar::<_, Option<Uuid>>(
-            "SELECT public.kamille_worker_screen_detail($1,$2,$3,$4)",
-        )
-        .bind(kind)
-        .bind(tmdb)
-        .bind(data)
+    let stamp = stamp(catalogue).await?;
+    let (body, _, _) = get(
+        &format!("search/{stream}?{query}&include_adult=false&language=en-US&page=1"),
+        &access()?,
+    )
+    .await?;
+    let mut hits = hits(&body.ok_or(())?, kind)?;
+    hits.truncate(20);
+    sqlx::query("SELECT public.kamille_worker_screen_hits($1,$2)")
+        .bind(json!(hits))
         .bind(stamp)
-        .fetch_one(&self.0)
-        .await?
-        .ok_or(())?;
-        if existing.is_some_and(|prior| prior != id) {
-            return Err(Error::Unavailable);
-        }
-        Ok(id)
-    }
+        .execute(catalogue.db())
+        .await?;
+    Ok(hits)
+}
 
-    pub async fn episodes(&self, title: Uuid, tmdb: i32, n: i32) -> Result<(), Error> {
-        let stamp = self.stamp().await?;
-        let (body, status, _) =
-            get(&format!("tv/{tmdb}/season/{n}?language=en-US"), &access()?).await?;
-        if status == "gone" {
-            return Err(Error::Missing);
-        }
-        let details = daily::parse_season(&body.ok_or(())?, n).ok_or(())?;
-        let updated =
-            sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_season($1,$2,$3,$4)")
-                .bind(title)
-                .bind(n)
-                .bind(stamp)
-                .bind(details)
-                .fetch_one(&self.0)
-                .await?;
-        updated.then_some(()).ok_or(Error::Unavailable)
+pub async fn title(
+    catalogue: &Catalogue,
+    kind: &str,
+    tmdb: i32,
+    existing: Option<Uuid>,
+) -> Result<Uuid, Error> {
+    let stamp = stamp(catalogue).await?;
+    let ticket = json!({"kind":kind,"tmdb":tmdb,"id":existing});
+    let (detail, status, _) = fetch(&ticket, &access()?).await?;
+    if matches!(status, "gone" | "excluded") {
+        return Err(Error::Missing);
     }
+    let data = detail.ok_or(())?;
+    let id = sqlx::query_scalar::<_, Option<Uuid>>(
+        "SELECT public.kamille_worker_screen_detail($1,$2,$3,$4)",
+    )
+    .bind(kind)
+    .bind(tmdb)
+    .bind(data)
+    .bind(stamp)
+    .fetch_one(catalogue.db())
+    .await?
+    .ok_or(())?;
+    if existing.is_some_and(|prior| prior != id) {
+        return Err(Error::Unavailable);
+    }
+    Ok(id)
+}
 
-    pub async fn person(&self, movie: Uuid, person: i32) -> Result<(), Error> {
-        let claim = sqlx::query_scalar::<_, Option<NaiveDateTime>>(
-            "SELECT public.kamille_worker_person($1,$2,NULL,NULL)",
-        )
+pub async fn episodes(catalogue: &Catalogue, title: Uuid, tmdb: i32, n: i32) -> Result<(), Error> {
+    let stamp = stamp(catalogue).await?;
+    let (body, status, _) =
+        get(&format!("tv/{tmdb}/season/{n}?language=en-US"), &access()?).await?;
+    if status == "gone" {
+        return Err(Error::Missing);
+    }
+    let details = daily::parse_season(&body.ok_or(())?, n).ok_or(())?;
+    let updated = sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_season($1,$2,$3,$4)")
+        .bind(title)
+        .bind(n)
+        .bind(stamp)
+        .bind(details)
+        .fetch_one(catalogue.db())
+        .await?;
+    updated.then_some(()).ok_or(Error::Unavailable)
+}
+
+pub async fn person(catalogue: &Catalogue, movie: Uuid, person: i32) -> Result<(), Error> {
+    let claim = sqlx::query_scalar::<_, Option<NaiveDateTime>>(
+        "SELECT public.kamille_worker_person($1,$2,NULL,NULL)",
+    )
+    .bind(movie)
+    .bind(person)
+    .fetch_one(catalogue.db())
+    .await?;
+    let Some(lease) = claim else { return Ok(()) };
+    let (body, _, _) = get(
+        &format!("person/{person}/movie_credits?language=en-US"),
+        &access()?,
+    )
+    .await?;
+    let roles = movies(&body.ok_or(())?, person).ok_or(())?;
+    sqlx::query("SELECT public.kamille_worker_person($1,$2,$3,$4)")
         .bind(movie)
         .bind(person)
-        .fetch_one(&self.0)
+        .bind(lease)
+        .bind(roles)
+        .execute(catalogue.db())
         .await?;
-        let Some(lease) = claim else { return Ok(()) };
-        let (body, _, _) = get(
-            &format!("person/{person}/movie_credits?language=en-US"),
-            &access()?,
-        )
-        .await?;
-        let roles = movies(&body.ok_or(())?, person).ok_or(())?;
-        sqlx::query("SELECT public.kamille_worker_person($1,$2,$3,$4)")
-            .bind(movie)
-            .bind(person)
-            .bind(lease)
-            .bind(roles)
-            .execute(&self.0)
-            .await?;
-        Ok(())
-    }
+    Ok(())
 }
 
 #[cfg(test)]

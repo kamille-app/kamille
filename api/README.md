@@ -20,7 +20,8 @@ The API runs the scheduler, Redis consumers and database work queues.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
   or the database, such as pool checks, request input and HTTP replies. It also has the
   site's origins, the encryption of stored provider tokens, and what many features
-  read: the time zone, the settings and the connected services of an account.
+  read: the time zone, the settings and the connected services of an account. Files,
+  pictures, posters and the catalogue of books and films are there too.
 
 In the crate of a feature, `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client, the clock or

@@ -154,7 +154,7 @@ async fn main() -> bullmq::Result<()> {
     Ok(())
 }
 
-use kamille_api::jobs::storage::{Copies, MoveFailure, Store};
+use kamille_platform::files::{Copies, MoveFailure, Store};
 struct FixtureStore;
 impl Store for FixtureStore {
     async fn cover(&self, url: &str) -> Option<(serde_json::Value, Vec<u8>)> {

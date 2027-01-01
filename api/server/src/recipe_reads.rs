@@ -773,7 +773,7 @@ pub(crate) mod direct {
         for (owner, url) in urls {
             avatars.insert(
                 owner,
-                crate::public::app_nutrition::recipe_avatar(writer, viewer, &url).await,
+                kamille_platform::files::avatar(writer.0.as_ref(), viewer, &url).await,
             );
         }
         for (item, d) in rows {

@@ -18,6 +18,13 @@ pub fn iso_millis(ms: i64) -> Option<String> {
         .map(|at| at.to_rfc3339_opts(SecondsFormat::Millis, true))
 }
 
+/// A whole number, also one that is written with a fraction of zero.
+pub fn integer(v: &Value) -> Option<i64> {
+    v.as_f64()
+        .filter(|f| f.fract() == 0. && f.abs() <= 9_007_199_254_740_991.)
+        .map(|f| f as i64)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

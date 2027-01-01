@@ -86,7 +86,7 @@ impl Pump {
     }
     pub(super) fn refresh_strava(
         db: PgPool,
-        store: std::sync::Arc<impl super::storage::Store>,
+        store: std::sync::Arc<impl kamille_platform::files::Store>,
     ) -> Self {
         Self::new("strava-refresh", 500, move || {
             let db = db.clone();
@@ -94,7 +94,10 @@ impl Pump {
             async move { super::strava::refresh(&db, store.as_ref()).await }
         })
     }
-    pub(super) fn strava(db: PgPool, store: std::sync::Arc<impl super::storage::Store>) -> Self {
+    pub(super) fn strava(
+        db: PgPool,
+        store: std::sync::Arc<impl kamille_platform::files::Store>,
+    ) -> Self {
         Self::new("strava-sync", 500, move || {
             let db = db.clone();
             let store = store.clone();

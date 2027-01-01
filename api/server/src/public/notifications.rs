@@ -1,6 +1,7 @@
 use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, parse_uuid};
 use axum::{Extension, Json, http::StatusCode};
+use kamille_platform::files;
 use serde_json::{Value, json};
 use uuid::Uuid;
 fn invalid() -> ApiError {
@@ -92,7 +93,7 @@ pub(crate) async fn avatars(
     let mut map = super::social::avatars(pool, viewer, ids, !mobile).await?;
     if mobile {
         for url in map.values_mut() {
-            *url = super::files::avatar(writer, viewer, url)
+            *url = files::avatar(writer.0.as_ref(), viewer, url)
                 .await
                 .unwrap_or_default();
         }

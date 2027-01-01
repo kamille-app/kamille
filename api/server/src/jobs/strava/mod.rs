@@ -5,8 +5,8 @@ mod detail;
 mod quota;
 mod reports;
 mod sync;
-use super::storage::Store;
 use chrono::{DateTime, Utc};
+use kamille_platform::files::Store;
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }

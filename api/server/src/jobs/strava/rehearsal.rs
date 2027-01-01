@@ -118,7 +118,8 @@ impl Store for Fixture {
         &self,
         _: &str,
         _: &str,
-    ) -> std::result::Result<crate::jobs::storage::Copies, crate::jobs::storage::MoveFailure> {
+    ) -> std::result::Result<kamille_platform::files::Copies, kamille_platform::files::MoveFailure>
+    {
         unreachable!()
     }
 }

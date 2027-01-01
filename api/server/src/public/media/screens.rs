@@ -1,6 +1,6 @@
 use super::*;
 use axum::extract::{Path, Query};
-use kamille_api::jobs::catalogue::{Catalogue, Error};
+use kamille_platform::catalogue::{Catalogue, Error};
 use std::{
     collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex},
@@ -76,13 +76,17 @@ pub(in crate::public) async fn episodes(
     .bind(title).persistent(*PREPARE).fetch_optional(reader).await.map_err(database)?.ok_or_else(||missing("Title not found"))?;
     if !detail {
         check(reader, user).await?;
-        native.title("tv", tmdb, Some(title)).await.map_err(error)?;
+        screen_catalogue::title(native, "tv", tmdb, Some(title))
+            .await
+            .map_err(error)?;
     }
     let stored=sqlx::query_scalar::<_,i32>("SELECT season_number FROM public.screen_seasons WHERE title_id=$1 AND episodes_fetched_at IS NULL AND season_number=ANY($2) ORDER BY season_number")
        .bind(title).bind(seasons.iter().map(|n|*n as i32).collect::<Vec<_>>()).persistent(*PREPARE).fetch_all(reader).await.map_err(database)?;
     for n in stored {
         check(reader, user).await?;
-        native.episodes(title, tmdb, n).await.map_err(error)?;
+        screen_catalogue::episodes(native, title, tmdb, n)
+            .await
+            .map_err(error)?;
     }
     Ok(())
 }
@@ -101,7 +105,9 @@ pub(in crate::public) async fn results(
         .map_err(IntoResponse::into_response)?;
     let remote = async {
         check(reader, user).await?;
-        let hits = native.screens(q, kind, year).await.map_err(error)?;
+        let hits = screen_catalogue::screens(native, q, kind, year)
+            .await
+            .map_err(error)?;
         // Keep TMDB order. Read the stored version so a search cannot
         // replace full detail or change a diary's stable title identity.
         let sql = format!(
@@ -173,7 +179,7 @@ pub(super) async fn read(
             .map_err(IntoResponse::into_response)?
             .is_none()
         {
-            jobs::queue(writer, user, "refresh-images", json!({})).await?;
+            media_jobs::queue(writer, user, "refresh-images", json!({})).await?;
         }
         if action == "search-screens" {
             return search(reader, native, user, d).await;
@@ -186,7 +192,7 @@ pub(super) async fn read(
         // A failed or already leased refresh still serves the verified
         // cached credits with complete=false.
         if check(reader, user).await.is_ok() {
-            let _ = native.person(id, person).await;
+            let _ = screen_catalogue::person(native, id, person).await;
         }
         return crate::film_credits::cached_filmography(
             reader.clone(),
@@ -208,7 +214,7 @@ pub(super) async fn read(
     .ok_or_else(|| missing("Title not found"))?;
     if action == "movie-credits" {
         if check(reader, user).await.is_ok() {
-            let _ = native.title("movie", key, Some(id)).await;
+            let _ = screen_catalogue::title(native, "movie", key, Some(id)).await;
         }
         return crate::film_credits::credits(
             State(reader.clone()),
@@ -220,13 +226,15 @@ pub(super) async fn read(
     }
     if !known {
         check(reader, user).await?;
-        native.title(&kind, key, Some(id)).await.map_err(error)?;
+        screen_catalogue::title(native, &kind, key, Some(id))
+            .await
+            .map_err(error)?;
     } else {
         // Cache first on refresh. The selected title may have no follower.
         let native = native.clone();
         if check(reader, user).await.is_ok() {
             tokio::spawn(async move {
-                let _ = native.title(&kind, key, Some(id)).await;
+                let _ = screen_catalogue::title(&native, &kind, key, Some(id)).await;
             });
         }
     }

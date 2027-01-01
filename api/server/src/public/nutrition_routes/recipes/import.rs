@@ -1,11 +1,11 @@
 //! A recipe link is a preview, never a write. Do not let a page supply
 //! arbitrary browser content, redirects, credentials, or executable markup.
-pub(in crate::public) mod fetch;
 mod html;
 mod parse;
 use super::*;
-use crate::{database::PREPARE, public::pictures, recipe_preview::tracking};
+use crate::{database::PREPARE, recipe_preview::tracking};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use kamille_platform::{fetch, pictures};
 use std::{
     collections::HashSet,
     sync::{LazyLock, Mutex},
@@ -26,6 +26,19 @@ enum Error {
     Slow,
     NoRecipe,
     Busy,
+}
+impl From<fetch::Error> for Error {
+    fn from(error: fetch::Error) -> Self {
+        match error {
+            fetch::Error::Blocked => Self::Blocked,
+            fetch::Error::Unreachable => Self::Unreachable,
+            fetch::Error::Refused => Self::Refused,
+            fetch::Error::NotFound => Self::NotFound,
+            fetch::Error::Timeout => Self::Timeout,
+            fetch::Error::TooLarge => Self::TooLarge,
+            fetch::Error::Unreadable => Self::Unreadable,
+        }
+    }
 }
 impl Error {
     fn response<const APP: bool>(self, source: Option<&str>, duplicates: Vec<Value>) -> Response {

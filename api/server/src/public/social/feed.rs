@@ -2,11 +2,11 @@
 // media advances by whole days, including a single day over the page cap.
 use super::profiles::{activities, invalid_cursor};
 use super::*;
-use crate::{feed_page::Position, js_trim, media_reads::Posters, pagination::param, viewer_zone};
+use crate::{feed_page::Position, js_trim, pagination::param, viewer_zone};
 use axum::extract::Query;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Days, NaiveDate};
-use kamille_platform::zones;
+use kamille_platform::{posters::Posters, zones};
 use serde::{Deserialize, Serialize};
 
 const CAP: usize = 40;
@@ -111,7 +111,7 @@ pub(in crate::public) async fn updates(
                 }
                 Some("watch") => {
                     if posters.is_none() {
-                        posters = Some(Posters::load(reader).await?)
+                        posters = Some(Posters::load(reader).await.map_err(ApiError::mobile)?)
                     }
                     let poster = row
                         .as_object_mut()

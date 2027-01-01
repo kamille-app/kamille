@@ -19,17 +19,13 @@ pub(crate) mod notifications;
 #[cfg(test)]
 mod path_rules;
 mod picture_changes;
-mod pictures;
 mod preferences;
 mod readiness;
 mod streak;
 mod uploads;
 mod week;
 use kamille_api::integration_key as crypto;
-pub(crate) use {
-    files::{FileStore, book_cover, loadable},
-    streak::account_day,
-};
+pub(crate) use streak::account_day;
 
 // connections
 mod app_connections;
@@ -243,6 +239,8 @@ pub fn router(
         )
         // books
         .merge(app_books::routes().route_layer(middleware::from_fn(reads::<true>)))
+        // imports
+        .merge(app_imports::routes().route_layer(middleware::from_fn(reads::<true>)))
         // connections
         .merge(app_connections::routes())
         // fitness

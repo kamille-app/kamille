@@ -17,6 +17,7 @@ use crate::{
     pagination::{decode_cursor, encode_cursor, invalid, page_value, param},
     parse_uuid,
 };
+use kamille_platform::files;
 
 const LIST: &str = "body-check-ins";
 const MISSING: &str = "Check-in not found.";
@@ -219,8 +220,8 @@ async fn mobile_items(
     for (entry, id, file) in photos {
         if let Some(i) = entries.iter().position(|e| e.id == entry) {
             let (url, small) = tokio::join!(
-                crate::public::loadable(writer, user, Some(file), None),
-                crate::public::loadable(writer, user, Some(file), Some("medium"))
+                files::loadable(writer.0.as_ref(), user, Some(file), None),
+                files::loadable(writer.0.as_ref(), user, Some(file), Some("medium"))
             );
             items[i]["photos"]
                 .as_array_mut()

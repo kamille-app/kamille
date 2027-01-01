@@ -15,11 +15,11 @@ use uuid::Uuid;
 use crate::{
     ApiError, User,
     database::PREPARE,
-    media_reads::Posters,
     not_found,
     pagination::{invalid, param},
     parse_uuid, picture_id,
 };
+use kamille_platform::{catalogue, files, posters::Posters};
 
 fn encode(position: i32) -> String {
     URL_SAFE_NO_PAD.encode(json!(["import-rows", position.to_string()]).to_string())
@@ -112,9 +112,7 @@ pub(crate) async fn rows<const BOOKS: bool>(
             .fetch_one(&pool)
             .await
             .map_err(ApiError::mobile)?;
-    let writer = writer
-        .0
-        .filter(|_| crate::public::app_imports::enabled_for(BOOKS));
+    let writer = writer.0.filter(|_| catalogue::enabled(BOOKS));
     if let Some(w) = &writer
         && (cleanup || ready == Some(false))
     {
@@ -246,14 +244,13 @@ async fn books(
     let items: Vec<_> = rows.into_iter().map(Book::present).collect();
     let items = if let Some(writer) = writer {
         let mut items = items;
-        let writer = crate::public::Writer(Some(writer.clone()));
         for row in &mut items {
             if let Some(path) = row["match"]["imageUrl"]
                 .as_str()
                 .filter(|s| s.starts_with("/api/files/"))
             {
                 let mut file = json!({"coverUrl":path});
-                crate::public::book_cover(&writer, user, &mut file).await;
+                files::book_cover(Some(writer), user, &mut file).await;
                 row["match"]["imageUrl"] = file["coverUrl"].take();
             }
         }
@@ -379,22 +376,16 @@ async fn films(
         .collect();
     let mut titles = HashMap::new();
     if !ids.is_empty() {
-        // imageOptionsFor schedules a refresh on missing or stale configuration.
-        let config: Option<(String, DbJson<Vec<String>>)> = sqlx::query_as(
-            "SELECT secure_base_url, poster_sizes FROM tmdb_configuration
-             WHERE id = 'images' AND ($2 OR fetched_at >= $1::timestamp - interval '30 days')",
-        )
-        .bind(chrono::Utc::now().naive_utc())
-        .bind(direct)
-        .persistent(*PREPARE)
-        .fetch_optional(pool)
-        .await
-        .map_err(ApiError::mobile)?;
-        let posters = match config {
-            Some((base, sizes)) => Posters::new(base, &sizes),
-            None if direct => Posters::load(pool).await?,
-            None => return Ok(StatusCode::NO_CONTENT.into_response()),
+        // Without the worker here, another program stores a missing or old address first.
+        let posters = if direct {
+            Some(Posters::load(pool).await)
+        } else {
+            Posters::fresh(pool).await.transpose()
         };
+        let Some(posters) = posters else {
+            return Ok(StatusCode::NO_CONTENT.into_response());
+        };
+        let posters = posters.map_err(ApiError::mobile)?;
         let found = sqlx::query_as::<_, Title>(
             "SELECT id, title, kind, year, poster_path, credits
              FROM screen_titles WHERE id = ANY($1)",

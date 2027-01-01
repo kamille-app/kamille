@@ -5,8 +5,9 @@ use crate::{
     ApiError,
     database::PREPARE,
     not_found,
-    public::{Bucket, Limits, app_account::picture, uploads},
+    public::{Bucket, Limits},
 };
+use kamille_platform::uploads;
 
 fn rejected() -> Response {
     (StatusCode::UNPROCESSABLE_ENTITY,Json(json!({"error":{"code":"photo_rejected","message":"This file is not a photo Kamille can read.","details":{"reason":"unreadable"}}}))).into_response()
@@ -57,7 +58,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         Reserve => (
             "reserve",
             Uuid::new_v4(),
-            picture::upload_data(
+            uploads::request(
                 fields.as_object().ok_or_else(bad)?,
                 "progress",
                 "app-progress-photo",
@@ -162,7 +163,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
     };
     let mut receipt = submit().await?;
     if op == Reserve {
-        return Ok(picture::upload_response(
+        return Ok(uploads::answer(
             &receipt,
             data["contentType"].as_str().ok_or_else(bad)?,
             data["sizeBytes"].as_u64().ok_or_else(bad)?,

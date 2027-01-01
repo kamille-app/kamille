@@ -1,10 +1,10 @@
 //! A cursor walks a reader's books in stable order. Unavailable sources
 //! wait until the scan finishes so they cannot starve later books.
-use super::storage::Store;
 use bullmq::{
     Queue,
     types::{BackoffStrategy, RemoveOnFinish},
 };
+use kamille_platform::files::Store;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;

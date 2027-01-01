@@ -10,7 +10,7 @@ mod whoop;
 mod workouts;
 use super::*;
 use crate::database::{BUSY, state};
-use kamille_api::jobs::catalogue::Catalogue;
+use kamille_platform::catalogue::Catalogue;
 use std::sync::LazyLock;
 static CATALOG: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("catalog.json")).unwrap());

@@ -1,42 +1,95 @@
 //! The phone supplies receipt keys for uploads, previews, choices and removal.
 //! Confirmation is keyed by the import's locked state instead.
 use super::{
-    Contract, Repeat, contract,
+    Contract, Repeat, Writer, contract,
     effects::AppInput,
-    files,
     input::invalid,
     media::{self, imports},
 };
-use crate::{ApiError, database::PREPARE, not_found, parse_uuid};
+use crate::{ApiError, User, database::PREPARE, import_rows, import_states, not_found, parse_uuid};
 use axum::{
-    Json,
+    Extension, Json, Router,
     body::to_bytes,
+    extract::{Path, State},
     http::{HeaderValue, StatusCode},
+    middleware,
     response::{IntoResponse, Response},
+    routing::{MethodFilter, MethodRouter, get, on},
 };
 use chrono::{DateTime, SecondsFormat, Utc};
+use kamille_platform::{catalogue, files, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::HashMap;
 use uuid::Uuid;
 
-pub(crate) fn enabled_for(books: bool) -> bool {
-    imports::enabled(books)
+/// The same routes for an export of books and for one of films.
+pub(super) fn routes() -> Router<PgPool> {
+    area::<true>("books").merge(area::<false>("watching"))
 }
-pub(super) fn enabled(action: &str, books: bool) -> bool {
-    matches!(
-        action,
-        "books.upload"
-            | "books.createImport"
-            | "books.matchRow"
-            | "books.removeImport"
-            | "books.startImport"
-            | "watching.upload"
-            | "watching.createImport"
-            | "watching.choose"
-            | "watching.removeImport"
-            | "watching.startImport"
-    ) && imports::enabled(books)
+
+fn area<const BOOKS: bool>(name: &str) -> Router<PgPool> {
+    use MethodFilter as M;
+    let choose = if BOOKS { "matchRow" } else { "choose" };
+    let path = |rest: &str| format!("/api/v1/{name}/imports{rest}");
+    let reads = Router::new()
+        .route(&path("/current"), get(import_states::current::<BOOKS>))
+        .route(&path("/{id}"), get(import_states::detail::<BOOKS>))
+        .route(&path("/{id}/rows"), get(import_rows::rows::<BOOKS>))
+        .route_layer(middleware::map_response(|reply: Response| async {
+            // This server cannot answer without the worker.
+            if reply.status() == StatusCode::NO_CONTENT {
+                return unavailable();
+            }
+            reply
+        }));
+    reads
+        .route(
+            &path(""),
+            change::<BOOKS, true, true>(M::POST, "createImport"),
+        )
+        .route(
+            &path("/uploads"),
+            change::<BOOKS, true, true>(M::POST, "upload"),
+        )
+        .route(
+            &path("/{id}"),
+            change::<BOOKS, true, false>(M::DELETE, "removeImport"),
+        )
+        .route(
+            &path("/{id}/rows/{rowId}"),
+            change::<BOOKS, true, true>(M::PATCH, choose),
+        )
+        // Starting an import is repeatable and takes neither a key nor JSON.
+        .route(
+            &path("/{id}/start"),
+            change::<BOOKS, false, false>(M::POST, "startImport"),
+        )
+}
+
+fn change<const BOOKS: bool, const KEY: bool, const BODY: bool>(
+    method: MethodFilter,
+    action: &'static str,
+) -> MethodRouter<PgPool> {
+    on(
+        method,
+        move |State(reader): State<PgPool>,
+              Extension(Writer(writer)): Extension<Writer>,
+              Extension(user): Extension<User>,
+              Path(params): Path<HashMap<String, String>>,
+              input: AppInput<KEY, BODY>| async move {
+            let Some(writer) = writer.filter(|_| catalogue::enabled(BOOKS)) else {
+                return unavailable();
+            };
+            run(&reader, &writer, &user.id, BOOKS, action, &params, input)
+                .await
+                .unwrap_or_else(|r| r)
+        },
+    )
+    // Each has an `Idempotency-Key`, or starts an import that can only start once.
+    .route_layer(middleware::map_response(|reply: Response| async {
+        Contract::App.repeat(reply, Repeat::Safe)
+    }))
 }
 
 fn unavailable() -> Response {
@@ -239,11 +292,10 @@ async fn detail(
     id: Uuid,
     books: bool,
 ) -> Result<Response, Response> {
-    use crate::import_states::poll;
     let res = if books {
-        poll::<true>(reader, actor, Some(id), true, Some(pool)).await
+        import_states::poll::<true>(reader, actor, Some(id), true, Some(pool)).await
     } else {
-        poll::<false>(reader, actor, Some(id), true, Some(pool)).await
+        import_states::poll::<false>(reader, actor, Some(id), true, Some(pool)).await
     }
     .map_err(|e| unread(e.into_response()))?;
     match res.status() {
@@ -255,8 +307,8 @@ async fn detail(
 
 async fn allow(reader: &PgPool, actor: &str, books: bool) -> Result<(), Response> {
     if books
-        && !media::context().catalog
-        && crate::catalog_search::needs_reconnect(reader, actor)
+        && settings::hardcover_catalog().is_none()
+        && catalogue::needs_reconnect(reader, actor)
             .await
             .map_err(db)?
             != Some(false)
@@ -266,7 +318,7 @@ async fn allow(reader: &PgPool, actor: &str, books: bool) -> Result<(), Response
     Ok(())
 }
 
-pub(super) async fn run<const K: bool, const B: bool>(
+async fn run<const K: bool, const B: bool>(
     reader: &PgPool,
     pool: &PgPool,
     actor: &str,
@@ -276,8 +328,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
     input: AppInput<K, B>,
 ) -> Result<Response, Response> {
     let kind = if books { "goodreads" } else { "letterboxd" };
-    let op = action.split_once('.').ok_or_else(unavailable)?.1;
-    let id = match op {
+    let id = match action {
         "upload" => Uuid::new_v4(),
         "createImport" => input
             .fields
@@ -290,7 +341,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
             .and_then(|s| parse_uuid(s))
             .ok_or_else(|| error("not_found"))?,
     };
-    if op == "startImport" {
+    if action == "startImport" {
         let result = sqlx::query_scalar::<_, Value>(
             "SELECT public.kamille_api_import_command($1,$2,$3,$4,$5)",
         )
@@ -298,7 +349,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
         .bind(Uuid::new_v4())
         .bind(format!("{kind}-confirm"))
         .bind(id)
-        .bind(json!({"catalog":media::context().catalog}))
+        .bind(json!({"catalog":settings::hardcover_catalog().is_some()}))
         .persistent(*PREPARE)
         .fetch_one(pool)
         .await
@@ -317,7 +368,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
         key,
         hash: &hash,
     };
-    match op {
+    match action {
         "upload" => {
             let size = input
                 .fields
@@ -378,7 +429,7 @@ pub(super) async fn run<const K: bool, const B: bool>(
                     input.fields.get("matchId").unwrap_or(&Value::Null),
                 )
                 .await?;
-            let page = crate::import_rows::one(reader, pool, actor, id, books, pos)
+            let page = import_rows::one(reader, pool, actor, id, books, pos)
                 .await
                 .map_err(|e| unread(e.into_response()))?;
             if page.status() != StatusCode::OK {
@@ -423,4 +474,72 @@ pub(crate) async fn sweep(
                 unread(r)
             }
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::public::AppSession;
+    use axum::{body::Body, extract::Request};
+    use tower::ServiceExt;
+
+    async fn send(method: &str, path: &str, key: bool) -> (StatusCode, Value) {
+        let pool = PgPool::connect_lazy("postgres://127.0.0.1:1/offline").unwrap();
+        pool.close().await;
+        let app = routes()
+            .layer(Extension(Writer(None)))
+            .layer(Extension(User {
+                id: "reader".into(),
+            }))
+            .layer(Extension(AppSession::for_tests()))
+            .with_state(pool);
+        let mut req = Request::builder().method(method).uri(path);
+        if key {
+            req = req.header("idempotency-key", "438c220f-9f3c-419a-a530-ccccac55c42d");
+        }
+        let reply = app.oneshot(req.body(Body::empty()).unwrap()).await.unwrap();
+        let status = reply.status();
+        let body = to_bytes(reply.into_body(), 4096).await.unwrap();
+        (status, serde_json::from_slice(&body).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_wrong_address_is_refused_before_the_database() {
+        for area in ["books", "watching"] {
+            let base = format!("/api/v1/{area}/imports/bad");
+            let (status, body) = send("GET", &format!("{base}/rows?state=x"), false).await;
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+            assert_eq!(body["error"]["issues"][0]["path"], "state");
+            let (status, body) = send("GET", &base, false).await;
+            assert_eq!(status, StatusCode::NOT_FOUND);
+            assert_eq!(body["error"]["message"], "Import not found.");
+        }
+    }
+
+    #[tokio::test]
+    async fn only_starting_an_import_is_keyless() {
+        for area in ["books", "watching"] {
+            for (method, path) in [
+                ("POST", "/uploads"),
+                ("POST", ""),
+                ("DELETE", "/id"),
+                ("PATCH", "/id/rows/4"),
+            ] {
+                let path = format!("/api/v1/{area}/imports{path}");
+                let (status, body) = send(method, &path, false).await;
+                assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{method} {path}");
+                assert_eq!(body["error"]["issues"][0]["path"], "Idempotency-Key");
+                let (status, body) = send(method, &path, true).await;
+                if method == "DELETE" {
+                    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+                } else {
+                    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+                    assert_eq!(body["error"]["issues"][0]["path"], "Content-Type");
+                }
+            }
+            let path = format!("/api/v1/{area}/imports/id/start");
+            let (status, _) = send("POST", &path, false).await;
+            assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        }
+    }
 }

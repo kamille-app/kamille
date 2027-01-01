@@ -8,12 +8,10 @@ use crate::{
     json::{iso_millis, rows},
     pagination::{cursor_issue, invalid, limit, param},
     picture_id,
-    public::{
-        files,
-        social::{feed, profiles},
-    },
+    public::social::{feed, profiles},
 };
 use chrono::{Days, NaiveDate};
+use kamille_platform::files;
 
 fn nonempty(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
@@ -223,7 +221,7 @@ pub(super) async fn read(
     for row in workouts.iter().chain(&updates) {
         let mut post = project(row, viewer).ok_or_else(unavailable)?;
         if post["type"] == "book" {
-            files::book_cover(&signer, viewer, &mut post["content"]).await
+            files::book_cover(signer.0.as_ref(), viewer, &mut post["content"]).await
         }
         items.push(post)
     }

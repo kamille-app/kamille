@@ -12,6 +12,7 @@ use axum::{
 };
 use bullmq::{Queue, job_scheduler::RepeatOptions, types::JobState};
 use chrono::Datelike;
+use kamille_platform::files;
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     sync::Mutex,
@@ -292,7 +293,7 @@ impl check_ins::Plans for NoPlans {
     }
 }
 struct NoFiles;
-impl storage::Store for NoFiles {
+impl files::Store for NoFiles {
     async fn cover(&self, _: &str) -> Option<(Value, Vec<u8>)> {
         panic!("no book has a cover")
     }
@@ -305,7 +306,7 @@ impl storage::Store for NoFiles {
     async fn erase(&self, _: &str) -> bool {
         panic!("no file is deleted")
     }
-    async fn copy(&self, _: &str, _: &str) -> Result<storage::Copies, storage::MoveFailure> {
+    async fn copy(&self, _: &str, _: &str) -> Result<files::Copies, files::MoveFailure> {
         panic!("no file is moved")
     }
 }
