@@ -1,7 +1,7 @@
 //! HTTP replies and errors in the shapes the web and mobile clients expect.
 use crate::{
     contract::{Contract, Repeat},
-    database::is_busy,
+    database::{is_busy, waited_for},
 };
 use axum::{
     Json,
@@ -72,6 +72,7 @@ impl ApiError {
         let code = error.as_database_error().and_then(|e| e.code());
         tracing::error!(
             sql_state = code.as_deref().unwrap_or("unavailable"),
+            waited_for = waited_for(&error),
             "database read failed"
         );
     }

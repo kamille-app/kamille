@@ -297,6 +297,14 @@ async fn connected(
     check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
+/// For a page that also works without a session, when the check of one failed.
+fn unchecked(e: CheckError, otherwise: crate::ApiError) -> crate::ApiError {
+    match e {
+        CheckError::Busy => crate::ApiError::Busy(Contract::Web, Repeat::Safe),
+        _ => otherwise,
+    }
+}
+
 struct Principal<const APP: bool> {
     session: Session,
     cookies: HeaderMap,

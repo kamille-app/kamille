@@ -28,9 +28,9 @@ pub(super) fn handles(name: &str) -> bool {
 fn unavailable() -> Value {
     refused("Could not process this nutrition request. Check the date and fields.")
 }
-/// Every change here has a `clientRequestId` or an upload that is attached only
-/// once, and another reservation for a photo does no harm. So a tool that the
-/// database kept waiting can run again.
+/// For a step before anything is saved, and for a photo: it is attached only
+/// once, and another reservation for one does no harm. What is read after a
+/// change is saved never fails the tool, see `seen`.
 fn lost(e: sqlx::Error) -> Value {
     match state(&e).as_deref() {
         Some(BUSY) => Repeat::Safe.tool(),
@@ -43,6 +43,14 @@ fn unread(e: impl IntoResponse, otherwise: fn() -> Value) -> Value {
         Some(_) => Repeat::Safe.tool(),
         None => otherwise(),
     }
+}
+/// What was read to show beside a change that is saved. The assistant would
+/// repeat a change that is answered with an error, so a failure is only left out.
+fn seen(read: Result<Value>) -> Option<Value> {
+    if read.is_err() {
+        tracing::warn!("a saved change could not be read again");
+    }
+    read.ok()
 }
 fn id(v: &Value) -> Result<Uuid> {
     v.as_str()
