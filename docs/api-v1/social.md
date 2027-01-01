@@ -84,8 +84,8 @@ rules of its own: show what arrives.
   **another person's picture stops working after 10 to 20 minutes**, so that it ends
   soon after they hide or change it; the account's own and a book cover's after 3 days.
   See [what the app does with them](#what-the-app-does-with-picture-addresses). `null`
-  means there is no picture, it is not shown to this account, or storage did not
-  answer. `avatarUrl` is a small square picture, 64 pixels wide today. A profile also
+  means there is no picture, it is not shown to this account, storage did not
+  answer, or this API is read-only. `avatarUrl` is a small square picture, 64 pixels wide today. A profile also
   has `largeAvatarUrl`, 256 pixels wide. A picture that was uploaded smaller, or comes
   from Google, can have another size.
 
