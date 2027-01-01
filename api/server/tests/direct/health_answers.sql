@@ -121,6 +121,8 @@ SELECT ('b5'||e.person||'30000-0000-4000-8000-0000000000'||to_char(e.n,'FM00')):
  (1,'health-full',10,'2025-02-03 12:00',NULL,'kamille',NULL,false,'2025-02-03 12:00'),
  (1,'health-full',11,'2025-02-20 12:00','Full later','kamille',NULL,false,'2025-02-20 12:00'),
  (1,'health-full',12,'2024-12-20 12:00',NULL,'whoop','whoop',false,'2024-12-20 12:00'),
+ -- An import on the day of a weight that the person wrote down, which comes before it.
+ (1,'health-full',13,'2025-01-12 10:00',NULL,'whoop','whoop',false,'2025-01-12 13:00'),
  (2,'health-ended',1,'2025-01-10 12:00',NULL,NULL,'hevy',false,'2025-01-10 12:00'),
  (4,'health-friend',1,'2025-01-11 12:00','Friend in pounds','kamille',NULL,false,'2025-01-11 12:00'),
  (4,'health-friend',2,'2025-01-18 12:00',NULL,'kamille',NULL,false,'2025-01-18 12:00'),
@@ -134,7 +136,7 @@ SELECT ('b5'||m.person||'40000-0000-4000-8000-00000000'||to_char(m.entry,'FM00')
  (1,5,1,2,'Waist','length',82.55,'cm'),(1,5,2,1,'Body fat','custom',18.75,'%'),(1,6,1,1,'Height','length',180.00,'cm'),(1,6,2,2,'Max heart rate','custom',190.00,'bpm'),
  (1,7,2,1,'Chest','length',100.05,'cm'),(1,7,1,1,'Hips','length',99.25,'cm'),(1,8,1,1,'Weight','weight',10.00,'kg'),(1,9,1,1,'Ärmel','length',60.00,'cm'),
  (1,9,2,2,'Zeh','length',5.00,'cm'),(1,9,3,3,'Arm','length',35.15,'cm'),(1,9,4,4,'waist','length',81.00,'cm'),(1,10,1,1,'Weight','weight',78.00,'kg'),(1,10,2,2,'Lean mass','weight',60.00,'kg'),
- (1,11,1,1,'Weight','weight',77.25,'kg'),(1,12,1,1,'Weight','weight',85.00,'kg'),(2,1,1,1,'Weight','weight',66.66,'kg'),
+ (1,11,1,1,'Weight','weight',77.25,'kg'),(1,12,1,1,'Weight','weight',85.00,'kg'),(1,13,1,1,'Weight','weight',95.00,'kg'),(2,1,1,1,'Weight','weight',66.66,'kg'),
  (4,1,1,1,'Weight','weight',70.25,'kg'),(4,1,2,2,'Waist','length',76.20,'cm'),(4,1,3,3,'Mood','custom',7.25,'of 10'),(4,2,1,1,'Weight','weight',70.00,'kg'),(5,1,1,1,'Weight','weight',55.55,'kg')
 ) m(person,entry,n,at,name,kind,value,unit);
 INSERT INTO public.fitness_progress_photos(id,entry_id,file_id,order_index,created_at) VALUES
