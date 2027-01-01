@@ -193,10 +193,6 @@ fn writer_connections(value: Result<String, env::VarError>) -> Result<u32, &'sta
     .ok_or("KAMILLE_API_WRITER_CONNECTIONS must be a number from 1 to 100")
 }
 
-/// How long a busy database may take to let the writer in when the API starts.
-/// A request waits less.
-const WRITER_START: Duration = Duration::from_secs(10);
-
 async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str> {
     let options = PgConnectOptions::from_str(url)
         .map_err(|_| "invalid writer URL")?
@@ -204,16 +200,12 @@ async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str
         // Mobile idempotency locks use a five-second deadline in both stacks.
         .options([("timezone", "UTC"), ("statement_timeout", "5300")])
         .disable_statement_logging();
-    let first = PgPoolOptions::new()
-        .max_connections(1)
-        .acquire_timeout(WRITER_START)
-        .connect_with(options.clone())
+    if !database::first_login("writer", &options, async |db| writer_db::ready(db).await)
         .await
-        .map_err(|_| "writer unavailable")?;
-    if !writer_db::ready(&first).await {
+        .ok_or("writer unavailable")?
+    {
         return Err("unsafe writer permissions or unavailable schema");
     }
-    first.close().await;
     Ok(PgPoolOptions::new()
         .max_connections(connections)
         .acquire_timeout(Duration::from_millis(500))
@@ -257,15 +249,16 @@ async fn main() -> Result<(), &'static str> {
                 ("default_transaction_read_only", "on"),
             ])
             .disable_statement_logging();
+    if !database::first_login("reader", &options, async |db| database::ready(db).await)
+        .await
+        .ok_or("database unavailable")?
+    {
+        return Err("database reader permissions or schema unavailable");
+    }
     let pool = PgPoolOptions::new()
         .max_connections(3)
         .acquire_timeout(Duration::from_secs(2))
-        .connect_with(options)
-        .await
-        .map_err(|_| "database unavailable")?;
-    if !database::ready(&pool).await {
-        return Err("database reader permissions or schema unavailable");
-    }
+        .connect_lazy_with(options);
     let identity = kamille_api::identity::public_identity().await?;
     let writer = if writer_paused(env::var("KAMILLE_API_WRITER_PAUSED"))? {
         None

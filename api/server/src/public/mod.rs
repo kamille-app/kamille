@@ -272,7 +272,7 @@ async fn connected(
     let check = async {
         if let Some(writer) = &writer {
             let mut tx = database::until(writer, deadline).await?;
-            let ready = crate::writer_db::ready(&mut *tx).await;
+            let ready = crate::writer_db::ready(&mut *tx).await?;
             drop(tx);
             if !ready {
                 return Ok(false);
@@ -292,7 +292,7 @@ async fn connected(
             }
         }
         let mut tx = database::until(&pool, deadline).await?;
-        Ok::<_, sqlx::Error>(database::ready(&mut *tx).await)
+        database::ready(&mut *tx).await
     };
     check.await.unwrap_or(false) && identity.available(deadline).await
 }

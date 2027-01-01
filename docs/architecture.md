@@ -344,12 +344,17 @@ a new name.
 2. Add its handler where [jobs/mod.rs](../api/server/src/jobs/mod.rs) compares job names.
    For other jobs, also add the name to `record_problem`, or its failures are recorded as `unknown`.
 3. To start it from a request, store the work to do through an SQL function and pick it up in a pump.
-4. Describe it in [background jobs](rust-jobs.md) and test it in the
-   [queue rehearsal](../scripts/queue-maintenance.sh).
+4. Add it to the list of jobs at the end of
+   [schedules.rs](../api/server/src/jobs/schedules.rs). `cargo test` fails without it.
+5. Describe it in [background jobs](rust-jobs.md) and give it a turn in
+   [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
+   [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
+   fails when one has no handler or did not run. An outside service has a local stand-in
+   there: wrap its address in `service`.
 
-The rehearsal compares the installed schedules with the registry. A job without a
-handler fails only when it runs. **Do not simply edit an existing schedule.** The API
-refuses to start if Redis has another definition under the same ID.
+The rehearsal compares the installed schedules with the registry. **Do not simply edit
+an existing schedule.** The API refuses to start if Redis has another definition under the
+same ID.
 
 ### A setting
 
