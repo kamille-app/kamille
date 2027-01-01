@@ -3,9 +3,13 @@
 //! the matching and the adding. Every title is in the local catalogue, so
 //! nothing is looked up: https requests have a closed port as their proxy.
 use super::*;
-use crate::public::{AppSession, app_books, app_watching, files::FIXTURE};
+use crate::public::{AppSession, app_books, app_imports, app_watching};
 use axum::body::{Body, to_bytes};
-use kamille_api::jobs::{self, catalogue::Catalogue, check_ins::Plans};
+use kamille_api::jobs::{self, check_ins::Plans};
+use kamille_platform::{
+    catalogue::{Catalogue, enabled},
+    files::FIXTURE,
+};
 use sqlx::postgres::PgConnectOptions;
 use std::{io::Write, time::Duration};
 use tower::ServiceExt;
@@ -57,11 +61,12 @@ impl Client {
         let reader = db("km_imports_reader").await;
         Self(
             super::super::routes()
+                .merge(app_imports::routes())
                 .merge(app_books::routes())
                 .merge(app_watching::routes())
                 .layer(Extension(reader.clone()))
                 .layer(Extension(Writer(Some(db("km_imports_writer").await))))
-                .layer(Extension(Catalogue::rehearsal(db("km_imports_jobs").await)))
+                .layer(Extension(Catalogue::new(db("km_imports_jobs").await)))
                 .layer(Extension(User { id: user.into() }))
                 .layer(Extension(AppSession::for_tests()))
                 .with_state(reader),
@@ -185,7 +190,7 @@ async fn imports_from_start_to_finish() {
         &setting("KM_IMPORTS_WORKER_URL"),
         &setting("KM_IMPORTS_REDIS_URL"),
         false,
-        crate::public::FileStore,
+        kamille_platform::files::FileStore,
         NoPlans,
     )
     .await

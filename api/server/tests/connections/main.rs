@@ -1,9 +1,12 @@
-//! Syncing and disconnecting every service except Google Calendar, with the
+//! Connecting, syncing and disconnecting every service except Google Calendar, with the
 //! program, the workers and the database logins of a complete installation. One
 //! local server answers for the services. Every other request ends at a proxy that
-//! counts it. `api/parity/ci.sh` prepares the empty database.
+//! counts it. `api/parity/ci.sh` prepares the empty database. The pictures of the phone app
+//! are in `uploads.rs`, because they need the same program.
 #![cfg(feature = "queue-rehearsal")]
+mod callbacks;
 mod site;
+mod uploads;
 use serde_json::{Value, json};
 use site::{SERVICES, Site, difference};
 use std::time::{Duration, Instant};
@@ -147,6 +150,26 @@ fn promised(who: &str, service: &str) -> (Vec<&'static str>, Vec<String>) {
 async fn a_sync_is_one_job() {
     let site = Site::start(false).await;
     assert_eq!(site.jobs().await, []);
+    // GitHub sends a person here after they chose repositories for its app.
+    let setup = "GET /api/integrations/github/setup?installation_id=1&setup_action=install";
+    for who in ["new", "web"] {
+        assert_eq!(site.jobs().await, [], "{who} has no connection");
+        let (status, headers, _) = site.ask(who, setup).await;
+        assert_eq!(status, 302);
+        assert_eq!(headers["location"], "/dashboard/productivity?tab=github");
+    }
+    let asked = site.jobs().await;
+    let [(who, service, reason, _)] = asked.as_slice() else {
+        panic!("{asked:?}")
+    };
+    assert_eq!([who, service, reason], ["web", "github", "setup"]);
+    site.ask("web", setup).await;
+    assert_eq!(site.jobs().await, asked, "the same once more");
+    assert_eq!(site.ask("nobody", setup).await.0, 401);
+    sqlx::query("DELETE FROM public.kamille_api_sync_jobs")
+        .execute(&site.owner)
+        .await
+        .unwrap();
     for service in SERVICES {
         let route = format!("POST /api/integrations/{service}/sync");
         assert_eq!(site.ask("nobody", &route).await.0, 401, "{service}");
@@ -201,7 +224,8 @@ async fn a_sync_is_one_job() {
 async fn a_disconnect_removes_what_is_promised() {
     let site = Site::start(true).await;
     let mut before = site.rows().await;
-    for who in ["web", "app"] {
+    for (who, letter) in [("web", 'a'), ("app", 'b')] {
+        let own = [format!("\"{letter}0000000-"), format!("\"{who}\"")];
         for service in SERVICES.into_iter().chain(["apple-health"]) {
             let route = match (who, service) {
                 ("web", "apple-health") => "DELETE /api/integrations/apple-health".into(),
@@ -231,7 +255,7 @@ async fn a_disconnect_removes_what_is_promised() {
             let after = loop {
                 let after = site.rows().await;
                 seen.append(&mut site.outside.take());
-                let changed = difference(who, &before, &after);
+                let changed = difference(&own, &before, &after);
                 if changed == rows && seen == asked {
                     break after;
                 }
@@ -268,9 +292,9 @@ async fn a_disconnect_removes_what_is_promised() {
             ]
         );
     }
-    // Nothing came later, and no request or job is left.
+    // Nothing came later, no request is left and no job failed.
     assert_eq!(site.rows().await, before);
-    let left: i64 = sqlx::query_scalar("SELECT count(*) FROM public.kamille_api_provider_jobs")
+    let left: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM public.kamille_api_provider_jobs)+(SELECT count(*) FROM public.app_problems)")
         .fetch_one(&site.owner)
         .await
         .unwrap();

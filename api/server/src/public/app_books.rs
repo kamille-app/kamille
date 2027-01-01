@@ -1,7 +1,7 @@
-//! Token-client shelf, reading history, Hardcover and Goodreads imports.
+//! The shelf and the reading history of the app, and its connection to Hardcover.
 mod shelf;
 use super::{Contract, Repeat, Writer, contract, effects::AppInput};
-use crate::{User, import_states};
+use crate::User;
 use axum::{
     Extension, Router,
     extract::{MatchedPath, Path, Request},
@@ -10,7 +10,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{MethodFilter, MethodRouter, get, on},
 };
-use kamille_api::jobs::catalogue::Catalogue;
+use kamille_platform::catalogue::{self, Catalogue};
 use serde_json::json;
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -20,18 +20,6 @@ pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .merge(crate::book_connection::routes())
         .route("/api/v1/books/search", get(shelf::search))
-        .route(
-            "/api/v1/books/imports/current",
-            get(import_states::current::<true>),
-        )
-        .route(
-            "/api/v1/books/imports/{id}",
-            get(import_states::detail::<true>),
-        )
-        .route(
-            "/api/v1/books/imports/{id}/rows",
-            get(crate::import_rows::rows::<true>),
-        )
         .route_layer(middleware::from_fn(complete_read))
         .route(
             "/api/v1/books/syncs",
@@ -67,26 +55,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route(
             "/api/v1/books/sync",
             change::<false, false>(M::POST, "books.sync"),
-        )
-        .route(
-            "/api/v1/books/imports/uploads",
-            change::<true, true>(M::POST, "books.upload"),
-        )
-        .route(
-            "/api/v1/books/imports",
-            change::<true, true>(M::POST, "books.createImport"),
-        )
-        .route(
-            "/api/v1/books/imports/{id}/start",
-            change::<false, false>(M::POST, "books.startImport"),
-        )
-        .route(
-            "/api/v1/books/imports/{id}",
-            change::<true, false>(M::DELETE, "books.removeImport"),
-        )
-        .route(
-            "/api/v1/books/imports/{id}/rows/{rowId}",
-            change::<true, true>(M::PATCH, "books.matchRow"),
         )
 }
 
@@ -130,27 +98,20 @@ fn change<const KEY: bool, const BODY: bool>(
               Extension(Writer(writer)): Extension<Writer>,
               Extension(user): Extension<User>,
               Path(params): Path<Params>,
-              catalogue: Option<Extension<Catalogue>>,
+              native: Option<Extension<Catalogue>>,
               input: AppInput<KEY, BODY>| async move {
             let Some(writer) = writer else {
                 return unavailable();
             };
-            if super::app_imports::enabled(action, true) {
-                return super::app_imports::run(
-                    &reader, &writer, &user.id, true, action, &params, input,
-                )
-                .await
-                .unwrap_or_else(|r| r);
-            }
             if action == "books.sync" {
                 use super::app_connections::sync;
                 return sync::run(reader, writer, user, "hardcover", sync::Surface::Books).await;
             }
-            if super::media::imports::enabled(true) && shelf::handles(action) {
-                let Some(Extension(catalogue)) = catalogue else {
+            if catalogue::enabled(true) && shelf::handles(action) {
+                let Some(Extension(native)) = native else {
                     return unavailable();
                 };
-                return shelf::run(&reader, &writer, &user, &catalogue, action, &params, input)
+                return shelf::run(&reader, &writer, &user, &native, action, &params, input)
                     .await
                     .unwrap_or_else(|r| r);
             }
@@ -160,7 +121,7 @@ fn change<const KEY: bool, const BODY: bool>(
     .route_layer(middleware::map_response(
         move |reply: Response| async move {
             // A sync says it itself, because a repeat asks for another one. The rest
-            // has an `Idempotency-Key`, or starts an import that can only start once.
+            // has an `Idempotency-Key`.
             if action == "books.sync" {
                 reply
             } else {
@@ -215,20 +176,14 @@ mod tests {
             ("/syncs?include=unknown", "include"),
             ("/stats?year=1800", "year"),
             ("/statistics?interval=hour", "interval"),
-            ("/imports/bad/rows?state=invalid", "state"),
         ] {
             let (status, body) = send(&app, "GET", path, false).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
             assert_eq!(body["error"]["issues"][0]["path"], field);
         }
-        for (path, message) in [
-            ("/01", "Book not found."),
-            ("/imports/bad", "Import not found."),
-        ] {
-            let (status, body) = send(&app, "GET", path, false).await;
-            assert_eq!(status, StatusCode::NOT_FOUND);
-            assert_eq!(body["error"]["message"], message);
-        }
+        let (status, body) = send(&app, "GET", "/01", false).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body["error"]["message"], "Book not found.");
         let path = format!("/syncs?cursor={}", "A".repeat(84));
         let (status, body) = send(&app, "GET", &path, false).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -236,7 +191,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn shelf_and_import_receipts_are_required_before_dispatch() {
+    async fn shelf_receipts_are_required_before_dispatch() {
         let app = offline().await;
         for (method, path) in [
             ("PUT", "/12/status"),
@@ -246,10 +201,6 @@ mod tests {
             ("POST", "/12/reads"),
             ("PATCH", "/12/reads/read"),
             ("DELETE", "/12/reads/read?version=1"),
-            ("POST", "/imports/uploads"),
-            ("POST", "/imports"),
-            ("DELETE", "/imports/id"),
-            ("PATCH", "/imports/id/rows/4"),
         ] {
             let (status, body) = send(&app, method, path, false).await;
             assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
@@ -262,9 +213,7 @@ mod tests {
                 assert_eq!(body["error"]["issues"][0]["path"], "Content-Type");
             }
         }
-        for path in ["/sync", "/imports/id/start"] {
-            let (status, _) = send(&app, "POST", path, false).await;
-            assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{path}");
-        }
+        let (status, _) = send(&app, "POST", "/sync", false).await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
     }
 }

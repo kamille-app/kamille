@@ -295,7 +295,8 @@ async fn signed_in(person: &Person<'_>) {
         .await
         .unwrap();
     let water = json!({"id":Uuid::new_v4(),"date":DAY,"time":"06:00","volumeMl":250});
-    let (read, change, app, public) = tokio::join!(
+    let start = || person.get(Way::Web, "dashboard/bootstrap");
+    let (read, change, app, public, address, first) = tokio::join!(
         person.get(Way::Web, "tasks/filters").send(),
         person
             .send(Way::Web, Method::POST, "fitness/live", json!({}))
@@ -303,16 +304,24 @@ async fn signed_in(person: &Person<'_>) {
         person
             .send(Way::App, Method::POST, "nutrition/water", water)
             .send(),
-        // This one also works without a session.
+        // These two also work without a session.
         person
             .get(Way::Web, &format!("social/profile/{}", person.id))
             .send(),
+        person
+            .get(Way::Web, &format!("profile/address?id={}", person.id))
+            .send(),
+        // The dashboard asks this one first, and leaves for the sign-in on a 401.
+        start().send(),
     );
     held.rollback().await.unwrap();
     auth.close().await;
-    for reply in [read, change, app, public] {
+    for reply in [read, change, app, public, address, first] {
         come_back(reply.unwrap()).await;
     }
+    assert_eq!(body(start(), 200).await["user"]["id"], person.id);
+    let nobody = person.client.get(format!("{URL}/api/dashboard/bootstrap"));
+    assert_eq!(body(nobody, 401).await, json!({"user":null}));
 }
 
 /// The result of a tool.
@@ -326,6 +335,13 @@ pub async fn tool(person: &Person<'_>, bearer: &str, name: &str, sent: Value) ->
         .json(&sent);
     let mut reply = check(request, 200).await.json::<Value>().await.unwrap();
     reply["result"].take()
+}
+
+/// A tool says that the same call can be sent again.
+pub fn call_again(reply: &Value) {
+    assert_eq!(reply["isError"], true, "{reply}");
+    let text = reply["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("Nothing was wrong"), "{text}");
 }
 
 /// An ID that comes again with other fields may have been meant as a repeat, so

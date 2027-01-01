@@ -1,7 +1,7 @@
 //! Local catalogue queries shared by the read API and native provider lookups.
 use crate::{
     ApiError, User, book_connection::HardcoverContext, database::PREPARE, js_trim,
-    pagination::param, reading::public_cover_base,
+    pagination::param,
 };
 use axum::{
     Extension, Json,
@@ -9,7 +9,12 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use kamille_api::jobs::book_catalogue;
 use kamille_platform::contract::{Contract, Repeat};
+use kamille_platform::{
+    catalogue::{Catalogue, Error, needs_reconnect},
+    files,
+};
 use serde::Serialize;
 use serde_json::json;
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
@@ -60,17 +65,6 @@ struct Hit {
     cover_url: Option<String>,
     pages: Option<i32>,
 }
-/// None without a Hardcover connection.
-pub(crate) async fn needs_reconnect(pool: &PgPool, user_id: &str) -> sqlx::Result<Option<bool>> {
-    sqlx::query_scalar(
-        "SELECT needs_reconnect FROM public.kamille_api_book_connection WHERE user_id=$1",
-    )
-    .bind(user_id)
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await
-}
-
 /// The app always wants Hardcover's own order, which only a request to
 /// Hardcover gives. This answers an account that may not search at all.
 pub(crate) async fn mobile_search(
@@ -157,7 +151,7 @@ async fn cached_books(
     // Filter and rank on indexed columns. Join the restricted view for
     // presentation only, after the catalogue query has selected ten IDs.
     let mut sql = QueryBuilder::<Postgres>::new("WITH cdn AS (SELECT ");
-    sql.push_bind(public_cover_base()).push("::text AS base) SELECT b.hardcover_book_id AS hardcover_id,b.title,b.authors,b.first_publication_year AS year,b.page_count AS pages,
+    sql.push_bind(files::public_base()).push("::text AS base) SELECT b.hardcover_book_id AS hardcover_id,b.title,b.authors,b.first_publication_year AS year,b.page_count AS pages,
  CASE WHEN b.public_cover_key IS NOT NULL AND (SELECT base FROM cdn) IS NOT NULL THEN (SELECT base FROM cdn) || '/' || b.public_cover_key
  WHEN b.public_cover_key IS NOT NULL THEN '/api/files/' || b.cover_file_id::text || '/view'
  WHEN starts_with(b.cover_source_url,'https://') THEN b.cover_source_url END AS cover_url
@@ -186,12 +180,11 @@ async fn cached_books(
 
 pub(crate) async fn provider_books(
     reader: &PgPool,
-    catalogue: &kamille_api::jobs::catalogue::Catalogue,
+    catalogue: &Catalogue,
     user: &str,
     q: &str,
     local_first: bool,
 ) -> Result<Response, ApiError> {
-    use kamille_api::jobs::catalogue::Error;
     let needle = normalize(q);
     let shared = needs_reconnect(reader, user)
         .await
@@ -203,7 +196,11 @@ pub(crate) async fn provider_books(
             .filter(|&c| !space(c) && c != '-')
             .collect::<String>()
             .to_ascii_uppercase();
-        Some(catalogue.editions(&compact).await.unwrap_or_default())
+        Some(
+            book_catalogue::editions(catalogue, &compact)
+                .await
+                .unwrap_or_default(),
+        )
     } else {
         None
     };
@@ -217,7 +214,7 @@ pub(crate) async fn provider_books(
     if local_first && editions.is_some() && !cached.is_empty() {
         return Ok(Json(json!({"source":"local","results":cached})).into_response());
     }
-    match catalogue.search_books(user, q, &needle, shared).await {
+    match book_catalogue::search(catalogue, user, q, &needle, shared).await {
         Ok(mut hits) => {
             let seen: HashSet<_> = hits
                 .iter()

@@ -4,6 +4,7 @@ pub(in crate::public) mod suggestion;
 use super::*;
 use crate::{pagination::param, recipe_reads::direct};
 use axum::extract::Query;
+use kamille_platform::files;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
@@ -65,14 +66,15 @@ async fn image(
 ) -> Result<Response, ApiError> {
     let id = parse_uuid(&raw).ok_or_else(|| ApiError::not_found("File not found"))?;
     let (file, owner) = direct::image(&pool, &user.id, id).await?;
-    super::super::files::redirect(
-        &writer,
-        &owner,
+    let variant = param(&params, "variant");
+    let link = files::link(
+        writer.0.as_ref(),
+        Some(&owner),
         file,
-        param(&params, "variant"),
+        variant,
         owner != user.id,
-    )
-    .await
+    );
+    link.await?.redirect()
 }
 
 const MISSING: &str = "Recipe not found";

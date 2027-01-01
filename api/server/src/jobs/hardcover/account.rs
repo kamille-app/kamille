@@ -1,8 +1,8 @@
 //! Keep the row lock through refresh. Hardcover invalidates a token family
 //! if a spent refresh token is presented again.
 use super::text;
-use crate::{integration_key::Key, jobs::catalogue::Error};
-use kamille_platform::{outside, settings};
+use crate::integration_key::Key;
+use kamille_platform::{catalogue::Error, outside, settings};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};

@@ -510,29 +510,46 @@ impl Run<'_> {
             pass["cleared"] = json!(false);
             self.save(None).await?;
         }
-        loop {
+        // The first page deletes what is stored, so all pages are saved at once:
+        // nobody sees a part of the history, and days that did not change are
+        // not counted. The request limit of a run bounds what is held here.
+        let mut held: Option<Page> = None;
+        let end = loop {
             let pass = &self.cursor["privateCommits"];
             let after = pass["historyAfter"].clone();
             let first = pass["cleared"] != true;
             if !first && after.is_null() {
-                break;
+                break Ok(());
             }
             let vars = json!({"id":self.cursor["viewerNodeId"],"owner":owner,"name":name,"since":since,"until":until,"after":after});
             let data = match self.graph(include_str!("repo_history.graphql"), vars).await {
-                Err(Error::Refused) => break,
-                v => v?,
+                Ok(data) => data,
+                Err(Error::Refused) => break Ok(()),
+                Err(error) => break Err(error),
             };
-            let Some(page) = Page::private(&data, id, from, now, all, first)? else {
-                break;
+            let page = match Page::private(&data, id, from, now, all, first) {
+                Ok(Some(page)) => page,
+                Ok(None) => break Ok(()),
+                Err(error) => break Err(error),
             };
             if !after.is_null() && after == page.after {
-                return Err(Error::Failed);
+                break Err(Error::Failed);
             }
             self.cursor["privateCommits"]["historyAfter"] = page.after.clone();
             self.cursor["privateCommits"]["cleared"] = json!(true);
-            self.save(Some(page)).await?;
+            match &mut held {
+                Some(held) => held.extend(page),
+                None => held = Some(page),
+            }
+        };
+        // A run that stops here keeps its pages and its place, or a repository
+        // with more pages than a run may ask for would never get done. Until
+        // the next run its totals are too low, and the days on the remaining
+        // pages are then counted as new.
+        if held.is_some() {
+            self.save(held).await?;
         }
-        Ok(())
+        end
     }
 
     async fn run(&mut self) -> Result<()> {

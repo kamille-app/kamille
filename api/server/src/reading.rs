@@ -1,7 +1,7 @@
 //! Owner-only web shelf reads. Set S3_PUBLIC_BASE_URL to the web service's
 //! public CDN base, or leave it unset on both to use /api/files/{id}/view.
 //! No storage credentials or requests to Hardcover are required.
-use std::{collections::HashMap, env};
+use std::collections::HashMap;
 
 use axum::{
     Extension, Json, Router,
@@ -17,6 +17,7 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, parse_uuid};
+use kamille_platform::files;
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -93,16 +94,6 @@ pub(crate) struct Detail {
     entry: Entry,
 }
 
-pub(crate) fn public_cover_base() -> Option<String> {
-    let mut base = env::var("S3_PUBLIC_BASE_URL")
-        .ok()
-        .filter(|s| !s.is_empty())?;
-    if base.ends_with('/') {
-        base.pop();
-    }
-    Some(base)
-}
-
 // Batch the sessions separately so each book and its potentially long review
 // or notes travels over the database connection only once.
 async fn load(
@@ -138,7 +129,7 @@ async fn load(
     .bind(user_id)
     .bind(status)
     .bind(id)
-    .bind(public_cover_base())
+    .bind(files::public_base())
     .persistent(*crate::database::PREPARE)
     .fetch_all(pool)
     .await?;

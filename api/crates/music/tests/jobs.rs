@@ -14,7 +14,7 @@ use chrono::{DateTime, Duration, Utc};
 use kamille_platform::integration_key::Key;
 use regex::{Captures, Regex};
 use serde_json::{Map, Value, json};
-use sqlx::{PgPool, Row, postgres::PgPoolOptions};
+use sqlx::{ConnectOptions, Connection, PgConnection, PgPool, Row, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap},
     env,
@@ -46,6 +46,8 @@ const TABLES: [&str; 17] = [
 #[derive(Clone, Copy, Debug)]
 enum Job {
     Poll,
+    /// A poll while another process works on the account of the twin.
+    PollBeside,
     /// A sync that the person asked for.
     Drain,
     Link,
@@ -81,8 +83,10 @@ enum Reply {
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(&'static str, Value),
+    /// Another process works on the account for a moment, longer than one step waits.
+    Beside(Value),
 }
-use Reply::{Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
+use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -269,6 +273,15 @@ const TWIN: &str = "INSERT INTO \"user\"(id,name,email,created_at,updated_at) VA
     INSERT INTO spotify_feed_settings SELECT (jsonb_populate_record(s,jsonb_build_object('account_id',twin.id))).* FROM spotify_feed_settings s,twin;
     INSERT INTO integration_credentials SELECT (jsonb_populate_record(s,jsonb_build_object('id',gen_random_uuid(),'account_id',twin.id))).* FROM integration_credentials s,twin;
     DROP TABLE twin";
+/// What `kamille_worker_spotify_link` changes for somebody who was connected before. The two
+/// tokens change places, so that the new ones differ from the old ones.
+const CONNECTED: &str = "UPDATE integration_credentials SET id=gen_random_uuid(),
+      access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv,
+      refresh_token_enc=access_token_enc,refresh_token_iv=access_token_iv,
+      expires_at=(now() AT TIME ZONE 'UTC')+interval '1 hour',
+      created_at=now() AT TIME ZONE 'UTC',updated_at=now() AT TIME ZONE 'UTC';
+    DELETE FROM integration_sync_runs;
+    UPDATE integration_sync_state SET last_status=NULL,last_error=NULL,last_full_sync_at=NULL";
 /// Everything that is kept for some time is past it. A person asks for a sync, too.
 const ALL_EXPIRED: &str = "DO $$ DECLARE name text; BEGIN FOR name IN SELECT table_name FROM information_schema.columns
       WHERE table_schema='public' AND table_name LIKE 'spotify_%' AND column_name='expires_at' LOOP
@@ -551,6 +564,15 @@ const SCENARIOS: &[Scenario] = &[
         answer: small,
     },
     Scenario {
+        name: "two accounts, of which one is busy in the database",
+        setup: TWIN,
+        jobs: &[(Job::PollBeside, ""), (Job::PollBeside, FULL_AGAIN)],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" if ask.job == 0 => Some(Status(500)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "what was kept has expired, and nobody removed it yet",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, ALL_EXPIRED), (Job::Drain, ALL_EXPIRED)],
@@ -559,12 +581,21 @@ const SCENARIOS: &[Scenario] = &[
     Scenario {
         name: "access that another process renews at the same time",
         setup: EXPIRED,
-        jobs: &[(Job::Poll, "")],
-        answer: |ask| match ask.path {
-            "/token" => Some(Meanwhile(
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/token", 0) => Some(Meanwhile(
                 "UPDATE integration_credentials SET access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv",
                 json!({"access_token":"late","refresh_token":"lost","expires_in":3600}),
             )),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a new refresh token that cannot be saved at once",
+        setup: EXPIRED,
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/token" => Some(Beside(json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
             _ => small(ask),
         },
     },
@@ -574,6 +605,15 @@ const SCENARIOS: &[Scenario] = &[
         jobs: &[(Job::Poll, ""), (Job::Poll, "")],
         answer: |ask| match (ask.path, ask.job) {
             ("/me/tracks", 0) => Some(Meanwhile("DELETE FROM integration_sync_runs", json!({"items":[]}))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a person who connects again in the middle of a run, and has other access then",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, "")],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/tracks", 0) => Some(Meanwhile(CONNECTED, json!({"items":[]}))),
             _ => small(ask),
         },
     },
@@ -674,6 +714,15 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
+        Beside(data) => {
+            let other = "SELECT FROM integration_accounts FOR UPDATE";
+            let other = hold(&owner, other).await;
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+                other.close().await.unwrap();
+            });
+            axum::Json(data).into_response()
+        }
         Meanwhile(sql, data) => {
             sqlx::raw_sql(sql).execute(&owner).await.unwrap();
             axum::Json(data).into_response()
@@ -784,6 +833,15 @@ async fn rows(
     lines
 }
 
+/// Another process that keeps what this SQL locks, until its connection ends.
+async fn hold(owner: &PgPool, sql: &'static str) -> PgConnection {
+    let mut other = owner.connect_options().connect().await.unwrap();
+    for sql in ["BEGIN", sql] {
+        sqlx::query(sql).execute(&mut other).await.unwrap();
+    }
+    other
+}
+
 /// A ticket of the website, as it asks the worker to connect an account.
 async fn ticket(owner: &PgPool, code: &str) {
     let id = uuid::Uuid::new_v4();
@@ -864,6 +922,13 @@ async fn play(
         }
         let result = match job {
             Job::Poll => kamille_music::poll(worker).await,
+            Job::PollBeside => {
+                let other = "SELECT FROM integration_accounts WHERE user_id='twin' FOR UPDATE";
+                let other = hold(owner, other).await;
+                let result = kamille_music::poll(worker).await;
+                other.close().await.unwrap();
+                result
+            }
             Job::Drain => kamille_music::drain(worker).await.map(Value::from),
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };

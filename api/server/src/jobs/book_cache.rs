@@ -1,17 +1,12 @@
 //! Save an already fetched catalogue page. No provider requests, account
 //! identifiers, reading history, or credentials belong in this job.
 use chrono::DateTime;
+use kamille_shared::json::integer;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 fn text(v: &Value) -> Option<&str> {
     v.as_str().map(str::trim).filter(|v| !v.is_empty())
-}
-
-pub(super) fn integer(v: &Value) -> Option<i64> {
-    v.as_f64()
-        .filter(|f| f.fract() == 0. && f.abs() <= 9_007_199_254_740_991.)
-        .map(|f| f as i64)
 }
 
 pub(super) fn facts(row: &Value) -> Option<Value> {

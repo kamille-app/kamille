@@ -19,51 +19,12 @@ use crate::{
     pagination::{invalid, is_timestamp, param},
     parse_uuid, picture_id,
 };
+use kamille_platform::posters::Posters;
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/watching/diary", get(diary))
         .route("/api/v1/watching/diary/{id}", get(entry))
-}
-
-pub(crate) struct Posters {
-    prefix: String,
-}
-
-impl Posters {
-    pub(crate) async fn load(pool: &PgPool) -> Result<Self, ApiError> {
-        let config: Option<(String, sqlx::types::Json<Vec<String>>)> =
-            sqlx::query_as("SELECT secure_base_url, poster_sizes FROM tmdb_configuration LIMIT 1")
-                .persistent(*crate::database::PREPARE)
-                .fetch_optional(pool)
-                .await
-                .map_err(ApiError::mobile)?;
-        let Some((base, sizes)) = config else {
-            return Ok(Self {
-                prefix: "https://image.tmdb.org/t/p/w342".into(),
-            });
-        };
-        Ok(Self::new(base, &sizes))
-    }
-
-    pub(crate) fn new(mut base: String, sizes: &[String]) -> Self {
-        let size = ["w342", "w185", "original"]
-            .into_iter()
-            .find(|size| sizes.iter().any(|s| s == size))
-            .or_else(|| sizes.last().map(String::as_str))
-            .unwrap_or("w342");
-        if !base.ends_with('/') {
-            base.push('/');
-        }
-        base.push_str(size);
-        Self { prefix: base }
-    }
-
-    pub(crate) fn url(&self, path: Option<&str>) -> Option<String> {
-        let path = path.filter(|path| !path.is_empty())?;
-        let slash = if path.starts_with('/') { "" } else { "/" };
-        Some(format!("{}{slash}{path}", self.prefix))
-    }
 }
 
 // The log foreign key alone does not enforce ownership of the shelf entry.
@@ -149,7 +110,7 @@ pub(crate) async fn entry(
     let Some(row) = row else {
         return Ok(missing());
     };
-    Ok(Json(row.present(&Posters::load(&pool).await?)).into_response())
+    Ok(Json(row.present(&Posters::load(&pool).await.map_err(ApiError::mobile)?)).into_response())
 }
 
 fn encode(parts: &[String]) -> String {
@@ -310,7 +271,7 @@ async fn diary(
         .map_err(ApiError::mobile)?;
     let next_cursor = (rows.len() > page.limit).then(|| encode(&rows[page.limit - 1].keys));
     rows.truncate(page.limit);
-    let posters = Posters::load(&pool).await?;
+    let posters = Posters::load(&pool).await.map_err(ApiError::mobile)?;
     let items: Vec<_> = rows.iter().map(|row| row.present(&posters)).collect();
     Ok(Json(json!({"items":items, "nextCursor":next_cursor})).into_response())
 }

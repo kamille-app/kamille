@@ -16,11 +16,15 @@ queue-rehearsal = []
 
 [dependencies]
 kamille-shared = { workspace = true }
+aws-credential-types = "1"
+aws-sigv4 = "1.7.2"
 axum = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
 hex = { workspace = true }
 hickory-resolver = { workspace = true }
+image = { workspace = true }
+ipnet = { workspace = true }
 reqwest = { workspace = true }
 ring = { workspace = true }
 sea-orm = { workspace = true }
@@ -28,10 +32,12 @@ sea-query-binder = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 sqlx = { workspace = true }
-tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
 tracing = { workspace = true }
 unicode-normalization = { workspace = true }
+url = { workspace = true }
 uuid = { workspace = true }
+webp = { version = "0.3", default-features = false }
 
 [dev-dependencies]
 # The name server that the mail tests start.

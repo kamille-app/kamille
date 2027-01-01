@@ -26,6 +26,8 @@ pub(crate) async fn claim_link(db: &PgPool) -> Result<Option<Ticket>> {
     typed(scalar(sql).fetch_one(db).await?)
 }
 /// Connect the person, or say why that did not work.
+/// The answer is `false` when the attempt is already over. This is the last step of the
+/// job, so there is nothing else to do then.
 pub(crate) async fn finish_link(db: &PgPool, ticket: Uuid, answer: Value) -> Result<()> {
     command("SELECT public.kamille_worker_spotify_link($1,$2)")
         .bind(ticket)

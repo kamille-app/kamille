@@ -1,6 +1,9 @@
 use super::*;
-use crate::public::{files, picture_changes, uploads};
-use chrono::{DateTime, SecondsFormat, Utc};
+use crate::public::picture_changes;
+use kamille_platform::{
+    reply::{CHECKING, held},
+    uploads,
+};
 
 fn expired() -> Response {
     problem(
@@ -70,9 +73,9 @@ pub(super) async fn reserve(
     let (Some(pool), Some((key, hash))) = (writer, input.receipt) else {
         return unavailable();
     };
-    let data = match upload_data(&input.fields, "profile", "picture") {
+    let data = match uploads::request(&input.fields, "profile", "picture") {
         Ok(v) => v,
-        Err(e) => return e,
+        Err(unfit) => return unfit.into(),
     };
     let mime = data["contentType"].as_str().unwrap().to_string();
     let size = data["sizeBytes"].as_u64().unwrap();
@@ -87,80 +90,12 @@ pub(super) async fn reserve(
         Ok(r) => r,
         Err(r) => return r,
     };
-    upload_response(&receipt, &mime, size)
-}
-
-pub(in crate::public) fn upload_data(
-    fields: &Map<String, Value>,
-    category: &str,
-    name: &str,
-) -> Result<Value, Response> {
-    let Some(mime) = fields
-        .get("contentType")
-        .and_then(Value::as_str)
-        .map(|s| js_trim(s).to_ascii_lowercase())
-        .filter(|s| {
-            matches!(
-                s.as_str(),
-                "image/png" | "image/jpeg" | "image/gif" | "image/webp"
-            )
-        })
-    else {
-        return Err(invalid(
-            true,
-            "contentType",
-            "Expected a JPEG, PNG, GIF or WebP picture.",
-        ));
-    };
-    let max = std::env::var("MAX_UPLOAD_MB")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .filter(|n| *n > 0)
-        .unwrap_or(10)
-        .min(10);
-    let Some(size) = fields
-        .get("sizeBytes")
-        .and_then(Value::as_u64)
-        .filter(|n| (1..=max * 1048576).contains(n))
-    else {
-        return Err(invalid(true, "sizeBytes", "Invalid picture size."));
-    };
-    let Ok(mut data) = files::location() else {
-        return Err(unavailable());
-    };
-    data["category"] = json!(category);
-    data["filename"] = json!(name);
-    data["slug"] = json!(name);
-    data["contentType"] = json!(mime);
-    data["sizeBytes"] = json!(size);
-    Ok(data)
-}
-
-pub(in crate::public) fn upload_response(receipt: &Value, mime: &str, size: u64) -> Response {
-    let (Some(at), Some(object), Some(id)) = (
-        receipt["created"].as_i64(),
-        receipt["key"].as_str(),
-        receipt["result"]["id"].as_str(),
-    ) else {
-        return unavailable();
-    };
-    let Ok(url) = files::presign_put_at(object, mime, size, (at / 1000) as u64, 600) else {
-        return unavailable();
-    };
-    let time = |ms| {
-        DateTime::<Utc>::from_timestamp_millis(at + ms)
-            .map(|d| d.to_rfc3339_opts(SecondsFormat::Millis, true))
-    };
-    let reply = json!({"id":id,"putUrl":url,"headers":{"Content-Type":mime},"putExpiresAt":time(600000),"useBefore":time(3600000)});
-    writes::replay(
-        (StatusCode::CREATED, Json(reply)).into_response(),
-        receipt["replayed"] == true,
-    )
+    uploads::signed_put(&receipt, &mime, size).map_or_else(unavailable, IntoResponse::into_response)
 }
 
 fn refused(e: ApiError) -> Response {
     match e {
-        e if uploads::held(&e) => problem(StatusCode::CONFLICT, "in_progress", uploads::CHECKING),
+        e if held(&e) => problem(StatusCode::CONFLICT, "in_progress", CHECKING),
         ApiError::Web(StatusCode::NOT_FOUND, _) => problem(
             StatusCode::CONFLICT,
             "not_uploaded",
@@ -223,7 +158,7 @@ pub(super) async fn change<const BODY: bool>(
                 return Contract::App.limited(wait);
             }
             if let Err(e) = uploads::verify(pool, &user, id).await {
-                return refused(e);
+                return refused(e.into());
             }
         }
         let snapshot = match picture_changes::prepared(pool, &user.id, id, show).await {

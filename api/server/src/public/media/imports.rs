@@ -104,7 +104,7 @@ async fn write(
         ("start", data)
     };
     let name = format!("{prefix}-{action}");
-    let result = if action == "start" && enabled(books) {
+    let result = if action == "start" && catalogue::enabled(books) {
         let upload_id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         staged::start(
             pool.clone(),
@@ -115,33 +115,22 @@ async fn write(
             d["fileName"].as_str().map(String::from),
         )
         .await?
-    } else if !books && action == "match" && enabled(false) {
+    } else if !books && action == "match" && catalogue::enabled(false) {
         preview::page(&reader, pool, &user.id, &name, d).await?
-    } else if enabled(books)
+    } else if catalogue::enabled(books)
         && (matches!(action, "discard" | "confirm") || (books && action == "match"))
     {
         let id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         let data = match action {
             "match" => json!({"rowNumber":d["row"],"hardcoverBookId":d["hardcoverBookId"]}),
-            "confirm" if books => json!({"catalog":context().catalog}),
+            "confirm" if books => json!({"catalog":settings::hardcover_catalog().is_some()}),
             _ => json!({}),
         };
         command(&reader, pool, &user.id, &name, id, data).await?
     } else {
-        jobs::run(pool, &user.id, &name, d).await?
+        media_jobs::run(pool, &user.id, &name, d).await?
     };
     Ok(Json(result).into_response())
-}
-
-pub(in crate::public) fn enabled(books: bool) -> bool {
-    std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
-        && std::env::var(if books {
-            "KAMILLE_RUST_BOOK_IMPORTS"
-        } else {
-            "KAMILLE_RUST_LETTERBOXD"
-        })
-        .as_deref()
-            == Ok("1")
 }
 
 /// The refusal to remove a film import has one code for "running" and "done".
@@ -235,8 +224,8 @@ async fn upload(
         return Err(ApiError::Web(StatusCode::BAD_REQUEST, msg).into_response());
     }
     if books
-        && !context().catalog
-        && catalog_search::needs_reconnect(reader, user)
+        && settings::hardcover_catalog().is_none()
+        && catalogue::needs_reconnect(reader, user)
             .await
             .map_err(database)?
             != Some(false)

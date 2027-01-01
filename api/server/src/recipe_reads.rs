@@ -768,12 +768,15 @@ pub(crate) mod direct {
             false,
         )
         .await
-        .map_err(|_| ApiError::Mobile)?;
+        .map_err(|e| match e {
+            ApiError::Waited(_) => ApiError::Waited(None),
+            _ => ApiError::Mobile,
+        })?;
         let mut avatars = std::collections::HashMap::new();
         for (owner, url) in urls {
             avatars.insert(
                 owner,
-                crate::public::app_nutrition::recipe_avatar(writer, viewer, &url).await,
+                kamille_platform::files::avatar(writer.0.as_ref(), viewer, &url).await,
             );
         }
         for (item, d) in rows {

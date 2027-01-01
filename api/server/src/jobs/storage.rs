@@ -1,35 +1,11 @@
 //! Move hidden pictures before removing deleted objects. The database owns
 //! address selection and records destinations before any bytes leave the API.
 use chrono::NaiveDateTime;
+use kamille_platform::files::{Copies, MoveFailure, Store};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::{future::Future, time::Duration};
+use std::time::Duration;
 use uuid::Uuid;
-
-pub struct Copies {
-    pub mime: &'static str,
-    pub sizes: [i64; 3],
-}
-pub enum MoveFailure {
-    Retry,
-    Unreadable,
-}
-pub trait Store: Send + Sync + 'static {
-    fn cover(&self, url: &str) -> impl Future<Output = Option<(Value, Vec<u8>)>> + Send;
-    fn upload_cover(
-        &self,
-        key: &str,
-        mime: &str,
-        bytes: Vec<u8>,
-    ) -> impl Future<Output = Option<Value>> + Send;
-    fn bucket(&self) -> Option<String>;
-    fn erase(&self, key: &str) -> impl Future<Output = bool> + Send;
-    fn copy(
-        &self,
-        source: &str,
-        next: &str,
-    ) -> impl Future<Output = Result<Copies, MoveFailure>> + Send;
-}
 
 async fn finish_moves(
     db: &PgPool,

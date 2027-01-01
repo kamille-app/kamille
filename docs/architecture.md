@@ -44,7 +44,7 @@ but so far only music has moved into its own.
 | [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature that has not moved yet. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates](../api/crates) | One crate for each feature, such as [music](../api/crates/music/src/lib.rs): its routes, queries and jobs. The first lines of `lib.rs` say what it holds, and whether it is still empty. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and the reads that many features share: time zones, settings and connected services. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and what many features share: time zones, settings, connected services, files, and the catalogue of books, films and shows. |
 
 Most features are still files in `api/server/src`.
 
@@ -162,9 +162,11 @@ it is a 500 and is logged.
 
 Tasks, food, recipes, workouts, music, books, films and shows with their imports, social pages,
 notifications, the account, uploads, weather, and the dashboard's week with its goals do this, and
-so do the session check and the access check of the assistants. The other features still answer 500
-in most places. They follow one by one, most of them when they move to [their own
-crate](#where-it-is-going). A crate has one function for it in `inbound`, and a test that asks every
+so do the session check and the access check of the assistants. Connections, the calendar, and the
+pages that give an assistant access still answer 500 in most places. They follow, most of them when
+they move to [their own crate](#where-it-is-going). [A
+test](../api/server/src/public/busy_reads.rs) asks every GET behind the sign-in and lists the ones
+that do not say it yet. A crate has one function for it in `inbound`, and a test that asks every
 route without a database, as in [music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository
@@ -216,7 +218,7 @@ Each client is next to the code that uses it. There is no common client yet.
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
-| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
+| Recipes from any website. People enter the address, so [fetch.rs](../api/crates/platform/src/fetch.rs) refuses private networks. The covers of books come through it too. | the same file |
 | Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
 | Ending an old Apple sign-in when an account is deleted | [legacy_apple.rs](../api/server/src/identity/legacy_apple.rs) |
@@ -245,12 +247,13 @@ A process that did not run this check cannot send. Settings are in
 
 ### Files and storage
 
-Start with [public/files.rs](../api/server/src/public/files.rs). Photos and imports are
+Start with [files.rs](../api/crates/platform/src/files.rs) in `platform`. Photos and imports are
 in S3 storage. The database knows who owns a file and who may see it. The API checks
 that, then gives the browser a signed address that works for a limited time. Browsers
 upload and download with such an address, not through the API. Shared pictures can have the
-bucket's public address instead. The API reads an upload to check and resize it. Resizing is in
-[pictures.rs](../api/server/src/public/pictures.rs) and deletion in
+bucket's public address instead. The API reads an upload to check and resize it. The checks
+are in [uploads.rs](../api/crates/platform/src/uploads.rs), resizing in
+[pictures.rs](../api/crates/platform/src/pictures.rs) and deletion in
 [jobs/storage.rs](../api/server/src/jobs/storage.rs). See
 [storage origin](origins.md#storage-origin).
 
@@ -291,14 +294,15 @@ Each gets the same parts, for example in `api/crates/music/src/`.
 | --- | --- | --- |
 | `core/` | Types and rules. No I/O, so tests need no database. | Any framework, `kamille-platform`, the other parts, the clock |
 | `outbound/` | What the feature calls: the database and outside services. It returns the types of `core` and the `Error` of `platform`. | HTTP types, `inbound`, `service` |
-| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
+| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service, a module of `platform` that has one. Of SQLx only `PgPool`. |
 | `service.rs` | What `api/server` calls as a library, such as for the dashboard or an assistant tool. | The same as `inbound`, and also HTTP types and `inbound` |
 
-- **Typed data crosses from `outbound` to `core`.** What an SQL function answers becomes a
-  type in `outbound`. From there on JSON is only written, and nobody reads a value back out
-  of it by the name of its key. `core` may write it: the form of an answer is a rule too,
-  and a test without a database can compare it whole. A handler or `service.rs` puts the
-  parts together.
+- **Typed data crosses from `outbound` to `core`.** `outbound` turns what SQL answers into
+  a type. The type is in `core` if a rule or a job uses it, and in `outbound` if nobody
+  else sees it. From there on JSON is only written, and nobody reads a value back out of it
+  by the name of its key. `core` may write it: the form of an answer is a rule too, and a
+  test without a database can compare it whole. A handler or `service.rs` puts the parts
+  together.
 - **The caller passes the time.** `core` takes `now` as an argument. Read the clock after
   the slow reads, right before the call.
 - **Queries go through [database.rs](../api/crates/platform/src/database.rs)** in
@@ -357,6 +361,17 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
      switches, and the jobs that connect and disconnect them. A feature may change only its own
      services. `SERVICES` in the layer check lists them.
+   - [files.rs](../api/crates/platform/src/files.rs) and
+     [uploads.rs](../api/crates/platform/src/uploads.rs): the address of a file that an account
+     may see, and what it sends. What they do with a file by its key asks nobody who may see
+     it. `BY_KEY` in the layer check lists which crate may name which of these functions: one
+     whose SQL function checks the account and then gives it the key. Only the server erases
+     and copies the files of every feature.
+   - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
+   - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
+     Hardcover and TMDB say. What is asked there belongs to books and to watching.
+   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
+     request waits for
 
    Three features still name `user_preferences`, so two of them will need an exception:
    - Nutrition reads it inside the queries for the day, the water, the plan and the
@@ -562,6 +577,7 @@ sees only those.
 | --- | --- |
 | A Rust dependency | Run [rust-notices.py](../scripts/rust-notices.py). CI compares the notices. |
 | A file that signs uploads | Update the [web test](../web/src/lib/files/staged-upload.guard.test.ts) that lists those files. |
+| A crate that works on files by their key | Add it to `BY_KEY` in [crate-layers.py](../scripts/crate-layers.py). |
 | A renamed Rust or SQL file | Run the web tests too. Some of them read files in `api/`. |
 | A document or a file that one links to | Run `python3 scripts/doc-links.py`. |
 
@@ -587,9 +603,12 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 [tests/public_api.rs](../api/server/tests/public_api.rs), the sign-in tests and the database
 tests of every feature crate. In [tests/connections/](../api/server/tests/connections/main.rs)
 it starts the program with its workers on a database of its own and lets a local stand-in
-answer for the connected services. That test compares the whole database before and after a
-disconnect with what the privacy page promises. It also compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
-second takes away one right, index or trigger at a time and expects `/readyz` to answer 503.
+answer for the connected services. It connects each of them the way a browser does, and
+compares the whole database before and after a disconnect with what the privacy page
+promises. It also sends a profile picture and a progress photo the way the phone app does, to
+a stand-in for the storage, and opens what the app then shows. It also compares parsers in Rust with those in the web app, in the tests named
+`matches_spa`. The second takes away one right, index or trigger at a time and expects
+`/readyz` to answer 503.
 
 ### Run one alone
 
@@ -754,7 +773,7 @@ stored file shows what changes.
 | A trait in front of the service, what it can be asked for, and the errors that the job tells apart | `core/`, as in [spotify.rs](../api/crates/music/src/core/spotify.rs) |
 | What to keep of an answer, what comes next, what the run reports | `core/`. Time and encryption come as arguments. Here the fields of the service have their names: which of them count is a rule. |
 | The client, the addresses, and what each status means | `outbound/`, as in [spotify.rs](../api/crates/music/src/outbound/spotify.rs) |
-| The types of the SQL answers, all in one file | `core/`, as in [answers.rs](../api/crates/music/src/core/answers.rs), because rules need them |
+| The types of the SQL answers, all in one file | `core/`, as in [answers.rs](../api/crates/music/src/core/answers.rs), because the rules and the job use them |
 | The SQL functions | `outbound/`, as in [worker.rs](../api/crates/music/src/outbound/worker.rs) |
 | The order of the steps, the pauses and the time limit | `inbound/jobs/`. A test with the trait and a paused clock needs no service and no database. |
 
@@ -765,8 +784,22 @@ for routes:
 | --- | --- |
 | `jsonb`, which can be `NULL` | `scalar` with `Option<Value>`, then `serde_json::from_value` into a struct |
 | `SETOF uuid` | `scalar` and `fetch_all` |
-| Something that the job does not use, such as a `boolean` | `command` |
+| `boolean` | `scalar` with `bool`, and look at it. `command` only if `false` changes nothing for the job, see below. |
 | `jsonb`, of which only `NULL` matters | Like the first, into `IgnoredAny` from `serde`. Never `command`. |
+
+**Read the SQL before you ignore a `boolean`.** The type does not show what `false` means, so
+look at each `RETURN` of the function:
+
+- After `IF NOT FOUND`, or when a lease or a file does not match, `false` means that the turn is
+  lost or nothing was saved. Most are of this kind, such as `kamille_worker_move_finish` and
+  `kamille_worker_cover_save`. The job has to read it, so that it stops or counts a failure.
+  `command` would report work that was never saved.
+- `command` is right only if the job would do the same after `true` and after `false`.
+  `kamille_worker_spotify_link` is such a case: `false` means that the attempt to connect is
+  over, and the job has nothing left to do either way. Say so next to the call.
+
+If a `RETURN` can also be `NULL`, use `Option<bool>`. The same goes for every other type: if
+`false` or `NULL` tells the job something, it has to be read.
 
 **A step that answers `NULL` has saved nothing**, because the run is over or the person has
 connected again. So every step checks the answer, even if it needs nothing from it. `command`

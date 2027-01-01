@@ -203,7 +203,9 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    /// It is saved already. Whatever else is odd, the run has to end and not stay open.
+    /// The run is saved before its answer is read, and stays open if that fails. So these
+    /// fields may be missing or `null`, and the cursor may be anything. Without a `run`, or
+    /// with another field of the wrong type, it still fails.
     #[test]
     fn a_run_starts_with_little() {
         let run = Uuid::from_u128(1);

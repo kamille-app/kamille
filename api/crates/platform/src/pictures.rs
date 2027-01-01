@@ -1,7 +1,5 @@
 //! Decode from untrusted bytes on a bounded blocking worker. Only pixels cross
 //! into the new WebP. Metadata, filenames and original chunks never do.
-use crate::ApiError;
-use axum::http::StatusCode;
 use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits, imageops::FilterType};
 use std::io::Cursor;
 use tokio::sync::Semaphore;
@@ -9,35 +7,33 @@ use tokio::sync::Semaphore;
 static JOBS: Semaphore = Semaphore::const_new(5);
 static RUNNING: Semaphore = Semaphore::const_new(1);
 
-fn busy() -> ApiError {
-    ApiError::Web(StatusCode::SERVICE_UNAVAILABLE, "Image processing busy")
-}
-fn unreadable() -> ApiError {
-    ApiError::Web(StatusCode::BAD_REQUEST, "The image could not be read.")
+#[derive(Debug)]
+pub enum Error {
+    /// Too many pictures at once.
+    Busy,
+    Unreadable,
+    TooManyPixels,
 }
 
-pub(super) async fn webp_with_size(
-    bytes: Vec<u8>,
-    max_side: u32,
-) -> Result<(Vec<u8>, u32, u32), ApiError> {
-    let waiting = JOBS.try_acquire().map_err(|_| busy())?;
-    let running = RUNNING.acquire().await.map_err(|_| busy())?;
+pub async fn webp_with_size(bytes: Vec<u8>, max_side: u32) -> Result<(Vec<u8>, u32, u32), Error> {
+    let waiting = JOBS.try_acquire().map_err(|_| Error::Busy)?;
+    let running = RUNNING.acquire().await.map_err(|_| Error::Busy)?;
     tokio::task::spawn_blocking(move || {
         let _held = (waiting, running);
         encode(&bytes, max_side)
     })
     .await
-    .map_err(|_| busy())?
+    .map_err(|_| Error::Busy)?
 }
 
-fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), ApiError> {
-    let format = image::guess_format(bytes).map_err(|_| unreadable())?;
+fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), Error> {
+    let format = image::guess_format(bytes).map_err(|_| Error::Unreadable)?;
     if !matches!(
         format,
         ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif
     ) || !(1..=2048).contains(&max_side)
     {
-        return Err(unreadable());
+        return Err(Error::Unreadable);
     }
     let mut limits = Limits::default();
     limits.max_image_width = Some(16384);
@@ -45,7 +41,7 @@ fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), ApiError> 
     limits.max_alloc = Some(208 * 1024 * 1024);
     let mut reader = ImageReader::with_format(Cursor::new(bytes), format);
     reader.limits(limits);
-    let mut decoder = reader.into_decoder().map_err(|_| unreadable())?;
+    let mut decoder = reader.into_decoder().map_err(|_| Error::Unreadable)?;
     let (w, h) = decoder.dimensions();
     let max_pixels = std::env::var("IMG_MAX_DECODE_PIXELS")
         .ok()
@@ -57,13 +53,10 @@ fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), ApiError> 
         || u64::from(w) * u64::from(h) > max_pixels
         || decoder.total_bytes() > 160_000_000
     {
-        return Err(ApiError::Web(
-            StatusCode::BAD_REQUEST,
-            "The image has too many pixels.",
-        ));
+        return Err(Error::TooManyPixels);
     }
-    let orientation = decoder.orientation().map_err(|_| unreadable())?;
-    let mut photo = DynamicImage::from_decoder(decoder).map_err(|_| unreadable())?;
+    let orientation = decoder.orientation().map_err(|_| Error::Unreadable)?;
+    let mut photo = DynamicImage::from_decoder(decoder).map_err(|_| Error::Unreadable)?;
     if w.max(h) > max_side {
         photo = photo.resize(max_side, max_side, FilterType::Triangle);
     }
@@ -72,12 +65,12 @@ fn encode(bytes: &[u8], max_side: u32) -> Result<(Vec<u8>, u32, u32), ApiError> 
     webp::Encoder::from_rgba(&pixels, pixels.width(), pixels.height())
         .encode_simple(false, 85.)
         .map(|b| (b.to_vec(), pixels.width(), pixels.height()))
-        .map_err(|_| unreadable())
+        .map_err(|_| Error::Unreadable)
 }
 
 // Preserve frame data, timing and loop count. Drop comments, arbitrary
 // application extensions, text and bytes following the trailer.
-pub(super) fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
     if !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
         return None;
     }
@@ -140,6 +133,44 @@ pub(super) fn clean_gif(bytes: &[u8]) -> Option<Vec<u8>> {
     frames.then_some(result)
 }
 
+// A WebP made from pixels must not be lossy-encoded again when hiding it.
+// Reject a metadata chunk, inconsistent lengths, or any trailing bytes.
+fn pixels_only(bytes: &[u8]) -> bool {
+    if bytes.get(..4) != Some(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
+        return false;
+    }
+    let length = |i: usize| u32::from_le_bytes(bytes[i..i + 4].try_into().unwrap()) as usize;
+    if length(4) != bytes.len() - 8 {
+        return false;
+    }
+    let mut at = 12;
+    let mut frame = false;
+    while at + 8 <= bytes.len() {
+        match &bytes[at..at + 4] {
+            b"VP8 " | b"VP8L" => frame = true,
+            b"VP8X" | b"ALPH" => {}
+            _ => return false,
+        }
+        let size = length(at + 4);
+        at += 8 + size + (size % 2);
+    }
+    at == bytes.len() && frame
+}
+
+/// A picture with nothing but its pixels, the ending of its type, and whether it was so
+/// already.
+pub async fn clean_bytes(raw: Vec<u8>) -> Result<(Vec<u8>, &'static str, bool), Error> {
+    if raw.starts_with(b"GIF87a") || raw.starts_with(b"GIF89a") {
+        let stripped = clean_gif(&raw).ok_or(Error::Unreadable)?;
+        let unchanged = stripped == raw;
+        Ok((stripped, "gif", unchanged))
+    } else if pixels_only(&raw) {
+        Ok((raw, "webp", true))
+    } else {
+        Ok((webp_with_size(raw, 2048).await?.0, "webp", false))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,5 +201,20 @@ mod tests {
         let decoded = image::load_from_memory(&clean).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (6, 4));
         assert!(webp_with_size(b"wrong".to_vec(), 6).await.is_err());
+    }
+    #[tokio::test]
+    async fn webp_bounds_and_unknown_chunks_require_reencoding() {
+        let mut raw = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgb8(16, 16)
+            .write_to(&mut raw, image::ImageFormat::Png)
+            .unwrap();
+        let (mut bytes, _, _) = webp_with_size(raw.into_inner(), 16).await.ok().unwrap();
+        assert!(pixels_only(&bytes));
+        assert!(!pixels_only(&bytes[..bytes.len() - 1]));
+        bytes.extend_from_slice(b"EXIF\x04\x00\x00\x00test");
+        assert!(!pixels_only(&bytes));
+        let size = (bytes.len() - 8) as u32;
+        bytes[4..8].copy_from_slice(&size.to_le_bytes());
+        assert!(!pixels_only(&bytes));
     }
 }
