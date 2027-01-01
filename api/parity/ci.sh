@@ -241,16 +241,23 @@ for file in api/server/tests/direct/*_answers.*; do
 done
 # The ignored tests of every crate beside the server. Those in a module `database` run
 # here, before the API changes a row of the fixtures. Any other one has to be in the queue
-# rehearsal. So no crate can have a test that nothing runs.
+# rehearsal, and so does every one in the folder `tests` of a crate, with `--test FILE`.
+# So no crate can have a test that nothing runs.
 for folder in api/crates/*/; do
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
   ignored=$("${clean[@]}" "$feature_test" --ignored --list | sed -n 's/: test$//p')
-  marked=$( { grep -rE '^[[:space:]]*#\[ignore' "$folder" --include='*.rs' || true; } | wc -l)
+  marked=$( { grep -rE '^[[:space:]]*#\[ignore' "${folder}src" --include='*.rs' || true; } | wc -l)
   if (( $(grep -c . <<<"$ignored") != marked )); then
     echo "kamille-$crate marks $((marked)) tests with #[ignore], but its library has: $ignored" >&2
     exit 1
   fi
+  outside=$( { grep -rhA9 -E '^[[:space:]]*#\[ignore' "${folder}tests" --include='*.rs' 2>/dev/null || true; } |
+    awk '/^ *#\[ignore/ { marked = 1 } marked && match($0, /fn [a-z0-9_]+/) { print substr($0, RSTART + 3, RLENGTH - 3); marked = 0 }')
+  for name in $outside; do
+    grep -qE "fixture-test\.sh kamille-$crate $name .*--test [a-z]" scripts/queue-maintenance.sh ||
+      { echo "No script runs $name in the folder tests of kamille-$crate." >&2; exit 1; }
+  done
   for name in $ignored; do
     [[ ::$name == *::database::* ]] ||
       grep -qF "fixture-test.sh kamille-$crate ${name##*::} " scripts/queue-maintenance.sh ||

@@ -14,7 +14,7 @@ pub(in crate::public) async fn page(
         Some(
             Posters::load(reader)
                 .await
-                .map_err(IntoResponse::into_response)?,
+                .map_err(|e| e.repeat(Repeat::Safe).into_response())?,
         )
     } else {
         None

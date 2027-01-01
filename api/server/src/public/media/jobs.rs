@@ -46,7 +46,10 @@ pub(super) async fn run(
                 .persistent(*PREPARE)
                 .fetch_one(pool)
                 .await
-                .map_err(database)?
+                // The job is queued, so a repeat would queue it again. With the switches
+                // of compose.yaml nothing gets here. Without them another program has
+                // to take the job: no worker in this repository does.
+                .map_err(|e| saved(ApiError::database(e, "Failed to update media")))?
         else {
             continue;
         };
@@ -69,6 +72,17 @@ pub(super) async fn run(
         return Err(response);
     }
     Err(unavailable())
+}
+
+/// A job that only stores something in the catalogue. It can be asked for again.
+pub(super) async fn fetch(
+    pool: &PgPool,
+    user: &str,
+    action: &str,
+    payload: Value,
+) -> Result<Value, Response> {
+    let reply = run(pool, user, action, payload).await;
+    reply.map_err(|r| Contract::Web.repeat(r, Repeat::Safe))
 }
 
 fn query(uri: &Uri) -> Result<(&'static str, Value), Response> {

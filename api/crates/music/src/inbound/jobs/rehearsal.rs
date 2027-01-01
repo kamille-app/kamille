@@ -47,18 +47,12 @@ async fn spotify_round_trip() {
  }});
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
-    let api = Provider {
-        client: Client::builder().no_proxy().build().unwrap(),
-        token_url: format!("{base}/token"),
-        base,
-        id: "test".into(),
-        secret: "test".into(),
-        key: Key::parse("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap(),
-    };
+    let api = Api::at(&base);
+    let key = Key::parse("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=").unwrap();
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     for _ in 0..2 {
         assert_eq!(
-            run(&db, &api).await.unwrap(),
+            sync_all(&db, &api, &key).await.unwrap(),
             json!({"checked":1,"failed":0})
         )
     }

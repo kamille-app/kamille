@@ -113,9 +113,7 @@ pub(crate) async fn cached_title(
     if refresh && !allow_stale {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let images = web_watching::Images::load(&pool)
-        .await
-        .map_err(|_| ApiError::Web(StatusCode::INTERNAL_SERVER_ERROR, "Failed to load title"))?;
+    let images = web_watching::Images::load(&pool).await?;
     let images = if allow_stale && images.is_none() {
         Some(web_watching::Images::for_catalogue(&pool).await?)
     } else {
