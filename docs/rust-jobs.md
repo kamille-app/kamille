@@ -27,19 +27,42 @@ The API runs the job workers and the scheduler in its own process. There is no s
 
 ## Queue layout
 
-The [registry](../api/server/src/jobs/registry.json) lists 34 jobs, including up to 21 UTC schedules and 13 event jobs. The [scheduler](../api/server/src/jobs/schedules.rs) checks existing schedule definitions and gives `kamille` global concurrency one. The API does not start if a stored schedule differs from its definition. With `KAMILLE_STANDALONE=1` it also does not start while `kamille-maintenance` holds pending work or schedules, because nothing reads that queue in this mode. The same applies to `kamille-push` with `KAMILLE_RUST_PUSH=0`.
+The [registry](../api/server/src/jobs/registry.json) lists every job. Those without a schedule, in UTC, start from a request or from another job. The [scheduler](../api/server/src/jobs/schedules.rs) checks existing schedule definitions and gives `kamille` global concurrency one. The API does not start if a stored schedule differs from its definition. With `KAMILLE_STANDALONE=1` it also does not start while `kamille-maintenance` holds pending work or schedules, because nothing reads that queue in this mode. The same applies to `kamille-push` with `KAMILLE_RUST_PUSH=0`.
 
-| Queue              | Scheduled jobs                                                                 | Enqueued jobs                                                                                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kamille`          | 19 schedules below                                                             | `hevy-export`, `todoist-push`, `github-sync`, `hardcover-covers`, `hardcover-push`, `hardcover-catalog`, `goodreads-match`, `goodreads-import`, `letterboxd-match`, `letterboxd-import`, `check-in-alert` |
-| `kamille-push`     | None                                                                           | `push-alert`, `push-badge`                                                                                                                                                                                |
-| `kamille-pictures` | `food-pictures` at seconds 10 and 40 each minute when enabled                  | None                                                                                                                                                                                                      |
-| `kamille-media`    | `media-catalog-warm` at second 23 each minute when any daily limit is positive | None                                                                                                                                                                                                      |
+| Queue              | Jobs                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `kamille`          | Every job that is not in another row. The schedules are below                                                           |
+| `kamille-push`     | `push-alert` and `push-badge`, without a schedule                                                                        |
+| `kamille-pictures` | `food-pictures` at seconds 10 and 40 each minute when enabled                                                            |
+| `kamille-media`    | `media-catalog-warm` at second 23 each minute when any daily limit is positive                                           |
 
-- Provider polls run at these minutes of each hour. `spotify-poll` 00/30, `hevy-poll` 10/40, `strava-poll` 05, `todoist-poll` 02/17/32/47, `hardcover-poll` 07/22/37/52, `whoop-poll` 20/50, `google-calendar-poll` 03/18/33/48 and `github-poll` 27. Several also finish disconnects or erasures.
-- `summary-emails`, `check-in-notify` and `weather-finalize` run hourly at minutes 00, 13 and 26 respectively. Summaries and check-ins are due from 07:00 in the person's time zone, also across daylight saving changes. The summary scheduler ID is `summary-emails-dispatch`.
-- `storage-erasure` runs every ten minutes starting at minute 04 and also finishes file moves. `apple-health-erasure` runs every minute.
-- Daily jobs are `spotify-cleanup` 03:17, `notification-prune` 04:23, `sync-run-prune` 04:29, `idempotency-key-prune` 04:35, `tmdb-catalog-refresh` 04:41 and `expired-row-prune` 04:47. These jobs also clean up uploads, unused OAuth clients, the task sync log, abandoned imports and the Redis job history.
+The schedules by feature, in UTC. Minutes are those of each hour. Several polls also finish disconnects or erasures. Add a job to the entry of its feature.
+
+- **Server**: `summary-emails` hourly at minute 00. `storage-erasure` every ten minutes from minute 04, which also finishes file moves. Daily `notification-prune` 04:23, `sync-run-prune` 04:29, `idempotency-key-prune` 04:35 and `expired-row-prune` 04:47. These also clean up uploads, unused OAuth clients, the task sync log and the Redis job history.
+
+- **Music**: `spotify-poll` at 00/30. `spotify-cleanup` daily at 03:17.
+
+- **Connections**: none.
+
+- **Books**: `hardcover-poll` at 07/22/37/52.
+
+- **Watching**: `tmdb-catalog-refresh` daily at 04:41. It also cleans up abandoned imports.
+
+- **Imports**: none. They start from a request.
+
+- **Social**: none.
+
+- **Health**: `google-calendar-poll` at 03/18/33/48. `whoop-poll` at 20/50. `weather-finalize` at 26. `apple-health-erasure` every minute.
+
+- **Fitness**: `hevy-poll` at 10/40. `strava-poll` at 05.
+
+- **Nutrition**: `check-in-notify` at 13.
+
+- **Productivity**: `todoist-poll` at 02/17/32/47. `github-poll` at 27.
+
+- **Identity**: none.
+
+Summaries and check-ins are due from 07:00 in the person's time zone, also across daylight saving changes. The summary scheduler ID is `summary-emails-dispatch`.
 
 ## Delivery and recovery
 
@@ -49,7 +72,7 @@ The [registry](../api/server/src/jobs/registry.json) lists 34 jobs, including up
 
 ## Providers and maintenance
 
-The [maintenance consumer](../api/server/src/jobs/mod.rs) runs the nineteen scheduled jobs in [maintenance.json](../api/server/src/jobs/maintenance.json). These cover Spotify expiry, sync runs and unused OAuth clients, expired rows and Redis history, idempotency and task logs, notifications and abandoned uploads, Apple Health erasure, storage cleanup, weekly nutrition reminders, Google Calendar sync, hourly GitHub polling, summary emails, Hardcover, Hevy, Strava, Todoist and WHOOP sync, daily TMDB maintenance and weather finalization.
+The [maintenance consumer](../api/server/src/jobs/mod.rs) runs the scheduled jobs of the queue `kamille`. These cover Spotify expiry, sync runs and unused OAuth clients, expired rows and Redis history, idempotency and task logs, notifications and abandoned uploads, Apple Health erasure, storage cleanup, weekly nutrition reminders, Google Calendar sync, hourly GitHub polling, summary emails, Hardcover, Hevy, Strava, Todoist and WHOOP sync, daily TMDB maintenance and weather finalization.
 
 ### Connections and sync
 

@@ -43,9 +43,6 @@ pub(super) async fn change(
             "Spotify is not connected.",
         )),
         Ok(_) => read(State(pool), Extension(user)).await,
-        Err(error) => Err(ApiError::database(
-            error,
-            "Failed to update Spotify sharing",
-        )),
+        Err(error) => Err(failed(error, "Failed to update Spotify sharing")),
     }
 }

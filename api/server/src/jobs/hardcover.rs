@@ -4,6 +4,7 @@ pub(super) mod account;
 pub(super) mod imports;
 pub(super) mod interactive;
 pub(super) mod library;
+use kamille_platform::outside;
 use reqwest::{Client, header::HeaderMap};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -223,7 +224,7 @@ async fn fetch(ticket: &Value, token: &str, out: &mut Outcome) -> Option<()> {
         .build()
         .ok()?;
     let mut reply = client
-        .post("https://api.hardcover.app/v1/graphql")
+        .post(outside::service("https://api.hardcover.app/v1/graphql"))
         .bearer_auth(token)
         .header("accept", "application/json")
         .json(&request(ticket)?)

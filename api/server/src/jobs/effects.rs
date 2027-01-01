@@ -312,11 +312,14 @@ impl Pump {
                         _ => 3,
                     }] += 1;
                     let target = if (job.kind == "github-sync" && super::github::enabled())
+                        // books
                         || (job.kind == "hardcover-push" && super::hardcover::library::enabled())
+                        // productivity
                         || (matches!(
                             job.kind.as_str(),
                             "todoist-hook" | "todoist-open" | "todoist-push"
                         ) && super::todoist::enabled())
+                        // fitness
                         || (job.kind == "hevy" && super::hevy::enabled())
                     {
                         &native
@@ -483,6 +486,7 @@ impl Pump {
             let q = q.clone();
             async move {
                 let books = super::hardcover::imports::enabled();
+                // The import of films may move with watching.
                 let films = super::tmdb::letterboxd::enabled();
                 if !books && !films {
                     return Ok(false);

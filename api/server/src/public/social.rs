@@ -7,7 +7,7 @@ mod reports;
 pub(super) use reports::app_report;
 mod spotify;
 mod writes;
-use super::{Contract, Writer, input::Input};
+use super::{Contract, Repeat, Writer, input::Input};
 use crate::{
     ApiError, User, comment_reads, database::PREPARE, feed_comments, friends, people_search,
     social_reads,

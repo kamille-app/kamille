@@ -6,6 +6,7 @@ mod payload;
 use crate::integration_key::Key;
 use bullmq::types::{BackoffStrategy, RemoveOnFinish};
 use chrono::{DateTime, Utc};
+use kamille_platform::outside;
 use reqwest::Method;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -319,7 +320,7 @@ pub(super) async fn run(db: &PgPool, q: &bullmq::Queue, data: &Value) -> bullmq:
     let mut work = Export {
         db,
         client: &client,
-        base: super::service("https://api.hevyapp.com"),
+        base: outside::service("https://api.hevyapp.com"),
         activity,
         ticket: Uuid::new_v4(),
         row: json!({"user":actor}),

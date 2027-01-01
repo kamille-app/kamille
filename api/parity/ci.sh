@@ -151,7 +151,9 @@ auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f
 "${owner[@]}" -f api/server/tests/direct/task_limits.sql
 "${owner[@]}" -f api/server/tests/direct/sharing.sql
 "${owner[@]}" -f api/server/tests/direct/music.sql
-"${owner[@]}" -f api/server/tests/direct/music_answers.sql
+for file in api/server/tests/direct/*_answers.sql; do
+  "${owner[@]}" -f "$file"
+done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
@@ -190,7 +192,7 @@ SQL
 # Compile once, before the time-sensitive fixtures. Execute only artifacts
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
-cargo test --locked --manifest-path api/Cargo.toml -p kamille-api -p kamille-music --features queue-rehearsal \
+cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
   --bin kamille-api --lib --test public_api --test native_auth \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
@@ -205,7 +207,6 @@ test_binary() {
 public_test=$(test_binary public_api)
 identity_test=$(test_binary native_auth)
 library_test=$(test_binary kamille_api)
-music_test=$(test_binary kamille_music)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
 cp api/target/debug/kamille-api "$scratch/kamille-api"
@@ -232,16 +233,34 @@ require_test "$parser_test" public::media::imports::csv::tests::library_csv_matc
 require_test "$parser_test" public::media::imports::letterboxd::tests::letterboxd_matches_spa
 require_test "$parser_test" public::app_tasks::quick::quick_add_preview_matches_spa
 require_test "$parser_test" public::app_tasks::quick::repeat::recurrence_matches_spa
-for name in plays_have_one_order_and_every_page_continues_it \
-  playlists_keep_the_order_of_the_library_and_their_empty_values a_connection_says_its_status_and_switches \
-  errors_and_prepared_statements_are_those_of_sqlx; do
-  require_test "$music_test" "outbound::reads::database::$name"
-done
 scripts/ran-tests.sh "${clean[@]}" "$parser_test" --ignored matches_spa
-# Before the API runs, so that the rows are those of the fixture.
-for prepared in on off; do
-  scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
-    DATABASE_PREPARED_STATEMENTS=$prepared "$music_test" --ignored outbound::reads::database
+# Each feature with stored answers has a test that compares them.
+for file in api/server/tests/direct/*_answers.*; do
+  name=$(basename "${file%_answers.*}")
+  require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
+done
+# The ignored tests of every crate beside the server. Those in a module `database` run
+# here, before the API changes a row of the fixtures. Any other one has to be in the queue
+# rehearsal. So no crate can have a test that nothing runs.
+for folder in api/crates/*/; do
+  crate=$(basename "$folder")
+  feature_test=$(test_binary "kamille_$crate")
+  ignored=$("${clean[@]}" "$feature_test" --ignored --list | sed -n 's/: test$//p')
+  marked=$( { grep -rE '^[[:space:]]*#\[ignore' "$folder" --include='*.rs' || true; } | wc -l)
+  if (( $(grep -c . <<<"$ignored") != marked )); then
+    echo "kamille-$crate marks $((marked)) tests with #[ignore], but its library has: $ignored" >&2
+    exit 1
+  fi
+  for name in $ignored; do
+    [[ ::$name == *::database::* ]] ||
+      grep -qF "fixture-test.sh kamille-$crate ${name##*::} " scripts/queue-maintenance.sh ||
+      { echo "No script runs $name of kamille-$crate. Move it into a module named database." >&2; exit 1; }
+  done
+  [[ $'\n'$ignored == *[$'\n':]database::* ]] || continue
+  for prepared in on off; do
+    scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \
+      DATABASE_PREPARED_STATEMENTS=$prepared "$feature_test" --ignored database::
+  done
 done
 "${clean[@]}" bun --no-env-file api/parity/connector-schema.ts
 # Redis is private to this invocation. Never use a caller-supplied server.

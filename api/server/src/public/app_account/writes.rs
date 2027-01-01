@@ -151,7 +151,8 @@ pub(super) async fn summary(
             value["isAvailable"] = json!(*AVAILABLE);
             Json(value).into_response()
         }
-        _ => unavailable(),
+        Ok(_) => unavailable(),
+        Err(e) => unread(ApiError::mobile(e)),
     }
 }
 
@@ -232,7 +233,8 @@ pub(super) async fn device<const BODY: bool>(
     let remove = action == "remove";
     let replayed = match commit(&writer, query, if remove { 204 } else { 200 }).await {
         Ok(value) => value,
-        Err(response) => return response,
+        // The key makes a repeat do nothing twice.
+        Err(response) => return Contract::App.repeat(response, Repeat::Safe),
     };
     let response = if remove {
         StatusCode::NO_CONTENT.into_response()

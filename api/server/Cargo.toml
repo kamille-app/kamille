@@ -8,10 +8,33 @@ license = "AGPL-3.0-only"
 
 [features]
 # Only scripts/queue-maintenance.sh prepares the isolated worker database.
-queue-rehearsal = ["kamille-music/queue-rehearsal"]
+queue-rehearsal = [
+  "kamille-books/queue-rehearsal",
+  "kamille-connections/queue-rehearsal",
+  "kamille-fitness/queue-rehearsal",
+  "kamille-health/queue-rehearsal",
+  "kamille-identity/queue-rehearsal",
+  "kamille-imports/queue-rehearsal",
+  "kamille-music/queue-rehearsal",
+  "kamille-nutrition/queue-rehearsal",
+  "kamille-platform/queue-rehearsal",
+  "kamille-productivity/queue-rehearsal",
+  "kamille-social/queue-rehearsal",
+  "kamille-watching/queue-rehearsal",
+]
 
 [dependencies]
+kamille-books = { workspace = true }
+kamille-connections = { workspace = true }
+kamille-fitness = { workspace = true }
+kamille-health = { workspace = true }
+kamille-identity = { workspace = true }
+kamille-imports = { workspace = true }
 kamille-music = { workspace = true }
+kamille-nutrition = { workspace = true }
+kamille-productivity = { workspace = true }
+kamille-social = { workspace = true }
+kamille-watching = { workspace = true }
 kamille-platform = { workspace = true }
 kamille-shared = { workspace = true }
 askama = { version = "0.15", default-features = false, features = ["derive", "std", "urlencode"] }
