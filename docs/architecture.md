@@ -590,9 +590,11 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 [tests/public_api.rs](../api/server/tests/public_api.rs), the sign-in tests and the database
 tests of every feature crate. In [tests/connections/](../api/server/tests/connections/main.rs)
 it starts the program with its workers on a database of its own and lets a local stand-in
-answer for the connected services. That test compares the whole database before and after a
-disconnect with what the privacy page promises. It also compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
-second takes away one right, index or trigger at a time and expects `/readyz` to answer 503.
+answer for the connected services. It connects each of them the way a browser does, and
+compares the whole database before and after a disconnect with what the privacy page
+promises. It also compares parsers in Rust with those in the web app, in the tests named
+`matches_spa`. The second takes away one right, index or trigger at a time and expects
+`/readyz` to answer 503.
 
 ### Run one alone
 
