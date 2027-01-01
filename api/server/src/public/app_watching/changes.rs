@@ -4,7 +4,7 @@ use super::catalogue::{api_error, unavailable};
 use super::*;
 use crate::{
     database::PREPARE,
-    diary_mutations, media_reads, not_found, parse_uuid,
+    media_reads, not_found, parse_uuid,
     public::{input, media::screens},
     screen_titles::View,
     web_watching::Direct,
@@ -87,9 +87,7 @@ fn episodes(f: &Map<String, Value>) -> Result<Value, Response> {
         .ok_or_else(|| invalid("isWatched"))?;
     let date = f.get("watchedOn");
     if (watched && date.is_none())
-        || date.is_some_and(|v| {
-            (!watched && !v.is_null()) || !diary_mutations::valid_field("watchedOn", v)
-        })
+        || date.is_some_and(|v| (!watched && !v.is_null()) || !diary::valid_field("watchedOn", v))
     {
         return Err(invalid("watchedOn"));
     }
@@ -158,14 +156,7 @@ fn prepare(action: &str, f: &Map<String, Value>, query: &str) -> Result<Value, R
             return diary::delete_version(query).ok_or_else(|| invalid("version"));
         }
         "watching.log" => {
-            let mut fields = f.clone();
-            fields.remove("titleVersion");
-            let Some(diary::Change::Log(_, data)) =
-                diary::prepare(action, &Params::new(), &fields, query)
-            else {
-                return Err(invalid("body"));
-            };
-            d = data;
+            d = diary::new_log(f).ok_or_else(|| invalid("body"))?;
             version = "titleVersion";
         }
         "watching.editLog" => {
