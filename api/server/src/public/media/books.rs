@@ -4,7 +4,7 @@ use crate::{
     catalog_search,
     database::PREPARE,
     parse_uuid,
-    public::{Contract, Repeat, Writer, account_day, input::Input, integrations},
+    public::{Contract, Repeat, Writer, account_day, input::Input},
 };
 use axum::{
     Extension, Json, Router,
@@ -43,7 +43,6 @@ pub(super) fn routes() -> Router<PgPool> {
 
 pub(in crate::public) fn context() -> HardcoverContext {
     HardcoverContext {
-        configured: integrations::configured("hardcover"),
         catalog: settings::hardcover_catalog().is_some(),
     }
 }
