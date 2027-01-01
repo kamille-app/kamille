@@ -53,6 +53,13 @@ impl Pause {
     fn begin(&self, seconds: i64) {
         *self.0.lock().unwrap() = Instant::now().checked_add(Duration::from_secs(seconds as u64));
     }
+    /// Begins when this answer says so.
+    fn heed(&self, answer: Result<Value>) -> Result<Value> {
+        if let Err(Error::Quota(seconds)) = answer {
+            self.begin(seconds);
+        }
+        answer
+    }
 }
 
 pub(crate) struct Api {
@@ -112,16 +119,14 @@ impl Spotify for Api {
             .form(&form)
             .send()
             .await?;
-        read(response, matches!(grant, Grant::Refresh(_))).await
+        let answer = read(response, matches!(grant, Grant::Refresh(_))).await;
+        self.pause.heed(answer)
     }
     async fn get(&self, access: &str, ask: Ask<'_>) -> Result<Value> {
         self.pause.check()?;
         let request = self.client.get(format!("{}/{}", self.base, path(ask)));
         let answer = read(request.bearer_auth(access).send().await?, false).await;
-        if let Err(Error::Quota(seconds)) = answer {
-            self.pause.begin(seconds);
-        }
-        answer
+        self.pause.heed(answer)
     }
 }
 /// The answer if it is JSON. An error if it breaks off or is too long.
@@ -228,7 +233,7 @@ mod tests {
         // Spotify names a time for everybody. Until then nothing is sent.
         let full = r#"{"error":{"status":429,"reason":"QUOTA_EXCEEDED"}}"#;
         let full = format!("HTTP/1.1 429 Too Many Requests\r\nretry-after: 90\r\n\r\n{full}");
-        let api = answering(full).await;
+        let api = answering(full.clone()).await;
         assert_eq!(api.get("token", Ask::Me).await, Err(Error::Quota(90)));
         assert_eq!(api.get("other", Ask::Me).await, Err(Error::Quota(90)));
         assert_eq!(
@@ -237,6 +242,11 @@ mod tests {
         );
         api.pause.begin(0);
         assert_eq!(api.get("other", Ask::Me).await, Ok(json!({})));
+        let api = answering(full).await;
+        for _ in 0..2 {
+            let refused = api.grant(Grant::Refresh("old")).await;
+            assert_eq!(refused, Err(Error::Quota(90)));
+        }
         let refused = format!("HTTP/1.1 400 Bad Request\r\n\r\n{refused}");
         let api = answering(refused.clone()).await;
         assert_eq!(api.grant(Grant::Refresh("token")).await, Err(Error::Grant));
