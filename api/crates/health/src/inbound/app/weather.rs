@@ -1,5 +1,15 @@
-//! The place for the weather, in the app. A change has a key and runs as one statement.
-use crate::inbound::places;
+//! The place for the weather, in the app. A change has a key.
+use super::failure;
+use crate::{
+    core::{
+        places::{app_places, search_text},
+        weather::{Spot, tenths},
+    },
+    outbound::{
+        places,
+        weather::{self, Change},
+    },
+};
 use axum::{
     Extension, Json, Router,
     extract::{Query, State},
@@ -9,17 +19,15 @@ use axum::{
 };
 use kamille_platform::{
     contract::{Contract, Repeat},
-    database::scalar,
+    database::Error,
     input::{AppInput, app_zone, invalid},
     limits::{Bucket, Limits},
-    reply::ApiError,
     request::Writer,
 };
 use kamille_shared::{auth::User, pagination::param, text::js_trim};
 use serde_json::{Value, json};
-use sqlx::{PgPool, Postgres, postgres::PgArguments, query::QueryScalar};
+use sqlx::PgPool;
 use std::sync::Arc;
-use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
@@ -30,52 +38,39 @@ pub(super) fn routes() -> Router<PgPool> {
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
+fn problem(status: StatusCode, code: &str, message: &str) -> Response {
+    (
+        status,
+        Json(json!({"error":{"code":code,"message":message}})),
+    )
+        .into_response()
+}
 
-fn replay(mut response: Response, replayed: bool) -> Response {
-    if replayed && response.status().is_success() {
-        response
-            .headers_mut()
-            .insert("idempotency-replayed", HeaderValue::from_static("true"));
+/// Whether the change was saved before, or the answer that says why it is not saved.
+fn replayed(change: Result<Change, Error>) -> Result<bool, Response> {
+    match change {
+        Ok(Change::Saved) => Ok(false),
+        Ok(Change::Replayed) => Ok(true),
+        Ok(Change::KeyReused) => Err(problem(
+            StatusCode::CONFLICT,
+            "idempotency_key_reused",
+            "This Idempotency-Key belongs to another request.",
+        )),
+        Err(error) => Err(failure(error).into_response()),
+    }
+}
+fn marked(mut response: Response, replayed: bool) -> Response {
+    if replayed {
+        let yes = HeaderValue::from_static("true");
+        response.headers_mut().insert("idempotency-replayed", yes);
     }
     response
-}
-
-fn receipt(value: &Value, status: u16) -> Option<bool> {
-    let replayed = value["replayed"].as_bool()?;
-    (*value == json!({"status":status,"result":null,"replayed":replayed})).then_some(replayed)
-}
-
-/// Checks the receipt before the change is committed.
-async fn commit(
-    pool: &PgPool,
-    query: QueryScalar<'_, Postgres, Value, PgArguments>,
-    status: u16,
-) -> Result<bool, Response> {
-    let failed = |e| ApiError::mobile(e).into_response();
-    let mut tx = pool.begin().await.map_err(failed)?;
-    let value = query.fetch_one(&mut *tx).await.map_err(|e| {
-        if e.as_database_error().and_then(|db| db.code()).as_deref() != Some("K0002") {
-            return failed(e);
-        }
-        (
-            StatusCode::CONFLICT,
-            Json(json!({"error":{
-                "code":"idempotency_key_reused",
-                "message":"This Idempotency-Key belongs to another request.",
-            }})),
-        )
-            .into_response()
-    })?;
-    let replayed = receipt(&value, status)
-        .ok_or_else(|| Contract::App.error(StatusCode::INTERNAL_SERVER_ERROR))?;
-    tx.commit().await.map_err(failed)?;
-    Ok(replayed)
 }
 
 async fn search(
     Extension(limits): Extension<Arc<Limits>>,
     Extension(user): Extension<User>,
-    query: Query<Vec<(String, String)>>,
+    Query(query): Query<Vec<(String, String)>>,
 ) -> Response {
     let Some(q) = param(&query, "q").filter(|s| !s.contains('\0')) else {
         return invalid(true, "q", "q is needed");
@@ -85,7 +80,19 @@ async fn search(
     {
         return Contract::App.limited(wait);
     }
-    places::mobile_places(query).await
+    let Some(text) = search_text(q) else {
+        return Json(app_places(&[])).into_response();
+    };
+    if let Some(found) = places::search(&text).await {
+        return Json(app_places(&found)).into_response();
+    }
+    // A second try would wait for the same provider past the time that the
+    // public connection stays open.
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "unavailable",
+        "The place search did not answer.",
+    )
 }
 
 async fn save(
@@ -95,7 +102,7 @@ async fn save(
     Query(params): Query<Vec<(String, String)>>,
     input: AppInput<true, true>,
 ) -> Response {
-    let (Some(writer), Some((key, hash))) = (writer, input.receipt) else {
+    let (Some(writer), Some(receipt)) = (writer, input.receipt) else {
         return unavailable();
     };
     let Some(name) = input
@@ -107,35 +114,29 @@ async fn save(
     else {
         return invalid(true, "name", "Enter a place name of up to 200 characters.");
     };
-    let coord = |field: &str, max: f64| {
-        input
-            .fields
-            .get(field)
-            .and_then(Value::as_f64)
-            .filter(|n| n.abs() <= max)
-            .map(|n| (n * 10.0 + 0.5).floor() as i32)
+    let degrees = |key: &str, max| {
+        let degrees = input.fields.get(key).and_then(Value::as_f64);
+        degrees.and_then(|n| tenths(n, max))
     };
-    let Some(lat) = coord("latitude", 90.0) else {
+    let Some(lat) = degrees("latitude", 90.0) else {
         return invalid(true, "latitude", "Expected a latitude from -90 to 90.");
     };
-    let Some(lon) = coord("longitude", 180.0) else {
+    let Some(lon) = degrees("longitude", 180.0) else {
         return invalid(true, "longitude", "Expected a longitude from -180 to 180.");
     };
     let zone = match app_zone(&reader, &user.id, &params).await {
-        Ok(z) => z,
-        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
+        Ok(zone) => zone,
+        Err(response) => return Contract::App.repeat(response, Repeat::Safe),
     };
-    let query=scalar("SELECT public.kamille_api_save_weather_place($1,$2,(statement_timestamp() AT TIME ZONE $3)::date,$4,$5,$6,$7,$8)")
-        .bind(&user.id).bind(Uuid::new_v4()).bind(zone).bind(name).bind(lat).bind(lon).bind(key).bind(hash);
-    let replayed = match commit(&writer, query, 200).await {
-        Ok(r) => r,
-        Err(r) => return Contract::App.repeat(r, Repeat::Safe),
+    let spot = Spot { lat, lon };
+    let change = weather::save_once(&writer, &user.id, name, spot, &zone, receipt).await;
+    let replayed = match replayed(change) {
+        Ok(replayed) => replayed,
+        Err(response) => return response,
     };
-    let row=scalar::<Value>("SELECT jsonb_build_object('name',name,'since',effective_from) FROM public.weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1")
-        .bind(&user.id).fetch_optional(&reader).await;
-    match row {
-        Ok(place) => replay(Json(json!({"place":place})).into_response(), replayed),
-        Err(e) => ApiError::mobile(e).repeat(Repeat::Safe).into_response(),
+    match weather::place(&reader, &user.id).await {
+        Ok(place) => marked(Json(json!({"place":place})).into_response(), replayed),
+        Err(error) => failure(error).into_response(),
     }
 }
 
@@ -144,17 +145,12 @@ async fn clear(
     Extension(user): Extension<User>,
     input: AppInput<true, false>,
 ) -> Response {
-    let (Some(writer), Some((key, hash))) = (writer, input.receipt) else {
+    let (Some(writer), Some(receipt)) = (writer, input.receipt) else {
         return unavailable();
     };
-    let query = scalar("SELECT public.kamille_api_clear_weather($1,$2,$3,$4)")
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .bind(key)
-        .bind(hash);
-    match commit(&writer, query, 204).await {
-        Ok(replayed) => replay(StatusCode::NO_CONTENT.into_response(), replayed),
-        Err(response) => Contract::App.repeat(response, Repeat::Safe),
+    match replayed(weather::clear_once(&writer, &user.id, receipt).await) {
+        Ok(replayed) => marked(StatusCode::NO_CONTENT.into_response(), replayed),
+        Err(response) => response,
     }
 }
 
@@ -214,25 +210,6 @@ mod tests {
             )
             .await;
             assert_eq!(response.status(), status);
-        }
-    }
-
-    #[test]
-    fn checks_receipt_and_marks_successful_replays_only() {
-        let value = json!({"status":204,"result":null,"replayed":true});
-        assert_eq!(receipt(&value, 204), Some(true));
-        assert_eq!(receipt(&value, 200), None);
-        let other = json!({"status":204,"result":{"id":"x"},"replayed":true});
-        assert_eq!(receipt(&other, 204), None);
-        for (status, repeated, expected) in
-            [(204, true, true), (200, false, false), (503, true, false)]
-        {
-            let response = StatusCode::from_u16(status).unwrap().into_response();
-            let marked = replay(response, repeated);
-            assert_eq!(
-                marked.headers().contains_key("idempotency-replayed"),
-                expected
-            );
         }
     }
 }
