@@ -74,7 +74,8 @@ mod connectors;
 mod consent;
 mod oauth;
 
-use crate::{User, database, mobile, mobile_nutrition, mobile_tasks, settings, task_views, tasks};
+// The modules of one feature are named where they are used.
+use crate::{User, database, mobile, settings};
 use axum::{
     Extension, Router,
     body::{Body, to_bytes},
@@ -112,12 +113,12 @@ fn task_api() -> Router<PgPool> {
     task_routes::routes()
         .route("/api/tasks", get(task_reads::list))
         .route("/api/tasks/projects", get(task_reads::projects))
-        .route("/api/tasks/sections", get(tasks::sections))
-        .route("/api/tasks/search", get(mobile_tasks::web_search))
-        .route("/api/tasks/{id}", get(task_views::task))
-        .route("/api/tasks/labels", get(tasks::labels))
-        .route("/api/tasks/filters", get(tasks::filters))
-        .route("/api/tasks/view-options", get(tasks::view_options))
+        .route("/api/tasks/sections", get(crate::tasks::sections))
+        .route("/api/tasks/search", get(crate::mobile_tasks::web_search))
+        .route("/api/tasks/{id}", get(crate::task_views::task))
+        .route("/api/tasks/labels", get(crate::tasks::labels))
+        .route("/api/tasks/filters", get(crate::tasks::filters))
+        .route("/api/tasks/view-options", get(crate::tasks::view_options))
 }
 
 pub fn router(
@@ -243,7 +244,7 @@ pub fn router(
         )
         .route(
             "/api/v1/nutrition/foods/recent",
-            get(mobile_nutrition::recent_foods),
+            get(crate::mobile_nutrition::recent_foods),
         )
         .route_layer(middleware::from_fn_with_state(
             access.clone(),
