@@ -60,15 +60,22 @@ pub(super) async fn exercises(
     uri: Uri,
     Query(params): Query<Params>,
 ) -> Web {
+    let search = uri.path().ends_with("/search");
     if let Some(write) = write.0
         && crate::exercise_reads::needs_linking(&pool, &user.id)
             .await
             .map_err(failed)?
     {
-        link(&write, &user.id).await;
+        // The list goes by the names of the sets, so a link changes nothing in it. The
+        // search sorts by the last use, which only linked sets have.
+        if search {
+            link(&write, &user.id).await;
+        } else if ask_link(&write, &user.id).await.is_err() {
+            tracing::warn!("Exercise linking unavailable");
+        }
     }
     let state = State(pool);
-    if uri.path().ends_with("/search") {
+    if search {
         crate::exercise_reads::web_search(state, Extension(user), Query(params)).await
     } else {
         crate::exercise_reads::web_list(state, Extension(user), Query(params)).await
@@ -143,14 +150,17 @@ pub(in crate::public) async fn link(write: &PgPool, user: &str) {
     // best effort. Never hold a database connection waiting for the worker.
     {
         let link = async {
-            let pending = {
-                let mut db = write.acquire().await.map_err(failed)?;
-                job(&mut db, user, None, "link").await?
-            };
+            let pending = ask_link(write, user).await?;
             outcome(write, user, None, pending, 3).await
         };
         if link.await.is_err() {
             tracing::warn!("Exercise linking unavailable");
         }
     }
+}
+
+/// Ask for the linking. A request that still waits, runs or has just ended counts for this one.
+async fn ask_link(write: &PgPool, user: &str) -> Result<Value, ApiError> {
+    let mut db = write.acquire().await.map_err(failed)?;
+    job(&mut db, user, None, "link").await
 }
