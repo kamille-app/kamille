@@ -16,7 +16,6 @@ mod public;
 mod settings;
 mod telemetry;
 mod training_week;
-mod uploads;
 mod weekly_goals;
 mod writer_db;
 
@@ -68,7 +67,6 @@ mod web_health;
 // fitness
 mod app_fitness;
 mod body_checks;
-mod body_mutations;
 mod custom_exercise_write;
 mod exercise_reads;
 mod fitness;

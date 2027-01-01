@@ -75,7 +75,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
             json!({}),
         ),
         _ => {
-            let data = drafts::check_data(op, &fields, true).ok_or_else(bad)?;
+            let data = drafts::check(op, &fields).ok_or_else(bad)?;
             let (cmd, id) = if op == PostCheck {
                 ("create", drafts::new_id(&fields).ok_or_else(bad)?)
             } else {
