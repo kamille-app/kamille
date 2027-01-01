@@ -2,11 +2,12 @@
 //! One local server answers for the outside services. All other requests end at a
 //! proxy that notes them and answers nothing.
 use super::{schedules::JOBS, *};
+use crate::identity::Delivery;
 use axum::{
     Json, Router,
     body::to_bytes,
     extract::{Request, State},
-    http::{HeaderMap, StatusCode, Version, header},
+    http::{HeaderMap, Method, StatusCode, Version, header},
     response::{IntoResponse, Response},
 };
 use bullmq::{Queue, job_scheduler::RepeatOptions, types::JobState};
@@ -30,17 +31,35 @@ pub(super) fn service(address: &'static str) -> &'static str {
     String::leak(format!("http://{}/{rest}", stand_in()))
 }
 
+const MAIL: &str = "POST mail.invalid/messages";
+/// Takes the place of the sender of summaries, which stays off in this process.
+/// Only a clear answer is a delivery. After any other one nobody knows.
+pub(super) async fn summary_email(to: &str, subject: &str, html: String, text: String) -> Delivery {
+    let message = json!({"to":to,"subject":subject,"html":html,"text":text});
+    let request = reqwest::Client::new()
+        .post(service("https://mail.invalid/messages"))
+        .json(&message);
+    match request.send().await {
+        Ok(answer) if answer.status().is_success() => Delivery::Sent,
+        _ => Delivery::Unknown,
+    }
+}
+
 const PHONE: &str = "00000000-0000-4000-8000-000000000010";
 const NOTICE: &str = "00000000-0000-4000-8000-000000000012";
 const ADDRESS: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 /// What the stored credential of every connection decrypts to.
 const TOKEN: &str = "synthetic-only";
+/// What a provider gives for it when the stored access has run out.
+const RENEWED: &str = "renewed-access";
+const ROTATED: &str = "rotated-refresh";
 
 struct Seen {
     /// Method, service and path, and the operation where one path has several.
     what: String,
     version: Version,
     headers: HeaderMap,
+    /// Or the parameters in the address of a GET request.
     body: Value,
 }
 #[derive(Default)]
@@ -73,8 +92,10 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     let (parts, body) = request.into_parts();
     let bytes = to_bytes(body, 1 << 20).await.unwrap();
     let kind = parts.headers.get(header::CONTENT_TYPE);
-    let body = if kind.is_some_and(|v| v == "application/x-www-form-urlencoded") {
-        let fields = url::form_urlencoded::parse(&bytes);
+    let form = kind.is_some_and(|v| v == "application/x-www-form-urlencoded");
+    let body = if form || parts.method == Method::GET {
+        let parameters = parts.uri.query().unwrap_or_default().as_bytes();
+        let fields = url::form_urlencoded::parse(if form { &bytes } else { parameters });
         json!(fields.into_owned().collect::<BTreeMap<String, String>>())
     } else {
         serde_json::from_slice(&bytes).unwrap_or_default()
@@ -190,6 +211,54 @@ fn reply(what: &str, body: &Value) -> Option<Value> {
         }
         "GET api.github.com/user/installations" => json!({"installations":[]}),
 
+        "POST api.prod.whoop.com/oauth/oauth2/token"
+        | "POST www.strava.com/oauth/token"
+        | "POST oauth2.googleapis.com/token"
+        | "POST accounts.spotify.com/api/token" => {
+            json!({"access_token":RENEWED,"refresh_token":ROTATED,"expires_in":3600})
+        }
+        "GET api.prod.whoop.com/developer/v2/cycle" => json!({"records":[{"id":1,
+            "start":"2026-02-01T02:00:00Z","end":"2026-02-02T02:00:00Z","timezone_offset":"-05:00",
+            "score_state":"SCORED","score":{"strain":11.25}}]}),
+        "GET api.prod.whoop.com/developer/v2/activity/sleep" => {
+            json!({"records":[{"cycle_id":1,"id":"sleep",
+            "start":"2026-02-01T03:00:00Z","end":"2026-02-01T11:00:00Z","score_state":"SCORED"}]})
+        }
+        "GET api.prod.whoop.com/developer/v2/recovery" => {
+            json!({"records":[{"cycle_id":1,"sleep_id":"sleep",
+            "score_state":"SCORED","score":{"recovery_score":78}}]})
+        }
+        "GET api.prod.whoop.com/developer/v2/activity/workout" => {
+            json!({"records":[{"id":"workout",
+            "start":"2026-02-01T14:00:00Z","score_state":"SCORED","sport_name":"rowing"}]})
+        }
+        "GET api.prod.whoop.com/developer/v2/user/measurement/body" => json!({}),
+
+        "GET www.strava.com/api/v3/athlete/activities" if body["page"] == "1" => {
+            json!([{"id":19,"name":"Trail","start_date":"2026-02-01T11:45:00Z","elapsed_time":3600,"type":"Hike"}])
+        }
+        "GET www.strava.com/api/v3/athlete/activities" => json!([]),
+        "GET www.strava.com/api/v3/activities/19" => json!({"id":19,"name":"Trail in detail",
+            "start_date":"2026-02-01T11:45:00Z","elapsed_time":3600,"type":"Hike","visibility":"only_me","private":true}),
+
+        "GET www.googleapis.com/calendar/v3/users/me/calendarList" => {
+            json!({"items":[{"id":"main","primary":true,"accessRole":"owner","summary":"Main"}]})
+        }
+        "GET www.googleapis.com/calendar/v3/calendars/main/events" => {
+            json!({"items":[{"id":"event","summary":"Dentist","start":{"date":"2026-02-01"}}]})
+        }
+
+        "GET api.spotify.com/v1/me" => json!({"id":"listener"}),
+        "GET api.spotify.com/v1/me/player/recently-played" => {
+            let played = chrono::Utc::now() - chrono::Duration::minutes(1);
+            json!({"items":[{"played_at":played,"track":{"id":"song","name":"Song",
+                "album":{"id":"album","name":"Album"},"artists":[{"id":"artist","name":"Artist"}]}}]})
+        }
+        "GET api.spotify.com/v1/me/top/tracks"
+        | "GET api.spotify.com/v1/me/top/artists"
+        | "GET api.spotify.com/v1/me/playlists" => json!({"items":[]}),
+
+        MAIL => json!({}),
         push if push.starts_with("POST api.push.apple.com/3/device/") => Value::Null,
         _ => return None,
     })
@@ -770,6 +839,205 @@ impl Rehearsal {
         assert!(self.outside.take().is_empty());
     }
 
+    /// The day of two accounts, from the schedule's poll to the two messages.
+    async fn summaries(&mut self) {
+        self.sql("UPDATE public.user_preferences SET preferences=jsonb_set(preferences,'{notifications,summaries,daily}','true') WHERE user_id LIKE 'summary-%'")
+            .await;
+        // Nobody knows if the first message arrived.
+        self.outside.fail(MAIL, StatusCode::BAD_GATEWAY, json!({}));
+        let result = self.run("summary-emails", json!({})).await;
+        assert_eq!(result, json!({"checked":2,"sent":1,"skippedEmpty":0}));
+        let seen = self.outside.take();
+        assert_eq!(names(&seen), [MAIL; 2]);
+        for (message, n, calories, nutrients, hours, weight) in [
+            (&seen[0].body, 1, "650", [40, 100, 20, 10], "30m", "71.5 kg"),
+            (
+                &seen[1].body,
+                2,
+                "1,300",
+                [80, 200, 40, 20],
+                "1h 0m",
+                "72.5 kg",
+            ),
+        ] {
+            assert_eq!(message["to"], format!("summary-{n}@example.invalid"));
+            let subject = format!("Your Kamille day: Lift {n} · {calories} kcal yesterday");
+            assert_eq!(message["subject"], subject);
+            let [protein, carbs, fat, fiber] = nutrients;
+            let day = format!(
+                "Workouts\n- Lift {n} · Strength · {hours}\n\nNutrition\n- Calories: {calories}\n- Protein: {protein}g\n\
+                 - Carbs: {carbs}g\n- Fat: {fat}g\n- Fiber: {fiber}g\n\nWeight\n{weight}\n\nOpen Kamille: "
+            );
+            let text = message["text"].as_str().unwrap();
+            assert!(text.contains(&format!("\n\n{day}")), "{text}");
+            let html = message["html"].as_str().unwrap();
+            for part in [&format!("Lift {n}"), calories, weight] {
+                assert!(html.contains(part), "{part}");
+            }
+            // Not the other account's day, and no other day.
+            for part in [&format!("Lift {}", 3 - n), "Too early", "Too late"] {
+                assert!(!html.contains(part) && !text.contains(part), "{part}");
+            }
+        }
+
+        // The next hour. One message was sent, and the other is never sent again.
+        let result = self.run("summary-emails", json!({})).await;
+        assert_eq!(result, json!({"checked":0,"sent":0,"skippedEmpty":0}));
+        assert!(self.outside.take().is_empty());
+    }
+
+    /// From what the API leaves for the pump to one alert on the phone.
+    async fn alerts(&mut self) {
+        self.sql("INSERT INTO public.push_devices(id,user_id,session_id,token,environment) VALUES('00000000-0000-4000-8000-000000000010','phone','phone',repeat('a',64),'production');
+            INSERT INTO public.activity_likes(activity_id,user_id,created_at,updated_at) VALUES('00000000-0000-4000-8000-000000000013','fan',now(),now())")
+            .await;
+        let liked = "INSERT INTO public.kamille_api_social_effects(actor_id,recipient_id,event) VALUES('fan','phone','{\"kind\":\"likes\",\"activityId\":\"00000000-0000-4000-8000-000000000013\"}')";
+        self.sql(liked).await;
+        self.alert(
+            "likes",
+            "New like",
+            "Fixture liked your workout.",
+            "like",
+            2,
+        )
+        .await;
+
+        // The same like again is no news. The comment after it is, and its alert
+        // comes second, as the pump keeps the order between two people.
+        self.sql(liked).await;
+        self.sql("INSERT INTO public.activity_comments(id,activity_id,user_id,body,created_at,updated_at) VALUES('00000000-0000-4000-8000-000000000014','00000000-0000-4000-8000-000000000013','fan','Well done',now(),now());
+            INSERT INTO public.kamille_api_social_effects(actor_id,recipient_id,event) VALUES('fan','phone','{\"kind\":\"comments\",\"activityId\":\"00000000-0000-4000-8000-000000000013\",\"commentId\":\"00000000-0000-4000-8000-000000000014\"}')")
+            .await;
+        let title = "Fixture commented on your workout";
+        self.alert("comments", title, "Well done", "comment", 3)
+            .await;
+        // No other alert waits or runs. The pump had both events.
+        self.holds("NOT EXISTS(SELECT FROM public.kamille_api_social_effects)")
+            .await;
+        let states = [
+            "waiting",
+            "prioritized",
+            "active",
+            "delayed",
+            "completed",
+            "failed",
+        ];
+        let jobs = self.queue("push-alert").get_jobs(&states, 0, -1, true);
+        let jobs = jobs.await.unwrap();
+        let alerts = jobs.iter().filter(|job| job.name() == "push-alert");
+        assert_eq!(alerts.count(), 3, "one of push() and two of these");
+    }
+    /// The next alert is this one, and the phone got it in one request.
+    async fn alert(&mut self, kind: &str, title: &str, text: &str, thread: &str, badge: u8) {
+        assert_eq!(self.done("push-alert").await, json!({"sent":true}));
+        let seen = self.outside.take();
+        let send = format!("POST api.push.apple.com/3/device/{ADDRESS}");
+        assert_eq!(names(&seen), [send]);
+        let notice: Uuid =
+            sqlx::query_scalar("SELECT id FROM public.notifications WHERE user_id='phone' AND actor_id='fan' AND kind=$1")
+                .bind(kind)
+                .fetch_one(&self.owner)
+                .await
+                .unwrap();
+        assert_eq!(
+            seen[0].headers["apns-collapse-id"],
+            notice.to_string().as_str()
+        );
+        assert_eq!(
+            seen[0].body,
+            json!({"aps":{"alert":{"title":title,"body":text},"badge":badge,"sound":"default","thread-id":thread},
+                "notificationId":notice,
+                "url":format!("{}/dashboard/fitness/workouts/00000000-0000-4000-8000-000000000013", crate::origin::public())})
+        );
+    }
+
+    /// The polls that others() ran without a credential, now with one that ran out.
+    async fn providers(&mut self) {
+        self.sql("DELETE FROM public.integration_accounts WHERE user_id LIKE 'polled-%';
+            INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
+             SELECT 'synced',p,'connected',now(),now() FROM unnest(ARRAY['whoop','strava','spotify','google-calendar']) p;
+            INSERT INTO public.integration_sync_state(account_id,created_at,updated_at)
+             SELECT id,now(),now() FROM public.integration_accounts WHERE user_id='synced';
+            INSERT INTO public.integration_credentials(account_id,kind,access_token_enc,access_token_iv,refresh_token_enc,refresh_token_iv,expires_at,created_at,updated_at)
+             SELECT id,'oauth','vEwOaMN0Yssxzxs1VyZT0zmJYm8QZ8KTM5vIjl1L','Pd7i4iMz4P+4kM+L','vEwOaMN0Yssxzxs1VyZT0zmJYm8QZ8KTM5vIjl1L','Pd7i4iMz4P+4kM+L',now()-interval '1 hour',now(),now()
+             FROM public.integration_accounts WHERE user_id='synced';
+            INSERT INTO public.calendar_sources(account_id,user_id,google_calendar_id,name,access_role,is_primary,selected,created_at,updated_at)
+             SELECT id,user_id,'main','Main','owner',true,true,now(),now() FROM public.integration_accounts WHERE user_id='synced' AND provider_slug='google-calendar'")
+            .await;
+        let synced = json!({"checked":1,"failed":0,"synced":1,"deferred":0,"busy":0});
+        for (name, result, token, reads, saved) in [
+            (
+                "whoop-poll",
+                &synced,
+                "POST api.prod.whoop.com/oauth/oauth2/token",
+                &[
+                    "GET api.prod.whoop.com/developer/v2/cycle",
+                    "GET api.prod.whoop.com/developer/v2/activity/sleep",
+                    "GET api.prod.whoop.com/developer/v2/recovery",
+                    "GET api.prod.whoop.com/developer/v2/activity/workout",
+                    "GET api.prod.whoop.com/developer/v2/user/measurement/body",
+                ][..],
+                "(SELECT count(*)=1 AND bool_and(user_id='synced' AND local_date='2026-02-01' AND strain=11.25 AND recovery_score=78 AND workouts#>>'{0,sportName}'='rowing') FROM public.whoop_cycles)",
+            ),
+            (
+                "strava-poll",
+                &synced,
+                "POST www.strava.com/oauth/token",
+                &[
+                    "GET www.strava.com/api/v3/athlete/activities",
+                    "GET www.strava.com/api/v3/athlete/activities",
+                    "GET www.strava.com/api/v3/activities/19",
+                ],
+                "(SELECT count(*)=1 AND bool_and(user_id='synced' AND external_id='19' AND title='Trail in detail' AND sport='hike' AND visibility='private') FROM public.activities WHERE provider_slug='strava')",
+            ),
+            (
+                "google-calendar-poll",
+                &synced,
+                "POST oauth2.googleapis.com/token",
+                &[
+                    "GET www.googleapis.com/calendar/v3/users/me/calendarList",
+                    "GET www.googleapis.com/calendar/v3/calendars/main/events",
+                ],
+                "(SELECT count(*)=1 AND bool_and(user_id='synced' AND title='Dentist' AND start_date='2026-02-01') FROM public.calendar_events)",
+            ),
+            (
+                "spotify-poll",
+                &json!({"checked":1,"failed":0}),
+                "POST accounts.spotify.com/api/token",
+                &[
+                    "GET api.spotify.com/v1/me/player/recently-played",
+                    // One pair for each of three ranges of time.
+                    "GET api.spotify.com/v1/me/top/tracks",
+                    "GET api.spotify.com/v1/me/top/artists",
+                    "GET api.spotify.com/v1/me/top/tracks",
+                    "GET api.spotify.com/v1/me/top/artists",
+                    "GET api.spotify.com/v1/me/top/tracks",
+                    "GET api.spotify.com/v1/me/top/artists",
+                    "GET api.spotify.com/v1/me/playlists",
+                    "GET api.spotify.com/v1/me",
+                ],
+                "(SELECT count(*)=1 AND bool_and(a.user_id='synced' AND p.track_id='song') FROM public.spotify_plays p JOIN public.integration_accounts a ON a.id=p.account_id)",
+            ),
+        ] {
+            assert_eq!(&self.run(name, json!({})).await, result, "{name}");
+            let seen = self.outside.take();
+            assert_eq!(seen[0].what, token);
+            assert_eq!(seen[0].body["grant_type"], "refresh_token");
+            assert_eq!(seen[0].body["refresh_token"], TOKEN);
+            assert_eq!(names(&seen[1..]), reads);
+            for request in &seen[1..] {
+                let access = &request.headers["authorization"];
+                assert_eq!(access, &format!("Bearer {RENEWED}"), "{}", request.what);
+            }
+            self.holds(saved).await;
+        }
+        self.holds("(SELECT count(*)=4 AND bool_and(r.status='ok' AND r.trigger='scheduled') FROM public.integration_sync_runs r JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id='synced')")
+            .await;
+        // The new tokens are stored, and not as they came.
+        self.holds("(SELECT count(*)=4 AND bool_and(c.expires_at>now() AND c.access_token_iv<>'Pd7i4iMz4P+4kM+L' AND c.refresh_token_iv<>'Pd7i4iMz4P+4kM+L' AND c::text NOT LIKE '%renewed%' AND c::text NOT LIKE '%rotated%') FROM public.integration_credentials c JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id='synced')")
+            .await;
+    }
+
     /// Every queue refuses a job that is not in the registry, and says so.
     async fn unknown(&mut self) {
         for (name, reason) in [
@@ -814,12 +1082,16 @@ async fn every_job_has_a_consumer() {
     }
     // This process never checked its mail settings either, so none can leave.
     assert!(!crate::identity::mail_enabled());
+    let real =
+        crate::identity::summary_email("a@example.invalid", "", String::new(), String::new());
+    assert_eq!(real.await, Delivery::NotSent);
     assert!(schedules::standalone());
     only_here();
     let caught = trap().await;
     let outside = Arc::new(Outside::default());
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     STAND_IN.set(listener.local_addr().unwrap()).unwrap();
+    kamille_music::REHEARSAL.set(service).unwrap();
     let app = Router::new().fallback(answer).with_state(outside.clone());
     let services = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 
@@ -851,17 +1123,20 @@ async fn every_job_has_a_consumer() {
         ran: BTreeSet::new(),
     };
     rehearsal.others().await;
+    rehearsal.summaries().await;
+    rehearsal.providers().await;
     rehearsal.hevy().await;
     rehearsal.todoist().await;
     rehearsal.hardcover().await;
     rehearsal.github().await;
     rehearsal.push().await;
+    rehearsal.alerts().await;
 
     rehearsal.unknown().await;
     // What the administrators see: each job that gave up, and for a poll how many
     // accounts did not sync.
     rehearsal
-        .holds("(SELECT jsonb_object_agg(name,n)='{\"todoist-push\":1,\"hardcover-push\":1,\"github-sync\":1,\"unknown\":4,\"spotify-poll\":1,\"whoop-poll\":2,\"strava-poll\":3,\"google-calendar-poll\":4}' FROM (SELECT name,sum(count) n FROM public.app_problems GROUP BY name) p)")
+        .holds("(SELECT jsonb_object_agg(name,n)='{\"summary-emails\":1,\"todoist-push\":1,\"hardcover-push\":1,\"github-sync\":1,\"unknown\":4,\"spotify-poll\":1,\"whoop-poll\":2,\"strava-poll\":3,\"google-calendar-poll\":4}' FROM (SELECT name,sum(count) n FROM public.app_problems GROUP BY name) p)")
         .await;
 
     let listed = JOBS.map(|(name, ..)| name.to_owned());
@@ -874,7 +1149,7 @@ async fn every_job_has_a_consumer() {
     assert!(addresses.len() > 30);
     for address in addresses {
         // No stored token, no client secret and no signed token of our own.
-        for secret in [TOKEN, "fixture", "eyJ"] {
+        for secret in [TOKEN, RENEWED, ROTATED, "fixture", "eyJ"] {
             assert!(!address.contains(secret), "{address}");
         }
     }

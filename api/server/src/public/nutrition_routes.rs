@@ -6,6 +6,8 @@ pub(super) mod photos;
 pub(super) mod plan;
 pub(super) mod providers;
 pub(super) mod recipes;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod rehearsal;
 use super::{
     Contract, Repeat, Writer, contract,
     input::{Input, invalid},
