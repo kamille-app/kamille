@@ -209,6 +209,9 @@ impl Cursor {
 pub(crate) struct Progress {
     pub cursor: Cursor,
     pub changes: Vec<Change>,
+    /// Songs that came into playlists and left them. It counts at once, because too many
+    /// requests or the end of the time can stop the run at any playlist.
+    pub songs: Change,
     /// Plays that were known already.
     pub skipped: u64,
     /// Playlists that could not be read.
@@ -223,6 +226,10 @@ impl Progress {
         Self {
             cursor,
             changes: vec![],
+            songs: Change {
+                kind: "playlist_song".into(),
+                ..Change::default()
+            },
             skipped: 0,
             failed: BTreeSet::new(),
             incomplete: BTreeSet::new(),
@@ -247,6 +254,7 @@ impl Progress {
             Err(_) => "error",
             Ok(()) => "ok",
         };
+        self.changes.push(std::mem::take(&mut self.songs));
         if !self.failed.is_empty() {
             let failed = self.failed.len() as u64;
             if let Some(change) = self.changes.iter_mut().find(|v| v.kind == "playlist") {
@@ -293,8 +301,6 @@ pub(crate) struct Pass {
     /// Pages that are kept for the liked songs.
     pub reserve: usize,
     pub feed_pages: usize,
-    pub added: u64,
-    pub removed: u64,
     /// Whether the feed has the additions of every shared playlist.
     pub feed_complete: bool,
     /// Failures in a row.
@@ -307,8 +313,6 @@ impl Pass {
             pages: 60,
             reserve: if library { 5 } else { 0 },
             feed_pages: 100,
-            added: 0,
-            removed: 0,
             feed_complete: true,
             errors: 0,
         }
@@ -460,8 +464,8 @@ mod tests {
             change("play", 3, 0),
             change("ranking", 0, 0),
             change("playlist", 1, 1),
-            change("playlist_song", 7, 0),
         ];
+        run.songs.added = 7;
         run.failed.insert("A".into());
         run.incomplete.insert("liked_song");
         run.wait("playlist", 900);
