@@ -118,6 +118,7 @@ async fn stored(db: &PgPool, reader: &PgPool, user: &str) -> Result<Option<Value
         let grant: Option<Value> =
             sqlx::query_scalar("SELECT public.kamille_worker_calendar_start($1)")
                 .bind(account)
+                .persistent(*PREPARE)
                 .fetch_one(&mut *tx)
                 .await?;
         tx.rollback().await?;

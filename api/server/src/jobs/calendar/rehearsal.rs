@@ -10,28 +10,19 @@ use axum::{
 use kamille_platform::outside;
 use std::{collections::HashMap, env};
 
-async fn connect(login: &str) -> PgPool {
-    let port = env::var("PROBE_PG_PORT").unwrap().parse::<u16>().unwrap();
-    let password = env::var("PROBE_PG_PASSWORD")
-        .unwrap()
-        .parse::<Uuid>()
-        .unwrap();
-    PgPool::connect(&format!(
-        "postgres://{login}:{password}@127.0.0.1:{port}/km_calendar"
-    ))
-    .await
-    .unwrap()
-}
-
 /// The queued disconnections in order: Google accepts the first, refuses the
 /// second, and a sync of the third is still running.
 #[tokio::test]
 #[ignore = "local PostgreSQL and restricted fixture logins only"]
 async fn calendar_disconnect_tells_google() {
-    let (pool, reader) = (
-        connect("km_test_worker").await,
-        connect("km_calendar_reader").await,
-    );
+    let worker = env::var("JOBS_WORKER_URL").unwrap();
+    let pool = PgPool::connect(&worker).await.unwrap();
+    // The reader of the API, and one connection, to see what stays prepared on it.
+    let reader = sqlx::postgres::PgPoolOptions::new()
+        .max_connections(1)
+        .connect(&worker.replace("//km_test_worker:", "//km_calendar_reader:"))
+        .await
+        .unwrap();
     let tokens = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
     let seen = tokens.clone();
     let app = Router::new().route(
@@ -60,13 +51,28 @@ async fn calendar_disconnect_tells_google() {
         connection::drain_with(&pool, &reader, None).await,
         Ok(false)
     );
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM pg_prepared_statements")
+        .persistent(false)
+        .fetch_one(&reader)
+        .await
+        .unwrap();
+    assert_eq!(kept > 0, *kamille_platform::database::PREPARE);
     server.abort();
 }
 
 #[tokio::test]
 #[ignore = "local PostgreSQL and a restricted fixture login only"]
 async fn calendar_round_trip() {
-    let pool = connect("km_test_worker").await;
+    let port = env::var("PROBE_PG_PORT").unwrap().parse::<u16>().unwrap();
+    let password = env::var("PROBE_PG_PASSWORD")
+        .unwrap()
+        .parse::<Uuid>()
+        .unwrap();
+    let pool = PgPool::connect(&format!(
+        "postgres://km_test_worker:{password}@127.0.0.1:{port}/km_calendar"
+    ))
+    .await
+    .unwrap();
     let app=Router::new()
    .route("/oauth2.googleapis.com/token",post(|form:axum::Form<HashMap<String,String>>|async move{
      if form["grant_type"]=="authorization_code" {

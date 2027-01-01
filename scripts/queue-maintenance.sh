@@ -383,6 +383,14 @@ jobs_of spotify spotify_jobs
 # social
 
 # health
+# A disconnected calendar: what Google is asked for and what stays.
+calendar_disconnect() {
+ bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1 -d km_calendar_disconnect_jobs
+ psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_calendar_disconnect_jobs -f api/parity/calendar-disconnect.sql
+ scripts/fixture-test.sh kamille-api calendar_disconnect --features queue-rehearsal --lib
+ psql -X -v ON_ERROR_STOP=1 -d km_calendar_disconnect_jobs -f api/parity/calendar-disconnect-check.sql
+}
+jobs_of calendar_disconnect calendar_disconnect
 
 # fitness
 
@@ -479,22 +487,6 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND bool_and(status='ok') AND sum(change_count)=3
          AND sum((stats->>'skipped')::int)=2 FROM public.integration_sync_runs);
  ASSERT NOT EXISTS(SELECT FROM public.integration_credentials WHERE access_token_enc='renewed' OR refresh_token_enc='rotated');
-END $verify$;
-SQL
-bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1 -d km_calendar
-psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_calendar -f api/parity/calendar-disconnect.sql
-INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
- PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- scripts/fixture-test.sh kamille-api calendar_disconnect --features queue-rehearsal --lib
-psql -X -v ON_ERROR_STOP=1 -d km_calendar <<'SQL'
-DO $verify$
-BEGIN
- ASSERT (SELECT count(*)=3 AND bool_and(outcome='{"result":"ok"}') FROM public.kamille_api_provider_jobs);
- ASSERT (SELECT count(*)=3 AND bool_and(status='revoked') FROM public.integration_accounts WHERE user_id LIKE 'gone-%');
- ASSERT NOT EXISTS(SELECT FROM public.integration_credentials c JOIN public.integration_accounts a ON a.id=c.account_id WHERE a.user_id LIKE 'gone-%');
- -- Reading the grant leaves no sync behind. Only the one that was running is there.
- ASSERT (SELECT count(*)=1 AND bool_and(a.user_id='gone-3' AND r.status='error') FROM public.integration_sync_runs r
-   JOIN public.integration_accounts a ON a.id=r.account_id WHERE a.user_id LIKE 'gone-%');
 END $verify$;
 SQL
 psql -X -v ON_ERROR_STOP=1 -f api/parity/social-cleanup.sql
