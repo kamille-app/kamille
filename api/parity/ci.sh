@@ -167,7 +167,8 @@ INSERT INTO integration_accounts(user_id,provider_slug,status,created_at,updated
 VALUES ('auth-parity','hardcover','connected',now(),now());
 INSERT INTO oauth_clients(id,name,redirect_uris,token_endpoint_auth_method,created_at)
  VALUES('direct-fixture','Example “Client”','["https://client.example.test/return?app=yes","http://127.0.0.1/return"]','none',now());
-INSERT INTO account_feature_flags(user_id,flag,enabled_at) VALUES ('auth-parity','bowel_movement_tracking',now());
+INSERT INTO account_feature_flags(user_id,flag,enabled_at) SELECT id,'bowel_movement_tracking',now() FROM "user"
+  WHERE id IN ('auth-parity','health-full','health-friend','health-stranger','health-ended');
 INSERT INTO storage_files(id,user_id,bucket,region,key,folder,filename,content_type,is_public,source,status,s3_uri,http_url,created_at,updated_at)
 SELECT ('40000000-0000-4000-8000-00000000000'||i)::uuid,CASE WHEN i=2 THEN 'auth-provider' ELSE 'auth-parity' END,
        'images','auto','users/sample/profile/'||i||'.jpg','profile',i||'.jpg','image/jpeg',i=3,
@@ -225,6 +226,7 @@ require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$public_test" direct_unusual::unusual_data_has_an_answer
 require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
+require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
 require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
