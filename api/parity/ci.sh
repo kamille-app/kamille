@@ -196,7 +196,7 @@ SQL
 # from this build, without leaking caller credentials into a test process or
 # waiting for a second Cargo lock while mock replies are outstanding.
 cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
-  --bin kamille-api --lib --test public_api --test native_auth --test connections \
+  --bin kamille-api --lib --test '*' \
   --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
   "${clean[@]}" bun --no-env-file -e '
@@ -245,30 +245,49 @@ for file in api/server/tests/direct/*_answers.*; do
   name=$(basename "${file%_answers.*}")
   require_test "$public_test" "direct_answers::$name::answers_stay_the_same"
 done
-# The ignored tests of every crate beside the server. Those in a module `database` run
-# here, before the API changes a row of the fixtures. Any other one has to be in the queue
-# rehearsal, and so does every one in the folder `tests` of a crate, with `--test FILE`.
-# So no crate can have a test that nothing runs.
+# The ignored tests of every crate beside the server. Those of the library in a module
+# `database` run here, before the API changes a row of the fixtures. Any other one has to
+# be in the queue rehearsal, and one of the folder `tests` with `--test FILE`. The names
+# come from the built tests, and their number has to be the one in the source. So no
+# crate can have a test that nothing runs.
+crate_tests() {
+  "${clean[@]}" bun --no-env-file -e '
+    const rows = (await Bun.stdin.text()).trim().split("\n").map(line => JSON.parse(line));
+    for (const r of rows)
+      if (r.reason === "compiler-artifact" && r.profile.test && r.executable &&
+        r.target.src_path.includes(`/api/crates/${process.argv[1]}/tests/`))
+        console.log(r.target.name, r.executable);
+  ' "$1" <"$scratch/build.jsonl"
+}
+ignored_tests() { "${clean[@]}" "$1" --ignored --list | sed -n 's/: test$//p'; }
+marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null || true; } | wc -l; }
+# Each command of the rehearsal in one line, without those that are commented out.
+rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
+rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
 for folder in api/crates/*/; do
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
-  ignored=$("${clean[@]}" "$feature_test" --ignored --list | sed -n 's/: test$//p')
-  marked=$( { grep -rE '^[[:space:]]*#\[ignore' "${folder}src" --include='*.rs' || true; } | wc -l)
-  if (( $(grep -c . <<<"$ignored") != marked )); then
-    echo "kamille-$crate marks $((marked)) tests with #[ignore], but its library has: $ignored" >&2
+  ignored=$(ignored_tests "$feature_test")
+  if (( $(grep -c . <<<"$ignored") != $(marked "${folder}src") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] than its library has: $ignored" >&2
     exit 1
   fi
-  outside=$( { grep -rhA9 -E '^[[:space:]]*#\[ignore' "${folder}tests" --include='*.rs' 2>/dev/null || true; } |
-    awk '/^ *#\[ignore/ { marked = 1 } marked && match($0, /fn [a-z0-9_]+/) { print substr($0, RSTART + 3, RLENGTH - 3); marked = 0 }')
-  for name in $outside; do
-    grep -qE "fixture-test\.sh kamille-$crate $name .*--test [a-z]" scripts/queue-maintenance.sh ||
-      { echo "No script runs $name in the folder tests of kamille-$crate." >&2; exit 1; }
-  done
   for name in $ignored; do
-    [[ ::$name == *::database::* ]] ||
-      grep -qF "fixture-test.sh kamille-$crate ${name##*::} " scripts/queue-maintenance.sh ||
+    [[ ::$name == *::database::* ]] || rehearsed "$crate ${name##*::}" ||
       { echo "No script runs $name of kamille-$crate. Move it into a module named database." >&2; exit 1; }
   done
+  outside=0
+  while read -r file binary; do
+    for name in $(ignored_tests "$binary"); do
+      outside=$((outside + 1))
+      rehearsed "$crate $name( .*)? --test $file" ||
+        { echo "No script runs $name in tests/$file.rs of kamille-$crate." >&2; exit 1; }
+    done
+  done < <(crate_tests "$crate")
+  if (( outside != $(marked "${folder}tests") )); then
+    echo "kamille-$crate marks another number of tests with #[ignore] in tests/ than were built: $outside" >&2
+    exit 1
+  fi
   [[ $'\n'$ignored == *[$'\n':]database::* ]] || continue
   for prepared in on off; do
     scripts/ran-tests.sh "${clean[@]}" READER_PARITY_DB_PASSWORD="$password" \

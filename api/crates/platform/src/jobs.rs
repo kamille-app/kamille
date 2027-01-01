@@ -1,4 +1,5 @@
 //! What the background jobs of several features share.
+use crate::database::scalar;
 use sqlx::PgPool;
 use std::env;
 use uuid::Uuid;
@@ -8,7 +9,7 @@ use uuid::Uuid;
 pub async fn prune(db: &PgPool, rule: &str, batch: i64, limit: usize) -> Result<i64, sqlx::Error> {
     let mut total = 0;
     for _ in 0..limit {
-        let n: i64 = sqlx::query_scalar("SELECT public.kamille_worker_prune($1)")
+        let n: i64 = scalar("SELECT public.kamille_worker_prune($1)")
             .bind(rule)
             .fetch_one(db)
             .await?;
@@ -37,7 +38,7 @@ pub async fn poll_problem(db: &PgPool, provider: &str, problems: Vec<Uuid>) -> R
             "off" => false,
             _ => env::var("NODE_ENV").as_deref() == Ok("production"),
         };
-        if sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_poll_problem($1,$2,$3)")
+        if scalar::<bool>("SELECT public.kamille_worker_poll_problem($1,$2,$3)")
             .bind(provider)
             .bind(problems)
             .bind(enabled)

@@ -429,7 +429,7 @@ pub async fn worker_alert(pool: &sqlx::PgPool, job: &str) -> Result<(), ()> {
         .build()
         .map_err(|_| ())?;
     let recipients =
-        sqlx::query_scalar::<_, Vec<String>>("SELECT public.kamille_worker_claim_alert($1)")
+        crate::database::scalar::<Vec<String>>("SELECT public.kamille_worker_claim_alert($1)")
             .bind(job)
             .fetch_one(pool)
             .await

@@ -7,12 +7,12 @@ mod run;
 
 use crate::{
     core::{
-        spotify::{Error, Grant, Result, Spotify, text},
-        sync::Start,
+        answers::{Start, Ticket},
+        spotify::{Ask, Error, Grant, Result, Spotify, text},
     },
     outbound::{
         spotify::Api,
-        tokens::{Ticket, encrypt},
+        tokens::{code, encrypt},
         worker,
     },
 };
@@ -61,11 +61,11 @@ async fn claim(db: &PgPool) -> Result<bool> {
     Ok(true)
 }
 async fn link(spotify: &impl Spotify, key: &Key, ticket: &Ticket) -> Result<Value> {
-    let code = ticket.code(key).ok_or(Error::Unavailable)?;
+    let code = code(key, ticket).ok_or(Error::Unavailable)?;
     let tokens = spotify.grant(Grant::Code(&code)).await?;
     let mut d = encrypt(key, &tokens, None)?;
     let access = text(&tokens["access_token"]).ok_or(Error::Unavailable)?;
-    let profile = spotify.get(access, "me").await?;
+    let profile = spotify.get(access, Ask::Me).await?;
     d["profile"] = json!(
         text(&profile["account_id"])
             .or_else(|| text(&profile["id"]))
@@ -163,8 +163,8 @@ mod tests {
             self.asked.lock().unwrap().push(text.into());
             self.token.clone()
         }
-        async fn get(&self, access: &str, path: &str) -> Result<Value> {
-            self.asked.lock().unwrap().push(format!("{access} {path}"));
+        async fn get(&self, access: &str, ask: Ask<'_>) -> Result<Value> {
+            self.asked.lock().unwrap().push(format!("{access} {ask:?}"));
             self.me.clone()
         }
     }
@@ -186,7 +186,7 @@ mod tests {
         let linked = link(&fake, &key, &ticket).await.unwrap();
         assert_eq!(linked["profile"], "stable");
         assert_eq!(linked["scope"], "some");
-        assert_eq!(*fake.asked.lock().unwrap(), ["c", "a me"]);
+        assert_eq!(*fake.asked.lock().unwrap(), ["c", "a Me"]);
         fake.me = Ok(json!({"id":"name"}));
         let linked = link(&fake, &key, &ticket).await.unwrap();
         assert_eq!(linked["profile"], "name");
