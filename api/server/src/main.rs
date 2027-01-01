@@ -35,15 +35,12 @@ mod mobile_books;
 mod reading;
 
 // watching
-mod diary_mutations;
 mod film_credits;
 mod media_reads;
 mod mobile_watching;
-mod mobile_watching_mutations;
 mod screen_search;
 mod screen_titles;
 mod top_picks;
-mod watch_delete;
 mod watch_stats;
 mod watching;
 mod web_watching;

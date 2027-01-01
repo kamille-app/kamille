@@ -12,7 +12,7 @@ use axum::{
     Extension, Router,
     extract::{Path, Request, State},
     handler::Handler,
-    http::{StatusCode, Uri},
+    http::StatusCode,
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{MethodFilter, MethodRouter, get, on},
@@ -119,35 +119,21 @@ fn operation<const KEY: bool, const BODY: bool>(
               Extension(user): Extension<User>,
               Path(params): Path<Params>,
               native: Option<Extension<Catalogue>>,
-              uri: Uri,
               input: AppInput<KEY, BODY>| async move {
             let Some(pool) = writer.0 else {
                 return Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
             };
-            if kamille_platform::catalogue::enabled(false) && action == "watching.search" {
-                let Some(Extension(native)) = native else {
-                    return catalogue::unavailable();
-                };
-                return catalogue::search(reader, pool, user, &native, &input.query)
-                    .await
-                    .unwrap_or_else(|r| r);
+            let Some(Extension(native)) =
+                native.filter(|_| kamille_platform::catalogue::enabled(false))
+            else {
+                return catalogue::unavailable();
+            };
+            if action == "watching.search" {
+                catalogue::search(reader, pool, user, &native, &input.query).await
+            } else {
+                changes::run(&reader, &pool, &user, &native, action, &params, input).await
             }
-            if kamille_platform::catalogue::enabled(false) {
-                let Some(Extension(native)) = native else {
-                    return catalogue::unavailable();
-                };
-                return changes::run(&reader, &pool, &user, &native, action, &params, input)
-                    .await
-                    .unwrap_or_else(|r| r);
-            }
-            if let Some(receipt) = &input.receipt
-                && !uri.path().contains('%')
-                && let Some(change) = diary::prepare(action, &params, &input.fields, &input.query)
-                && let Some(answer) = change.execute(&pool, &reader, &user, uri, receipt).await
-            {
-                return answer;
-            }
-            catalogue::unavailable()
+            .unwrap_or_else(|r| r)
         },
     )
     // A search, or a change that has an `Idempotency-Key`.
