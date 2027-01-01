@@ -245,7 +245,7 @@ pub(in crate::public) async fn find(
         Query(vec![("q".into(), term.to_owned())]),
     )
     .await
-    .map_err(IntoResponse::into_response)?;
+    .map_err(safe)?;
     let mut result = result(response, "Food not found").await?;
     let local = std::mem::take(result["local"].as_array_mut().ok_or_else(failed)?);
     let key = term
@@ -300,7 +300,7 @@ async fn remember(writer: &PgPool, user: &str, verified: &Value) -> Result<Uuid,
         .persistent(*PREPARE)
         .fetch_one(writer)
         .await
-        .map_err(|e| ApiError::database(e, "Failed to save food").into_response())
+        .map_err(|e| safe(ApiError::database(e, "Failed to save food")))
 }
 pub(in crate::public) async fn resolve(
     writer: &PgPool,
@@ -367,7 +367,7 @@ async fn scan(
         Path(code.clone()),
     )
     .await
-    .map_err(IntoResponse::into_response)?;
+    .map_err(safe)?;
     if stored.status() != StatusCode::NO_CONTENT {
         return Ok(stored);
     }
@@ -383,7 +383,7 @@ async fn scan(
           ORDER BY log.created_at DESC,log.id DESC LIMIT 1
        ) e ON true WHERE f.id=$2 AND f.user_id IS NULL AND f.deleted_at IS NULL",crate::nutrition::FOOD_COLUMNS))
        .bind(&user.id).bind(id).persistent(*PREPARE).fetch_optional(&reader).await
-       .map_err(|e|ApiError::database(e,"Failed to look up barcode").into_response())?
+       .map_err(|e|safe(ApiError::database(e,"Failed to look up barcode")))?
        .ok_or_else(||missing("No food found for that barcode"))?;
     Ok(Json(json!({"food":food})).into_response())
 }

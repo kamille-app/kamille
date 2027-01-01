@@ -3,7 +3,10 @@
 //! sends the same drafts with its key, an ID of its own for something new, and
 //! the version an edit was made from.
 use crate::{
-    calendar_date, database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite,
+    calendar_date,
+    database::{BUSY, PREPARE, state},
+    js_trim, mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
 };
 use axum::{
     Extension, Json,
@@ -356,6 +359,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0001") => (StatusCode::CONFLICT, "replay"),
         Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
         Some("K0003") => (StatusCode::CONFLICT, "id_taken"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -376,8 +380,9 @@ pub(crate) async fn write(
     let Some((action, id, draft)) = command(&method, &uri, &bytes) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     // A copy hands back a stored recipe that this editor would not accept.
     let query = if action == "copy" {
@@ -397,7 +402,7 @@ pub(crate) async fn write(
     let reply = match result {
         Ok(value) => receipt(action, id, value),
         Err(e) => {
-            let code = e.as_database_error().and_then(|e| e.code());
+            let code = state(&e);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }
@@ -408,8 +413,8 @@ pub(crate) async fn write(
         let _ = tx.rollback().await;
         return failure(None);
     };
-    if tx.commit().await.is_err() {
-        return failure(None);
+    if let Err(e) = tx.commit().await {
+        return failure(state(&e).as_deref());
     }
     reply
 }
@@ -424,8 +429,9 @@ pub(crate) async fn write_app(
     let Some(cmd) = app_command(&method, &uri, &bytes) else {
         return failure(Some("22023"));
     };
-    let Ok(mut tx) = pool.begin().await else {
-        return failure(None);
+    let mut tx = match pool.begin().await {
+        Ok(tx) => tx,
+        Err(e) => return failure(state(&e).as_deref()),
     };
     let result = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_mobile_recipe($1,$2,$3,$4,$5,$6,$7,$8,$9)",
@@ -445,7 +451,7 @@ pub(crate) async fn write_app(
     let reply = match result {
         Ok(value) => app_receipt(&cmd, value),
         Err(e) => {
-            let code = e.as_database_error().and_then(|e| e.code());
+            let code = state(&e);
             if tx.rollback().await.is_err() {
                 return failure(None);
             }
@@ -458,8 +464,8 @@ pub(crate) async fn write_app(
     };
     // A handoff keeps the operation claim. Never let Bun continue when the
     // outcome of the commit is unknown.
-    if tx.commit().await.is_err() {
-        return failure(None);
+    if let Err(e) = tx.commit().await {
+        return failure(state(&e).as_deref());
     }
     reply
 }

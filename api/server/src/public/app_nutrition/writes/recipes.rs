@@ -19,7 +19,7 @@ async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result
             return Err(missing());
         }
         let cached=sqlx::query_scalar::<_,Uuid>("SELECT id FROM nutrition_foods WHERE source=$1 AND external_id=$2 AND user_id IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1")
-            .bind(source).bind(key).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?;
+            .bind(source).bind(key).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?;
         if let Some(id) = cached {
             id
         } else {
@@ -32,7 +32,7 @@ async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result
         "SELECT jsonb_build_object('foodId',id,'foodName',CASE WHEN nullif(brand,'') IS NULL THEN name ELSE name||' ('||brand||')' END,
         'foodSource',source,'per100g',jsonb_build_object('caloriesKcal',calories_kcal,'proteinG',protein_g,'carbsG',carbs_g,'fatG',fat_g,'fiberG',fiber_g))
         FROM nutrition_foods WHERE id=$1 AND (user_id IS NULL OR user_id=$2) AND (deleted_at IS NULL OR source='recipe')")
-        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(|_|failed())?.ok_or_else(missing)
+        .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?.ok_or_else(missing)
 }
 pub(super) async fn save<const K: bool, const B: bool>(
     reader: &PgPool,
@@ -61,7 +61,7 @@ pub(super) async fn save<const K: bool, const B: bool>(
         fields.remove("visibility");
         crate::recipe_reads::prior_lines(reader, user, id)
             .await
-            .map_err(|_| failed())?
+            .map_err(lost)?
     } else {
         result["id"] = json!(fresh(fields.get("id").ok_or_else(bad)?).ok_or_else(bad)?);
         match fields.remove("visibility") {
@@ -143,6 +143,8 @@ pub(super) async fn files(
                 .await
                 .map_err(|r| if r.status() == StatusCode::NOT_FOUND {
                     crate::not_found(RECIPE)
+                } else if contract::busy(&r).is_some() {
+                    r
                 } else {
                     bad()
                 })?

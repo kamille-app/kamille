@@ -13,7 +13,7 @@ fn today(params: &[(String, String)]) -> Result<NaiveDate, Response> {
         .ok_or_else(|| issue("today must be YYYY-MM-DD"))
 }
 fn db(e: sqlx::Error) -> Response {
-    ApiError::database(e, "Failed to save nutrition plan").into_response()
+    safe(ApiError::database(e, "Failed to save nutrition plan"))
 }
 
 pub(super) async fn decide(
@@ -77,7 +77,7 @@ pub(super) async fn decide(
     tx.commit().await.map_err(db)?;
     let saved = crate::recipe_reads::direct::decided(&reader, &user.id, id)
         .await
-        .map_err(IntoResponse::into_response)?;
+        .map_err(check_first)?;
     Ok(Json(saved).into_response())
 }
 
@@ -311,7 +311,7 @@ pub(super) async fn save(
     let body = if setup {
         let read = crate::nutrition_profile::profile(State(reader), Extension(user))
             .await
-            .map_err(IntoResponse::into_response)?;
+            .map_err(check_first)?;
         let mut body = result(read, "Nutrition profile not found").await?;
         body["profile"] = plan["profile"].clone();
         body["prefill"]["heightCm"] = plan["profile"]["heightCm"].clone();
@@ -352,7 +352,8 @@ async fn save_program(
                 p,
                 weight,
             )
-            .await?;
+            .await
+            .map_err(|r| Contract::Web.repeat(r, Repeat::Safe))?;
         }
         let program_id = sqlx::query_scalar::<_, Uuid>(
             "SELECT public.kamille_api_direct_program($1,$2,$3,$4,$5,$6,$7,$8)",

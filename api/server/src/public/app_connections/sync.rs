@@ -119,7 +119,9 @@ async fn request(
         Some(&writer),
         &[slug],
     )
-    .await?
+    .await
+    // The sync goes on, and a repeat would ask for another one.
+    .map_err(|e| e.repeat(Repeat::CheckFirst))?
     .into_iter()
     .find(|v| v["service"] == slug) else {
         return Ok(refusal(surface, slug, "missing", None));

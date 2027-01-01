@@ -29,7 +29,7 @@ impl Visitor {
             .identity
             .session_for_request(headers, false, false)
             .await
-            .map_err(|_| unavailable())?;
+            .map_err(|e| crate::public::unchecked(e, unavailable()))?;
         let (viewer, cookies) = session
             .map(|(s, h, _)| (Some(s.user_id), h))
             .unwrap_or_default();

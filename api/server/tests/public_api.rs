@@ -21,6 +21,8 @@ mod direct_app_nutrition;
 mod direct_app_smoke;
 #[path = "direct/app_tasks.rs"]
 mod direct_app_tasks;
+#[path = "direct/busy.rs"]
+mod direct_busy;
 #[path = "direct/connector_handshake.rs"]
 mod direct_connector_handshake;
 #[path = "direct/connectors.rs"]
@@ -575,6 +577,7 @@ async fn without_gateway() {
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
+    direct_busy::run(&other).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;

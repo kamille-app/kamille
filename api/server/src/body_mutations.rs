@@ -13,7 +13,11 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::{Uuid, Version};
 
-use crate::{database::PREPARE, js_trim, mobile_key, parse_uuid, write_auth::VerifiedWrite};
+use crate::{
+    database::{BUSY, PREPARE, state},
+    js_trim, mobile_key, parse_uuid,
+    write_auth::VerifiedWrite,
+};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -157,6 +161,7 @@ fn failure(code: Option<&str>) -> Response {
         Some("K0003") => (StatusCode::CONFLICT, "id_taken"),
         Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
         Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
+        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
         _ => {
             tracing::error!(
                 sql_state = code.unwrap_or("unavailable"),
@@ -172,7 +177,7 @@ fn response(result: Result<Value, sqlx::Error>) -> Response {
     match result {
         Ok(value) if value == json!({"code":"unexecuted"}) => failure(Some("K0007")),
         Ok(value) => Json(value).into_response(),
-        Err(error) => failure(error.as_database_error().and_then(|e| e.code()).as_deref()),
+        Err(error) => failure(state(&error).as_deref()),
     }
 }
 
@@ -392,7 +397,7 @@ mod tests {
             (Some("K0003"), 409, "id_taken"),
             (Some("K0004"), 404, "not_found"),
             (Some("22023"), 400, "bad_request"),
-            (Some("57014"), 500, "internal_error"),
+            (Some(BUSY), 503, BUSY),
             (None, 500, "internal_error"),
         ] {
             let reply = failure(sql);

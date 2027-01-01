@@ -90,6 +90,9 @@ async fn mutate(write: Writer, user: User, method: Method, uri: Uri, data: Value
         )),
         Err((StatusCode::NOT_FOUND | StatusCode::FORBIDDEN, _)) => Err(missing()),
         Err((StatusCode::BAD_REQUEST, _)) => Err(bad()),
+        Err((StatusCode::SERVICE_UNAVAILABLE, _)) => {
+            Err(ApiError::Busy(Contract::Web, Repeat::Safe))
+        }
         Err(_) => Err(ApiError::Web(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to save exercise",
