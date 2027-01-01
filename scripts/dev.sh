@@ -36,6 +36,7 @@ for arg in "$@"; do
 done
 
 [[ $root/scripts/dev.sh -ef $script ]] || fail "Run scripts/dev.sh from its place in the repository."
+source scripts/at-exit.sh
 state=$root/.dev
 marker='Made by scripts/dev.sh. Safe to delete while the script is not running.'
 
@@ -83,7 +84,11 @@ b) S 1 $rest")"
   expect 'ended process' '' "$(ticks "42 (bun) Z 1 $rest")"
 
   folder=$(mktemp -d "${TMPDIR:-/tmp}/dev-self-test.XXXXXXXX")
-  trap 'kill "${first:-}" "${second:-}" 2>/dev/null || true; rm -rf -- "$folder"' EXIT
+  end_test() {
+    kill "${first:-}" "${second:-}" 2>/dev/null || true
+    rm -rf -- "$folder"
+  }
+  at_exit end_test
   # A real process with such a name. A script keeps the name of its file on Linux.
   odd="$folder/a) S 1 (b"
   printf '#!/bin/sh\nsleep 30 & trap "kill $!" TERM; wait\n' >"$odd"
@@ -113,6 +118,7 @@ b) S 1 $rest")"
   ln -s moved "$root/.dev"
   ! is_ours "$root/.dev" || fail 'Accepted a link'
   echo 'Recognizes its processes and its folder'
+  finished
   exit 0
 fi
 
@@ -215,7 +221,7 @@ if ! own; then
   rm -f "$state/run/owner"
   own || fail "Another scripts/dev.sh is starting in this checkout."
 fi
-trap cleanup EXIT
+at_exit cleanup
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
@@ -391,6 +397,7 @@ if [[ -n $check ]]; then
     running "$name" >/dev/null || fail "$name is not recognized on a second look."
   done
   echo "The API and the web app answer at $address"
+  finished
   exit 0
 fi
 cat <<TEXT
