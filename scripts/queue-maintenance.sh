@@ -383,6 +383,20 @@ jobs_of spotify spotify_jobs
 # social
 
 # health
+# Each test takes the stand-in and the proxy for its whole process, so each runs alone. The
+# first run is followed by one without the services.
+health_jobs() {
+ local proxy
+ # A request that is for none of the stand-ins ends here.
+ proxy=$(free_port)
+ local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
+ WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
+  GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || "$@"
+}
+jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
 
 # fitness
 
@@ -437,37 +451,6 @@ BEGIN
  ASSERT (SELECT count(*)=2 AND sum(change_count)=1 FROM public.integration_sync_runs WHERE status='ok');
 END $verify$;
 SQL
-# What the jobs of health ask their services and leave in the database. Once more as behind
-# a pooler that keeps no prepared statements, and then without the services. The parts have
-# databases of their own, so they can wait for slow answers at the same time.
-# Usage: health_jobs DATABASE TEST
-health_jobs() {
- local database=$1 proxy
- local test=(scripts/fixture-test.sh kamille-api "jobs::health_answers::$2" --features queue-rehearsal --lib)
- # A request that is for none of the stand-ins ends here.
- proxy=$(free_port)
- local settings=(EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off "HTTPS_PROXY=http://127.0.0.1:$proxy"
-  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
-  "JOBS_OWNER_URL=${migration_url%/*}/$database"
-  "JOBS_WORKER_URL=postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$database")
- local services=(WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret
-  GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret)
- env "${settings[@]}" "${services[@]}" "${test[@]}"
- env "${settings[@]}" "${services[@]}" DATABASE_PREPARED_STATEMENTS=off "${test[@]}"
- env "${settings[@]}" "${test[@]}"
-}
-for database in km_health_whoop km_health; do
- createdb -T postgres "$database"
- psql -X -v ON_ERROR_STOP=1 -d "$database" <<'SQL'
-INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at) VALUES
- ('whoop','Whoop','fitness','oauth',now(),now()),('google-calendar','Google Calendar','tasks','oauth',now(),now()) ON CONFLICT DO NOTHING;
-SQL
-done
-health_jobs km_health_whoop whoop_asks_and_leaves_the_same &
-health_whoop=$!
-health_jobs km_health calendar_asks_and_leaves_the_same
-health_jobs km_health weather_and_phone_ask_and_leave_the_same
-wait "$health_whoop"
 createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
 createdb -T postgres km_consumers

@@ -478,7 +478,7 @@ files of the server and who takes something from them.
 | Watching | 5,784 | 2,787 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,782 | 746 | 3: social, fitness, identity |
+| Health | 2,782 | 2,392 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
 | Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
 | Productivity | 13,137 | 2,301 | 2: social, nutrition, identity |
