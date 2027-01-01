@@ -1859,6 +1859,8 @@ Tier 1. For any recipe the account can see, also a friend's.
 | `unit`         | text   | no   | `servings`, or `grams` of the finished dish                                        |
 | `amount`       | number | no   | 0.01 to 50 servings, rounded to 0.01, or 1 to 10,000 grams, rounded to whole grams |
 
+Another amount gets 422 with `path` `amount`.
+
 **201** with the [entry](#get-apiv1nutritiondaysdate). By servings its `servingLabel` is
 `1 serving`, by grams it is `100 g`:
 

@@ -129,6 +129,33 @@ pub(super) async fn save<const K: bool, const B: bool>(
     Ok(result)
 }
 
+/// Whether an edit that was refused puts the recipe into itself, also as an older version.
+pub(super) async fn in_itself(
+    reader: &PgPool,
+    user: &str,
+    params: &Params,
+    fields: &Fields,
+) -> Result<bool, Response> {
+    let lines = fields.get("ingredients").and_then(Value::as_array);
+    let foods: Vec<_> = lines
+        .into_iter()
+        .flatten()
+        .filter_map(|line| parse_uuid(line["foodId"].as_str()?))
+        .collect();
+    let recipe = params.get("id").and_then(|id| parse_uuid(id));
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT FROM nutrition_foods WHERE id=ANY($1) AND user_id=$2
+         AND source='recipe' AND external_id=$3)",
+    )
+    .bind(foods)
+    .bind(user)
+    .bind(recipe.map(|id| id.to_string()))
+    .persistent(*PREPARE)
+    .fetch_one(reader)
+    .await
+    .map_err(|e| crate::ApiError::mobile(e).into_response())
+}
+
 pub(super) async fn files(
     reader: &PgPool,
     pool: &PgPool,
