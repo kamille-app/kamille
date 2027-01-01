@@ -70,11 +70,20 @@ fn refusal(code: &str) -> String {
     format!("E\0\0\0\x1cSERROR\0C{code}\0Mrefused\0\0{READY}")
 }
 
-/// Read until the message that asks for an answer.
+/// Read a query until the message that asks for its answer.
 async fn asked(socket: &mut tokio::net::TcpStream) {
-    use tokio::io::AsyncReadExt;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    const SYNC: &[u8] = b"S\0\0\0\x04";
     let mut query = vec![];
-    while !query.ends_with(b"S\0\0\0\x04") && socket.read_buf(&mut query).await.unwrap() > 0 {}
+    while socket.read_buf(&mut query).await.is_ok_and(|read| read > 0) {
+        if query == SYNC {
+            // A pool only asks whether the connection still works.
+            let _ = socket.write_all(READY.as_bytes()).await;
+            query.clear();
+        } else if query.ends_with(SYNC) {
+            return;
+        }
+    }
 }
 
 async fn take_turn(mut socket: tokio::net::TcpStream, delay: Duration, turn: Turn) {
