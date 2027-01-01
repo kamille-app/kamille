@@ -39,8 +39,13 @@ fn path(ask: Ask<'_>) -> String {
     }
 }
 
-/// Until when no request goes out, because Spotify would refuse every one and wants to be
-/// left alone. A restart of the program forgets it, and then one request finds out again.
+/// The longest wait that Kamille takes from an answer, in seconds. Neither a restart nor
+/// connecting again ends the wait of an account, so one wrong number must not stop it for good.
+const LONGEST: i64 = 24 * 60 * 60;
+
+/// Until when no request goes out. Spotify refused one kind of request and wants no other try
+/// before that time. Its limits count for groups of requests that it does not publish, so all
+/// of them wait. A restart forgets this, but the wait of each account is in the database too.
 #[derive(Default)]
 struct Pause(Mutex<Option<Instant>>);
 static PAUSE: Pause = Pause(Mutex::new(None));
@@ -147,7 +152,8 @@ async fn read(r: Response, refresh: bool) -> Result<Value> {
             .headers()
             .get("retry-after")
             .and_then(|s| s.to_str().ok()?.parse::<i64>().ok())
-            .filter(|v| *v > 0 && *v <= i32::MAX as i64);
+            .filter(|v| *v > 0)
+            .map(|v| v.min(LONGEST));
         let data = body(r).await.ok().flatten().unwrap_or_default();
         return Err(if data["error"]["reason"] == "QUOTA_EXCEEDED" {
             Error::Quota(wait.unwrap_or(3600))
@@ -208,6 +214,7 @@ mod tests {
                 Err(Error::Unavailable),
             ),
             (wait("retry-after: 7\r\n"), Err(Error::Rate(7))),
+            (wait("retry-after: 2000000000\r\n"), Err(Error::Rate(86400))),
             (wait("retry-after: -7\r\n"), Err(Error::Rate(60))),
             (wait("retry-after: soon\r\n"), Err(Error::Rate(60))),
             (wait(""), Err(Error::Rate(60))),
@@ -230,9 +237,19 @@ mod tests {
             let api = answering(format!("HTTP/1.1 {answer}")).await;
             assert_eq!(api.get("token", Ask::Me).await, expected, "{answer:.60}");
         }
-        // Spotify names a time for everybody. Until then nothing is sent.
-        let full = r#"{"error":{"status":429,"reason":"QUOTA_EXCEEDED"}}"#;
-        let full = format!("HTTP/1.1 429 Too Many Requests\r\nretry-after: 90\r\n\r\n{full}");
+        // Spotify names a time for all accounts. Until then nothing is sent.
+        let full = |header: &str| {
+            let body = r#"{"error":{"status":429,"reason":"QUOTA_EXCEEDED"}}"#;
+            format!("HTTP/1.1 {}{body}", wait(header))
+        };
+        for (header, seconds) in [("", 3600), ("retry-after: 2000000000\r\n", 86400)] {
+            let api = answering(full(header)).await;
+            for _ in 0..2 {
+                let refused = api.get("token", Ask::Me).await;
+                assert_eq!(refused, Err(Error::Quota(seconds)));
+            }
+        }
+        let full = full("retry-after: 90\r\n");
         let api = answering(full.clone()).await;
         assert_eq!(api.get("token", Ask::Me).await, Err(Error::Quota(90)));
         assert_eq!(api.get("other", Ask::Me).await, Err(Error::Quota(90)));

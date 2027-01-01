@@ -80,8 +80,8 @@ enum Reply {
     Refused(u16, Value),
     /// Too many requests, and what `Retry-After` says.
     Wait(Option<&'static str>),
-    /// Too many requests of everybody together.
-    Full(&'static str),
+    /// Too many requests of one kind by all accounts together, and no time in the answer.
+    Full,
     Broken,
     /// An answer that sends the job somewhere else.
     Moved(&'static str),
@@ -434,6 +434,15 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "too many requests, and a time that is years away",
+        setup: "",
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" => Some(Wait(Some("2000000000"))),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "three new playlists that fail, waiting for them, and then again",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Poll, RETRY_NOW)],
@@ -749,11 +758,11 @@ const SCENARIOS: &[Scenario] = &[
     },
     // It has to be the last one: after it this process asks Spotify nothing more.
     Scenario {
-        name: "two accounts, when all requests are used up",
+        name: "two accounts, when Spotify refuses one kind of request to all",
         setup: TWIN,
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN), (Job::Drain, ONE_ASKS)],
         answer: |ask| match ask.path {
-            "/me/player/recently-played" => Some(Full("7200")),
+            "/me/player/recently-played" => Some(Full),
             _ => small(ask),
         },
     },
@@ -823,10 +832,9 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
             }
             reply
         }
-        Full(time) => {
+        Full => {
             let data = json!({"error":{"status":429,"reason":"QUOTA_EXCEEDED"}});
-            let head = [("retry-after", time)];
-            (StatusCode::TOO_MANY_REQUESTS, head, axum::Json(data)).into_response()
+            (StatusCode::TOO_MANY_REQUESTS, axum::Json(data)).into_response()
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
