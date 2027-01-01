@@ -1,5 +1,8 @@
 //! Turning what the feed shows on and off.
-use kamille_platform::database::{Error, scalar};
+use kamille_platform::{
+    connections::switch,
+    database::{Error, scalar},
+};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -25,7 +28,7 @@ pub(crate) async fn change_feed(
     let mut tx = pool.begin().await?;
     for (kind, enabled) in [("playlist", playlists), ("liked", liked)] {
         let Some(enabled) = enabled else { continue };
-        let reply: Value = if let Some((key, hash)) = receipt.take() {
+        let connected = if let Some((key, hash)) = receipt.take() {
             let command = if enabled {
                 kind.to_owned()
             } else {
@@ -39,28 +42,23 @@ pub(crate) async fn change_feed(
                 .bind(hash)
                 .fetch_one(&mut *tx)
                 .await;
-            match saved {
+            let reply: Value = match saved {
                 Err(e)
                     if e.as_database_error().and_then(|e| e.code()).as_deref() == Some("K0002") =>
                 {
                     return Ok(Change::KeyReused);
                 }
                 saved => saved?,
+            };
+            if reply["replayed"] == true {
+                tx.commit().await?;
+                return Ok(Change::Replayed);
             }
+            reply.get("code").is_none()
         } else {
-            scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
-                .bind(user)
-                .bind(Uuid::new_v4())
-                .bind(kind)
-                .bind(enabled)
-                .fetch_one(&mut *tx)
-                .await?
+            switch(&mut *tx, user, kind, enabled).await?
         };
-        if reply["replayed"] == true {
-            tx.commit().await?;
-            return Ok(Change::Replayed);
-        }
-        if reply.get("code").is_some() {
+        if !connected {
             tx.rollback().await?;
             return Ok(Change::NotConnected);
         }

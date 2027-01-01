@@ -22,6 +22,7 @@ use crate::{
     stats_period::Range,
     time_filter,
 };
+use kamille_platform::zones;
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -133,43 +134,6 @@ async fn overview(
     Ok(Json(body).into_response())
 }
 
-// Use the same zone for the inclusive range bounds and workout buckets.
-// Hand off aliases and unrecognized zones so Intl can apply its fallbacks.
-pub(crate) async fn calendar(
-    pool: &PgPool,
-    owner: &str,
-    from: NaiveDateTime,
-    to: NaiveDateTime,
-    requested: Option<&str>,
-) -> Result<Option<(String, NaiveDate, NaiveDate)>, sqlx::Error> {
-    if requested.is_some_and(|z| z.len() > 64 || z.contains('\0')) {
-        return Ok(None);
-    }
-    let server = std::env::var("TZ").ok().filter(|s| !s.is_empty());
-    sqlx::query_as(
-        "WITH viewer AS (
-            SELECT coalesce($2::text, (SELECT nullif(preferences ->> 'timezone','')
-                FROM user_preferences WHERE user_id=$1), $3::text, 'UTC') AS zone
-         ), valid AS MATERIALIZED (
-            SELECT CASE WHEN upper(zone)='UTC' THEN 'UTC'
-                   WHEN zone ~* '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific|Etc)/'
-                   THEN (SELECT name FROM pg_timezone_names WHERE lower(name)=lower(zone) LIMIT 1)
-                   END AS name FROM viewer
-         )
-         SELECT name, (($4::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date,
-                      (($5::timestamp AT TIME ZONE 'UTC') AT TIME ZONE name)::date
-         FROM valid WHERE name IS NOT NULL",
-    )
-    .bind(owner)
-    .bind(requested)
-    .bind(server)
-    .bind(from)
-    .bind(to)
-    .persistent(*PREPARE)
-    .fetch_optional(pool)
-    .await
-}
-
 fn series(rows: Vec<Workouts>, mut range: Range<'_>, fill_data: bool, cardio: bool) -> Value {
     let mut buckets: BTreeMap<_, _> = rows
         .into_iter()
@@ -214,7 +178,7 @@ async fn timeseries(
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     let failed = |e| ApiError::database(e, "Failed to fetch timeseries");
-    let Some((zone, from, to)) = calendar(
+    let Some((zone, from, to)) = zones::days_of(
         &pool,
         &user.id,
         filter.from,

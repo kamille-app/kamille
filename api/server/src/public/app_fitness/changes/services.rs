@@ -1,10 +1,6 @@
 use super::*;
-use crate::{
-    database::PREPARE,
-    mobile_settings::direct_connections,
-    not_found,
-    public::{app_connections::provider_headers, integrations::provider_job},
-};
+use crate::{database::PREPARE, fitness_connections, not_found};
+use kamille_platform::connections;
 
 pub(super) async fn connection(
     reader: &PgPool,
@@ -20,19 +16,11 @@ pub(super) async fn connection(
     if op == Disconnect {
         // Mobile DELETE is idempotent, including when the connection was already removed.
         let done = if slug == "hevy" {
-            sqlx::query_scalar::<_, Value>(
-                "SELECT public.kamille_api_disconnect_provider($1,$2,$3)",
-            )
-            .bind(user)
-            .bind(Uuid::new_v4())
-            .bind(slug)
-            .persistent(*PREPARE)
-            .fetch_one(writer)
-            .await
-            .is_ok_and(|v| v["disconnected"].is_boolean())
+            connections::disconnect(writer, user, slug).await.is_ok()
         } else {
-            provider_job(writer, user, slug, "unlink", None)
+            connections::job(writer, user, slug, "unlink", None)
                 .await
+                .map_err(crate::ApiError::from)
                 .is_ok_and(|v| matches!(v["result"].as_str(), Some("ok" | "missing")))
         };
         return if done {
@@ -59,20 +47,19 @@ pub(super) async fn connection(
             "This service is connected on the website.",
         );
     }
-    let result = provider_job(writer, user, slug, "link", Some(json!({"code":key}))).await;
+    let result = connections::job(writer, user, slug, "link", Some(json!({"code":key})))
+        .await
+        .map_err(crate::ApiError::from);
     match result.as_ref().ok().and_then(|v| v["result"].as_str()) {
         Some("invalid") => invalid(
             true,
             "apiKey",
             "Hevy didn't accept that API key. Check it and try again.",
         ),
-        Some("ok") => {
-            match direct_connections(reader, user, provider_headers(), Some(writer), &[slug]).await
-            {
-                Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
-                _ => unavailable(),
-            }
-        }
+        Some("ok") => match fitness_connections::connections(reader, user, &[slug]).await {
+            Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
+            _ => unavailable(),
+        },
         _ => problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "unavailable",
@@ -102,18 +89,11 @@ pub(super) async fn refresh(
         Err(_) => return unavailable(),
         _ => {}
     }
-    let Ok(connections) = direct_connections(
-        &reader,
-        &user.id,
-        provider_headers(),
-        Some(&writer),
-        &["strava"],
-    )
-    .await
-    else {
+    let connection = connections::connections(&reader, &user.id, &["strava"]).await;
+    let Ok(connection) = connection.map_err(crate::ApiError::mobile) else {
         return unavailable();
     };
-    let state = connections.first().and_then(|v| v["state"].as_str());
+    let state = connection.first().map(|strava| strava.state.as_str());
     let refusal = |code: &str, message: &str| {
         (
             StatusCode::CONFLICT,

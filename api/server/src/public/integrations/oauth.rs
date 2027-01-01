@@ -223,7 +223,7 @@ pub(super) async fn finish(
     }) else {
         return Ok(fail(slug));
     };
-    let out = provider_job(
+    let out = connections::job(
         pool,
         &user.id,
         slug,

@@ -80,13 +80,7 @@ async fn settings(
     Extension(user): Extension<User>,
     Extension(super::bootstrap::Account(account)): Extension<super::bootstrap::Account>,
 ) -> Result<Json<Value>, ApiError> {
-    crate::mobile_settings::direct_settings(
-        pool,
-        user,
-        super::app_connections::provider_headers(),
-        &account,
-    )
-    .await
+    crate::mobile_settings::direct_settings(pool, user, &account).await
 }
 
 async fn me(

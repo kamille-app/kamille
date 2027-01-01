@@ -12,6 +12,7 @@ use axum::{
     routing::get,
 };
 use chrono::{Datelike, Days, NaiveDate};
+use kamille_platform::zones;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -238,15 +239,7 @@ async fn save(
     data: Value,
 ) -> Result<(), ApiError> {
     let failed = |e| ApiError::database(e, "Failed to change weekly goals");
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM public.user_preferences WHERE user_id=$1",
-    )
-    .bind(&user.id)
-    .persistent(*PREPARE)
-    .fetch_optional(reader)
-    .await
-    .map_err(failed)?
-    .flatten();
+    let stored = zones::stored_zone(reader, &user.id).await.map_err(failed)?;
     let zone = crate::viewer_zone(reader, param(params, "timeZone"), stored.as_deref())
         .await
         .map_err(failed)?

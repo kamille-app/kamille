@@ -17,7 +17,8 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
-use kamille_platform::settings;
+pub(crate) use kamille_platform::connections::{configured, github_slug};
+use kamille_platform::{connections, database::Error, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -78,33 +79,6 @@ pub(super) fn routes() -> Router<PgPool> {
     router
 }
 
-fn app_slug(read: impl Fn(&str) -> Option<String>) -> Option<String> {
-    settings::credentials_from("github", &read)?;
-    read("GITHUB_APP_SLUG")
-        .map(|s| s.to_ascii_lowercase())
-        .filter(|s| github_reads::valid_slug(s))
-}
-
-pub(super) fn github_slug() -> Option<String> {
-    Key::load()?;
-    app_slug(settings::read)
-}
-
-// Hevy takes a personal API key at connect time. All eight services encrypt
-// the grant before handing it to a worker. Never send client settings to JS.
-fn configured_with(slug: &str, has_key: bool, read: impl Fn(&str) -> Option<String>) -> bool {
-    has_key
-        && match slug {
-            "hevy" => true,
-            "github" => app_slug(read).is_some(),
-            _ => settings::credentials_from(slug, read).is_some(),
-        }
-}
-
-pub(crate) fn configured(slug: &str) -> bool {
-    configured_with(slug, Key::load().is_some(), settings::read)
-}
-
 pub(super) async fn available(pool: &PgPool, user: &str) -> Vec<String> {
     if Key::load().is_none() {
         return Vec::new();
@@ -115,10 +89,7 @@ pub(super) async fn available(pool: &PgPool, user: &str) -> Vec<String> {
          ORDER BY slug",
     ).bind(user).persistent(*PREPARE).fetch_all(pool).await;
     match rows {
-        Ok(rows) => rows
-            .into_iter()
-            .filter(|slug| configured_with(slug, true, settings::read))
-            .collect(),
+        Ok(rows) => rows.into_iter().filter(|slug| configured(slug)).collect(),
         Err(_) => {
             tracing::warn!("Failed to load available integrations");
             Vec::new()
@@ -245,8 +216,15 @@ fn invalid() -> ApiError {
 fn missing() -> ApiError {
     ApiError::Web(StatusCode::NOT_FOUND, "Provider not found")
 }
-fn db(error: sqlx::Error) -> ApiError {
+fn db(error: impl Into<Error>) -> ApiError {
     ApiError::database(error, "Could not update integration")
+}
+/// A change that the database took and answered in a way that nobody expects.
+fn changed(error: Error) -> ApiError {
+    match error {
+        Error::Unusable => unavailable(),
+        error => db(error),
+    }
 }
 async fn visible(pool: &PgPool, user: &str, slug: &str) -> Result<(), ApiError> {
     provider_access(pool, user, slug, false).await
@@ -299,56 +277,6 @@ async fn retired(
         .into_response())
 }
 
-pub(super) async fn provider_job(
-    pool: &PgPool,
-    user: &str,
-    provider: &str,
-    operation: &str,
-    data: Option<Value>,
-) -> Result<Value, ApiError> {
-    let id = Uuid::new_v4();
-    let payload = if let Some(data) = data {
-        let packet =
-            json!({"user":user,"id":id,"provider":provider,"operation":operation,"data":data});
-        let (cipher, nonce) = Key::load()
-            .and_then(|k| k.seal(&packet.to_string()))
-            .ok_or_else(unavailable)?;
-        json!({"cipher":cipher,"nonce":nonce})
-    } else {
-        json!({})
-    };
-    let submit = |action: &str, body: Value| {
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_provider_job($1,$2,$3,$4,$5)")
-            .bind(user)
-            .bind(id)
-            .bind(provider)
-            .bind(action.to_owned())
-            .bind(body)
-            .persistent(*PREPARE)
-            .fetch_one(pool)
-    };
-    let mut result = submit(operation, payload).await.map_err(db)?;
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(33);
-    let mut delay = 100;
-    while result["result"] == "pending" && operation != "drain" {
-        if std::time::Instant::now() > until {
-            return Err(unavailable());
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
-        delay = (delay * 2).min(1000);
-        result = submit("result", json!({})).await.map_err(db)?;
-    }
-    match result["result"].as_str() {
-        Some("busy") => Err(ApiError::Web(
-            StatusCode::CONFLICT,
-            "Another connection change is in progress",
-        )),
-        Some("hidden") => Err(missing()),
-        Some("failed" | "gone") | None => Err(unavailable()),
-        _ => Ok(result),
-    }
-}
-
 async fn hevy(
     State(pool): State<PgPool>,
     Extension(writer): Extension<Writer>,
@@ -363,7 +291,7 @@ async fn hevy(
         .filter(|k| !k.is_empty() && k.encode_utf16().count() <= 200)
         .ok_or_else(invalid)?;
     visible(&pool, &user.id, "hevy").await?;
-    let result = provider_job(
+    let result = connections::job(
         writer.0.as_ref().ok_or_else(unavailable)?,
         &user.id,
         "hevy",
@@ -404,27 +332,20 @@ async fn unlink(
             slug
         }
     };
-    let op = Uuid::new_v4();
     let response: Value = match slug {
         "apple-health" => sqlx::query_scalar("SELECT public.kamille_api_disconnect_health($1,$2)")
             .bind(&user.id)
-            .bind(op)
+            .bind(Uuid::new_v4())
             .persistent(*PREPARE)
             .fetch_one(writer)
             .await
             .map_err(db)?,
         "hevy" | "spotify" => {
-            sqlx::query_scalar("SELECT public.kamille_api_disconnect_provider($1,$2,$3)")
-                .bind(&user.id)
-                .bind(op)
-                .bind(slug)
-                .persistent(*PREPARE)
-                .fetch_one(writer)
-                .await
-                .map_err(db)?
+            let done = connections::disconnect(writer, &user.id, slug).await;
+            json!({"disconnected":done.map_err(changed)?})
         }
         _ => {
-            let out = provider_job(writer, &user.id, slug, "unlink", None).await?;
+            let out = connections::job(writer, &user.id, slug, "unlink", None).await?;
             if out["result"] == "missing" {
                 return Err(ApiError::Web(StatusCode::NOT_FOUND, "Not connected"));
             }
@@ -467,26 +388,13 @@ async fn switch(
         .get(key)
         .and_then(Value::as_bool)
         .ok_or_else(invalid)?;
-    let saved = sqlx::query_scalar::<_, Value>(
-        "SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)",
-    )
-    .bind(&user.id)
-    .bind(Uuid::new_v4())
-    .bind(kind)
-    .bind(enabled)
-    .persistent(*PREPARE)
-    .fetch_one(writer)
-    .await
-    .map_err(db)?;
-    if saved["code"] == "not_connected" {
+    let saved = connections::switch(writer, &user.id, kind, enabled).await;
+    if !saved.map_err(changed)? {
         return Err(if kind == "github" {
             ApiError::Web(StatusCode::BAD_REQUEST, "GitHub is not connected")
         } else {
             ApiError::Web(StatusCode::NOT_FOUND, "Hevy is not connected")
         });
-    }
-    if saved["enabled"] != enabled {
-        return Err(unavailable());
     }
     if kind == "hevy" && enabled {
         if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
@@ -498,7 +406,7 @@ async fn switch(
                 tracing::warn!("Hevy export deferred to the next scheduled sync");
             }
         } else {
-            provider_job(writer, &user.id, kind, "drain", None).await?;
+            connections::job(writer, &user.id, kind, "drain", None).await?;
         }
     }
     Ok(Json(if kind == "hevy" {
@@ -507,39 +415,4 @@ async fn switch(
         json!({"connected":true,"shareTotals":enabled})
     })
     .into_response())
-}
-
-#[cfg(test)]
-mod availability_tests {
-    use super::*;
-
-    #[test]
-    fn missing_key_unknown_provider_and_partial_configuration_stay_hidden() {
-        let all = |_: &str| Some(String::from("example"));
-        for slug in PROVIDERS {
-            assert!(!configured_with(slug, false, all));
-            assert!(configured_with(slug, true, all));
-            assert_eq!(configured_with(slug, true, |_| None), slug == "hevy");
-        }
-        assert!(!configured_with("other", true, all));
-        assert!(!configured_with("spotify", true, |k| (k
-            == "SPOTIFY_CLIENT_ID")
-            .then(|| "id".into())));
-        assert!(!configured_with("github", true, |k| (k
-            != "GITHUB_APP_SLUG")
-            .then(|| "value".into())));
-        assert!(!configured_with("github", true, |_| Some(
-            "invalid slug".into()
-        )));
-        assert!(!configured_with("google-calendar", true, |k| matches!(
-            k,
-            "GOOGLE_CALENDAR_CLIENT_ID" | "GOOGLE_CLIENT_SECRET"
-        )
-        .then(|| "value".into())));
-        assert!(configured_with("google-calendar", true, |k| matches!(
-            k,
-            "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET"
-        )
-        .then(|| "value".into())));
-    }
 }

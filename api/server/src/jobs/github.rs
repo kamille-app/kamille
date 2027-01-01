@@ -4,13 +4,13 @@ mod connection;
 mod pages;
 mod sync;
 use super::schedules;
-use crate::{github_app::valid_slug, integration_key::Key};
+use crate::integration_key::Key;
 use bullmq::{
     options::{DeduplicationOptions, RedisConnectionOptions},
     types::{BackoffStrategy, RemoveOnFinish},
 };
 pub(super) use connection::drain;
-use kamille_platform::{outside, settings};
+use kamille_platform::{connections::valid_slug, outside, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;

@@ -8,6 +8,7 @@ use sqlx::{FromRow, PgPool, Row, postgres::PgRow};
 use uuid::Uuid;
 
 use crate::{ApiError, User, js_trim};
+use kamille_platform::preferences::{self, Shared};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -263,11 +264,11 @@ async fn sharing(
 }
 
 pub(crate) async fn sharing_of(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
-    let (default_visibility, followers, private): (String, i64, i64) = sqlx::query_as(
-        "SELECT COALESCE((SELECT recipes_visibility FROM user_social_settings WHERE user_id = $1), 'followers'),
-                count(*) FILTER (WHERE visibility = 'followers'),
+    let default_visibility = preferences::default_visibility(pool, user, Shared::Recipes).await?;
+    let (followers, private): (i64, i64) = sqlx::query_as(
+        "SELECT count(*) FILTER (WHERE visibility = 'followers'),
                 count(*) FILTER (WHERE visibility = 'private')
-         FROM recipes WHERE user_id = $1"
+         FROM recipes WHERE user_id = $1",
     )
     .bind(user)
     .persistent(*crate::database::PREPARE)

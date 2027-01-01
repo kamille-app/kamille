@@ -3,6 +3,7 @@ use super::*;
 use crate::pagination::param;
 use axum::extract::Query;
 use chrono::NaiveDate;
+use kamille_platform::zones;
 use std::sync::Arc;
 
 fn failure(code: &str) -> ApiError {
@@ -61,15 +62,7 @@ pub(super) async fn events(
             "Ask for at most 71 days",
         ));
     }
-    let stored = sqlx::query_scalar::<_, Option<String>>(
-        "SELECT preferences->>'timezone' FROM public.user_preferences WHERE user_id=$1",
-    )
-    .bind(&user.id)
-    .persistent(*PREPARE)
-    .fetch_optional(&pool)
-    .await
-    .map_err(db)?
-    .flatten();
+    let stored = zones::stored_zone(&pool, &user.id).await.map_err(db)?;
     let zone = match crate::viewer_zone(&pool, param(&params, "tz"), stored.as_deref())
         .await
         .map_err(db)?
@@ -124,7 +117,7 @@ pub(super) async fn select(
     let mut result = page(pool, &user.id, None).await?;
     let deferred = receipt["needsSync"] == true
         && (limits.hit(Bucket::Calendar(user.id.clone())).is_some()
-            || !provider_job(pool, &user.id, "google-calendar", "calendar", None)
+            || !connections::job(pool, &user.id, "google-calendar", "calendar", None)
                 .await
                 .is_ok_and(|v| v["result"] == "ok"));
     result["syncError"] = json!(deferred.then_some("Kamille tries again within 15 minutes."));

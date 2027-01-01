@@ -3,6 +3,7 @@
 use crate::{ApiError, User, database::PREPARE};
 use axum::{Extension, Json, extract::State, http::Method};
 use chrono::NaiveDate;
+use kamille_platform::zones;
 use regex::RegexSet;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -49,17 +50,9 @@ pub(super) fn counts(method: &Method, path: &str) -> bool {
 }
 
 pub(crate) async fn account_day(pool: &PgPool, user_id: &str) -> Result<NaiveDate, ApiError> {
-    sqlx::query_scalar(
-        "SELECT (statement_timestamp() AT TIME ZONE coalesce((
-        SELECT z.name FROM public.user_preferences p
-        JOIN pg_catalog.pg_timezone_names z ON lower(z.name)=lower(p.preferences->>'timezone')
-        WHERE p.user_id=$1 LIMIT 1),'UTC'))::date",
-    )
-    .bind(user_id)
-    .persistent(*PREPARE)
-    .fetch_one(pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Could not determine the account day"))
+    zones::account_day(pool, user_id)
+        .await
+        .map_err(|e| ApiError::database(e, "Could not determine the account day"))
 }
 
 pub(super) async fn read(

@@ -5,19 +5,19 @@ use super::{
     effects::AppInput,
     integrations,
     lane::{self, Missed},
-    media,
 };
 use crate::{
     ApiError, User, about, connection_reads::mobile_apple_health, database::PREPARE,
-    mobile_settings, not_found, parse_uuid, removal_mutations, sync_history,
+    fitness_connections, not_found, parse_uuid, removal_mutations, sync_history,
 };
 use axum::{
     Extension, Router,
     extract::{MatchedPath, Path, Query, State},
-    http::{HeaderMap, Method, StatusCode},
+    http::{Method, StatusCode},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
 };
+use kamille_platform::connections;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -46,24 +46,26 @@ fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
-// The shared reader takes three setup flags in a header. Derive them here,
-// ignoring client headers. Calendar is never visible in the app.
-pub(super) fn provider_headers() -> HeaderMap {
-    let mut headers = HeaderMap::new();
-    let bits = match (
-        integrations::github_slug().is_some(),
-        media::context().configured,
-    ) {
-        (false, false) => "000",
-        (true, false) => "100",
-        (false, true) => "010",
-        (true, true) => "110",
-    };
-    headers.insert(
-        "x-kamille-providers",
-        axum::http::HeaderValue::from_static(bits),
-    );
-    headers
+/// The connections of an account, and what disconnecting one would erase.
+async fn details(
+    reader: &PgPool,
+    writer: &PgPool,
+    user: &str,
+    services: &[&str],
+) -> Result<Vec<Value>, ApiError> {
+    let mut items = fitness_connections::connections(reader, user, services).await?;
+    for item in &mut items {
+        // Spotify can also ask for a longer wait.
+        if item["service"] == "spotify"
+            && item["canSync"] == true
+            && let Some(time) = kamille_music::next_sync(writer, user)
+                .await
+                .map_err(ApiError::mobile)?
+        {
+            item["canSyncAt"] = json!(time);
+        }
+    }
+    Ok(items)
 }
 
 async fn list(
@@ -94,14 +96,7 @@ async fn list(
             let Some(writer) = writer else {
                 return Ok(unavailable());
             };
-            let items = mobile_settings::direct_connections(
-                &state,
-                &user.id,
-                provider_headers(),
-                Some(&writer),
-                &[],
-            )
-            .await?;
+            let items = details(&state, &writer, &user.id, &[]).await?;
             Ok(axum::Json(json!({"items":items,"nextCursor":null})).into_response())
         }
         "/api/v1/connections/syncs" => {
@@ -234,21 +229,16 @@ async fn provider(
     // Spotify has no remote disconnect. Its function also erases reactions
     // before cascading to the account's cached data.
     if input.method == Method::DELETE && service == "spotify" {
-        let reply: Value =
-            sqlx::query_scalar("SELECT public.kamille_api_disconnect_provider($1,$2,'spotify')")
-                .bind(&user.id)
-                .bind(Uuid::new_v4())
-                .persistent(*PREPARE)
-                .fetch_one(&writer)
-                .await
-                .map_err(ApiError::mobile)?;
-        if reply != json!({"disconnected": true}) {
+        let done = connections::disconnect(&writer, &user.id, &service).await;
+        if !done.map_err(ApiError::mobile)? {
             return Err(ApiError::Mobile);
         }
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
     // These three providers revoke remote access on the same ticket as the website.
-    let result = integrations::provider_job(&writer, &user.id, &service, "unlink", None).await;
+    let result = connections::job(&writer, &user.id, &service, "unlink", None)
+        .await
+        .map_err(ApiError::from);
     Ok(match result {
         Ok(v) if matches!(v["result"].as_str(), Some("ok" | "missing")) => {
             StatusCode::NO_CONTENT.into_response()

@@ -44,7 +44,7 @@ but so far only music has moved into its own.
 | [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature that has not moved yet. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates](../api/crates) | One crate for each feature, such as [music](../api/crates/music/src/lib.rs): its routes, queries and jobs. The first lines of `lib.rs` say what it holds, and whether it is still empty. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, time zones, the encryption key and the public address. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and the reads that many features share: time zones, settings and connected services. |
 
 Most features are still files in `api/server/src`.
 
@@ -346,7 +346,15 @@ SQL functions. The others get the data in the first of these ways that fits:
    to the feature whose answer it is. That crate gets an exception for each name that it does
    not own, with the reason. Read a view of the owner rather than its tables.
 3. **Nobody owns it**, such as the time zone of an account. Then one function in `platform`
-   reads it, and the feature crates do not name it.
+   reads it, and the feature crates do not name it:
+   - [zones.rs](../api/crates/platform/src/zones.rs): the zone and the day of an account
+   - [preferences.rs](../api/crates/platform/src/preferences.rs): other choices in its settings
+   - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
+     switches, and the jobs that connect and disconnect them
+
+   Nutrition is the one feature that reads `user_preferences` itself, inside the queries for a
+   day, the water and the plan. Reading it first would be one more query for every look at the
+   diary.
 
 Three files combine so many features that they **stay in `api/server`** for good:
 
@@ -367,15 +375,14 @@ For the moves of fitness and productivity this means:
 - **Until a feature is sorted**, the three files read its tables themselves. The layer check
   allows that, because it does not ask the server. When its queries go to `outbound/`, each
   part becomes a function in its `service.rs`, and the file here puts the parts together.
-- **A crate cannot call the server.** Fitness, connections and productivity use
-  `direct_connections` and `service_message` from `mobile_settings.rs` today. Both leave that
-  file before the first of the three moves.
+- **A crate cannot call the server.** What a feature needs from there moves to `platform` or
+  `shared` before the feature does.
 
 A change works the same way. If one change touches the data of two features, one SQL function
 makes it, and the feature of the route owns that function.
 
 `crate-layers.py` fails if two crates name the same table, view or function and not exactly
-one of them does so without an exception. Expect such exceptions: about 40 names are used by
+one of them does so without an exception. Expect such exceptions: about 25 names are used by
 two or more features, most of them by the feed and the statistics. An exception that is not
 needed yet fails too, so the second of two moves can only add it after the first is on `main`.
 The check reads only the text of the SQL in
