@@ -62,7 +62,7 @@ which crate may use which.
 - A feature crate may use both, but no other feature.
 - In a feature crate the [parts](#the-parts-of-a-feature-crate) of `src` know only what
   they may know. For example, `core` does not read the clock, `outbound` does not know
-  HTTP, and `inbound` makes no query.
+  HTTP, and `inbound` makes no query. Nothing else may be in `src` but `lib.rs`.
 - Only the sign-in check may create `AppSession` or `SignIn`, the session of a request.
   A test uses `AppSession::for_tests()`.
 
@@ -282,17 +282,34 @@ Each gets the same parts, for example in `api/crates/music/src/`.
 | `inbound/` | What calls the feature: HTTP routes, assistant tools, job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
 | `service.rs` | What `api/server` calls as a library. | The same as `inbound`, and also HTTP types and `inbound` |
 
-- **Typed data crosses from one part to another**, not JSON that is read back by the names
-  of its keys. JSON is made in one place: where the answer is.
+- **Typed data crosses from `outbound` to `core`.** What an SQL function answers becomes a
+  type in `outbound`. From there on JSON is only written, and nobody reads a value back out
+  of it by the name of its key. `core` may write it: the form of an answer is a rule too,
+  and a test without a database can compare it whole. A handler or `service.rs` puts the
+  parts together.
 - **The caller passes the time.** `core` takes `now` as an argument. Read the clock after
   the slow reads, right before the call.
 - **Queries go through [database.rs](../api/crates/platform/src/database.rs)** in
-  `platform`: `rows` for a SeaORM query and `scalar` for the answer of an SQL function.
-  Both follow `DATABASE_PREPARED_STATEMENTS`. A query that forgets it fails for everyone
-  whose database is behind a pooler, and no test here has one.
-- **An entity names only columns that the reader may see.** A test in `database.rs`
-  compares every file in `src/outbound/entities` of every crate with
-  [reader.json](../api/reader.json).
+  `platform`, which follows `DATABASE_PREPARED_STATEMENTS`. A query that forgets it fails
+  for everyone whose database is behind a pooler, and no test here has one.
+
+  | Helper | For |
+  | --- | --- |
+  | `rows(db, select)` | A query that SeaORM builds |
+  | `scalar(sql)` | SQL with one column: every SQL function, also one that changes something or answers nothing |
+  | `record(sql)` | SQL with several columns, as a tuple or a struct with `FromRow` |
+
+  Each runs on a pool or, as `&mut *tx`, in a transaction from `pool.begin()`. For several
+  reads that have to fit together, use
+  `pool.begin_with("BEGIN ISOLATION LEVEL REPEATABLE READ, READ ONLY")`. If the number of
+  conditions varies, build the text with `$1`, `$2` and so on, and bind in a loop. Never put
+  a value into the text.
+- **An entity names only columns that the reader may see.** A
+  [test](../api/crates/platform/src/database/entities.rs) in `platform` compares every entity
+  of every crate with [reader.json](../api/reader.json). It fails on a line it does not know.
+- **The day of an account** comes from [zones.rs](../api/crates/platform/src/zones.rs). It
+  returns data or an error. The functions of the same name in `input` are for handlers: they
+  read the query and answer a wrong zone.
 
 Code that combines several reads goes
 
@@ -322,6 +339,9 @@ These pull requests are the first steps:
 - [#41](https://github.com/kamille-app/kamille/pull/41) made mail depend on a check at startup.
 - [#42](https://github.com/kamille-app/kamille/pull/42) moved small JSON and paging helpers from music to `shared`.
 - [#45](https://github.com/kamille-app/kamille/pull/45) removed calls to a worker that no longer exists.
+- [#88](https://github.com/kamille-app/kamille/pull/88), [#95](https://github.com/kamille-app/kamille/pull/95)
+  and [#98](https://github.com/kamille-app/kamille/pull/98) moved music and sorted it.
+  [How to move a feature](#how-to-move-a-feature) has the steps.
 
 Until a feature has its crate, put new code next to the existing code. Do keep
 calculations in functions of their own, without a request or a query in them. They can
@@ -334,8 +354,9 @@ nothing checks it, this guide says so.
 
 ### A route
 
-1. Write the handler in the file of its area in `api/server/src/public/` and add it to
-   the router in that file. App routes start with `/api/v1`.
+1. Write the handler in the file of its area in `api/server/src/public/`, or in `inbound/`
+   if the feature has a crate, and add it to the router in that file. App routes start with
+   `/api/v1`.
 2. Add it to [routes.json](../api/routes.json).
 3. If it reads a new column, add that to [reader.json](../api/reader.json).
 4. For an app route, describe it in [docs/api-v1](api-v1.md). Give each JSON example a name.
@@ -347,8 +368,8 @@ so do not use those names.
 | If you forget | What happens |
 | --- | --- |
 | To mount a route that is in `routes.json` | `cargo test` fails |
-| To list a route that is mounted | **Nothing notices.** [#38](https://github.com/kamille-app/kamille/pull/38) adds this check. |
-| A column in `reader.json` | The query fails. Only a test with a database shows it. |
+| To list a route that is mounted | `cargo test` fails |
+| A column in `reader.json` | The query fails. `cargo test` shows it for an entity of a feature crate, and only a test with a database for other SQL. |
 | The documentation | **Nothing notices.** The web tests check only that examples are named and valid JSON. |
 
 ### A migration
@@ -417,9 +438,8 @@ startup. Say what happens without it.
 A setting that every installation needs goes in [compose.yaml](../compose.yaml). The API
 container reads optional ones from `.env.integrations`. Describe it in the guide for its
 topic, such as [hosting](self-hosting.md), [integrations](integrations.md) or
-[origins](origins.md). **Nothing checks this yet.**
-[#54](https://github.com/kamille-app/kamille/pull/54) adds a reference of all settings and a
-check that compares it with the code.
+[origins](origins.md), and add it to the [reference](configuration.md).
+[settings.py](../scripts/settings.py) compares the reference with the code in CI.
 
 ### An assistant tool
 
@@ -460,8 +480,8 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 | Compose rehearsal<br>`bash scripts/compose-test.sh` | A new installation, with both images built from the source: start, sign-in, upload, backup and restore. Needs Docker. | 7 min |
 
 `api/parity/ci.sh` has two halves. The first runs the HTTP tests in
-[tests/public_api.rs](../api/server/tests/public_api.rs) and the sign-in tests. It also
-compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
+[tests/public_api.rs](../api/server/tests/public_api.rs), the sign-in tests and the database
+tests of every feature crate. It also compares parsers in Rust with those in the web app, in the tests named `matches_spa`. The
 second takes away one right, index or trigger at a time and expects `/readyz` to answer 503.
 
 ### Run one alone
@@ -481,3 +501,58 @@ To keep code from getting slow on long input, compare two sizes with
 
 `cargo test` skips the tests marked `#[ignore]`, because they need a database that one of
 the scripts prepares. A passing `cargo test` therefore says nothing about a query.
+
+## How to move a feature
+
+What moving music taught. Each step is a pull request of its own, from `main`.
+
+**1. Keep today's answers.** Before any code moves, write a test that stores every answer of
+the feature whole: status, headers and body. Follow
+[music_answers.rs](../api/server/tests/direct/music_answers.rs). Run it on the old code twice
+and commit the result.
+
+- Use accounts of its own: one with everything, one whose connection ended, one with nothing,
+  and a request without a sign-in. Include wrong input, every page of a list, and each
+  change sent twice.
+- Give every row its own time, so that an answer shows which row it came from. Add ties,
+  empty values and rows that have expired.
+- If two runs differ, the code promises no order there. Sort that list in the test.
+
+**2. Move the files as they are.** List who uses the feature: routes, jobs, other features.
+What another feature needs too goes to `platform` or `shared` first. Then make the crate and
+move the files into `inbound/`, with an exception in [layers.toml](../api/layers.toml) for
+each that breaks a rule. The crate also has to be in `api/Cargo.toml`, `api/server/Cargo.toml`
+and the [Dockerfile](../api/Dockerfile). Search the repository for the old paths: guides,
+scripts and web tests name them.
+
+**3. Sort one area at a time**, until no exception is left: first rules into `core/`, then
+queries into `outbound/`, then what the server calls into `service.rs`. Start each with the
+types. For a query that moves to SeaORM, first write a test with a real database, in a module
+named `database` below `outbound`. Follow
+[reads/database.rs](../api/crates/music/src/outbound/reads/database.rs). `api/parity/ci.sh`
+finds it, and fails if a crate has an ignored test that no script runs.
+
+**4. Change behavior last, if at all.** The stored answers have to stay the same in steps 2 and
+3. An answer for a [busy database](#when-the-database-is-busy), for example, comes after them.
+
+**A feature that changes data** keeps its SQL functions, and `scalar` calls them. Keep the
+steps that belong together in one function of `outbound` that begins and commits the
+transaction. It returns an `enum` of what can happen, such as `Saved`, `Replayed` or
+`KeyReused` in [feed.rs](../api/crates/music/src/outbound/feed.rs), and turns the SQLSTATEs
+that the function raises into it. Only the handler knows the status and the sentence. An
+error that is not in the `enum` goes up whole, so that a busy database stays one.
+
+**Traps**
+
+- **Order.** SQL with `ORDER BY` on one column has no order for ties. Name a last column that
+  is unique, and say where empty values go.
+- **Types.** An `int4` is an `i32`, and a wrong type fails only when the query runs. Select
+  only the columns you need: some columns of a view count rows.
+- **Time.** Read the clock after the slow reads. A time from before them shows rows that have
+  expired since.
+- **Lost errors.** `unwrap_or` on a result hides a failure from the log too. Convert it to an
+  `ApiError` first, which logs it.
+- **Two builds.** Some tests exist only with `queue-rehearsal`. Run both Clippy commands from
+  [CI](../.github/workflows/ci.yml).
+- **Tests that notice nothing.** Before you trust a new test, break the code on purpose: drop a
+  filter, turn an order around. If the test still passes, its rows are too alike.
