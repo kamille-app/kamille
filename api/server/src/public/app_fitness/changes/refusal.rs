@@ -17,10 +17,14 @@ pub(super) async fn clock(db: impl PgExecutor<'_>) -> Result<DateTime<Utc>, Resp
         .map_err(lost)
 }
 
-/// The start to store: a phone that is a little ahead gets the time it is now.
-pub(super) fn started(at: DateTime<Utc>, now: DateTime<Utc>) -> Result<DateTime<Utc>, Response> {
+/// The time to store: a phone that is a little ahead gets the time it is now.
+pub(super) fn past(
+    field: &str,
+    at: DateTime<Utc>,
+    now: DateTime<Utc>,
+) -> Result<DateTime<Utc>, Response> {
     if at - now > AHEAD {
-        return Err(invalid(true, "startedAt", "must not be in the future"));
+        return Err(invalid(true, field, "must not be in the future"));
     }
     Ok(at.min(now))
 }
@@ -32,7 +36,7 @@ pub(super) fn dated(fields: &Value, now: DateTime<Utc>) -> Result<Value, Respons
     if let Some(sent) = fields["startedAt"].as_str().filter(|s| instant(s))
         && let Ok(at) = sent.parse()
     {
-        let stored = started(at, now)?;
+        let stored = past("startedAt", at, now)?;
         fields["startedAt"] = json!(stored.to_rfc3339_opts(SecondsFormat::Millis, true));
     }
     Ok(fields)

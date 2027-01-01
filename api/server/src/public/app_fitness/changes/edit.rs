@@ -162,7 +162,8 @@ impl Command<'_> {
                     .filter(|s| s.contains('T') && s.ends_with('Z'))
                     .ok_or_else(bad)?;
                 let date = chrono::DateTime::parse_from_rfc3339(raw).map_err(|_| bad())?;
-                let date = refusal::started(date.to_utc(), refusal::clock(self.pool).await?)?;
+                let date =
+                    refusal::past("startedAt", date.to_utc(), refusal::clock(self.pool).await?)?;
                 let routine = match &fields["routineId"] {
                     Value::Null => None,
                     v => Some(v.as_str().and_then(parse_uuid).ok_or_else(bad)?),

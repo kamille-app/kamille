@@ -194,13 +194,22 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     assert_eq!(changed["distanceMeters"], 1000);
     check(write(Method::DELETE, &path, 10), 204).await;
     let live = "5707a888-428f-41b2-848c-8f5725592f42";
-    let start = json!({"id":live,"startedAt":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
+    // The clock of the phone is ahead.
+    let ahead = chrono::Utc::now() + chrono::TimeDelta::minutes(2);
+    let start =
+        json!({"id":live,"startedAt":ahead.to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
     let current = check(write(Method::POST, "live-workout", 11).json(&start), 201)
         .await
         .json::<Value>()
         .await
         .unwrap();
     assert_eq!(current["workout"]["id"], live);
+    let stored: chrono::DateTime<chrono::Utc> = current["workout"]["startedAt"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(stored <= chrono::Utc::now());
     // Replay a versioned edit, then read the saved state through the SQL reader.
     let mut edit = current["workout"].clone();
     edit["title"] = json!("App training");
