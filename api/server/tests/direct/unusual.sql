@@ -82,11 +82,12 @@ INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,st
  SELECT ('0dd50000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'odd-together','manual',sport,sport||' '||n,'private','active',at,now(),now()
  FROM (VALUES (4,'ride',timestamp '2026-05-11 18:00'),(3,'run','2026-05-11 18:00'),(2,'walk','2026-05-11 08:00:00.2'),(1,'run','2026-05-11 08:00:00.7'),
   (6,'strength','2026-05-12 08:00'),(5,'run','2026-05-12 08:00'),(8,'strength','2026-05-13 08:00'),(7,'strength','2026-05-13 08:00')) w(n,sport,at);
--- Two WHOOP cycles of one day began together, and the second id is stored first.
+-- Three WHOOP cycles of one day began together. The first id is stored between the others,
+-- so neither end of an index gives it by chance.
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  VALUES('whoop','Whoop','fitness','oauth',now(),now()) ON CONFLICT(slug) DO NOTHING;
 INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
  VALUES('odd-together','whoop','connected',now(),now());
 INSERT INTO public.whoop_cycles(id,user_id,external_id,start_time,end_time,timezone_offset,local_date,strain_state,recovery_state,recovery_score,created_at,updated_at)
  SELECT ('0dd60000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'odd-together',n::text,'2026-05-12 05:00','2026-05-13 05:00','+00:00','2026-05-12','SCORED','SCORED',n*10,now(),now()
- FROM (VALUES(2),(1)) c(n);
+ FROM (VALUES(3),(1),(2)) c(n);
