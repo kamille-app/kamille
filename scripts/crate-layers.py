@@ -36,6 +36,14 @@ what breaks the rule and why, and one that nothing needs is an error:
     until = "the plays are sorted"
     reason = "The row type moves to outbound with the next query."
 
+    # What is in NOBODYS, for the whole crate. It needs both fields too.
+    [[allow]]
+    from = "kamille-music"
+    to = "public.user_preferences"
+    uses = 1
+    until = "the plays are sorted"
+    reason = "One query joins it. That one is split when it moves to outbound."
+
     # This feature using another one
     [[allow]]
     from = "kamille-social"
@@ -231,22 +239,35 @@ def root_names(path, source, code):
             yield name
 
 
-def stored(folder, known):
-    """Return the tables, views and SQL functions that the code of a crate names."""
-    found = set()
-    for path in [*folder.glob("src/**/*.rs"), *folder.glob("src/**/*.sql")]:
-        if WITH_DATABASE & {part.split(".")[0] for part in path.relative_to(folder).parts}:
+def sql(folder):
+    """Yield the text of each file of a crate, and what in it can be SQL."""
+    for path in [*folder.glob("src/**/*.rs"), *folder.glob("**/*.sql")]:
+        parts = path.relative_to(folder).parts
+        if parts[0] == "tests" or WITH_DATABASE & {part.split(".")[0] for part in parts}:
             continue
         text = path.read_text()
         if path.suffix == ".rs":
             parts = (match[0] for match in COMMENT_OR_TEXT.finditer(text))
-            strings = " ".join(part for part in parts if not part.startswith("/"))
-            found.update(ENTITY.findall(text))
+            yield text, " ".join(part for part in parts if not part.startswith("/"))
         else:
-            strings = re.sub(r"--[^\n]*", " ", text)
+            yield "", re.sub(r"--[^\n]*", " ", text)
+
+
+def stored(folder, known):
+    """Return the tables, views and SQL functions that the code of a crate names."""
+    found = {name for name in NOBODYS if mentions(folder, name)}
+    for code, strings in sql(folder):
+        found.update(ENTITY.findall(code))
         found.update(IN_SCHEMA.findall(strings))
         found.update({*AFTER_KEYWORD.findall(strings)} & known)
     return found
+
+
+def mentions(folder, name):
+    """Return how often the strings and the SQL of a crate name what is in NOBODYS.
+
+    No feature may name it, so every mention counts, wherever it is in a query."""
+    return sum(len(re.findall(rf"\b{name}\b", strings)) for _, strings in sql(folder))
 
 
 def until(entry):
@@ -447,22 +468,27 @@ def check(root):
         steps = set()
         for entry in exceptions(path.parent):
             pair = entry["from"], entry["to"]
+            table = pair[1].removeprefix("public.")
+            # Only what one feature asks of another may stay for good.
+            passes = pair[0] != crate or table in NOBODYS
             if pair[0] != crate and not pair[0].startswith(f"{own}/"):
                 errors.append(f"Exception {pair[0]} -> {pair[1]} is not about {own}")
             if not entry.get("reason", "").strip():
                 errors.append(f"Exception {pair[0]} -> {pair[1]} needs a reason")
             if pair in allowed or pair not in found:
                 errors.append(f"Exception {pair[0]} -> {pair[1]} is no longer needed. Remove it")
-            elif pair[0] != crate and ("until" in entry or not until(entry)):
-                code = COMMENT_OR_TEXT.sub(" ", (root / pair[0]).read_text())
-                now, before = uses(code, pair[1]), entry.get("uses")
+            elif passes and ("until" in entry or not until(entry)):
+                if pair[0] == crate:
+                    now = mentions(path.parent, table)
+                else:
+                    now = uses(COMMENT_OR_TEXT.sub(" ", (root / pair[0]).read_text()), pair[1])
+                before = entry.get("uses")
                 if before is None or now < before:
                     errors.append(f"Exception {pair[0]} -> {pair[1]} needs uses = {now}")
                 elif now > before:
                     errors.append(f"{pair[0]} names {pair[1]} {now} times, and its exception allows "
                                   f"{before}. Put what is new into the layer where it belongs")
-            # Only what one feature asks of another may stay for good.
-            if pair[0] != crate or pair[1].removeprefix("public.") in NOBODYS:
+            if passes:
                 if not until(entry):
                     errors.append(f"Exception {pair[0]} -> {pair[1]} needs an until: what has to be done first")
                 steps.add(until(entry) or "")
@@ -534,7 +560,7 @@ def self_test():
              'reason = "Moved as it was"')
     asks = "use sqlx::PgPool;\nfn a() { sqlx::query(SQL); }"
     prefs = ('\n[[allow]]\nfrom = "kamille-music"\nto = "public.user_preferences"\n'
-             'until = "music is sorted"\nreason = "Moved as it was"')
+             'uses = 1\nuntil = "music is sorted"\nreason = "Moved as it was"')
     stale = '\n[[allow]]\nfrom = "kamille-social"\nto = "kamille-books"\nreason = "Old"'
     cases = [  # text added to one file, and the one error it must cause
         (shared, "", None),
@@ -725,6 +751,9 @@ def self_test():
         ({wishes: reads_them}, "public.user_preferences: no feature names it. Use a function of kamille_platform"),
         ({wishes: reads_them, music_exceptions: prefs}, None),
         ({wishes: reads_them, music_exceptions: prefs.replace("until", "# until")}, "needs an until"),
+        ({wishes: reads_them, music_exceptions: prefs.replace("uses = 1\n", "")}, "needs uses = 1"),
+        ({wishes: reads_them, f"{layer}/outbound/more.rs": reads_them, music_exceptions: prefs},
+         "public.user_preferences 2 times, and its exception allows 1"),
         ({wishes: reads_them, other + "/feed.rs": reads_them, music_exceptions: prefs}, "kamille-social -> public.user_pref"),
         ({inbound: asks, wishes: reads_them, music_exceptions: allow + prefs.replace("music is", "plays are")},
          "until music is sorted and until plays are sorted. Sort what has moved"),
@@ -734,6 +763,20 @@ def self_test():
         ({weather: asks, health: "fn a() { pool.begin(); }", health_exceptions: first + calendar},
          "until the calendar is sorted and until the weather is sorted. Sort what has moved"),
         ({prefs_of_health: reads_them}, "kamille-health -> public.user_preferences"),
+    ]
+    more += [({wishes: text}, "public.user_preferences: no feature names it") for text in (
+        'const SQL: &str = "SELECT a FROM plays, user_preferences";',
+        'const SQL: &str = "SELECT a FROM ONLY user_preferences";',
+        'const SQL: &str = "SELECT a FROM /* theirs */ user_preferences";',
+        'const SQL: &str = "SELECT a FROM \\\n    user_preferences";',
+        'const SQL: &str = r#"SELECT a FROM "public"."user_preferences""#;',
+        'fn a() { format!("SELECT a FROM {}", "user_preferences"); }',
+        'const SQL: &str = concat!("SELECT a FROM ", "user_preferences");',
+        'fn a() { Alias::new("user_preferences"); }',
+    )]
+    more += [
+        ({"api/crates/music/sql/wishes.sql": "SELECT a\nFROM user_preferences"}, "no feature names it"),
+        ({wishes: '// user_preferences\nconst SQL: &str = "FROM user_preferences_history";'}, None),
     ]
     cases = [({file: good.get(file, "") + extra}, expected) for file, extra, expected in cases] + more
     for changed, expected in cases:
