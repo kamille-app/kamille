@@ -3,9 +3,11 @@
 mod core;
 mod inbound;
 mod outbound;
+mod service;
 
 pub use inbound::{
-    app::{app_routes, music_status},
+    app::app_routes,
     jobs::{drain, drain_link, poll},
-    web::{dashboard_music, web_routes},
+    web::web_routes,
 };
+pub use service::{dashboard_music, music_status};

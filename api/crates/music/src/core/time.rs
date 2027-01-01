@@ -1,17 +1,13 @@
 //! Times as the cache and the clients write them.
-use chrono::{DateTime, Utc};
-use serde_json::Value;
+use chrono::{DateTime, SecondsFormat, Utc};
 
 pub(crate) const DAY: i64 = 86_400_000;
 /// When a play was, and its track. A cursor without a track is from before they
 /// had one, and means everything at that time.
 pub(crate) type Position<'a> = (DateTime<Utc>, Option<&'a str>);
 
-pub(crate) fn now() -> i64 {
-    Utc::now().timestamp_millis()
-}
-pub(crate) fn expiry(v: &Value) -> i64 {
-    v["expiresAt"].as_i64().unwrap_or(0)
+pub(crate) fn iso(at: DateTime<Utc>) -> String {
+    at.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 pub(crate) fn cursor(value: &str) -> Option<Position<'_>> {
     static ISO: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {

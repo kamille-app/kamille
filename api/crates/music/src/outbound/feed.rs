@@ -1,6 +1,5 @@
 //! Turning what the feed shows on and off.
-use super::Error;
-use kamille_platform::database::PREPARE;
+use kamille_platform::database::{Error, scalar};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -32,17 +31,14 @@ pub(crate) async fn change_feed(
             } else {
                 format!("{kind}-off")
             };
-            let saved = sqlx::query_scalar(
-                "SELECT public.kamille_api_mobile_music_sharing($1,$2,$3,$4,$5)",
-            )
-            .bind(user)
-            .bind(Uuid::new_v4())
-            .bind(command)
-            .bind(key)
-            .bind(hash)
-            .persistent(*PREPARE)
-            .fetch_one(&mut *tx)
-            .await;
+            let saved = scalar("SELECT public.kamille_api_mobile_music_sharing($1,$2,$3,$4,$5)")
+                .bind(user)
+                .bind(Uuid::new_v4())
+                .bind(command)
+                .bind(key)
+                .bind(hash)
+                .fetch_one(&mut *tx)
+                .await;
             match saved {
                 Err(e)
                     if e.as_database_error().and_then(|e| e.code()).as_deref() == Some("K0002") =>
@@ -52,12 +48,11 @@ pub(crate) async fn change_feed(
                 saved => saved?,
             }
         } else {
-            sqlx::query_scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
+            scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
                 .bind(user)
                 .bind(Uuid::new_v4())
                 .bind(kind)
                 .bind(enabled)
-                .persistent(*PREPARE)
                 .fetch_one(&mut *tx)
                 .await?
         };
