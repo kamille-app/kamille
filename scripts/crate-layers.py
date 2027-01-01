@@ -180,9 +180,21 @@ NOBODYS = {
     "user_preferences": "a function of kamille_platform::preferences, or of ::zones for the time "
     "zone and the day. Add one there if none fits",
 }
-# The first move was made before an exception had to say uses and until. The reasons that it gave
-# end like this. They are enough until the weather is sorted, and nothing else is spared.
-FIRST_MOVE = re.compile(r"when (the weather is sorted)\.$")
+# The first move was made before an exception had to say uses and until. Its reasons end with
+# when, which is enough for what these files named then. While one of them is left, health may
+# also name user_preferences. Remove this with them.
+FIRST_MOVE = {
+    f"api/crates/health/src/inbound/{file}": names.split()
+    for file, names in {
+        "forecast.rs": "reqwest",
+        "places.rs": "reqwest",
+        "saved.rs": "sqlx",
+        "app/weather.rs": "begin scalar sqlx",
+        "jobs/weather.rs": "command record",
+        "web/weather.rs": "begin record scalar sqlx zones",
+    }.items()
+}
+FIRST_REASON = re.compile(r"when (the weather is sorted)\.$")
 # The tests that have a database may prepare the rows of another feature.
 WITH_DATABASE = {"database", "rehearsal"}
 LOCAL = "crate|super"
@@ -272,8 +284,9 @@ def mentions(folder, name):
 
 def until(entry):
     """Return what has to be done before an exception can go, if it says that."""
-    first = FIRST_MOVE.search(entry.get("reason", ""))
-    return entry.get("until", "").strip() or (first and "uses" not in entry and first[1]) or None
+    first = entry["to"] in FIRST_MOVE.get(entry["from"], ()) and "uses" not in entry
+    first = first and FIRST_REASON.search(entry.get("reason", ""))
+    return entry.get("until", "").strip() or (first and first[1]) or None
 
 
 def exceptions(folder):
@@ -732,7 +745,7 @@ def self_test():
     wishes, music_exceptions = f"{layer}/outbound/wishes.rs", "api/crates/music/layers.toml"
     reads_them = 'const SQL: &str = "SELECT a FROM user_preferences";'
     health = "api/crates/health/src/inbound/calendar.rs"
-    weather, prefs_of_health = "api/crates/health/src/inbound/weather.rs", "api/crates/health/src/outbound.rs"
+    weather, prefs_of_health = "api/crates/health/src/inbound/web/weather.rs", "api/crates/health/src/outbound.rs"
     health_exceptions = "api/crates/health/layers.toml"
     first = f'\n[[allow]]\nfrom = "{weather}"\nto = "sqlx"\nreason = "It moves when the weather is sorted."'
     calendar = (f'\n[[allow]]\nfrom = "{health}"\nto = "begin"\nuses = 1\nuntil = "the calendar is sorted"\n'
@@ -762,6 +775,15 @@ def self_test():
         ({weather: asks, health_exceptions: first.replace("weather is", "calendar is")}, "needs uses = 2"),
         ({weather: asks, health: "fn a() { pool.begin(); }", health_exceptions: first + calendar},
          "until the calendar is sorted and until the weather is sorted. Sort what has moved"),
+        # Only for what these files named then, and only in health.
+        ({health: asks, health_exceptions: first.replace(weather, health)}, "needs uses = 2"),
+        ({health: asks, health_exceptions: first.replace(weather, health)}, "needs an until"),
+        ({weather: "use reqwest::Client;", health_exceptions: first.replace("sqlx", "reqwest")}, "needs uses = 1"),
+        ({inbound: asks, music_exceptions: first.replace(weather, inbound)}, "needs an until"),
+        ({inbound: asks, wishes: reads_them, music_exceptions: first.replace(weather, inbound)},
+         "kamille-music -> public.user_preferences"),
+        ({health: asks, prefs_of_health: reads_them, health_exceptions: first.replace(weather, health)},
+         "kamille-health -> public.user_preferences"),
         ({prefs_of_health: reads_them}, "kamille-health -> public.user_preferences"),
     ]
     more += [({wishes: text}, "public.user_preferences: no feature names it") for text in (
