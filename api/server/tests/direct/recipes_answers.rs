@@ -76,6 +76,25 @@ fn prepare(body: &mut Value) {
                 list.extend(pictures.into_iter().map(|one| json!(one)));
                 fields.insert("foodPictures".into(), json!(list));
             }
+            // The website names the meals of an attached photo in no order.
+            if fields.contains_key("replayed")
+                && let Some(photo) = fields.get_mut("photo")
+                && let Some(Value::Array(meals)) = photo.get_mut("entryIds")
+            {
+                meals.sort_by_key(Value::to_string);
+            }
+            // And the foods of recipes with the same name.
+            if let Some(Value::Array(foods)) = fields.get_mut("foods") {
+                for same in foods.chunk_by_mut(|a, b| a["name"] == b["name"]) {
+                    if same.iter().all(|food| food["source"] == "recipe") {
+                        // An id that the database made up is another one each time.
+                        same.sort_by_key(|food| {
+                            let recipe = food["externalId"].as_str().unwrap_or_default();
+                            IDS.contains(recipe).then(|| recipe.to_owned())
+                        });
+                    }
+                }
+            }
             fields.values_mut().for_each(prepare);
         }
         _ => {}
