@@ -745,7 +745,9 @@ files has no test. Run it on the old code twice and commit the result.
 3. Move the files into `inbound/` of the crate with `git mv`. It is there already, empty, and
    the server mounts its `web_routes` and `app_routes`. Then change what they
    import: names from the crate root of the server, such as `crate::ApiError`, come from
-   `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. Add an
+   `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. A handler
+   that counts requests keeps taking `Extension<Arc<Limits>>` from the server. Never make
+   `Limits` in the crate: everybody would get a second allowance there. Add an
    exception in the `layers.toml` of the crate for each file that breaks a rule.
 4. Change the places in this table, and search the repository for the old paths.
 
