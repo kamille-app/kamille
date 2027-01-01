@@ -87,17 +87,18 @@ async fn each_helper_follows_the_setting_on_a_pool_and_in_a_transaction() {
         number,
     });
     assert_eq!(named, expected);
-    // A function that answers nothing.
-    let () = scalar("SELECT pg_sleep(0)")
-        .fetch_one(&mut *tx)
-        .await
-        .unwrap();
+    // An answer that does not matter can be of any type, also of none.
+    for ignored in ["SELECT pg_sleep(0)", "SELECT true", "SELECT 1, NULL::jsonb"] {
+        command(ignored).execute(&mut *tx).await.unwrap();
+    }
     for text in [
         "SELECT \"kamille_api_music_plays\"%",
         "SELECT $1, $2",
         "SELECT current_setting(%",
         "SELECT 'one'%",
         "SELECT pg_sleep(0)",
+        "SELECT true",
+        "SELECT 1, NULL::jsonb",
     ] {
         assert_eq!(kept(&mut tx, text).await, i64::from(*PREPARE), "{text}");
     }

@@ -10,7 +10,8 @@ kamille-shared stays pure, and kamille-platform builds only on it. In a feature 
   leave queries and requests to outside services to src/outbound: of sqlx they may name
   only PgPool. src/service knows no HTTP either.
 - Nothing but these and lib.rs is in src, and they name each other by these names, not
-  by what lib.rs passes on.
+  by what lib.rs passes on. lib.rs only declares them and passes on names of src/inbound
+  and src/service.
 No crate passes on a framework with pub use, in src/lib.rs or under another name, or the
 checks above could not see it.
 Only the sign-in check may say that a request comes from a signed-in session.
@@ -58,6 +59,15 @@ CLOCK = re.compile(r"\b((?:Utc|Local|SystemTime|Instant)\s*::\s*now)\b")
 PASSED_ON = re.compile(rf"\bpub(?:\s*\([^)]*\))?\s+(?:use|extern\s+crate)\b[^;]*?({OUTSIDE_PATH})")
 RENAMED = re.compile(
     rf"\b({OUTSIDE}|kamille_platform|database)\s*(?:::\s*\{{\s*self\s+)?as\b"
+)
+# The crate root or a parent under another name would hide which layer a path leads to.
+RENAMED_ROOT = re.compile(
+    r"\b(crate|super)\s+as\b|\b(crate|super)\s*::\s*\{[^;]*?\bself\s+as\b"
+)
+# All that src/lib.rs may hold.
+LIBRARY = re.compile(
+    r"\bmod\s+(?:core|inbound|outbound|service)\s*;"
+    r"|\bpub\s+use\s+(?:inbound|service)\s*::[^;]*;|#\s*!?\s*\[[^\]]*\]"
 )
 IMPURE_TOKIO = {"net", "fs", "process", "full"}
 # Where kamille-platform defines the call, and the sign-in check that makes it.
@@ -188,6 +198,8 @@ def check(root):
                 errors.append(f"{file} is in none of the layers {', '.join(sorted(LAYERS))}")
             for used in MOVED.findall(code):
                 errors.append(f"{file} must not take code from elsewhere with {''.join(used)}")
+            for used in RENAMED_ROOT.findall(code):
+                found[file, "".join(used)] = "must not be passed on or renamed"
             own = {*root_names(path, source, code)}
             runs = {name for _, name, _ in names(code, "sea_orm")} & {"Database"}
             for used in {*UNPREPARED.findall(code), *runs}:
@@ -195,6 +207,9 @@ def check(root):
             if layer == "lib":
                 for used in re.findall(OUTSIDE_PATH, code):
                     found[file, used] = "src/lib.rs must not know the outside world"
+                if stray := LIBRARY.sub(" ", code).split():
+                    errors.append(f"{file} may only declare the layers and pass on names of "
+                                  f"inbound and service, not {' '.join(stray)[:40]}")
                 continue
             if layer in ("inbound", "service"):
                 helpers = {name for _, name, _ in names(code, "database")} - RUNS_NO_QUERY
@@ -333,6 +348,15 @@ def self_test():
         (outbound, '\nconst SQL: &str = include_str!("a.sql");', None),
         (library, "\nuse sqlx::query;", f"{library} -> sqlx"),
         (library, "\nuse sqlx as db;", f"{library} -> sqlx"),
+        (library, "\n#![deny(missing_docs)]\n#[cfg(test)]\nmod service;\npub use service::{week, day as today};", None),
+        (library, "\npub fn a() -> u8 { 1 }", "pass on names of inbound and service, not pub fn a()"),
+        (library, "\nmod helpers;", "not mod helpers"),
+        (library, "\npub use outbound::read;", "not pub use outbound"),
+        (library, "\npub mod inbound;", "not pub"),
+        (outbound, "\nuse crate as root;\nfn a() { root::web_routes() }", f"{outbound} -> crate"),
+        (outbound, "\nuse crate::{self as root};", f"{outbound} -> crate"),
+        (core, "\nmod a {\n use super::super as up;\n}", f"{core} -> super"),
+        (inbound, "\nfn a(kind: Kind) { kind as u8; self as u8; }", None),
         (database, "\npub use sqlx::query;", f"{database} -> sqlx"),
         (core, "\nfn a() { chrono::Utc::now(); }", f"{core} -> Utc::now"),
         (core, "\nfn a(now: i64) -> i64 { now }", None),

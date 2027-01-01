@@ -4,7 +4,7 @@ use sea_query_binder::SqlxBinder;
 use sqlx::{
     ConnectOptions, Connection, FromRow, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
     postgres::{PgArguments, PgConnectOptions, PgRow},
-    query::{QueryAs, QueryScalar},
+    query::{Query, QueryAs, QueryScalar},
 };
 use std::{
     borrow::Cow,
@@ -57,7 +57,7 @@ impl Error {
     }
 }
 
-// The three ways of a feature to run a query. They follow `PREPARE`, which plain
+// The four ways of a feature to run SQL. They follow `PREPARE`, which plain
 // SQLx and SeaORM do not. Each runs on a pool, or on `&mut *tx` inside a transaction.
 
 /// The rows of a query that SeaORM builds, so that the compiler checks its columns.
@@ -73,16 +73,32 @@ where
         .await?)
 }
 
-/// SQL with one column: the answer of an SQL function, also of one that changes
-/// something, or one value of a query. A function without an answer gives `()`.
+/// SQL with one column, such as an SQL function with one answer.
+/// ```
+/// # use kamille_platform::database::scalar;
+/// let _ = scalar::<Option<bool>>("SELECT public.changed($1)");
+/// ```
+/// Use `command` for an answer that does not matter. `()` would compile, run the
+/// function and then fail, unless it returns `void`. So it does not compile:
+/// ```compile_fail
+/// # use kamille_platform::database::scalar;
+/// let _ = scalar::<()>("SELECT public.changed($1)");
+/// ```
 pub fn scalar<'q, T>(sql: &'q str) -> QueryScalar<'q, Postgres, T, PgArguments>
 where
     (T,): for<'r> FromRow<'r, PgRow>,
 {
+    const { assert!(size_of::<T>() > 0, "use command() to ignore an answer") };
     sqlx::query_scalar(sql).persistent(*PREPARE)
 }
 
-/// SQL with several columns, as a tuple or a struct with `FromRow`.
+/// SQL whose answer does not matter, whatever it is. Run it with `execute`.
+pub fn command(sql: &str) -> Query<'_, Postgres, PgArguments> {
+    sqlx::query(sql).persistent(*PREPARE)
+}
+
+/// SQL with several columns, as a tuple or a struct with `FromRow`. A function that
+/// returns a table needs `SELECT * FROM`.
 pub fn record<'q, T>(sql: &'q str) -> QueryAs<'q, Postgres, T, PgArguments>
 where
     T: for<'r> FromRow<'r, PgRow>,
