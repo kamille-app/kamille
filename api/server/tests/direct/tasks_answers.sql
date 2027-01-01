@@ -109,6 +109,7 @@ FROM clock,(VALUES
  (25,'tasks-full',4,NULL,NULL,'Write the review','',1,'{}',-40,NULL,NULL,'every moon','{"until":null,"anchorDay":null}',NULL,NULL,NULL,2,-1,false,false,NULL,NULL,1),
  (26,'tasks-full',4,NULL,NULL,'Tidy the shelf','',3,'{}',0,NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,2,false,false,NULL,NULL,1),
  (27,'tasks-full',4,NULL,6,'Wipe the lamp','',1,'{}',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,0,-1,false,false,'2026-03-01 09:00:00',NULL,2),
+ (28,'tasks-full',4,NULL,6,'Wipe the screen','',1,'{}',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,-1,false,false,NULL,3011,1),
  (31,'tasks-other',21,NULL,NULL,'Water the plants','Front garden',2,'{quick}',0,NULL,NULL,'today',NULL,NULL,NULL,NULL,0,-1,false,false,NULL,NULL,1),
  (32,'tasks-other',22,21,NULL,'Paint the gate','',1,'{}',-1,NULL,NULL,'yesterday',NULL,NULL,NULL,NULL,0,-1,false,false,NULL,NULL,1),
  (33,'tasks-other',22,21,NULL,'Oil the hinge','',1,'{}',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,1,-1,false,false,'2026-03-03 10:00:00',NULL,2)
