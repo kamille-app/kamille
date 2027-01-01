@@ -4,8 +4,11 @@ use super::*;
 use kamille_platform::database::record;
 use std::{
     collections::HashMap,
-    sync::{LazyLock, Mutex},
-    time::SystemTime,
+    sync::{
+        LazyLock, Mutex,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
+    time::{Instant, SystemTime},
 };
 
 /// How long the keys of a disconnect can stay while WHOOP does not work. The guide promises two
@@ -26,7 +29,8 @@ struct Left {
     failures: u8,
 }
 /// The database does not say when a disconnect was, so only the process that has seen it knows.
-/// Of any other, after a new start for instance, WHOOP is asked once more, and the keys go.
+/// A process that finds another one, such as those from before its start, asks WHOOP once more
+/// and deletes the keys.
 static LEFT: LazyLock<Mutex<HashMap<Mark, Left>>> = LazyLock::new(Default::default);
 
 /// A person has disconnected at this time.
@@ -159,8 +163,7 @@ pub(super) async fn due(db: &PgPool) {
         forget(db, left, ended).await;
     }
 }
-/// Deletes the keys of everybody who has disconnected. Without the settings of WHOOP, or the
-/// key that opens the tokens, nobody can ask it anyway.
+/// Deletes the keys of everybody who has disconnected. Without its settings nobody can ask WHOOP.
 pub(super) async fn forget_all(db: &PgPool) -> Result<()> {
     for (account, mark) in targets(db).await? {
         if let Some(mark) = mark {
@@ -171,6 +174,42 @@ pub(super) async fn forget_all(db: &PgPool) -> Result<()> {
     Ok(())
 }
 
+/// When a process looks for disconnects that it has not seen, counted from its start. The
+/// database names one only five minutes after it was, so the second look finds those of the last
+/// minutes before the start. Without this they would wait for a poll, and the keys could stay
+/// for longer than they may.
+const LOOKS: [Duration; 2] = [Duration::ZERO, Duration::from_secs(6 * 60)];
+static START: LazyLock<Instant> = LazyLock::new(Instant::now);
+static LOOKED: AtomicUsize = AtomicUsize::new(0);
+pub(super) async fn at_start(db: &PgPool) -> Result<()> {
+    let looked = LOOKED.load(Relaxed);
+    if LOOKS.get(looked).is_some_and(|at| START.elapsed() >= *at) {
+        look(db, configured().ok().flatten().as_ref()).await?;
+        LOOKED.store(looked + 1, Relaxed);
+    }
+    Ok(())
+}
+async fn look(db: &PgPool, api: Option<&Provider>) -> Result<()> {
+    let Some(api) = api else {
+        return forget_all(db).await;
+    };
+    for (account, mark) in targets(db).await? {
+        let Some(mark) = mark else { continue };
+        let left = (account, mark);
+        let known = LEFT.lock().unwrap().contains_key(&left);
+        if !known {
+            finish(db, api, left.0, left.1).await;
+        }
+    }
+    Ok(())
+}
+
+/// A new process knows nothing.
+#[cfg(all(test, feature = "queue-rehearsal"))]
+pub(super) async fn start_again(db: &PgPool, api: &Provider) {
+    LEFT.lock().unwrap().clear();
+    look(db, Some(api)).await.unwrap();
+}
 /// Lets time pass for what this process knows.
 #[cfg(all(test, feature = "queue-rehearsal"))]
 pub(super) fn pass(time: Duration) {

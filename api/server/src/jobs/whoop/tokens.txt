@@ -172,13 +172,36 @@ HalfHour: null
   leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
 Due: null
   leaves {"access":null,"refresh":null,"status":"revoked"}
-# disconnect: WHOOP does not work, and the program has started again
+# disconnect: WHOOP does not work, and another process polls
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
   leaves {"access":null,"refresh":null,"status":"revoked"}
 HalfHour: null
   leaves {"access":null,"refresh":null,"status":"revoked"}
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: the program starts again, and WHOOP works now
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+HalfHour: null
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+Start: null
+  asks new tokens with refresh 0
+  asks user/access with Bearer access 1
+  leaves {"access":null,"refresh":null,"status":"revoked"}
+# disconnect: the program starts again, and WHOOP still does not work
+Left: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+HalfHour: null
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+HalfHour: null
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+HalfHour: null
+  leaves {"access":"access 0","erasure":"pending","refresh":"refresh 0","status":"revoked"}
+Start: null
+  asks new tokens with refresh 0
   leaves {"access":null,"refresh":null,"status":"revoked"}
 # disconnect: the settings of WHOOP are gone
 Off: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}

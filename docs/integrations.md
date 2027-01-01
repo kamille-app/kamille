@@ -114,14 +114,15 @@ wrong callback address appear when someone connects.
      does not work. If the API stops in between, the hourly check finishes this,
      but only while the settings of GitHub are there.
    - **Whoop**: it asks Whoop and then deletes the keys. If Whoop does not work,
-     the keys stay for up to two hours, and Kamille asks again every half hour.
-     It uses them for nothing else. If the API stops in that time, it asks once
-     more when it runs again, and then deletes them.
+     the keys stay for two hours at most, and Kamille asks again every half hour.
+     It uses them for nothing else. If the API starts again in that time, it asks
+     once more and deletes them. Only while it is stopped, nothing can be deleted.
 
    People can also remove the app at the provider themselves.
 2. Remove the settings from `.env.integrations` and recreate the API. You don't
    have to wait for Whoop. Without its settings, Kamille deletes the keys that
-   are left of a disconnect within half an hour and does not ask Whoop.
+   are left of a disconnect when it starts, and does not ask Whoop. Those of the
+   last five minutes follow a few minutes later.
 
 Removing the settings alone hides the service and stops its syncs. It deletes
 no keys or imported data of people who are still connected, and nobody can
@@ -338,8 +339,10 @@ If one is missing, Whoop is hidden. Kamille has no Whoop webhook.
 
 **Disconnect** deletes the synced Whoop data in Kamille at once and ends the
 access at Whoop. If Whoop or the database does not work at that moment, Kamille
-keeps the keys for up to two hours and asks Whoop again every half hour. Then it
-deletes them. It uses them for nothing else.
+keeps the keys for two hours at most, asks Whoop again every half hour, and then
+deletes them. If the API starts again in that time, it asks once more and deletes
+them. It uses them for nothing else. The Whoop user ID and the state of the last
+sync go together with the keys.
 
 ## Webhooks
 

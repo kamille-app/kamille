@@ -1,7 +1,7 @@
 //! Each way to renew the tokens of WHOOP, when the database fails. See `kept_tokens.rs`.
 use super::*;
 use crate::jobs::kept_tokens::{Fault, SHORT, Service, Situation, compare, key};
-use Step::{Due, Erase, HalfHour, Later, Left, Off, Short, Sync};
+use Step::{Due, Erase, HalfHour, Later, Left, Off, Short, Start, Sync};
 use kamille_platform::database::line::Cut;
 
 #[derive(Clone, Copy, Debug)]
@@ -13,6 +13,8 @@ pub(super) enum Step {
     Left,
     /// The next poll, or the first one of a process that does not know when they did.
     Erase,
+    /// The program starts again, and no poll is due.
+    Start,
     /// A poll without the settings of WHOOP.
     Off,
     /// What the process does by itself between two polls.
@@ -105,9 +107,19 @@ const SITUATIONS: &[Situation<Step>] = &[
         ],
     },
     Situation {
-        name: "disconnect: WHOOP does not work, and the program has started again",
+        name: "disconnect: WHOOP does not work, and another process polls",
         fault: Fault::Down { tokens: 9, data: 9 },
         steps: &[Erase, HalfHour, Erase],
+    },
+    Situation {
+        name: "disconnect: the program starts again, and WHOOP works now",
+        fault: Fault::Down { tokens: 1, data: 0 },
+        steps: &[Left, HalfHour, Start],
+    },
+    Situation {
+        name: "disconnect: the program starts again, and WHOOP still does not work",
+        fault: Fault::Down { tokens: 9, data: 9 },
+        steps: &[Left, HalfHour, HalfHour, HalfHour, Start],
     },
     Situation {
         name: "disconnect: the settings of WHOOP are gone",
@@ -178,6 +190,10 @@ impl Service for Provider {
             }
             Sync | Erase => RUN,
             Off => return poll_with(db, Ok(None)).await.unwrap(),
+            Start => {
+                disconnect::start_again(db, self).await;
+                return Value::Null;
+            }
             Due => {
                 disconnect::due(db).await;
                 return Value::Null;

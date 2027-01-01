@@ -1,3 +1,10 @@
+# somebody who left, when the program starts
+WhoopDrain returns false
+  {"request":"DELETE api.prod.whoop.com/developer/v2/user/access","token":"Bearer first"}
+  - integration_accounts {"created_at":"<today -30> 00:00","external_account_id":"me","id":"first","provider_slug":"whoop","scopes":[],"settings":{"whoopErasurePending":"mark"},"status":"revoked","updated_at":"<today -1> 00:00","user_id":"me"}
+  - integration_credentials {"access_token":"first","account_id":"first","created_at":"<today -30> 00:00","expires_at":"<now +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<today -30> 00:00"}
+  - integration_sync_state {"account_id":"first","created_at":"<today -30> 00:00","id":"<id>","mode":"polling","updated_at":"<today -30> 00:00"}
+  + integration_accounts {"created_at":"<today -30> 00:00","id":"first","provider_slug":"whoop","scopes":[],"settings":{},"status":"revoked","updated_at":"<now>","user_id":"me"}
 # everything, nothing new, and then late scores by hand
 WhoopPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   {"query":{"limit":"25","start":"<now -129600 min>"},"request":"GET api.prod.whoop.com/developer/v2/cycle","token":"Bearer first"}

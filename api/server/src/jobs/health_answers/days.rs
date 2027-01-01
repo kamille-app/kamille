@@ -27,6 +27,13 @@ pub(super) const NOT_SET_UP: Group = Group {
     service: Some("whoop"),
     tables: TABLES,
     scenarios: &[
+        // The first sync by hand in each group is the start of the process.
+        Scenario {
+            name: "somebody who left, when the program starts without credentials",
+            setup: LEFT,
+            jobs: &[(Drain, "")],
+            answer: |_| None,
+        },
         Scenario {
             name: "no credentials of the service",
             setup: "",
@@ -215,6 +222,13 @@ const GAP: &str = "UPDATE integration_sync_state SET last_incremental_sync_at=cu
 const DISCONNECTED: &str = "UPDATE integration_accounts SET status='revoked',settings='{\"whoopErasurePending\":\"mark\"}'";
 
 const SCENARIOS: &[Scenario] = &[
+    // Before any other sync by hand, because this is the start of the process.
+    Scenario {
+        name: "somebody who left, when the program starts",
+        setup: LEFT,
+        jobs: &[(Drain, "")],
+        answer: small,
+    },
     Scenario {
         name: "everything, nothing new, and then late scores by hand",
         setup: "INSERT INTO user_preferences(user_id,preferences,created_at,updated_at) VALUES('me','{\"timezone\":\"@zone\"}',now(),now())",

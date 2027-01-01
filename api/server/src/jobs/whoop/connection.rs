@@ -1,8 +1,5 @@
 use super::*;
-use std::{
-    sync::atomic::{AtomicBool, Ordering::Relaxed},
-    time::SystemTime,
-};
+use std::time::SystemTime;
 
 fn grant(key: &Key, j: &Value) -> Option<String> {
     let raw = key.open(j["cipher"].as_str()?, j["nonce"].as_str()?)?;
@@ -78,17 +75,13 @@ async fn replaced(api: &Provider, v: &Value) -> Result<()> {
         .error_for_status()?;
     Ok(())
 }
-/// Whether this process has looked once if there are keys that nobody can use any more.
-static TIDY: AtomicBool = AtomicBool::new(false);
 pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
     if link {
         disconnect::due(db).await;
-        if !TIDY.load(Relaxed) {
-            if settings::credentials("whoop").is_none() || Key::load().is_none() {
-                disconnect::forget_all(db).await?;
-            }
-            TIDY.store(true, Relaxed);
-        }
+    } else {
+        // WHOOP may take long to answer. A sync by hand can wait for that, and a person who
+        // connects cannot.
+        disconnect::at_start(db).await?;
     }
     let sql = if link {
         "SELECT public.kamille_worker_whoop_claim_link()"
