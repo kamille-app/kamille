@@ -296,11 +296,12 @@ Each gets the same parts, for example in `api/crates/music/src/`.
 | `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
 | `service.rs` | What `api/server` calls as a library, such as for the dashboard or an assistant tool. | The same as `inbound`, and also HTTP types and `inbound` |
 
-- **Typed data crosses from `outbound` to `core`.** What an SQL function answers becomes a
-  type in `outbound`. From there on JSON is only written, and nobody reads a value back out
-  of it by the name of its key. `core` may write it: the form of an answer is a rule too,
-  and a test without a database can compare it whole. A handler or `service.rs` puts the
-  parts together.
+- **Typed data crosses from `outbound` to `core`.** `outbound` turns what SQL answers into
+  a type. The type is in `core` if a rule or a job uses it, and in `outbound` if nobody
+  else sees it. From there on JSON is only written, and nobody reads a value back out of it
+  by the name of its key. `core` may write it: the form of an answer is a rule too, and a
+  test without a database can compare it whole. A handler or `service.rs` puts the parts
+  together.
 - **The caller passes the time.** `core` takes `now` as an argument. Read the clock after
   the slow reads, right before the call.
 - **Queries go through [database.rs](../api/crates/platform/src/database.rs)** in
@@ -756,7 +757,7 @@ stored file shows what changes.
 | A trait in front of the service, what it can be asked for, and the errors that the job tells apart | `core/`, as in [spotify.rs](../api/crates/music/src/core/spotify.rs) |
 | What to keep of an answer, what comes next, what the run reports | `core/`. Time and encryption come as arguments. Here the fields of the service have their names: which of them count is a rule. |
 | The client, the addresses, and what each status means | `outbound/`, as in [spotify.rs](../api/crates/music/src/outbound/spotify.rs) |
-| The types of the SQL answers, all in one file | `core/`, as in [answers.rs](../api/crates/music/src/core/answers.rs), because rules need them |
+| The types of the SQL answers, all in one file | `core/`, as in [answers.rs](../api/crates/music/src/core/answers.rs), because the rules and the job use them |
 | The SQL functions | `outbound/`, as in [worker.rs](../api/crates/music/src/outbound/worker.rs) |
 | The order of the steps, the pauses and the time limit | `inbound/jobs/`. A test with the trait and a paused clock needs no service and no database. |
 
@@ -767,8 +768,22 @@ for routes:
 | --- | --- |
 | `jsonb`, which can be `NULL` | `scalar` with `Option<Value>`, then `serde_json::from_value` into a struct |
 | `SETOF uuid` | `scalar` and `fetch_all` |
-| Something that the job does not use, such as a `boolean` | `command` |
+| `boolean` | `scalar` with `bool`, and look at it. `command` only if `false` changes nothing for the job, see below. |
 | `jsonb`, of which only `NULL` matters | Like the first, into `IgnoredAny` from `serde`. Never `command`. |
+
+**Read the SQL before you ignore a `boolean`.** The type does not show what `false` means, so
+look at each `RETURN` of the function:
+
+- After `IF NOT FOUND`, or when a lease or a file does not match, `false` means that the turn is
+  lost or nothing was saved. Most are of this kind, such as `kamille_worker_move_finish` and
+  `kamille_worker_cover_save`. The job has to read it, so that it stops or counts a failure.
+  `command` would report work that was never saved.
+- `command` is right only if the job would do the same after `true` and after `false`.
+  `kamille_worker_spotify_link` is such a case: `false` means that the attempt to connect is
+  over, and the job has nothing left to do either way. Say so next to the call.
+
+If a `RETURN` can also be `NULL`, use `Option<bool>`. The same goes for every other type: if
+`false` or `NULL` tells the job something, it has to be read.
 
 **A step that answers `NULL` has saved nothing**, because the run is over or the person has
 connected again. So every step checks the answer, even if it needs nothing from it. `command`
