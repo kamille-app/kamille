@@ -9,7 +9,7 @@ use crate::{
         reads,
     },
 };
-use chrono::{Duration, Utc};
+use chrono::{DateTime, Duration, Utc};
 use kamille_platform::{database::Error, origin::app_origin, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -66,4 +66,13 @@ pub async fn music_status(writer: &PgPool, user: &str) -> Result<Value, Error> {
 pub async fn next_sync(writer: &PgPool, user: &str) -> Result<Option<Option<String>>, Error> {
     let status = cache::connection(writer, user).await?;
     Ok(status.map(Status::next_sync))
+}
+
+/// Until when Spotify asked Kamille to wait, if it did. No sync starts before that.
+pub async fn asked_to_wait(writer: &PgPool, user: &str) -> Result<Option<DateTime<Utc>>, Error> {
+    let status = cache::connection(writer, user).await?;
+    let until = status.as_ref().and_then(Status::asked_to_wait);
+    until
+        .map(|until| until.parse().map_err(|_| Error::Unusable))
+        .transpose()
 }

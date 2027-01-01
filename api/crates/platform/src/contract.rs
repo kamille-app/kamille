@@ -38,15 +38,23 @@ impl Contract {
     /// answers with what it changed, perhaps after it was saved. A POST or DELETE can mean
     /// it, so there only the header of an unfinished change tells.
     pub fn business_response(self, method: Method, response: Response) -> Response {
-        let unfinished = matches!(method, Method::GET | Method::PUT | Method::PATCH)
-            || response
-                .headers()
-                .get("x-kamille-write")
-                .is_some_and(|value| value == "unexecuted");
-        if unfinished && response.status() == StatusCode::NO_CONTENT {
-            self.error(StatusCode::SERVICE_UNAVAILABLE)
-        } else {
-            response
+        if response.status() != StatusCode::NO_CONTENT {
+            return response;
+        }
+        let status = StatusCode::SERVICE_UNAVAILABLE;
+        let untouched = response
+            .headers()
+            .get("x-kamille-write")
+            .is_some_and(|value| value == "unexecuted");
+        match method {
+            _ if untouched => self.error(status),
+            Method::GET => self.error(status),
+            Method::PUT | Method::PATCH => self.say(
+                status,
+                "unavailable",
+                "Kamille could not finish this, and part of it may have been saved. Check that first, before you try again.",
+            ),
+            _ => response,
         }
     }
 
@@ -121,23 +129,33 @@ impl Contract {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::to_bytes;
 
-    #[test]
-    fn what_was_not_finished_never_looks_like_success() {
+    #[tokio::test]
+    async fn what_was_not_finished_never_looks_like_success() {
         let empty = || StatusCode::NO_CONTENT.into_response();
         let marked = || (StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]);
         for contract in [Contract::Web, Contract::App] {
-            let refused = |method: Method, response: Response| {
+            let refused = async |method: Method, response: Response| {
                 let response = contract.business_response(method, response);
                 assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-                assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
-                assert!(!response.headers().contains_key("x-kamille-write"));
+                let headers = response.headers();
+                assert_eq!(headers[header::CONTENT_TYPE], "application/json");
+                assert!(!headers.contains_key("x-kamille-write"));
+                assert!(!headers.contains_key(header::RETRY_AFTER));
+                let body = to_bytes(response.into_body(), 1000).await.unwrap();
+                String::from_utf8(body.to_vec()).unwrap()
             };
-            for method in [Method::GET, Method::PUT, Method::PATCH] {
-                refused(method, empty());
-            }
+            // Only the last of these may have saved something.
+            let text = refused(Method::GET, empty()).await;
+            assert!(text.contains("Temporarily unavailable."));
             for method in [Method::POST, Method::PUT, Method::PATCH, Method::DELETE] {
-                refused(method, marked().into_response());
+                let text = refused(method, marked().into_response()).await;
+                assert!(text.contains("Temporarily unavailable."));
+            }
+            for method in [Method::PUT, Method::PATCH] {
+                let text = refused(method, empty()).await;
+                assert!(text.contains("may have been saved. Check that first"));
             }
         }
     }

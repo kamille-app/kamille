@@ -10,7 +10,7 @@ mod whoop;
 mod workouts;
 use super::*;
 use crate::database::{BUSY, state};
-use kamille_platform::catalogue::Catalogue;
+use kamille_platform::{catalogue::Catalogue, zones};
 use std::sync::LazyLock;
 static CATALOG: LazyLock<Value> =
     LazyLock::new(|| serde_json::from_str(include_str!("catalog.json")).unwrap());
@@ -383,6 +383,9 @@ async fn localize(db: &PgPool, zone: &str, data: &mut Value) {
     if fields.is_empty() {
         return;
     }
+    let Ok(Some(zone)) = zones::zone_name(db, zone).await else {
+        return;
+    };
     let Ok(offsets)=sqlx::query_scalar::<_,i32>("SELECT extract(epoch FROM (ts AT TIME ZONE $1) - (ts AT TIME ZONE 'UTC'))::int FROM unnest($2::timestamptz[]) WITH ORDINALITY AS t(ts,i) ORDER BY i")
     .bind(zone).bind(fields.iter().map(|(_,at)|*at).collect::<Vec<_>>()).persistent(*crate::database::PREPARE).fetch_all(db).await else {return};
     for ((v, at), seconds) in fields.into_iter().zip(offsets) {
