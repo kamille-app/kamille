@@ -1,4 +1,5 @@
 use super::*;
+use crate::public::logs::Logs;
 use axum::{
     Form, Json, Router,
     extract::Path,
@@ -589,23 +590,8 @@ async fn todoist_refresh_survives_a_busy_database() {
 #[tokio::test]
 #[ignore = "temporary test database and local provider only"]
 async fn todoist_refresh_logs_a_token_it_could_not_save() {
-    #[derive(Clone, Default)]
-    struct Log(Arc<Mutex<Vec<u8>>>);
-    impl std::io::Write for Log {
-        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-            self.0.lock().unwrap().extend_from_slice(bytes);
-            Ok(bytes.len())
-        }
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-    let (log, todoist) = (Log::default(), Todoist::start().await);
-    let writer = log.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(move || writer.clone())
-        .finish();
-    let _guard = tracing::subscriber::set_default(subscriber);
+    let todoist = Todoist::start().await;
+    let logs = Logs::collect();
     let (closed, open) = (pool().await, pool().await);
     todoist.hold("closed-1");
     todoist.hold("closed-2");
@@ -624,7 +610,7 @@ async fn todoist_refresh_logs_a_token_it_could_not_save() {
         todoist.release("closed-2");
     });
     assert_eq!(token, Err(()));
-    let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    let log = logs.text();
     assert_eq!(log.matches("it could not be saved").count(), 2, "{log}");
     assert!(
         !log.contains("access-") && !log.contains("refresh-"),
