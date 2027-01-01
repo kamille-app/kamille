@@ -1,6 +1,9 @@
 //! Recovery and sleep from WHOOP, Apple Health, the calendar and the weather.
 //!
-//! Empty until the code moves here from `api/server`.
+//! Only the weather is here yet. The rest is still in `api/server`.
 mod inbound;
 
-pub use inbound::{app_routes, web_routes};
+pub use inbound::{
+    app::app_routes, forecast::forecast, jobs::finalize_weather, saved::temperature_unit,
+    web::web_routes,
+};

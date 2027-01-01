@@ -173,41 +173,6 @@ async fn erase_health(db: &PgPool) -> Result<Value, ()> {
     }
 }
 
-async fn weather(db: &PgPool) -> Result<Value, ()> {
-    let now = chrono::Utc::now().naive_utc();
-    let places = sqlx::query_as::<_, (i32, i32, chrono::NaiveDate, bool)>(
-        "SELECT lat,lon,yesterday,due FROM public.kamille_worker_weather_plan()",
-    )
-    .fetch_all(db)
-    .await
-    .map_err(|_| ())?;
-    let mut fetched = 0;
-    let mut failed = 0;
-    for &(lat, lon, day, due) in &places {
-        if !due {
-            continue;
-        }
-        let forecast =
-            crate::weather_provider::fetch(lat, lon, day, day + chrono::Days::new(7), false, now)
-                .await;
-        if let Some(data) = forecast
-            && sqlx::query("SELECT public.kamille_worker_weather_store($1)")
-                .bind(data)
-                .execute(db)
-                .await
-                .is_ok()
-        {
-            fetched += 1;
-        } else {
-            failed += 1;
-        }
-    }
-    if failed > 0 {
-        tracing::warn!(failed, "weather refresh failed");
-    }
-    Ok(json!({"places":places.len(),"fetched":fetched,"failed":failed}))
-}
-
 async fn notifications(db: &PgPool) -> Result<Value, ()> {
     let deleted = prune(db, "notifications", i64::MAX, 1)
         .await
@@ -298,7 +263,7 @@ async fn execute(
             Ok(Value::Null)
         }
         // health
-        "weather-finalize" => weather(db).await,
+        "weather-finalize" => kamille_health::finalize_weather(db).await.map_err(|_| ()),
         "apple-health-erasure" => erase_health(db).await,
         // nutrition
         "check-in-notify" => check_ins::run(db, q, plans).await,

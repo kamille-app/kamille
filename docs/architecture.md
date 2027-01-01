@@ -214,7 +214,7 @@ Each client is next to the code that uses it. There is no common client yet.
 
 | Services | Where |
 | --- | --- |
-| Weather and place search | [weather_provider.rs](../api/server/src/weather_provider.rs), [place_search.rs](../api/server/src/place_search.rs) |
+| Weather and place search | [forecast.rs](../api/crates/health/src/inbound/forecast.rs), [places.rs](../api/crates/health/src/inbound/places.rs) in the `health` crate |
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
@@ -432,7 +432,6 @@ They are decided:
 | The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
 | Apple Health: its tables, how much the phone may send, and the job that erases it | Health. The phone sends the data, so it is no `ConnectedService` and connections does not know it. |
-| Saving the place for the weather, in [writes.rs](../api/server/src/public/app_account/writes.rs) | Health |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
 | The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
@@ -477,14 +476,14 @@ files of the server and who takes something from them.
 | --- | --- | --- | --- |
 | Connections | 2,080 | 1,110 | 3: social, identity |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 5,029 | 2,048 | 9: books, imports, social, nutrition |
-| Imports | 3,472 | 1,049 | 6: books, watching, social |
-| Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 3,335 | 821 | 3: social, fitness, identity |
-| Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
-| Nutrition | 14,707 | 5,124 | 5: watching, fitness, productivity, identity |
-| Productivity | 13,238 | 2,331 | 2: social, nutrition, identity |
-| Identity | 6,675 | 2,689 | 7: connections, social, health, fitness, nutrition, productivity |
+| Watching | 5,029 | 2,087 | 9: books, imports, social, nutrition |
+| Imports | 3,473 | 1,049 | 6: books, watching, social |
+| Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
+| Health | 2,918 | 2,523 | 1: social, fitness |
+| Fitness | 10,889 | 2,283 | 5: social, health, nutrition, identity |
+| Nutrition | 14,706 | 5,124 | 5: watching, fitness, productivity, identity |
+| Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
+| Identity | 6,633 | 2,754 | 5: connections, social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as

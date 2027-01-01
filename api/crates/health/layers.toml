@@ -1,0 +1,66 @@
+# What the files of the weather still do in inbound, after they moved here from api/server.
+
+[[allow]]
+from = "api/crates/health/src/inbound/forecast.rs"
+to = "reqwest"
+reason = "The client of Open-Meteo moves to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/places.rs"
+to = "reqwest"
+reason = "The client of Open-Meteo moves to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/saved.rs"
+to = "sqlx"
+reason = "The row moves to outbound with its query when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/weather.rs"
+to = "begin"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/weather.rs"
+to = "scalar"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/weather.rs"
+to = "sqlx"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/jobs/weather.rs"
+to = "command"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/jobs/weather.rs"
+to = "record"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/weather.rs"
+to = "begin"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/weather.rs"
+to = "record"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/weather.rs"
+to = "scalar"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/weather.rs"
+to = "sqlx"
+reason = "The queries move to outbound when the weather is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/weather.rs"
+to = "zones"
+reason = "The day is read in the query for the place, which moves to outbound when the weather is sorted."

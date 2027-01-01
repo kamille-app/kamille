@@ -10,7 +10,7 @@ pub(super) const GROUP: Group = Group {
     scenarios: SCENARIOS,
 };
 
-/// Answers in the form that `weather_provider::fetch` gives.
+/// Answers in the form that `kamille_health::forecast` gives.
 pub(super) async fn store(db: &PgPool) -> Result<Value, ()> {
     let now = Utc::now();
     let noon = 12 * 3600 - i64::from(now.num_seconds_from_midnight());

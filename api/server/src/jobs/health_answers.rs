@@ -55,7 +55,7 @@ impl Job {
             Job::CalendarPoll => calendar::poll(db).await,
             Job::CalendarRequest => calendar::request(db).await.map(Value::from),
             Job::CalendarLink => calendar::connection::drain(db).await.map(Value::from),
-            Job::Weather => super::weather(db).await,
+            Job::Weather => kamille_health::finalize_weather(db).await.map_err(|_| ()),
             Job::WeatherStore => sky::store(db).await,
             Job::ErasePhone => super::erase_health(db).await,
         }
