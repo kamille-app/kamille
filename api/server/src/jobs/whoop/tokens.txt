@@ -15,34 +15,53 @@ Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks user/measurement/body with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
 # sync: the connection ends before the save
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Whoop sync failed","refresh":"refresh 0","runs":["error: Whoop sync failed"],"status":"connected"}
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Whoop","refresh":"refresh 0","runs":["error: Whoop sync failed","error: Reconnect Whoop"],"status":"error"}
-# sync: only the answer of the save is lost
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  asks new tokens with refresh 0
-  leaves {"access":"access 1","problem":"Whoop sync failed","refresh":"refresh 1","runs":["error: Whoop sync failed"],"status":"connected"}
+  asks cycle with Bearer access 1
+  asks activity/sleep with Bearer access 1
+  asks recovery with Bearer access 1
+  asks activity/workout with Bearer access 1
+  asks user/measurement/body with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected"}
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks cycle with Bearer access 1
   asks activity/sleep with Bearer access 1
   asks recovery with Bearer access 1
   asks activity/workout with Bearer access 1
   asks user/measurement/body with Bearer access 1
-  leaves {"access":"access 1","refresh":"refresh 1","runs":["error: Whoop sync failed","ok"],"status":"connected"}
-# sync: another process has newer tokens
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: only the answer of the save is lost
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks new tokens with refresh 0
-  leaves {"access":"access of another process","problem":"Whoop sync failed","refresh":"refresh of another process","runs":["error: Whoop sync failed"],"status":"connected"}
+  asks cycle with Bearer access 1
+  asks activity/sleep with Bearer access 1
+  asks recovery with Bearer access 1
+  asks activity/workout with Bearer access 1
+  asks user/measurement/body with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  asks cycle with Bearer access 1
+  asks activity/sleep with Bearer access 1
+  asks recovery with Bearer access 1
+  asks activity/workout with Bearer access 1
+  asks user/measurement/body with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: another process has newer tokens
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  asks new tokens with refresh 0
+  asks cycle with Bearer access of another process
+  asks activity/sleep with Bearer access of another process
+  asks recovery with Bearer access of another process
+  asks activity/workout with Bearer access of another process
+  asks user/measurement/body with Bearer access of another process
+  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["ok"],"status":"connected"}
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks cycle with Bearer access of another process
   asks activity/sleep with Bearer access of another process
   asks recovery with Bearer access of another process
   asks activity/workout with Bearer access of another process
   asks user/measurement/body with Bearer access of another process
-  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["error: Whoop sync failed","ok"],"status":"connected"}
+  leaves {"access":"access of another process","refresh":"refresh of another process","runs":["ok","ok"],"status":"connected"}
 # sync: another process waits for the account
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks new tokens with refresh 0
@@ -54,23 +73,32 @@ Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected"}
   another process finds access 1
 # sync: the database refuses the save at first
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Whoop sync failed","refresh":"refresh 0","runs":["error: Whoop sync failed"],"status":"connected"}
+  asks cycle with Bearer access 1
+  asks activity/sleep with Bearer access 1
+  asks recovery with Bearer access 1
+  asks activity/workout with Bearer access 1
+  asks user/measurement/body with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected"}
 # sync: the stored token has no iv
 Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  asks new tokens with refresh 0
-  leaves {"access":null,"refresh":"refresh 0","runs":["running"],"status":"connected"}
+  leaves {"access":null,"problem":"Reconnect Whoop","refresh":"refresh 0","runs":["error: Reconnect Whoop"],"status":"error"}
 # sync: the time of the run ends before the save works
 Short: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
   asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Whoop sync failed","refresh":"refresh 0","runs":["error: Whoop sync failed"],"status":"connected"}
+  leaves {"access":"access 1","problem":"Whoop sync failed","refresh":"refresh 1","runs":["error: Whoop sync failed"],"status":"connected"}
 Later: null
-  leaves {"access":"access 0","problem":"Whoop sync failed","refresh":"refresh 0","runs":["error: Whoop sync failed"],"status":"connected"}
-Sync: {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
-  asks new tokens with refresh 0
-  leaves {"access":"access 0","problem":"Reconnect Whoop","refresh":"refresh 0","runs":["error: Whoop sync failed","error: Reconnect Whoop"],"status":"error"}
+  leaves {"access":"access 1","problem":"Whoop sync failed","refresh":"refresh 1","runs":["error: Whoop sync failed"],"status":"connected"}
+Sync: {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  asks cycle with Bearer access 1
+  asks activity/sleep with Bearer access 1
+  asks recovery with Bearer access 1
+  asks activity/workout with Bearer access 1
+  asks user/measurement/body with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["error: Whoop sync failed","ok"],"status":"connected"}
 # disconnect: the connection ends before the save
 Erase: {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
   asks new tokens with refresh 0
+  asks user/access with Bearer access 1
   leaves {"access":null,"refresh":null,"status":"revoked"}
