@@ -150,17 +150,33 @@ impl Service {
         self.slots.hashes.load(SeqCst)
     }
 
-    /// Opens a window for an hour, before the first request that counts in it.
+    /// Opens an empty window for an hour, before the first request that counts in it.
     async fn open_window(&self, bucket: &str, network: &str) {
         sqlx::query(
             "INSERT INTO public.verification(id,identifier,value,expires_at,created_at,updated_at)
              VALUES($1,'auth-ip','0',timezone('utc',now())+interval '1 hour',
-                    timezone('utc',now()),timezone('utc',now()))",
+                    timezone('utc',now()),timezone('utc',now()))
+             ON CONFLICT (id) DO UPDATE SET value=excluded.value,expires_at=excluded.expires_at",
         )
         .bind(self.auth.window_key(bucket, network))
         .execute(&self.pool)
         .await
         .unwrap();
+    }
+
+    /// Opens every window of these sites.
+    async fn open_sites(&self, sites: [u16; 2]) {
+        for site in sites {
+            // How the server names the networks that it counts together.
+            let ip = Ipv6Addr::new(0x2001, 0xdb8, site, 0, 0, 0, 0, 0);
+            for bucket in [
+                "known-sign-in",
+                "/api/auth/sign-in/email",
+                "/api/auth/reset-password",
+            ] {
+                self.open_window(bucket, &format!("{ip}/48")).await;
+            }
+        }
     }
 
     /// Signs in from all these networks at once. When everybody has an answer or
@@ -195,10 +211,11 @@ impl Service {
     }
 }
 
-/// How the server names the networks that it counts together.
-fn site(number: u16) -> String {
-    let ip = Ipv6Addr::new(0x2001, 0xdb8, number, 0, 0, 0, 0, 0);
-    format!("{ip}/48")
+/// Two sites that no other test of this run uses. There are few of them, so two
+/// random ones would sometimes be the same.
+fn sites(test: u16) -> [u16; 2] {
+    static FIRST: std::sync::LazyLock<u16> = std::sync::LazyLock::new(rand::random);
+    [0, 1].map(|n| FIRST.wrapping_add(2 * test + n))
 }
 
 fn network() -> String {
@@ -396,15 +413,9 @@ async fn a_link_or_proof_allows_a_few_passwords() {
 #[ignore = "requires api/parity/ci.sh disposable database"]
 async fn ipv6_sites_have_their_own_window() {
     let service = Service::start().await;
-    let [a, b] = rand::random::<[u16; 2]>();
-    let b = b ^ u16::from(a == b);
+    let [a, b] = sites(0);
+    service.open_sites([a, b]).await;
     let v6 = |site: u16, network: u16| format!("2001:db8:{site:x}:{network:x}::1");
-    service
-        .open_window("/api/auth/reset-password", &site(a))
-        .await;
-    service
-        .open_window("/api/auth/sign-in/email", &site(a))
-        .await;
     // A request without a valid link counts too.
     let reset = |ip: String| {
         let service = &service;
@@ -443,8 +454,8 @@ async fn ipv6_sites_have_their_own_window() {
 #[ignore = "requires api/parity/ci.sh disposable database"]
 async fn known_sign_ins_share_the_kept_slot() {
     let service = Service::start().await;
-    let [a, b] = rand::random::<[u16; 2]>();
-    let b = b ^ u16::from(a == b);
+    let [a, b] = sites(1);
+    service.open_sites([a, b]).await;
     // Written like the server does, or the network would not be known.
     let v6 = |site: u16, network: usize| {
         let ip = Ipv6Addr::new(0x2001, 0xdb8, site, network as u16, 0, 0, 0, 0);
@@ -475,7 +486,6 @@ async fn known_sign_ins_share_the_kept_slot() {
     assert_eq!(statuses, [vec![200; 10], vec![503; 25]].concat());
 
     // Other addresses still have the kept slot, up to the part of their site.
-    service.open_window("known-sign-in", &site(b)).await;
     let mut others = Vec::new();
     for n in 0..3 {
         let name = format!("{}-{n}", service.name);
