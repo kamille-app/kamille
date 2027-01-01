@@ -109,14 +109,14 @@ fn elsewhere(process: u32) -> Vec<String> {
 }
 
 /// A proxy that passes nothing on. It notes what it was asked for and hangs up.
-async fn trap() -> (String, Arc<Mutex<Vec<String>>>) {
+pub async fn trap() -> (String, Arc<Mutex<Vec<String>>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let asked = Arc::new(Mutex::new(vec![]));
     let notes = asked.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
-            let mut start = [0; 200];
+            let mut start = [0; 1000];
             let length = socket.read(&mut start).await.unwrap_or(0);
             let start = String::from_utf8_lossy(&start[..length]);
             let line = start.lines().next().unwrap_or_default();
