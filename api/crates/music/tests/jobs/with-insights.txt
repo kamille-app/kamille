@@ -1741,6 +1741,7 @@ PollBeside returns "failed"
   integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify sync failed","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   spotify_feed_settings {"enabled_at":"<start -1440 min>"}
   spotify_feed_settings {"enabled_at":"<start -1440 min>"}
+  app_problems {"count":1,"error_type":"WorkerError","first_seen":"<start ~+0 min>","id":"<id>","kind":"job_failed","last_seen":"<start ~+0 min>","name":"spotify-poll","service":"worker"}
 PollBeside returns "failed"
   {"request":"GET /api.spotify.com/v1/me/player/recently-played?limit=50&after=<start ~-43200 min>","token":"Bearer first"}
   {"request":"GET /api.spotify.com/v1/me/top/tracks?limit=50&time_range=short_term","token":"Bearer first"}
@@ -1787,6 +1788,7 @@ PollBeside returns "failed"
   spotify_playlist_additions {"added_at":"<start -30 min>","expires_at":"<start ~+43200 min>","first_read_at":"<start ~+0 min>","playlist_id":"Mine","track_id":"C","update_id":"<id>"}
   spotify_feed_settings {"checked_at":"<start ~+0 min>","enabled_at":"<start -1440 min>","spotify_user_id":"me"}
   spotify_feed_settings {"enabled_at":"<start -1440 min>"}
+  app_problems as before
 # what was kept has expired, and nobody removed it yet
 Poll returns {"checked":1,"failed":0}
   {"request":"GET /api.spotify.com/v1/me/player/recently-played?limit=50&after=<start ~-43200 min>","token":"Bearer first"}

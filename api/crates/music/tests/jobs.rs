@@ -816,7 +816,9 @@ async fn rows(
 /// Another process that keeps what this SQL locks, until its connection ends.
 async fn hold(owner: &PgPool, sql: &'static str) -> PgConnection {
     let mut other = owner.connect_options().connect().await.unwrap();
-    sqlx::raw_sql(sql).execute(&mut other).await.unwrap();
+    for sql in ["BEGIN", sql] {
+        sqlx::query(sql).execute(&mut other).await.unwrap();
+    }
     other
 }
 
@@ -901,8 +903,7 @@ async fn play(
         let result = match job {
             Job::Poll => kamille_music::poll(worker).await,
             Job::PollBeside => {
-                let other =
-                    "BEGIN; SELECT FROM integration_accounts WHERE user_id='twin' FOR UPDATE";
+                let other = "SELECT FROM integration_accounts WHERE user_id='twin' FOR UPDATE";
                 let other = hold(owner, other).await;
                 let result = kamille_music::poll(worker).await;
                 other.close().await.unwrap();
