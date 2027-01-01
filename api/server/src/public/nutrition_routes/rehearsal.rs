@@ -8,28 +8,52 @@ use crate::public::{
     app_watching::rehearsal::{Objects, db, login, png, storage, upload},
     files,
 };
-use axum::body::{Body, to_bytes};
-use kamille_api::jobs::storage::rehearse as erase;
+use axum::{
+    body::{Body, to_bytes},
+    extract::ConnectInfo,
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use hmac::{Hmac, Mac};
+use kamille_api::{
+    identity::{CookieName, Identity},
+    jobs::storage::rehearse as erase,
+};
+use std::net::SocketAddr;
 use tower::ServiceExt;
 
 const USER: &str = "web-photos";
+/// Another account, which is no friend of the first.
+const OTHER: &str = "app-watch";
 const DAY: &str = "GET /api/nutrition/day?date=2026-01-02";
+const SECRET: &[u8] = b"synthetic-photo-test-signing-secret";
 
+/// The whole API, as a browser sees it.
 struct Site {
     app: Router,
-    writer: Writer,
     objects: std::sync::Arc<Objects>,
 }
 impl Site {
-    async fn response(&self, route: &str, body: Value, expected: u16) -> Response {
+    /// Ask with the session of one of the two accounts, or signed out.
+    async fn visit(&self, who: Option<&str>, route: &str, body: Value) -> Response {
         let (method, path) = route.split_once(' ').unwrap();
-        let request = axum::http::Request::builder()
+        let mut request = axum::http::Request::builder()
             .method(method)
             .uri(path)
             .header("content-type", "application/json")
-            .body(Body::from(body.to_string()))
-            .unwrap();
-        let response = self.app.clone().oneshot(request).await.unwrap();
+            .header("origin", kamille_api::origin::VITE)
+            .extension(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 1))));
+        if let Some(who) = who {
+            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
+            mac.update(who.as_bytes());
+            let signature = STANDARD.encode(mac.finalize().into_bytes());
+            let cookie = format!("better-auth.session_token={who}.{signature}");
+            request = request.header("cookie", cookie);
+        }
+        let request = request.body(Body::from(body.to_string())).unwrap();
+        self.app.clone().oneshot(request).await.unwrap()
+    }
+    async fn response(&self, route: &str, body: Value, expected: u16) -> Response {
+        let response = self.visit(Some(USER), route, body).await;
         assert_eq!(response.status().as_u16(), expected, "{route}");
         response
     }
@@ -63,42 +87,61 @@ impl Site {
         assert_eq!(kept.len(), before + 3);
         attached
     }
-    /// Load the picture from the address that the browser is sent to.
-    async fn shows(&self, response: Response) {
-        let address = response.headers()["location"].to_str().unwrap();
-        let picture = reqwest::get(files::fixture_url(address.into()))
-            .await
-            .unwrap();
-        assert_eq!(picture.headers()["content-type"], "image/webp");
-        let picture = image::load_from_memory(&picture.bytes().await.unwrap()).unwrap();
-        assert_eq!((picture.width(), picture.height()), (24, 24));
+    /// Only this account gets to the picture at both addresses on the page.
+    async fn shows(&self, photo: &Value) {
+        assert_eq!(
+            (&photo["width"], &photo["height"]),
+            (&json!(24), &json!(24))
+        );
+        for address in ["url", "thumbUrl"] {
+            let route = format!("GET {}", photo[address].as_str().unwrap());
+            let sent = self.response(&route, Value::Null, 302).await;
+            let address = sent.headers()["location"].to_str().unwrap();
+            let picture = reqwest::get(files::fixture_url(address.into()))
+                .await
+                .unwrap();
+            assert_eq!(picture.headers()["content-type"], "image/webp");
+            let picture = image::load_from_memory(&picture.bytes().await.unwrap()).unwrap();
+            assert_eq!((picture.width(), picture.height()), (24, 24));
+            self.hides(&route).await;
+        }
     }
-    /// The file behind an address on the page, if this account may see it.
-    async fn file(&self, user: &str, address: &Value) -> Option<Response> {
-        let address = address.as_str()?.strip_prefix("/api/files/")?;
-        let (id, view) = address.split_once("/view")?;
-        let variant = view.strip_prefix("?variant=");
-        let file = files::redirect(&self.writer, user, parse_uuid(id)?, variant, false);
-        file.await.ok()
+    /// To another account and to a visitor who is signed out it does not exist.
+    async fn hides(&self, route: &str) {
+        for who in [Some(OTHER), None] {
+            let refused = self.visit(who, route, Value::Null).await;
+            assert_eq!(refused.status(), 404, "{route} {who:?}");
+            assert!(!refused.headers().contains_key("location"), "{route}");
+        }
     }
 }
 
 #[tokio::test]
 #[ignore = "scripts/queue-maintenance.sh provisions disposable, restricted roles"]
 async fn web_photos_until_erased() {
-    let writer = Writer(Some(db("km_media_writer").await));
+    let owner = login("postgres", "KM_MEDIA_OWNER_PASSWORD").await;
+    sqlx::raw_sql(include_str!("../../../../grants/auth.sql"))
+        .execute(&owner)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO public.session(id,token,user_id,expires_at,created_at,updated_at) SELECT u,u,u,now()+interval '1 hour',now(),now() FROM unnest($1::text[]) u")
+        .bind([USER, OTHER])
+        .execute(&owner)
+        .await
+        .unwrap();
+    let identity = Identity::new(owner.clone(), SECRET, CookieName::LocalHttp).unwrap();
+    let writer = db("km_media_writer").await;
     let reader = db("km_media_reader").await;
     let site = Site {
-        app: routes()
-            .layer(Extension(reader.clone()))
-            .layer(Extension(writer.clone()))
-            .layer(Extension(User { id: USER.into() }))
-            .with_state(reader),
-        writer,
+        app: crate::public::router(reader, Some(writer), identity.into()).unwrap(),
         objects: storage().await,
     };
     let worker = db("km_media_jobs").await;
-    let owner = login("postgres", "KM_MEDIA_OWNER_PASSWORD").await;
+    // Both sessions work, so a refusal is about the picture.
+    for who in [USER, OTHER] {
+        let day = site.visit(Some(who), DAY, Value::Null).await;
+        assert_eq!(day.status(), 200, "{who}");
+    }
 
     let entry = "19750000-0000-4000-8000-000000000010";
     let uploads = "POST /api/nutrition/photos/uploads";
@@ -112,15 +155,7 @@ async fn web_photos_until_erased() {
         panic!("{day}");
     };
     assert_eq!(photo["id"], meal["photo"]["id"]);
-    assert_eq!(
-        (&photo["width"], &photo["height"]),
-        (&json!(24), &json!(24))
-    );
-    for address in ["url", "thumbUrl"] {
-        site.shows(site.file(USER, &photo[address]).await.unwrap())
-            .await;
-        assert!(site.file("app-watch", &photo[address]).await.is_none());
-    }
+    site.shows(photo).await;
 
     let recipe = "/api/recipes/19750000-0000-4000-8000-000000000011";
     let attach = format!("POST {recipe}/photo");
@@ -128,15 +163,15 @@ async fn web_photos_until_erased() {
         .send(&format!("{attach}-upload"), json!({}), &attach)
         .await;
     let picture = changed["recipe"]["photo"].clone();
-    assert_eq!(
-        (&picture["width"], &picture["height"]),
-        (&json!(24), &json!(24))
-    );
-    for address in ["url", "thumbUrl"] {
-        let address = format!("GET {}", picture[address].as_str().unwrap());
-        site.shows(site.response(&address, Value::Null, 302).await)
-            .await;
-    }
+    site.shows(&picture).await;
+    // Nor by the file's own address, which the recipe does not show.
+    let file: Uuid =
+        sqlx::query_scalar("SELECT photo_file_id FROM public.recipes WHERE user_id=$1")
+            .bind(USER)
+            .fetch_one(&owner)
+            .await
+            .unwrap();
+    site.hides(&format!("GET /api/files/{file}/view")).await;
 
     // Deleted photos are no longer shown, but their objects wait for the worker.
     let delete = format!(
@@ -146,7 +181,8 @@ async fn web_photos_until_erased() {
     let deleted = site.ask(&delete, Value::Null, 200).await;
     assert_eq!(deleted, json!({"deleted":true,"remainingEntryIds":[]}));
     assert_eq!(site.ask(DAY, Value::Null, 200).await["photos"], json!([]));
-    assert!(site.file(USER, &photo["url"]).await.is_none());
+    let gone = format!("GET {}", photo["url"].as_str().unwrap());
+    site.ask(&gone, Value::Null, 404).await;
     let changed = site
         .ask(&format!("DELETE {recipe}/photo"), Value::Null, 200)
         .await;
