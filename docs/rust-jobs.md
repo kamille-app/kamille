@@ -36,15 +36,21 @@ The [registry](../api/server/src/jobs/registry.json) lists every job. Those with
 | `kamille-pictures` | `food-pictures` at seconds 10 and 40 each minute when enabled                                                            |
 | `kamille-media`    | `media-catalog-warm` at second 23 each minute when any daily limit is positive                                           |
 
-The schedules by feature, in UTC. Minutes are those of each hour. Several polls also finish disconnects or erasures. A new job goes to the entry of its feature, or gets a new entry with an empty line on both sides.
+The schedules by feature, in UTC. Minutes are those of each hour. Several polls also finish disconnects or erasures. Add a job to the entry of its feature.
 
 - **Server**: `summary-emails` hourly at minute 00. `storage-erasure` every ten minutes from minute 04, which also finishes file moves. Daily `notification-prune` 04:23, `sync-run-prune` 04:29, `idempotency-key-prune` 04:35 and `expired-row-prune` 04:47. These also clean up uploads, unused OAuth clients, the task sync log and the Redis job history.
 
 - **Music**: `spotify-poll` at 00/30. `spotify-cleanup` daily at 03:17.
 
+- **Connections**: none.
+
 - **Books**: `hardcover-poll` at 07/22/37/52.
 
 - **Watching**: `tmdb-catalog-refresh` daily at 04:41. It also cleans up abandoned imports.
+
+- **Imports**: none. They start from a request.
+
+- **Social**: none.
 
 - **Health**: `google-calendar-poll` at 03/18/33/48. `whoop-poll` at 20/50. `weather-finalize` at 26. `apple-health-erasure` every minute.
 
@@ -53,6 +59,8 @@ The schedules by feature, in UTC. Minutes are those of each hour. Several polls 
 - **Nutrition**: `check-in-notify` at 13.
 
 - **Productivity**: `todoist-poll` at 02/17/32/47. `github-poll` at 27.
+
+- **Identity**: none.
 
 Summaries and check-ins are due from 07:00 in the person's time zone, also across daylight saving changes. The summary scheduler ID is `summary-emails-dispatch`.
 
