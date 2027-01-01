@@ -38,6 +38,7 @@ fn provider_credentials_have_one_reader() {
             } else if path.extension().is_some_and(|ext| ext == "rs")
                 // Sign in with Apple is not a connection.
                 && !path.ends_with("identity/legacy_apple.rs")
+                && !path.ends_with("crates/platform/src/settings.rs")
             {
                 let source = fs::read_to_string(&path).unwrap();
                 let code = source.split("#[cfg(test)]").next().unwrap();
@@ -57,10 +58,11 @@ fn provider_credentials_have_one_reader() {
         }
     }
     let mut found = Vec::new();
-    visit(
-        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
-        &mut found,
-    );
+    let server = Path::new(env!("CARGO_MANIFEST_DIR"));
+    visit(&server.join("src"), &mut found);
+    for entry in fs::read_dir(server.join("../crates")).unwrap() {
+        visit(&entry.unwrap().path().join("src"), &mut found);
+    }
     assert!(
         found.is_empty(),
         "read these through kamille_platform::settings: {found:#?}"

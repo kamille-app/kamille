@@ -1,10 +1,10 @@
 //! The Music website reads only the signed-in user's active Spotify cache.
 //! The worker still owns provider requests and refreshes. No raw account
 //! identifiers, grant scopes or encrypted rows reach the web response.
-use super::{Writer, crypto::Key};
 use crate::{
     ApiError, User,
     database::PREPARE,
+    inbound::feed::spotify_feed,
     json::{iso_millis, rows},
     pagination::param,
 };
@@ -16,7 +16,7 @@ use axum::{
     routing::get,
 };
 use chrono::{DateTime, SecondsFormat, Utc};
-use kamille_platform::settings;
+use kamille_platform::{integration_key::Key, request::Writer, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::{HashMap, HashSet};
@@ -32,8 +32,9 @@ const FAILED: &str = "Spotify request failed.";
 type Params = Vec<(String, String)>;
 type Web = Result<Response, ApiError>;
 
-pub(super) fn routes() -> Router<PgPool> {
+pub fn web_routes() -> Router<PgPool> {
     Router::new()
+        .route("/api/integrations/spotify/feed", get(spotify_feed))
         .route("/api/integrations/spotify/data", get(data))
         .route(
             "/api/integrations/spotify/insights",
@@ -174,18 +175,6 @@ async fn data(
     }
     Ok(Json(json!({"next":next,"plays":plays,"lists":lists,"likedSongs":liked,"days":cache.days,"insights":enabled()})).into_response())
 }
-// As with the books and watching shelves, failure on one shelf must leave
-// the others available. The dashboard needs at most three of each kind.
-pub(super) async fn dashboard(
-    State(pool): State<PgPool>,
-    Extension(writer): Extension<Writer>,
-    Extension(user): Extension<User>,
-) -> Web {
-    let music = dashboard_music(&pool, writer, &user.id)
-        .await
-        .unwrap_or(Value::Null);
-    crate::home_media::dashboard_with_music(&pool, &user.id, music).await
-}
 fn image(value: &Value) -> Option<String> {
     let url = url::Url::parse(value.as_str()?).ok()?;
     (url.scheme() == "https").then(|| url.into())
@@ -200,7 +189,8 @@ fn dashboard_track(song: Value) -> Value {
         .join(", ");
     json!({"id":song["id"],"name":song["name"],"url":song["url"],"imageUrl":image(&song["album"]["image"]),"artists":artists})
 }
-async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Result<Value, ApiError> {
+/// The music of the dashboard, or null without a connection.
+pub async fn dashboard_music(pool: &PgPool, writer: Writer, user: &str) -> Result<Value, ApiError> {
     let Some(cache) = Cache::load(writer, user).await? else {
         return Ok(Value::Null);
     };

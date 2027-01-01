@@ -3,6 +3,7 @@ FROM rust:1-bookworm@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b5
 WORKDIR /app/api
 ENV CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=1
 COPY api/Cargo.toml api/Cargo.lock ./
+COPY api/crates/music/Cargo.toml crates/music/
 COPY api/crates/platform/Cargo.toml crates/platform/
 COPY api/crates/shared/Cargo.toml crates/shared/
 COPY api/server/Cargo.toml server/

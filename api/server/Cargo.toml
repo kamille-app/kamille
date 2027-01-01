@@ -11,6 +11,7 @@ license = "AGPL-3.0-only"
 queue-rehearsal = []
 
 [dependencies]
+kamille-music = { workspace = true }
 kamille-platform = { workspace = true }
 kamille-shared = { workspace = true }
 askama = { version = "0.15", default-features = false, features = ["derive", "std", "urlencode"] }

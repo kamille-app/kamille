@@ -27,8 +27,21 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/training-week", get(week).post(counter))
         .route("/api/weekly-goals", get(read).patch(change))
         .route("/api/fitness/summary", get(weekly_goals::summary))
-        .route("/api/dashboard/media", get(super::music::dashboard))
+        .route("/api/dashboard/media", get(media))
         .merge(crate::web_health::routes())
+}
+
+// As with the books and watching shelves, failure on one shelf must leave
+// the others available. The dashboard needs at most three of each kind.
+async fn media(
+    State(pool): State<PgPool>,
+    Extension(writer): Extension<Writer>,
+    Extension(user): Extension<User>,
+) -> Web {
+    let music = kamille_music::dashboard_music(&pool, writer, &user.id)
+        .await
+        .unwrap_or(Value::Null);
+    crate::home_media::dashboard_with_music(&pool, &user.id, music).await
 }
 
 // The private chart handlers defer query validation to the caller.
