@@ -395,8 +395,9 @@ nothing checks it, this guide says so.
 **Lists that every feature shares are grouped by feature**, with the name of the feature or an
 empty line between two groups. Add and remove only inside your group and keep the names, even
 over an empty group. Git then merges two features that change the same list. Where a name
-comes back later in a list, it keeps its neighbors apart. `registry.json` can have no names:
-add after the first job of your feature. A feature without a job starts a group above that of
+comes back later in a list, it keeps its neighbors apart. Never add at the very end of a JSON
+list, because the last line has no comma. `registry.json` can have no names: add after the
+first job of your feature. A feature without a job starts a group above that of
 the next one, or above productivity for identity, with an empty line on both sides.
 
 ### A route
