@@ -380,6 +380,11 @@ SQL functions. The others get the data in the first of these ways that fits:
    - Identity reads the choice of notifications in
      [account.rs](../api/server/src/public/account.rs). No other feature asks for it.
 
+   Productivity reads it too, for the weekly goals in
+   [week/todoist.rs](../api/server/src/public/week/todoist.rs). Those goals stay in
+   `api/server`, so the server reads them and the zone and passes both in. Productivity then
+   does not name the table and needs no exception.
+
 Three files combine so many features that they **stay in `api/server`** for good:
 
 | File | What it answers | Fitness supplies | Productivity supplies | Others supply |
@@ -442,7 +447,7 @@ for data.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
-| 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. `user_preferences`: productivity and nutrition. |
+| 1 | Connections, books, health, productivity, nutrition | `integration_providers`: connections and books. `user_preferences`: productivity and nutrition, until [the server reads it for productivity](#data-that-two-features-read). |
 | 2 | Watching, fitness, identity | `storage_files`: fitness and identity |
 | 3 | Imports, social | `screen_titles` |
 
@@ -807,10 +812,12 @@ code behind them moves. A small server on this machine plays the service:
   nobody to sync. Let something happen in the database in the middle, too: another process
   renews the token, or the person connects again. Always let one or two more jobs follow,
   because how the next run goes on is the hard part.
-- **Run it in the queue rehearsal**, on its own copy of the database, with `fixture-test.sh` and
-  `--test jobs`. `api/parity/ci.sh` fails if nothing runs it. Run a part of it again with
-  `DATABASE_PREPARED_STATEMENTS=off` and look that nothing stays prepared. That finds a query
-  that forgets the setting, also one in a helper of `platform` such as `prune`.
+- **Run it in the queue rehearsal.** Add it to
+  [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
+  `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
+  twice, the second time with `DATABASE_PREPARED_STATEMENTS=off`. Look there that nothing stays
+  prepared. That finds a query that forgets the setting, also one in a helper of `platform`
+  such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
 
 **Then break the old code on purpose**, once for each rule that you find while you read it, and
 run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a
