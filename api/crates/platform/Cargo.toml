@@ -41,4 +41,5 @@ webp = { version = "0.3", default-features = false }
 
 [dev-dependencies]
 # The name server that the mail tests start.
-tokio = { workspace = true, features = ["io-util", "net"] }
+tokio = { workspace = true, features = ["io-util", "net", "test-util"] }
+tracing-subscriber = "0.3"

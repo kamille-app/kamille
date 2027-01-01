@@ -901,6 +901,14 @@ let page: Page = self.step("page", json!({"playlist":id,"offset":offset,"entries
 self.tell("refuse", json!({"playlist":id,"snapshot":snapshot})).await?;
 ```
 
+**Save renewed tokens with `save`** in
+[jobs/tokens.rs](../api/crates/platform/src/jobs/tokens.rs). A service may end the old refresh
+token at once, so one failed save can cost the person the connection. `save` repeats one try for
+45 seconds, also when the time of the job is over. The try has to find out itself whether an
+earlier one worked and only its answer got lost, as `renew` does in
+[worker.rs](../api/crates/music/src/outbound/worker.rs). Never write over tokens that another
+process has renewed.
+
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job
 cannot do without is required there. Read the SQL for each field:

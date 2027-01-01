@@ -1,11 +1,11 @@
 //! The SQL functions of the jobs. Each names the link or the run that it is for, and
 //! does nothing once that is no longer the current one.
 use crate::core::{
-    answers::{Requested, Start, Ticket},
+    answers::{Requested, Start, Ticket, Tokens},
     spotify::{Error, Result},
 };
 use kamille_platform::database::{command, scalar};
-use serde::de::DeserializeOwned;
+use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -65,4 +65,16 @@ pub(crate) async fn call<T: DeserializeOwned>(
         .fetch_one(db)
         .await?;
     typed(answer)
+}
+/// One try to save renewed tokens: whether the database has them now. It does not when
+/// another process has renewed them, or when the run has lost its turn.
+pub(crate) async fn renew(db: PgPool, account: Uuid, tokens: Value) -> Result<bool> {
+    let saved: Option<IgnoredAny> = call(&db, account, "renew", tokens.clone()).await?;
+    if saved.is_some() {
+        return Ok(true);
+    }
+    // An earlier try may have saved them, and only its answer got lost.
+    let own = tokens["iv"].clone();
+    let stored: Option<Tokens> = call(&db, account, "read", tokens).await?;
+    Ok(stored.is_some_and(|stored| stored.iv.as_deref() == own.as_str()))
 }
