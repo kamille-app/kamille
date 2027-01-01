@@ -3008,6 +3008,21 @@
           "via": null
         },
         {
+          "at": "<newest -12 min>",
+          "change": null,
+          "content": "Wipe the screen",
+          "event": "task:added",
+          "id": "k:a:TASK28",
+          "parentContent": null,
+          "project": {
+            "color": "blue",
+            "id": "PROJECT4",
+            "name": "Work"
+          },
+          "taskId": null,
+          "via": null
+        },
+        {
           "at": "<newest -13 min>",
           "change": null,
           "content": "Wipe the lamp",
@@ -3413,6 +3428,21 @@
           "via": null
         },
         {
+          "at": "<newest -3011 min>",
+          "change": null,
+          "content": "Wipe the screen",
+          "event": "task:deleted",
+          "id": "k:d:TASK28",
+          "parentContent": null,
+          "project": {
+            "color": "blue",
+            "id": "PROJECT4",
+            "name": "Work"
+          },
+          "taskId": null,
+          "via": null
+        },
+        {
           "at": "<newest -3012 min>",
           "change": null,
           "content": "Forget the paint",
@@ -3711,40 +3741,10 @@
           },
           "taskId": null,
           "via": null
-        },
-        {
-          "at": "2026-01-10T12:00:00.000Z",
-          "change": null,
-          "content": "Forget it 12",
-          "event": "task:completed",
-          "id": "k:c:DONE62",
-          "parentContent": null,
-          "project": {
-            "color": "charcoal",
-            "id": "PROJECT1",
-            "name": "Inbox"
-          },
-          "taskId": null,
-          "via": null
-        },
-        {
-          "at": "2026-01-10T11:00:00.000Z",
-          "change": null,
-          "content": "Forget it 11",
-          "event": "task:completed",
-          "id": "k:c:DONE61",
-          "parentContent": null,
-          "project": {
-            "color": "charcoal",
-            "id": "PROJECT1",
-            "name": "Inbox"
-          },
-          "taskId": null,
-          "via": null
         }
       ],
       "historyDays": null,
-      "nextCursor": "k:eyJhdCI6IjIwMjYtMDEtMTBUMTE6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjEifQ",
+      "nextCursor": "k:eyJhdCI6IjIwMjYtMDEtMTBUMTM6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjMifQ",
       "notice": null,
       "source": "kamille",
       "supports": [
@@ -3983,6 +3983,9 @@
     "body": {
       "entries": [
         {
+          "as before": "k:d:TASK28"
+        },
+        {
           "as before": "k:d:TASK12"
         },
         {
@@ -4019,10 +4022,34 @@
           "as before": "k:c:DONE63"
         },
         {
-          "as before": "k:c:DONE62"
+          "at": "2026-01-10T12:00:00.000Z",
+          "change": null,
+          "content": "Forget it 12",
+          "event": "task:completed",
+          "id": "k:c:DONE62",
+          "parentContent": null,
+          "project": {
+            "color": "charcoal",
+            "id": "PROJECT1",
+            "name": "Inbox"
+          },
+          "taskId": null,
+          "via": null
         },
         {
-          "as before": "k:c:DONE61"
+          "at": "2026-01-10T11:00:00.000Z",
+          "change": null,
+          "content": "Forget it 11",
+          "event": "task:completed",
+          "id": "k:c:DONE61",
+          "parentContent": null,
+          "project": {
+            "color": "charcoal",
+            "id": "PROJECT1",
+            "name": "Inbox"
+          },
+          "taskId": null,
+          "via": null
         },
         {
           "at": "2026-01-10T10:00:00.000Z",
@@ -4586,6 +4613,9 @@
           "as before": "k:a:TASK40"
         },
         {
+          "as before": "k:a:TASK28"
+        },
+        {
           "as before": "k:a:TASK27"
         },
         {
@@ -4667,6 +4697,9 @@
           "as before": "k:a:TASK1"
         },
         {
+          "as before": "k:d:TASK28"
+        },
+        {
           "as before": "k:d:TASK12"
         },
         {
@@ -4725,16 +4758,10 @@
         },
         {
           "as before": "k:c:DONE63"
-        },
-        {
-          "as before": "k:c:DONE62"
-        },
-        {
-          "as before": "k:c:DONE61"
         }
       ],
       "historyDays": null,
-      "nextCursor": "k:eyJhdCI6IjIwMjYtMDEtMTBUMTE6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjEifQ",
+      "nextCursor": "k:eyJhdCI6IjIwMjYtMDEtMTBUMTM6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjMifQ",
       "notice": null,
       "source": "kamille",
       "supports": [
@@ -9905,6 +9932,21 @@
           "via": null
         },
         {
+          "at": "<newest -12 min>",
+          "change": null,
+          "event": "task:added",
+          "id": "k:a:TASK28",
+          "project": {
+            "color": "blue",
+            "id": "PROJECT4",
+            "name": "Work"
+          },
+          "taskId": null,
+          "taskTitle": null,
+          "text": "Wipe the screen",
+          "via": null
+        },
+        {
           "at": "<newest -13 min>",
           "change": null,
           "event": "task:added",
@@ -10310,6 +10352,21 @@
           "via": null
         },
         {
+          "at": "<newest -3011 min>",
+          "change": null,
+          "event": "task:deleted",
+          "id": "k:d:TASK28",
+          "project": {
+            "color": "blue",
+            "id": "PROJECT4",
+            "name": "Work"
+          },
+          "taskId": null,
+          "taskTitle": null,
+          "text": "Wipe the screen",
+          "via": null
+        },
+        {
           "at": "<newest -3012 min>",
           "change": null,
           "event": "task:deleted",
@@ -10608,43 +10665,13 @@
           "taskTitle": null,
           "text": "Forget it 13",
           "via": null
-        },
-        {
-          "at": "2026-01-10T12:00:00.000Z",
-          "change": null,
-          "event": "task:completed",
-          "id": "k:c:DONE62",
-          "project": {
-            "color": "charcoal",
-            "id": "PROJECT1",
-            "name": "Inbox"
-          },
-          "taskId": null,
-          "taskTitle": null,
-          "text": "Forget it 12",
-          "via": null
-        },
-        {
-          "at": "2026-01-10T11:00:00.000Z",
-          "change": null,
-          "event": "task:completed",
-          "id": "k:c:DONE61",
-          "project": {
-            "color": "charcoal",
-            "id": "PROJECT1",
-            "name": "Inbox"
-          },
-          "taskId": null,
-          "taskTitle": null,
-          "text": "Forget it 11",
-          "via": null
         }
       ],
       "needsReconnect": false,
       "nextCursor": {
         "cursor": [
           "task-history",
-          "k:eyJhdCI6IjIwMjYtMDEtMTBUMTE6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjEifQ"
+          "k:eyJhdCI6IjIwMjYtMDEtMTBUMTM6MDA6MDAuMDAwWiIsImlkIjoiYzo3NjAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAwNjMifQ"
         ]
       },
       "source": "kamille"
@@ -10897,10 +10924,34 @@
           "as before": "k:c:DONE63"
         },
         {
-          "as before": "k:c:DONE62"
+          "at": "2026-01-10T12:00:00.000Z",
+          "change": null,
+          "event": "task:completed",
+          "id": "k:c:DONE62",
+          "project": {
+            "color": "charcoal",
+            "id": "PROJECT1",
+            "name": "Inbox"
+          },
+          "taskId": null,
+          "taskTitle": null,
+          "text": "Forget it 12",
+          "via": null
         },
         {
-          "as before": "k:c:DONE61"
+          "at": "2026-01-10T11:00:00.000Z",
+          "change": null,
+          "event": "task:completed",
+          "id": "k:c:DONE61",
+          "project": {
+            "color": "charcoal",
+            "id": "PROJECT1",
+            "name": "Inbox"
+          },
+          "taskId": null,
+          "taskTitle": null,
+          "text": "Forget it 11",
+          "via": null
         },
         {
           "at": "2026-01-10T10:00:00.000Z",
