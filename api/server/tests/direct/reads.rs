@@ -1,6 +1,10 @@
 //! Asks for every GET route of the website and the phone app once, as an
 //! account that has some of everything. `reads.txt` lists what each answers.
-use super::{LOGIN, ORIGIN, URL, check, client, database, start_behind};
+use super::{
+    LOGIN, ORIGIN, URL, check, client, database,
+    direct_sharing::{Way, body, sign_in},
+    start_behind,
+};
 use reqwest::header;
 use serde_json::{Value, json};
 use std::{
@@ -153,33 +157,34 @@ const IMPORTS: [(&str, &str, &str); 2] = [
     ),
 ];
 
-/// What an import found is private: a friend and a stranger hear that there is none.
-async fn only_the_owner_sees_an_import(client: &reqwest::Client) {
-    for (email, status) in [
-        ("reads@example.test", 200),
-        ("reads-friend@example.test", 404),
-        ("odd-eastern@example.test", 404),
-    ] {
-        let login = json!({"email":email,"password":"Café parity 42"});
-        let app = check(client.post(format!("{URL}{LOGIN}")).json(&login), 200).await;
+/// What an import found is private: a friend and a stranger hear that there is none. The
+/// rows that the owner gets.
+async fn only_the_owner_sees_an_import(
+    client: &reqwest::Client,
+    auth: &sqlx::PgPool,
+) -> Vec<Value> {
+    let mut found = vec![];
+    for (who, status) in [("reads", 200), ("reads-friend", 404), ("odd-eastern", 404)] {
+        let app = check(sign_in(client, auth, who, Way::App).await, 200).await;
         let token = app.headers()["set-auth-token"].to_str().unwrap();
         for (rows, title, image) in IMPORTS {
             let request = client
                 .get(format!("{URL}/api/v1/{rows}"))
                 .bearer_auth(token);
-            let body: Value = check(request, status).await.json().await.unwrap();
+            let mut body = body(request, status).await;
             if status == 404 {
                 let missing = json!({"error":{"code":"not_found","message":"Import not found."}});
-                assert_eq!(body, missing, "{email}");
+                assert_eq!(body, missing, "{who} {rows}");
                 continue;
             }
-            let [row] = body["items"].as_array().unwrap().as_slice() else {
-                panic!("{body}");
-            };
+            assert_eq!(body["items"].as_array().unwrap().len(), 1, "{body}");
+            let row = body["items"][0].take();
             assert_eq!(row["match"]["title"], title);
             assert_eq!(row["match"]["imageId"].as_str().unwrap_or(""), image);
+            found.push(row);
         }
     }
+    found
 }
 
 /// A server that cannot save still shows what an import found, without the picture of a file,
@@ -191,16 +196,8 @@ pub async fn imports_while_read_only(client: &reqwest::Client, auth: &sqlx::PgPo
         .await
         .unwrap();
     assert!(new > 1);
-    only_the_owner_sees_an_import(client).await;
-    let login = json!({"email":"reads@example.test","password":"Café parity 42"});
-    let app = check(client.post(format!("{URL}{LOGIN}")).json(&login), 200).await;
-    let token = app.headers()["set-auth-token"].to_str().unwrap();
-    for (rows, ..) in IMPORTS {
-        let request = client
-            .get(format!("{URL}/api/v1/{rows}"))
-            .bearer_auth(token);
-        let body: Value = check(request, 200).await.json().await.unwrap();
-        assert!(body["items"][0]["match"]["imageUrl"].is_null());
+    for row in only_the_owner_sees_an_import(client, auth).await {
+        assert!(row["match"]["imageUrl"].is_null());
     }
 }
 
@@ -241,7 +238,8 @@ async fn every_get_route_answers() {
     let app = check(login(), 200).await;
     let token = app.headers()["set-auth-token"].to_str().unwrap();
 
-    only_the_owner_sees_an_import(&client).await;
+    let pool = sqlx::PgPool::connect(&auth).await.unwrap();
+    only_the_owner_sees_an_import(&client, &pool).await;
 
     let mut asked = BTreeSet::new();
     let mut wrong = vec![];
