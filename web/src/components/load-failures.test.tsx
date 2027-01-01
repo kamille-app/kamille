@@ -266,7 +266,7 @@ async function show(page: ReactNode) {
 
 async function settled(client: QueryClient) {
   await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
-  await waitFor(() => expect(client.isFetching()).toBe(0), { timeout: 8000 });
+  await waitFor(() => expect(client.isFetching()).toBe(0));
 }
 
 const searchOats = async () => {
@@ -485,7 +485,7 @@ const CASES: {
     says: "Couldn't load your karma.",
     never: /Connect Todoist/,
     // Its charts are a chunk of their own.
-    open: () => screen.findByRole("alert", undefined, { timeout: 8000 }),
+    open: () => screen.findByRole("alert"),
     then: () => screen.findByText("Connect Todoist"),
   },
 ];

@@ -304,7 +304,7 @@ pub(super) async fn post(
     respond(
         writer.0.as_ref().ok_or_else(unavailable)?,
         input.fields,
-        Some((&user.id, &sign.id)),
+        Some((&user.id, sign.id())),
         None,
         false,
     )

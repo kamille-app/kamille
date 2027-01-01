@@ -121,7 +121,7 @@ beforeAll(async () => {
     preload?: () => Promise<unknown>;
   };
   await page.preload?.();
-}, 30_000);
+});
 
 /** Robin's profile. Sam is a friend; for Alex it depends. */
 const robin = {

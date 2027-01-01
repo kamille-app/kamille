@@ -79,10 +79,7 @@ async fn app_media_without_worker() {
         .layer(Extension(User {
             id: "app-watch".into(),
         }))
-        .layer(Extension(AppSession {
-            id: "synthetic".into(),
-            signed_in_at: 1,
-        }))
+        .layer(Extension(AppSession::for_tests()))
         .with_state(db("km_media_reader").await);
     let key = Uuid::new_v4();
     connector().await;

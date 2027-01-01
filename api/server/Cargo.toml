@@ -64,6 +64,7 @@ unicode-segmentation = "1.12"
 zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
+kamille-platform = { workspace = true, features = ["test-sessions"] }
 axum = { workspace = true, features = ["http2"] }
 # Reads the paths in the rules of the source for public/path_rules.rs.
 proc-macro2 = "1"

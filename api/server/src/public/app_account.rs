@@ -227,10 +227,7 @@ mod tests {
             .with_state(pool)
             .layer(Extension(Writer(None)))
             .layer(Extension(User { id: "sam".into() }))
-            .layer(Extension(AppSession {
-                id: "phone".into(),
-                signed_in_at: 0,
-            }))
+            .layer(Extension(AppSession::for_tests()))
             .layer(Extension(Account(json!({"id":"sam","username":"sam"}))))
             .layer(Extension(Arc::new(identity)))
             .layer(Extension(Arc::new(Limits::default())))

@@ -16,7 +16,6 @@ mod browser;
 mod connectors;
 mod consent;
 use kamille_api::integration_key as crypto;
-mod effects;
 mod external;
 mod files;
 pub(crate) use files::FileStore;
@@ -35,7 +34,6 @@ mod uploads;
 mod weather;
 mod week;
 pub(crate) use streak::account_day;
-mod input;
 #[cfg(test)]
 mod inventory;
 mod lane;
@@ -56,7 +54,7 @@ pub(crate) use task_routes::history as task_history;
 
 use crate::{User, database, mobile, mobile_nutrition, mobile_tasks, settings, task_views, tasks};
 use axum::{
-    Extension, Json, Router,
+    Extension, Router,
     body::{Body, to_bytes},
     extract::{ConnectInfo, FromRequestParts, MatchedPath, Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header, request::Parts},
@@ -66,17 +64,20 @@ use axum::{
 };
 use kamille_api::identity::{Identity, Session};
 use kamille_api::jobs::Runtime;
+pub(crate) use kamille_platform::request::Writer;
+// Handlers reach these by their earlier paths.
+use kamille_platform::{
+    contract::Contract,
+    input::{self, self as effects},
+    request::{AppSession, SignIn},
+};
 use limits::{Bucket, Limits};
-use serde_json::json;
 use sqlx::PgPool;
 use std::{
     net::SocketAddr,
     sync::{Arc, OnceLock},
     time::Duration,
 };
-
-#[derive(Clone)]
-pub(crate) struct Writer(pub(crate) Option<PgPool>);
 
 #[derive(Clone)]
 struct Access {
@@ -300,18 +301,6 @@ async fn connected(
     check.await.unwrap_or(false) && identity.available(deadline).await
 }
 
-#[derive(Clone)]
-struct AppSession {
-    pub id: String,
-    pub signed_in_at: i64,
-}
-
-#[derive(Clone)]
-struct SignIn {
-    id: String,
-    until: i64,
-}
-
 struct Principal<const APP: bool> {
     session: Session,
     cookies: HeaderMap,
@@ -427,16 +416,16 @@ async fn authenticated<const APP: bool>(
         id: principal.session.user_id.clone(),
     });
     if APP {
-        req.extensions_mut().insert(AppSession {
-            id: principal.session.session_id.clone(),
-            signed_in_at: principal.session.created_at.and_utc().timestamp_millis(),
-        });
+        req.extensions_mut().insert(AppSession::after_sign_in(
+            principal.session.session_id.clone(),
+            principal.session.created_at.and_utc().timestamp_millis(),
+        ));
     }
     if !principal.profile.is_null() {
-        req.extensions_mut().insert(SignIn {
-            id: principal.session.session_id.clone(),
-            until: principal.session.created_at.and_utc().timestamp_millis() + 900000,
-        });
+        req.extensions_mut().insert(SignIn::after_sign_in(
+            principal.session.session_id.clone(),
+            principal.session.created_at.and_utc().timestamp_millis() + 900000,
+        ));
         req.extensions_mut()
             .insert(bootstrap::Account(principal.profile));
     }
@@ -470,75 +459,6 @@ async fn authenticated<const APP: bool>(
         }
     }
     response
-}
-
-#[derive(Clone, Copy)]
-enum Contract {
-    Auth,
-    Web,
-    App,
-}
-impl Contract {
-    fn for_path(path: &str) -> Self {
-        if path == "/api/v1" || path.starts_with("/api/v1/") {
-            Self::App
-        } else if path.starts_with("/api/auth/") {
-            Self::Auth
-        } else {
-            Self::Web
-        }
-    }
-    fn business_response(self, method: Method, response: Response) -> Response {
-        // A 204 from a read means that this service could not finish it. Never
-        // publish it as success.
-        if method == Method::GET && response.status() == StatusCode::NO_CONTENT {
-            self.error(StatusCode::SERVICE_UNAVAILABLE)
-        } else {
-            response
-        }
-    }
-
-    fn limited(self, seconds: u64) -> Response {
-        let mut response = self.error(StatusCode::TOO_MANY_REQUESTS);
-        response
-            .headers_mut()
-            .insert(header::RETRY_AFTER, seconds.into());
-        response
-    }
-    fn error(self, status: StatusCode) -> Response {
-        let (code, message) = match status {
-            StatusCode::UNAUTHORIZED => ("unauthorized", "Sign in again."),
-            StatusCode::FORBIDDEN => ("forbidden", "Invalid origin."),
-            StatusCode::NOT_FOUND => ("not_found", "Not found."),
-            StatusCode::METHOD_NOT_ALLOWED => ("method_not_allowed", "Method not allowed."),
-            StatusCode::PAYLOAD_TOO_LARGE => ("payload_too_large", "Request too large."),
-            StatusCode::UNSUPPORTED_MEDIA_TYPE => ("unsupported_media_type", "Expected JSON."),
-            StatusCode::TOO_MANY_REQUESTS => {
-                ("rate_limited", "Too many requests. Try again later.")
-            }
-            StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => {
-                ("invalid_request", "Invalid request.")
-            }
-            StatusCode::INTERNAL_SERVER_ERROR => {
-                ("internal_error", "Something went wrong. Try again.")
-            }
-            _ => ("unavailable", "Temporarily unavailable."),
-        };
-        let body = match self {
-            Self::Auth => json!({"code":code.to_ascii_uppercase(), "message":message}),
-            Self::App => json!({"error":{"code":code, "message":message}}),
-            Self::Web => {
-                json!({"error": if status == StatusCode::UNAUTHORIZED {"Unauthorized"} else {message}})
-            }
-        };
-        let mut response = (status, Json(body)).into_response();
-        if matches!(self, Self::App) && status == StatusCode::UNAUTHORIZED {
-            response
-                .headers_mut()
-                .insert(header::WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
-        }
-        response
-    }
 }
 
 async fn boundary(
@@ -795,6 +715,64 @@ pub(crate) fn healthy() -> bool {
 mod tests {
     use super::*;
 
+    #[tokio::test]
+    async fn the_sign_in_check_tells_handlers_about_the_session() {
+        use serde_json::{Value, json};
+        use tower::ServiceExt;
+        async fn seen<const APP: bool>(profile: Value) -> Value {
+            let signed_in = chrono::DateTime::from_timestamp_millis(1_700_000_000_123)
+                .unwrap()
+                .naive_utc();
+            let principal = move || Principal::<APP> {
+                session: Session {
+                    user_id: "sam".into(),
+                    session_id: "session-of-sam".into(),
+                    created_at: signed_in,
+                    // Neither of these may stand in for the time of the sign-in.
+                    expires_at: signed_in + chrono::Duration::days(30),
+                    updated_at: signed_in + chrono::Duration::days(1),
+                },
+                cookies: HeaderMap::new(),
+                profile: profile.clone(),
+            };
+            let handler = |req: Request| async move {
+                let all = req.extensions();
+                axum::Json(json!({
+                    "user": all.get::<User>().map(|u| &u.id),
+                    "app": all.get::<AppSession>().map(|s| (s.id(), s.signed_in_at())),
+                    "web": all.get::<SignIn>().map(|s| (s.id(), s.until())),
+                }))
+            };
+            let check = move |req: Request, next: Next| authenticated(principal(), req, next);
+            let app: Router = Router::new()
+                .route("/", get(handler))
+                .layer(axum::middleware::from_fn(check));
+            let response = app
+                .oneshot(Request::get("/").body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            let body = to_bytes(response.into_body(), 4096).await.unwrap();
+            serde_json::from_slice(&body).unwrap()
+        }
+        let app = json!(["session-of-sam", 1_700_000_000_123_i64]);
+        // A sign-in counts as recent for 15 minutes.
+        let web = json!(["session-of-sam", 1_700_000_900_123_i64]);
+        let profile = json!({"id": "sam"});
+        assert_eq!(
+            seen::<true>(profile.clone()).await,
+            json!({"user": "sam", "app": app, "web": web})
+        );
+        assert_eq!(
+            seen::<false>(profile).await,
+            json!({"user": "sam", "app": null, "web": web})
+        );
+        // Only some routes load the profile.
+        assert_eq!(
+            seen::<true>(Value::Null).await,
+            json!({"user": "sam", "app": app, "web": null})
+        );
+    }
+
     #[test]
     fn standalone_requires_registered_and_running_workers() {
         assert!(!all_running(&[]));
@@ -844,18 +822,6 @@ mod tests {
             }
             assert_eq!(ask(path, 999, &signed("a")).await, 429);
             assert_eq!(ask(path, 999, &signed("b")).await, 503);
-        }
-    }
-
-    #[test]
-    fn read_handoffs_fail_closed_without_changing_empty_write_responses() {
-        for contract in [Contract::Web, Contract::App] {
-            let empty = || StatusCode::NO_CONTENT.into_response();
-            let read = contract.business_response(Method::GET, empty());
-            assert_eq!(read.status(), StatusCode::SERVICE_UNAVAILABLE);
-            assert_eq!(read.headers()[header::CONTENT_TYPE], "application/json");
-            let write = contract.business_response(Method::DELETE, empty());
-            assert_eq!(write.status(), StatusCode::NO_CONTENT);
         }
     }
 }

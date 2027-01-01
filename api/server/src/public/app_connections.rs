@@ -275,10 +275,7 @@ mod tests {
         routes()
             .layer(Extension(Writer(None)))
             .layer(Extension(User { id: "owner".into() }))
-            .layer(Extension(AppSession {
-                id: "session".into(),
-                signed_in_at: 1,
-            }))
+            .layer(Extension(AppSession::for_tests()))
             .with_state(pool)
     }
 

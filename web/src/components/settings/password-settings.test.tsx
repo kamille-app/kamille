@@ -57,18 +57,20 @@ it.each([
       return Response.json({ picture: null });
     })
   );
+  const client = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <Account />
     </QueryClientProvider>
   );
   await waitFor(() => expect(answered).toHaveBeenCalled());
   // Let the answer reach the page.
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const shown = entries
-    .filter((entry) => entry.needsPassword)
-    .map((entry) => document.getElementById(entry.anchor) !== null);
-  expect(shown).toEqual([hasPassword]);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  const shown = () =>
+    entries
+      .filter((entry) => entry.needsPassword)
+      .map((entry) => document.getElementById(entry.anchor) !== null);
+  await waitFor(() => expect(shown()).toEqual([hasPassword]));
   expect(document.getElementById("sign-out-elsewhere")).not.toBeNull();
   expect(document.getElementById("account-storage")).not.toBeNull();
 });

@@ -63,10 +63,7 @@ impl Client {
                 .layer(Extension(Writer(Some(db("km_imports_writer").await))))
                 .layer(Extension(Catalogue::rehearsal(db("km_imports_jobs").await)))
                 .layer(Extension(User { id: user.into() }))
-                .layer(Extension(AppSession {
-                    id: "synthetic".into(),
-                    signed_in_at: 1,
-                }))
+                .layer(Extension(AppSession::for_tests()))
                 .with_state(reader),
         )
     }
