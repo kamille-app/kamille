@@ -4,9 +4,11 @@ import assert from "node:assert/strict";
 import { SQL } from "bun";
 
 const password = process.env.FIXTURE_PARITY_DB_PASSWORD;
+const port = Number(process.env.PARITY_DB_PORT);
+assert.ok(port);
 assert.ok(password && /^[a-f0-9]{48}$/.test(password));
 const sql = new SQL(
-  `postgresql://kamille_parity_fixture:${password}@127.0.0.1:55432/kamille_api_test`
+  `postgresql://kamille_parity_fixture:${password}@127.0.0.1:${port}/kamille_api_test`
 );
 const key = await crypto.subtle.importKey(
   "raw",
