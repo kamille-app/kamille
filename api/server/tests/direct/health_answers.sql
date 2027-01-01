@@ -14,10 +14,11 @@ SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
 FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.id LIKE 'health-%';
 INSERT INTO public.follows(follower_id,followed_id,created_at,updated_at)
  VALUES('health-full','health-friend',now(),now()),('health-friend','health-full',now(),now());
--- The day in the zone of the second account is never that of UTC, at any hour.
+-- From 10:00 UTC on, it is already tomorrow where the second account lives. Its zone is the same
+-- at every hour, because the answers name it and count times from it.
 INSERT INTO public.user_preferences(user_id,preferences,fitness_weight_unit,fitness_distance_unit,created_at,updated_at) VALUES
  ('health-full','{"timezone":"America/New_York","kept":"Full"}','kg','km','2025-01-01','2025-01-01'),
- ('health-ended',jsonb_build_object('timezone',CASE WHEN extract(hour FROM now())<12 THEN 'Etc/GMT+12' ELSE 'Pacific/Kiritimati' END),'kg','km','2025-01-01','2025-01-01'),
+ ('health-ended','{"timezone":"Pacific/Kiritimati"}','kg','km','2025-01-01','2025-01-01'),
  ('health-friend','{"timezone":"Europe/Oslo"}','lbs','mi','2025-01-01','2025-01-01');
 
 CREATE TEMP TABLE health AS SELECT date_trunc('minute',now())-interval '1 hour'+interval '7.123 seconds' AS newest;
