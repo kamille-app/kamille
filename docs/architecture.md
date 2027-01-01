@@ -933,9 +933,10 @@ token at once, so one failed save can cost the person the connection. `save` rep
   lets `Saved::compare` decide, as `renew` does in the same file: an earlier try has saved these
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
-  GitHub is the one exception, until a migration changes it: its SQL function checks the run and
-  not the old tokens, and has no step that reads them again. It has at most one open run for each
-  account, and nothing else renews its tokens.
+  Two services are exceptions until a migration changes them, and neither has a step that reads
+  again. The SQL function of GitHub checks the run and not the old tokens. It has at most one
+  open run for each account, and nothing else renews its tokens. That of Google Calendar compares
+  the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for
