@@ -14,9 +14,10 @@ use crate::{
     pagination::{invalid, param},
 };
 
-// Match normalizePeopleQuery, including the single space that can remain
-// after @ removal until the final trim. JS slices UTF-16 before that trim.
-pub(crate) fn normalize(raw: &str) -> Result<Option<String>, std::string::FromUtf16Error> {
+/// What to search for, or nothing if it is too short. A space after the `@` stays until
+/// the end and counts. The limit is in UTF-16 units, and a character that would go beyond
+/// it is left out whole.
+pub(crate) fn normalize(raw: &str) -> Option<String> {
     let mut text = String::new();
     for c in js_trim(raw).trim_start_matches('@').chars() {
         if (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}' {
@@ -27,14 +28,17 @@ pub(crate) fn normalize(raw: &str) -> Result<Option<String>, std::string::FromUt
             text.push(c);
         }
     }
-    let units = text
-        .to_lowercase()
-        .encode_utf16()
-        .take(60)
-        .collect::<Vec<_>>();
-    let truncated = String::from_utf16(&units)?;
-    let query = js_trim(&truncated);
-    Ok((query.encode_utf16().count() >= 2).then(|| query.to_owned()))
+    let mut text = text.to_lowercase();
+    let mut units = 0;
+    let end = text.char_indices().find(|(_, c)| {
+        units += c.len_utf16();
+        units > 60
+    });
+    if let Some((end, _)) = end {
+        text.truncate(end);
+    }
+    let query = js_trim(&text);
+    (query.encode_utf16().count() >= 2).then(|| query.to_owned())
 }
 
 #[derive(FromRow)]
@@ -85,10 +89,8 @@ pub(crate) async fn search(
         ]));
     }
     let rows = match normalize(&raw.replace('\0', "")) {
-        // A split surrogate has no UTF-8 representation. Leave encoding to Bun.
-        Err(_) => return Ok(StatusCode::NO_CONTENT.into_response()),
-        Ok(None) => Vec::new(),
-        Ok(Some(query)) => find(&pool, &user.id, &query).await.map_err(|e| {
+        None => Vec::new(),
+        Some(query) => find(&pool, &user.id, &query).await.map_err(|e| {
             if mobile {
                 ApiError::mobile(e)
             } else {
@@ -164,18 +166,19 @@ mod tests {
 
     #[test]
     fn normalization_uses_javascript_whitespace_and_utf16() {
-        assert_eq!(normalize(" @@@a ").unwrap(), None);
-        assert_eq!(normalize("🌷").unwrap().as_deref(), Some("🌷"));
+        assert_eq!(normalize(" @@@a "), None);
+        assert_eq!(normalize("🌷").as_deref(), Some("🌷"));
         assert_eq!(
-            normalize("\u{feff}@@  ZoË\t  Lin ").unwrap().as_deref(),
+            normalize("\u{feff}@@  ZoË\t  Lin ").as_deref(),
             Some("zoë lin")
         );
-        assert_eq!(normalize("A\u{85}B").unwrap().as_deref(), Some("a\u{85}b"));
+        assert_eq!(normalize("A\u{85}B").as_deref(), Some("a\u{85}b"));
         let long = "x".repeat(60);
-        assert_eq!(
-            normalize(&format!("@  {long}")).unwrap(),
-            Some("x".repeat(59))
-        );
-        assert!(normalize(&format!("{}🌷", "x".repeat(59))).is_err());
+        assert_eq!(normalize(&format!("@  {long}")), Some("x".repeat(59)));
+        // A character that the limit would cut in two is left out.
+        for (x, end, kept) in [(58, "🌷y", "🌷"), (59, "🌷y", ""), (60, "🌷", "")] {
+            let x = "x".repeat(x);
+            assert_eq!(normalize(&format!("{x}{end}")), Some(format!("{x}{kept}")));
+        }
     }
 }

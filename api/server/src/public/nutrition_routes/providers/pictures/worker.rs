@@ -117,14 +117,14 @@ async fn request(
             return Ok(None);
         }
         client
-            .get(format!("{OFF}/api/v2/product/{code}.json"))
+            .get(format!("{}/api/v2/product/{code}.json", off()))
             .query(&[("fields", FIELDS)])
     } else {
         let term = day::names::cut(term.trim(), 120);
         if term.encode_utf16().count() < 2 {
             return Ok(None);
         }
-        client.get(format!("{OFF}/cgi/search.pl")).query(&[
+        client.get(format!("{}/cgi/search.pl", off())).query(&[
             ("search_terms", term),
             ("search_simple", "1"),
             ("action", "process"),

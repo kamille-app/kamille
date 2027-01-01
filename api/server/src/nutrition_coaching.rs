@@ -108,7 +108,6 @@ pub(crate) async fn for_program(
     let open = match p.zone.as_deref() {
         Some(zone) => match day_for(pool, user, Some(zone)).await {
             Ok((d, _)) => d,
-            Err(e) if e.status() == StatusCode::NO_CONTENT => fallback,
             Err(_) => return Err(invalid()),
         },
         None => fallback,

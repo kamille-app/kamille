@@ -43,12 +43,9 @@ async fn areas(
     }
     let failed = |e| ApiError::database(e, "Failed to load analytics");
     let owner = &user.id;
-    let Some((zone, start, end)) = zones::days_of(&pool, owner, from, to, get("tz"))
+    let (zone, start, end) = zones::days_of(&pool, owner, from, to, get("tz"))
         .await
-        .map_err(failed)?
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+        .map_err(failed)?;
     let chart = Chart {
         range: Range {
             interval,

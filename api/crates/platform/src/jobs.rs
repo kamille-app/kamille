@@ -57,9 +57,9 @@ pub async fn poll_problem(db: &PgPool, provider: &str, problems: Vec<Uuid>) -> R
     Ok(())
 }
 
-/// Record that a job failed for good, and alert the administrators. Only for a name on
-/// the server's list of jobs: it is stored and mailed as it is.
-pub async fn record_problem(db: &PgPool, name: &str) {
+/// Record that a job failed for good, and alert the administrators. The name is stored and
+/// mailed as it is, so it has to be one from the code: one from a queue can be anything.
+pub async fn record_problem(db: &PgPool, name: &'static str) {
     let recorded = command("SELECT public.kamille_worker_failed($1)")
         .bind(name)
         .execute(db);

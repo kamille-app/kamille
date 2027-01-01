@@ -3,7 +3,7 @@
 use super::{now, run::Run};
 use crate::{
     core::{
-        answers::{Change, Info, Page},
+        answers::{Info, Page},
         catalog::{Catalog, id, is_id, items, once},
         playlists::LIKED,
         spotify::{Ask, Error, Result, Spotify, text},
@@ -82,8 +82,8 @@ impl<S: Spotify> Run<'_, S> {
                 break;
             }
             if done {
-                pass.added += stored.added;
-                pass.removed += stored.removed;
+                self.progress.songs.added += stored.added;
+                self.progress.songs.removed += stored.removed;
                 if share && (whole || liked) {
                     self.tell("feed",json!({"liked":pass.info.liked,"feed":pass.info.feed,"user":pass.info.user,"public":!liked,"playlist":pid,"snapshot":snap,"additions":additions})).await?;
                     pass.info.share(pid, &snap);
@@ -216,14 +216,6 @@ impl<S: Spotify> Run<'_, S> {
                     result => result?,
                 }
             }
-        }
-        if pass.added + pass.removed > 0 {
-            self.progress.changes.push(Change {
-                kind: "playlist_song".into(),
-                added: pass.added,
-                removed: pass.removed,
-                ..Change::default()
-            })
         }
         if library {
             let read = pass.info.read(LIKED);
