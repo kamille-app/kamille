@@ -231,7 +231,7 @@ export function disconnectCopy(
   if (subject.slug === "google-calendar") {
     return {
       title,
-      body: "Kamille will stop syncing and immediately delete your calendars, their events and its access to them from Kamille. Nothing changes in Google Calendar. Your Google Account still lists Kamille, because removing that would undo Sign in with Google too. You can remove it there yourself.",
+      body: "Kamille will stop syncing and immediately delete your calendars, their events and its access to them from Kamille. Nothing changes in Google Calendar. Kamille then asks Google to end its access, which also disconnects any other Kamille account that uses the same Google Account. If Google cannot be asked, your Google Account still lists Kamille until you remove it there.",
     };
   }
   if (subject.slug === "whoop") {

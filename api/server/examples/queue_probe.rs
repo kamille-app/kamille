@@ -84,8 +84,10 @@ async fn main() -> bullmq::Result<()> {
             kamille_api::jobs::effects::hevy_drain("probe", &redis)
                 .await
                 .unwrap();
+            // Only a calendar disconnection reads through this login.
+            let reader = sqlx::PgPool::connect_lazy(&db).unwrap();
             Some(
-                kamille_api::jobs::launch(&db, &redis, true, FixtureStore, FixturePlans)
+                kamille_api::jobs::launch(&db, &redis, true, FixtureStore, FixturePlans, reader)
                     .await
                     .unwrap(),
             )

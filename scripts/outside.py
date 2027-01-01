@@ -58,7 +58,6 @@ PICTURES = "where pictures are, for the browser"
 OWN = "this installation"
 NAMES = "a name to compare with, not an address to ask"
 SCOPE = "the name of a permission"
-GIVEN_LATER = "a constant, given to the function in configured()"
 # file: {address: reason}. By feature, so that two moves do not meet: keep the names.
 NOT_ASKED = {
     # The server itself, platform, or several features
@@ -104,10 +103,6 @@ NOT_ASKED = {
         "https://open.spotify.com/{kind}/{id}": OPENED, "https://open.spotify.com/collection/tracks": OPENED,
     },
     # health
-    "server/src/jobs/calendar/client.rs": {
-        "https://www.googleapis.com/calendar/v3": GIVEN_LATER,
-        "https://oauth2.googleapis.com/token": GIVEN_LATER,
-    },
     "server/src/jobs/calendar/connection.rs": {
         "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
         "https://www.googleapis.com/auth/calendar.events.readonly": SCOPE,

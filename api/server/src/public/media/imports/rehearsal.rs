@@ -192,6 +192,7 @@ async fn imports_from_start_to_finish() {
         false,
         kamille_platform::files::FileStore,
         NoPlans,
+        db("km_imports_reader").await,
     )
     .await
     .unwrap();

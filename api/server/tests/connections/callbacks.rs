@@ -1,5 +1,5 @@
 //! Connecting a service: the visit to its page and the way back.
-use crate::site::{KEY, PERSON, SERVICES, Site, difference};
+use crate::site::{CALENDAR, KEY, PERSON, SERVICES, Site, difference};
 use kamille_api::{integration_key::Key, origin};
 use serde_json::json;
 use std::{
@@ -63,6 +63,7 @@ impl Visit {
         let service = self.service;
         let token = match service {
             "github" => "github.com/login/oauth/access_token",
+            "google-calendar" => "oauth2.googleapis.com/token",
             "hardcover" => "api.hardcover.app/oauth2/token",
             "spotify" => "accounts.spotify.com/api/token",
             "strava" => "www.strava.com/oauth/token",
@@ -74,7 +75,7 @@ impl Visit {
         if service != "strava" {
             sent += &format!(" from {}", origin::callback(service));
         }
-        if service == "hardcover" {
+        if matches!(service, "google-calendar" | "hardcover") {
             sent += &format!(" for {}", self.challenge.as_ref().unwrap());
         }
         sent
@@ -107,6 +108,7 @@ async fn linked(site: &Site, service: &str) -> uuid::Uuid {
     let given: Option<Vec<&str>> = match service {
         "hevy" => None,
         "github" => Some(vec![]),
+        "google-calendar" => Some(CALENDAR.split(' ').collect()),
         "strava" => Some(vec!["read", "activity:read", "activity:read_all"]),
         _ => Some(vec!["given"]),
     };
@@ -135,7 +137,7 @@ async fn linked(site: &Site, service: &str) -> uuid::Uuid {
 }
 
 /// Some services are read as soon as they are connected. Wait until that has
-/// ended, which here is a refusal by the service.
+/// ended, which here is a refusal by the service or an empty calendar.
 async fn first_sync(site: &Site, id: uuid::Uuid, runs: i64) {
     let until = Instant::now() + Duration::from_secs(30);
     loop {
@@ -157,7 +159,7 @@ async fn first_sync(site: &Site, id: uuid::Uuid, runs: i64) {
 async fn a_connection_is_made_once() {
     let site = Site::start(true).await;
     let mut own = vec!["\"new\"".to_owned()];
-    for service in SERVICES {
+    for service in SERVICES.into_iter().chain(["google-calendar"]) {
         let before = site.rows().await;
         if service == "hevy" {
             // No page to visit: the person gives a key, and Hevy has to take it.
@@ -172,6 +174,15 @@ async fn a_connection_is_made_once() {
             }
         } else {
             let failed = format!("error={service}");
+            // A link on another website opens the page with the button instead.
+            let route = format!("GET /api/integrations/{service}/connect");
+            let visit = site.request("new", &route);
+            let visit = visit.header("sec-fetch-site", "cross-site");
+            let reply = visit.send().await.unwrap();
+            assert_eq!(reply.status(), 302, "{service}");
+            let page = format!("/dashboard/integrations#{service}");
+            assert_eq!(reply.headers()["location"], page);
+            assert!(!reply.headers().contains_key("set-cookie"), "{service}");
             // Another account can't finish it, and ends it for the first one too.
             let visit = Visit::start(&site, service).await;
             let other = visit.finish(&site, "web", &visit.cookies).await;
@@ -223,7 +234,7 @@ async fn a_connection_is_made_once() {
         }
         let runs = match service {
             "github" => 2,
-            "hardcover" | "todoist" => 1,
+            "google-calendar" | "hardcover" | "todoist" => 1,
             _ => 0,
         };
         first_sync(&site, id, runs).await;

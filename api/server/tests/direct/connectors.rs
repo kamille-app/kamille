@@ -51,7 +51,18 @@ pub async fn run(client: &Client, cookie: &str) {
     .await;
     check(get("integrations/google-calendar/connect"), 404).await;
     for slug in ["hardcover", "spotify", "strava", "whoop"] {
-        let start = check(get(&format!("integrations/{slug}/connect")), 302).await;
+        let connect = || get(&format!("integrations/{slug}/connect"));
+        let linked = check(connect().header("sec-fetch-site", "cross-site"), 302).await;
+        assert_eq!(
+            linked.headers()["location"],
+            format!("/dashboard/integrations#{slug}")
+        );
+        assert!(!linked.headers().contains_key("set-cookie"));
+        for site in ["same-origin", "same-site", "none"] {
+            let start = check(connect().header("sec-fetch-site", site), 302).await;
+            assert!(start.headers().contains_key("set-cookie"));
+        }
+        let start = check(connect(), 302).await;
         let url = Url::parse(start.headers()["location"].to_str().unwrap()).unwrap();
         let state = url
             .query_pairs()

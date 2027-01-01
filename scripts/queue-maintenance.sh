@@ -399,6 +399,14 @@ health_jobs() {
 jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
 jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
+# A disconnected calendar: what Google is asked for and what stays.
+calendar_disconnect() {
+ bun --no-env-file api/grants.ts | psql -X -v ON_ERROR_STOP=1 -d km_calendar_disconnect_jobs
+ psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_calendar_disconnect_jobs -f api/parity/calendar-disconnect.sql
+ scripts/fixture-test.sh kamille-api calendar_disconnect --features queue-rehearsal --lib
+ psql -X -v ON_ERROR_STOP=1 -d km_calendar_disconnect_jobs -f api/parity/calendar-disconnect-check.sql
+}
+jobs_of calendar_disconnect calendar_disconnect
 
 # fitness
 

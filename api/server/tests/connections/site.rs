@@ -29,6 +29,7 @@ use std::{
 };
 use tokio::net::TcpListener;
 
+/// Every service except Google Calendar.
 pub const SERVICES: [&str; 7] = [
     "github",
     "hardcover",
@@ -66,6 +67,8 @@ impl Outside {
 }
 /// The id of the new account at every service.
 pub const PERSON: u32 = 77;
+/// What Google Calendar has to allow.
+pub const CALENDAR: &str = "https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.events.readonly";
 
 /// Note each request with the token that it is about and who sends it.
 async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Response {
@@ -107,10 +110,12 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         && form.contains_key("code")
     {
         let of = |kind: &str| token.replace("-code", kind);
+        let calendar = route == "POST oauth2.googleapis.com/token";
+        let scope = if calendar { CALENDAR } else { "given" };
         return Json(
             json!({"access_token":of("-access"),"refresh_token":of("-refresh"),
             "expires_in":7200,"refresh_token_expires_in":7200,"token_type":"Bearer",
-            "scope":"given","athlete":{"id":PERSON}}),
+            "scope":scope,"athlete":{"id":PERSON}}),
         )
         .into_response();
     }
@@ -124,6 +129,7 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
             StatusCode::NO_CONTENT.into_response()
         }
         "POST api.hardcover.app/oauth2/revoke"
+        | "POST oauth2.googleapis.com/revoke"
         | "POST api.todoist.com/api/v1/revoke"
         | "POST www.strava.com/oauth/deauthorize" => Json(json!({})).into_response(),
         "POST www.strava.com/oauth/token" | "POST api.prod.whoop.com/oauth/oauth2/token" => {
@@ -150,6 +156,14 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         }
         "GET api.prod.whoop.com/developer/v2/user/profile/basic" if given => {
             Json(json!({"user_id":PERSON})).into_response()
+        }
+        "GET www.googleapis.com/calendar/v3/users/me/calendarList" if given => {
+            let main = json!({"id":PERSON.to_string(),"summary":"Main","primary":true,"accessRole":"owner"});
+            Json(json!({"items":[main]})).into_response()
+        }
+        // After an error the program would ask again for several seconds.
+        "GET www.googleapis.com/calendar/v3/calendars/77/events" if given => {
+            Json(json!({"items":[]})).into_response()
         }
         "GET api.hevyapp.com/v1/workouts" if token == "new-hevy-access" => {
             Json(json!({"page":1,"page_count":1,"workouts":[]})).into_response()
@@ -306,6 +320,7 @@ impl Site {
         }
         for service in [
             "GITHUB_APP",
+            "GOOGLE_CALENDAR",
             "HARDCOVER",
             "SPOTIFY",
             "STRAVA",
@@ -444,7 +459,7 @@ async fn store_tokens(owner: &PgPool) {
             .fetch_all(owner)
             .await
             .unwrap();
-    assert_eq!(accounts.len(), 3 * SERVICES.len());
+    assert_eq!(accounts.len(), 3 * (SERVICES.len() + 1));
     for (id, who, service) in accounts {
         let (access, iv) = key.seal(&format!("{who}-{service}-access")).unwrap();
         let (refresh, nonce) = key.seal(&format!("{who}-{service}-refresh")).unwrap();

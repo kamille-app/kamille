@@ -408,6 +408,7 @@ CalendarLink returns true
   + integration_sync_state {"account_id":"<id>","created_at":"<now>","id":"<id>","last_error":"Google Calendar sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
 # disconnecting twice, and connecting again
 CalendarLink returns true
+  {"form":{"token":"old"},"request":"POST oauth2.googleapis.com/revoke"}
   outcome {"result":"ok"}
   - calendar_events {"all_day":true,"busy":true,"created_at":"<today -9> 00:00","end_date":"<today -7>","google_event_id":"over","id":"<id>","source_id":"closed","start_date":"<today -8>","status":"confirmed","title":"Over","updated_at":"<today -9> 00:00","user_id":"me"}
   - calendar_events {"all_day":true,"busy":true,"created_at":"<today -9> 00:00","end_date":"<today -7>","google_event_id":"over","id":"<id>","source_id":"me@example.test","start_date":"<today -8>","status":"confirmed","title":"Over","updated_at":"<today -9> 00:00","user_id":"me"}

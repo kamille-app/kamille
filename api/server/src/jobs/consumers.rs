@@ -26,7 +26,9 @@ const MAIL: &str = "POST mail.invalid/messages";
 pub(super) async fn summary_email(to: &str, subject: &str, html: String, text: String) -> Delivery {
     let message = json!({"to":to,"subject":subject,"html":html,"text":text});
     let request = reqwest::Client::new()
-        .post(service("https://mail.invalid/messages"))
+        .post(kamille_platform::outside::service(
+            "https://mail.invalid/messages",
+        ))
         .json(&message);
     match request.send().await {
         Ok(answer) if answer.status().is_success() => Delivery::Sent,
@@ -1129,7 +1131,7 @@ async fn every_job_has_a_consumer() {
         .unwrap();
 
     let runtimes = [
-        start(Some(NoPlans), NoFiles).await.unwrap(),
+        start(Some(NoPlans), NoFiles, owner.clone()).await.unwrap(),
         push::start(true).await.unwrap(),
         start_pictures(true, |_| async { Ok(json!({"pictures":"fixture"})) })
             .await

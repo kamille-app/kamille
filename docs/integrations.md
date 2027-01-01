@@ -99,14 +99,17 @@ The provider calls the browser back, not your server. Only the
 3. Choose **Sync now** and look at the sync history on the same page. After that
    Kamille syncs on the [schedule](rust-jobs.md#queue-layout).
 
+People connect with the button on **Integrations**. A link on another website
+to `/api/integrations/<slug>/connect` opens that page instead of connecting.
+
 A listed service only shows that settings are present. Wrong credentials or a
 wrong callback address appear when someone connects.
 
 ### Turn a service off
 
 1. Ask people to disconnect it on **Integrations** first. Disconnecting
-   deletes the stored access. For all services except Hevy, Spotify and Google
-   Calendar, Kamille also asks the provider to end the access. This can fail
+   deletes the stored access. For all services except Hevy and Spotify,
+   Kamille also asks the provider to end the access. This can fail
    if the provider cannot be reached, and people can remove the app at the
    provider themselves.
 2. Remove the settings from `.env.integrations` and recreate the API.
@@ -200,9 +203,11 @@ operator [switches it on](cli.md#features-of-one-account) for each account.
 | Google did not give Kamille lasting access | Remove the app in the Google Account, then connect again |
 | The Google Calendar API is turned off | Turn it on in the Google Cloud project |
 
-**Disconnect** deletes the calendars, events and stored access in Kamille. It
-does not end the access at Google. The person can remove it in their Google
-Account.
+**Disconnect** deletes the calendars, events and stored access in Kamille, and
+then asks Google once to end the access. That also ends it for any other
+Kamille account connected to the same Google Account. Kamille cannot ask while
+a sync is running, when the connection has to be renewed, or when Google does
+not answer. The person can then remove it in their Google Account.
 
 ## Hardcover
 

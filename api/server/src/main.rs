@@ -317,6 +317,7 @@ async fn main() -> Result<(), &'static str> {
             .clone()
             .map(|w| expenditure::plan_reads::WorkerPlans(pool.clone(), w)),
         kamille_platform::files::FileStore,
+        pool.clone(),
     )
     .await?;
     let push = kamille_api::jobs::push::start(writer.is_some()).await?;

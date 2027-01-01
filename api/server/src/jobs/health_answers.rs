@@ -47,14 +47,16 @@ enum Job {
 }
 impl Job {
     /// The one place that knows where the jobs are.
-    async fn run(self, db: &PgPool) -> Result<Value, ()> {
+    async fn run(self, db: &PgPool, reader: &PgPool) -> Result<Value, ()> {
         match self {
             Job::WhoopPoll => whoop::poll(db).await,
             Job::WhoopDrain => whoop::drain(db, false).await.map(Value::from),
             Job::WhoopLink => whoop::drain(db, true).await.map(Value::from),
             Job::CalendarPoll => calendar::poll(db).await,
             Job::CalendarRequest => calendar::request(db).await.map(Value::from),
-            Job::CalendarLink => calendar::connection::drain(db).await.map(Value::from),
+            Job::CalendarLink => calendar::connection::drain(db, reader)
+                .await
+                .map(Value::from),
             Job::Weather => super::weather(db).await,
             Job::WeatherStore => sky::store(db).await,
             Job::ErasePhone => super::erase_health(db).await,
@@ -177,7 +179,7 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
         "api.open-meteo.com/v1/",
     ];
     let path = path.iter().find_map(|base| address.strip_prefix(base));
-    // The first two have only one other address, which gives tokens.
+    // The other addresses of the first two give access and end it.
     let path = path.unwrap_or("token");
     let form: BTreeMap<String, String> = url::form_urlencoded::parse(body.as_bytes())
         .into_owned()
@@ -519,7 +521,7 @@ async fn play(
             running.job = number;
             running.before.clear();
         }
-        let result = job.run(worker).await;
+        let result = job.run(worker, owner).await;
         let mut asked = {
             let mut service = service.0.lock().unwrap();
             std::mem::take(&mut service.as_mut().unwrap().asked)

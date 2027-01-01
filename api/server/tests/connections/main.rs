@@ -1,8 +1,9 @@
-//! Connecting, syncing and disconnecting every service except Google Calendar, with the
-//! program, the workers and the database logins of a complete installation. One
-//! local server answers for the services. Every other request ends at a proxy that
-//! counts it. `api/parity/ci.sh` prepares the empty database. The pictures of the phone app
-//! are in `uploads.rs` and the search for films in `films.rs`, because they need the same program.
+//! Connecting and disconnecting every service, and syncing every one except Google
+//! Calendar, with the program, the workers and the database logins of a complete
+//! installation. One local server answers for the services. Every other request ends
+//! at a proxy that counts it. `api/parity/ci.sh` prepares the empty database.
+//! The pictures of the phone app are in `uploads.rs` and the search for films in `films.rs`,
+//! because they need the same program.
 #![cfg(feature = "queue-rehearsal")]
 mod callbacks;
 mod films;
@@ -30,6 +31,16 @@ fn promised(who: &str, service: &str) -> (Vec<&'static str>, Vec<String>) {
                 r#"~ integration_accounts {"external_account_id":null,"settings":{"shareTotals":false},"status":"revoked"}"#,
             ],
             &["DELETE api.github.com/applications/synthetic-id/grant access by the app"],
+        ),
+        "google-calendar" => (
+            &[
+                "- calendar_events",
+                "- calendar_sources",
+                "- integration_credentials",
+                "- integration_sync_state",
+                r#"~ integration_accounts {"external_account_id":null,"last_synced_at":null,"scopes":null,"status":"revoked"}"#,
+            ],
+            &["POST oauth2.googleapis.com/revoke refresh"],
         ),
         // The copied books stay.
         "hardcover" => (
@@ -302,7 +313,9 @@ async fn a_disconnect_removes_what_is_promised() {
     let mut before = site.rows().await;
     for (who, letter) in [("web", 'a'), ("app", 'b')] {
         let own = [format!("\"{letter}0000000-"), format!("\"{who}\"")];
-        for service in SERVICES.into_iter().chain(["apple-health"]) {
+        // The app does not have the calendar.
+        let calendar = (who == "web").then_some("google-calendar");
+        for service in SERVICES.into_iter().chain(["apple-health"]).chain(calendar) {
             let route = match (who, service) {
                 ("web", "apple-health") => "DELETE /api/integrations/apple-health".into(),
                 ("web", "whoop") => "POST /api/integrations/whoop/disconnect".into(),
