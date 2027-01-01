@@ -373,6 +373,8 @@ spotify_jobs() {
 jobs_of spotify spotify_jobs
 
 # connections
+HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
+ jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
 
 # books
 
@@ -467,16 +469,6 @@ BEGIN
    WHERE e.user_id='h' AND e.notes='private' AND m.name='Custom' AND e.external_id='2026-03-03');
 END $verify$;
 SQL
-createdb -T postgres km_connections_jobs
-# Once more as behind a pooler that keeps no prepared statements.
-for prepared in on off; do
- DATABASE_PREPARED_STATEMENTS=$prepared HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test \
-  TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
-  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-  JOBS_OWNER_URL="${migration_url%/*}/km_connections_jobs" \
-  JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_connections_jobs" \
-  scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
-done
 createdb -T postgres km_calendar
 psql -X -v ON_ERROR_STOP=1 -d km_calendar -f api/parity/calendar-roundtrip.sql
 INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
