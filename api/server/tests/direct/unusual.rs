@@ -75,6 +75,7 @@ async fn unusual_data_has_an_answer() {
     reader.close().await;
     let person = Person::sign_in(&setup.client, &setup.auth, "odd-together", 0).await;
     together(&person).await;
+    one_start(&person).await;
 }
 
 /// A winter week, those with the clock changes in America and in Europe, the ones after
@@ -209,6 +210,28 @@ async fn together(person: &Person<'_>) {
             .map(|day| json!([list(day, cardio), list(day, lifting)]))
             .collect();
         assert_eq!(days, json!([[[2, 1, 3, 4], []], [[5], [6]], [[], [7, 8]]]));
+    }
+}
+
+/// Of two WHOOP cycles that began together, the first id counts everywhere.
+async fn one_start(person: &Person<'_>) {
+    for (way, path, score) in [
+        (Way::App, "health/days?limit=1", "/items/0/recoveryPercent"),
+        (Way::App, "health/days/2026-05-12", "/day/recoveryPercent"),
+        (
+            Way::App,
+            "training-week?date=2026-05-11",
+            "/days/1/whoop/recoveryPercent",
+        ),
+        (
+            Way::Web,
+            "training-week?week=2026-05-11",
+            "/days/1/whoop/signal/recoveryScore",
+        ),
+        (Way::Web, "health/whoop", "/cycles/0/recoveryScore"),
+    ] {
+        let found = body(person.get(way, path), 200).await;
+        assert_eq!(found.pointer(score), Some(&json!(10)), "{path}: {found}");
     }
 }
 

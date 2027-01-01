@@ -106,7 +106,7 @@ describe("WhoopPanel", () => {
     );
     renderPanel();
     expect(await screen.findByText("46")).toBeDefined();
-    expect(screen.getByText("rowing")).toBeDefined();
+    expect(screen.getByText("workout, rowing")).toBeDefined();
     expect(screen.getByText(/^The sync failed\./)).toBeDefined();
     expect(screen.queryByText(/Failed to load/)).toBeNull();
   });

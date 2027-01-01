@@ -4,7 +4,7 @@ use chrono::NaiveDateTime;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{ApiError, User, database::PREPARE, iso};
+use crate::{ApiError, User, database::PREPARE, health_reads::listed, iso};
 use kamille_platform::connections;
 
 pub fn routes() -> Router<PgPool> {
@@ -39,8 +39,8 @@ async fn whoop(
         .map(|whoop| whoop.brief()["error"].take());
 
     // Only return the nap count and known workout fields. Preserve missing
-    // keys vs explicit nulls. As in the app, a nested value counts as none, and a
-    // workout whose start is one is left out. The payload stays in the database.
+    // keys vs explicit nulls. As in the app, a nested value counts as none. The
+    // payload stays in the database.
     let cycles = sqlx::query_as::<_, (Value, i64)>(
         r#"SELECT jsonb_build_object(
              'id', id, 'localDate', local_date,
@@ -71,7 +71,6 @@ async fn whoop(
                                                 THEN workouts ELSE '[]'::jsonb END)
                       WITH ORDINALITY AS w(item, ord)
                 WHERE jsonb_typeof(item) = 'object' AND item ? 'id'
-                  AND coalesce(jsonb_typeof(item->'start'), '') NOT IN ('array','object')
              ), '[]'::jsonb)
            ), (
              SELECT count(*)
@@ -95,7 +94,12 @@ async fn whoop(
             "WHOOP workouts have values of an unknown form"
         );
     }
-    let cycles: Vec<Value> = cycles.into_iter().map(|(cycle, _)| cycle).collect();
+    let mut cycles: Vec<Value> = cycles.into_iter().map(|(cycle, _)| cycle).collect();
+    for cycle in &mut cycles {
+        if let Some(workouts) = cycle["workouts"].as_array_mut() {
+            workouts.retain(listed);
+        }
+    }
     Ok(Json(json!({
         "connected": status.as_deref() == Some("connected"),
         "status": status, "lastSyncedAt": synced.map(iso), "lastError": error,

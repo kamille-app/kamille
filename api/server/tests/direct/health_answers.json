@@ -103,30 +103,6 @@
               "strain": 5.5
             },
             {
-              "id": "s-5",
-              "sportName": "Stranger missing"
-            },
-            {
-              "id": "s-6",
-              "sportName": "Stranger null",
-              "start": null
-            },
-            {
-              "id": "s-7",
-              "sportName": "Stranger empty",
-              "start": ""
-            },
-            {
-              "id": "s-8",
-              "sportName": "Stranger number",
-              "start": 1739962800
-            },
-            {
-              "id": "s-9",
-              "sportName": "Stranger words",
-              "start": "at noon"
-            },
-            {
               "id": "s-10",
               "sportName": "",
               "start": "2025-02-19"
@@ -461,11 +437,6 @@
               "sportName": "Full walking",
               "start": "2025-02-17",
               "strain": null
-            },
-            {
-              "id": "w-4",
-              "sportName": "Full waiting",
-              "start": "soon"
             }
           ]
         },
@@ -3763,20 +3734,20 @@
           ]
         },
         {
-          "burnedKcal": 1673.0,
+          "burnedKcal": 1434.0,
           "date": "2025-02-17",
-          "hrvMilliseconds": 37.5,
+          "hrvMilliseconds": 36.5,
           "inBedSeconds": null,
           "isInProgress": false,
           "napCount": 0,
-          "recoveryPercent": 47,
+          "recoveryPercent": 46,
           "recoveryState": "scored",
-          "restingHeartRateBpm": 57,
+          "restingHeartRateBpm": 56,
           "sleepPerformancePercent": null,
           "sleepSeconds": null,
           "sleepState": null,
-          "stepCount": 7700,
-          "strain": 7.5,
+          "stepCount": 6600,
+          "strain": 6.5,
           "strainState": "scored",
           "workouts": []
         }
@@ -3965,20 +3936,20 @@
       },
       "items": [
         {
-          "burnedKcal": 1673.0,
+          "burnedKcal": 1434.0,
           "date": "2025-02-17",
-          "hrvMilliseconds": 37.5,
+          "hrvMilliseconds": 36.5,
           "inBedSeconds": null,
           "isInProgress": false,
           "napCount": 0,
-          "recoveryPercent": 47,
+          "recoveryPercent": 46,
           "recoveryState": "scored",
-          "restingHeartRateBpm": 57,
+          "restingHeartRateBpm": 56,
           "sleepPerformancePercent": null,
           "sleepSeconds": null,
           "sleepState": null,
-          "stepCount": 7700,
-          "strain": 7.5,
+          "stepCount": 6600,
+          "strain": 6.5,
           "strainState": "scored",
           "workouts": []
         }
@@ -10231,30 +10202,6 @@
               "strain": 5.5
             },
             {
-              "id": "s-5",
-              "sportName": "Stranger missing"
-            },
-            {
-              "id": "s-6",
-              "sportName": "Stranger null",
-              "start": null
-            },
-            {
-              "id": "s-7",
-              "sportName": "Stranger empty",
-              "start": ""
-            },
-            {
-              "id": "s-8",
-              "sportName": "Stranger number",
-              "start": 1739962800
-            },
-            {
-              "id": "s-9",
-              "sportName": "Stranger words",
-              "start": "at noon"
-            },
-            {
               "id": "s-10",
               "sportName": "",
               "start": "2025-02-19"
@@ -10442,30 +10389,6 @@
               "strain": 5.5
             },
             {
-              "id": "s-5",
-              "sportName": "Stranger missing"
-            },
-            {
-              "id": "s-6",
-              "sportName": "Stranger null",
-              "start": null
-            },
-            {
-              "id": "s-7",
-              "sportName": "Stranger empty",
-              "start": ""
-            },
-            {
-              "id": "s-8",
-              "sportName": "Stranger number",
-              "start": 1739962800
-            },
-            {
-              "id": "s-9",
-              "sportName": "Stranger words",
-              "start": "at noon"
-            },
-            {
               "id": "s-10",
               "sportName": "",
               "start": "2025-02-19"
@@ -10651,30 +10574,6 @@
               "sportName": "Stranger cycling",
               "start": "2025-02-19T12:00:00Z",
               "strain": 5.5
-            },
-            {
-              "id": "s-5",
-              "sportName": "Stranger missing"
-            },
-            {
-              "id": "s-6",
-              "sportName": "Stranger null",
-              "start": null
-            },
-            {
-              "id": "s-7",
-              "sportName": "Stranger empty",
-              "start": ""
-            },
-            {
-              "id": "s-8",
-              "sportName": "Stranger number",
-              "start": 1739962800
-            },
-            {
-              "id": "s-9",
-              "sportName": "Stranger words",
-              "start": "at noon"
             },
             {
               "id": "s-10",
