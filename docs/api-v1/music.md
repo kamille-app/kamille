@@ -178,7 +178,7 @@ send 401 `unauthorized`, 422 `invalid_request`, 429 `rate_limited` and 500
 | 409    | `spotify_not_connected` | Spotify is not connected                                                            |
 | 409    | `spotify_reconnect`     | It was, but Spotify ended Kamille's access. The person has to connect it again      |
 | 409    | `sync_in_progress`      | Only from `sync`: Kamille is reading Spotify already                                |
-| 503    | `unavailable`           | Only from `sync`: Spotify did not answer                                            |
+| 503    | `unavailable`           | Kamille is busy, see [when a 503 says when](../api-v1.md#when-a-503-says-when). From `sync` also when Spotify did not answer |
 
 Every route except `connection` answers the first two 409s, also the `GET` routes. No
 Spotify content is sent then, even while Kamille still has some.
@@ -317,7 +317,8 @@ When Kamille restarts during a sync, `isSyncing` can stay `true` for up to 15 mi
 - 429 `rate_limited`: less than a minute since the last one, or Spotify asked Kamille to
   wait. That can be hours. Follow `Retry-After`, and show the time rather than retrying by
   yourself
-- 503 `unavailable`: Spotify did not answer. Part may have been read; load the screen again
+- 503 `unavailable`: Spotify did not answer, or Kamille is busy. Part may have been read; load
+  the screen again. With `Retry-After` the sync did not begin, and you can send it again
 
 ## Home
 
