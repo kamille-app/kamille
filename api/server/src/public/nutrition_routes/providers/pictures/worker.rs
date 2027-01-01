@@ -1,10 +1,8 @@
 //! A BullMQ tick assigns up to 300 keys, looks up one product and tries one
 //! copy. No database transaction stays open across a provider or bucket call.
 use super::*;
-use crate::public::{
-    files, nutrition_routes::recipes::import::fetch::public, pictures::webp_with_size,
-};
 use chrono::NaiveDateTime;
+use kamille_platform::{fetch::public, files, pictures};
 use reqwest::header;
 use tokio::time::timeout;
 
@@ -305,10 +303,12 @@ async fn pixels(bytes: Vec<u8>, mime: &str) -> Download {
     if !(1..=12_000_000).contains(&(u64::from(w) * u64::from(h))) {
         return Err(Problem::Invalid);
     }
-    webp_with_size(bytes, 800).await.map_err(|e| match e {
-        ApiError::Web(StatusCode::BAD_REQUEST, _) => Problem::Invalid,
-        _ => Problem::Busy,
-    })
+    pictures::webp_with_size(bytes, 800)
+        .await
+        .map_err(|e| match e {
+            pictures::Error::Unreadable | pictures::Error::TooManyPixels => Problem::Invalid,
+            _ => Problem::Busy,
+        })
 }
 
 async fn fetch(address: &str) -> Download {

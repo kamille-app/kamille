@@ -1,9 +1,12 @@
 use super::*;
-use crate::{
-    js_trim, not_found, parse_uuid,
-    public::{input, media},
-};
+use crate::{js_trim, not_found, parse_uuid, public::input};
 use axum::{Json, body::to_bytes, extract::State, http::HeaderValue};
+use kamille_api::jobs::book_catalogue;
+use kamille_platform::{
+    catalogue::{self, Error},
+    files::FileStore,
+    media_jobs, settings,
+};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -267,9 +270,9 @@ impl Command<'_> {
             return Err(unavailable());
         }
         if !replay {
-            media::jobs::queue(&mut *tx, self.actor, "hardcover-push", json!({}))
+            media_jobs::queue(&mut *tx, self.actor, "hardcover-push", json!({}))
                 .await
-                .map_err(unread)?;
+                .map_err(|e| unread(e.into()))?;
         }
         tx.commit().await.map_err(db)?;
         Ok(result)
@@ -323,19 +326,19 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
     // Only fetch a new catalogue item after confirming this isn't a replay or a move.
     let mut result = cmd.execute(writer, None).await?;
     if action == "books.status" && result["code"] == "removed" {
-        let (id, url) = catalogue.book(&user.id, book).await.map_err(|e| match e {
-            kamille_api::jobs::catalogue::Error::Missing => missing(),
-            kamille_api::jobs::catalogue::Error::Waited => Contract::App.busy(Repeat::Safe),
-            _ => unavailable(),
-        })?;
+        let (id, url) = book_catalogue::book(catalogue, &user.id, book)
+            .await
+            .map_err(|e| match e {
+                Error::Missing => missing(),
+                Error::Waited => Contract::App.busy(Repeat::Safe),
+                _ => unavailable(),
+            })?;
         result = cmd.execute(writer, Some(id)).await?;
         if result["status"] == 201
             && result["replayed"] == false
             && let Some(url) = url
         {
-            catalogue
-                .cover(&user.id, id, url, &crate::public::FileStore)
-                .await;
+            book_catalogue::cover(catalogue, &user.id, id, url, &FileStore).await;
         }
     }
     let load = || {
@@ -381,11 +384,11 @@ pub(super) async fn search(
     State(reader): State<PgPool>,
     Extension(user): Extension<User>,
     context: Extension<crate::book_connection::HardcoverContext>,
-    catalogue: Option<Extension<Catalogue>>,
+    native: Option<Extension<Catalogue>>,
     params: axum::extract::Query<Vec<(String, String)>>,
 ) -> Result<Response, crate::ApiError> {
     use crate::catalog_search;
-    if !media::imports::enabled(true) {
+    if !catalogue::enabled(true) {
         return catalog_search::mobile_search(State(reader), Extension(user), context, params)
             .await;
     }
@@ -397,14 +400,14 @@ pub(super) async fn search(
     if !(1..=200).contains(&q.encode_utf16().count()) || q.contains('\0') {
         return Ok(input::invalid(true, "q", "q must be 1 to 200 characters"));
     }
-    let Some(Extension(catalogue)) = catalogue else {
+    let Some(Extension(native)) = native else {
         return Ok(unavailable());
     };
-    let access = catalog_search::needs_reconnect(&reader, &user.id)
+    let access = catalogue::needs_reconnect(&reader, &user.id)
         .await
         .map_err(crate::ApiError::mobile)?;
     let shared = access != Some(false);
-    if shared && !media::context().catalog {
+    if shared && settings::hardcover_catalog().is_none() {
         return Ok(if access.is_some() {
             conflict(
                 "hardcover_reconnect",
@@ -417,10 +420,10 @@ pub(super) async fn search(
             )
         });
     }
-    let hits=match catalogue.search_books(&user.id,q,&catalog_search::normalize(q),shared).await{
+    let hits=match book_catalogue::search(&native, &user.id,q,&catalog_search::normalize(q),shared).await{
  Ok(h)=>h,
- Err(kamille_api::jobs::catalogue::Error::Busy)=>return Ok((StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Try searching again in a minute."}}))).into_response()),
- Err(kamille_api::jobs::catalogue::Error::Waited)=>return Ok(Contract::App.busy(Repeat::Safe)),
+ Err(Error::Busy)=>return Ok((StatusCode::TOO_MANY_REQUESTS,[("retry-after","60")],Json(json!({"error":{"code":"rate_limited","message":"Try searching again in a minute."}}))).into_response()),
+ Err(Error::Waited)=>return Ok(Contract::App.busy(Repeat::Safe)),
  Err(_)=>return Ok(unavailable())
  };
     let ids: Vec<_> = hits

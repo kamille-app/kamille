@@ -1,14 +1,12 @@
 use super::*;
 use crate::{
     js_trim, not_found, parse_uuid,
-    public::{
-        input::invalid,
-        media::{imports, screens},
-    },
+    public::{input::invalid, media::screens},
     screen_titles::View,
     web_watching::Direct,
 };
-use kamille_api::jobs::catalogue::Error;
+use kamille_api::jobs::screen_catalogue;
+use kamille_platform::catalogue::{self, Error};
 use uuid::Uuid;
 pub(super) fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
@@ -105,7 +103,7 @@ async fn read(
     direct: Option<Extension<Direct>>,
 ) -> Result<Response, crate::ApiError> {
     let res = screen_titles::single(pool, user, raw, view, false).await?;
-    if res.status() != StatusCode::NO_CONTENT || !imports::enabled(false) {
+    if res.status() != StatusCode::NO_CONTENT || !catalogue::enabled(false) {
         return Ok(res);
     }
     let (Some(Extension(c)), Some(Extension(writer)), Some(id)) = (native, direct, parse_uuid(raw))
@@ -139,8 +137,7 @@ pub(in crate::public) async fn ensure(
  .bind(id).persistent(*crate::database::PREPARE).fetch_optional(reader).await.map_err(|e|crate::ApiError::mobile(e).repeat(Repeat::Safe).into_response())?.ok_or_else(||not_found("Title not found."))?;
     if !known {
         screens::check(reader, user).await.map_err(api_error)?;
-        native
-            .title(&kind, key, Some(id))
+        screen_catalogue::title(native, &kind, key, Some(id))
             .await
             .map_err(|e| match e {
                 Error::Missing => not_found("Title not found."),
@@ -150,7 +147,7 @@ pub(in crate::public) async fn ensure(
     } else if stale && screens::check(reader, user).await.is_ok() {
         let c = native.clone();
         tokio::spawn(async move {
-            let _ = c.title(&kind, key, Some(id)).await;
+            let _ = screen_catalogue::title(&c, &kind, key, Some(id)).await;
         });
     }
     Ok(())

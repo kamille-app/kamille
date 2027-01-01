@@ -4,7 +4,7 @@ pub(super) mod account;
 pub(super) mod imports;
 pub(super) mod interactive;
 pub(super) mod library;
-use kamille_platform::outside;
+use kamille_platform::{catalogue, outside};
 use reqwest::{Client, header::HeaderMap};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -86,7 +86,7 @@ fn number(v: &Value) -> Option<i64> {
             .then(|| s.parse().ok())
             .flatten();
     }
-    super::book_cache::integer(v)
+    kamille_shared::json::integer(v)
 }
 fn facts(b: &Value) -> Option<Value> {
     let id = i32::try_from(number(&b["id"])?).ok().filter(|n| *n > 0)?;
@@ -199,22 +199,6 @@ struct Outcome {
     cooldown: i32,
     refused: bool,
 }
-pub(super) fn cooldown(status: u16, retry: Option<&str>) -> i32 {
-    let seconds = retry
-        .and_then(|s| {
-            s.parse::<u64>().ok().or_else(|| {
-                let date = chrono::DateTime::parse_from_rfc2822(s).ok()?;
-                u64::try_from(date.timestamp() - chrono::Utc::now().timestamp()).ok()
-            })
-        })
-        .unwrap_or(0);
-    let floor = match status {
-        401 | 403 => 21600,
-        429 => 1800,
-        _ => 300,
-    };
-    seconds.clamp(floor, 2592000) as i32
-}
 
 async fn fetch(ticket: &Value, token: &str, out: &mut Outcome) -> Option<()> {
     let client = Client::builder()
@@ -234,7 +218,7 @@ async fn fetch(ticket: &Value, token: &str, out: &mut Outcome) -> Option<()> {
     out.spare = spare(reply.headers());
     let status = reply.status().as_u16();
     out.refused = matches!(status, 401 | 403 | 429);
-    out.cooldown = cooldown(
+    out.cooldown = catalogue::cooldown(
         status,
         reply
             .headers()
@@ -336,7 +320,7 @@ mod tests {
         assert!(matches(&ticket, &json!({"errors":[{}],"data":{"editions":[]}})).is_none());
     }
     #[test]
-    fn reserve_and_backoff() {
+    fn some_requests_stay_in_reserve() {
         let mut h = HeaderMap::new();
         h.insert(
             "ratelimit-policy",
@@ -348,8 +332,5 @@ mod tests {
         assert_eq!(spare(&h), Some(0));
         h.insert("ratelimit", "daily;r=80;r=30".parse().unwrap());
         assert_eq!(spare(&h), None);
-        assert_eq!(cooldown(429, Some("2000")), 2000);
-        assert_eq!(cooldown(403, None), 21600);
-        assert_eq!(cooldown(500, Some("90000000")), 2592000);
     }
 }

@@ -42,12 +42,9 @@ icu_collator = "2.4"
 chacha20poly1305 = "0.10"
 scraper = { version = "0.25", default-features = false }
 html5ever = "0.36"
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
-webp = { version = "0.3", default-features = false }
+image = { workspace = true }
 ring = { workspace = true }
-aws-sigv4 = "1.7.2"
-aws-credential-types = "1"
-ipnet = "2"
+ipnet = { workspace = true }
 rand = "0.8"
 url = { workspace = true }
 sea-orm = { workspace = true }

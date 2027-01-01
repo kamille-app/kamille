@@ -192,7 +192,7 @@ fn episode_fields(d: &Value) -> Option<(Value, Vec<u64>)> {
 }
 
 struct UserShelf {
-    native: Option<kamille_api::jobs::catalogue::Catalogue>,
+    native: Option<kamille_platform::catalogue::Catalogue>,
     reader: PgPool,
     writer: Extension<Direct>,
     user: String,
@@ -253,12 +253,11 @@ impl UserShelf {
                     id
                 } else if let Some(native) = &self.native {
                     screens::check(&self.reader, &self.user).await?;
-                    native
-                        .title(kind, tmdb, None)
+                    screen_catalogue::title(native, kind, tmdb, None)
                         .await
                         .map_err(screens::error)?
                 } else {
-                    let row = jobs::fetch(
+                    let row = media_jobs::fetch(
                         self.pool(),
                         &self.user,
                         "ensure-title",
@@ -341,7 +340,7 @@ impl UserShelf {
                 if let Some(native) = &self.native {
                     screens::episodes(&self.reader, native, &self.user, title, &seasons).await?;
                 } else {
-                    jobs::fetch(
+                    media_jobs::fetch(
                         self.pool(),
                         &self.user,
                         "ensure-episodes",
@@ -481,9 +480,9 @@ async fn write(
     let owner = UserShelf {
         native: req
             .extensions()
-            .get::<kamille_api::jobs::catalogue::Catalogue>()
+            .get::<kamille_platform::catalogue::Catalogue>()
             .cloned()
-            .filter(|_| imports::enabled(false)),
+            .filter(|_| catalogue::enabled(false)),
         reader,
         writer: Extension(Direct(writer.0.ok_or_else(unavailable)?)),
         user: user.id,

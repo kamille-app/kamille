@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User, database::PREPARE, health_reads::app_origin};
+use kamille_platform::catalogue;
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/v1/books/connection", get(connection))
@@ -88,7 +89,7 @@ async fn connection(
     .fetch_optional(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    if crate::public::app_imports::enabled_for(true)
+    if catalogue::enabled(true)
         && let Some(record) = row.as_ref()
         && record.needs_bun
         && record.needs_reconnect == Some(false)

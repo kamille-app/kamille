@@ -44,7 +44,7 @@ but so far only music has moved into its own.
 | [api/server](../api/server) | The package `kamille-api`: the router, the worker and every feature that has not moved yet. It builds the API, the `kamille` account tool and `kamille-migrate`. |
 | [api/crates](../api/crates) | One crate for each feature, such as [music](../api/crates/music/src/lib.rs): its routes, queries and jobs. The first lines of `lib.rs` say what it holds, and whether it is still empty. The server mounts the routes and runs the jobs. |
 | [api/crates/shared](../api/crates/shared/src/lib.rs) | Pure helpers for text, dates, IDs and cursors. No web framework, database or HTTP client. |
-| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and the reads that many features share: time zones, settings and connected services. |
+| [api/crates/platform](../api/crates/platform/src/lib.rs) | Helpers that need a framework or the database, such as the reader check, request input, HTTP replies, mail, the encryption key and the public address, and what many features share: time zones, settings, connected services, files, and the catalogue of books, films and shows. |
 
 Most features are still files in `api/server/src`.
 
@@ -218,7 +218,7 @@ Each client is next to the code that uses it. There is no common client yet.
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
-| Recipes from any website. People enter the address, so [fetch.rs](../api/server/src/public/nutrition_routes/recipes/import/fetch.rs) refuses private networks. | the same file |
+| Recipes from any website. People enter the address, so [fetch.rs](../api/crates/platform/src/fetch.rs) refuses private networks. The covers of books come through it too. | the same file |
 | Food data from USDA and Open Food Facts | [providers.rs](../api/server/src/public/nutrition_routes/providers.rs) |
 | Apple push messages | [jobs/push.rs](../api/server/src/jobs/push.rs) |
 | Ending an old Apple sign-in when an account is deleted | [legacy_apple.rs](../api/server/src/identity/legacy_apple.rs) |
@@ -247,12 +247,13 @@ A process that did not run this check cannot send. Settings are in
 
 ### Files and storage
 
-Start with [public/files.rs](../api/server/src/public/files.rs). Photos and imports are
+Start with [files.rs](../api/crates/platform/src/files.rs) in `platform`. Photos and imports are
 in S3 storage. The database knows who owns a file and who may see it. The API checks
 that, then gives the browser a signed address that works for a limited time. Browsers
 upload and download with such an address, not through the API. Shared pictures can have the
-bucket's public address instead. The API reads an upload to check and resize it. Resizing is in
-[pictures.rs](../api/server/src/public/pictures.rs) and deletion in
+bucket's public address instead. The API reads an upload to check and resize it. The checks
+are in [uploads.rs](../api/crates/platform/src/uploads.rs), resizing in
+[pictures.rs](../api/crates/platform/src/pictures.rs) and deletion in
 [jobs/storage.rs](../api/server/src/jobs/storage.rs). See
 [storage origin](origins.md#storage-origin).
 
@@ -293,7 +294,7 @@ Each gets the same parts, for example in `api/crates/music/src/`.
 | --- | --- | --- |
 | `core/` | Types and rules. No I/O, so tests need no database. | Any framework, `kamille-platform`, the other parts, the clock |
 | `outbound/` | What the feature calls: the database and outside services. It returns the types of `core` and the `Error` of `platform`. | HTTP types, `inbound`, `service` |
-| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service. Of SQLx only `PgPool`. |
+| `inbound/` | What calls the feature: HTTP routes and job handlers. It turns an `Error` into an answer. | A query, a client of an outside service, a module of `platform` that has one. Of SQLx only `PgPool`. |
 | `service.rs` | What `api/server` calls as a library, such as for the dashboard or an assistant tool. | The same as `inbound`, and also HTTP types and `inbound` |
 
 - **Typed data crosses from `outbound` to `core`.** `outbound` turns what SQL answers into
@@ -360,6 +361,17 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [connections.rs](../api/crates/platform/src/connections.rs): the connected services, their
      switches, and the jobs that connect and disconnect them. A feature may change only its own
      services. `SERVICES` in the layer check lists them.
+   - [files.rs](../api/crates/platform/src/files.rs) and
+     [uploads.rs](../api/crates/platform/src/uploads.rs): the address of a file that an account
+     may see, and what it sends. What they do with a file by its key asks nobody who may see
+     it. `BY_KEY` in the layer check lists which crate may name which of these functions: one
+     whose SQL function checks the account and then gives it the key. Only the server erases
+     and copies the files of every feature.
+   - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
+   - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
+     Hardcover and TMDB say. What is asked there belongs to books and to watching.
+   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
+     request waits for
 
    Three features still name `user_preferences`, so two of them will need an exception:
    - Nutrition reads it inside the queries for the day, the water, the plan and the
@@ -565,6 +577,7 @@ sees only those.
 | --- | --- |
 | A Rust dependency | Run [rust-notices.py](../scripts/rust-notices.py). CI compares the notices. |
 | A file that signs uploads | Update the [web test](../web/src/lib/files/staged-upload.guard.test.ts) that lists those files. |
+| A crate that works on files by their key | Add it to `BY_KEY` in [crate-layers.py](../scripts/crate-layers.py). |
 | A renamed Rust or SQL file | Run the web tests too. Some of them read files in `api/`. |
 | A document or a file that one links to | Run `python3 scripts/doc-links.py`. |
 

@@ -10,6 +10,7 @@ use crate::{
     web_watching::Direct,
 };
 use axum::{Json, body::to_bytes, http::HeaderValue};
+use kamille_api::jobs::screen_catalogue;
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -445,13 +446,17 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
                 Some(id) => id,
                 None => {
                     screens::check(reader, &user.id).await.map_err(api_error)?;
-                    native.title(kind, tmdb, None).await.map_err(|e| match e {
-                        kamille_api::jobs::catalogue::Error::Missing => refusal("not_found", false),
-                        kamille_api::jobs::catalogue::Error::Waited => {
-                            Contract::App.busy(Repeat::Safe)
-                        }
-                        _ => unavailable(),
-                    })?
+                    screen_catalogue::title(native, kind, tmdb, None)
+                        .await
+                        .map_err(|e| match e {
+                            kamille_platform::catalogue::Error::Missing => {
+                                refusal("not_found", false)
+                            }
+                            kamille_platform::catalogue::Error::Waited => {
+                                Contract::App.busy(Repeat::Safe)
+                            }
+                            _ => unavailable(),
+                        })?
                 }
             };
         } else if preflight {

@@ -8,7 +8,8 @@ kamille-shared stays pure, and kamille-platform builds only on it. In a feature 
   kamille_platform::database, which follows DATABASE_PREPARED_STATEMENTS.
 - src/inbound holds the handlers and jobs, and src/service what the server calls. Both
   leave queries and requests to outside services to src/outbound: of sqlx they may name
-  only PgPool. src/service knows no HTTP either.
+  only PgPool. src/service knows no HTTP either. The modules of kamille-platform that run
+  queries or send requests are for src/outbound too, except those in OPEN.
 - Nothing but these and lib.rs is in src, and they name each other by these names, not
   by what lib.rs passes on. lib.rs only declares them and passes on names of src/inbound
   and src/service.
@@ -18,6 +19,7 @@ Only the server knows the queue library, so no crate may name it.
 Each table, view and SQL function belongs to one feature, and only its crate names it.
 Only the sign-in check may say that a request comes from a signed-in session.
 A feature connects, disconnects and switches only its own services, listed in SERVICES.
+A feature signs, reads, writes and deletes files by their key only as listed in BY_KEY.
 
 A feature crate can have exceptions in a layers.toml beside its Cargo.toml. Each names
 what breaks the rule and why, and one that nothing needs is an error:
@@ -112,6 +114,38 @@ SERVICES = {
 EVERY_SERVICE = "kamille-connections"
 SERVICE = "ConnectedService|ConnectionSwitch"
 OTHER_SERVICE_NAME = re.compile(rf"\b({SERVICE})\s*(?:>|as\b)|\btype\s+\w+\s*=[^;]*\b({SERVICE})\b")
+# Modules of kamille-platform with a query or a request in them that src/inbound and
+# src/service may still name, and why. Every other one counts as soon as it has one.
+OPEN = {
+    "database": "it has a rule of its own, RUNS_NO_QUERY",
+    "jobs": "what every job does before and after its work",
+    "lane": "a handler runs its change in there. It only waits for its turn",
+    "origin": "it only takes an address apart",
+    "pictures": "it only waits for its turn to decode",
+}
+# What kamille_platform::files and ::uploads do with a file by its key, without asking who
+# may see it. A crate may name what it has an SQL function for that checks the account and
+# then gives it the key. Nobody here may name Store and FileStore, which erase and copy the
+# files of every feature: the server has the jobs for that and hands over a store of Covers.
+BY_KEY = {
+    "presign_put": {"kamille-imports", "kamille-nutrition"},
+    "presign_put_at": {"kamille-imports", "kamille-nutrition"},
+    "signed_put": {"kamille-fitness", "kamille-identity"},
+    "head": {"kamille-nutrition"},
+    "download": {"kamille-imports", "kamille-nutrition"},
+    "put": {"kamille-nutrition"},
+    "remove": {"kamille-imports", "kamille-nutrition"},
+    "variants": {"kamille-nutrition"},
+    "catalog_variants": {"kamille-nutrition"},
+    "Covers": {"kamille-books", "kamille-fitness"},
+    "Store": set(),
+    "FileStore": set(),
+}
+TESTS = re.compile(r"#\[cfg\(test\)\]\s*mod\s+\w+\s*\{")
+# A number can be called files too.
+OTHER_FILES_NAME = re.compile(
+    r"\b(files|uploads)\s*(?:::\s*\{\s*self\s+)?as\b(?!\s+(?:[iuf]\d+|usize|isize)\b)"
+)
 COMMENT_OR_TEXT = re.compile(
     r"""//[^\n]*|/\*.*?\*/|\bb?r(\#*)".*?"\1|"(?:\\.|[^"\\])*"|'(?:\\.[^']*|[^'\\])'""", re.S
 )
@@ -193,18 +227,37 @@ def stored(folder, known):
     return found
 
 
+def modules(platform):
+    """Yield the module of kamille-platform, the path and the code of each of its files.
+
+    Tests do not count. They come last in a file, or have one of their own."""
+    for path in platform.glob("src/**/*.rs"):
+        parts = path.relative_to(platform / "src").with_suffix("").parts
+        if "tests" not in parts:
+            code = COMMENT_OR_TEXT.sub(" ", path.read_text())
+            yield parts[0], path, TESTS.split(code)[0]
+
+
 def http_modules(platform):
     """Return the modules of kamille-platform that know HTTP, themselves or through another one."""
     http, uses = {"request", "*"}, {}
-    for path in platform.glob("src/**/*.rs"):
-        module = path.relative_to(platform / "src").parts[0].removesuffix(".rs")
-        code = COMMENT_OR_TEXT.sub(" ", path.read_text())
+    for module, path, code in modules(platform):
         uses.setdefault(module, set()).update(root_names(path, platform / "src", code))
         if re.search(HTTP_PATH, code):
             http.add(module)
     while more := {module for module, used in uses.items() if used & http} - http - {"lib"}:
         http |= more
     return http
+
+
+def reaching_modules(platform):
+    """Return the modules of kamille-platform that run a query or send a request."""
+    found = set()
+    for module, _, code in modules(platform):
+        helpers = {name for _, name, _ in names(code, "database")} - RUNS_NO_QUERY
+        if helpers or REACHES_OUT.search(code):
+            found.add(module)
+    return found
 
 
 def check(root):
@@ -235,6 +288,12 @@ def check(root):
     errors += [f"Missing crate {name}" for name in (SHARED, PLATFORM) if name not in crates]
     found = {}  # (from, to) pairs that an exception may allow
     http = http_modules(crates[PLATFORM][0]) if PLATFORM in crates else set()
+    reaching = reaching_modules(crates[PLATFORM][0]) if PLATFORM in crates else set()
+    for module in reaching & http - OPEN.keys():
+        errors.append(f"No layer could use {module}: it knows HTTP, and it has a query or a request")
+    for module in OPEN.keys() - reaching:
+        if [*(api / "crates/platform/src").glob(f"{module}*")]:
+            errors.append(f"OPEN has {module}, which reaches nothing outside. Remove it")
     reader = api / "reader.json"
     known = {*json.loads(reader.read_text())} if reader.exists() else set()
     users = {}  # the feature crates that name a table, view or SQL function
@@ -276,6 +335,11 @@ def check(root):
             for (*_, kind), used, _ in names(code, SERVICE):
                 if name != EVERY_SERVICE and not used.startswith(SERVICES.get(name, "-")):
                     found[file, f"{kind}::{used}"] = "a feature changes only its own services"
+            for used in OTHER_FILES_NAME.findall(code):
+                found[file, used] = "must not be passed on or renamed"
+            for (*_, module), used, _ in names(code, "files|uploads"):
+                if name not in BY_KEY.get(used, {name}) or used == "*":
+                    found[file, f"{module}::{used}"] = "no SQL function of this crate gives it keys"
             own = {*root_names(path, source, code)}
             runs = {name for _, name, _ in names(code, "sea_orm")} & {"Database"}
             for used in {*UNPREPARED.findall(code), *runs}:
@@ -291,6 +355,9 @@ def check(root):
                 helpers = {name for _, name, _ in names(code, "database")} - RUNS_NO_QUERY
                 for used in {*map("".join, REACHES_OUT.findall(code)), *helpers}:
                     found[file, used] = f"{layer} must leave queries and requests to outbound"
+                modules = {name for _, name, _ in names(code, "kamille_platform")}
+                for used in modules & reaching - OPEN.keys():
+                    found[file, used] = f"{layer} must leave what this module does to outbound"
             if layer in ("outbound", "service"):
                 helpers = {name for _, name, _ in names(code, "kamille_platform")} & http
                 for used in {*re.findall(HTTP_PATH, code), *helpers}:
@@ -356,6 +423,7 @@ def self_test():
         '[dependencies]\nkamille-shared = {}\nsqlx = "0.8"\n',
         "api/crates/music/Cargo.toml": '[package]\nname = "kamille-music"\n'
         '[dependencies]\nkamille-platform = {}\naxum = "0.8"\n',
+        "api/crates/imports/Cargo.toml": '[package]\nname = "kamille-imports"\n',
         "api/crates/social/Cargo.toml": '[package]\nname = "kamille-social"\n'
         '[dependencies]\nkamille-music = {}\n',
         "api/crates/music/src/core/mod.rs": "// axum::Json and crate::inbound\n"
@@ -364,11 +432,15 @@ def self_test():
         "api/crates/music/src/inbound/mod.rs": "use crate::{core::play, outbound::read};",
         "api/crates/music/src/service.rs": "use crate::{core::play, outbound::read};\nuse sqlx::PgPool;",
         "api/crates/music/src/lib.rs": "mod core;\npub use inbound::{routes, web::page};",
-        "api/crates/platform/src/database.rs": "use sqlx::PgPool;",
+        "api/crates/platform/src/database.rs": "use sqlx::{PgPool, query_scalar};",
         "api/crates/shared/src/dates.rs": "use crate::text::trim;",
-        "api/crates/platform/src/reply.rs": "use axum::Json;",
+        "api/crates/platform/src/reply.rs": "use axum::Json;\n#[cfg(test)]\nmod tests {\n use sqlx::Error;\n}",
         "api/crates/platform/src/request.rs": "pub struct Writer;",
         "api/crates/platform/src/mail.rs": "use crate::database::log;",
+        "api/crates/platform/src/files.rs": "use crate::database::{self, scalar};",
+        "api/crates/platform/src/fetch/mod.rs": "// reqwest",
+        "api/crates/platform/src/fetch/client.rs": "use reqwest::Client;",
+        "api/crates/platform/src/lane.rs": "fn a() { turns.acquire_owned(); }",
         "api/crates/platform/src/turns.rs": "mod inner {\n use super::super::reply::ApiError;\n}",
         "api/crates/platform/src/periods/mod.rs": "fn a() { super::turns::take() }",
     }
@@ -487,6 +559,23 @@ def self_test():
         (outbound, "\ntype Service = connections::ConnectedService;", f"{outbound} -> ConnectedS"),
         (outbound, "\nfn a() { <ConnectedService>::Strava }", f"{outbound} -> ConnectedS"),
         (outbound, "\nfn a(service: ConnectedService) { job(service) }", None),
+        (inbound, "\nuse kamille_platform::files;", f"{inbound} -> files: inbound must leave"),
+        (inbound, "\nuse kamille_platform::{files::{self, Link}, reply};", f"{inbound} -> files"),
+        (inbound, "\nfn a() { kamille_platform::fetch::get(url) }", f"{inbound} -> fetch"),
+        (inbound, "\nuse kamille_platform::{lane, mail};", None),
+        (service, "\nuse kamille_platform::files::link;", f"{service} -> files"),
+        (outbound, "\nuse kamille_platform::{fetch, files::{self, link, shown}};", None),
+        (outbound, "\nfn a() { files::put(key, mime, bytes) }", f"{outbound} -> files::put"),
+        (outbound, "\nuse kamille_platform::files::{link, remove as gone};", "files::remove"),
+        (outbound, "\nuse kamille_platform::files::*;", f"{outbound} -> files::*"),
+        (outbound, "\nuse kamille_platform::files as f;", f"{outbound} -> files: must not"),
+        (outbound, "\nuse kamille_platform::files::{self as f};", f"{outbound} -> files: must not"),
+        (outbound, "\nfn a(files: u8) { files as u64; }", None),
+        (outbound, "\nfn a() { uploads::signed_put(&row, mime, 1) }", "uploads::signed_put"),
+        (outbound, "\nuse kamille_platform::files::FileStore;", f"{outbound} -> files::FileStore"),
+        ("api/crates/platform/src/origin.rs", "fn a() {}", "OPEN has origin"),
+        ("api/crates/platform/src/files.rs", "\nuse crate::reply::ApiError;", "No layer could use files"),
+        ("api/crates/platform/src/files.rs", "\n#[cfg(test)]\nmod tests {\n use axum::http;\n}", None),
     ]
     layer, other = "api/crates/music/src", "api/crates/social/src/outbound"
     shared_sql = "kamille-social -> public.plays: kamille-music names it too"
@@ -514,6 +603,8 @@ def self_test():
         (f"{other}/feed.sql", "SELECT id FROM plays -- and public.more", shared_sql),
         (f"{other}/feed.rs", '// FROM plays\nconst SQL: &str = "FROM recent";\nfn plays() {}', None),
         (f"{other}/feed/database.rs", 'const SQL: &str = "INSERT INTO public.plays";', None),
+        ("api/crates/imports/src/outbound.rs", "use kamille_platform::files::{download, remove};", None),
+        ("api/crates/imports/src/outbound.rs", "use kamille_platform::files::head;", "files::head"),
         ("api/crates/music/layers.toml", '[[allow]]\nfrom = "kamille-music"\nto = "public.songs"\n'
          'reason = "Feed"', "public.songs needs an owner"),
     ]

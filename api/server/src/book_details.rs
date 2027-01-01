@@ -19,8 +19,9 @@ use crate::{
     ApiError, User, not_found,
     pagination::{invalid, is_timestamp, param},
     picture_id,
-    reading::{Session, load_sessions, public_cover_base},
+    reading::{Session, load_sessions},
 };
+use kamille_platform::files;
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
@@ -208,7 +209,7 @@ pub(crate) async fn book(
         "SELECT shelf.*, ARRAY[]::text[] AS keys FROM ({SHELF} AND b.hardcover_book_id = $3) shelf"
     ))
     .bind(&user.id)
-    .bind(public_cover_base())
+    .bind(files::public_base())
     .bind(id)
     .persistent(*crate::database::PREPARE)
     .fetch_optional(&pool)
@@ -221,7 +222,7 @@ pub(crate) async fn book(
         .await
         .map_err(ApiError::mobile)?;
     let mut item = row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice));
-    crate::public::book_cover(&writer, &user.id, &mut item).await;
+    files::book_cover(writer.0.as_ref(), &user.id, &mut item).await;
     Ok(Json(item).into_response())
 }
 
@@ -381,7 +382,7 @@ async fn books(
     };
     let mut rows = sqlx::query_as::<_, Book>(&list_sql(page.sort))
         .bind(&user.id)
-        .bind(public_cover_base())
+        .bind(files::public_base())
         .bind(page.statuses)
         .bind(page.after.as_ref().map(|parts| &parts[2..]))
         .bind(page.sort)
@@ -401,7 +402,7 @@ async fn books(
         .map(|row| row.present(sessions.get(&row.entry_id).map_or(&[], Vec::as_slice)))
         .collect();
     for item in &mut items {
-        crate::public::book_cover(&writer, &user.id, item).await;
+        files::book_cover(writer.0.as_ref(), &user.id, item).await;
     }
     Ok(Json(Shelf { items, next_cursor }).into_response())
 }

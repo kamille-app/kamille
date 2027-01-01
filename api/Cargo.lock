@@ -2038,8 +2038,6 @@ name = "kamille-api"
 version = "0.1.0"
 dependencies = [
  "askama",
- "aws-credential-types",
- "aws-sigv4",
  "axum",
  "base64 0.22.1",
  "bullmq-official",
@@ -2089,7 +2087,6 @@ dependencies = [
  "unicode-segmentation",
  "url",
  "uuid",
- "webp",
  "zip",
 ]
 
@@ -2182,11 +2179,15 @@ dependencies = [
 name = "kamille-platform"
 version = "0.1.0"
 dependencies = [
+ "aws-credential-types",
+ "aws-sigv4",
  "axum",
  "base64 0.22.1",
  "chrono",
  "hex",
  "hickory-resolver",
+ "image",
+ "ipnet",
  "kamille-shared",
  "reqwest",
  "ring",
@@ -2198,7 +2199,9 @@ dependencies = [
  "tokio",
  "tracing",
  "unicode-normalization",
+ "url",
  "uuid",
+ "webp",
 ]
 
 [[package]]

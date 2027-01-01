@@ -3,11 +3,7 @@
 //! Here and not in tests/, because only this binary can send its requests for
 //! objects to a local store.
 use super::*;
-use crate::public::{
-    FileStore,
-    app_watching::rehearsal::{Objects, db, login, png, storage, upload},
-    files,
-};
+use crate::public::app_watching::rehearsal::{Objects, db, login, png, storage, upload};
 use axum::{
     body::{Body, to_bytes},
     extract::ConnectInfo,
@@ -18,6 +14,7 @@ use kamille_api::{
     identity::{CookieName, Identity},
     jobs::storage::rehearse as erase,
 };
+use kamille_platform::files::{self, FileStore};
 use std::net::SocketAddr;
 use tower::ServiceExt;
 
