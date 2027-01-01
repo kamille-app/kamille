@@ -93,8 +93,6 @@ impl File<'_> {
     }
 }
 
-// A WebP made from pixels must not be lossy-encoded again when hiding it.
-// Reject a metadata chunk, inconsistent lengths, or any trailing bytes.
 pub(super) async fn prepared(
     pool: &PgPool,
     user: &str,

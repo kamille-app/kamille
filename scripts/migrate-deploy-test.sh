@@ -2,6 +2,7 @@
 # Rehearse migrate-deploy on a disposable cluster. Ignore existing database settings.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/ports.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -16,13 +17,12 @@ cleanup() {
   rm -rf -- "$dir"
 }
 trap cleanup EXIT
-port=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,socket:{data(){}}}); console.log(s.port); s.stop()')
 password=$(openssl rand -hex 24)
 printf '%s\n' "$password" >"$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" -A scram-sha-256 -E UTF8 --no-locale >/dev/null
-pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -p $port -c unix_socket_directories=''" -w start >/dev/null
+start_postgres "$dir/db" "$dir/log" "-c unix_socket_directories=''" env >/dev/null
 clean=(env -i LC_ALL=C PGCONNECT_TIMEOUT=5)
-connection=(PGHOST=127.0.0.1 "PGPORT=$port" PGUSER=postgres "PGPASSWORD=$password")
+connection=(PGHOST=127.0.0.1 "PGPORT=$postgres_port" PGUSER=postgres "PGPASSWORD=$password")
 sql() { "${clean[@]}" "${connection[@]}" "PATH=$PATH" PGDATABASE="$1" psql -XAtqw -v ON_ERROR_STOP=1 "${@:2}"; }
 
 # Lay out the files as in the API image.
@@ -44,7 +44,7 @@ cd "$dir/app"
 deploy() {
   local status=0
   "${clean[@]}" "PATH=$dir/bin:$PATH" "${@:2}" \
-    KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/$1" \
+    KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$postgres_port/$1" \
     migrate-deploy >"$dir/out" 2>&1 || status=$?
   if grep -qF "$password" "$dir/out"; then echo "Printed a secret" >&2; exit 1; fi
   return "$status"
@@ -88,7 +88,7 @@ rejects 'KAMILLE_JOBS_ROLE and KAMILLE_PUSH_ROLE must differ' fresh KAMILLE_PUSH
 
 # A first install creates the logins. Repeating the deploy step changes nothing.
 "${clean[@]}" "${connection[@]}" "PATH=$dir/bin:$PATH" PGDATABASE=installed \
-  KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$port/installed" \
+  KAMILLE_MIGRATION_DATABASE_URL="postgresql://postgres:$password@127.0.0.1:$postgres_port/installed" \
   DB_READER_PASSWORD=r DB_WRITER_PASSWORD=w DB_AUTH_PASSWORD=a DB_JOBS_PASSWORD=j DB_PUSH_PASSWORD=p \
   provision >"$dir/out" 2>&1 || fail "Provisioning failed"
 state installed >"$dir/before"

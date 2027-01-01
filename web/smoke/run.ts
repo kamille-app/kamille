@@ -233,7 +233,7 @@ const tail = (name: string) =>
     .slice(-30)
     .join("\n");
 
-const reserved = new Set([58081, 55432, 58085, 8091]);
+const reserved = new Set([58081, 8091]);
 const freePort = (): Promise<number> =>
   new Promise<number>((done, failed) => {
     const server = createServer().once("error", failed);

@@ -14,7 +14,7 @@ use chrono::{DateTime, Duration, Utc};
 use kamille_platform::integration_key::Key;
 use regex::{Captures, Regex};
 use serde_json::{Map, Value, json};
-use sqlx::{PgPool, Row, postgres::PgPoolOptions};
+use sqlx::{ConnectOptions, Connection, PgConnection, PgPool, Row, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap},
     env,
@@ -46,6 +46,8 @@ const TABLES: [&str; 17] = [
 #[derive(Clone, Copy, Debug)]
 enum Job {
     Poll,
+    /// A poll while another process works on the account of the twin.
+    PollBeside,
     /// A sync that the person asked for.
     Drain,
     Link,
@@ -81,8 +83,10 @@ enum Reply {
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(&'static str, Value),
+    /// Another process works on the account for a moment, longer than one step waits.
+    Beside(Value),
 }
-use Reply::{Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
+use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Status, Wait};
 
 struct Scenario {
     name: &'static str,
@@ -560,6 +564,15 @@ const SCENARIOS: &[Scenario] = &[
         answer: small,
     },
     Scenario {
+        name: "two accounts, of which one is busy in the database",
+        setup: TWIN,
+        jobs: &[(Job::PollBeside, ""), (Job::PollBeside, FULL_AGAIN)],
+        answer: |ask| match ask.path {
+            "/me/player/recently-played" if ask.job == 0 => Some(Status(500)),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "what was kept has expired, and nobody removed it yet",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, ALL_EXPIRED), (Job::Drain, ALL_EXPIRED)],
@@ -574,6 +587,15 @@ const SCENARIOS: &[Scenario] = &[
                 "UPDATE integration_credentials SET access_token_enc=refresh_token_enc,access_token_iv=refresh_token_iv",
                 json!({"access_token":"late","refresh_token":"lost","expires_in":3600}),
             )),
+            _ => small(ask),
+        },
+    },
+    Scenario {
+        name: "a new refresh token that cannot be saved at once",
+        setup: EXPIRED,
+        jobs: &[(Job::Poll, "")],
+        answer: |ask| match ask.path {
+            "/token" => Some(Beside(json!({"access_token":"second","refresh_token":"new","expires_in":3600}))),
             _ => small(ask),
         },
     },
@@ -692,6 +714,15 @@ async fn spotify(State((service, owner)): State<Service>, request: Request) -> R
         }
         Broken => "<html>".into_response(),
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
+        Beside(data) => {
+            let other = "SELECT FROM integration_accounts FOR UPDATE";
+            let other = hold(&owner, other).await;
+            tokio::spawn(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(4)).await;
+                other.close().await.unwrap();
+            });
+            axum::Json(data).into_response()
+        }
         Meanwhile(sql, data) => {
             sqlx::raw_sql(sql).execute(&owner).await.unwrap();
             axum::Json(data).into_response()
@@ -802,6 +833,15 @@ async fn rows(
     lines
 }
 
+/// Another process that keeps what this SQL locks, until its connection ends.
+async fn hold(owner: &PgPool, sql: &'static str) -> PgConnection {
+    let mut other = owner.connect_options().connect().await.unwrap();
+    for sql in ["BEGIN", sql] {
+        sqlx::query(sql).execute(&mut other).await.unwrap();
+    }
+    other
+}
+
 /// A ticket of the website, as it asks the worker to connect an account.
 async fn ticket(owner: &PgPool, code: &str) {
     let id = uuid::Uuid::new_v4();
@@ -882,6 +922,13 @@ async fn play(
         }
         let result = match job {
             Job::Poll => kamille_music::poll(worker).await,
+            Job::PollBeside => {
+                let other = "SELECT FROM integration_accounts WHERE user_id='twin' FOR UPDATE";
+                let other = hold(owner, other).await;
+                let result = kamille_music::poll(worker).await;
+                other.close().await.unwrap();
+                result
+            }
             Job::Drain => kamille_music::drain(worker).await.map(Value::from),
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };
