@@ -2,11 +2,18 @@
 use super::*;
 use axum::{
     Json, Router,
+    extract::State,
     http::{HeaderMap, StatusCode},
     routing::{get, post},
 };
 use chrono::Utc;
-use std::env;
+use std::{
+    env,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 async fn graph(h: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value>) {
     if h["authorization"] == "Bearer synthetic-only" {
@@ -57,29 +64,33 @@ async fn graph(h: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value
     (StatusCode::OK, Json(json!({"data":data})))
 }
 
-#[tokio::test]
-#[ignore = "only with isolated local database and Redis"]
-async fn github_round_trip() {
-    let port = |key| env::var(key).unwrap().parse::<u16>().unwrap();
-    let pass = |key| env::var(key).unwrap().parse::<Uuid>().unwrap();
-    let db = PgPool::connect(&format!(
+fn port(key: &str) -> u16 {
+    env::var(key).unwrap().parse().unwrap()
+}
+fn pass(key: &str) -> Uuid {
+    env::var(key).unwrap().parse().unwrap()
+}
+async fn database() -> PgPool {
+    PgPool::connect(&format!(
         "postgres://km_test_worker:{}@127.0.0.1:{}/km_github",
         pass("PROBE_PG_PASSWORD"),
         port("PROBE_PG_PORT")
     ))
     .await
-    .unwrap();
+    .unwrap()
+}
+async fn queue(name: &'static str) -> bullmq::Queue {
     let url = format!(
         "redis://:{}@127.0.0.1:{}",
         pass("PROBE_PASSWORD"),
         port("PROBE_PORT")
     );
-    let q = schedules::connect("github-rehearsal", &RedisConnectionOptions::new().url(&url))
+    schedules::connect(name, &RedisConnectionOptions::new().url(&url))
         .await
-        .unwrap();
-    async fn installations() -> Json<Value> {
-        Json(json!({"installations":(6..=50).map(|id|json!({"id":id})).collect::<Vec<_>>()}))
-    }
+        .unwrap()
+}
+/// The rest of the provider. Only the first installation has a repository.
+async fn serve(graph: Router, last: u32) -> (App, tokio::task::JoinHandle<()>) {
     async fn repositories(axum::extract::Path(id): axum::extract::Path<u32>) -> Json<Value> {
         if id != 6 {
             return Json(json!({"repositories":[]}));
@@ -91,10 +102,14 @@ async fn github_round_trip() {
     async fn renew() -> Json<Value> {
         Json(json!({"access_token":"renewed","refresh_token":"next","expires_in":3600}))
     }
-    let routes = Router::new()
-        .route("/graphql", post(graph))
+    let installations =
+        json!({"installations":(6..=last).map(|id|json!({"id":id})).collect::<Vec<_>>()});
+    let routes = graph
         .route("/access_token", post(renew))
-        .route("/user/installations", get(installations))
+        .route(
+            "/user/installations",
+            get(async move || Json(installations)),
+        )
         .route("/user/installations/{id}/repositories", get(repositories));
     let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let api = url::Url::parse(&format!("http://{}/", socket.local_addr().unwrap())).unwrap();
@@ -107,13 +122,20 @@ async fn github_round_trip() {
         token: api.join("access_token").unwrap(),
         api,
     };
+    (app, server)
+}
+
+#[tokio::test]
+#[ignore = "only with isolated local database and Redis"]
+async fn github_round_trip() {
+    let db = database().await;
+    let q = queue("github-rehearsal").await;
+    let (app, server) = serve(Router::new().route("/graphql", post(graph)), 50).await;
     let first = sync::execute(&db, &q, None, &app).await.unwrap().unwrap();
     assert_eq!(first["complete"], false);
     assert!(first["retryAt"].is_string());
     // Keep the first delayed job available to the TypeScript interop check.
-    let next = schedules::connect("github-long", &RedisConnectionOptions::new().url(&url))
-        .await
-        .unwrap();
+    let next = queue("github-long").await;
     let partial = sync::execute(&db, &next, Some("gh"), &app)
         .await
         .unwrap()
@@ -128,4 +150,116 @@ async fn github_round_trip() {
     server.abort();
     q.close().await;
     next.close().await;
+}
+
+/// Commits by day. The fourth day is on both pages.
+const PAGES: [[i64; 4]; 2] = [[5, 5, 5, 4], [4, 3, 2, 1]];
+
+struct History {
+    db: PgPool,
+    from: pages::Time,
+    /// Whether the rate limit ends a run after the first page.
+    stops: AtomicBool,
+    /// The total at each request for the second page.
+    between: Mutex<Vec<i64>>,
+}
+impl History {
+    /// What the pages of Kamille add up.
+    async fn commits(&self) -> i64 {
+        sqlx::query_scalar(
+            "SELECT coalesce(sum(count),0)::bigint FROM public.kamille_api_github_counts WHERE user_id='gh-history' AND kind='commit'",
+        )
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+    }
+    /// The runs that the sync history shows unless somebody asks for all.
+    async fn shown(&self) -> i64 {
+        sqlx::query_scalar(
+            "SELECT count(*) FROM public.kamille_api_sync_history WHERE user_id='gh-history' AND is_candidate",
+        )
+        .fetch_one(&self.db)
+        .await
+        .unwrap()
+    }
+}
+
+async fn paged(
+    State(history): State<Arc<History>>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> (StatusCode, Json<Value>) {
+    let (status, Json(mut answer)) = graph(headers, Json(body.clone())).await;
+    if answer["data"]["viewer"]["createdAt"].is_string() {
+        answer["data"]["viewer"]["createdAt"] = json!(history.from);
+    }
+    if answer["data"]["repository"].is_object() {
+        let second = !body["variables"]["after"].is_null();
+        if second {
+            let total = history.commits().await;
+            history.between.lock().unwrap().push(total);
+        }
+        answer["data"]["repository"]["defaultBranchRef"]["target"]["history"]["nodes"] = PAGES
+            [usize::from(second)]
+        .iter()
+        .map(|day| json!({"authoredDate":history.from+chrono::TimeDelta::days(*day)}))
+        .collect();
+        if !history.stops.load(Ordering::Relaxed) {
+            answer["data"]["rateLimit"] = Value::Null;
+        }
+    }
+    (status, Json(answer))
+}
+
+#[tokio::test]
+#[ignore = "only with isolated local database and Redis"]
+async fn github_round_trip_of_two_pages() {
+    let db = database().await;
+    let q = queue("github-history").await;
+    // The worker looks back 14 days and starts at that quarter. One day less
+    // here, so that midnight during the test does not move the start.
+    let from = Utc::now() - chrono::TimeDelta::days(13);
+    let history = Arc::new(History {
+        db: db.clone(),
+        from: pages::start(&pages::quarter(from)).unwrap(),
+        stops: AtomicBool::new(false),
+        between: Mutex::default(),
+    });
+    let routes = Router::new()
+        .route("/graphql", post(paged))
+        .with_state(history.clone());
+    let (app, server) = serve(routes, 6).await;
+    let poll = async || {
+        let out = sync::execute(&db, &q, Some("gh-history"), &app)
+            .await
+            .unwrap()
+            .unwrap();
+        let count = |key: &str| out[key].as_u64().unwrap();
+        (out["complete"] == true, count("inserted"), count("updated"))
+    };
+    let between = || std::mem::take(&mut *history.between.lock().unwrap());
+
+    assert!(poll().await.0);
+    let whole = history.commits().await;
+    assert!(whole > 8, "{whole}");
+    assert_eq!(between(), [whole - 8], "a part of the history was saved");
+    assert_eq!(history.shown().await, 1);
+    for _ in 0..2 {
+        assert_eq!(poll().await, (true, 0, 0), "nothing changed");
+        assert_eq!(between(), [whole], "a part of the history was missing");
+    }
+    assert_eq!(history.commits().await, whole);
+    assert_eq!(history.shown().await, 1, "a run without changes is shown");
+
+    // Not right yet: a run that ends between two pages leaves the total too
+    // low, and the next one counts the three days on the second page as new.
+    history.stops.store(true, Ordering::Relaxed);
+    assert_eq!(poll().await, (false, 0, 1));
+    assert_eq!(history.commits().await, whole - 4);
+    assert_eq!(poll().await, (true, 3, 1));
+    assert_eq!(between(), [whole - 4]);
+    assert_eq!(history.commits().await, whole);
+    assert_eq!(history.shown().await, 3);
+    server.abort();
+    q.close().await;
 }
