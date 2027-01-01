@@ -2,7 +2,11 @@
 //! device, recipient and current visibility in one call immediately before send.
 use super::{Runtime, connect_database};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions};
+use bullmq::{
+    Job, Queue, Worker, WorkerOptions,
+    options::RedisConnectionOptions,
+    types::{BackoffStrategy, RemoveOnFinish},
+};
 use chrono::{DateTime, Utc};
 use jsonwebtoken::{Algorithm, EncodingKey, Header};
 use serde_json::{Value, json};
@@ -496,6 +500,21 @@ pub fn diagnostics() -> (Vec<&'static str>, Vec<&'static str>) {
         }
     }
     (missing, bad)
+}
+
+/// Queue the push messages of a notification.
+pub(super) async fn alert(push: &Queue, item: &Value) -> Result<(), ()> {
+    kamille_platform::jobs::alert(item, |data| async move {
+        push.add("push-alert", data)
+            .attempts(6)
+            .backoff(BackoffStrategy::Custom("asked".into()))
+            .remove_on_complete(RemoveOnFinish::Count(100))
+            .remove_on_fail(RemoveOnFinish::Count(200))
+            .await
+            .map(drop)
+            .map_err(drop)
+    })
+    .await
 }
 
 pub fn configured() -> bool {

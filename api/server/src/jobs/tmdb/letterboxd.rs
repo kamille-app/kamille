@@ -185,7 +185,7 @@ impl Import<'_> {
             return Ok(json!({"skipped":true}));
         };
         if v["alert"].is_object()
-            && super::super::social::alert(self.push, &v["alert"])
+            && super::super::push::alert(self.push, &v["alert"])
                 .await
                 .is_err()
         {

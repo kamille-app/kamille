@@ -29,7 +29,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .merge(crate::book_details::routes())
         .merge(crate::mobile_books::routes())
-        .route("/api/v1/books/statistics", get(crate::media_stats::books))
+        .route("/api/v1/books/statistics", get(crate::book_stats::books))
         .route(
             "/api/v1/books/{id}/status",
             change::<true, true>(M::PUT, "books.status"),
@@ -78,7 +78,7 @@ async fn complete_read(route: MatchedPath, mut req: Request, next: Next) -> Resp
         route.as_str(),
         "/api/v1/books/connection" | "/api/v1/books/search"
     ) {
-        req.extensions_mut().insert(super::media::context());
+        req.extensions_mut().insert(super::media::books::context());
     }
     let response = next.run(req).await;
     if response.status() == StatusCode::NO_CONTENT {

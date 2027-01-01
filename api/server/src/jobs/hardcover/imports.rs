@@ -293,7 +293,7 @@ pub(in crate::jobs) async fn run(
         return Ok(json!({"continued":true}));
     }
     if outcome["alert"].is_object()
-        && super::super::social::alert(push, &outcome["alert"])
+        && super::super::push::alert(push, &outcome["alert"])
             .await
             .is_err()
     {

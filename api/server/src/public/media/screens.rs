@@ -1,11 +1,29 @@
-use super::*;
-use axum::extract::{Path, Query};
-use kamille_platform::catalogue::{Catalogue, Error};
+use crate::{
+    database::PREPARE,
+    parse_uuid,
+    public::{Contract, Repeat},
+    screen_search, web_watching,
+};
+use axum::{
+    Json,
+    extract::{Path, Query, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+};
+use kamille_api::jobs::screen_catalogue;
+use kamille_platform::{
+    catalogue::{Catalogue, Error},
+    media_changes::{database, invalid, message, missing, positive, unavailable},
+    media_jobs,
+};
+use serde_json::{Value, json};
+use sqlx::PgPool;
 use std::{
     collections::{HashMap, HashSet},
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
+use uuid::Uuid;
 
 pub(super) fn error(e: Error) -> Response {
     match e {
@@ -100,7 +118,7 @@ pub(in crate::public) async fn results(
     year: Option<i32>,
 ) -> Result<(&'static str, Vec<Value>), Response> {
     let now = chrono::Utc::now().naive_utc();
-    let local = catalog_search::cached_screens(reader, q, kind, now, year)
+    let local = screen_search::cached_screens(reader, q, kind, now, year)
         .await
         .map_err(IntoResponse::into_response)?;
     let remote = async {

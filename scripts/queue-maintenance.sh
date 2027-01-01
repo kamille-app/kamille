@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
+source scripts/at-exit.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -18,7 +19,7 @@ cleanup() {
   fi
   rm -rf -- "$dir"
 }
-trap cleanup EXIT
+at_exit cleanup
 export PGHOST="$dir" PGUSER=postgres PGDATABASE=postgres
 bun --no-env-file -e 'console.log(crypto.randomUUID())' > "$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" --auth-local=trust --auth-host=scram-sha-256 -E UTF8 --no-locale >/dev/null
@@ -236,7 +237,8 @@ SQL
   printf 'requirepass %s\n' "$password" > "$dir/redis.conf"
   redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
   redis=$!
-  trap 'kill "$redis" 2>/dev/null || true' EXIT
+  stop_redis() { kill "$redis" 2>/dev/null || true; }
+  at_exit stop_redis
   redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
   wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
@@ -249,6 +251,7 @@ SQL
     cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
   # A renamed test would select nothing and still pass.
   grep -Fqx "test $test ... ok" "$dir/imports"
+  finished
 )
 psql -X -v ON_ERROR_STOP=1 -f api/parity/health-batch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/mobile-sync.sql
@@ -338,19 +341,58 @@ BEGIN
  ASSERT (SELECT access='refused' FROM public.spotify_playlist_reads WHERE playlist_id='z');
 END $verify$;
 SQL
-createdb -T postgres km_spotify_jobs
-psql -X -v ON_ERROR_STOP=1 -d km_spotify_jobs <<'SQL'
+# What the jobs of each feature ask its services and leave in the database. Run a command on
+# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
+# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
+# service".
+# Usage: jobs_of NAME COMMAND...
+jobs_of() {
+ local name=km_$1_jobs prepared
+ createdb -T postgres "$name"
+ psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
- VALUES('spotify','Spotify','music','oauth',now(),now()) ON CONFLICT DO NOTHING;
+ SELECT slug,name,'test','oauth',now(),now()
+ FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
+  ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
 SQL
-# Once more without insights, and as behind a pooler that keeps no prepared statements.
-for setting in on off; do
- SPOTIFY_INSIGHTS=$setting DATABASE_PREPARED_STATEMENTS=$setting SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
-  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-  JOBS_OWNER_URL="${migration_url%/*}/km_spotify_jobs" \
-  JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_spotify_jobs" \
+ for prepared in on off; do
+  DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+   JOBS_OWNER_URL="${migration_url%/*}/$name" \
+   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
+ done
+}
+# Each feature has its place below its name. The names and the empty lines stay, so that two
+# people can add theirs at the same time.
+
+# music
+# The second run is also the one without insights.
+spotify_jobs() {
+ SPOTIFY_INSIGHTS=$DATABASE_PREPARED_STATEMENTS SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
   scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
-done
+}
+jobs_of spotify spotify_jobs
+
+# connections
+
+# books
+
+# watching
+
+# imports
+
+# social
+
+# health
+
+# fitness
+
+# nutrition
+
+# productivity
+
+# identity
+
+# The round trips of the single services
 createdb -T postgres km_strava
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'
 INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('strava','Fixture','strava@example.invalid',now(),now());
@@ -472,3 +514,4 @@ BEGIN
  ASSERT EXISTS(SELECT FROM public.hevy_exercise_links WHERE hevy_template_id='777' AND claim_token IS NULL);
 END $verify$;
 SQL
+finished
