@@ -553,6 +553,25 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "songs that came and went before too many requests end the run",
+        setup: "",
+        jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
+        answer: |ask| match (ask.path, ask.job) {
+            ("/me/playlists", _) => {
+                let version = ["first", "second"][ask.job];
+                page(vec![playlist("Other", "them", version), playlist("Busy", "them", version)], false)
+            }
+            ("/playlists/Busy/items", 1) => Some(Wait(Some("7200"))),
+            ("/playlists/Other/items", job) => {
+                let songs = [vec!["A", "B"], vec!["B", "C", "D"]][job].clone();
+                let row = |id| json!({"item":song(id),"added_at":ask.ago(30)});
+                page(songs.into_iter().map(row).collect(), false)
+            }
+            ("/playlists/Busy/items", _) => page(vec![], false),
+            _ => small(ask),
+        },
+    },
+    Scenario {
         name: "a play from a playlist that cannot be looked up",
         setup: "",
         jobs: &[(Job::Poll, ""), (Job::Poll, FULL_AGAIN)],
