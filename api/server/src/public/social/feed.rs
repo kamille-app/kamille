@@ -6,6 +6,7 @@ use crate::{feed_page::Position, js_trim, media_reads::Posters, pagination::para
 use axum::extract::Query;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Days, NaiveDate};
+use kamille_platform::zones;
 use serde::{Deserialize, Serialize};
 
 const CAP: usize = 40;
@@ -178,15 +179,7 @@ fn window(rows: &mut Vec<Value>, floor: Option<NaiveDate>) -> (Option<NaiveDate>
 }
 
 async fn zone(reader: &PgPool, viewer: &str, request: Option<&str>) -> Result<String, ApiError> {
-    let stored: Option<String> = sqlx::query_scalar(
-        "SELECT preferences->>'timezone' FROM public.user_preferences WHERE user_id=$1",
-    )
-    .bind(viewer)
-    .persistent(*PREPARE)
-    .fetch_optional(reader)
-    .await
-    .map_err(failed)?
-    .flatten();
+    let stored = zones::stored_zone(reader, viewer).await.map_err(failed)?;
     if let Some(name) = viewer_zone(reader, request, stored.as_deref())
         .await
         .map_err(failed)?

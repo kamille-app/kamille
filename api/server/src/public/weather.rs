@@ -10,6 +10,7 @@ use axum::{
     routing::{get, put},
 };
 use chrono::{NaiveDate, TimeDelta, Utc};
+use kamille_platform::zones;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
@@ -83,10 +84,9 @@ async fn save(
         };
         let lat = coord("latitude", 90.)?;
         let lon = coord("longitude", 180.)?;
-        let today:NaiveDate=sqlx::query_scalar("SELECT (statement_timestamp() AT TIME ZONE coalesce(
-            (SELECT name FROM pg_catalog.pg_timezone_names WHERE lower(name)=lower($1) LIMIT 1),
-            (SELECT name FROM pg_catalog.pg_timezone_names z JOIN public.user_preferences p ON lower(z.name)=lower(p.preferences->>'timezone') WHERE p.user_id=$2 LIMIT 1),'UTC'))::date")
-            .bind(tz.map(js_trim)).bind(&user.id).persistent(*PREPARE).fetch_one(&pool).await.map_err(db)?;
+        let today = zones::day_in(&pool, &user.id, tz.map(js_trim))
+            .await
+            .map_err(db)?;
         sqlx::query_scalar::<_, Value>(
             "SELECT public.kamille_api_save_weather_place($1,$2,$3,$4,$5,$6,NULL,NULL)",
         )

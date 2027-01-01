@@ -1,7 +1,7 @@
 //! What the server asks of this crate besides its routes and jobs.
 use crate::{
     core::{
-        connection::status_body,
+        connection::{Status, status_body},
         listening::{Listed, dashboard_artist, dashboard_track},
     },
     outbound::{
@@ -59,4 +59,11 @@ pub async fn music_status(writer: &PgPool, user: &str) -> Result<Value, Error> {
     let days = settings::spotify_retention_days().map_err(|_| Error::Unusable)?;
     let status = cache::connection(writer, user).await?;
     Ok(status_body(status, days, &app_origin()))
+}
+
+/// When a sync can be asked for again, or nothing in it for now. Nothing at all without a
+/// connection.
+pub async fn next_sync(writer: &PgPool, user: &str) -> Result<Option<Option<String>>, Error> {
+    let status = cache::connection(writer, user).await?;
+    Ok(status.map(Status::next_sync))
 }

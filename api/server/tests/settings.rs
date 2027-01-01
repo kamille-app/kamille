@@ -36,6 +36,8 @@ fn provider_credentials_have_one_reader() {
             if path.is_dir() {
                 visit(&path, found);
             } else if path.extension().is_some_and(|ext| ext == "rs")
+                // A test sets its own values.
+                && !path.ends_with("tests.rs")
                 // Sign in with Apple is not a connection.
                 && !path.ends_with("identity/legacy_apple.rs")
                 && !path.ends_with("crates/platform/src/settings.rs")
