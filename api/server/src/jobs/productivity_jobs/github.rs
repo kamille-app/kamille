@@ -268,17 +268,17 @@ pub(super) const SITUATIONS: &[Situation] = &[
     Situation {
         name: "another installation, so everything is read again",
         setup: "",
-        jobs: &[(QUEUED, concat!("UPDATE integration_sync_state SET cursor=jsonb_build_object('v',1,'accountCreatedAt','@previous+5d','viewerNodeId','node',
-            'installations','6:::','nextQuarter',NULL,'lists','{}'::jsonb,'recent','{}'::jsonb,'restricted','{}'::jsonb,'privateCommits','{}'::jsonb) WHERE account_id='#a2'"))],
+        jobs: &[(QUEUED, "UPDATE integration_sync_state SET cursor=jsonb_build_object('v',1,'accountCreatedAt','@previous+5d','viewerNodeId','node',
+            'installations','6:::','nextQuarter',NULL,'lists','{}'::jsonb,'recent','{}'::jsonb,'restricted','{}'::jsonb,'privateCommits','{}'::jsonb) WHERE account_id='#a2'")],
         answer: account,
     },
     Situation {
         name: "a restart that was asked for and was not done yet",
         setup: "",
         jobs: &[
-            (Job::GithubManual, concat!("INSERT INTO kamille_api_sync_jobs(account_id,generation,reason) VALUES('#a2',gen_random_uuid(),'manual');
+            (Job::GithubManual, "INSERT INTO kamille_api_sync_jobs(account_id,generation,reason) VALUES('#a2',gen_random_uuid(),'manual');
              UPDATE integration_sync_state SET cursor=jsonb_build_object('v',1,'accountCreatedAt','@previous+5d','viewerNodeId','node','installations','7:::',
-              'restartRequestedAt','@now-3m','nextQuarter',NULL,'lists','{}'::jsonb,'recent','{}'::jsonb,'privateCommits','{}'::jsonb) WHERE account_id='#a2'")),
+              'restartRequestedAt','@now-3m','nextQuarter',NULL,'lists','{}'::jsonb,'recent','{}'::jsonb,'privateCommits','{}'::jsonb) WHERE account_id='#a2'"),
         ],
         answer: account,
     },
