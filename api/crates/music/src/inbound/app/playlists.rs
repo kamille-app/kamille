@@ -11,10 +11,7 @@ use crate::{
 };
 use axum::extract::Path;
 use chrono::Utc;
-use kamille_platform::{
-    database::Error,
-    reply::{invalid, not_found},
-};
+use kamille_platform::reply::{invalid, not_found};
 use kamille_shared::{
     pagination::{cursor_issue, limit, param},
     text::js_trim,
@@ -78,7 +75,7 @@ pub(super) async fn list(
     };
     let metadata = reads::playlists(&pool, &user.id, &cache.binding)
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     let assets = cache
         .resources(
             metadata
@@ -87,7 +84,7 @@ pub(super) async fn list(
                 .filter(|id| *id != LIKED),
         )
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     let mut hits = HashMap::<String, (usize, Track)>::new();
     if !page.words.is_empty() {
         let readable = metadata
@@ -102,7 +99,7 @@ pub(super) async fn list(
                 }
             })
             .await
-            .map_err(ApiError::mobile)?;
+            .map_err(failure)?;
         }
     }
     let now = Utc::now().timestamp_millis();
@@ -170,7 +167,7 @@ pub(super) async fn detail(
     }
     let read = reads::playlist(&pool, &user.id, &cache.binding, &id)
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     let Some(read) = read else {
         return Ok(missing());
     };
@@ -178,10 +175,7 @@ pub(super) async fn detail(
     let raw = if id == LIKED {
         liked(Some(&read), cache.ttl(), now)
     } else {
-        let assets = cache
-            .resources([id.as_str()])
-            .await
-            .map_err(ApiError::mobile)?;
+        let assets = cache.resources([id.as_str()]).await.map_err(failure)?;
         let Some(found) = assets.get("playlist", &id, now) else {
             return Ok(missing());
         };
@@ -190,7 +184,7 @@ pub(super) async fn detail(
     let (items, total) = if tracks_state(id == LIKED, cache.library, &read) == "ready" {
         tracks(&cache, &id, &page, read.stored as usize)
             .await
-            .map_err(ApiError::mobile)?
+            .map_err(failure)?
     } else {
         (Vec::new(), 0)
     };
