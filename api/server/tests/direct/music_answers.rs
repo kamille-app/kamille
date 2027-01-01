@@ -134,8 +134,23 @@ async fn answer(times: &Times, name: String, request: RequestBuilder) -> Value {
     let text = response.text().await.unwrap();
     assert!(!text.contains("never-return"), "{name}");
     let mut body = serde_json::from_str(&text).unwrap_or(json!(text));
-    if name.contains("dashboard/media") {
-        body = body["music"].take();
+    // The other shelves of the dashboard are not music.
+    if let Some(music) = body.get_mut("music").map(Value::take) {
+        body = music;
+    }
+    // The database sorts these by position alone, and every list starts at 0. Inside
+    // one list the positions differ, except for two playlists.
+    if let Some(lists) = body.get_mut("lists").and_then(Value::as_array_mut) {
+        lists.sort_by_key(|row| {
+            let field = |name: &str| row[name].as_str().unwrap().to_owned();
+            let list = field("list");
+            let id = if list == "playlist" {
+                field("id")
+            } else {
+                String::new()
+            };
+            (list, field("range"), id)
+        });
     }
     times.replace(&mut body);
     json!({"request":name,"status":status,"headers":headers,"body":body})
