@@ -38,9 +38,13 @@ async fn media(
     Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
 ) -> Web {
-    let music = kamille_music::dashboard_music(&pool, writer, &user.id)
-        .await
-        .unwrap_or(Value::Null);
+    let music = match &writer.0 {
+        Some(writer) => kamille_music::dashboard_music(&pool, writer, &user.id)
+            .await
+            .map_err(|e| ApiError::database(e, "Failed to load music"))
+            .unwrap_or(Value::Null),
+        None => Value::Null,
+    };
     crate::home_media::dashboard_with_music(&pool, &user.id, music).await
 }
 

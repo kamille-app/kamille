@@ -15,36 +15,20 @@ pub(super) async fn get_insights(
     let Some(cache) = open(writer, &user.id).await? else {
         return Ok(Json(Value::Null).into_response());
     };
-    let owner = owned(&pool, &user.id).await.map_err(failure)?;
-    if owner["binding"] != cache.binding {
+    let owned = owned(&pool, &user.id).await.map_err(failure)?;
+    if owned.binding.as_ref() != Some(&cache.binding) {
         return Ok(Json(Value::Null).into_response());
     }
-    let ranked = rows(&owner["songs"]);
-    let assets = cache
-        .resources(
-            ranked
-                .iter()
-                .flat_map(|r| {
-                    r["id"]
-                        .as_str()
-                        .into_iter()
-                        .chain(rows(&r["playlists"]).iter().filter_map(Value::as_str))
-                })
-                .collect::<Vec<_>>(),
-        )
-        .await
+    let assets = cache.resources(owned.ids()).await.map_err(failure)?;
+    let sources = cache.sources().await.map_err(failure)?;
+    let now = Utc::now().timestamp_millis();
+    let songs = most_playlists(&owned.songs, &assets, now);
+    let others = others_playlists(&sources, cache.ttl(), now, |sealed| cache.open(sealed))
         .map_err(failure)?;
-    let songs = most_playlists(ranked, &assets);
-    let sources = cache
-        .fetch("sources", None, None, 0)
-        .await
-        .map_err(failure)?;
-    let others =
-        others_playlists(&sources, cache.ttl(), |row| cache.decrypt(row)).map_err(failure)?;
     if !cache.current().await.map_err(failure)? {
         return Ok(Json(Value::Null).into_response());
     }
     Ok(Json(json!({"days":cache.days,
-        "mostPlaylists":{"ownPlaylists":owner["ownPlaylists"],"countedPlaylists":owner["countedPlaylists"],"songs":songs},
+        "mostPlaylists":{"ownPlaylists":owned.own_playlists,"countedPlaylists":owned.counted_playlists,"songs":songs},
         "othersPlaylists":others})).into_response())
 }

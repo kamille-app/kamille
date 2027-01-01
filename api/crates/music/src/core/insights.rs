@@ -1,13 +1,10 @@
 //! Songs that are on most playlists, and playlists of other people.
-use super::{
-    Malformed,
-    details::Resources,
-    time::{expiry, now},
-};
-use kamille_shared::json::{iso_millis, rows};
+use super::{Sealed, details::Resources};
+use kamille_shared::json::{Malformed, iso_millis};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+/// A playlist of somebody else, and who that is.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Owner {
@@ -28,65 +25,110 @@ fn component(id: &str) -> String {
     }
     text
 }
+/// A song on several of a person's own playlists.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Held {
+    id: String,
+    count: i64,
+    playlists: Vec<String>,
+    expires_at: i64,
+}
+/// The songs that are on most of a person's own playlists.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Owned {
+    pub binding: Option<String>,
+    pub own_playlists: i64,
+    pub counted_playlists: i64,
+    pub songs: Vec<Held>,
+}
+impl Owned {
+    /// Every song and playlist in it.
+    pub fn ids(&self) -> Vec<&str> {
+        let ids = self.songs.iter();
+        let ids = ids.flat_map(|song| [&song.id].into_iter().chain(&song.playlists));
+        ids.map(String::as_str).collect()
+    }
+}
+
 /// The first ten that still have all their details.
-pub(crate) fn most_playlists(ranked: &[Value], assets: &Resources) -> Vec<Value> {
-    ranked.iter().filter_map(|row|{
-        let track=assets.get("track",row["id"].as_str()?)?;
-        let album=&track["album"];
-        let mut until=expiry(row).min(expiry(&track));
-        let mut lists=rows(&row["playlists"]).iter().filter_map(|held|{
-            let list=assets.get("playlist",held.as_str()?)?;
-            until=until.min(expiry(&list));
-            Some(json!({"id":held,"name":list["name"]}))
+pub(crate) fn most_playlists(ranked: &[Held], assets: &Resources, now: i64) -> Vec<Value> {
+    ranked.iter().filter_map(|held| {
+        let song = assets.get("track", &held.id, now)?;
+        let mut until = held.expires_at.min(song.item.expires_at);
+        let mut lists = held.playlists.iter().filter_map(|id| {
+            let list = assets.get("playlist", id, now)?.item;
+            until = until.min(list.expires_at);
+            Some((id, list.details.name))
         }).collect::<Vec<_>>();
-        lists.sort_by_cached_key(|p|p["name"].as_str().unwrap_or_default().to_lowercase());
-        if until<=now(){return None}
-        Some(json!({"id":row["id"],"name":track["name"],"url":track["url"],"image":album["image"],
-            "album":{"name":album["name"],"url":album["url"]},
-            "artists":rows(&track["artists"]).iter().map(|a|json!({"id":a["id"],"name":a["name"],"url":a["url"]})).collect::<Vec<_>>(),
-            "playlistCount":row["count"],"playlists":lists,"expiresAt":until}))
+        lists.sort_by_cached_key(|(_, name)| name.to_lowercase());
+        if until <= now {
+            return None;
+        }
+        let album = song.album?;
+        Some(json!({"id":held.id,"name":song.item.details.name,"url":song.item.url,"image":album.details.image,
+            "album":{"name":album.details.name,"url":album.url},
+            "artists":song.artists.iter().map(|a|json!({"id":a.id,"name":a.details.name,"url":a.url})).collect::<Vec<_>>(),
+            "playlistCount":held.count,"playlists":lists.iter().map(|(id,name)|json!({"id":id,"name":name})).collect::<Vec<_>>(),"expiresAt":until}))
     }).take(10).collect()
 }
 
-/// Where the plays came from. `open` reads the encrypted details of an owner.
+/// How many plays came from a playlist. Times are milliseconds.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Source {
+    /// Nothing for the plays that came from no playlist.
+    id: Option<String>,
+    owner: Option<String>,
+    owner_expires_at: Option<i64>,
+    /// Who owns a playlist of somebody else.
+    #[serde(flatten)]
+    sealed: Option<Sealed>,
+    plays: i64,
+    songs: i64,
+    first: i64,
+    last: i64,
+    listed: bool,
+    expires_at: i64,
+}
+
+/// Where the plays came from. `open` reads the details of an owner.
 pub(crate) fn others_playlists<E: From<Malformed>>(
-    sources: &Value,
+    sources: &[Source],
     ttl: i64,
-    open: impl Fn(&Value) -> Result<Owner, E>,
+    now: i64,
+    open: impl Fn(&Sealed) -> Result<Owner, E>,
 ) -> Result<Value, E> {
-    let since = rows(sources)
-        .iter()
-        .filter_map(|r| r["first"].as_i64())
-        .min()
-        .and_then(iso_millis);
+    let since = sources.iter().map(|source| source.first).min();
     let mut spotify = 0;
     let mut unknown = 0;
     let mut others = Vec::new();
-    for source in rows(sources) {
-        let count = source["plays"].as_i64().ok_or(Malformed)?;
-        let Some(id) = source["id"].as_str() else {
+    for source in sources {
+        let Some(id) = &source.id else {
             continue;
         };
-        match source["owner"].as_str() {
-            Some("spotify") => spotify += count,
-            None | Some("unknown") => unknown += count,
-            Some("other")
-                if others.len() < 10 && source["enc"].is_string() && source["iv"].is_string() =>
-            {
-                let detail: Owner = open(source)?;
-                let oid = component(detail.owner_id.as_deref().unwrap_or_default());
-                let until = expiry(source)
-                    .min(source["ownerExpiresAt"].as_i64().ok_or(Malformed)?)
-                    .min(source["first"].as_i64().ok_or(Malformed)? + ttl);
-                if until <= now() {
+        match (source.owner.as_deref(), &source.sealed) {
+            (Some("spotify"), _) => spotify += source.plays,
+            (None | Some("unknown"), _) => unknown += source.plays,
+            (Some("other"), Some(sealed)) if others.len() < 10 => {
+                let owner = open(sealed)?;
+                let oid = component(owner.owner_id.as_deref().unwrap_or_default());
+                let until = source
+                    .expires_at
+                    .min(source.owner_expires_at.ok_or(Malformed)?)
+                    .min(source.first + ttl);
+                if until <= now {
                     continue;
                 }
-                others.push(json!({"id":id,"name":detail.name,"image":detail.image,"url":format!("https://open.spotify.com/playlist/{id}"),
-                   "owner":{"name":detail.owner_name,"url":format!("https://open.spotify.com/user/{oid}")},"listed":source["listed"],
-                   "plays":count,"songs":source["songs"],"lastPlayedAt":source["last"].as_i64().and_then(iso_millis),"expiresAt":until}));
+                others.push(json!({"id":id,"name":owner.name,"image":owner.image,"url":format!("https://open.spotify.com/playlist/{id}"),
+                   "owner":{"name":owner.owner_name,"url":format!("https://open.spotify.com/user/{oid}")},"listed":source.listed,
+                   "plays":source.plays,"songs":source.songs,"lastPlayedAt":iso_millis(source.last),"expiresAt":until}));
             }
             _ => {}
         }
     }
-    Ok(json!({"since":since,"spotifyPlays":spotify,"unknownPlays":unknown,"playlists":others}))
+    Ok(
+        json!({"since":since.and_then(iso_millis),"spotifyPlays":spotify,"unknownPlays":unknown,"playlists":others}),
+    )
 }

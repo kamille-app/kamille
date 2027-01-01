@@ -11,10 +11,11 @@ pub(super) async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    let settings = reads::sharing(&pool, &user.id).await.map_err(failure)?;
-    Ok(web_json(feed_body(settings.and_then(
-        |(status, playlists, liked)| (status == "connected").then_some((playlists, liked)),
-    ))))
+    let sharing = reads::sharing(&pool, &user.id).await.map_err(failure)?;
+    let connected = sharing.filter(|sharing| sharing.status == "connected");
+    Ok(web_json(feed_body(
+        connected.map(|sharing| sharing.switches),
+    )))
 }
 
 pub(super) async fn change(
@@ -42,10 +43,9 @@ pub(super) async fn change(
             "Spotify is not connected.",
         )),
         Ok(_) => read(State(pool), Extension(user)).await,
-        Err(Error::Database(error)) => Err(ApiError::database(
+        Err(error) => Err(ApiError::database(
             error,
             "Failed to update Spotify sharing",
         )),
-        Err(error) => Err(failure(error)),
     }
 }

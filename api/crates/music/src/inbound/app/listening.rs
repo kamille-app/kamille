@@ -1,13 +1,12 @@
 use super::*;
 use crate::core::{
     listening::{range, ranked, song},
-    time::{Position, cursor, expiry, now},
+    time::{Position, cursor},
 };
-use chrono::{SecondsFormat, Utc};
+use chrono::Utc;
 use kamille_platform::reply::invalid;
 use kamille_shared::{
     dates::iso,
-    json::rows,
     pagination::{cursor_issue, limit, param},
 };
 
@@ -21,33 +20,21 @@ async fn recent(
     let since = Utc::now() - chrono::Duration::days(cache.days.into());
     let plays = reads::plays(pool, user, &cache.binding, since, before, limit as u32 + 1)
         .await
-        .map_err(failure)?;
+        .map_err(ApiError::mobile)?;
     // A missing song still occupies a place on this page.
-    let next = (plays.len() > limit).then(|| {
-        let (at, id, _) = &plays[limit - 1];
-        format!("{}_{id}", at.to_rfc3339_opts(SecondsFormat::Millis, true))
-    });
+    let next = (plays.len() > limit).then(|| plays[limit - 1].cursor());
+    let plays = &plays[..plays.len().min(limit)];
     let assets = cache
-        .resources(plays.iter().take(limit).map(|p| p.1.as_str()))
+        .resources(plays.iter().map(|play| play.track.as_str()))
         .await
-        .map_err(failure)?;
-    let items = plays
-        .into_iter()
-        .take(limit)
-        .filter_map(|(at, id, end)| {
-            let track = assets.get("track", &id)?;
-            let until = expiry(&track)
-                .min(end.timestamp_millis())
-                .min(at.timestamp_millis() + cache.ttl());
-            if until <= now() {
-                return None;
-            }
-            let mut item = song(&track, until);
-            item["playedAt"] = json!(at.to_rfc3339_opts(SecondsFormat::Millis, true));
-            Some(item)
-        })
-        .collect();
-    Ok((items, next))
+        .map_err(ApiError::mobile)?;
+    let now = Utc::now().timestamp_millis();
+    let items = plays.iter().filter_map(|play| {
+        let mut item = song(&play.song(&assets, cache.ttl(), now)?);
+        item["playedAt"] = json!(play.played_at());
+        Some(item)
+    });
+    Ok((items.collect(), next))
 }
 
 pub(super) async fn plays(
@@ -75,37 +62,20 @@ pub(super) async fn plays(
 }
 
 async fn ranking(cache: &Cache, range: &str) -> Result<(Vec<Value>, Vec<Value>), ApiError> {
-    let entries = cache.fetch("lists", None, None, 0).await.map_err(failure)?;
-    let entries = rows(&entries)
-        .iter()
-        .filter(|r| r["range"] == range && (r["kind"] == "artist" || r["kind"] == "track"))
-        .collect::<Vec<_>>();
-    let ids = entries
-        .iter()
-        .filter_map(|r| r["id"].as_str())
-        .collect::<Vec<_>>();
-    let assets = cache.resources(ids).await.map_err(failure)?;
-    let mut tracks = Vec::new();
-    let mut artists = Vec::new();
-    for entry in entries {
-        let kind = entry["kind"].as_str().ok_or(ApiError::Mobile)?;
-        let id = entry["id"].as_str().ok_or(ApiError::Mobile)?;
-        let Some(item) = assets.get(kind, id) else {
-            continue;
-        };
-        let until = expiry(&item).min(expiry(entry));
-        if until > now() {
-            let target = if kind == "track" {
+    let mut places = cache.lists().await.map_err(ApiError::mobile)?;
+    places.retain(|p| p.range == range && (p.kind == "artist" || p.kind == "track"));
+    let ids = places.iter().map(|place| place.id.as_str());
+    let assets = cache.resources(ids).await.map_err(ApiError::mobile)?;
+    let now = Utc::now().timestamp_millis();
+    let (mut tracks, mut artists) = (Vec::new(), Vec::new());
+    for place in &places {
+        if let Some(item) = place.item(&assets, now) {
+            let target = if place.kind == "track" {
                 &mut tracks
             } else {
                 &mut artists
             };
-            target.push(ranked(
-                kind,
-                &item,
-                entry["position"].as_i64().ok_or(ApiError::Mobile)?,
-                until,
-            ));
+            target.push(ranked(place, &item));
         }
     }
     Ok((tracks, artists))
@@ -147,7 +117,9 @@ pub(super) async fn summary(
         Err(r) => return Ok(r),
     };
     let (mut tracks, mut artists) = ranking(&cache, "short_term").await?;
-    let synced = reads::last_synced(&pool, &user.id).await.map_err(failure)?;
+    let synced = reads::last_synced(&pool, &user.id)
+        .await
+        .map_err(ApiError::mobile)?;
     let (mut plays, _) = recent(&pool, &user.id, &cache, 12, None).await?;
     plays.truncate(3);
     tracks.truncate(3);
