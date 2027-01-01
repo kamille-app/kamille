@@ -473,7 +473,7 @@ async fn switch(
             if data == json!({}) {
                 return Err(invalid());
             }
-            let result = change_feed(
+            let result = kamille_music::change_feed(
                 writer,
                 &user.id,
                 data["enabled"].as_bool(),
@@ -488,7 +488,7 @@ async fn switch(
                     "Spotify is not connected.",
                 ));
             }
-            return crate::connection_details::spotify_feed(State(pool), Extension(user)).await;
+            return kamille_music::spotify_feed(State(pool), Extension(user)).await;
         }
     };
     let enabled = input
@@ -536,56 +536,6 @@ async fn switch(
         json!({"connected":true,"shareTotals":enabled})
     })
     .into_response())
-}
-
-// The mobile receipt covers both switches. Only the first command claims it,
-// and a replay must never reapply the second change.
-pub(super) async fn change_feed(
-    pool: &PgPool,
-    user: &str,
-    playlists: Option<bool>,
-    liked: Option<bool>,
-    mut receipt: Option<(Uuid, String)>,
-) -> Result<Option<bool>, sqlx::Error> {
-    let mut tx = pool.begin().await?;
-    for (kind, enabled) in [("playlist", playlists), ("liked", liked)] {
-        let Some(enabled) = enabled else { continue };
-        let reply: Value = if let Some((key, hash)) = receipt.take() {
-            let command = if enabled {
-                kind.to_owned()
-            } else {
-                format!("{kind}-off")
-            };
-            sqlx::query_scalar("SELECT public.kamille_api_mobile_music_sharing($1,$2,$3,$4,$5)")
-                .bind(user)
-                .bind(Uuid::new_v4())
-                .bind(command)
-                .bind(key)
-                .bind(hash)
-                .persistent(*PREPARE)
-                .fetch_one(&mut *tx)
-                .await?
-        } else {
-            sqlx::query_scalar("SELECT public.kamille_api_write_integration_switch($1,$2,$3,$4)")
-                .bind(user)
-                .bind(Uuid::new_v4())
-                .bind(kind)
-                .bind(enabled)
-                .persistent(*PREPARE)
-                .fetch_one(&mut *tx)
-                .await?
-        };
-        if reply["replayed"] == true {
-            tx.commit().await?;
-            return Ok(Some(true));
-        }
-        if reply.get("code").is_some() {
-            tx.rollback().await?;
-            return Ok(None);
-        }
-    }
-    tx.commit().await?;
-    Ok(Some(false))
 }
 
 #[cfg(test)]

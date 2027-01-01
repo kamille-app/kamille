@@ -110,7 +110,7 @@ impl Pump {
     pub(super) fn spotify(db: PgPool) -> Self {
         Self::new("spotify-sync", 500, move || {
             let db = db.clone();
-            async move { super::spotify::drain(&db).await }
+            async move { kamille_music::drain(&db).await }
         })
     }
     pub(super) fn library_connection(db: PgPool) -> Self {
@@ -122,7 +122,7 @@ impl Pump {
     pub(super) fn spotify_account(db: PgPool) -> Self {
         Self::new("spotify-account", 500, move || {
             let db = db.clone();
-            async move { super::spotify::drain_link(&db).await }
+            async move { kamille_music::drain_link(&db).await }
         })
     }
     pub(super) fn strava_account(db: PgPool) -> Self {
