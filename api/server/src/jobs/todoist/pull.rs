@@ -327,6 +327,18 @@ fn attempt(
                 json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":incoming,
  "version":0,"at":instant(&raw["updated_at"]),"syncedAt":synced})
             };
+            // It is somewhere else here. The push takes it there, before what it is in
+            // at Todoist is deleted. Nothing else of it is compared.
+            let moved = || {
+                let mut state = local["before"].clone();
+                for key in old::PLACE.iter().filter(|key| incoming.get(key).is_some()) {
+                    state[key] = incoming[key].clone();
+                }
+                (state != local["before"]).then(|| {
+                    json!({"kind":kind,"id":lid,"action":"ack","remote":remote,"state":state,
+ "version":0,"at":local["at"],"syncedAt":local["synced"]})
+                })
+            };
             let settled = if let Some(write) = write {
                 old.linked(write, &remote);
                 let now = state::local(kind, local, &plan.refs)?;
@@ -334,10 +346,8 @@ fn attempt(
             } else if take(local, raw, &incoming) {
                 None
             } else {
-                // It is somewhere else here. The push takes it there, before what
-                // it is in at Todoist is deleted.
-                if local["before"] != incoming && plan.leaves(kind, &incoming) {
-                    plan.edits.push(ack(&local["synced"]));
+                if plan.leaves(kind, &incoming) {
+                    plan.edits.extend(moved());
                 }
                 continue;
             };
@@ -368,7 +378,7 @@ fn attempt(
                     continue;
                 }
                 Err(_) => {
-                    plan.edits.push(ack(&local["synced"]));
+                    plan.edits.extend(moved());
                     continue;
                 }
             };
@@ -468,7 +478,8 @@ impl Run<'_> {
         };
         let mut data = self.read(token).await?;
         let mut first = (data["full_sync"] != true).then(|| data.clone());
-        for round in 0..2 {
+        let mut full = None;
+        for round in 0..3 {
             if let Some(items) = data["items"].as_array_mut() {
                 for raw in items {
                     // Never trust a synthetic local field from a provider response.
@@ -491,8 +502,15 @@ impl Run<'_> {
                     tx.rollback().await.map_err(|_| ())?;
                     data = self.read("*").await?;
                     if let Some(first) = first.take() {
+                        full = Some(data.clone());
                         add_missing(&mut data, &first);
                     }
+                    continue;
+                }
+                // What was added may belong to something that is not shown either.
+                Err(()) if let Some(full) = full.take() => {
+                    tx.rollback().await.map_err(|_| ())?;
+                    data = full;
                     continue;
                 }
                 _ => return Err(()),

@@ -494,4 +494,18 @@ async fn todoist_old_changes_without_any() {
     assert_eq!(account.sync().await.unwrap(), nothing);
     assert_eq!(account.value(rows).await, before);
     assert_eq!(account.seen(), [Value::Null, Value::Null]);
+
+    // A completed task below one that Todoist shows nowhere does not stop the sync.
+    {
+        let mut service = account.service.lock().unwrap();
+        let done =
+            json!({"id":"20","content":"Done","project_id":"in","parent_id":"19","checked":true});
+        let new = json!({"id":"21","content":"New","project_id":"in"});
+        service.news = json!({"full_sync":false,"items":[done,new]});
+        service.all["items"].as_array_mut().unwrap().push(new);
+    }
+    assert_eq!(account.sync().await.unwrap()["inserted"], 1);
+    assert_eq!(account.seen(), [Value::Null, Value::Null]);
+    assert_eq!(account.sync().await.unwrap(), nothing);
+    assert_eq!(account.seen(), [Value::Null]);
 }

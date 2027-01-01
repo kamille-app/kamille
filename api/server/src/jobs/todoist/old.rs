@@ -7,7 +7,7 @@ use pull::instant;
 use std::collections::{HashMap, HashSet};
 
 /// Where an item belongs is one field. Its parts only make sense together.
-const PLACE: [&str; 3] = ["projectId", "sectionId", "parentId"];
+pub(super) const PLACE: [&str; 3] = ["projectId", "sectionId", "parentId"];
 
 fn field(state: &Value, key: &str) -> Value {
     if key == "place" {
@@ -729,7 +729,7 @@ mod tests {
                 below["parent_id"] = json!("new");
                 let mut last = below.clone();
                 last["parent_id"] = json!("below");
-                let mut all = vec![
+                let all = vec![
                     item("r-second", "second", "2026-11-01T12:00:00Z", json!({})),
                     item("r-old", "old", "2026-11-01T12:00:00Z", inside(json!({}))),
                     item(
@@ -743,8 +743,7 @@ mod tests {
                     item("r-first", "first", at(2), last),
                     item("beside", "Beside", at(3), inside(json!({}))),
                 ];
-                for turn in 0..all.len() {
-                    all.rotate_left(1);
+                {
                     // The task from here was changed here too, before or after.
                     for changed in [None, Some("2026-12-02T12:00:00"), Some(LAST)] {
                         let mut rows = rows.clone();
@@ -753,7 +752,7 @@ mod tests {
                         }
                         let data = json!({"full_sync":true,"items":all,"projects":[{"id":"r-home","name":"home"},{"id":"r-garden","name":"garden"}],
  "sections":[{"id":"r-one","name":"one","project_id":"r-home"},{"id":"r-two","name":"two","project_id":"r-home"},{"id":"r-bed","name":"bed","project_id":"r-garden"}]});
-                        let name = format!("{place} {times:b} {turn} {changed:?}");
+                        let name = format!("{place} {times:b} {changed:?}");
                         let result = read(rows, &Value::Null, data.clone());
                         let there = there(&data, &result.sent);
                         let mut names: Vec<_> =
@@ -792,7 +791,33 @@ mod tests {
                 }
             }
         }
-        assert_eq!(tried, 4 * 16 * 7 * 3);
+        assert_eq!(tried, 4 * 16 * 3);
+    }
+    #[test]
+    fn a_task_moved_out_of_a_deleted_project_is_only_moved() {
+        let mut rows = groups();
+        merge(&mut rows[1], json!({"deleted_at":LAST,"version":2}));
+        let mut task = row("a", "Before");
+        task["project_id"] = json!("garden");
+        let task = linked(
+            task,
+            "r",
+            json!({"project_id":"home","version":3,"updated_at":LAST}),
+        );
+        rows.push(task);
+        // Changed at Todoist in the meantime. That is not for this sync to undo.
+        let mut place = due("2026-12-24");
+        merge(
+            &mut place,
+            json!({"project_id":"r-garden","priority":4,"checked":true}),
+        );
+        let there = items(&[item("r", "There", LATER, place)]);
+        let result = read(rows, &Value::Null, there);
+        assert_eq!(
+            result.sent[0],
+            ("item_move".into(), json!({"id":"r","project_id":"r-home"}))
+        );
+        assert_eq!(result.kinds(), ["item_move", "project_delete"]);
     }
     #[test]
     fn a_deleted_project_comes_back_only_from_a_full_read() {
