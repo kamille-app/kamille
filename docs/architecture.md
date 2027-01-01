@@ -155,7 +155,7 @@ Tasks, food, recipes, workouts and music do this, and so do the session check an
 check of the assistants. The other features still answer 500 in most places. They follow one by
 one, most of them when they move to [their own crate](#where-it-is-going). A crate has one
 function for it in `inbound`, and a test that asks every route without a database, as in
-[music](../api/crates/music/src/inbound/busy.rs).
+[music](../api/crates/music/tests/busy.rs).
 
 ### SQL in the repository
 

@@ -1,11 +1,11 @@
 //! Every route says that a busy database is nobody's fault, and that the same
 //! request can be sent again.
-use super::{app::app_routes, web::web_routes};
 use axum::{
     Extension,
     body::{Body, to_bytes},
     http::{Request, StatusCode, header},
 };
+use kamille_music::{app_routes, web_routes};
 use kamille_platform::request::{AppSession, Writer};
 use kamille_shared::auth::User;
 use serde_json::{Map, Value};
@@ -26,7 +26,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
         .layer(Extension(Writer(Some(pool))))
         .layer(Extension(User { id: "me".into() }))
         .layer(Extension(AppSession::for_tests()));
-    let routes = include_str!("../../../../routes.json");
+    let routes = include_str!("../../../routes.json");
     let routes: Map<String, Value> = serde_json::from_str(routes).unwrap();
     let routes = ["web", "v1"].map(|group| routes[group].as_object().unwrap().keys());
     let mut answered = 0;
