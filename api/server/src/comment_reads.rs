@@ -25,7 +25,9 @@ use crate::{
 pub(crate) fn position(raw: &str) -> Option<(String, Uuid)> {
     let (time, id) = decode_text_cursor("comments", raw)?;
     let at = NaiveDateTime::parse_from_str(&time, "%Y-%m-%dT%H:%M:%S%.3fZ").ok()?;
-    (time.len() == 24 && iso(at) == time && !time.contains(":60.")).then_some((time, id))
+    // PostgreSQL has no year 0.
+    let known = !time.starts_with("0000-") && !time.contains(":60.");
+    (time.len() == 24 && iso(at) == time && known).then_some((time, id))
 }
 
 // The first six bytes in network order, plus one, as in commentVersion.
@@ -105,10 +107,6 @@ pub(crate) async fn list(
         (activity, limit as usize, (page - 1) * limit, None)
     };
     let (time, id) = after.unzip();
-    if time.as_deref().is_some_and(|t| t.starts_with("0000-")) {
-        // PostgreSQL timestamp input has no year zero.
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
 
     // An inaccessible parent returns no row. An accessible parent with no
     // visible comments returns an empty array, including past the last page.
@@ -121,10 +119,7 @@ pub(crate) async fn list(
            SELECT (
              SELECT coalesce(json_agg(item), '[]'::json) FROM (
                SELECT c.id, c.user_id, c.author_name, c.body,
-                      ((c.has_picture AND NOT $7) OR c.created_at < timestamp '0001-01-01'
-                        OR c.created_at >= timestamp '10000-01-01'
-                        OR c.updated_at < timestamp '0001-01-01'
-                        OR c.updated_at >= timestamp '10000-01-01') AS needs_bun,
+                      (c.has_picture AND NOT $7) AS needs_bun,
                       coalesce(to_char(c.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), '') AS created_at,
                       coalesce(to_char(c.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), '') AS updated_at,
                       greatest(0, c.likes_count - (
@@ -177,8 +172,7 @@ pub(crate) async fn list(
     };
     let more = rows.len() > limit;
     rows.truncate(limit);
-    // The extra row is never presented. The caller resolves pictures and
-    // timestamps outside the four-digit years our ISO formatter supports.
+    // The extra row is never presented. The caller resolves pictures.
     if rows.iter().any(|c| c.needs_bun) {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
@@ -214,6 +208,7 @@ mod tests {
             "2024-02-29T23:59:60.000Z",
             "2024-02-29T23:59:59Z",
             "2024-02-29T23:59:59.000000Z",
+            "0000-02-29T23:59:59.000Z",
         ] {
             assert!(position(&cursor(invalid)).is_none());
         }

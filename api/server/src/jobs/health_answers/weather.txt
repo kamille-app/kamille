@@ -1,0 +1,67 @@
+# nobody has a place
+Weather returns {"failed":0,"fetched":0,"places":0}
+# places whose reading is due, and others
+Weather returns {"failed":0,"fetched":2,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"0.0","longitude":"0.0","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"60.4","longitude":"0.1","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -120 min>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  + weather_days {"date":"<today +1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.75,"temperature_max_c":3,"temperature_min_c":-3,"weather_code":3}
+  + weather_days {"date":"<today +1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.75,"temperature_max_c":63.4,"temperature_min_c":-2.9,"weather_code":3}
+  + weather_days {"date":"<today +2>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":1,"temperature_max_c":4,"temperature_min_c":-4,"weather_code":4}
+  + weather_days {"date":"<today +2>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1,"temperature_max_c":64.4,"temperature_min_c":-3.9,"weather_code":4}
+  + weather_days {"date":"<today +3>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":1.25,"temperature_max_c":5,"temperature_min_c":-5,"weather_code":5}
+  + weather_days {"date":"<today +3>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.25,"temperature_max_c":65.4,"temperature_min_c":-4.9,"weather_code":5}
+  + weather_days {"date":"<today +4>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":1.5,"temperature_max_c":6,"temperature_min_c":-6,"weather_code":6}
+  + weather_days {"date":"<today +4>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.5,"temperature_max_c":66.4,"temperature_min_c":-5.9,"weather_code":6}
+  + weather_days {"date":"<today +5>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":1.75,"temperature_max_c":7,"temperature_min_c":-7,"weather_code":7}
+  + weather_days {"date":"<today +5>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.75,"temperature_max_c":67.4,"temperature_min_c":-6.9,"weather_code":7}
+  + weather_days {"date":"<today +6>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":2,"temperature_max_c":8,"temperature_min_c":-8,"weather_code":8}
+  + weather_days {"date":"<today +6>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":2,"temperature_max_c":68.4,"temperature_min_c":-7.9,"weather_code":8}
+  + weather_days {"date":"<today -1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.25,"temperature_min_c":-1,"weather_code":1}
+  + weather_days {"date":"<today -1>","fetched_at":"<now>","final":true,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.25,"temperature_max_c":61.4,"temperature_min_c":-0.9,"weather_code":1}
+  + weather_days {"date":"<today>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.5,"temperature_max_c":2,"temperature_min_c":-2,"weather_code":2}
+  + weather_days {"date":"<today>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.5,"temperature_max_c":62.4,"temperature_min_c":-1.9,"weather_code":2}
+Weather returns {"failed":0,"fetched":0,"places":3}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -2880 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  - weather_days {"date":"<today -1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.25,"temperature_min_c":-1,"weather_code":1}
+  + weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.25,"temperature_min_c":-1,"weather_code":1}
+  + weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+Weather returns {"failed":0,"fetched":1,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"0.0","longitude":"0.0","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.25,"temperature_min_c":-1,"weather_code":1}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  + weather_days {"date":"<today -1>","fetched_at":"<now -120 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  + weather_days {"date":"<today -1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"precipitation_mm":0.25,"temperature_min_c":-1,"weather_code":1}
+# the service refuses, or its answer makes no sense
+Weather returns {"failed":2,"fetched":0,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"0.0","longitude":"0.0","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"60.4","longitude":"0.1","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+Weather returns {"failed":1,"fetched":0,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"60.4","longitude":"0.1","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -120 min>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  - weather_days {"date":"<today -1>","fetched_at":"<now -2880 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  + weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":0,"longitude_tenths":0,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+  + weather_days {"date":"<today -1>","fetched_at":"<now -30 min>","final":false,"id":"<id>","latitude_tenths":1,"longitude_tenths":1,"temperature_max_c":1,"temperature_min_c":0,"weather_code":3}
+# no day in the answer, and one that leads somewhere else
+Weather returns {"failed":2,"fetched":0,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"0.0","longitude":"0.0","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"60.4","longitude":"0.1","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+# a slow answer, and then the next place
+Weather returns {"failed":1,"fetched":1,"places":3}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"0.0","longitude":"0.0","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  {"query":{"daily":"weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum","end_date":"<today +6>","latitude":"60.4","longitude":"0.1","start_date":"<today -1>","timezone":"auto"},"request":"GET api.open-meteo.com/v1/forecast"}
+  + weather_days {"date":"<today +1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.75,"temperature_max_c":63.4,"temperature_min_c":-2.9,"weather_code":3}
+  + weather_days {"date":"<today +2>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1,"temperature_max_c":64.4,"temperature_min_c":-3.9,"weather_code":4}
+  + weather_days {"date":"<today +3>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.25,"temperature_max_c":65.4,"temperature_min_c":-4.9,"weather_code":5}
+  + weather_days {"date":"<today +4>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.5,"temperature_max_c":66.4,"temperature_min_c":-5.9,"weather_code":6}
+  + weather_days {"date":"<today +5>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":1.75,"temperature_max_c":67.4,"temperature_min_c":-6.9,"weather_code":7}
+  + weather_days {"date":"<today +6>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":2,"temperature_max_c":68.4,"temperature_min_c":-7.9,"weather_code":8}
+  + weather_days {"date":"<today -1>","fetched_at":"<now>","final":true,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.25,"temperature_max_c":61.4,"temperature_min_c":-0.9,"weather_code":1}
+  + weather_days {"date":"<today>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"precipitation_mm":0.5,"temperature_max_c":62.4,"temperature_min_c":-1.9,"weather_code":2}
+# answers of the service
+WeatherStore returns [true,true,true,false,false]
+  + weather_days {"date":"<today +1>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"temperature_max_c":2.5,"temperature_min_c":-1,"weather_code":2}
+  + weather_days {"date":"<today +1>","fetched_at":"<now>","id":"<id>","latitude_tenths":-338,"longitude_tenths":-1,"right":true,"temperature_max_c":1.5,"temperature_min_c":-1,"weather_code":2}
+  + weather_days {"date":"<today -1>","fetched_at":"<now>","final":true,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"temperature_max_c":1.5,"temperature_min_c":-1,"weather_code":0}
+  + weather_days {"date":"<today>","fetched_at":"<now>","final":false,"id":"<id>","latitude_tenths":604,"longitude_tenths":1,"temperature_max_c":2.5,"temperature_min_c":-1,"weather_code":1}
+  + weather_days {"date":"<today>","fetched_at":"<now>","id":"<id>","latitude_tenths":-338,"longitude_tenths":-1,"right":true,"temperature_max_c":1.5,"temperature_min_c":-1,"weather_code":1}
