@@ -12,6 +12,8 @@ enum Problem {
     NoBook,
     /// The book is, and this read of it is not.
     NoRead,
+    /// So much is gone that the answers are rather wrong.
+    TooMuchGone,
 }
 impl From<()> for Problem {
     fn from(_: ()) -> Self {
@@ -20,14 +22,16 @@ impl From<()> for Problem {
 }
 /// From so many on it is more than a problem of single books.
 const REFUSALS: u64 = 5;
+/// So much may be gone in one sync. A push does not read the shelf before, so nothing else
+/// stops it when Hardcover says by mistake that nothing is there. What is left waits for the
+/// next sync.
+const GONE: usize = 5;
 
 #[derive(Default)]
 struct Budget {
     writes: u16,
     deletes: u16,
     bulk: u16,
-    /// Every book that was gone is there again.
-    added: bool,
 }
 fn response<'a>(v: &'a Value, key: &str, expected: Option<i32>) -> Result<&'a Value, Problem> {
     let r = &v[key];
@@ -101,7 +105,11 @@ impl Run<'_> {
             .is_none_or(|found| !found["canonical_id"].is_null()))
     }
     /// Forget that this is at Hardcover too. It is new there after that.
-    async fn unlink(&self, row: &Value, book: bool) -> Result<Value, ()> {
+    async fn unlink(&mut self, row: &Value, book: bool) -> Result<Value, Problem> {
+        if self.gone >= GONE {
+            return Err(Problem::TooMuchGone);
+        }
+        self.gone += 1;
         let kind = if book { "entry" } else { "session" };
         self.step("ack", json!({"kind":kind,"local":row["local"],"expected":row["remote"],"version":row["version"],"deleted":true}))
             .await?;
@@ -125,10 +133,12 @@ impl Run<'_> {
             Err(problem @ (Problem::NoBook | Problem::NoRead)) => problem,
             Err(problem) => return Err(problem),
         };
+        // It is there, and only does not show yet.
+        let entry = if book { &row["remote"] } else { &row["parent"] };
+        if matches!(gone, Problem::NoBook) && id(entry).is_some_and(|n| self.added.contains(&n)) {
+            return Err(Problem::Failed);
+        }
         if matches!(gone, Problem::NoBook) && !book && row["deleted"] != true {
-            if budget.added {
-                return Err(Problem::Failed);
-            }
             let found = self
                 .step("local", json!({"remote":row["parent"],"aliases":[]}))
                 .await?;
@@ -273,6 +283,9 @@ impl Run<'_> {
                 return Err(Problem::Refused);
             }
             self.sent[index] += 1;
+            if book && key.is_none() {
+                self.added.extend(id(&saved["id"]));
+            }
         }
         let n = id(&saved["id"]).ok_or(())?;
         let actual = if book {
@@ -334,7 +347,6 @@ impl Run<'_> {
         if !again.is_empty() {
             self.each(&json!(again), true, &mut budget, review).await?;
             let reads = self.step("outbox", json!({"kind":"session"})).await?;
-            budget.added = true;
             self.each(&reads, false, &mut budget, review).await?;
         }
         // The rest is sent before that, so that removals hold up nothing behind them.
@@ -365,9 +377,9 @@ impl Run<'_> {
                     self.refused[usize::from(!book)] += 1;
                     self.keep_refusal(row);
                 }
-                Err(_) => {
+                Err(problem) => {
                     self.failed += 1;
-                    if self.failed >= 5 {
+                    if self.failed >= 5 || matches!(problem, Problem::TooMuchGone) {
                         return Err(());
                     }
                 }
@@ -376,15 +388,16 @@ impl Run<'_> {
         Ok(again)
     }
     /// What Hardcover refused is tried again after a day, after another change of it here, or
-    /// when the person asks for a sync. Until then the history has it only once.
+    /// when the person asks for a sync, and never twice in one sync. Until then the history
+    /// has it only once.
     fn was_refused(&self, row: &Value) -> bool {
         let Some(last) = text(&row["local"]).and_then(|local| self.cursor["refused"].get(local))
         else {
             return false;
         };
+        let started = &self.grant["started"];
         last["version"] == row["version"]
-            && !self.asked
-            && within_a_day(&last["at"], &self.grant["started"])
+            && (last["at"] == *started || !self.asked && within_a_day(&last["at"], started))
     }
     fn keep_refusal(&mut self, row: &Value) {
         let Some(local) = text(&row["local"]) else {

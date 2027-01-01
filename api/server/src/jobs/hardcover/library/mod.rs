@@ -11,7 +11,7 @@ use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use state::*;
-use std::time::Duration;
+use std::{collections::HashSet, time::Duration};
 
 struct Run<'a> {
     db: &'a PgPool,
@@ -24,6 +24,10 @@ struct Run<'a> {
     failed: u64,
     /// Books and reads that Hardcover does not take.
     refused: [u64; 2],
+    /// The entries that this sync added to the shelf there.
+    added: HashSet<i32>,
+    /// How much was gone there, and is done or added again.
+    gone: usize,
     /// Whether the person asked for this sync.
     asked: bool,
     client: Session<'a>,
@@ -60,6 +64,8 @@ impl<'a> Run<'a> {
             full: false,
             failed: 0,
             refused: [0; 2],
+            added: HashSet::new(),
+            gone: 0,
             asked: false,
             changes: [[0; 3]; 2],
             requests: 0,
@@ -167,7 +173,8 @@ async fn sync(
     {
         tracing::warn!("Reading cover dispatch unavailable")
     }
-    if run.continuation && enabled() {
+    // Without a book that got there, the next push would only try the same ones again.
+    if run.continuation && run.sent[0] > 0 && enabled() {
         enqueue(q, user, 0).await?
     }
     result
