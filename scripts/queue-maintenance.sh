@@ -338,6 +338,18 @@ BEGIN
  ASSERT (SELECT access='refused' FROM public.spotify_playlist_reads WHERE playlist_id='z');
 END $verify$;
 SQL
+createdb -T postgres km_spotify_jobs
+psql -X -v ON_ERROR_STOP=1 -d km_spotify_jobs <<'SQL'
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
+ VALUES('spotify','Spotify','music','oauth',now(),now()) ON CONFLICT DO NOTHING;
+SQL
+for insights in on off; do
+ SPOTIFY_INSIGHTS=$insights SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
+  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  JOBS_OWNER_URL="${migration_url%/*}/km_spotify_jobs" \
+  JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_spotify_jobs" \
+  scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
+done
 createdb -T postgres km_strava
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'
 INSERT INTO public."user"(id,name,email,created_at,updated_at) VALUES('strava','Fixture','strava@example.invalid',now(),now());

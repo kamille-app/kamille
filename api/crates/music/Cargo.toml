@@ -28,5 +28,5 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 kamille-platform = { workspace = true, features = ["test-sessions"] }
-tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "test-util"] }
 tower = { workspace = true }
