@@ -50,6 +50,8 @@ enum Job {
     PollBeside,
     /// A sync that the person asked for.
     Drain,
+    /// The same on a server that has lost its encryption key.
+    DrainWithoutKey,
     Link,
 }
 
@@ -568,6 +570,12 @@ const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "a sync by hand without the encryption key",
+        setup: "",
+        jobs: &[(Job::DrainWithoutKey, ASKED), (Job::Drain, ASKED)],
+        answer: small,
+    },
+    Scenario {
         name: "nobody asked, or the account has no credentials",
         setup: "DELETE FROM integration_credentials",
         jobs: &[(Job::Drain, ""), (Job::Drain, ASKED), (Job::Link, "")],
@@ -786,6 +794,7 @@ impl Times {
     }
 }
 
+const KEY: &str = "INTEGRATIONS_KMS_KEY";
 fn key() -> Key {
     Key::load().unwrap()
 }
@@ -940,6 +949,14 @@ async fn play(
                 result
             }
             Job::Drain => kamille_music::drain(worker).await.map(Value::from),
+            Job::DrainWithoutKey => {
+                let key = env::var(KEY).unwrap();
+                // SAFETY: the test has one thread, and nothing else runs on it now.
+                unsafe { env::remove_var(KEY) };
+                let result = kamille_music::drain(worker).await.map(Value::from);
+                unsafe { env::set_var(KEY, key) };
+                result
+            }
             Job::Link => kamille_music::drain_link(worker).await.map(Value::from),
         };
         let mut asked = {
