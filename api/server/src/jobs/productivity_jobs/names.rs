@@ -58,10 +58,10 @@ impl Clock {
             .to_string()
     }
     pub(super) fn quarter(&self, text: &str) -> String {
-        let at = if text == "previous" {
-            self.previous
-        } else {
-            self.current
+        let at = match text {
+            "earlier" => self.earlier,
+            "previous" => self.previous,
+            _ => self.current,
         };
         format!("{}Q{}", at.year(), at.month0() / 3 + 1)
     }
@@ -173,7 +173,7 @@ impl Names {
             name.unwrap_or_else(|| found[0].to_owned())
         });
         let mut text = text.into_owned();
-        for name in ["previous", "current"] {
+        for name in ["earlier", "previous", "current"] {
             text = text.replace(&self.clock.quarter(name), &format!("<{name} quarter>"));
         }
         text

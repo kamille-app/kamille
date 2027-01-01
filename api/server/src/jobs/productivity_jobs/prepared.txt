@@ -12,4 +12,4 @@ SELECT public.kamille_worker_todoist($1,$2,$3)
 SELECT public.kamille_worker_todoist($1,'start',$2)
 SELECT public.kamille_worker_todoist_request()
 SELECT public.kamille_worker_todoist_targets()
-SELECT to_char($1::timestamptz AT TIME ZONE zone,'YYYY-MM-DD"T"HH24:MI:SS'),zone FROM (SELECT coalesce((SELECT name FROM pg_timezone_names WHERE name=$2),'UTC') AS zone) z
+SELECT to_char($1::timestamptz AT TIME ZONE $2,'YYYY-MM-DD"T"HH24:MI:SS')
