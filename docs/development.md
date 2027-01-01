@@ -133,9 +133,9 @@ It needs no migration.
   port unless you add `--random-port`.
 - **`api/parity/ci.sh` fails at the start.** It always uses ports 55432, 18080
   and 58085, so you cannot run it twice at the same time.
-- **`No module named 'tomllib'`.** `scripts/crate-layers.py` and `scripts/rust-notices.py`
-  need Python 3.11 or later. The `python3` that comes with macOS is older, so use
-  for example `python3.13`.
+- **`No module named 'tomllib'`.** `scripts/crate-layers.py`, `scripts/rust-notices.py`
+  and `scripts/outside.py` need Python 3.11 or later. The `python3` that comes with macOS
+  is older, so use for example `python3.13`.
 - **PostgreSQL 16 was not found.** Other versions do not work, because the test
   suites and the installation use 16.
 - **`cargo test` passes but a query is wrong.** The tests that need a database

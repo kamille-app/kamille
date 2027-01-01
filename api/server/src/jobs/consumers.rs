@@ -19,9 +19,6 @@ use std::{
 use tokio::{io::AsyncReadExt, net::TcpListener, time::Instant};
 use uuid::Uuid;
 
-// Calendar still asks for it in jobs/mod.rs.
-pub(super) use kamille_platform::outside::service;
-
 const MAIL: &str = "POST mail.invalid/messages";
 /// Takes the place of the sender of summaries, which stays off in this process.
 /// Only a clear answer is a delivery. After any other one nobody knows.

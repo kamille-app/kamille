@@ -6,13 +6,16 @@ gives the address, and only with the feature queue-rehearsal is it that of a sta
 
 - No crate has a rehearsal feature on by default or behind a feature with another name,
   and no dependency turns one on.
-- No Dockerfile, compose file or workflow names one, except the lints and tests of ci.yml.
+- No file names one that is not listed in TESTS, such as a Dockerfile or a build script.
+  In ci.yml only lints and tests may. Guides and #[cfg] in Rust may too. The settings of a
+  hosting platform are out of sight here: the crate refuses a release build with the feature.
 - Every address in the Rust sources is given to that function as outside::service(...), or is listed in DIRECT with the
   reason why not. An entry that nothing needs is an error.
 
 Needs Python 3.11+ (tomllib). Run --self-test to check the rules themselves.
 """
 
+import os
 from pathlib import Path
 import re
 import sys
@@ -25,9 +28,17 @@ import settings  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REHEARSAL = "rehearsal"
-# What builds or publishes the program.
-BUILDS = ["*ocker*", "*/*ocker*", "compose*", ".github/workflows/*", ".github/actions/**/*",
-          ".cargo/*", "api/.cargo/*"]
+WORKFLOW = ".github/workflows/ci.yml"
+# Files that may name a rehearsal feature, beside WORKFLOW.
+TESTS = {
+    "api/parity/ci.sh": "builds the program for the HTTP tests",
+    "scripts/outside.py": "this check",
+    "scripts/queue-maintenance.sh": "builds the tests of the jobs",
+    "scripts/settings.py": "its own test",
+    "web/scripts/queue-interop.ts": "builds the tests of the jobs",
+    "web/smoke/run.ts": "builds the program for the browser suite",
+}
+SKIPPED = {".git", "node_modules", "target"}
 ADDRESS = re.compile(r"https?://[^/\s]")
 GIVEN = re.compile(r"\boutside::service\(\s*$")
 
@@ -59,12 +70,9 @@ DIRECT = {
         "https://github.com/apps/{slug}/installations/new": OPENED, "https://github.com/{}/pull/{}": OPENED,
     },
     "server/src/home_media.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/identity/legacy_apple.rs": {
-        "https://appleid.apple.com/auth/revoke": "ends old sign-ins with Apple. No test reaches it",
-    },
     "server/src/jobs/calendar/client.rs": {
-        "https://www.googleapis.com/calendar/v3": "given to the service() of jobs/mod.rs",
-        "https://oauth2.googleapis.com/token": "given to the service() of jobs/mod.rs",
+        "https://www.googleapis.com/calendar/v3": "a constant, given to the function in configured()",
+        "https://oauth2.googleapis.com/token": "a constant, given to the function in configured()",
     },
     "server/src/jobs/calendar/connection.rs": {
         "https://www.googleapis.com/auth/calendar.calendarlist.readonly": SCOPE,
@@ -137,17 +145,34 @@ def check_features(api):
     return known, errors
 
 
-def check_builds(root, features):
+def check_builds(root, features, tests):
     named = re.compile("|".join(map(re.escape, [*features, "--all-features"])))
-    files = {path for pattern in BUILDS for path in root.glob(pattern) if path.is_file()}
-    for path in sorted(files):
-        text = re.sub(r"(?m)(?:^|\s)#.*$", "", path.read_text())
-        # A command may go on in the next line.
-        for line in text.replace("\\\n", " ").splitlines():
-            commands = re.findall(r"\bcargo\s+(\S+)", line)
-            tests = path.name == "ci.yml" and commands and {*commands} <= {"clippy", "test"}
-            if named.search(line) and not tests:
-                yield f"{path.relative_to(root)}: only a test may name a rehearsal feature: {line.strip()}"
+    needed = set()
+    for folder, folders, files in os.walk(root):
+        folders[:] = sorted({*folders} - SKIPPED)
+        for path in map(Path(folder).joinpath, sorted(files)):
+            file = path.relative_to(root).as_posix()
+            # Cargo runs build.rs. In other Rust files and guides it is only a word, and
+            # check_features reads Cargo.toml.
+            if path.name == "Cargo.toml" or path.suffix in (".md", ".rs") and path.name != "build.rs":
+                continue
+            if not path.is_file():
+                continue
+            text = path.read_text(errors="replace")
+            if not named.search(text):
+                continue
+            if file in tests:
+                needed.add(file)
+                continue
+            text = re.sub(r"(?m)(?:^|\s)#.*$", "", text)
+            # A command may go on in the next line.
+            for line in text.replace("\\\n", " ").splitlines():
+                commands = re.findall(r"\bcargo\s+(\S+)", line)
+                checks = file == WORKFLOW and commands and {*commands} <= {"clippy", "test"}
+                if named.search(line) and not checks:
+                    yield f"{file}: only a test may name a rehearsal feature: {line.strip()}"
+    for file in sorted({*tests} - needed):
+        yield f"scripts/outside.py: {file} no longer names a rehearsal feature. Remove it"
 
 
 def product(api):
@@ -180,11 +205,11 @@ def check_addresses(api, direct):
                 yield f"scripts/outside.py: {address} is no longer in api/{file}. Remove it"
 
 
-def check(root, direct):
+def check(root, direct, tests):
     features, errors = check_features(root / "api")
     if not features:
         errors.append("There is no rehearsal feature left. Remove this check")
-    return [*errors, *check_builds(root, features), *check_addresses(root / "api", direct)]
+    return [*errors, *check_builds(root, features, tests), *check_addresses(root / "api", direct)]
 
 
 def self_test():
@@ -199,7 +224,11 @@ def self_test():
         ".github/workflows/ci.yml": "  - name: Compose rehearsal\n"
         "  - run: cargo clippy --features queue-rehearsal\n",
         ".github/workflows/publish.yml": "  - run: docker build api\n",
+        "scripts/test.sh": "cargo build --features queue-rehearsal\n",
+        "docs/guide.md": "Run `cargo clippy --features queue-rehearsal`.\n",
+        "node_modules/a/build.sh": "cargo build --all-features\n",
     }
+    tests = {"scripts/test.sh": "a test"}
     direct = {"server/src/jobs/mod.rs": {"https://listed.test/": "a page"}}
     server, platform = "api/server/Cargo.toml", "api/crates/platform/Cargo.toml"
     source = "api/server/src/jobs/mod.rs"
@@ -219,6 +248,9 @@ def self_test():
         ("api/Dockerfile", "# not with queue-rehearsal", None),
         ("compose.yaml", "args: { FEATURES: queue-rehearsal }", "compose.yaml: only a test"),
         (".github/workflows/publish.yml", "  - run: cargo test --features queue-rehearsal", "publish.yml: only"),
+        ("deploy/railway.json", '{"buildCommand": "cargo build --features queue-rehearsal"}', "railway.json: only"),
+        ("api/server/build.rs", 'println!("cargo:rustc-cfg=feature=\\"queue-rehearsal\\"");', "build.rs: only"),
+        ("scripts/build.sh", "cargo build --all-features", "scripts/build.sh: only a test"),
         (".github/workflows/ci.yml", "  - run: cargo build --features queue-rehearsal", "ci.yml: only a test"),
         (".github/workflows/ci.yml", "  - run: cargo test && cargo build --features queue-rehearsal", "ci.yml"),
         (".github/workflows/ci.yml", "  - run: cargo test --features queue-rehearsal", None),
@@ -232,14 +264,17 @@ def self_test():
     ]
     for file, extra, expected in cases:
         with tempfile.TemporaryDirectory() as folder:
-            for name, text in good.items():
+            for name in {*good, file} - {None}:
                 path = Path(folder, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text + extra if name == file else text)
-            errors = check(Path(folder), direct)
-            stale = check(Path(folder), {**direct, source: {"https://gone.test/": "a page"}})
+                path.write_text(good.get(name, "") + (extra if name == file else ""))
+            errors = check(Path(folder), direct, tests)
+            stale = check(Path(folder), {**direct, source: {"https://gone.test/": "a page"}}, tests)
+            unnamed = check(Path(folder), direct, {**tests, "compose.yaml": "a test"})
         if expected is None and errors or expected and [expected in e for e in errors] != [True]:
             sys.exit(f"Self-test failed for {file} {extra!r}: {errors}")
+        if not any("no longer names" in error for error in unnamed) and file != "compose.yaml":
+            sys.exit("Self-test failed: a test that names nothing was accepted")
         if not any("no longer in" in error for error in stale):
             sys.exit("Self-test failed: an entry that nothing needs was accepted")
     print(f"{len(cases)} cases about outside services pass")
@@ -250,7 +285,7 @@ if __name__ == "__main__":
         self_test()
     elif sys.argv[1:]:
         sys.exit("Usage: scripts/outside.py [--self-test]")
-    elif problems := check(ROOT, DIRECT):
+    elif problems := check(ROOT, DIRECT, TESTS):
         sys.exit("\n".join(problems))
     else:
         print("Only a rehearsal build asks a stand-in")

@@ -227,6 +227,11 @@ async fn main() -> Result<(), &'static str> {
         .finish()
         .with(logged())
         .init();
+    #[cfg(feature = "queue-rehearsal")]
+    tracing::warn!(
+        "This is a rehearsal build. Connected services get nothing from it, their requests go to {}",
+        kamille_platform::outside::stand_in()
+    );
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
     // Nothing can send mail before this. Keep it ahead of the routes and workers.

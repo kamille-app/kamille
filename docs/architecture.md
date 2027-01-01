@@ -435,6 +435,12 @@ a new name.
    address itself. `python3 scripts/outside.py` fails when an address is written
    without it and is not on its list of exceptions.
 
+   To start the real program against a stand-in, build it with `queue-rehearsal` and set
+   `KAMILLE_REHEARSAL_STAND_IN` to the stand-in's address, such as `127.0.0.1:4000`. Only
+   an address of the same machine is accepted, and if a proxy is set too, `NO_PROXY` has
+   to list that address. Without the setting nothing answers. A build without the feature
+   does not know the setting, and a release build with the feature does not compile.
+
 The rehearsal compares the installed schedules with the registry. **Do not simply edit
 an existing schedule.** The API refuses to start if Redis has another definition under the
 same ID.
