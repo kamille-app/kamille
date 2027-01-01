@@ -16,25 +16,22 @@ use crate::{
     js_trim, not_found,
     pagination::{invalid, is_timestamp, page_value, param},
     parse_uuid,
+    public::Writer,
 };
 
-/// Installed only by the public app router when the native consumer owns linking.
+/// The app's reads of health get this only where the workers run. Fitness does not use it.
 #[derive(Clone)]
-pub(crate) struct NativeFitness(#[allow(dead_code)] pub(crate) PgPool);
+pub(crate) struct NativeFitness;
 
-pub(crate) async fn defer_link(
-    pool: &PgPool,
-    user: &str,
-    native: Option<&Extension<NativeFitness>>,
-) -> Result<bool, ApiError> {
-    if !needs_linking(pool, user).await.map_err(ApiError::mobile)? {
-        return Ok(false);
+/// Ask for the exercises that have no link yet, as the website does. A server that
+/// cannot save shows them without one.
+pub(crate) async fn link(pool: &PgPool, writer: &Writer, user: &str) -> Result<(), ApiError> {
+    if let Some(writer) = &writer.0
+        && needs_linking(pool, user).await.map_err(ApiError::mobile)?
+    {
+        crate::public::app_fitness::repair(writer, user).await;
     }
-    let Some(Extension(NativeFitness(_db))) = native else {
-        return Ok(true);
-    };
-    crate::public::app_fitness::repair(_db, user).await;
-    Ok(false)
+    Ok(())
 }
 
 const MISSING: &str = "Exercise not found.";
@@ -75,8 +72,8 @@ const EQUIPMENT: &[&str] = &[
 ];
 type Params = Vec<(String, String)>;
 
-// The existing GET may repair exercise links. Defer even if Hevy might still
-// be syncing so only Bun decides whether it is safe to touch those links.
+// True as well while Hevy may still be syncing. The worker decides whether it is
+// safe to touch those links.
 pub(crate) async fn needs_linking(pool: &PgPool, user: &str) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT EXISTS (
@@ -154,7 +151,7 @@ pub(crate) async fn history(
 }
 
 pub(crate) async fn detail(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
+    Extension(writer): Extension<Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -162,9 +159,7 @@ pub(crate) async fn detail(
     let Some(id) = parse_uuid(&raw) else {
         return Ok(not_found(MISSING));
     };
-    if crate::exercise_reads::defer_link(&pool, &user.id, native.as_ref()).await? {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    link(&pool, &writer, &user.id).await?;
     let row = sqlx::query_as::<_, (String, Value)>(
         "SELECT name, jsonb_build_object(
             'id', id, 'name', name, 'source', source, 'trackingType', tracking_type,
@@ -425,7 +420,7 @@ pub(crate) async fn web_search(
 }
 
 pub(crate) async fn mobile_list(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
+    Extension(writer): Extension<Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Params>,
@@ -461,9 +456,7 @@ pub(crate) async fn mobile_list(
     let Some(limit) = limit.filter(|_| issues.is_empty()) else {
         return Ok(invalid(issues));
     };
-    if crate::exercise_reads::defer_link(&pool, &user.id, native.as_ref()).await? {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
+    link(&pool, &writer, &user.id).await?;
     let query = Search {
         text,
         muscle,

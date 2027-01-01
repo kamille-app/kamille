@@ -126,7 +126,7 @@ async fn find(pool: &PgPool, viewer: &str, query: &str) -> Result<Vec<Hit>, sqlx
              ) AS score FROM candidates
            ), page AS (
              SELECT * FROM scored WHERE score >= 0.3
-              ORDER BY score DESC, length(un), un LIMIT 8
+              ORDER BY score DESC, length(un), un, user_id LIMIT 8
            )
            SELECT p.user_id, p.username, coalesce(nullif(p.display_name, ''), p.username) AS display_name,
                   CASE WHEN s.profile_visibility = 'public' THEN 'public' ELSE 'private' END AS visibility,
@@ -140,7 +140,7 @@ async fn find(pool: &PgPool, viewer: &str, query: &str) -> Result<Vec<Hit>, sqlx
                                        AND r.direction = 'sent') THEN 'requested'
                        ELSE 'none' END AS relationship
              FROM page p LEFT JOIN public.user_social_settings s ON s.user_id = p.user_id
-            ORDER BY p.score DESC, length(p.un), p.un"#,
+            ORDER BY p.score DESC, length(p.un), p.un, p.user_id"#,
     )
     .bind(viewer)
     .bind(query)

@@ -446,13 +446,7 @@ fn missing_detail() -> Response {
     )
 }
 
-/// With `DIRECT` off, a workout in an older shape is a 204,
-/// which an installation without `KAMILLE_RUST_JOBS` answers with a 503.
-async fn read<const DIRECT: bool>(
-    pool: &PgPool,
-    user: &str,
-    request: Request,
-) -> Result<Response, ApiError> {
+async fn read(pool: &PgPool, user: &str, request: Request) -> Result<Response, ApiError> {
     let failed = |error| match request {
         Request::Mobile => ApiError::mobile(error),
         _ => ApiError::database(error, "Failed to load live workout"),
@@ -478,39 +472,26 @@ async fn read<const DIRECT: bool>(
     let Some(mut row) = row else {
         return Ok(request.missing());
     };
-    // Saved notes are capped at write time. Legacy longer notes need the
-    // grapheme-aware Intl.Segmenter used by cutText in Bun.
-    if row
-        .notes
-        .as_ref()
-        .is_some_and(|s| s.encode_utf16().count() > 4000)
-    {
-        if !DIRECT {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        }
-        if let Some(notes) = &mut row.notes {
-            let mut len = 0;
-            notes.retain(|ch| {
-                len += ch.len_utf16();
-                len <= 4000
-            });
-        }
+    // Notes are limited when they are saved. Older ones can be longer.
+    if let Some(notes) = &mut row.notes {
+        let mut len = 0;
+        notes.retain(|ch| {
+            len += ch.len_utf16();
+            len <= 4000
+        });
     }
     let Some(doc) = document(std::mem::take(&mut row.document)) else {
-        if DIRECT && matches!(request, Request::Mobile) {
+        if matches!(request, Request::Mobile) {
             return Ok((
                 StatusCode::CONFLICT,
                 Json(json!({"error":{"code":"conflict","message":"Could not load this workout."}})),
             )
                 .into_response());
         }
-        if DIRECT {
-            return Err(ApiError::Web(
-                StatusCode::CONFLICT,
-                "Could not load this workout",
-            ));
-        }
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        return Err(ApiError::Web(
+            StatusCode::CONFLICT,
+            "Could not load this workout",
+        ));
     };
     let history = history(pool, user, &doc).await.map_err(failed)?;
     let empty = History::default();
@@ -598,7 +579,7 @@ pub(crate) async fn current(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    read::<true>(&pool, &user.id, Request::Current).await
+    read(&pool, &user.id, Request::Current).await
 }
 
 pub(crate) async fn detail(
@@ -609,18 +590,14 @@ pub(crate) async fn detail(
     let Some(id) = exercise_id(&raw) else {
         return Ok(missing_detail());
     };
-    read::<true>(&pool, &user.id, Request::Detail(id)).await
+    read(&pool, &user.id, Request::Detail(id)).await
 }
 
 pub(crate) async fn mobile(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
-    if native.is_some() {
-        return read::<true>(&pool, &user.id, Request::Mobile).await;
-    }
-    read::<false>(&pool, &user.id, Request::Mobile).await
+    read(&pool, &user.id, Request::Mobile).await
 }
 
 #[cfg(test)]
