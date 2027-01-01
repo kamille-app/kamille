@@ -1,6 +1,6 @@
 //! App fitness, health and training. Reads use the same scoped queries as
-//! the website. A read that only the workers can complete is a 204, and the app gets
-//! a 503 for it here.
+//! the website. A health read that only the workers can complete is a 204, and
+//! the app gets a 503 for it here.
 use super::{Contract, Repeat, Writer, effects::AppInput, input::invalid};
 use crate::{User, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
@@ -91,20 +91,15 @@ fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
 }
 
-/// The reads that can answer 204 or need `NativeFitness`.
+/// The reads of health that answer 204 without `NativeFitness`.
 fn completes(path: &str) -> bool {
     matches!(
         path,
-        "/api/v1/training-week"
-            | "/api/v1/health/days"
+        "/api/v1/health/days"
             | "/api/v1/health/days/{date}"
             | "/api/v1/health/statistics"
             | "/api/v1/fitness/body-check-ins"
             | "/api/v1/fitness/body-check-ins/{id}"
-            | "/api/v1/fitness/exercises"
-            | "/api/v1/fitness/exercises/{id}"
-            | "/api/v1/fitness/live-workout"
-            | "/api/v1/fitness/records"
     )
 }
 
@@ -118,11 +113,11 @@ async fn complete_read(
         return next.run(req).await;
     }
     if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        let Some(db) = writer.0 else {
+        if writer.0.is_none() {
             return unavailable();
-        };
+        }
         req.extensions_mut()
-            .insert(crate::exercise_reads::NativeFitness(db));
+            .insert(crate::exercise_reads::NativeFitness);
         return next.run(req).await;
     }
     let response = next.run(req).await;
