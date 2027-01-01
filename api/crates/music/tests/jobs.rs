@@ -18,8 +18,7 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap},
     env,
-    net::SocketAddr,
-    sync::{Arc, LazyLock, Mutex, OnceLock},
+    sync::{Arc, LazyLock, Mutex},
 };
 
 const ACCOUNT: &str = "a0000000-0000-4000-8000-000000000001";
@@ -785,12 +784,6 @@ async fn play(
     lines
 }
 
-static STAND_IN: OnceLock<SocketAddr> = OnceLock::new();
-fn address(service: &'static str) -> &'static str {
-    let rest = service.strip_prefix("https://").unwrap();
-    String::leak(format!("http://{}/{rest}", STAND_IN.get().unwrap()))
-}
-
 #[tokio::test]
 #[ignore = "needs the database of scripts/queue-maintenance.sh"]
 async fn spotify_sync_answers() {
@@ -807,8 +800,7 @@ async fn spotify_sync_answers() {
     let owner = connect("JOBS_OWNER_URL").await;
     let worker = connect("JOBS_WORKER_URL").await;
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    STAND_IN.set(listener.local_addr().unwrap()).unwrap();
-    kamille_music::REHEARSAL.set(address).unwrap();
+    kamille_platform::outside::stand_in_at(listener.local_addr().unwrap());
     let service = Service::default();
     let app = Router::new().fallback(spotify).with_state(service.clone());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
