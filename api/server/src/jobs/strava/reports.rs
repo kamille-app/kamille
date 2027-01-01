@@ -2,10 +2,8 @@
 //! directly and condition any write on the exact report and token generation.
 use super::*;
 use crate::identity::Delivery;
-use std::{
-    sync::atomic::{AtomicBool, Ordering::Relaxed},
-    time::Instant,
-};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use tokio::time::Instant;
 
 /// No other check begins after this time, because every scheduled job waits for this one. While
 /// the database fails, the last check can take 99 seconds more: a save must not be cut off. The
@@ -150,13 +148,24 @@ pub(super) async fn check(db: &PgPool, api: &Provider) -> Result<()> {
     let ids: Vec<Uuid> = sqlx::query_scalar("SELECT * FROM public.kamille_worker_strava_reports()")
         .fetch_all(db)
         .await?;
+    pass(ids, |id| async move {
+        probe(db, api, id, &mut Saves::of(id)).await
+    })
+    .await;
+    Ok(())
+}
+/// Checks one after the other, for as long as there is time and they work.
+async fn pass<F>(ids: Vec<Uuid>, mut check: impl FnMut(Uuid) -> F)
+where
+    F: Future<Output = Result<()>>,
+{
     let mut errors = 0;
     let begin = Instant::now();
     for id in ids {
         if !quota::room(80) || errors >= 3 || begin.elapsed() >= PASS {
             break;
         }
-        match probe(db, api, id, &mut Saves::of(id)).await {
+        match check(id).await {
             Ok(()) => errors = 0,
             Err(Error::Rate) => break,
             Err(_) => {
@@ -165,7 +174,6 @@ pub(super) async fn check(db: &PgPool, api: &Provider) -> Result<()> {
             }
         }
     }
-    Ok(())
 }
 #[test]
 fn only_invalid_athlete_access_proves_revocation() {
@@ -178,4 +186,35 @@ fn only_invalid_athlete_access_proves_revocation() {
     ] {
         assert!(!ended(&body));
     }
+}
+/// Each check takes so many seconds and ends like this. Gives how many began, and how many
+/// seconds the pass took.
+#[cfg(test)]
+async fn passed(checks: &[(u64, Result<()>)]) -> (usize, u64) {
+    let (begin, mut began) = (Instant::now(), 0);
+    let ids = vec![Uuid::nil(); checks.len()];
+    let check = |_| {
+        let (seconds, result) = checks[began];
+        began += 1;
+        async move {
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            result
+        }
+    };
+    pass(ids, check).await;
+    (began, begin.elapsed().as_secs())
+}
+#[tokio::test(start_paused = true)]
+async fn a_pass_begins_no_check_after_its_time() {
+    assert_eq!(passed(&[(0, Ok(())); 80]).await, (80, 0));
+    assert_eq!(passed(&[(10, Ok(())); 5]).await, (3, 30));
+    // What has begun is not cut off.
+    assert_eq!(passed(&[(99, Err(Error::Failed)); 2]).await, (1, 99));
+}
+#[tokio::test(start_paused = true)]
+async fn a_pass_ends_after_three_errors_in_a_row() {
+    let (works, fails) = ((0, Ok(())), (0, Err(Error::Failed)));
+    assert_eq!(passed(&[fails; 5]).await.0, 3);
+    assert_eq!(passed(&[fails, fails, works, fails, fails]).await.0, 5);
+    assert_eq!(passed(&[works, (0, Err(Error::Rate)), works]).await.0, 2);
 }
