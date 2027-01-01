@@ -1815,6 +1815,19 @@ Poll returns {"checked":1,"failed":1}
   integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify sync failed","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   integration_sync_runs {"change_count":0,"created_at":"<start ~+0 min>","error":"Spotify sync failed","failed_count":0,"finished_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","stats":{"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<start ~+0 min>"}
   app_problems as before
+# a sync by hand without the encryption key
+DrainWithoutKey returns "failed"
+  integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start +0 min>"}
+  integration_credentials {"access_token":"first","created_at":"<start +0 min>","expires_at":"<start +60 min>","id":"<id>","kind":"oauth","refresh_token":"old","updated_at":"<start +0 min>"}
+  integration_sync_state {"created_at":"<start +0 min>","id":"<id>","mode":"polling","updated_at":"<start +0 min>"}
+  integration_sync_runs {"created_at":"<start ~+0 min>","id":"<id>","started_at":"<start ~+0 min>","status":"running","trigger":"manual","updated_at":"<start ~+0 min>"}
+  spotify_feed_settings {"enabled_at":"<start -1440 min>"}
+Drain returns true
+  integration_accounts as before
+  integration_credentials as before
+  integration_sync_state as before
+  integration_sync_runs as before
+  spotify_feed_settings as before
 # nobody asked, or the account has no credentials
 Drain returns false
   integration_accounts {"created_at":"<start +0 min>","external_account_id":"me","id":"<id>","provider_slug":"spotify","scopes":["user-library-read"],"settings":{},"status":"connected","updated_at":"<start +0 min>"}
