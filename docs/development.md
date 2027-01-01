@@ -72,7 +72,7 @@ afterwards. The times are from CI, without building the dependencies.
 | --- | --- | --- |
 | Rust format and lints | `cargo fmt --manifest-path api/Cargo.toml --all --check`<br>`cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings`<br>`cargo clippy --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal --all-targets -- -D warnings` | 1 min |
 | Crate layers | `python3 scripts/crate-layers.py` | 1 s |
-| What is left to move to the crates, for [moving a feature](architecture.md#what-is-left-to-move) | `python3 scripts/features.py` | 1 s |
+| What is left to move to the crates, for [moving a feature](architecture.md#what-is-left-to-move) | `python3 scripts/features.py`<br>With `--check` it compares the table in the guide with the code, but not the lines of tests. | 1 s |
 | Addresses of outside services | `python3 scripts/outside.py` | 1 s |
 | Rust tests without a database | `cargo test --locked --manifest-path api/Cargo.toml --workspace` | 1.5 min |
 | Account tool | `cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | 5 s |

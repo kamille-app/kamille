@@ -1,3 +1,4 @@
+pub(super) mod connection;
 mod old;
 mod pull;
 mod push;

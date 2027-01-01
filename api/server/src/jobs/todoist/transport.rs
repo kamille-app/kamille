@@ -1,6 +1,6 @@
 //! A sync always belongs to the credential and external account it started
 //! with. No database connection or lock is held during network I/O.
-use super::super::library_connection::{bounded, client, todoist_tokens};
+use super::connection::{bounded, client, tokens};
 use super::*;
 use crate::{
     integration_key::Key,
@@ -130,7 +130,7 @@ impl Run<'_> {
             }
             return Err(());
         }
-        let mut save = todoist_tokens(&key, &body).ok_or(())?;
+        let mut save = tokens(&key, &body).ok_or(())?;
         // Another process sent this refresh token too and received the next one.
         // Use what it saves, never the old one again.
         if save["refresh"].is_null() {

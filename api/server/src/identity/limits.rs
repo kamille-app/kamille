@@ -245,6 +245,13 @@ impl Identity {
         Ok(false)
     }
 
+    pub(super) fn window_key(&self, bucket: &str, network: &str) -> String {
+        format!(
+            "auth-ip:{}",
+            count_key(&self.secret, "ip", &[bucket, network])
+        )
+    }
+
     // Counts one request in a fixed window, up to a maximum.
     async fn window(
         &self,
@@ -253,10 +260,7 @@ impl Identity {
         max: i32,
         seconds: i32,
     ) -> Result<bool, CheckError> {
-        let id = format!(
-            "auth-ip:{}",
-            count_key(&self.secret, "ip", &[bucket, network])
-        );
+        let id = self.window_key(bucket, network);
         let ok:Option<i32>=sqlx::query_scalar("INSERT INTO public.verification AS v(id,identifier,value,created_at,updated_at,expires_at)
            VALUES($1,'auth-ip','1',timezone('utc',now()),timezone('utc',now()),timezone('utc',now())+$3::integer*interval '1 second')
            ON CONFLICT (id) DO UPDATE SET updated_at=excluded.updated_at,
