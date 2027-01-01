@@ -11,22 +11,13 @@ use crate::{
         worker,
     },
 };
-use kamille_platform::integration_key::Key;
+use kamille_platform::{integration_key::Key, jobs::tokens};
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
 use tokio::time::Instant;
 use uuid::Uuid;
-
-/// How long the save of renewed tokens is tried again. The jobs share two connections to the
-/// database, and another job can keep each of them for 15 seconds.
-const SAVING: Duration = Duration::from_secs(if cfg!(feature = "queue-rehearsal") {
-    // The stored test has a save that never works, and should not take a minute longer.
-    9
-} else {
-    45
-});
 
 pub(super) struct Run<'a, S> {
     spotify: &'a S,
@@ -69,14 +60,15 @@ impl<'a, S: Spotify> Run<'a, S> {
     }
     /// Tells the database something, for as long as this run is the current one.
     pub(super) async fn step<T: DeserializeOwned>(&self, op: &str, data: Value) -> Result<T> {
-        self.try_step(op, data).await?.ok_or(Error::Unavailable)
+        worker::call(self.db, self.account, op, self.packet(data))
+            .await?
+            .ok_or(Error::Unavailable)
     }
-    /// Tells a step that failed from one that came too late, which is None.
-    async fn try_step<T: DeserializeOwned>(&self, op: &str, mut data: Value) -> Result<Option<T>> {
+    fn packet(&self, mut data: Value) -> Value {
         data["run"] = json!(self.start.run);
         data["credential"] = json!(self.start.credential);
         data["days"] = json!(self.days);
-        worker::call(self.db, self.account, op, data).await
+        data
     }
     /// The same when the answer does not matter.
     pub(super) async fn tell(&self, op: &str, data: Value) -> Result<()> {
@@ -99,36 +91,13 @@ impl<'a, S: Spotify> Run<'a, S> {
             .ok_or(Error::Unavailable)?
             .to_owned())
     }
-    /// Saves renewed tokens, and tries again while the database gives errors. Spotify may end a
-    /// refresh token when it gives a new one. Then the person would have to connect again if
-    /// the new one got lost.
+    /// Saves renewed tokens, and waits for a busy database.
     async fn save(&self, tokens: Value) -> Result<()> {
-        let end = Instant::now() + SAVING;
-        loop {
-            match self.try_save(&tokens).await {
-                Ok(true) => return Ok(()),
-                // Trying again would not help.
-                Ok(false) => return Err(Error::Unavailable),
-                Err(_) if Instant::now() < end => {
-                    tokio::time::sleep(Duration::from_secs(1)).await;
-                }
-                Err(error) => {
-                    tracing::warn!("Spotify sent a new token but it could not be saved");
-                    return Err(error);
-                }
-            }
-        }
-    }
-    /// Whether the tokens are saved. They are not when another process has renewed them, or
-    /// when the run has lost its turn.
-    async fn try_save(&self, tokens: &Value) -> Result<bool> {
-        let saved: Option<IgnoredAny> = self.try_step("renew", tokens.clone()).await?;
-        if saved.is_some() {
-            return Ok(true);
-        }
-        // An earlier try may have saved them, and only its answer got lost.
-        let stored: Option<Tokens> = self.try_step("read", json!({})).await?;
-        Ok(stored.is_some_and(|stored| stored.iv.as_deref() == tokens["iv"].as_str()))
+        let (db, account, tokens) = (self.db.clone(), self.account, self.packet(tokens));
+        let save = move || worker::renew(db.clone(), account, tokens.clone());
+        // Without an error, trying again would not help.
+        let saved = tokens::save("Spotify", save).await?;
+        saved.then_some(()).ok_or(Error::Unavailable)
     }
     /// Asks Spotify for something. Once the time of the run counts, a scheduled one leaves
     /// room between two requests.
@@ -208,13 +177,6 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(100)).await;
             Ok(json!(access))
         }
-    }
-
-    /// The rehearsal has a shorter time. This is the one that counts.
-    #[cfg(not(feature = "queue-rehearsal"))]
-    #[test]
-    fn new_tokens_get_time_to_be_saved() {
-        assert_eq!(SAVING, Duration::from_secs(45));
     }
 
     #[tokio::test(start_paused = true)]

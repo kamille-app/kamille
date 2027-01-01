@@ -6,6 +6,8 @@ use std::{env, time::Duration};
 use tokio::time::timeout;
 use uuid::Uuid;
 
+pub mod tokens;
+
 /// Delete old rows by one of the rules in `kamille_worker_prune`, in at most
 /// `limit` batches. A batch with fewer than `batch` rows is the last one.
 pub async fn prune(db: &PgPool, rule: &str, batch: i64, limit: usize) -> Result<i64, sqlx::Error> {
