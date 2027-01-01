@@ -352,8 +352,10 @@ A change works the same way. If one change touches the data of two features, one
 makes it, and the feature of the route owns that function.
 
 `crate-layers.py` fails if two crates name the same table, view or function and not exactly
-one of them does so without an exception. So two moves can each pass and fail together. The
-second one to merge then adds the exception. The check reads only the text of the SQL in
+one of them does so without an exception. Expect such exceptions: about 40 names are used by
+two or more features, most of them by the feed and the statistics. An exception that is not
+needed yet fails too, so the second of two moves can only add it after the first is on `main`.
+The check reads only the text of the SQL in
 `src`, not what an SQL function does inside, and it leaves out the tests in modules named
 `database` and `rehearsal`.
 
@@ -392,8 +394,10 @@ nothing checks it, this guide says so.
 
 **Lists that every feature shares are grouped by feature**, with the name of the feature or an
 empty line between two groups. Add and remove only inside your group and keep the names, even
-over an empty group. Git then merges two features that change the same list. In a JSON list
-add anywhere but at the very end, because the last line has no comma.
+over an empty group. Git then merges two features that change the same list. Where a name
+comes back later in a list, it keeps its neighbors apart. `registry.json` can have no names:
+add after the first job of your feature. A feature without a job starts a group above that of
+the next one, or above productivity for identity, with an empty line on both sides.
 
 ### A route
 
@@ -463,8 +467,9 @@ a new name.
 4. Add it to the list of jobs at the end of
    [schedules.rs](../api/server/src/jobs/schedules.rs), at the same place as in the registry.
    `cargo test` fails without it.
-5. Describe it in [background jobs](rust-jobs.md) and give it a turn in
-   [consumers.rs](../api/server/src/jobs/consumers.rs). That part of the
+5. Describe it in [background jobs](rust-jobs.md), in the entry of its feature, and give it a
+   turn in [consumers.rs](../api/server/src/jobs/consumers.rs), below the name of the feature
+   in `others` or in a function of its own. That part of the
    [queue rehearsal](../scripts/queue-maintenance.sh) runs every job on the list and
    fails when one has no handler or did not run. An outside service has a local stand-in
    there: wrap its address in `service`. A feature crate has its own
@@ -635,8 +640,9 @@ error that is not in the `enum` goes up whole, so that a busy database stays one
   expired since.
 - **Lost errors.** `unwrap_or` on a result hides a failure from the log too. Convert it to an
   `ApiError` first, which logs it.
-- **Two moves at once.** Each can pass alone and fail together, for example because both name one
-  table. Merge `main` and run the checks again before you merge.
+- **Two moves at once.** Git merges them without a conflict, and the result can still fail: both
+  name one table, or each removed one of the last two uses of an import. **Before you merge a
+  move, merge `main` into it and run all checks again**, also if GitHub shows no conflict.
 - **Two builds.** Some tests exist only with `queue-rehearsal`. Run both Clippy commands from
   [CI](../.github/workflows/ci.yml).
 - **Tests that notice nothing.** Before you trust a new test, break the code on purpose: drop a
