@@ -82,6 +82,12 @@ async fn finish_moves(
     Ok((moved, failed))
 }
 
+/// The job without its queue, for the rehearsal of the website's photos.
+#[cfg(feature = "queue-rehearsal")]
+#[expect(clippy::result_unit_err, reason = "as every job")]
+pub async fn rehearse(db: &PgPool, store: &impl Store) -> Result<Value, ()> {
+    run(db, store).await
+}
 pub(super) async fn run(db: &PgPool, store: &impl Store) -> Result<Value, ()> {
     let bucket = store.bucket().filter(|b| !b.is_empty()).ok_or(())?;
     let (moved, not_moved) = finish_moves(db, store, &bucket).await.map_err(|_| ())?;
