@@ -715,6 +715,13 @@ The poll
   + integration_sync_runs <run 1> {"account_id":"<account of me>","error":"Reconnected","finished_at":"<now>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
   + kamille_api_provider_jobs <ticket 1> {"claimed":true,"operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
   problems so far {"hardcover-poll":1}
+# other keys during a sync that goes on, which nobody does today
+The poll
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  + integration_credentials <keys of account of me again> {"access_token_enc":"me-access","account_id":"<account of me>","expires_at":"<now +60 min>","kind":"oauth","refresh_token_enc":"me-refresh","updated_at":"2026-01-01T00:00:00"}
+  - integration_credentials <keys of account of me>
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
 # a person who disconnects during a sync
 The poll
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access

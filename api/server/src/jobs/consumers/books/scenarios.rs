@@ -517,6 +517,16 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
+        name: "other keys during a sync that goes on, which nobody does today",
+        setup: "",
+        steps: &[(Poll, "")],
+        shelf: one,
+        other: |ask| {
+            let other = "UPDATE integration_credentials SET id=gen_random_uuid()";
+            Some(Meanwhile(other, library(ask, one(0))))
+        },
+    },
+    Scenario {
         name: "a person who disconnects during a sync",
         setup: "",
         steps: &[(Poll, "")],
