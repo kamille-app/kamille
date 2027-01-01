@@ -1,8 +1,9 @@
 //! What a request of the app sends. Its receipt covers the original bytes.
-use super::{
-    AppSession, Contract,
-    input::{invalid, storable},
+use super::{invalid, storable};
+use crate::{
+    contract::Contract,
     lane::{self, Turn},
+    request::AppSession,
 };
 use axum::{
     body::to_bytes,
@@ -10,12 +11,13 @@ use axum::{
     http::{StatusCode, header},
     response::Response,
 };
+use kamille_shared::ids::parse_uuid;
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 #[derive(Clone)]
-pub(super) struct AppInput<const KEY: bool, const BODY: bool> {
+pub struct AppInput<const KEY: bool, const BODY: bool> {
     pub fields: Map<String, Value>,
     pub receipt: Option<(Uuid, String)>,
     pub query: String,
@@ -38,7 +40,7 @@ impl<S: Send + Sync, const KEY: bool, const BODY: bool> FromRequest<S> for AppIn
         let key = if KEY {
             Some(
                 single("idempotency-key")
-                    .and_then(crate::parse_uuid)
+                    .and_then(parse_uuid)
                     .ok_or_else(|| {
                         invalid(
                             true,

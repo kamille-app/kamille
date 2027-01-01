@@ -319,7 +319,7 @@ pub(super) async fn run(db: &PgPool, q: &bullmq::Queue, data: &Value) -> bullmq:
     let mut work = Export {
         db,
         client: &client,
-        base: "https://api.hevyapp.com",
+        base: super::service("https://api.hevyapp.com"),
         activity,
         ticket: Uuid::new_v4(),
         row: json!({"user":actor}),

@@ -63,10 +63,7 @@ impl Client {
                 .layer(Extension(Writer(Some(db("km_imports_writer").await))))
                 .layer(Extension(Catalogue::rehearsal(db("km_imports_jobs").await)))
                 .layer(Extension(User { id: user.into() }))
-                .layer(Extension(AppSession {
-                    id: "synthetic".into(),
-                    signed_in_at: 1,
-                }))
+                .layer(Extension(AppSession::for_tests()))
                 .with_state(reader),
         )
     }
@@ -532,7 +529,11 @@ async fn web_films(web: &Client) -> String {
     );
 
     // A finished import of films can't be deleted, one of books can.
-    web.ask(&format!("DELETE {path}"), Value::Null, 400).await;
+    let kept = web.ask(&format!("DELETE {path}"), Value::Null, 409).await;
+    assert_eq!(
+        kept["error"],
+        "This import is finished, so it can't be removed."
+    );
     let shelf_now = web.get(shelf).await;
     let entries = &shelf_now["entries"];
     assert_eq!(entries.as_array().unwrap().len(), 3);

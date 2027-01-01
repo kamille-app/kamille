@@ -332,9 +332,14 @@ async fn operator_roles_and_features() {
     // Administrators. Repeating a command is safe and says so.
     assert_eq!(run(&["admins", "list"], true), empty);
     let added = run(&["admins", "add", "Person@Example.test"], true);
-    assert_eq!(added, "Account is now an administrator.\n");
+    // The account as it is stored, not as it was typed.
+    let person = format!("Test Person <{EMAIL}>");
+    assert_eq!(added, format!("{person} is now an administrator.\n"));
     let again = run(&["admins", "add", EMAIL], true);
-    assert!(again.ends_with("Nothing changed.\n"));
+    assert_eq!(
+        again,
+        format!("{person} was already an administrator. Nothing changed.\n")
+    );
     assert_eq!(
         run(&["admins", "list"], true),
         format!("{empty}{EMAIL}\tperson\tenabled\n")
@@ -385,6 +390,32 @@ async fn operator_roles_and_features() {
     .unwrap();
     assert_eq!(enabled, ["person"]);
     let disable = ["features", "disable", EMAIL, "google_calendar"];
+    let anyway = [&disable[..], &["--connected"]].concat();
+    // A connected calendar keeps it on, also one that has to be renewed.
+    for state in ["connected", "error"] {
+        sqlx::query(
+            r#"INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
+               SELECT id,'google-calendar',$1,now(),now() FROM public."user" WHERE username='person'
+               ON CONFLICT(user_id,provider_slug) DO UPDATE SET status=excluded.status"#,
+        )
+        .bind(state)
+        .execute(&owner)
+        .await
+        .unwrap();
+        run(&on, true);
+        assert!(run(&disable, false).contains("--connected"));
+        assert_eq!(status(EMAIL)[1], "google_calendar on");
+        // Another person's calendar does not matter.
+        run(&["features", "enable", other, "google_calendar"], true);
+        run(&["features", "disable", other, "google_calendar"], true);
+        assert!(run(&anyway, true).contains("google_calendar is now off"));
+        assert!(run(&disable, true).ends_with("Nothing changed.\n"));
+    }
+    sqlx::query("UPDATE public.integration_accounts SET status='revoked'")
+        .execute(&owner)
+        .await
+        .unwrap();
+    run(&on, true);
     assert!(run(&disable, true).contains("google_calendar is now off"));
     assert!(run(&disable, true).ends_with("Nothing changed.\n"));
     assert_eq!(status(EMAIL), off);

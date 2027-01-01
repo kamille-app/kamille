@@ -2,6 +2,7 @@
 # Disposable cluster only. Ignore existing DATABASE_URL, PG* and REDIS_URL.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/wait-ready.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -22,7 +23,7 @@ PGPORT=$(bun --no-env-file -e 'const s=Bun.listen({hostname:"127.0.0.1",port:0,s
 export PGPORT
 bun --no-env-file -e 'console.log(crypto.randomUUID())' > "$dir/password"
 initdb -D "$dir/db" -U postgres --pwfile="$dir/password" --auth-local=trust --auth-host=scram-sha-256 -E UTF8 --no-locale >/dev/null
-pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -k $dir -p $PGPORT" -w start
+pg_ctl -D "$dir/db" -l "$dir/log" -o "-h 127.0.0.1 -k $dir -p $PGPORT" -w start || { tail -n 20 "$dir/log" >&2; exit 1; }
 migration_url="postgres://postgres:$(cat "$dir/password")@127.0.0.1:$PGPORT/postgres"
 cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
 migrator="$PWD/api/target/debug/kamille-migrate"
@@ -227,10 +228,8 @@ SQL
   redis-server "$dir/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir" --save '' --appendonly no > "$dir/redis.log" 2>&1 &
   redis=$!
   trap 'kill "$redis" 2>/dev/null || true' EXIT
-  for _ in {1..50}; do
-    [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]] && break
-    sleep .1
-  done
+  redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+  wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
   env -i PATH="$PATH" HOME="$HOME" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
     KM_IMPORTS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_imports" \
@@ -376,6 +375,8 @@ END $verify$;
 SQL
 createdb -T postgres km_github
 psql -X -v ON_ERROR_STOP=1 -d km_github -f api/parity/github-roundtrip.sql
+createdb -T postgres km_consumers
+psql -X -v ON_ERROR_STOP=1 -d km_consumers -f api/parity/consumers.sql
 createdb -T postgres km_hevy
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-export.sql
 psql -X -v ON_ERROR_STOP=1 -d km_hevy -f api/parity/hevy-import.sql

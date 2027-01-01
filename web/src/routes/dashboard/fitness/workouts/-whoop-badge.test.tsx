@@ -53,7 +53,7 @@ const Page = Route.options.component as ComponentType & {
 };
 beforeAll(async () => {
   await Page.preload?.();
-}, 30_000);
+});
 
 let whoop: typeof badge | null = null;
 let asked = 0;

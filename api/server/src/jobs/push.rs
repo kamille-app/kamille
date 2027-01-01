@@ -259,6 +259,19 @@ impl Client {
             sandbox,
         })
     }
+    /// The same requests over HTTP/2 without TLS, to the rehearsal's stand-in.
+    #[cfg(all(test, feature = "queue-rehearsal"))]
+    fn rehearse(self) -> Self {
+        Self {
+            test_endpoint: Some(super::consumers::stand_in()),
+            http: reqwest::Client::builder()
+                .http2_prior_knowledge()
+                .timeout(Duration::from_secs(10))
+                .build()
+                .unwrap(),
+            ..self
+        }
+    }
     async fn send(&self, d: &Value, payload: &Value) -> Result<Answer, &'static str> {
         let (host, key) = match d["env"].as_str() {
             Some("development") => (
@@ -509,7 +522,10 @@ pub async fn start(writable: bool) -> Result<Option<Runtime>, &'static str> {
         return Err("invalid Redis URL");
     }
     let db_url = env::var("KAMILLE_PUSH_DATABASE_URL").map_err(|_| "missing push database URL")?;
-    let client = Arc::new(Client::load().ok_or("invalid push credentials")?);
+    let client = Client::load().ok_or("invalid push credentials")?;
+    #[cfg(all(test, feature = "queue-rehearsal"))]
+    let client = client.rehearse();
+    let client = Arc::new(client);
     let db = connect_database(&db_url, true).await?;
     let conn = RedisConnectionOptions::new().url(url);
     let queue = tokio::time::timeout(

@@ -26,7 +26,7 @@ pub(super) async fn info(
         return Ok(unavailable());
     };
     let Some(until) = session
-        .signed_in_at
+        .signed_in_at()
         .checked_add(900_000)
         .and_then(DateTime::from_timestamp_millis)
     else {
@@ -110,7 +110,7 @@ pub(super) async fn erase(
     };
     answer(
         identity
-            .erase_app_self(&headers, &user.id, &session.id, expected, password)
+            .erase_app_self(&headers, &user.id, session.id(), expected, password)
             .await,
     )
 }

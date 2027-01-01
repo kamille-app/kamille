@@ -90,7 +90,7 @@ beforeAll(async () => {
     route.useSearch = () => ({});
     routes.set(page.to, route);
   }
-}, 60_000);
+});
 
 afterEach(cleanup);
 

@@ -12,8 +12,9 @@ import {
   unitText,
   weeksText,
 } from "@/components/goals/goal-text";
-import { WeeklyGoalsSheet } from "@/components/goals/WeeklyGoalsSheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOnDemand } from "@/hooks/use-on-demand";
+import { onDemand } from "@/lib/on-demand";
 import { cn } from "@/lib/utils";
 import {
   GOAL_KEYS,
@@ -21,6 +22,10 @@ import {
   type GoalView,
   type WeeklyGoals,
 } from "@/lib/weekly-goals/weeks";
+
+export const goalsSheet = onDemand(() =>
+  import("./WeeklyGoalsSheet").then((file) => file.WeeklyGoalsSheet)
+);
 
 /** As high as the goals are, so they take their place without a jump. */
 const GOALS_HEIGHT = "min-h-23 @4xl:min-h-60";
@@ -36,6 +41,7 @@ export function WeeklyGoalsBar({
 }) {
   const { data, isError, isFetching, refetch } = goals;
   const [open, setOpen] = useState(false);
+  const WeeklyGoalsSheet = useOnDemand(goalsSheet, open, setOpen);
   if (!data) {
     return isError && !isFetching ? (
       <LoadFailure
@@ -63,6 +69,8 @@ export function WeeklyGoalsBar({
         )}
         data-testid="weekly-goals"
         onClick={() => setOpen(true)}
+        onFocus={goalsSheet.early}
+        onPointerEnter={goalsSheet.early}
         type="button"
       >
         <span className="flex items-center gap-x-2 gap-y-1 whitespace-nowrap font-medium text-sm @4xl:flex-wrap">
@@ -82,7 +90,9 @@ export function WeeklyGoalsBar({
           className="size-4 text-muted-foreground"
         />
       </button>
-      <WeeklyGoalsSheet data={data} onOpenChange={setOpen} open={open} />
+      {WeeklyGoalsSheet ? (
+        <WeeklyGoalsSheet data={data} onOpenChange={setOpen} open={open} />
+      ) : null}
     </>
   );
 }

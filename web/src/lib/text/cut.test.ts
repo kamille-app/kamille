@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectSameTime, SPEED_TEST_TIMEOUT } from "@/test/growth";
 import { cutText } from "./cut";
 
 describe("cutText", () => {
@@ -27,18 +28,22 @@ describe("cutText", () => {
     }
   });
 
-  it("takes no longer for a long text", () => {
-    const long = ["a", "🇫🇷", "👩\u200d", "\u0301"].map((part) =>
-      part.repeat(2_000_000 / part.length)
-    );
-    // Processor time, so that a busy machine does not count.
-    const before = process.cpuUsage();
-    for (const value of long) {
-      for (let pass = 0; pass < 20; pass += 1) {
-        cutText(value, 20_000);
+  it(
+    "takes no longer for a long text",
+    () => {
+      for (const part of ["a", "🇫🇷", "👩\u200d", "\u0301"]) {
+        const text = (length: number) => part.repeat(length / part.length);
+        expectSameTime(
+          JSON.stringify(part),
+          text(2_000_000),
+          // Not much longer than what is kept.
+          text(24_000),
+          (value) => {
+            for (let pass = 0; pass < 20; pass += 1) cutText(value, 20_000);
+          }
+        );
       }
-    }
-    const { user, system } = process.cpuUsage(before);
-    expect((user + system) / 1e6).toBeLessThan(2);
-  });
+    },
+    SPEED_TEST_TIMEOUT
+  );
 });

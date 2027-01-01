@@ -203,16 +203,16 @@ async fn writer_pool(url: &str, connections: u32) -> Result<PgPool, &'static str
         // Mobile idempotency locks use a five-second deadline in both stacks.
         .options([("timezone", "UTC"), ("statement_timeout", "5300")])
         .disable_statement_logging();
-    let pool = PgPoolOptions::new()
-        .max_connections(connections)
-        .acquire_timeout(Duration::from_millis(500))
-        .connect_with(options)
+    if !database::first_login("writer", &options, async |db| writer_db::ready(db).await)
         .await
-        .map_err(|_| "writer unavailable")?;
-    if !writer_db::ready(&pool).await {
+        .ok_or("writer unavailable")?
+    {
         return Err("unsafe writer permissions or unavailable schema");
     }
-    Ok(pool)
+    Ok(PgPoolOptions::new()
+        .max_connections(connections)
+        .acquire_timeout(Duration::from_millis(500))
+        .connect_lazy_with(options))
 }
 
 /// What reaches the log. The HTML parser would write a line for each misplaced
@@ -252,15 +252,16 @@ async fn main() -> Result<(), &'static str> {
                 ("default_transaction_read_only", "on"),
             ])
             .disable_statement_logging();
+    if !database::first_login("reader", &options, async |db| database::ready(db).await)
+        .await
+        .ok_or("database unavailable")?
+    {
+        return Err("database reader permissions or schema unavailable");
+    }
     let pool = PgPoolOptions::new()
         .max_connections(3)
         .acquire_timeout(Duration::from_secs(2))
-        .connect_with(options)
-        .await
-        .map_err(|_| "database unavailable")?;
-    if !database::ready(&pool).await {
-        return Err("database reader permissions or schema unavailable");
-    }
+        .connect_lazy_with(options);
     let identity = kamille_api::identity::public_identity().await?;
     let writer = if writer_paused(env::var("KAMILLE_API_WRITER_PAUSED"))? {
         None

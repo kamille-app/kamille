@@ -236,7 +236,7 @@ async fn sync(db: &PgPool, grant: Value, manual: bool) -> Result<()> {
     let job = Sync {
         db,
         client: &client,
-        base: "https://api.hevyapp.com",
+        base: crate::jobs::service("https://api.hevyapp.com"),
         secret: secret.unwrap_or_default(),
         account,
         grant,

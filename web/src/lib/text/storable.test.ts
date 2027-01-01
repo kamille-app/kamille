@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { expectLinearTime, SPEED_TEST_TIMEOUT } from "@/test/growth";
 import { parseStorableJson } from "./storable";
 
 describe("parseStorableJson", () => {
@@ -37,19 +38,22 @@ describe("parseStorableJson", () => {
     }
   );
 
-  it("takes no longer than its length for many escapes", () => {
-    const texts = [
-      String.raw`\u0000`,
-      String.raw`\ud83c`,
-      String.raw`\ud83c\udf9e`,
-      String.raw`\\`,
-    ].map((part) => `"${part.repeat(200_000)}"`);
-    // Processor time, so that a busy machine does not count.
-    const before = process.cpuUsage();
-    for (const text of texts) {
-      parseStorableJson(text);
-    }
-    const { user, system } = process.cpuUsage(before);
-    expect((user + system) / 1e6).toBeLessThan(3);
-  });
+  it(
+    "takes no longer than its length for many escapes",
+    () => {
+      for (const part of [
+        String.raw`\u0000`,
+        String.raw`\ud83c`,
+        String.raw`\ud83c\udf9e`,
+        String.raw`\\`,
+      ]) {
+        expectLinearTime(
+          part,
+          (times) => `"${part.repeat(12_500 * times)}"`,
+          parseStorableJson
+        );
+      }
+    },
+    SPEED_TEST_TIMEOUT
+  );
 });

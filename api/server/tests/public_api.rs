@@ -29,6 +29,8 @@ mod direct_connectors;
 mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
+#[path = "direct/limits.rs"]
+mod direct_limits;
 #[path = "direct/media.rs"]
 mod direct_media;
 #[path = "direct/music.rs"]
@@ -210,6 +212,15 @@ async fn start_behind(
             command.env(flag, "1");
         }
     }
+    // A paused server must not try this login.
+    let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    silent.set_nonblocking(true).unwrap();
+    let writer = if paused {
+        let port = silent.local_addr().unwrap().port();
+        format!("postgresql://writer:synthetic@127.0.0.1:{port}/kamille?sslmode=disable")
+    } else {
+        database("writer", "WRITER_PARITY_DB_PASSWORD")
+    };
     let mut server = Server(
         command
             .env("GOOGLE_CALENDAR_CLIENT_ID", "synthetic-id")
@@ -218,6 +229,8 @@ async fn start_behind(
             .env("HARDCOVER_CLIENT_SECRET", "synthetic-secret")
             .env("WHOOP_CLIENT_ID", "synthetic-id")
             .env("WHOOP_CLIENT_SECRET", "synthetic-secret")
+            .env("STRAVA_CLIENT_ID", "synthetic-id")
+            .env("STRAVA_CLIENT_SECRET", "synthetic-secret")
             .env("TODOIST_CLIENT_SECRET", "synthetic-hook")
             .env("STRAVA_WEBHOOK_VERIFY_TOKEN", "synthetic-verify")
             .env("STRAVA_WEBHOOK_SUBSCRIPTION_ID", "1234")
@@ -244,10 +257,7 @@ async fn start_behind(
                 database("reader", "READER_PARITY_DB_PASSWORD"),
             )
             .env("KAMILLE_AUTH_DATABASE_URL", auth_url)
-            .env(
-                "KAMILLE_API_WRITE_DATABASE_URL",
-                database("writer", "WRITER_PARITY_DB_PASSWORD"),
-            )
+            .env("KAMILLE_API_WRITE_DATABASE_URL", writer)
             .env(
                 "BETTER_AUTH_SECRET",
                 "synthetic-direct-only-test-session-key",
@@ -265,6 +275,10 @@ async fn start_behind(
     }
     assert!(server.0.try_wait().unwrap().is_none());
     check(get("/readyz"), 200).await;
+    assert_eq!(
+        silent.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
     server
 }
 
@@ -429,8 +443,8 @@ async fn without_gateway() {
         .await
         .unwrap();
     // Calendar has credentials but this user lacks its flag. Todoist only
-    // has a webhook secret, and Strava has neither OAuth credential.
-    let providers = json!(["github", "hardcover", "hevy", "spotify", "whoop"]);
+    // has a webhook secret.
+    let providers = json!(["github", "hardcover", "hevy", "spotify", "strava", "whoop"]);
     assert_eq!(data["availableProviders"], providers);
     assert_eq!(
         refresh,
@@ -455,7 +469,6 @@ async fn without_gateway() {
     assert_eq!(json!(listed), providers);
     assert!(!directory.to_string().contains("synthetic-secret"));
     check(web("/api/integrations/todoist/connect"), 404).await;
-    check(web("/api/integrations/strava/connect"), 404).await;
     check(web("/api/integrations/strava/stored"), 200).await;
 
     let file = |i| format!("/api/files/40000000-0000-4000-8000-00000000000{i}/view");
@@ -562,7 +575,7 @@ async fn without_gateway() {
     direct_task_limits::run(&client, cookie, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
-    direct_media::run(&client, cookie).await;
+    direct_media::run(&client, cookie, token).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
         post(LOGIN).json(&json!({"email":"auth-linked@example.test","password":"Café parity 42"})),
@@ -804,6 +817,7 @@ async fn without_gateway() {
     assert_eq!(refused.json::<Value>().await.unwrap()["code"], "last_admin");
     check(get(LABELS).header("cookie", admin_cookie), 200).await;
     check(get(LABELS).header("cookie", &linked_cookie), 200).await;
+    direct_limits::run(&client, &linked_cookie, linked_token).await;
 
     // Pausing the command pool preserves session access and fails writes closed.
     drop(server);

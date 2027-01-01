@@ -4,6 +4,8 @@ mod book_cache;
 mod calendar;
 pub mod catalogue;
 pub mod check_ins;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod consumers;
 mod covers;
 pub mod effects;
 mod exercise_link;
@@ -47,14 +49,25 @@ pub use todoist::rehearse_refresh;
 mod whoop;
 
 use bullmq::{Job, Worker, WorkerOptions, options::RedisConnectionOptions, worker::WorkerEvent};
-use kamille_platform::settings;
+use kamille_platform::{
+    jobs::{poll_problem, prune},
+    settings,
+};
 use serde_json::{Value, json};
 use sqlx::{
-    ConnectOptions, PgPool,
+    ConnectOptions, PgConnection, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
 };
 use std::{env, str::FromStr, sync::Arc, time::Duration};
 use tokio::task::JoinHandle;
+
+/// The address of an outside service. Only a rehearsal has another one.
+#[cfg(not(all(test, feature = "queue-rehearsal")))]
+const fn service(address: &'static str) -> &'static str {
+    address
+}
+#[cfg(all(test, feature = "queue-rehearsal"))]
+use consumers::service;
 
 const DAY: u64 = 86_400_000;
 const EXPIRED: [&str; 7] = [
@@ -66,21 +79,6 @@ const EXPIRED: [&str; 7] = [
     "muse_activity_requests",
     "muse_measurement_requests",
 ];
-
-async fn prune(db: &PgPool, rule: &str, batch: i64, limit: usize) -> Result<i64, sqlx::Error> {
-    let mut total = 0;
-    for _ in 0..limit {
-        let n: i64 = sqlx::query_scalar("SELECT public.kamille_worker_prune($1)")
-            .bind(rule)
-            .fetch_one(db)
-            .await?;
-        total += n;
-        if n < batch {
-            break;
-        }
-    }
-    Ok(total)
-}
 
 async fn history(conn: &RedisConnectionOptions) -> Result<Value, ()> {
     let mut completed = 0;
@@ -292,33 +290,6 @@ async fn report_failure(db: &PgPool, job: &Job, error: &bullmq::Error) {
     record_problem(db, job.name()).await;
 }
 
-async fn poll_problem(db: &PgPool, provider: &str, problems: Vec<uuid::Uuid>) -> Result<(), ()> {
-    if !problems.is_empty() {
-        let enabled = match std::env::var("PROBLEM_ALERTS_EMAIL")
-            .unwrap_or_default()
-            .to_ascii_lowercase()
-            .as_str()
-        {
-            "on" => true,
-            "off" => false,
-            _ => std::env::var("NODE_ENV").as_deref() == Ok("production"),
-        };
-        if sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_poll_problem($1,$2,$3)")
-            .bind(provider)
-            .bind(problems)
-            .bind(enabled)
-            .fetch_one(db)
-            .await
-            .map_err(|_| ())?
-            && crate::identity::worker_alert(db, &format!("{provider}-poll"))
-                .await
-                .is_err()
-        {
-            tracing::warn!("could not confirm provider poll alert delivery");
-        }
-    }
-    Ok(())
-}
 async fn record_problem(db: &PgPool, name: &str) {
     let safe = if schedules::native(name)
         || matches!(
@@ -454,13 +425,9 @@ async fn connect_database(database: &str, push: bool) -> Result<PgPool, &'static
         })
         .options([("statement_timeout", "15000"), ("timezone", "UTC")])
         .disable_statement_logging();
-    let db = PgPoolOptions::new()
-        .max_connections(2)
-        .acquire_timeout(Duration::from_secs(3))
-        .connect_with(opts)
-        .await
-        .map_err(|_| "jobs database unavailable")?;
-    let safe: bool = sqlx::query_scalar(concat!(
+    let login = if push { "push" } else { "jobs" };
+    let safe = async |db: &mut PgConnection| {
+        sqlx::query_scalar::<_, bool>(concat!(
         "SELECT NOT rolsuper AND NOT rolcreaterole AND NOT rolcreatedb
                 AND NOT rolbypassrls AND NOT rolreplication
                 AND NOT EXISTS (SELECT FROM pg_catalog.pg_auth_members WHERE member = r.oid)
@@ -585,13 +552,19 @@ async fn connect_database(database: &str, push: bool) -> Result<PgPool, &'static
          FROM pg_catalog.pg_roles r WHERE rolname = current_user"),
     )
     .bind(push)
-    .fetch_one(&db)
+    .fetch_one(db)
     .await
-    .map_err(|_| "jobs privilege check failed")?;
-    if !safe {
-        return Err("unexpected worker privileges");
+    };
+    if !kamille_platform::database::first_login(login, &opts, safe)
+        .await
+        .ok_or("jobs database unavailable")?
+    {
+        return Err("unexpected worker privileges or unavailable schema");
     }
-    Ok(db)
+    Ok(PgPoolOptions::new()
+        .max_connections(2)
+        .acquire_timeout(Duration::from_secs(3))
+        .connect_lazy_with(opts))
 }
 
 fn daily_limit(key: &str) -> i32 {

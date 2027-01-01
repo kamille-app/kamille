@@ -16,8 +16,9 @@ The API runs the scheduler, Redis consumers and database work queues.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
-  or the database, such as pool checks, HTTP replies and time zone lookups. It
-  also has the site's origins and the encryption of stored provider tokens.
+  or the database, such as pool checks, request input, HTTP replies and time zone
+  lookups. It also has the site's origins and the encryption of stored provider
+  tokens.
 
 A feature gets its own crate under `crates/`. Its `src/core` holds types,
 calculations and validation without Axum, SQLx, an HTTP client or
@@ -32,7 +33,7 @@ a reason and goes away once unused.
 From the repository root, use Bun with the locked project dependencies, Cargo,
 PostgreSQL 16 (including server tools and contrib), Redis
 server and CLI, Bash and OpenSSL. Run as an unprivileged user. Keep loopback
-ports 55432, 58080 and 58085 free for the HTTP fixture.
+ports 55432, 18080 and 58085 free for the HTTP fixture.
 
 ```sh
 cargo test --locked --manifest-path api/Cargo.toml --workspace
@@ -150,8 +151,11 @@ setup and OAuth callbacks.
 
 ## Request boundaries
 
-The [route inventory](routes.json) lists 304 web operations and 264 mobile
-operations. Check the handlers and HTTP tests for behavior. Mobile business
+The [route inventory](routes.json) lists every mounted method and path, with the
+status that a signed-out caller gets while the database is unavailable. Add a
+new route there. `public/inventory.rs` compares it with the router in both
+directions, and `public/path_rules.rs` checks that every path a rule names is a
+route. Check the handlers and HTTP tests for behavior. Mobile business
 routes use the bearer identity independently of browser cookies. Test a
 mismatched cookie, a cookie alone and a revoked token, including on retries.
 For keyed writes keep the original idempotency key and payload. A conflicting

@@ -1,5 +1,12 @@
-use sqlx::{PgExecutor, PgPool, Postgres, Transaction};
-use std::{env, sync::LazyLock, time::Instant};
+use sqlx::{
+    ConnectOptions, Connection, PgConnection, PgExecutor, PgPool, Postgres, Transaction,
+    postgres::PgConnectOptions,
+};
+use std::{
+    env,
+    sync::LazyLock,
+    time::{Duration, Instant},
+};
 
 pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
     let value = env::var("DATABASE_PREPARED_STATEMENTS").unwrap_or_default();
@@ -8,6 +15,63 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
         "off" | "0" | "false" | "no"
     )
 });
+
+/// How long a login may keep trying when the API starts, with at most half of it
+/// for one try. A request waits less.
+pub const START: Duration = Duration::from_secs(10);
+
+/// Sign in for the first time and `check` what the login may do. A database that
+/// is busy, restarting or locked gets until `START`, and then this is `None`. An
+/// answer that waiting cannot change ends it at once.
+pub async fn first_login(
+    login: &str,
+    options: &PgConnectOptions,
+    check: impl AsyncFn(&mut PgConnection) -> sqlx::Result<bool>,
+) -> Option<bool> {
+    let deadline = tokio::time::Instant::now() + START;
+    loop {
+        let attempt = deadline.min(tokio::time::Instant::now() + START / 2);
+        let mut signed_in = false;
+        let result = tokio::time::timeout_at(attempt, async {
+            let mut db = options.connect().await?;
+            signed_in = true;
+            let safe = check(&mut db).await?;
+            let _ = db.close().await;
+            Ok(safe)
+        })
+        .await;
+        // The error itself can name the server or the login.
+        let (reason, retry) = match result {
+            Ok(Ok(true)) => return Some(true),
+            Ok(Ok(false)) => {
+                tracing::error!(login, "database login has unexpected rights");
+                return Some(false);
+            }
+            Ok(Err(sqlx::Error::Io(e))) => (e.kind().to_string(), true),
+            Ok(Err(sqlx::Error::Database(e))) => {
+                let code = e.code().unwrap_or_default();
+                // Short of resources, stopped or restarting, deadlocked, locked.
+                let busy = ["53", "57", "40", "55P03"];
+                let retry = busy.iter().any(|class| code.starts_with(class));
+                (format!("SQLSTATE {code}"), retry)
+            }
+            // A proxy whose database is down hangs up before it answers about TLS.
+            Ok(Err(sqlx::Error::Protocol(_))) if !signed_in => ("unexpected answer".into(), true),
+            Ok(Err(sqlx::Error::Tls(_))) => ("TLS failed".into(), false),
+            Ok(Err(_)) => ("unexpected answer".into(), false),
+            Err(_) => ("no answer in time".into(), true),
+        };
+        tracing::warn!(login, signed_in, reason, "database not ready");
+        if !retry {
+            return signed_in.then_some(false);
+        }
+        let next = tokio::time::Instant::now() + Duration::from_secs(1);
+        if next >= deadline {
+            return None;
+        }
+        tokio::time::sleep_until(next).await;
+    }
+}
 
 /// A transaction for one statement that PostgreSQL stops at `deadline`. Dropping a
 /// query does not stop it, and its connection stays busy until the statement ends.
@@ -28,8 +92,8 @@ pub async fn until(
 
 // Match the provisioning manifest, including every view, without reading
 // personal data. An owner URL, missing migration or missing grant fails closed.
-pub async fn ready(db: impl PgExecutor<'_>) -> bool {
-    let check = sqlx::query_scalar::<_, bool>(
+pub async fn ready(db: impl PgExecutor<'_>) -> sqlx::Result<bool> {
+    let ready = sqlx::query_scalar::<_, bool>(
         "SELECT pg_has_role(current_user, 'kamille_api_reader', 'USAGE')
           AND current_setting('transaction_read_only') = 'on'
           AND NOT EXISTS (
@@ -69,6 +133,6 @@ pub async fn ready(db: impl PgExecutor<'_>) -> bool {
     .bind(include_str!("../../../reader.json"))
     .persistent(false)
     .fetch_one(db)
-    .await;
-    matches!(check, Ok(true))
+    .await?;
+    Ok(ready)
 }

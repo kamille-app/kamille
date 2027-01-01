@@ -2056,6 +2056,7 @@ dependencies = [
  "kamille-shared",
  "memchr",
  "percent-encoding",
+ "proc-macro2",
  "rand 0.8.8",
  "redis",
  "regex",
@@ -2088,15 +2089,18 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "chrono",
+ "hex",
  "hickory-resolver",
  "kamille-shared",
  "reqwest",
  "ring",
  "serde_json",
+ "sha2 0.10.9",
  "sqlx",
  "tokio",
  "tracing",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
