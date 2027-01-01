@@ -74,6 +74,8 @@ pub(super) struct Session<'a> {
     credential: Option<String>,
     endpoint: String,
     search_shared: Option<bool>,
+    /// Whether the last query was answered, with errors instead of data.
+    pub(super) objected: bool,
 }
 impl<'a> Session<'a> {
     pub(super) fn new(db: &'a PgPool, user: &'a str) -> Result<Self, ()> {
@@ -85,6 +87,7 @@ impl<'a> Session<'a> {
             next: Instant::now(),
             credential: None,
             search_shared: None,
+            objected: false,
             endpoint: outside::service("https://api.hardcover.app/v1/graphql").into(),
         })
     }
@@ -172,6 +175,7 @@ impl<'a> Session<'a> {
     }
     pub(super) async fn query(&mut self, q: &str, variables: Value) -> Result<Value, Error> {
         let catalog = q.trim_start().starts_with("query ");
+        self.objected = false;
         sleep_until(self.next).await;
         let (mut token, mut iv) = self.access(None, false, catalog).await?;
         for attempt in 0..2 {
@@ -196,6 +200,7 @@ impl<'a> Session<'a> {
             if !body["data"].is_object()
                 || (!body["errors"].is_null() && body["errors"] != json!([]))
             {
+                self.objected = body["errors"].is_array();
                 return Err(Error::Unavailable);
             }
             return Ok(body["data"].take());

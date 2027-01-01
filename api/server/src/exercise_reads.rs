@@ -236,10 +236,16 @@ pub(crate) async fn web_list(
             "bestSetVolumeKg": summary.best_volume.map(|r|r.value_kg),
             "lastPerformedAt":last,"recentVolumes":volumes
         });
-        items.push((last, name.to_ascii_lowercase(), item));
+        items.push((last, name.to_ascii_lowercase(), name, item));
     }
-    items.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
-    let exercises: Vec<_> = items.into_iter().map(|(_, _, item)| item).collect();
+    // The groups come in any order. Two names can differ only in case, so the name itself
+    // decides last. Each has one group.
+    items.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| a.1.cmp(&b.1))
+            .then_with(|| a.2.cmp(&b.2))
+    });
+    let exercises: Vec<_> = items.into_iter().map(|(.., item)| item).collect();
     Ok(Json(json!({"exercises":exercises})).into_response())
 }
 

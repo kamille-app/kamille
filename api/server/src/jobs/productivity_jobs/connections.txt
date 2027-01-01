@@ -1,0 +1,168 @@
+# Todoist is connected for the first time
+TodoistAccount returns false
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"resource_types":["user"],"sync_token":"*"},"request":"POST api.todoist.com/api/v1/sync"}
+  integration_accounts {"created_at":"<now ~+0 min>","external_account_id":"300","id":"<new 41>","provider_slug":"todoist","scopes":["data:read_write","data:delete","project:delete"],"settings":{},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<new 41>","created_at":"<now ~+0 min>","expires_at":"<now ~+5256000 min>","id":"<new 42>","kind":"oauth","raw":{"expires_in":315360000,"scope":"data:read_write,data:delete,project:delete"},"token_type":"Bearer","updated_at":"<now ~+0 min>"}
+  integration_sync_state {"account_id":"<new 41>","created_at":"<now ~+0 min>","id":"<new 43>","mode":"manual","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs {"account_id":"<new 41>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 44>","reason":"manual","requested_at":"<now ~+0 min>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 40>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+
+# the same Todoist account is connected again, with changes that wait and a sync that runs
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"resource_types":["user"],"sync_token":"*"},"request":"POST api.todoist.com/api/v1/sync"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"300","id":"<account 1>","provider_slug":"todoist","scopes":["data:read_write","data:delete"],"settings":{},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<account 1>","created_at":"<now ~+0 min>","expires_at":"<now ~+60 min>","id":"<new 44>","kind":"oauth","raw":{"expires_in":3600,"scope":"data:read_write,data:delete"},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now ~+0 min>"}
+  integration_credentials without {"access_token":"first-access","id":"<new 1>","kind":"oauth"}
+  integration_sync_state {"account_id":"<account 1>","created_at":"<now -28800 min>","cursor":{"pendingPush":{"todoistId":"300"}},"id":"<new 7>","mode":"manual","updated_at":"<now ~+0 min>"}
+  integration_sync_runs {"account_id":"<account 1>","created_at":"<now -5 min>","error":"Reconnected","finished_at":"<now ~+0 min>","id":"<run 1>","started_at":"<now -5 min>","status":"error","trigger":"push","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs {"account_id":"<account 1>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 45>","reason":"manual","requested_at":"<now ~+0 min>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 43>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  notifications without {"dedupe_key":"reconnect:todoist","id":"<new 42>","kind":"reconnectNeeded","user_id":"me"}
+
+# another Todoist account takes the place of the first
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"resource_types":["user"],"sync_token":"*"},"request":"POST api.todoist.com/api/v1/sync"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"777","id":"<account 1>","provider_slug":"todoist","scopes":["data:read_write","data:delete"],"settings":{},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<account 1>","created_at":"<now ~+0 min>","expires_at":"<now ~+60 min>","id":"<new 43>","kind":"oauth","raw":{"expires_in":3600,"scope":"data:read_write,data:delete"},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now ~+0 min>"}
+  integration_credentials without {"access_token":"first-access","id":"<new 1>","kind":"oauth"}
+  integration_sync_state {"account_id":"<account 1>","created_at":"<now -28800 min>","id":"<new 7>","mode":"manual","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs {"account_id":"<account 1>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 44>","reason":"manual","requested_at":"<now ~+0 min>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 42>","operation":"link","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+  todoist_links without {"id":"<new 10>","kind":"filter","local_id":"<filter 1>","remote_id":"urgent","user_id":"me"}
+  todoist_links without {"id":"<new 12>","kind":"label","local_id":"<label 1>","remote_id":"home","user_id":"me"}
+  todoist_links without {"id":"<new 16>","kind":"project","local_id":"<project 1>","remote_id":"inbox","user_id":"me"}
+  todoist_links without {"id":"<new 17>","kind":"project","local_id":"<project 2>","remote_id":"work","user_id":"me"}
+  todoist_links without {"id":"<new 18>","kind":"project","local_id":"<project 3>","remote_id":"garden","user_id":"me"}
+  todoist_links without {"id":"<new 21>","kind":"section","local_id":"<section 1>","remote_id":"now","user_id":"me"}
+  todoist_links without {"id":"<new 22>","kind":"section","local_id":"<section 2>","remote_id":"later","user_id":"me"}
+  todoist_links without {"id":"<new 28>","kind":"task","local_id":"<task 1>","remote_id":"report","user_id":"me"}
+  todoist_links without {"id":"<new 29>","kind":"task","local_id":"<task 2>","remote_id":"numbers","user_id":"me"}
+  todoist_links without {"id":"<new 30>","kind":"task","local_id":"<task 3>","remote_id":"plants","user_id":"me"}
+  todoist_links without {"id":"<new 31>","kind":"task","local_id":"<task 4>","remote_id":"rent","user_id":"me"}
+  todoist_links without {"id":"<new 32>","kind":"task","local_id":"<task 5>","remote_id":"plumber","user_id":"me"}
+
+# Todoist connections that fail
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 42>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"resource_types":["user"],"sync_token":"*"},"request":"POST api.todoist.com/api/v1/sync"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 43>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  {"body":{"client_id":"todoist-id","client_secret":"todoist-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST api.todoist.com/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"resource_types":["user"],"sync_token":"*"},"request":"POST api.todoist.com/api/v1/sync"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 44>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 45>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 46>","operation":"link","outcome":{"result":"failed"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns false
+
+# Todoist is disconnected, twice
+TodoistAccount returns true
+  {"authorization":"Basic todoist-id:todoist-secret","body":{"token":"first-access","token_type_hint":"access_token"},"request":"POST api.todoist.com/api/v1/revoke"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"300","id":"<account 1>","provider_slug":"todoist","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials without {"access_token":"first-access","id":"<new 1>","kind":"oauth"}
+  integration_sync_state without {"id":"<new 7>"}
+  integration_sync_runs {"account_id":"<account 1>","created_at":"<now -5 min>","error":"Disconnected","finished_at":"<now ~+0 min>","id":"<run 1>","started_at":"<now -5 min>","status":"error","trigger":"push","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs without {"reason":"manual"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 43>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"300","id":"<account 1>","provider_slug":"todoist","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 44>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+TodoistAccount returns true
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"300","id":"<account 1>","provider_slug":"todoist","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 45>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+
+# Todoist is disconnected, and does not confirm it
+TodoistAccount returns true
+  {"authorization":"Basic todoist-id:todoist-secret","body":{"token":"first-access","token_type_hint":"access_token"},"request":"POST api.todoist.com/api/v1/revoke"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"300","id":"<account 1>","provider_slug":"todoist","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials without {"access_token":"first-access","id":"<new 1>","kind":"oauth"}
+  integration_sync_state without {"id":"<new 7>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 42>","operation":"unlink","outcome":{"result":"ok"},"provider":"todoist","user_id":"me"}
+
+# GitHub is connected for the first time, without an installation
+GithubAccount returns false
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"query":"query KamilleViewer { viewer { id databaseId login createdAt } }"},"request":"POST api.github.com/graphql"}
+  {"accept":"application/vnd.github+json","authorization":"Bearer new-access","request":"GET api.github.com/user/installations?per_page=1","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now ~+0 min>","external_account_id":"500","id":"<new 41>","provider_slug":"github","scopes":[],"settings":{"connectedAt":"<now ~+0 min>","login":"me"},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<new 41>","created_at":"<now ~+0 min>","expires_at":"<now ~+480 min>","id":"<new 42>","kind":"oauth","raw":{"expires_in":28800.0,"refresh_token_expires_in":15811200.0},"refresh_token":"new-refresh","token_type":"bearer","updated_at":"<now ~+0 min>"}
+  integration_sync_state {"account_id":"<new 41>","created_at":"<now ~+0 min>","id":"<new 43>","mode":"manual","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs {"account_id":"<new 41>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 44>","reason":"setup","requested_at":"<now ~+0 min>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 40>","operation":"link","outcome":{"result":"install"},"provider":"github","user_id":"me"}
+
+# the same GitHub account is connected again, and keeps its history and choices
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"query":"query KamilleViewer { viewer { id databaseId login createdAt } }"},"request":"POST api.github.com/graphql"}
+  {"accept":"application/vnd.github+json","authorization":"Bearer new-access","request":"GET api.github.com/user/installations?per_page=1","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"500","id":"<account 2>","provider_slug":"github","scopes":[],"settings":{"connectedAt":"2020-01-01T00:00:00.000Z","login":"me","shareTotals":false},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<account 2>","created_at":"<now ~+0 min>","expires_at":"<now ~+480 min>","id":"<new 46>","kind":"oauth","raw":{"expires_in":28800.0,"refresh_token_expires_in":15811200.0},"refresh_token":"new-refresh","token_type":"bearer","updated_at":"<now ~+0 min>"}
+  integration_credentials without {"access_token":"first-access","id":"<new 2>","kind":"oauth"}
+  kamille_api_sync_jobs {"account_id":"<account 2>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 47>","reason":"setup","requested_at":"<now ~+0 min>"}
+  kamille_api_effects {"action":"badge","available_at":"<now ~+0 min>","generation":"<new 48>","user_id":"me"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 45>","operation":"link","outcome":{"result":"ok"},"provider":"github","user_id":"me"}
+  notifications without {"dedupe_key":"reconnect:github","id":"<new 43>","kind":"reconnectNeeded","user_id":"me"}
+
+# another GitHub account takes the place of the first, whose history goes
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"query":"query KamilleViewer { viewer { id databaseId login createdAt } }"},"request":"POST api.github.com/graphql"}
+  {"accept":"application/vnd.github+json","authorization":"Bearer new-access","request":"GET api.github.com/user/installations?per_page=1","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"501","id":"<account 2>","provider_slug":"github","scopes":[],"settings":{"connectedAt":"<now ~+0 min>","login":"me-too"},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials {"access_token":"new-access","account_id":"<account 2>","created_at":"<now ~+0 min>","expires_at":"<now ~+480 min>","id":"<new 46>","kind":"oauth","raw":{"expires_in":28800.0,"refresh_token_expires_in":15811200.0},"refresh_token":"new-refresh","token_type":"bearer","updated_at":"<now ~+0 min>"}
+  integration_credentials without {"access_token":"first-access","id":"<new 2>","kind":"oauth"}
+  integration_sync_state {"account_id":"<account 2>","created_at":"<now ~+0 min>","id":"<new 47>","mode":"manual","updated_at":"<now ~+0 min>"}
+  integration_sync_state without {"id":"<new 8>"}
+  kamille_api_sync_jobs {"account_id":"<account 2>","attempts":0,"available_at":"<now ~+0 min>","generation":"<new 48>","reason":"setup","requested_at":"<now ~+0 min>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 45>","operation":"link","outcome":{"result":"ok"},"provider":"github","user_id":"me"}
+  github_repositories without {"id":"<new 37>","user_id":"me"}
+  github_pull_requests without {"id":"<new 40>","user_id":"me"}
+  github_activity without {"external_id":"gone","id":"<new 41>","kind":"comment","user_id":"me"}
+
+# GitHub connections that fail
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 42>","operation":"link","outcome":{"result":"failed"},"provider":"github","user_id":"me"}
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 43>","operation":"link","outcome":{"result":"failed"},"provider":"github","user_id":"me"}
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"query":"query KamilleViewer { viewer { id databaseId login createdAt } }"},"request":"POST api.github.com/graphql"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 44>","operation":"link","outcome":{"result":"failed"},"provider":"github","user_id":"me"}
+GithubAccount returns true
+  {"accept":"application/json","body":{"client_id":"github-id","client_secret":"github-secret","code":"code","redirect_uri":"https://kamille.app/api/integrations/github/callback"},"request":"POST github.com/login/oauth/access_token"}
+  {"authorization":"Bearer new-access","body":{"query":"KamilleViewer"},"request":"POST api.github.com/graphql"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 45>","operation":"link","outcome":{"result":"failed"},"provider":"github","user_id":"me"}
+GithubAccount returns true
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 46>","operation":"link","outcome":{"result":"failed"},"provider":"github","user_id":"me"}
+GithubAccount returns false
+
+# GitHub is disconnected, twice, and its history goes
+GithubAccount returns true
+  {"accept":"application/vnd.github+json","authorization":"Basic github-id:github-secret","body":{"access_token":"first-access"},"request":"DELETE api.github.com/applications/github-id/grant","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","id":"<account 2>","provider_slug":"github","settings":{"shareTotals":false},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials without {"access_token":"first-access","id":"<new 2>","kind":"oauth"}
+  integration_sync_state without {"id":"<new 8>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 43>","operation":"unlink","outcome":{"result":"ok"},"provider":"github","user_id":"me"}
+  github_activity without {"external_id":"gone","id":"<new 39>","kind":"comment","user_id":"me"}
+GithubAccount returns true
+  integration_accounts {"created_at":"<now -28800 min>","id":"<account 2>","provider_slug":"github","settings":{"shareTotals":false},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 44>","operation":"unlink","outcome":{"result":"ok"},"provider":"github","user_id":"me"}
+
+# GitHub is disconnected, and does not confirm it
+GithubAccount returns true
+  {"accept":"application/vnd.github+json","authorization":"Basic github-id:github-secret","body":{"access_token":"first-access"},"request":"DELETE api.github.com/applications/github-id/grant","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","id":"<account 2>","provider_slug":"github","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_credentials without {"access_token":"first-access","id":"<new 2>","kind":"oauth"}
+  integration_sync_state without {"id":"<new 8>"}
+  kamille_api_provider_jobs {"claimed":true,"created_at":"<now ~+0 min>","id":"<new 42>","operation":"unlink","outcome":{"result":"ok"},"provider":"github","user_id":"me"}
