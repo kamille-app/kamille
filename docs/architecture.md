@@ -428,10 +428,10 @@ They are decided:
 | The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
-| Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | To be split before one of the three moves. Books gets the exchange with Hardcover, and `account::replacement` with it. Productivity gets the one with Todoist, with `client`, `bounded` and `todoist_tokens`. Connections gets the step that takes the next ticket. The server joins them. |
+| Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
 | The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
-| Ending the access of an app or a token, [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Connections |
-| The lists of AI apps and connector tokens, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs) | Identity. The server mounts the two addresses itself until identity moves. |
+| The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
+| Apple Health: its tables, how much the phone may send, and the job that erases it | Health. The phone sends the data, so it is no `ConnectedService` and connections does not know it. |
 | Saving the place for the weather, in [writes.rs](../api/server/src/public/app_account/writes.rs) | Health |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
@@ -467,27 +467,32 @@ They only add files, so they can be written for all features at once.
 
 #### What is left to move
 
-[features.py](../scripts/features.py) prints this table. Replace it after a move.
+[features.py](../scripts/features.py) prints this table. Replace it after a move. CI runs it
+with `--check`, which fails if a shared name is wrong here, or the lines of code by more than a
+tenth and 100. It does not compare the lines of tests.
 `python3 scripts/features.py books` lists the files of one feature, what they take from other
 files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,703 | 487 | 4: books, social, identity |
-| Books | 4,206 | 538 | 9: connections, watching, imports, social |
-| Watching | 5,784 | 2,787 | 9: books, imports, social, nutrition |
+| Connections | 2,004 | 392 | 4: books, social, identity |
+| Books | 4,286 | 560 | 9: connections, watching, imports, social |
+| Watching | 5,787 | 2,787 | 9: books, imports, social, nutrition |
 | Imports | 3,472 | 1,049 | 6: books, watching, social |
 | Social | 4,239 | 514 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,782 | 2,392 | 3: social, fitness, identity |
+| Health | 3,335 | 821 | 3: social, fitness, identity |
 | Fitness | 11,294 | 2,443 | 5: social, health, nutrition, identity |
-| Nutrition | 13,883 | 5,063 | 5: watching, fitness, productivity, identity |
-| Productivity | 13,137 | 2,301 | 2: social, nutrition, identity |
-| Identity | 6,644 | 2,679 | 7: connections, social, health, fitness, nutrition, productivity |
+| Nutrition | 14,707 | 5,124 | 5: watching, fitness, productivity, identity |
+| Productivity | 13,238 | 2,331 | 2: social, nutrition, identity |
+| Identity | 6,675 | 2,689 | 7: connections, social, health, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
 `// books`. If one file holds modules of two features, write such comments there too. The script
-does not see what an SQL function does inside.
+fails on a comment that names no feature and on a module that belongs to nobody. It does not
+see what an SQL function does inside. When a feature has moved, the names that it shared with
+the others are missing here, so look at [the waves](#which-features-can-move-at-the-same-time)
+too.
 
 ### How the move goes
 
@@ -682,8 +687,9 @@ it starts the program with its workers on a database of its own and lets a local
 answer for the connected services. It connects each of them the way a browser does, and
 compares the whole database before and after a disconnect with what the privacy page
 promises. It also sends a profile picture and a progress photo the way the phone app does, to
-a stand-in for the storage, and opens what the app then shows. It also compares parsers in Rust with those in the web app, in the tests named
-`matches_spa`. The second takes away one right, index or trigger at a time and expects
+a stand-in for the storage, and opens what the app then shows. And it searches for a film on the
+website, with a stand-in for TMDB. It also compares parsers in Rust with those in the web app,
+in the tests named `matches_spa`. The second takes away one right, index or trigger at a time and expects
 `/readyz` to answer 503.
 
 ### Run one alone
@@ -739,7 +745,9 @@ files has no test. Run it on the old code twice and commit the result.
 3. Move the files into `inbound/` of the crate with `git mv`. It is there already, empty, and
    the server mounts its `web_routes` and `app_routes`. Then change what they
    import: names from the crate root of the server, such as `crate::ApiError`, come from
-   `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. Add an
+   `kamille_platform` or `kamille_shared` now. Make `pub` only what the server calls. A handler
+   that counts requests keeps taking `Extension<Arc<Limits>>` from the server. Never make
+   `Limits` in the crate: everybody would get a second allowance there. Add an
    exception in the `layers.toml` of the crate for each file that breaks a rule.
 4. Change the places in this table, and search the repository for the old paths.
 

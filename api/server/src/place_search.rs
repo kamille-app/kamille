@@ -7,14 +7,18 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use kamille_platform::outside;
 use reqwest::{Client, redirect::Policy};
 use serde_json::{Value, json};
 use std::{sync::LazyLock, time::Duration};
 
-const ENDPOINT: &str = "https://geocoding-api.open-meteo.com/v1/search";
+fn endpoint() -> &'static str {
+    outside::service("https://geocoding-api.open-meteo.com/v1/search")
+}
 static CLIENT: LazyLock<Result<Client, reqwest::Error>> = LazyLock::new(|| {
     Client::builder()
-        .https_only(true)
+        // A stand-in on this machine has no certificate.
+        .https_only(!cfg!(feature = "queue-rehearsal"))
         .no_proxy()
         .redirect(Policy::none())
         .user_agent("Kamille/1.0 (weather)")
@@ -103,7 +107,7 @@ pub(crate) async fn places(Query(query): Query<Vec<(String, String)>>) -> Respon
         return Json(json!({"places":[]})).into_response();
     };
     if let Ok(client) = &*CLIENT
-        && let Some(body) = search(client, ENDPOINT, &name).await
+        && let Some(body) = search(client, endpoint(), &name).await
     {
         return Json(body).into_response();
     }
@@ -141,7 +145,7 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
         return Json(json!({"items":[]})).into_response();
     };
     if let Ok(client) = &*CLIENT
-        && let Some(body) = search(client, ENDPOINT, &name).await
+        && let Some(body) = search(client, endpoint(), &name).await
     {
         return Json(mobile_list(body)).into_response();
     }
@@ -160,6 +164,14 @@ pub(crate) async fn mobile_places(Query(query): Query<Vec<(String, String)>>) ->
 mod tests {
     use super::*;
     use axum::Router;
+    /// A build without the feature sends nothing unencrypted. A refused connection is another error.
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test]
+    async fn only_an_encrypted_address_is_asked() {
+        let client = CLIENT.as_ref().unwrap();
+        let error = client.get("http://127.0.0.1:1/").send().await.unwrap_err();
+        assert!(error.is_builder(), "{error:?}");
+    }
     #[test]
     fn checks_and_bounds_input() {
         assert_eq!(normalize("\u{feff} \0A "), None);
