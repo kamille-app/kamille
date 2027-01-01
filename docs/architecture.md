@@ -147,6 +147,9 @@ it is a 500 and is logged.
   before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
   id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
   the rest: it has no `Retry-After` and says that part may have been saved.
+- **An assistant tool whose change is saved answers that it is saved**, also when it cannot read
+  the result again: that part is left out. Assistants repeat a call that fails, often with a new
+  `clientRequestId`, and would save it twice.
 
 Tasks, food, recipes and workouts do this, and so do the session check and the access check of
 the assistants. The other features, also music, still answer 500 in most places. They follow

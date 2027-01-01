@@ -55,6 +55,7 @@ fn id(v: &Value) -> Result<uuid::Uuid> {
 }
 impl Tasks {
     async fn request(&self, method: Method, path: &str, body: Value) -> Result<(u16, Value)> {
+        let reads = method == Method::GET;
         let req = Request::builder()
             .method(method)
             .uri(format!("/api/tasks{path}"))
@@ -77,12 +78,20 @@ impl Tasks {
         {
             return Err(refused(message));
         }
+        // Todoist or an earlier step can have the change already.
+        if status == 503 {
+            let repeat = if reads {
+                Repeat::Safe
+            } else {
+                Repeat::CheckFirst
+            };
+            return Err(repeat.tool());
+        }
         if !status.is_success() {
             return Err(refused(match status.as_u16() {
                 404 => "Task or project not found.",
                 409 => "This task has changed. Reload it and check the current version.",
                 400 | 422 => "Check the task fields, dates and repeat rule.",
-                503 => "Kamille is busy right now. Try again in a moment.",
                 429 => "Too many requests at once. Try again in a moment.",
                 _ => "Could not process this task.",
             }));
@@ -538,6 +547,6 @@ mod tests {
         };
         let sent = tasks.request(Method::POST, "", json!({"content":"One"}));
         let told = sent.await.unwrap_err().to_string();
-        assert!(told.contains("Try again in a moment."));
+        assert!(told.contains("may already be saved") && told.contains("send the same one"));
     }
 }

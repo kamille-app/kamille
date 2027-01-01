@@ -29,9 +29,18 @@ impl Repeat {
         }
     }
 
-    /// The result of an assistant's tool.
+    /// The result of an assistant's tool. An assistant makes up a new ID for
+    /// each call, unless it is told to send the same one again.
     pub fn tool(self) -> Value {
-        json!({"isError":true,"content":[{"type":"text","text":self.message()}]})
+        let text = match self {
+            Self::Safe => {
+                "Kamille is busy right now. Nothing was wrong with your request. Try again in a moment. If the call had a clientRequestId, send the same one."
+            }
+            Self::CheckFirst => {
+                "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one, so that it is not saved twice."
+            }
+        };
+        json!({"isError":true,"content":[{"type":"text","text":text}]})
     }
 }
 

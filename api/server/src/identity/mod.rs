@@ -19,7 +19,10 @@ use axum::{
 use chrono::NaiveDateTime;
 use password::{Caller, HASH_SLOTS, HashSlots};
 use rand::{RngCore, rngs::OsRng};
-use sea_orm::{DatabaseConnection, DbBackend, FromQueryResult, SqlxPostgresConnector, Statement};
+use sea_orm::{
+    ConnAcquireErr, DatabaseConnection, DbBackend, DbErr, FromQueryResult, RuntimeErr,
+    SqlxPostgresConnector, Statement,
+};
 use serde_json::{Value, json};
 use session::ensure_profile;
 use sha2::{Digest, Sha256};
@@ -45,10 +48,22 @@ pub enum CheckError {
 }
 impl From<sqlx::Error> for CheckError {
     fn from(error: sqlx::Error) -> Self {
-        if kamille_platform::database::is_busy(&error) {
+        use kamille_platform::database::{BUSY, state};
+        if state(&error).as_deref() == Some(BUSY) {
             return Self::Busy;
         }
         Self::Unavailable
+    }
+}
+impl From<DbErr> for CheckError {
+    fn from(error: DbErr) -> Self {
+        match error {
+            DbErr::ConnectionAcquire(ConnAcquireErr::Timeout) => sqlx::Error::PoolTimedOut.into(),
+            DbErr::Conn(RuntimeErr::SqlxError(e))
+            | DbErr::Exec(RuntimeErr::SqlxError(e))
+            | DbErr::Query(RuntimeErr::SqlxError(e)) => e.into(),
+            _ => Self::Unavailable,
+        }
     }
 }
 
@@ -196,14 +211,13 @@ impl Identity {
     }
     async fn lookup(&self, token: Option<String>) -> Result<Option<Session>, CheckError> {
         let Some(token) = token else { return Ok(None) };
-        Session::find_by_statement(Statement::from_sql_and_values(
+        Ok(Session::find_by_statement(Statement::from_sql_and_values(
             DbBackend::Postgres,
             "SELECT * FROM kamille_auth.lookup($1)",
             [token.into()],
         ))
         .one(&self.db)
-        .await
-        .map_err(|_| CheckError::Unavailable)
+        .await?)
     }
 }
 
@@ -214,6 +228,27 @@ pub use runtime::public_identity;
 mod tests {
     use super::*;
     use axum::http::header::{AUTHORIZATION, COOKIE};
+
+    /// Otherwise the site would show the sign-in page, and the app would end
+    /// its session.
+    #[tokio::test]
+    async fn a_busy_database_is_not_a_missing_session() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/offline")
+            .unwrap();
+        let secret = b"synthetic-session-signing-secret-one";
+        let auth = Identity::new(pool.clone(), secret, CookieName::LocalHttp).unwrap();
+        let cookie = format!("{}={}", auth.verifier.cookie, auth.verifier.sign("a"));
+        let headers = HeaderMap::from_iter([(COOKIE, cookie.parse().unwrap())]);
+        let checked = auth.session_for_request(&headers, false, false).await;
+        assert!(matches!(checked, Err(CheckError::Busy)));
+        pool.close().await;
+        let checked = auth.session_for_request(&headers, false, false).await;
+        assert!(matches!(checked, Err(CheckError::Unavailable)));
+        let slow = DbErr::Query(RuntimeErr::SqlxError(sqlx::Error::PoolTimedOut));
+        assert!(matches!(slow.into(), CheckError::Busy));
+    }
 
     #[tokio::test]
     async fn only_tokens_signed_here_identify_a_visitor() {

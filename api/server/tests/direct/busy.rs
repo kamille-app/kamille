@@ -123,6 +123,7 @@ pub async fn run(person: &Person<'_>) {
     assert_eq!(reply["result"]["isError"], true);
     let text = reply["result"]["content"][0]["text"].as_str().unwrap();
     assert!(text.contains("Nothing was wrong"), "{text}");
+    assert!(text.contains("send the same one"), "{text}");
 
     // The same requests work afterwards, and none of them was saved before.
     held.rollback().await.unwrap();
@@ -148,4 +149,77 @@ pub async fn run(person: &Person<'_>) {
         204,
     )
     .await;
+    saved(person, &bearer).await;
+}
+
+/// The tools save something and then cannot read it again. An error would make
+/// the assistant repeat them, so the answer is that it is saved.
+async fn saved(person: &Person<'_>, bearer: &str) {
+    let day = "2026-03-05";
+    let call = async |name: &str, sent: Value| {
+        let sent = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
+            "params":{"name":name,"arguments":sent}});
+        let request = person.client.post(format!("{URL}/mcp"));
+        let request = request
+            .header("accept", "application/json, text/event-stream")
+            .bearer_auth(bearer)
+            .json(&sent);
+        let reply = check(request, 200).await.json::<Value>().await.unwrap();
+        assert!(reply["result"]["isError"] != true, "{name}: {reply}");
+        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        // The data is JSON in a marked block.
+        let data = text.lines().find(|l| l.starts_with('{')).unwrap();
+        let data = serde_json::from_str::<Value>(data).unwrap();
+        (text.to_owned(), data)
+    };
+    let food =
+        json!({"localDate":day,"loggedHour":9,"caloriesKcal":100,"clientRequestId":"saved food"});
+    let (_, food) = call("log_quick_add", food).await;
+    let food =
+        |id: &str| json!({"entryId":food["entry"]["id"],"caloriesKcal":200,"clientRequestId":id});
+    let water =
+        json!({"localDate":day,"loggedHour":9,"volumeMl":250,"clientRequestId":"saved water"});
+    let status = json!({"localDate":day,"status":"incomplete","clientRequestId":"saved day"});
+    let recipe = json!({"name":"Saved","servings":2,"ingredients":["x"],"onlyMe":true,
+        "clientRequestId":"saved recipe"});
+    let (_, first) = call("save_recipe", recipe.clone()).await;
+
+    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    let mut held = auth.begin().await.unwrap();
+    // Only the reads use these two. The saved recipe is asked for again,
+    // because saving one needs its ingredients too.
+    sqlx::query(
+        "SELECT sharing_test.hold('nutrition_meal_photos'),sharing_test.hold('recipe_ingredients')",
+    )
+    .execute(&mut *held)
+    .await
+    .unwrap();
+    let (water_then, status_then, food_then, recipe_then) = tokio::join!(
+        call("log_water", water.clone()),
+        call("set_nutrition_day_status", status),
+        call("update_food_entry", food("saved change")),
+        call("save_recipe", recipe),
+    );
+    held.rollback().await.unwrap();
+    auth.close().await;
+    for (text, _) in [&water_then, &status_then, &food_then, &recipe_then] {
+        assert!(text.contains("do not repeat this call"), "{text}");
+    }
+    assert_eq!(water_then.1["fluid"], Value::Null);
+    assert!(water_then.1["water"]["id"].is_string());
+    assert_eq!(status_then.1["day"], Value::Null);
+    assert_eq!(food_then.1["entry"]["caloriesKcal"].as_f64(), Some(200.));
+    assert_eq!(recipe_then.1["recipe"], Value::Null);
+    assert_eq!(recipe_then.1["recipeId"], first["recipe"]["id"]);
+
+    // All of it is saved, and the same call again saves nothing twice.
+    let (text, again) = call("log_water", water).await;
+    assert!(!text.contains("do not repeat"), "{text}");
+    assert_eq!(again["water"]["id"], water_then.1["water"]["id"]);
+    let seen = body(person.get(Way::App, &format!("nutrition/days/{day}")), 200).await;
+    assert_eq!(seen["fluid"]["water"].as_array().unwrap().len(), 1);
+    let calories = &seen["entries"][0]["nutrients"]["caloriesKcal"];
+    assert_eq!(calories.as_f64(), Some(200.));
 }

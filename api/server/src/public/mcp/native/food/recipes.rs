@@ -295,6 +295,15 @@ impl Food<'_> {
             .await
             .map_err(|e| unread(e, missing))
     }
+    /// The recipe of a saved change, or nothing if it cannot be read right now.
+    async fn saved(&self, key: Uuid) -> Result<Option<Value>> {
+        match direct::read(self.reader, self.user, key).await {
+            Ok(r) if r["isOwner"] == true => Ok(Some(present(&r, true))),
+            // A repeated call, after the person deleted the recipe.
+            Ok(_) | Err(ApiError::Web(StatusCode::NOT_FOUND, _)) => Err(missing()),
+            Err(_) => Ok(seen(Err(Value::Null))),
+        }
+    }
     pub(super) async fn recipe(&self, name: &str, mut d: Value) -> Result<Value> {
         let deadline = Instant::now() + Duration::from_secs(36);
         if name == "list_recipes" {
@@ -485,30 +494,31 @@ impl Food<'_> {
             )
             .await;
         }
-        let r = self.read(key).await?;
-        if r["isOwner"] != true {
-            return Err(missing());
-        }
-        let recipe = present(&r, true);
+        let recipe = self.saved(key).await?;
         let mut result = json!({"replayed":replayed,"recipe":recipe});
+        if recipe.is_none() {
+            result["recipeId"] = json!(key);
+        }
         if name == "edit_recipe" {
             result["changes"] = saved["changes"].take();
             result["perServingBefore"] = if replayed { Value::Null } else { before };
-            result["notCountedNow"] = Value::Array(
+            result["notCountedNow"] = json!(recipe.as_ref().map(|recipe| {
                 recipe["ingredients"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter(|l| l["counted"] == false)
                     .map(|l| json!({"id":l["id"],"text":l["text"],"reason":l["notCounted"]}))
-                    .collect(),
-            );
+                    .collect::<Vec<_>>()
+            }));
         } else if name == "save_recipe_from_link" && !replayed {
             result["duplicates"] = imported["duplicates"].take();
             result["isCutShort"] = imported["isCutShort"].take();
         }
         Ok(tool(
-            if replayed {
+            if recipe.is_none() {
+                "Recipe saved, so do not repeat this call. It could not be read right now: get it with get_recipe and recipeId, and check the ingredients marked as not counted."
+            } else if replayed {
                 "Recipe already saved."
             } else {
                 "Recipe saved. Check the ingredients marked as not counted."
@@ -522,6 +532,26 @@ impl Food<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The recipe is saved, and the database is busy when it is read again.
+    #[tokio::test]
+    async fn a_saved_recipe_that_cannot_be_read_is_no_error() {
+        let pool = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/offline")
+            .unwrap();
+        let food = Food {
+            reader: &pool,
+            db: &pool,
+            user: "me",
+            hash: "",
+        };
+        assert_eq!(food.saved(Uuid::new_v4()).await, Ok(None));
+        // Before the change is saved, the same read is one.
+        let told = food.read(Uuid::new_v4()).await.unwrap_err();
+        assert_eq!(told, Repeat::Safe.tool());
+    }
+
     #[test]
     fn assistant_links_share_site_budget_and_reject_excess() {
         assert_eq!(

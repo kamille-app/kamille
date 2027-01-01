@@ -21,8 +21,19 @@ pub static PREPARE: LazyLock<bool> = LazyLock::new(|| {
 /// (`55P03`), or until PostgreSQL ended it (`57014`). It saved nothing, and the
 /// transaction around it is undone. Every other error is a real failure.
 pub fn is_busy(error: &sqlx::Error) -> bool {
-    let code = error.as_database_error().and_then(|e| e.code());
-    matches!(error, sqlx::Error::PoolTimedOut) || matches!(code.as_deref(), Some("55P03" | "57014"))
+    waited_for(error).is_some()
+}
+
+/// What a busy database kept the statement waiting for, in a word for the log.
+pub fn waited_for(error: &sqlx::Error) -> Option<&'static str> {
+    if matches!(error, sqlx::Error::PoolTimedOut) {
+        return Some("connection");
+    }
+    match error.as_database_error()?.code()?.as_ref() {
+        "55P03" => Some("lock"),
+        "57014" => Some("statement"),
+        _ => None,
+    }
 }
 
 /// What `state` says for every error of a busy database.
@@ -30,8 +41,8 @@ pub const BUSY: &str = "busy";
 
 /// The SQLSTATE of an error, or `BUSY`.
 pub fn state(error: &sqlx::Error) -> Option<Cow<'_, str>> {
-    if is_busy(error) {
-        tracing::warn!("a change waited too long for the database");
+    if let Some(waited_for) = waited_for(error) {
+        tracing::warn!(waited_for, "a request waited too long for the database");
         return Some(BUSY.into());
     }
     error.as_database_error()?.code()

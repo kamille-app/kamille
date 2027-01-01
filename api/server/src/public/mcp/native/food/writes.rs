@@ -98,6 +98,9 @@ fn fingerprint(op: &str, args: &Value, date: &Value) -> String {
     hex::encode(Sha256::digest(format!("{{{body}}}")))
 }
 
+/// Added to the answer when the day could not be read after the change.
+const WITHOUT_DAY: &str = " It is saved, so do not repeat this call. The day could not be read right now and is left out: get_nutrition_day has it.";
+
 impl Food<'_> {
     async fn receipt(&self, tx: &mut Tx<'_>, action: &str, d: &Value) -> Result<Value> {
         sqlx::query_scalar("SELECT public.kamille_api_connector_food($1,$2,$3)")
@@ -109,9 +112,15 @@ impl Food<'_> {
             .await
             .map_err(failed)
     }
-    async fn totals(&self, date: &Value) -> Result<Value> {
-        let day = self.day(&json!({"localDate":date})).await?;
-        Ok(json!({"date":date,"totals":day["day"]["totals"]}))
+    /// The day of a saved change, or null.
+    async fn day_of(&self, d: &Value) -> Value {
+        seen(self.day(d).await).map_or(Value::Null, |mut d| d["day"].take())
+    }
+    async fn totals(&self, date: &Value) -> Value {
+        match self.day_of(&json!({"localDate":date})).await {
+            Value::Null => Value::Null,
+            day => json!({"date":date,"totals":day["totals"]}),
+        }
     }
     pub(super) async fn write(&self, op: &str, mut d: Value) -> Result<Value> {
         if let Some(oz) = d["volumeFlOz"].as_f64() {
@@ -149,8 +158,10 @@ impl Food<'_> {
             meta["loggedMinute"] = json!(d["loggedMinute"].as_u64().unwrap_or(0));
             let mut saved = self.receipt(&mut tx, "water", &meta).await?;
             tx.commit().await.map_err(failed)?;
-            saved["fluid"] = self.day(&saved["water"]).await?["day"]["fluid"].clone();
-            return Ok(tool("Water log recorded.".into(), &saved));
+            let day = self.day_of(&saved["water"]).await;
+            saved["fluid"] = day["fluid"].clone();
+            let without = if day.is_null() { WITHOUT_DAY } else { "" };
+            return Ok(tool(format!("Water log recorded.{without}"), &saved));
         }
         let mut prior = self.receipt(&mut tx, "probe", &meta).await?;
         let mut prepared = None;
@@ -296,25 +307,26 @@ impl Food<'_> {
         tx.commit().await.map_err(failed)?;
         let mut reply = json!({"replayed":replayed});
         if op == "set_day_status" {
-            reply["day"] = self.day(&json!({"localDate":current["date"]})).await?["day"].take();
+            reply["day"] = self.day_of(&json!({"localDate":current["date"]})).await;
         } else {
             reply["entry"] = current["entry"].clone();
             if edit {
                 let day = &current["entry"]["localDate"];
-                reply["day"] = self.totals(day).await?;
+                reply["day"] = self.totals(day).await;
                 if !previous.is_null() && previous != *day {
-                    reply["previousDay"] = self.totals(&previous).await?;
+                    reply["previousDay"] = self.totals(&previous).await;
                 }
             }
         }
-        Ok(tool(
-            if replayed {
-                "Already recorded."
-            } else {
-                "Nutrition change saved."
-            }
-            .into(),
-            &reply,
-        ))
+        let partial = ["day", "previousDay"]
+            .iter()
+            .any(|k| reply.get(k).is_some_and(Value::is_null));
+        let done = if replayed {
+            "Already recorded."
+        } else {
+            "Nutrition change saved."
+        };
+        let without = if partial { WITHOUT_DAY } else { "" };
+        Ok(tool(format!("{done}{without}"), &reply))
     }
 }

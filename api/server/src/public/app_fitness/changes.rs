@@ -152,8 +152,9 @@ pub(super) fn routes() -> Router<PgPool> {
         )
 }
 
-/// A change has an `Idempotency-Key`, except those of connections, where twice
-/// is the same as once. So a busy database always means: send it again.
+/// A change has an `Idempotency-Key`, and connecting twice is the same as once.
+/// So a busy database means: send it again. Only a refresh and a sync say it
+/// themselves, because a repeat asks for another one.
 async fn change<const KEY: bool, const BODY: bool>(
     reader: State<PgPool>,
     writer: Extension<Writer>,
@@ -166,7 +167,15 @@ async fn change<const KEY: bool, const BODY: bool>(
     params: Path<HashMap<String, String>>,
     input: AppInput<KEY, BODY>,
 ) -> Response {
+    let op = route.1.0.0;
     let reply = run(reader, writer, user, route, uri, params, input).await;
+    stated(op, reply)
+}
+
+fn stated(op: Change, reply: Response) -> Response {
+    if matches!(op, Change::Sync | Refresh) {
+        return reply;
+    }
     Contract::App.repeat(reply, Repeat::Safe)
 }
 
@@ -707,4 +716,24 @@ async fn preferences<const K: bool, const B: bool>(
             .insert("idempotency-replayed", HeaderValue::from_static("true"));
     }
     Ok(response)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::header::RETRY_AFTER;
+
+    #[test]
+    fn an_accepted_refresh_or_sync_does_not_ask_for_another() {
+        let accepted = || Contract::App.busy(Repeat::CheckFirst);
+        for op in [Refresh, Change::Sync] {
+            let told = stated(op, accepted());
+            assert_eq!(told.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert!(!told.headers().contains_key(RETRY_AFTER));
+        }
+        // These have a key, or are the same when they are done twice.
+        for op in [Log, Connect] {
+            assert_eq!(stated(op, accepted()).headers()[RETRY_AFTER], "5");
+        }
+    }
 }
