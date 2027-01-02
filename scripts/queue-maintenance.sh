@@ -12,7 +12,7 @@ if [[ $# -gt 1 || ( -n $only && -z $(grep -E "(^| )jobs_of $only " "$0") ) ]]; t
 fi
 # These jobs wait the longest. The first part has the others and the rest of this script, which
 # compiles more. What is not named here is in the first part.
-second=' spotify books whoop calendar productivity '
+second=' spotify books watching watching_loop watching_without_key whoop calendar productivity '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
@@ -205,6 +205,34 @@ jobs_of hardcover_tokens env EMAIL_DELIVERY=off HARDCOVER_CLIENT_ID=id HARDCOVER
  scripts/fixture-test.sh kamille-api hardcover_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # watching
+# As for books, with the real workers and a Redis. What the clock starts, what the loop does
+# and what both do without a key for TMDB run beside each other.
+# Usage: watching_jobs NAME PART [SETTING]
+watching_jobs() (
+ # These jobs do not follow the setting yet, so the second run would be the first one again.
+ [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=${JOBS_PORTS% *}
+ proxy=http://127.0.0.1:${JOBS_PORTS#* }
+ mkdir "$dir/$1"
+ printf 'requirepass %s\n' "$password" > "$dir/$1/redis.conf"
+ redis-server "$dir/$1/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/$1" --save '' --appendonly no > "$dir/$1/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$dir/$1/log" redis_answers
+ export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
+ env "${@:3}" WATCHING_PART="$2" KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+  KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
+  REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
+  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off MEDIA_CATALOG_TMDB_DAILY=72 \
+  scripts/fixture-test.sh kamille-api watching_jobs_answer --features queue-rehearsal --lib
+ finished
+)
+jobs_of watching watching_jobs watching queue TMDB_API_READ_ACCESS_TOKEN=films
+jobs_of watching_loop watching_jobs watching_loop loop TMDB_API_READ_ACCESS_TOKEN=films
+jobs_of watching_without_key watching_jobs watching_without_key 'without a key'
 
 # imports
 

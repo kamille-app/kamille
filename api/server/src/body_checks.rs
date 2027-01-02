@@ -3,7 +3,6 @@
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use kamille_platform::preferences;
@@ -75,9 +74,7 @@ struct Entry {
     notes: Option<String>,
     origin: Option<String>,
     provider_slug: Option<String>,
-    // Equal timestamps do not encode the input order. Keep these check-ins
-    // with the original presenter, just like check-ins requiring signed photos.
-    needs_bun: bool,
+    has_photos: bool,
     measurements: sqlx::types::Json<Vec<Measurement>>,
 }
 
@@ -121,10 +118,7 @@ async fn entries(
         SELECT e.id, e.notes, e.origin, e.provider_slug,
                to_char(e.recorded_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS recorded,
                to_char(e.recorded_at, 'YYYY-MM-DD HH24:MI:SS.US') AS position,
-               (EXISTS(SELECT 1 FROM fitness_progress_photos p WHERE p.entry_id = e.id)
-                OR EXISTS(SELECT 1 FROM fitness_progress_measurements m
-                           WHERE m.entry_id = e.id GROUP BY m.created_at HAVING count(*) > 1)
-               ) AS needs_bun,
+               EXISTS(SELECT 1 FROM fitness_progress_photos p WHERE p.entry_id = e.id) AS has_photos,
                coalesce((SELECT jsonb_agg(jsonb_build_object(
                      'id',m.id,'kind',m.kind,'name',m.name,'value',m.value::text,'unit',m.unit
                  ) ORDER BY m.created_at,m.id)
@@ -166,7 +160,7 @@ pub(crate) async fn progress(
         .map_err(|e| ApiError::database(e, "Failed to list fitness progress"))?;
     let pages = (total + limit - 1) / limit;
     let mut items: Vec<_> = rows.iter().map(|entry| entry.web(imperial)).collect();
-    if rows.iter().any(|e| e.needs_bun) {
+    if rows.iter().any(|e| e.has_photos) {
         let photos = sqlx::query_as::<_, (Uuid, Value)>(
             "SELECT p.entry_id,jsonb_agg(jsonb_build_object(
               'id',p.id,'url','/api/files/'||p.file_id::text||'/view'
@@ -200,7 +194,7 @@ async fn mobile_items(
     entries: &[Entry],
 ) -> Result<Vec<Value>, ApiError> {
     let mut items: Vec<_> = entries.iter().map(Entry::mobile).collect();
-    if !entries.iter().any(|e| e.needs_bun) {
+    if !entries.iter().any(|e| e.has_photos) {
         return Ok(items);
     }
     let photos = sqlx::query_as::<_, (Uuid, Uuid, Uuid)>(
@@ -265,14 +259,7 @@ pub(crate) async fn list(
         encode_cursor(LIST, &last.position, &last.id.to_string())
     });
     rows.truncate(limit);
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
-        return Ok(Json(json!({"items":items,"nextCursor":next})).into_response());
-    }
-    if rows.iter().any(|entry| entry.needs_bun) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let items: Vec<_> = rows.iter().map(Entry::mobile).collect();
+    let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
     Ok(Json(json!({"items":items, "nextCursor":next})).into_response())
 }
 
@@ -288,16 +275,10 @@ pub(crate) async fn detail(
     let rows = entries(&pool, &user.id, Some(id), None, 1, 0)
         .await
         .map_err(ApiError::mobile)?;
-    Ok(match rows.first() {
+    let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
+    Ok(match items.into_iter().next() {
         None => not_found(MISSING),
-        Some(entry)
-            if entry.needs_bun && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") =>
-        {
-            let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
-            Json(items.into_iter().next().ok_or(ApiError::Mobile)?).into_response()
-        }
-        Some(entry) if entry.needs_bun => StatusCode::NO_CONTENT.into_response(),
-        Some(entry) => Json(entry.mobile()).into_response(),
+        Some(item) => Json(item).into_response(),
     })
 }
 

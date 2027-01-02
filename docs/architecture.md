@@ -456,8 +456,9 @@ For the moves of fitness and productivity this means:
 - **They take** the handlers, queries and jobs of workouts, exercises, routines and measurements,
   and those of tasks, GitHub and Todoist. That includes the client for Todoist in
   [week/todoist](../api/server/src/public/week/todoist/client.rs).
-- **They leave** the three files and the routes `/api/training-week`, `/api/v1/training-week`,
-  `/api/weekly-goals` and `/api/fitness/summary`. The second one is in the router of
+- **They leave** the three files and the routes `/api/training-week` (only its GET, as `health` has
+  the POST), `/api/v1/training-week`, `/api/weekly-goals` and `/api/fitness/summary`. The app's
+  route is in the router of
   [app_fitness.rs](../api/server/src/public/app_fitness.rs) and has to get out of it first.
 - **Until a feature is sorted**, the three files read its tables themselves. The layer check
   allows that, because it does not ask the server. When its queries go to `outbound/`, each
@@ -490,7 +491,6 @@ They are decided:
 | What disconnecting Strava erases, `erased_with_strava` in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness. The server passes it to the list of connections. |
 | The views `kamille_api_calendar_enabled`, for who may connect Google Calendar, and `kamille_api_github_sharing`, for whether a person shares the totals of GitHub | Connections. Social gets the second answer from the server when it moves. |
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [app_connectors.rs](../api/server/src/public/app_connectors.rs) and [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
-| What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
 | The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
 
