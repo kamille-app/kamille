@@ -10119,6 +10119,57 @@
     "status": 200
   },
   {
+    "body": {
+      "moviesAndTv": {
+        "defaultVisibility": "private",
+        "titleCounts": {
+          "friends": 8,
+          "private": 4,
+          "public": 3
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-owner GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "moviesAndTv": {
+        "defaultVisibility": "friends",
+        "titleCounts": {
+          "friends": 2,
+          "private": 1,
+          "public": 1
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-friend GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "moviesAndTv": {
+        "defaultVisibility": "private",
+        "titleCounts": {
+          "friends": 0,
+          "private": 0,
+          "public": 0
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-empty GET /api/v1/settings",
+    "status": 200
+  },
+  {
     "order for": "watch-owner",
     "pages": [
       {
@@ -25009,6 +25060,23 @@
       "content-type": "application/json"
     },
     "request": "watch-stranger PUT /api/watching/sharing {\"applyToShelf\":true,\"defaultVisibility\":\"public\"} (no key)",
+    "status": 200
+  },
+  {
+    "body": {
+      "moviesAndTv": {
+        "defaultVisibility": "public",
+        "titleCounts": {
+          "friends": 0,
+          "private": 1,
+          "public": 15
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-web GET /api/v1/settings",
     "status": 200
   },
   {

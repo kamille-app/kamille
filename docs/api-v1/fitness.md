@@ -107,7 +107,7 @@ weight and reps of one set.
 
 **Picture addresses** load without the token; do not send it to them. They can
 stop working after 3 days, so load the response again rather than storing them.
-An address is `null` when storage did not answer; try again later.
+An address is `null` when storage did not answer, or while the server cannot save; try again later.
 
 ## Strava
 

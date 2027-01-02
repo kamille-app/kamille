@@ -155,6 +155,8 @@ fi
 auth_password=$("${clean[@]}" openssl rand -hex 24)
 auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f0786833311b094b07dbb9a3b260ee026170fdbda147cccd73fda890ad2ac342c5601de1874afad17c3e7920800f
 "${owner[@]}" -v password="$auth_password" -v hash="$auth_hash" -f api/parity/native-auth.sql
+# After the functions of sign-in, and before any fixture adds functions of its own.
+"${owner[@]}" -q -v retired="$(<api/retired.json)" -f api/parity/retired.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/parity/direct-todoist.sql
 "${owner[@]}" -f api/parity/task-thread.sql
 "${owner[@]}" -f api/parity/task-repeat.sql
@@ -533,6 +535,16 @@ assert_ready 200
 "${owner[@]}" -c 'REVOKE SELECT (name) ON public.task_labels FROM kamille_api_reader'
 assert_ready 503
 "${clean[@]}" bun --no-env-file api/grants.ts | "${owner[@]}"
+assert_ready 200
+# What api/retired.json names can be gone, but not another column of the same view.
+"${owner[@]}" -c 'ALTER VIEW public.kamille_api_mobile_whoop RENAME COLUMN needs_bun TO parity_gone' \
+  -c 'ALTER TABLE public.kamille_api_effect_pulse RENAME TO parity_pulse'
+assert_ready 200
+"${owner[@]}" -c 'ALTER VIEW public.kamille_api_mobile_whoop RENAME COLUMN status TO parity_status'
+assert_ready 503
+"${owner[@]}" -c 'ALTER VIEW public.kamille_api_mobile_whoop RENAME COLUMN parity_status TO status' \
+  -c 'ALTER VIEW public.kamille_api_mobile_whoop RENAME COLUMN parity_gone TO needs_bun' \
+  -c 'ALTER TABLE public.parity_pulse RENAME TO kamille_api_effect_pulse'
 assert_ready 200
 # The narrow connection view never requires direct integration account access.
 "${owner[@]}" -c 'GRANT SELECT (user_id) ON public.integration_accounts TO kamille_api_reader'

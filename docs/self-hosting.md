@@ -496,19 +496,21 @@ worker.
 The previous API version keeps serving during this step and until the new one
 is ready. Everything the step changes must therefore work for both versions.
 
-- Migrations must only add to the schema. Remove or rename a table or column
-  only in a later release, once no running version uses it.
-- A writer function (`public.kamille_api_*`) cannot yet be removed in a release
-  deployed this way. Its arguments and result cannot change, and it cannot be
-  dropped and created again. The serving version is ready only while every
-  function it was granted exists unchanged, and `writer.sql` fails if the writer
-  can run a function outside its list. Add new functions under new names and
-  keep the old ones granted. This works only once the serving version accepts
-  additional writer functions in its readiness check
-  ([#10](https://github.com/kamille-app/kamille/pull/10)). A version without
-  that change answers 503 as soon as the new function is granted. Removal needs
-  an intermediate release that accepts a retired function without requiring it.
-  The project has no such step yet.
+- Migrations must only add to the schema, except for what the serving version
+  no longer requires. It is ready only while every table, view, column and
+  function that it requires exists, also one that it never uses.
+- So something goes in two releases. The first one stops requiring it and names
+  it in [retired.json](../api/retired.json). The second one drops it. **Deploy
+  the first one before you apply the second one's migrations**, and do not skip
+  it. The release notes of the second one name the first.
+- If you skip it, the version that still serves answers 503 on `/readyz` as soon
+  as the migration is done, until the new one is ready. It cannot start again
+  either, so there is no way back without a [backup](backup.md).
+- The arguments and the result of a writer function (`public.kamille_api_*`)
+  cannot change, and it cannot be dropped and created again. Add a new one under
+  a new name and keep the old one granted. A version older than
+  [#10](https://github.com/kamille-app/kamille/pull/10) answers 503 as soon as
+  the new function is granted.
 - `auth.sql` replaces sign-in functions and a view at once, outside the
   migration history. They must keep working for the previous version. It also
   locks the sign-in view and then the `kamille_auth.erasures` table

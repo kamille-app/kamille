@@ -272,9 +272,12 @@ pub async fn ready(db: impl PgExecutor<'_>) -> sqlx::Result<bool> {
             AND NOT has_table_privilege('public.' || r.key, 'DELETE,TRUNCATE')
           )
          FROM jsonb_each($1::jsonb) AS r
-         CROSS JOIN LATERAL jsonb_array_elements_text(r.value) AS columns(col)",
+         CROSS JOIN LATERAL jsonb_array_elements_text(r.value) AS columns(col)
+         WHERE ($2::jsonb #> ARRAY['columns', r.key] ? col) IS NOT TRUE",
     )
     .bind(include_str!("../../../reader.json"))
+    // The reader may still see these, but a later migration can drop them.
+    .bind(include_str!("../../../retired.json"))
     .persistent(false)
     .fetch_one(db)
     .await?;

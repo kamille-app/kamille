@@ -4,7 +4,7 @@ use crate::{
         forecast::{Ask, Reading},
         weather::{Place, Spot},
     },
-    outbound::{forecast, private_log, weather},
+    outbound::{forecast, private_log, weather, whoop},
 };
 use chrono::{NaiveDate, Utc};
 use kamille_platform::database::Error;
@@ -48,4 +48,10 @@ pub async fn ask_private_log(
     sent: Value,
 ) -> Result<Value, Error> {
     private_log::ask(writer, hash, action, sent).await
+}
+
+/// The tools of an assistant for the WHOOP days. `hash` is the digest of its token, and the
+/// account is the one of the token.
+pub async fn ask_whoop(writer: &PgPool, hash: &str, sent: &Value) -> Result<Value, Error> {
+    whoop::ask(writer, hash, sent).await
 }

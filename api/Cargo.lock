@@ -2122,6 +2122,7 @@ name = "kamille-health"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "chrono",
  "kamille-platform",
  "kamille-shared",
@@ -2250,8 +2251,17 @@ name = "kamille-watching"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "chrono",
  "kamille-platform",
+ "kamille-shared",
+ "regex",
+ "serde",
+ "serde_json",
  "sqlx",
+ "tokio",
+ "tower",
+ "uuid",
 ]
 
 [[package]]

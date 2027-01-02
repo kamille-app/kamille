@@ -532,15 +532,15 @@ files of the server and who takes something from them.
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
 | Connections | 1,939 | 1,075 | 1: social |
-| Books | 4,490 | 3,116 | 8: watching, imports, social |
-| Watching | 4,995 | 2,968 | 8: books, imports, social |
-| Imports | 3,443 | 1,046 | 6: books, watching, social |
-| Social | 4,085 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,306 | 2,468 | 1: social, fitness |
-| Fitness | 11,335 | 2,569 | 5: social, health, nutrition, identity |
+| Books | 4,490 | 3,546 | 8: watching, imports, social |
+| Watching | 4,291 | 2,878 | 8: books, imports, social |
+| Imports | 3,443 | 1,047 | 6: books, watching, social |
+| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Health | 1,776 | 2,408 | none |
+| Fitness | 11,334 | 2,569 | 5: social, nutrition, identity |
 | Nutrition | 14,106 | 5,429 | 4: fitness, identity |
 | Productivity | 13,666 | 5,241 | 1: social |
-| Identity | 6,708 | 2,833 | 3: social, fitness, nutrition |
+| Identity | 6,709 | 2,833 | 3: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
@@ -623,8 +623,23 @@ Add `api/migrations/NNNN_what_it_does.sql` with the next number, without `BEGIN`
 `COMMIT`. The migrator refuses a gap or a changed file.
 
 The previous version of the API may still be running while a deploy migrates. Do not
-remove or rename a table or column that it uses. Do that in a later release. See
+remove or rename a table or column that it uses, **or only requires at start**: every column
+in [reader.json](../api/reader.json) and every function in
+[writer_db.rs](../api/server/src/writer_db.rs). See
 [update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
+
+A `kamille_api_*` function, or a column, view or table that the reader may see, goes in two
+releases once nothing uses it:
+
+1. **Stop requiring it.** Name it in [retired.json](../api/retired.json): a function, or the
+   columns of a table or view. Take a function out of `writer_db.rs` too. Everything else
+   stays, also its rights, so the database does not change.
+2. **Drop it in a migration**, once every installation that matters runs the first release.
+   In the same change, take it out of `retired.json`, `reader.json`,
+   [writer-grants.ts](../api/writer-grants.ts) and its test.
+
+`bun test ./api/writer-grants.test.ts` fails if the code still names something retired, and
+`api/parity/ci.sh` if a function, view or default in the database still uses it.
 
 ### An SQL function
 
@@ -655,6 +670,17 @@ the function.
 **Do not remove a function of either kind, or change its arguments or its result.** During a
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
 a new name.
+
+To remove one that nothing calls takes two releases. For a `kamille_api_*` function, see
+[a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
+
+1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
+   list `unchecked` of `exclusive_functions_match_the_startup_check`.
+2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
+   and out of `unchecked`.
+
+**Nothing notices if something still calls it.** Look for its name in the code and in the
+functions of the database before the first step.
 
 ### A background job
 
@@ -950,6 +976,9 @@ code behind them moves. A small server on this machine plays the service:
   [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
   another process do something meanwhile. A service tells it only what differs, as
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
+- **Let the queue and Redis fail too**, if the job adds other jobs or keeps something there.
+  `Faults` in [consumers/books.rs](../api/server/src/jobs/consumers/books.rs) breaks one thing
+  for one job, from its start or from its first request on.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a
