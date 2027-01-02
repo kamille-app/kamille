@@ -1,0 +1,242 @@
+# connect for the first time
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  + integration_accounts {"created_at":"<now>","external_account_id":"7","id":"<new 1>","provider_slug":"strava","scopes":["read","activity:read","activity:read_all"],"settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
+  + integration_credentials {"access_token":"new","account_id":"<new 1>","created_at":"<now>","expires_at":"<now +6 h>","id":"<new 2>","kind":"oauth","raw":{"expires_in":21600},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now>"}
+  + integration_sync_state {"account_id":"<new 1>","created_at":"<now>","id":"<new 3>","mode":"manual","updated_at":"<now>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 4>","operation":"link","outcome":{"result":"ok"},"provider":"strava","user_id":"me"}
+StravaAccount returns false
+
+# connect the same account again
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":null,"scopes":["read","activity:read","activity:read_all"],"settings":{"other":1},"status":"connected","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"new","account_id":"#a2","created_at":"<now>","expires_at":"<now +6 h>","id":"<new 1>","kind":"oauth","raw":{"expires_in":21600},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_status":null,"updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"ok"},"provider":"strava","user_id":"me"}
+  - notifications {"id":"#12"}
+
+# connect another account, and the access to the old one ends
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  {"request":"POST www.strava.com/oauth/deauthorize","token":"Bearer first"}
+  ~ integration_accounts {"external_account_id":"9","id":"#a2","last_synced_at":null,"scopes":["read","activity:read","activity:read_all"],"updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"new","account_id":"#a2","created_at":"<now>","expires_at":"<now +6 h>","id":"<new 1>","kind":"oauth","raw":{"expires_in":21600},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now>"}
+  - integration_sync_state {"id":"#92"}
+  + integration_sync_state {"account_id":"#a2","created_at":"<now>","id":"<new 2>","mode":"manual","updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"link","outcome":{"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 4>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}
+
+# an account that another person has
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a102","settings":{"stravaSignInElsewhereAt":"<now>"}}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"link","outcome":{"result":"strava-in-use"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a102","settings":{"stravaSignInElsewhereAt":"<now>"}}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"strava-in-use"},"provider":"strava","user_id":"me"}
+
+# sign in with the account of another person, who has the same one
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a102","settings":{"stravaSignInElsewhereAt":"<now>"}}
+  ~ integration_accounts {"id":"#a2","scopes":["read","activity:read","activity:read_all"],"updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"new","account_id":"#a2","created_at":"<now>","expires_at":"<now +6 h>","id":"<new 1>","kind":"oauth","raw":{"expires_in":21600},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"ok"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"<new 1>"}
+  - integration_sync_state {"id":"#92"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"unlink","outcome":{"activities":0,"files":0,"result":"ok"},"provider":"strava","user_id":"me"}
+
+# codes that do not work
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 4>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 5>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 6>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 7>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 8>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns false
+  + kamille_api_provider_jobs {"cipher":"<sealed>","claimed":false,"created_at":"<now -30 s>","id":"<new 9>","nonce":"<sealed>","operation":"link","provider":"strava","user_id":"me"}
+
+# disconnect
+StravaAccount returns true
+  {"request":"POST www.strava.com/oauth/deauthorize","token":"Bearer first"}
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"unlink","outcome":{"activities":1,"files":1,"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 2>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"unlink","outcome":{"result":"missing"},"provider":"strava","user_id":"me"}
+
+# disconnect after the access ended
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  {"request":"POST www.strava.com/oauth/deauthorize","token":"Bearer last"}
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"unlink","outcome":{"activities":1,"files":1,"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 2>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}
+
+# disconnect while it is being erased, and without tokens
+StravaAccount returns true
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","settings":{},"updated_at":"<now>"}
+  - integration_sync_state {"id":"#92"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"unlink","outcome":{"activities":1,"files":1,"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 2>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}
+
+# connect while it is being erased
+StravaAccount returns true
+  {"body":{"client_id":"id","client_secret":"secret","code":"code","grant_type":"authorization_code"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","scopes":["read","activity:read","activity:read_all"],"settings":{},"status":"connected","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"new","account_id":"#a2","created_at":"<now>","expires_at":"<now +6 h>","id":"<new 1>","kind":"oauth","raw":{"expires_in":21600},"refresh_token":"new-refresh","token_type":"Bearer","updated_at":"<now>"}
+  - integration_sync_state {"id":"#92"}
+  + integration_sync_state {"account_id":"#a2","created_at":"<now>","id":"<new 2>","mode":"manual","updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"link","outcome":{"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 4>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}
+
+# Strava says that the access ended, and it did not
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_error":null,"last_synced_at":"<now>","settings":{},"updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  - notifications {"id":"#12"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","settings":{}}
+  ~ integration_credentials {"access_token":"second","expires_at":"<now +6 h>","id":"#c2","refresh_token":"second-refresh","token_type":"Bearer","updated_at":"<now>"}
+
+# Strava says that the access ended, and it did
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","settings":{},"status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  - activities {"id":"#b1"}
+  - strava_activities {"id":"#61"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+
+# answers that do not say whether the access ended
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"request":"GET www.strava.com/api/v3/athlete","token":"Bearer first"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+
+# the access cannot be renewed, which the person learns a week before all is erased
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":"Reconnect Strava","settings":{"stravaRevocationReported":"<start -25 h>","stravaRevocationWarned":"<now>"},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"reconnect:strava","id":"<new 1>","kind":"reconnectNeeded","user_id":"me"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","last_error":null,"settings":{},"status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  - activities {"id":"#b1"}
+  - strava_activities {"id":"#61"}
+
+# an erasure that stopped goes on
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","settings":{},"updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  ~ integration_sync_runs {"error":"Strava was disconnected during the sync","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 1>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - notifications {"id":"#13"}
