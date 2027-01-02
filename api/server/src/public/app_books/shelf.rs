@@ -338,7 +338,7 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
         }
     }
     let load = || {
-        crate::book_details::book(
+        kamille_books::book(
             Extension(Writer(Some(writer.clone()))),
             State(reader.clone()),
             Extension(user.clone()),

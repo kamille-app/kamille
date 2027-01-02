@@ -25,12 +25,7 @@ mod integration_directory;
 mod oauth_redirect;
 
 // books
-mod book_connection;
-mod book_details;
-mod book_stats;
 mod catalog_search;
-mod mobile_books;
-mod reading;
 
 // watching
 mod film_credits;
@@ -143,7 +138,7 @@ mod removal_mutations;
 // Every module reaches these through the crate root.
 pub(crate) use kamille_platform::{
     database,
-    input::{app_zone, day_for, mobile_day, stats_range, stats_year},
+    input::{app_zone, day_for, mobile_day, stats_range},
     reply::{ApiError, not_found, web_json},
     zones::{mobile_zone, viewer_zone},
 };

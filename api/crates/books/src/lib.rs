@@ -1,6 +1,9 @@
 //! Books: shelves, reading dates, ratings and the library at Hardcover.
 //!
-//! Empty until the code moves here from `api/server`.
+//! What a person reads of their shelf is here. The rest is still in `api/server`.
 mod inbound;
 
-pub use inbound::{app_routes, web_routes};
+pub use inbound::{
+    app::{app_routes, book},
+    web::{entry, web_routes},
+};
