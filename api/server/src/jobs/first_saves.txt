@@ -1,0 +1,157 @@
+# spotify: nothing fails
+gets {"result":"ok"}
+  asks POST /accounts.spotify.com/api/token
+  asks GET /api.spotify.com/v1/me with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
+# spotify: the connection ends before the save
+gets no answer
+  asks POST /accounts.spotify.com/api/token
+  asks GET /api.spotify.com/v1/me with Bearer new access
+  leaves nothing
+# spotify: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /accounts.spotify.com/api/token
+  asks GET /api.spotify.com/v1/me with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
+# spotify: the database refuses the save at first
+gets no answer
+  asks POST /accounts.spotify.com/api/token
+  asks GET /api.spotify.com/v1/me with Bearer new access
+  leaves nothing
+# strava: nothing fails
+gets {"result":"ok"}
+  asks POST /www.strava.com/oauth/token
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
+# strava: the connection ends before the save
+gets no answer
+  asks POST /www.strava.com/oauth/token
+  leaves nothing
+# strava: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /www.strava.com/oauth/token
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
+# strava: the database refuses the save at first
+gets no answer
+  asks POST /www.strava.com/oauth/token
+  leaves nothing
+# strava: another account before
+gets {"result":"ok"}
+  asks POST /www.strava.com/oauth/token
+  asks POST /www.strava.com/oauth/deauthorize with Bearer old access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
+# strava: another account before, and the database refuses the save at first
+gets no answer
+  asks POST /www.strava.com/oauth/token
+  leaves {"access":"old access","account":"9","refresh":"old refresh","service":"strava","status":"connected"}
+# strava: another account before, and only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /www.strava.com/oauth/token
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
+# whoop: nothing fails
+gets {"result":"ok"}
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
+# whoop: the connection ends before the save
+gets no answer
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves nothing
+# whoop: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
+# whoop: the database refuses the save at first
+gets no answer
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves nothing
+# whoop: another account before
+gets {"result":"ok"}
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  asks DELETE /api.prod.whoop.com/developer/v2/user/access with Bearer old access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
+# whoop: another account before, and the database refuses the save at first
+gets no answer
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves {"access":"old access","account":"9","refresh":"old refresh","service":"whoop","status":"connected"}
+# whoop: another account before, and only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /api.prod.whoop.com/oauth/oauth2/token
+  asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
+# github: nothing fails
+gets {"result":"ok"}
+  asks POST /github.com/login/oauth/access_token
+  asks POST /api.github.com/graphql with Bearer new access
+  asks GET /api.github.com/user/installations with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
+# github: the connection ends before the save
+gets no answer
+  asks POST /github.com/login/oauth/access_token
+  asks POST /api.github.com/graphql with Bearer new access
+  asks GET /api.github.com/user/installations with Bearer new access
+  leaves nothing
+# github: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /github.com/login/oauth/access_token
+  asks POST /api.github.com/graphql with Bearer new access
+  asks GET /api.github.com/user/installations with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
+# github: the database refuses the save at first
+gets no answer
+  asks POST /github.com/login/oauth/access_token
+  asks POST /api.github.com/graphql with Bearer new access
+  asks GET /api.github.com/user/installations with Bearer new access
+  leaves nothing
+# hardcover: nothing fails
+gets {"result":"ok"}
+  asks POST /api.hardcover.app/oauth2/token
+  asks POST /api.hardcover.app/v1/graphql with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
+# hardcover: the connection ends before the save
+gets no answer
+  asks POST /api.hardcover.app/oauth2/token
+  asks POST /api.hardcover.app/v1/graphql with Bearer new access
+  leaves nothing
+# hardcover: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /api.hardcover.app/oauth2/token
+  asks POST /api.hardcover.app/v1/graphql with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
+# hardcover: the database refuses the save at first
+gets no answer
+  asks POST /api.hardcover.app/oauth2/token
+  asks POST /api.hardcover.app/v1/graphql with Bearer new access
+  leaves nothing
+# hardcover: the save never works, and somebody else connects Todoist meanwhile
+the other one gets {"result":"ok"}
+  asks POST /api.todoist.com/oauth/access_token
+  asks POST /api.todoist.com/api/v1/sync with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
+  asks POST /api.hardcover.app/oauth2/token
+  asks POST /api.hardcover.app/v1/graphql with Bearer new access
+  leaves nothing
+# todoist: nothing fails
+gets {"result":"ok"}
+  asks POST /api.todoist.com/oauth/access_token
+  asks POST /api.todoist.com/api/v1/sync with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
+# todoist: the connection ends before the save
+gets no answer
+  asks POST /api.todoist.com/oauth/access_token
+  asks POST /api.todoist.com/api/v1/sync with Bearer new access
+  leaves nothing
+# todoist: only the answer of the save is lost
+gets {"result":"ok"}
+  asks POST /api.todoist.com/oauth/access_token
+  asks POST /api.todoist.com/api/v1/sync with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
+# todoist: the database refuses the save at first
+gets no answer
+  asks POST /api.todoist.com/oauth/access_token
+  asks POST /api.todoist.com/api/v1/sync with Bearer new access
+  leaves nothing

@@ -155,6 +155,16 @@ jobs_of spotify spotify_jobs
 # connections
 HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
  jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
+# All services that a person connects, while the database fails.
+first_saves() {
+ local name
+ for name in GITHUB_APP HARDCOVER SPOTIFY STRAVA TODOIST WHOOP; do
+  local -x "${name}_CLIENT_ID=test" "${name}_CLIENT_SECRET=test"
+ done
+ EMAIL_DELIVERY=off GITHUB_APP_SLUG=example \
+  scripts/fixture-test.sh kamille-api a_service_is_connected_although_the_database_fails --features queue-rehearsal --lib
+}
+jobs_of first_saves first_saves
 
 # books
 # The real workers run these jobs, so they need a Redis of their own. Other requests than
