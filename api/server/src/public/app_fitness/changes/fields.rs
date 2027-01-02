@@ -363,37 +363,60 @@ mod tests {
 
     #[test]
     fn every_refused_body_has_a_field_and_no_accepted_one() {
-        for op in [Log, Edit, CreateRoutine, EditRoutine, Save] {
-            let good = body(op);
+        let mut samples = vec![
+            None,
+            Some(json!(null)),
+            Some(json!("")),
+            Some(json!("  ")),
+            Some(json!("x")),
+            Some(json!("x".repeat(4001))),
+            Some(json!(-1)),
+            Some(json!(0)),
+            Some(json!(1.5)),
+            Some(json!(2.125)),
+            Some(json!(700)),
+            Some(json!(1001)),
+            Some(json!(1e9)),
+            Some(json!(true)),
+            Some(json!([])),
+            Some(json!({})),
+            Some(json!(TIME)),
+            Some(json!(ID)),
+            Some(json!("strength")),
+            Some(json!("run")),
+            Some(json!(3.0)),
+        ];
+        // Each limit of a number and the next one, so that none can move alone. The first
+        // is a lower one. Then the same for the length of a text.
+        let largest = i64::from(i32::MAX);
+        for limit in [
+            15, 10, 250, 900, 999, 1000, 50_000, 86_400, 172_800, 200_000, 500_000, largest,
+        ] {
+            samples.extend([limit - 1, limit, limit + 1].map(|n| Some(json!(n))));
+        }
+        samples.extend([Some(json!(1)), Some(json!(1000.01))]);
+        for limit in [80, 200, 240, 4000] {
+            samples.extend([limit, limit + 1].map(|n| Some(json!("x".repeat(n)))));
+        }
+        // Only a workout that is not strength has a distance and a heart rate.
+        let walk = |op| {
+            let mut walk = body(op);
+            walk["sport"] = json!("walk");
+            walk["distanceMeters"] = json!(5000);
+            walk["averageHeartRateBpm"] = json!(120);
+            walk["exercises"] = json!([]);
+            (op, walk)
+        };
+        let bodies = [Log, Edit, CreateRoutine, EditRoutine, Save].map(|op| (op, body(op)));
+        for (op, good) in bodies.into_iter().chain([walk(Log), walk(Edit)]) {
             assert!(accepted(op, &good), "{op:?}");
             assert_eq!(look(op, &good), Ok(()), "{op:?}");
             let mut all = vec![];
             places(&good, "", &mut all);
             let mut refused = 0;
             for at in &all {
-                for junk in [
-                    None,
-                    Some(json!(null)),
-                    Some(json!("")),
-                    Some(json!("  ")),
-                    Some(json!("x")),
-                    Some(json!("x".repeat(4001))),
-                    Some(json!(-1)),
-                    Some(json!(0)),
-                    Some(json!(1.5)),
-                    Some(json!(2.125)),
-                    Some(json!(700)),
-                    Some(json!(1001)),
-                    Some(json!(1e9)),
-                    Some(json!(true)),
-                    Some(json!([])),
-                    Some(json!({})),
-                    Some(json!(TIME)),
-                    Some(json!(ID)),
-                    Some(json!("strength")),
-                    Some(json!("run")),
-                    Some(json!(3.0)),
-                ] {
+                for junk in &samples {
+                    let junk = junk.clone();
                     let mut sent = good.clone();
                     let what = format!("{op:?} {at} {junk:?}");
                     match junk {
@@ -419,7 +442,7 @@ mod tests {
                     // for a range that is upside down.
                     let near = path.starts_with(&changed)
                         || changed.starts_with(&path)
-                        || (changed == "sport" && path == "exercises")
+                        || (changed == "sport" && matches!(&*path, "exercises" | "distanceMeters"))
                         || (changed.ends_with("max") && path.ends_with("min"));
                     assert!(near, "{what}: {path}");
                 }
