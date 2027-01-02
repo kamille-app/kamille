@@ -1,5 +1,5 @@
 //! Every answer of the task tools, whole, as an assistant gets them: for an account with
-//! tasks, a friend of it, one with a comment from Todoist, and one without a time zone.
+//! tasks, a friend of it, one with a comment from Todoist, and two without a time zone.
 use super::{
     Answers, Setup, URL,
     productivity::{self, Day},
@@ -156,6 +156,27 @@ async fn answers_stay_the_same() {
     ] {
         let name = format!("tools-full with a token that reads {tool} {sent}");
         answers.add(name, call(&reader, tool, &sent)).await;
+    }
+    // Both repeat, and nobody knows the rule of the first one. That of the other is in Todoist.
+    let repeat = Person::sign_in(client, &setup.auth, "tools-repeat", 5).await;
+    let bearer = grant(&repeat, "read write").await;
+    for (tool, sent) in [
+        (
+            "complete_task",
+            json!({"taskId":"TASK241","version":1,"today":"2090-01-02"}),
+        ),
+        (
+            "complete_task",
+            json!({"taskId":"TASK242","version":1,"today":"2090-01-02"}),
+        ),
+        ("list_tasks", json!({"view":"inbox"})),
+        (
+            "complete_task",
+            json!({"taskId":"TASK241","version":1,"forever":true}),
+        ),
+    ] {
+        let name = format!("tools-repeat {tool} {sent}");
+        answers.add(name, call(&bearer, tool, &sent)).await;
     }
     answers.compare("task_tools", include_str!("task_tools_answers.json"));
 }
