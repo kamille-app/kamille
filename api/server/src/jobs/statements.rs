@@ -46,7 +46,6 @@ const NOT_YET: &[&str] = &[
     "server/src/jobs/push.rs",
     "server/src/jobs/social.rs",
     "server/src/jobs/storage.rs",
-    "server/src/jobs/strava/connection.rs",
     "server/src/jobs/strava/mod.rs",
     "server/src/jobs/strava/reports.rs",
     "server/src/jobs/summaries/mod.rs",

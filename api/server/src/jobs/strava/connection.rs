@@ -1,4 +1,9 @@
 use super::*;
+use kamille_platform::{
+    connections::waits_until,
+    database::scalar,
+    jobs::ends::{Recorded, connect},
+};
 
 fn grant(key: &Key, j: &Value) -> Option<String> {
     let raw = key.open(j["cipher"].as_str()?, j["nonce"].as_str()?)?;
@@ -41,7 +46,7 @@ async fn exchange(api: &Provider, j: &Value) -> Result<Value> {
 }
 async fn replaced(db: &PgPool, api: &Provider, v: &Value) -> Result<()> {
     let mut tx = db.begin().await?;
-    let allowed: bool = sqlx::query_scalar("SELECT public.kamille_worker_strava_may_revoke($1)")
+    let allowed: bool = scalar("SELECT public.kamille_worker_strava_may_revoke($1)")
         .bind(text(&v["athlete"]))
         .fetch_one(&mut *tx)
         .await?;
@@ -72,26 +77,29 @@ async fn replaced(db: &PgPool, api: &Provider, v: &Value) -> Result<()> {
     Ok(())
 }
 async fn consume(db: &PgPool) -> Result<bool> {
-    let Some(j) =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_strava_claim_link()")
-            .fetch_one(db)
-            .await?
-    else {
+    let claim = scalar::<Option<Value>>("SELECT public.kamille_worker_strava_claim_link()");
+    let Some(j) = claim.fetch_one(db).await? else {
         return Ok(false);
     };
+    let until = waits_until(text(&j["cipher"]), text(&j["nonce"]));
     let api = configured().ok().flatten();
     let id: Uuid = serde_json::from_value(j["id"].clone()).map_err(|_| Error::Failed)?;
     let data = match &api {
         Some(api) if j["operation"] == "link" => exchange(api, &j).await.unwrap_or_default(),
         _ => Value::Null,
     };
-    let old =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_strava_link($1,$2)")
+    let old = connect("Strava", until, || {
+        scalar::<Option<Value>>("SELECT public.kamille_worker_strava_link($1,$2)")
             .bind(id)
-            .bind(data)
+            .bind(&data)
             .fetch_one(db)
-            .await?;
-    if let (Some(api), Some(old)) = (api, old)
+    })
+    .await;
+    if old == Recorded::Perhaps {
+        // Its answer had the tokens of an account that was there before, if there was one.
+        tracing::warn!("Strava may still give access to an account that is not connected here");
+    }
+    if let (Some(api), Recorded::Done(old)) = (api, old)
         && old["athlete"].is_string()
         && !matches!(
             tokio::time::timeout(Duration::from_secs(14), replaced(db, &api, &old)).await,

@@ -23,26 +23,27 @@ gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: another account before
 gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
   asks POST /www.strava.com/oauth/deauthorize with Bearer old access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: another account before, and the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
-  leaves {"access":"old access","account":"9","refresh":"old refresh","service":"strava","status":"connected"}
+  asks POST /www.strava.com/oauth/deauthorize with Bearer old access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"strava","status":"connected"}
 # strava: another account before, and only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
