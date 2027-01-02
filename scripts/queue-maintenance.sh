@@ -6,9 +6,9 @@
 set -euo pipefail
 part=${1:-}
 [[ $# -le 1 && $part =~ ^[12]?$ ]] || { echo "Usage: $0 [1 | 2]" >&2; exit 2; }
-# These jobs take as long as all others and the rest of this script. What is not named here
-# is in the first part.
-second=' spotify books whoop calendar '
+# These jobs wait the longest. The first part has the others and the rest of this script, which
+# compiles more. What is not named here is in the first part.
+second=' spotify books whoop calendar productivity '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
@@ -20,6 +20,12 @@ if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
 elif [[ -d /usr/lib/postgresql/16/bin ]]; then
   export PATH="/usr/lib/postgresql/16/bin:$PATH"
 fi
+# What Cargo may know of this environment when a test gets a fresh one. Everything that selects a
+# profile is here, CI too, or Cargo builds the workspace once more.
+cargo_env=()
+for name in PATH HOME CARGO_HOME RUSTUP_HOME CI CARGO_TARGET_DIR CARGO_INCREMENTAL CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG; do
+  [[ -z ${!name+set} ]] || cargo_env+=("$name=${!name}")
+done
 unset PGHOSTADDR PGSERVICE PGOPTIONS DATABASE_URL REDIS_URL KAMILLE_MIGRATION_DATABASE_URL
 dir=$(mktemp -d /tmp/km-queue.XXXXXXXX)
 cleanup() {
@@ -130,7 +136,9 @@ SQL
 if [[ $part != 1 ]]; then
  cargo test --locked --manifest-path api/Cargo.toml -p kamille-music --features queue-rehearsal --test jobs --no-run
 fi
-cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib --no-run
+server_tests=(--lib)
+[[ $part == 2 ]] || server_tests+=(--bin kamille-api)
+cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal "${server_tests[@]}" --no-run
 # Each feature has its place below its name. The names and the empty lines stay, so that two
 # people can add theirs at the same time.
 
@@ -340,13 +348,13 @@ INSERT INTO public.recipes(id,user_id,name,servings,visibility,created_at,update
  VALUES('19750000-0000-4000-8000-000000000011','web-photos','Soup',2,'private',now(),now());
 SQL
   storage=(S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic)
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
     scripts/fixture-test.sh kamille-api web_photos_until_erased --features queue-rehearsal --bin kamille-api
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
     KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
     scripts/fixture-test.sh kamille-api whoop_days_everywhere --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -380,7 +388,7 @@ SQL
   redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
   wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
-  env -i PATH="$PATH" HOME="$HOME" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
+  env -i "${cargo_env[@]}" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
     KM_IMPORTS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_imports" \
     KM_IMPORTS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
     S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \

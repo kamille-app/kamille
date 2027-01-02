@@ -99,8 +99,8 @@ newer commit ends the run of the older one.
 | --- | --- | --- |
 | Web | Types, unit tests, the build and the browser check | 6 min |
 | Rust lints and unit tests | Formatting, Clippy, the rules for the crates, the dependency notices, the Rust tests and `scripts/dev.sh --check` | 6 min |
-| HTTP parity | `api/parity/ci.sh --local` | 7 min |
-| Queues, part 1 and part 2 | `scripts/queue-maintenance.sh`, a half each | 7 min |
+| HTTP parity | `api/parity/ci.sh --local` | 6 min |
+| Queues, part 1 and part 2 | `scripts/queue-maintenance.sh`, a half each | 8 min |
 | Compose rehearsal | Both images and a complete installation in Docker | 7 min |
 | Check | Green only if every other job succeeded | |
 
