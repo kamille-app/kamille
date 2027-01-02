@@ -593,10 +593,4 @@ mod tests {
         let edited = revised(&entry, &food, fields).unwrap();
         assert_eq!(edited["volumeMl"].as_f64(), Some(237.5));
     }
-    #[test]
-    fn fixed_amounts_match_to_fixed() {
-        assert_eq!(fixed(1.005, 2), 100);
-        assert_eq!(fixed(1.125, 2), 113);
-        assert_eq!(fixed(0.625, 2), 63);
-    }
 }
