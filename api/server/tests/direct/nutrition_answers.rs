@@ -66,13 +66,6 @@ fn prepare(body: &mut Value) {
                     Value::Array(days) if matches!(name.as_str(), "points" | "weights") => {
                         days.iter_mut().for_each(line);
                     }
-                    // The website sorts foods by name alone, so those of one name have
-                    // no order.
-                    Value::Array(foods) if name == "foods" => {
-                        for one in foods.chunk_by_mut(|a, b| a["name"] == b["name"]) {
-                            one.sort_by_key(|food| food["id"].to_string());
-                        }
-                    }
                     value => prepare(value),
                 }
             }

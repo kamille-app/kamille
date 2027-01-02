@@ -1,5 +1,5 @@
 //! Token clients can inspect and revoke existing access. No route here issues
-//! credentials. All writes are keyless in v1, including Apple Health batches.
+//! credentials. All writes are keyless in v1.
 use super::{
     Contract, Repeat, Writer,
     effects::AppInput,
@@ -7,8 +7,8 @@ use super::{
     lane::{self, Missed},
 };
 use crate::{
-    ApiError, User, about, connection_reads::mobile_apple_health, database::PREPARE,
-    fitness_connections, not_found, parse_uuid, removal_mutations, sync_history,
+    ApiError, User, about, database::PREPARE, fitness_connections, not_found, parse_uuid,
+    removal_mutations, sync_history,
 };
 use axum::{
     Extension, Router,
@@ -24,20 +24,12 @@ use uuid::Uuid;
 
 pub(super) mod sync;
 
-// health
-mod health;
-
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/ai-apps", get(list))
         .route("/api/v1/ai-apps/{id}", delete(revoke::<false>))
         .route("/api/v1/connector-tokens", get(list))
         .route("/api/v1/connector-tokens/{id}", delete(revoke::<true>))
-        .route(
-            "/api/v1/apple-health",
-            get(mobile_apple_health).put(health).delete(health),
-        )
-        .route("/api/v1/apple-health/batches", post(health::batch))
         .route("/api/v1/connections", get(list))
         .route("/api/v1/connections/syncs", get(list))
         .route("/api/v1/connections/{service}/sync", post(provider))
@@ -164,37 +156,6 @@ fn revocation_response(kind: &str, id: Uuid, reply: Value, missing: &str) -> Opt
     }
 }
 
-async fn health(
-    state: State<PgPool>,
-    user: Extension<User>,
-    Extension(Writer(writer)): Extension<Writer>,
-    input: AppInput<false, false>,
-) -> Result<Response, ApiError> {
-    let Some(writer) = writer else {
-        return Ok(unavailable());
-    };
-    let connect = input.method == Method::PUT;
-    let sql = if connect {
-        "SELECT public.kamille_api_connect_health($1,$2)"
-    } else {
-        "SELECT public.kamille_api_disconnect_health($1,$2)"
-    };
-    let result: Value = sqlx::query_scalar(sql)
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .persistent(*PREPARE)
-        .fetch_one(&writer)
-        .await
-        .map_err(ApiError::mobile)?;
-    if connect && result == json!({"connected": true}) {
-        return Ok(mobile_apple_health(state, user).await?.into_response());
-    }
-    if !connect && result == json!({"disconnected": true}) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    Err(ApiError::Mobile)
-}
-
 fn provider_action(service: &str, sync: bool) -> Result<&'static str, &'static str> {
     match service {
         "github" | "hardcover" | "spotify" | "todoist" => {}
@@ -274,23 +235,13 @@ mod tests {
             .with_state(pool)
     }
 
-    async fn send(
-        app: &Router,
-        method: &str,
-        path: &str,
-        body: &'static str,
-    ) -> (StatusCode, Value) {
-        let mut request = Request::builder()
+    async fn send(app: &Router, method: &str, path: &str) -> (StatusCode, Value) {
+        let request = Request::builder()
             .method(method)
-            .uri(format!("/api/v1/{path}"));
-        if !body.is_empty() {
-            request = request.header("content-type", "application/json");
-        }
-        let response = app
-            .clone()
-            .oneshot(request.body(Body::from(body)).unwrap())
-            .await
+            .uri(format!("/api/v1/{path}"))
+            .body(Body::empty())
             .unwrap();
+        let response = app.clone().oneshot(request).await.unwrap();
         let status = response.status();
         let bytes = to_bytes(response.into_body(), 4096).await.unwrap();
         (status, serde_json::from_slice(&bytes).unwrap())
@@ -323,33 +274,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn writes_need_no_key_and_only_batches_need_json() {
+    async fn writes_need_neither_a_key_nor_json() {
         let app = offline().await;
-        for (method, path, data) in [
-            ("DELETE", "ai-apps/F0671E9F-6817-4DAD-B55D-58E36D63F059", ""),
+        for (method, path) in [
+            ("DELETE", "ai-apps/F0671E9F-6817-4DAD-B55D-58E36D63F059"),
             (
                 "DELETE",
                 "connector-tokens/f0671e9f-6817-4dad-b55d-58e36d63f059",
-                "",
             ),
-            ("PUT", "apple-health", ""),
-            ("DELETE", "apple-health", ""),
-            (
-                "POST",
-                "apple-health/batches",
-                r#"{"connectionId":"f0671e9f-6817-4dad-b55d-58e36d63f059","samples":[],"deleted":[],"sources":[]}"#,
-            ),
-            ("DELETE", "connections/spotify", ""),
-            ("DELETE", "connections/github", ""),
-            ("POST", "connections/strava/sync", ""),
+            ("DELETE", "connections/spotify"),
+            ("DELETE", "connections/github"),
+            ("POST", "connections/strava/sync"),
         ] {
-            let (status, body) = send(&app, method, path, data).await;
+            let (status, body) = send(&app, method, path).await;
             assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{method} {path}");
             assert_eq!(body["error"]["code"], "unavailable");
         }
-        let (status, body) = send(&app, "POST", "apple-health/batches", "{").await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(body["error"]["code"], "invalid_request");
     }
 
     #[tokio::test]
@@ -374,7 +314,7 @@ mod tests {
                 "This address does not disconnect Hevy.",
             ),
         ] {
-            let (status, body) = send(&app, method, path, "").await;
+            let (status, body) = send(&app, method, path).await;
             assert_eq!(status, StatusCode::NOT_FOUND);
             assert_eq!(
                 body,
@@ -382,7 +322,7 @@ mod tests {
             );
         }
         // Reject malformed cursors even when no worker or writer is available.
-        let (status, body) = send(&app, "GET", "connections/syncs?cursor=bad", "").await;
+        let (status, body) = send(&app, "GET", "connections/syncs?cursor=bad").await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(body["error"]["issues"][0]["path"], "cursor");
     }

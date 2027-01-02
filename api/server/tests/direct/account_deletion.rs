@@ -63,7 +63,8 @@ async fn stop_midway(
             held.rollback().await.unwrap();
             // PostgreSQL first has to notice that nobody waits for the last step.
             while sqlx::query_scalar::<_, bool>(
-                "SELECT EXISTS(SELECT FROM pg_stat_activity WHERE application_name='kamille-auth')",
+                "SELECT EXISTS(SELECT FROM pg_stat_activity
+                  WHERE datname=current_database() AND application_name='kamille-auth')",
             )
             .fetch_one(auth)
             .await

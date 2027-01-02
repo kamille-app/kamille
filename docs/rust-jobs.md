@@ -190,7 +190,7 @@ Final failures are grouped by hour. Job names come from an allowlist and raw err
 
 Rust renders web and mobile notifications directly. The writer resolves visible subjects for at most 100 notifications owned by one viewer. Omitted items advance the cursor. For unread omissions, Rust marks the selected IDs read and requests a badge update in one transaction. Mobile excludes Calendar notices.
 
-The [Apple Health upload handler](../api/server/src/public/app_connections/health.rs) validates each sample and passes a bounded batch to the restricted API writer. No sample goes through the operation queue. The endpoint limits each account to 60 uploads per minute per API instance. The response lists rejected items and trimmed fields without echoing private sample values.
+The [Apple Health upload handler](../api/crates/health/src/inbound/app/phone.rs) validates each sample and passes a bounded batch to the restricted API writer. No sample goes through the operation queue. The endpoint limits each account to 60 uploads per minute per API instance. The response lists rejected items and trimmed fields without echoing private sample values.
 
 ## Rehearsal
 

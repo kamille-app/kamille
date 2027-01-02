@@ -250,6 +250,16 @@ CREATE FUNCTION sharing_test.film_import(person text) RETURNS uuid LANGUAGE sql 
 $$;
 REVOKE ALL ON FUNCTION sharing_test.film_import(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION sharing_test.film_import(text) TO kamille_parity_auth;
+-- A routine from another service with more exercises than a workout can have.
+CREATE FUNCTION sharing_test.long_routine(person text) RETURNS uuid LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ WITH long AS (INSERT INTO public.fitness_routines(id,user_id,provider_slug,external_id,name,created_at,updated_at)
+  VALUES(gen_random_uuid(),person,'hevy','long','Long',now(),now()) RETURNING id),
+ items AS (INSERT INTO public.fitness_routine_items(routine_id,day_index,order_index,exercise_name,created_at,updated_at)
+  SELECT id,0,n,'Exercise '||n,now(),now() FROM long,generate_series(0,40) n)
+ SELECT id FROM long
+$$;
+REVOKE ALL ON FUNCTION sharing_test.long_routine(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sharing_test.long_routine(text) TO kamille_parity_auth;
 -- Makes an upload, and a check of it that began, older.
 CREATE FUNCTION sharing_test.age_upload(file uuid,by interval) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
  UPDATE public.storage_files SET created_at=created_at-by,updated_at=updated_at-by WHERE id=file

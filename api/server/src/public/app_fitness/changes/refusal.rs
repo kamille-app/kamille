@@ -83,7 +83,7 @@ impl Command<'_> {
             None if matches!(self.op, Log | Edit) => {
                 invalid(true, "exercises", "Add at least one set with a value.")
             }
-            None => self.op.refused(&Value::Null),
+            None => self.op.refused(fields, &Value::Null),
         }
     }
 }
