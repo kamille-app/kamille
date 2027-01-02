@@ -616,6 +616,7 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_fitness::run(&client, cookie, token).await;
     direct_app_fitness::run(&client, cookie, token).await;
+    direct_app_fitness::refusals(&client, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
@@ -883,6 +884,7 @@ async fn without_gateway() {
         refused.json::<Value>().await.unwrap(),
         json!({"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"Temporarily unavailable."}})
     );
+    direct_reads::imports_while_read_only(&client, &pool).await;
     assert_eq!(
         check(web(fitness), 200)
             .await

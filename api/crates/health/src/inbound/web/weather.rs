@@ -1,9 +1,12 @@
 //! Only the saved place rounded to tenths goes to Open-Meteo. Don't hold a
 //! DB connection while waiting, and serve stale data on provider failure.
-use crate::inbound::{
-    forecast::forecast,
-    places,
-    saved::{Weather, WeatherResponse, temperature_unit},
+use crate::{
+    core::{
+        forecast::{Ask, LONGEST, asks},
+        places::{search_text, web_places},
+        weather::{Spot, days, settings, tenths},
+    },
+    outbound::{forecast, places, weather},
 };
 use axum::{
     Extension, Json, Router,
@@ -12,14 +15,9 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
-use chrono::{NaiveDate, TimeDelta, Utc};
+use chrono::Utc;
 use kamille_platform::{
-    contract::Repeat,
-    database::{record, scalar},
-    input::Input,
-    reply::ApiError,
-    request::Writer,
-    zones,
+    contract::Repeat, database::Error, input::Input, reply::ApiError, request::Writer,
 };
 use kamille_shared::{auth::User, dates::web_date, pagination::param, text::js_trim};
 use serde_json::{Value, json};
@@ -29,16 +27,16 @@ use std::{
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
-use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/weather", get(range))
-        .route("/api/weather/places", get(places::places))
-        .route(
-            "/api/settings/weather",
-            get(weather).put(save).delete(clear),
-        )
+        .route("/api/weather/places", get(search))
+        .route("/api/settings/weather", get(read).put(save).delete(clear))
+}
+/// A repeat is always safe: these routes read, or set the same again.
+fn failure(error: Error, message: &'static str) -> ApiError {
+    ApiError::database(error, message).repeat(Repeat::Safe)
 }
 fn bad() -> ApiError {
     ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request data")
@@ -49,15 +47,18 @@ fn writer(w: &Writer) -> Result<&PgPool, ApiError> {
         "Weather unavailable",
     ))
 }
-/// The same change again sets the same place and unit, also when it was saved and
-/// only the answer could not be read.
-fn again(e: ApiError) -> ApiError {
-    e.repeat(Repeat::Safe)
+fn unsaved(error: Error) -> ApiError {
+    failure(error, "Could not save weather")
 }
-fn db(e: sqlx::Error) -> ApiError {
-    again(ApiError::database(e, "Could not save weather"))
+type Reply = Result<Json<Value>, ApiError>;
+
+async fn read(State(pool): State<PgPool>, Extension(user): Extension<User>) -> Reply {
+    let failed = |error| failure(error, "Failed to load weather settings");
+    let place = weather::place(&pool, &user.id).await.map_err(failed)?;
+    let unit = weather::unit(&pool, &user.id).await;
+    Ok(Json(settings(place, unit.map_err(failed)?)))
 }
-type Reply = Result<Json<WeatherResponse>, ApiError>;
+
 async fn save(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
@@ -73,7 +74,7 @@ async fn save(
                 .ok_or_else(bad)
         })
         .transpose()?;
-    let tz = f
+    let zone = f
         .get("timeZone")
         .filter(|v| !v.is_null())
         .map(|v| {
@@ -82,7 +83,8 @@ async fn save(
                 .ok_or_else(bad)
         })
         .transpose()?;
-    let mut tx = writer(&w)?.begin().await.map_err(db)?;
+    let writer = writer(&w)?;
+    let mut place = None;
     if let Some(p) = f.get("place") {
         let name = p["name"]
             .as_str()
@@ -90,239 +92,114 @@ async fn save(
             .map(js_trim)
             .ok_or_else(bad)?;
         let name = if name.is_empty() { "My location" } else { name };
-        let coord = |k: &str, max: f64| {
-            p[k].as_f64()
-                .filter(|n| n.abs() <= max)
-                .map(|n| (n * 10. + 0.5).floor() as i32)
-                .ok_or_else(bad)
+        let degrees = |key: &str, max| {
+            let degrees = p[key].as_f64();
+            degrees.and_then(|n| tenths(n, max)).ok_or_else(bad)
         };
-        let lat = coord("latitude", 90.)?;
-        let lon = coord("longitude", 180.)?;
-        let today = zones::day_in(&pool, &user.id, tz.map(js_trim))
-            .await
-            .map_err(db)?;
-        scalar::<Value>(
-            "SELECT public.kamille_api_save_weather_place($1,$2,$3,$4,$5,$6,NULL,NULL)",
-        )
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .bind(today)
-        .bind(name)
-        .bind(lat)
-        .bind(lon)
-        .fetch_one(&mut *tx)
+        let lat = degrees("latitude", 90.)?;
+        let lon = degrees("longitude", 180.)?;
+        place = Some((name, Spot { lat, lon }));
+    }
+    weather::save(&pool, writer, &user.id, place, zone.map(js_trim), unit)
         .await
-        .map_err(db)?;
-    }
-    if let Some(unit) = unit {
-        scalar::<Value>("SELECT public.kamille_api_direct_weather($1,$2,'unit',$3)")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .bind(json!({"unit":unit}))
-            .fetch_one(&mut *tx)
-            .await
-            .map_err(db)?;
-    }
-    tx.commit().await.map_err(db)?;
-    weather(State(pool), Extension(user)).await.map_err(again)
+        .map_err(unsaved)?;
+    read(State(pool), Extension(user)).await
 }
+
 async fn clear(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Extension(w): Extension<Writer>,
 ) -> Reply {
-    scalar::<Value>("SELECT public.kamille_api_clear_weather($1,$2,NULL,NULL)")
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .fetch_one(writer(&w)?)
-        .await
-        .map_err(db)?;
-    weather(State(pool), Extension(user)).await.map_err(again)
+    let cleared = weather::clear(writer(&w)?, &user.id).await;
+    cleared.map_err(unsaved)?;
+    read(State(pool), Extension(user)).await
 }
 
-#[derive(Clone, Copy, Hash, PartialEq, Eq)]
-struct Segment {
-    lat: i32,
-    lon: i32,
-    start: NaiveDate,
-    end: NaiveDate,
-    archive: bool,
+/// The sign-in check of the server counts these requests.
+async fn search(Query(query): Query<Vec<(String, String)>>) -> Response {
+    let Some(text) = search_text(param(&query, "q").unwrap_or("")) else {
+        return Json(web_places(&[])).into_response();
+    };
+    if let Some(found) = places::search(&text).await {
+        return Json(web_places(&found)).into_response();
+    }
+    (
+        StatusCode::BAD_GATEWAY,
+        Json(json!({"error":"Place search is unavailable right now"})),
+    )
+        .into_response()
 }
-static REFRESH: LazyLock<Mutex<HashMap<Segment, Instant>>> = LazyLock::new(Default::default);
-fn segment(rows: Vec<(NaiveDate, i32, i32, bool)>) -> (Vec<Segment>, bool) {
-    let mut result = Vec::<Segment>::new();
-    let mut missing = false;
-    for (date, lat, lon, absent) in rows {
-        let local = (Utc::now() + TimeDelta::seconds(i64::from(lon) * 24)).date_naive();
-        if date < NaiveDate::from_ymd_opt(1940, 1, 1).unwrap() || date > local + TimeDelta::days(14)
+
+/// What somebody asked for in the last minute and did not get yet. Nobody asks again for it
+/// before the minute is over.
+static WAITING: LazyLock<Mutex<HashMap<Ask, Instant>>> = LazyLock::new(Default::default);
+/// Leaves only those that it is time to ask for, and notes them.
+fn take(asks: &mut Vec<Ask>) {
+    let mut waiting = WAITING.lock().unwrap();
+    let now = Instant::now();
+    waiting.retain(|_, until| *until > now);
+    asks.retain(|ask| waiting.len() < 256 && !waiting.contains_key(ask));
+    asks.truncate(256 - waiting.len());
+    for ask in asks {
+        waiting.insert(*ask, now + Duration::from_secs(60));
+    }
+}
+async fn refresh(writer: PgPool, user: String, asks: Vec<Ask>) {
+    for ask in asks {
+        if let Some(found) = forecast::fetch(&ask, Utc::now().naive_utc()).await
+            && weather::store(&writer, &user, &found).await.is_ok()
         {
-            continue;
-        }
-        missing |= absent;
-        let archive = date < local - TimeDelta::days(90);
-        if let Some(s) = result
-            .iter_mut()
-            .find(|s| s.lat == lat && s.lon == lon && s.archive == archive)
-        {
-            s.end = date;
-        } else {
-            result.push(Segment {
-                lat,
-                lon,
-                start: date,
-                end: date,
-                archive,
-            });
+            WAITING.lock().unwrap().remove(&ask);
         }
     }
-    (result, missing)
 }
+
 async fn range(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-    Extension(w): Extension<Writer>,
-    Query(q): Query<Vec<(String, String)>>,
+    Extension(Writer(writer)): Extension<Writer>,
+    Query(query): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
-    let date = |key: &str| param(&q, key).and_then(|s| web_date(s).ok());
-    let mut late = false;
-    if let (Some(start), Some(end)) = (date("start"), date("end"))
-        && (0..42).contains(&(end - start).num_days())
-        && let Some(pool) = w.0
-    {
-        let plan: Value = scalar("SELECT public.kamille_api_direct_weather($1,NULL,'plan',$2)")
-            .bind(&user.id)
-            .bind(json!({"start":start,"end":end}))
-            .fetch_one(&pool)
-            .await
-            .map_err(db)?;
-        let (mut jobs, missing) = segment(serde_json::from_value(plan).map_err(|_| bad())?);
-        {
-            let mut recent = REFRESH.lock().unwrap();
-            let now = Instant::now();
-            recent.retain(|_, until| *until > now);
-            jobs.retain(|s| recent.len() < 256 && !recent.contains_key(s));
-            jobs.truncate(256 - recent.len());
-            for s in &jobs {
-                recent.insert(*s, now + Duration::from_secs(60));
-            }
-        }
-        if !jobs.is_empty() {
-            let id = user.id.clone();
-            let task = tokio::spawn(async move {
-                for job in jobs {
-                    if job.fetch(&pool, &id).await.is_some() {
-                        REFRESH.lock().unwrap().remove(&job);
-                    }
-                }
-            });
-            late = tokio::time::timeout(
-                Duration::from_millis(if missing { 3000 } else { 800 }),
-                task,
-            )
-            .await
-            .is_err();
-        }
-    }
-    load_weather(State(pool), Extension(user), Query(q), late).await
-}
-impl Segment {
-    async fn fetch(&self, pool: &PgPool, user: &str) -> Option<()> {
-        let data = forecast(
-            self.lat,
-            self.lon,
-            self.start,
-            self.end,
-            self.archive,
-            Utc::now().naive_utc(),
-        )
-        .await?;
-        scalar::<Value>("SELECT public.kamille_api_direct_weather($1,$2,'store',$3)")
-            .bind(user)
-            .bind(Uuid::new_v4())
-            .bind(data)
-            .fetch_one(pool)
-            .await
-            .ok()?;
-        Some(())
-    }
-}
-
-async fn load_weather(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-    refreshing: bool,
-) -> Result<Response, ApiError> {
-    let field = |key: &str| {
-        param(&params, key)
+    let refused = |details: Value| (StatusCode::BAD_REQUEST, Json(details)).into_response();
+    let day = |key: &str| {
+        param(&query, key)
             .filter(|s| !s.is_empty())
             .map(web_date)
             .transpose()
     };
-    let (start, end) = match (field("start"), field("end")) {
+    let (start, end) = match (day("start"), day("end")) {
         (Err(details), _) | (_, Err(details)) => {
-            return Ok((
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error":"Invalid request data","details":details})),
-            )
-                .into_response());
+            return Ok(refused(
+                json!({"error":"Invalid request data","details":details}),
+            ));
         }
         (Ok(Some(start)), Ok(Some(end))) if start <= end => (start, end),
         _ => {
-            return Ok((
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error":"Pass start and end as YYYY-MM-DD"})),
-            )
-                .into_response());
+            return Ok(refused(json!({"error":"Pass start and end as YYYY-MM-DD"})));
         }
     };
-    let count = (end - start).num_days() + 1;
-    if count > 42 {
-        return Ok((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error":"Ask for at most 42 days at a time"})),
-        )
-            .into_response());
+    if (end - start).num_days() >= LONGEST {
+        return Ok(refused(
+            json!({"error":"Ask for at most 42 days at a time"}),
+        ));
     }
-    // Select both the current display name and the dated rows from the
-    // same snapshot. Postgres real -> JSON uses the short decimal form.
-    let (name,unit,distance,days)=record::<(Option<String>,Option<String>,Option<String>,Value)>(
-      "SELECT (SELECT name FROM weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1),
-       (SELECT preferences->>'weatherTemperatureUnit' FROM user_preferences WHERE user_id=$1),
-       (SELECT fitness_distance_unit FROM user_preferences WHERE user_id=$1),
-       COALESCE((SELECT jsonb_agg(jsonb_build_object(
-         'date',date,'temperatureMaxC',temperature_max_c,'temperatureMinC',temperature_min_c,
-         'precipitationMm',precipitation_mm,'weatherCode',weather_code,
-         'kind',CASE WHEN final THEN 'observed' ELSE 'forecast' END) ORDER BY date)
-         FROM public.kamille_api_weather_range WHERE user_id=$1 AND date BETWEEN $2 AND $3
-          AND ($4 OR final OR fetched_at > (statement_timestamp() AT TIME ZONE 'UTC') - interval '1 hour')), '[]'::jsonb)"
-    ).bind(&user.id).bind(start).bind(end).bind(true).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to load weather"))?;
-    let unit = temperature_unit(unit.as_deref(), distance.as_deref());
-    let mut result =
-        json!({"location":name.map(|name|json!({"name":name})),"temperatureUnit":unit,"days":days});
-    if refreshing {
-        result["refreshing"] = json!(true);
+    let mut late = false;
+    if let Some(writer) = writer {
+        let gaps = weather::gaps(&writer, &user.id, start, end).await;
+        let (mut asks, missing) = asks(gaps.map_err(unsaved)?, Utc::now());
+        take(&mut asks);
+        if !asks.is_empty() {
+            // It goes on when nobody waits for it any more.
+            let task = tokio::spawn(refresh(writer, user.id.clone(), asks));
+            let wait = Duration::from_millis(if missing { 3000 } else { 800 });
+            late = tokio::time::timeout(wait, task).await.is_err();
+        }
     }
-    Ok(Json(result).into_response())
-}
-
-async fn weather(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Json<WeatherResponse>, ApiError> {
-    // The unit and the latest saved place can each exist without the other.
-    let row = record::<Weather>(
-        "SELECT name, effective_from,
-                preferences ->> 'weatherTemperatureUnit' AS temperature_unit,
-                fitness_distance_unit
-         FROM (VALUES ($1::text)) AS owner(user_id)
-         LEFT JOIN user_preferences USING (user_id)
-         LEFT JOIN weather_locations USING (user_id)
-         ORDER BY effective_from DESC LIMIT 1",
-    )
-    .bind(&user.id)
-    .fetch_one(&pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Failed to load weather settings"))?;
-    Ok(Json(row.response()))
+    let failed = |error| failure(error, "Failed to load weather");
+    let (name, found) = weather::days(&pool, &user.id, start, end)
+        .await
+        .map_err(failed)?;
+    let unit = weather::unit(&pool, &user.id).await;
+    Ok(Json(days(name, unit.map_err(failed)?, found, late)).into_response())
 }

@@ -194,13 +194,22 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     assert_eq!(changed["distanceMeters"], 1000);
     check(write(Method::DELETE, &path, 10), 204).await;
     let live = "5707a888-428f-41b2-848c-8f5725592f42";
-    let start = json!({"id":live,"startedAt":chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
+    // The clock of the phone is ahead.
+    let ahead = chrono::Utc::now() + chrono::TimeDelta::minutes(2);
+    let start =
+        json!({"id":live,"startedAt":ahead.to_rfc3339_opts(chrono::SecondsFormat::Millis,true)});
     let current = check(write(Method::POST, "live-workout", 11).json(&start), 201)
         .await
         .json::<Value>()
         .await
         .unwrap();
     assert_eq!(current["workout"]["id"], live);
+    let stored: chrono::DateTime<chrono::Utc> = current["workout"]["startedAt"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!(stored <= chrono::Utc::now());
     // Replay a versioned edit, then read the saved state through the SQL reader.
     let mut edit = current["workout"].clone();
     edit["title"] = json!("App training");
@@ -223,4 +232,146 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
     )
     .await;
     check(write(Method::POST, "live-workout", 11).json(&start), 404).await;
+}
+
+/// A refused workout or routine names the field. Nothing is saved then, so the
+/// same key and id are free for the corrected one.
+pub async fn refusals(client: &Client, token: &str) {
+    let write = |method: Method, path: &str, n: u32| {
+        client
+            .request(method, format!("{URL}/api/v1/fitness/{path}"))
+            .bearer_auth(token)
+            .header(
+                "Idempotency-Key",
+                format!("1f0b7a52-64d1-4e0c-9a37-{n:012}"),
+            )
+    };
+    let issue = async |request, path: &str, message: &str| {
+        let body: Value = check(request, 422).await.json().await.unwrap();
+        assert_eq!(
+            body["error"],
+            json!({"code":"invalid_request","message":"The request is not valid.",
+                "issues":[{"path":path,"message":message}]})
+        );
+    };
+    let future = "must not be in the future";
+    let choose = "Choose an available exercise.";
+    let empty = "Add at least one set with a value.";
+    let (kept, removed) = (
+        "0d4fc0a4-2f5b-4c0e-8b43-5b1f6f0c9a01",
+        "0d4fc0a4-2f5b-4c0e-8b43-5b1f6f0c9a02",
+    );
+    for (n, id) in [(1, kept), (2, removed)] {
+        let made = json!({"id":id,"name":format!("Refusal {n}"),"trackingType":"duration",
+            "primaryMuscles":["biceps"],"secondaryMuscles":[]});
+        check(write(Method::POST, "exercises", n).json(&made), 201).await;
+    }
+    let set = json!({"kind":"working","weightKg":null,"reps":null,"durationSeconds":45,"distanceMeters":null});
+    let uses = |ids: &[&str]| -> Value {
+        ids.iter()
+            .map(|id| json!({"exerciseId":id,"sets":[set]}))
+            .collect()
+    };
+    let (old, new) = (
+        "b7a2c1de-93f4-4d52-8e6b-7f0a1c2d3e01",
+        "b7a2c1de-93f4-4d52-8e6b-7f0a1c2d3e02",
+    );
+    let workout = |id: &str, exercises: Value| {
+        json!({"id":id,"title":"Lift","notes":null,"sport":"strength","startedAt":"2025-07-01T12:00:00.000Z",
+            "durationSeconds":900,"distanceMeters":null,"averageHeartRateBpm":null,"visibility":"private",
+            "exercises":exercises})
+    };
+    let plan_set = json!({"kind":"working","weightKg":null,"reps":null,"repRange":null,"durationSeconds":45,"distanceMeters":null});
+    let routine = |id: &str, ids: &[&str]| {
+        let exercises: Value = ids
+            .iter()
+            .map(|id| json!({"exerciseId":id,"notes":null,"restSeconds":null,"supersetGroup":null,"sets":[plan_set]}))
+            .collect();
+        json!({"id":id,"name":"Plan","notes":null,"exercises":exercises})
+    };
+    let (log, lifts) = (Method::POST, "workouts");
+    check(
+        write(log.clone(), lifts, 3).json(&workout(old, uses(&[removed]))),
+        201,
+    )
+    .await;
+    check(
+        write(log.clone(), "routines", 4).json(&routine(old, &[removed])),
+        201,
+    )
+    .await;
+    check(
+        write(Method::DELETE, &format!("exercises/{removed}"), 5),
+        204,
+    )
+    .await;
+
+    let mut later = workout(new, uses(&[kept]));
+    later["startedAt"] = json!("2999-01-01T00:00:00.000Z");
+    let mut nothing = uses(&[kept]);
+    nothing[0]["sets"][0] = json!({"kind":"working","weightKg":null,"reps":8,"durationSeconds":null,"distanceMeters":null});
+    let stranger = "0d4fc0a4-2f5b-4c0e-8b43-5b1f6f0c9a03";
+    let post = |body: Value| write(log.clone(), lifts, 6).json(&body);
+    issue(post(later.clone()), "startedAt", future).await;
+    issue(
+        post(workout(new, uses(&[kept, removed]))),
+        "exercises.1.exerciseId",
+        choose,
+    )
+    .await;
+    issue(
+        post(workout(new, uses(&[stranger, kept]))),
+        "exercises.0.exerciseId",
+        choose,
+    )
+    .await;
+    issue(post(workout(new, nothing.clone())), "exercises", empty).await;
+    check(post(workout(new, uses(&[kept]))), 201).await;
+
+    // One that was removed can stay where it was.
+    let path = format!("workouts/{new}");
+    let change = |body: Value| write(Method::PUT, &path, 7).json(&body);
+    issue(change(later), "startedAt", future).await;
+    issue(
+        change(workout(new, uses(&[kept, kept, removed]))),
+        "exercises.2.exerciseId",
+        choose,
+    )
+    .await;
+    issue(change(workout(new, nothing)), "exercises", empty).await;
+    check(change(workout(new, uses(&[kept, kept]))), 200).await;
+    let path = format!("workouts/{old}");
+    let both = |ids: &[&str]| write(Method::PUT, &path, 8).json(&workout(old, uses(ids)));
+    issue(both(&[removed, stranger]), "exercises.1.exerciseId", choose).await;
+    check(both(&[removed, kept]), 200).await;
+
+    let post = |ids: &[&str]| write(log.clone(), "routines", 9).json(&routine(new, ids));
+    issue(post(&[kept, removed]), "exercises.1.exerciseId", choose).await;
+    check(post(&[kept]), 201).await;
+    let path = format!("routines/{old}");
+    let change = |ids: &[&str]| write(Method::PUT, &path, 10).json(&routine(old, ids));
+    issue(
+        change(&[stranger, removed]),
+        "exercises.0.exerciseId",
+        choose,
+    )
+    .await;
+    check(change(&[removed, kept]), 200).await;
+
+    let start = json!({"id":old,"startedAt":"2999-01-01T00:00:00.000Z"});
+    issue(
+        write(log.clone(), "live-workout", 11).json(&start),
+        "startedAt",
+        future,
+    )
+    .await;
+    for (n, path) in [
+        (12, format!("workouts/{old}")),
+        (13, format!("workouts/{new}")),
+        (14, format!("routines/{old}")),
+        (15, format!("routines/{new}")),
+        (16, format!("exercises/{kept}")),
+    ] {
+        check(write(Method::DELETE, &path, n), 204).await;
+    }
 }
