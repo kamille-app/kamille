@@ -19,7 +19,7 @@ use crate::{
     pagination::{invalid, param},
     parse_uuid, picture_id,
 };
-use kamille_platform::{catalogue, files, posters::Posters};
+use kamille_platform::{files, posters::Posters};
 
 fn encode(position: i32) -> String {
     URL_SAFE_NO_PAD.encode(json!(["import-rows", position.to_string()]).to_string())
@@ -112,7 +112,7 @@ pub(crate) async fn rows<const BOOKS: bool>(
             .fetch_one(&pool)
             .await
             .map_err(ApiError::mobile)?;
-    let writer = writer.0.filter(|_| catalogue::enabled(BOOKS));
+    let writer = writer.0;
     if let Some(w) = &writer
         && (cleanup || ready == Some(false))
     {

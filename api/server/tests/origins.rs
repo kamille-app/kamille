@@ -80,6 +80,110 @@ fn only_the_public_mode_is_accepted() {
     }
 }
 
+/// Everything that a server that saves needs, with a database that nobody answers for.
+const COMPLETE: [(&str, &str); 14] = [
+    ("KAMILLE_PUBLIC_ORIGIN", "https://home.example"),
+    (
+        "DATABASE_URL",
+        "postgresql://do-not-print@127.0.0.1:1/kamille",
+    ),
+    (
+        "KAMILLE_API_WRITE_DATABASE_URL",
+        "postgresql://do-not-print@127.0.0.1:1/kamille",
+    ),
+    (
+        "KAMILLE_JOBS_DATABASE_URL",
+        "postgresql://do-not-print@127.0.0.1:1/kamille",
+    ),
+    (
+        "KAMILLE_PUSH_DATABASE_URL",
+        "postgresql://do-not-print@127.0.0.1:1/kamille",
+    ),
+    ("REDIS_URL", "redis://do-not-print@127.0.0.1:1"),
+    (
+        "INTEGRATIONS_KMS_KEY",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+    ),
+    ("EMAIL_DELIVERY", "off"),
+    ("S3_ENDPOINT", "https://storage.example.test"),
+    ("S3_REGION", "auto"),
+    ("S3_BUCKET", "images"),
+    ("S3_ACCESS_KEY_ID", "synthetic"),
+    ("S3_SECRET_ACCESS_KEY", "do-not-print"),
+    ("KAMILLE_RUST_PUSH", "0"),
+];
+
+/// The decision itself has its tests in `src/start.rs`. These show that the program makes it
+/// before it opens a connection, which would take ten seconds here.
+#[test]
+fn a_wrong_start_ends_before_the_first_connection() {
+    for (name, value, says) in [
+        (
+            "KAMILLE_API_WRITE_DATABASE_URL",
+            "",
+            "Set KAMILLE_API_WRITER_PAUSED=1",
+        ),
+        (
+            "KAMILLE_API_WRITER_PAUSED",
+            "do-not-print",
+            "must be 0 or 1",
+        ),
+        (
+            "KAMILLE_RUST_PUSH",
+            "do-not-print",
+            "set KAMILLE_RUST_PUSH to 0 or 1",
+        ),
+        ("KAMILLE_RUST_PUSH", "1", "invalid push credentials"),
+        (
+            "KAMILLE_RUST_PICTURES",
+            "do-not-print",
+            "set KAMILLE_RUST_PICTURES to 0 or 1",
+        ),
+        ("REDIS_URL", "do-not-print", "invalid REDIS_URL"),
+        (
+            "INTEGRATIONS_KMS_KEY",
+            "do-not-print",
+            "missing integration encryption key",
+        ),
+        ("S3_BUCKET", "", "missing worker storage configuration"),
+    ] {
+        let mut settings = COMPLETE.to_vec();
+        settings.retain(|(other, _)| *other != name);
+        settings.push((name, value));
+        let began = std::time::Instant::now();
+        let error = startup(&settings);
+        assert!(error.contains(says), "{name}: {error}");
+        assert!(!error.contains("do-not-print"));
+        assert!(began.elapsed().as_secs() < 5, "{name}");
+    }
+}
+
+#[test]
+fn settings_without_effect_are_named_once_and_not_shown() {
+    let old = [
+        ("KAMILLE_STANDALONE", "do-not-print"),
+        ("KAMILLE_RUST_JOBS", "0"),
+        ("KAMILLE_RUST_GITHUB_SYNC", ""),
+    ];
+    let origin = ("KAMILLE_PUBLIC_ORIGIN", "https://home.example");
+    let [log, error] = run(&[&old[..], &[origin]].concat());
+    assert!(error.contains("missing DATABASE_URL"));
+    assert!(!log.contains("do-not-print"));
+    let lines: Vec<_> = log
+        .lines()
+        .filter(|l| l.contains("no longer have any effect"))
+        .collect();
+    assert_eq!(lines.len(), 1);
+    assert!(lines[0].contains("Going back to an older version needs all eight"));
+    for (name, _) in old {
+        assert_eq!(log.matches(name).count(), 1, "{name}");
+    }
+    assert!(!log.contains("KAMILLE_RUST_TODOIST"));
+    // Most servers set none of them.
+    let [log, _] = run(&[origin]);
+    assert!(!log.contains("no longer"));
+}
+
 #[test]
 fn public_api_release_requires_an_origin() {
     let error = startup(&[]);

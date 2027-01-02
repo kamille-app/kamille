@@ -33,9 +33,6 @@ fn limit() -> Option<u64> {
 }
 
 pub(crate) fn start() {
-    if !kamille_api::jobs::schedules::standalone() {
-        return;
-    }
     let Some(client) = env::var("REDIS_URL")
         .ok()
         .and_then(|url| redis::Client::open(url).ok())

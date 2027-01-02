@@ -739,8 +739,27 @@ impl Rehearsal {
             "muse_activity_requests",
             "muse_measurement_requests",
         ];
+        // A job that ended eight days ago on the queue of an older version.
+        let ended = chrono::Utc::now().timestamp_millis() - 8 * DAY as i64;
+        let mut redis = self.queues[schedules::PRIMARY].connection().connection();
+        let job = format!("bull:{}:left", schedules::OLD);
+        let set = format!("bull:{}:completed", schedules::OLD);
+        redis::pipe()
+            .cmd("HSET")
+            .arg(&job)
+            .arg("name")
+            .arg("github-sync")
+            .arg("finishedOn")
+            .arg(ended)
+            .cmd("ZADD")
+            .arg(&set)
+            .arg(ended)
+            .arg("left")
+            .query_async::<()>(&mut redis)
+            .await
+            .unwrap();
         let mut rows = none(&expired);
-        rows["jobHistory"] = none(&["completed", "failed"]);
+        rows["jobHistory"] = json!({"completed":1,"failed":0});
         let mut old = none(&[
             "deleted",
             "abandonedUploads",
@@ -1173,7 +1192,6 @@ async fn every_job_has_a_consumer() {
     let real =
         crate::identity::summary_email("a@example.invalid", "", String::new(), String::new());
     assert_eq!(real.await, Delivery::NotSent);
-    assert!(schedules::standalone());
     only_here("/2", "/km_consumers");
     // The socket of the disposable cluster. No other server has this directory.
     assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
@@ -1194,13 +1212,14 @@ async fn every_job_has_a_consumer() {
         .unwrap();
 
     let runtimes = [
-        start(Some(NoPlans), NoFiles).await.unwrap(),
-        push::start(true).await.unwrap(),
-        start_pictures(true, |_| async { Ok(json!({"pictures":"fixture"})) })
+        start(NoPlans, NoFiles).await.unwrap(),
+        push::start(push::connect().await.unwrap(), true)
             .await
             .unwrap(),
-    ]
-    .map(|runtime| runtime.expect("a worker is off"));
+        start_pictures(|_| async { Ok(json!({"pictures":"fixture"})) })
+            .await
+            .unwrap(),
+    ];
     let mut rehearsal = Rehearsal {
         queues,
         owner,

@@ -74,6 +74,13 @@ request("POST", "/api/auth/sign-in/email", {"email": email, "password": sys.stdi
 assert request("GET", "/api/auth/get-session")["user"]["email"] == email
 if sys.argv[1] == "login":
     sys.exit(0)
+if sys.argv[1] == "paused":
+    request("GET", "/api/oauth/grants")
+    request("PUT", "/api/settings/timezone", {"timeZone": "Europe/Berlin"}, expected=503)
+    gone = {"confirmUsername": "reader", "password": "not needed for this"}
+    request("POST", "/api/account/delete", gone, expected=503)
+    assert request("GET", "/api/auth/get-session")["user"]["email"] == email
+    sys.exit(0)
 if sys.argv[1] == "restored":
     view(sys.stdin.readline().strip())
     sys.exit(0)

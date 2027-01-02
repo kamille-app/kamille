@@ -21,7 +21,7 @@ use axum::{
     routing::{delete, get, post},
 };
 use kamille_platform::{
-    catalogue, files,
+    files,
     media_changes::{bad, database, invalid, message, missing, positive, unavailable},
     settings,
 };
@@ -126,9 +126,6 @@ async fn handoff(
     }
     let (action, payload) = query(&uri)?;
     let pool = writer.0.as_ref().ok_or_else(unavailable)?;
-    if !catalogue::enabled(action.starts_with("goodreads-")) {
-        return Err(unavailable());
-    }
     let page = preview::page(&reader, pool, &user.id, action, payload).await?;
     Ok(Json(page).into_response())
 }
@@ -218,9 +215,6 @@ async fn write(
         ("start", data)
     };
     let name = format!("{prefix}-{action}");
-    if !catalogue::enabled(books) {
-        return Err(unavailable());
-    }
     let result = if action == "start" {
         let upload_id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         staged::start(
