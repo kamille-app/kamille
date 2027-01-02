@@ -172,17 +172,17 @@ impl Edit<'_> {
         let draft = json!({"title":title,"notes":notes,"version":version,"clientId":client,"document":document});
         crate::live_editor::valid_draft(&draft).ok_or_else(bad)?;
         if current["version"] != version {
-            if finish {
-                return Err(conflict());
-            }
             let newer = web_document(current["document"].take()).ok_or_else(failed)?;
             let mut combined = merge(newer, &document).ok_or_else(|| {
                 problem(
                     StatusCode::CONFLICT,
-                    "merge_over_limits",
-                    "The merged workout exceeds the workout limits.",
+                    "workout_over_limits",
+                    "This workout was changed on another device too, and both together are too long. A workout can have at most 40 exercises and 200 sets.",
                 )
             })?;
+            if finish {
+                return Err(conflict());
+            }
             combined["version"] = current["version"].clone();
             return self.submit(db, true, "merge", combined).await;
         }

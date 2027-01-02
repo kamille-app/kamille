@@ -454,4 +454,36 @@ pub async fn over_limits(client: &Client, auth: &sqlx::PgPool) {
     let start = json!({"id":id,"startedAt":chrono::Utc::now(),"routineId":long});
     let refused = send(Method::POST, "live-workout", &start, 409).await;
     assert_eq!(refused["error"]["code"], "routine_over_limits");
+
+    // Two devices start from the same version. The second adds to the 40 of the first.
+    let exercise = uuid::Uuid::new_v4();
+    let made = json!({"id":exercise,"name":"Long","trackingType":"reps_only","primaryMuscles":[],"secondaryMuscles":[]});
+    send(Method::POST, "exercises", &made, 201).await;
+    let start = json!({"id":id,"startedAt":chrono::Utc::now()});
+    let mut live = send(Method::POST, "live-workout", &start, 201).await["workout"].take();
+    let path = format!("live-workout/{id}");
+    let plan = json!({"weightKg":null,"reps":null,"durationSeconds":null,"distanceMeters":null});
+    let row = || {
+        json!({"key":uuid::Uuid::new_v4(),"exerciseId":exercise,"restSeconds":null,"sets":[
+            {"key":uuid::Uuid::new_v4(),"kind":"working","weightKg":null,"reps":5,"durationSeconds":null,
+             "distanceMeters":null,"completed":true,"completedAt":null,"planned":plan}]})
+    };
+    live["exercises"] = (0..40).map(|_| row()).collect();
+    let first = send(Method::PUT, &path, &live, 200).await;
+    live["exercises"] = json!([row()]);
+    let refused = send(Method::PUT, &path, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "workout_over_limits");
+    live["endedAt"] = json!(chrono::Utc::now());
+    live["visibility"] = json!("private");
+    let finish = format!("{path}/finish");
+    let refused = send(Method::POST, &finish, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "workout_over_limits");
+    // Together they are short enough, so the app is told to save first.
+    live["exercises"] = json!([]);
+    let refused = send(Method::POST, &finish, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "version_conflict");
+    let request = client
+        .get(format!("{URL}/api/v1/fitness/live-workout"))
+        .bearer_auth(token);
+    assert_eq!(body(request, 200).await["workout"], first["workout"]);
 }
