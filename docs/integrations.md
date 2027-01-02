@@ -114,7 +114,8 @@ wrong callback address appear when someone connects.
 Removing the settings alone hides the service and stops its syncs. It deletes
 no tokens or imported data of people who are connected, and nobody can
 disconnect in the web app until the settings are back. A disconnect of GitHub
-that was interrupted is still finished within an hour.
+that was interrupted is still finished within an hour. GitHub is not asked to
+end the access then, so people remove the app there themselves.
 
 ## Hevy
 

@@ -199,7 +199,7 @@ pub(super) async fn run(db: &PgPool, q: &bullmq::Queue, data: &Value) -> bullmq:
         return Ok(json!({"skipped":"not_configured"}));
     };
     match sync::execute(db, q, Some(actor), &app).await {
-        Ok(None) | Err(sync::Error::Replaced) => Ok(json!({"skipped":"unavailable"})),
+        Ok(None) => Ok(json!({"skipped":"unavailable"})),
         Ok(Some(result)) => Ok(result),
         Err(_) => Err(failed()),
     }

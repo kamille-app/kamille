@@ -653,7 +653,8 @@ impl Run<'_> {
 
 /// How long one run may take. After it come an open save of tokens and the end of the run, with
 /// 66 seconds each. That makes 14:12, and the database gives a run 15 minutes. So there is no
-/// room for a third step of that kind.
+/// room for a third step of that kind. If no try can record the end, the run shows as running
+/// until the next start, which for a scheduled sync can take about an hour.
 pub(super) const RUN: Duration = Duration::from_secs(12 * 60);
 pub(super) async fn execute(
     db: &PgPool,
