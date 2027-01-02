@@ -110,8 +110,7 @@ async fn services(
         return Ok(unavailable());
     }
     let rows =
-        crate::fitness_connections::connections(&pool, &user.id, &["hevy", "whoop", "strava"])
-            .await?;
+        crate::connection_reads::connections(&pool, &user.id, &["hevy", "whoop", "strava"]).await?;
     let items = ["hevy", "strava", "whoop"]
         .into_iter()
         .filter_map(|s| rows.iter().find(|v| v["service"] == s))
