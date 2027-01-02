@@ -27,6 +27,9 @@ enum Fault {
     Lost(Cut),
     /// The database refuses the first three tries.
     Refusing,
+    /// It does, and the connection of the person who waits ends as well, at the first look for
+    /// the answer.
+    Away,
     /// It refuses all of them, and meanwhile somebody else connects the other service that the
     /// same loop takes care of.
     Never(ConnectedService),
@@ -56,6 +59,11 @@ const EACH: [Situation; 4] = [
     ),
     situation("the database refuses the save at first", Fault::Refusing),
 ];
+/// The wait of the person is the same for every service.
+const AWAY: [Situation; 1] = [situation(
+    "the database refuses the save at first, and a look for the answer fails",
+    Fault::Away,
+)];
 const ANOTHER: [Situation; 3] = [
     Situation {
         name: "another account before",
@@ -148,13 +156,16 @@ impl World {
     }
     /// The person comes back from the service with a code, and waits.
     async fn connect(&self, who: &str, service: ConnectedService) -> String {
+        self.connect_by(&self.owner, who, service).await
+    }
+    async fn connect_by(&self, db: &PgPool, who: &str, service: ConnectedService) -> String {
         let data = json!({"code":"the code","verifier":"v".repeat(43)});
-        match job(&self.owner, who, service, "link", Some(data)).await {
+        match job(db, who, service, "link", Some(data)).await {
             Ok(result) => result.to_string(),
             Err(Undone::Busy) => "busy".into(),
             Err(Undone::Hidden) => "hidden".into(),
             Err(Undone::Unavailable) => "no answer".into(),
-            Err(Undone::Database(error)) => panic!("{error:?}"),
+            Err(Undone::Database(_)) => "an error of the database".into(),
         }
     }
     async fn refuse(&self, slug: &str, tries: i64) {
@@ -226,7 +237,7 @@ async fn play(world: &World, line: &Line, service: ConnectedService, all: &Situa
         .refuse(
             slug,
             match all.fault {
-                Fault::Refusing => 3,
+                Fault::Refusing | Fault::Away => 3,
                 Fault::Never(_) => i64::MAX,
                 _ => 0,
             },
@@ -260,6 +271,15 @@ async fn play(world: &World, line: &Line, service: ConnectedService, all: &Situa
         };
         told += &format!("the other one gets {second}\n{}", world.asked(other.slug()));
         told += &format!("  leaves {}\n", world.left(&they).await);
+    } else if all.fault == Fault::Away {
+        let line = Line::to(&env::var("JOBS_OWNER_URL").unwrap()).await;
+        let db = PgPool::connect(line.url()).await.unwrap();
+        // Only a look says this word.
+        let cut = line.cut(Cut::Before, &["result"]);
+        let sees = world.connect_by(&db, &who, service);
+        let sees = async { tokio::join!(sees, async { drop(cut.await.unwrap()) }).0 };
+        told += &format!("gets {}\n", sees.await);
+        db.close().await;
     } else {
         let noticed = async {
             if let Some(cut) = cut {
@@ -320,6 +340,7 @@ async fn a_service_is_connected_although_the_database_fails() {
             let line = Line::to(&env::var("JOBS_WORKER_URL").unwrap()).await;
             for &service in services {
                 let more: &[Situation] = match service {
+                    Spotify => &AWAY,
                     Strava | Whoop => &ANOTHER,
                     Hardcover => &SHARED,
                     _ => &[],

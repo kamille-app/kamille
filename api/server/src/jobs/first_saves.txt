@@ -18,6 +18,11 @@ gets {"result":"ok"}
   asks POST /accounts.spotify.com/api/token
   asks GET /api.spotify.com/v1/me with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
+# spotify: the database refuses the save at first, and a look for the answer fails
+gets {"result":"ok"}
+  asks POST /accounts.spotify.com/api/token
+  asks GET /api.spotify.com/v1/me with Bearer new access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
 # strava: nothing fails
 gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
