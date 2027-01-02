@@ -85,6 +85,8 @@ async fn every_change_can_be_sent_again() {
     let mut others = BTreeSet::new();
     for route in changes {
         let reply = ask(route, &body(route)).await;
+        // A change that went to another crate has to leave this test.
+        assert_ne!(reply.status(), StatusCode::NOT_FOUND, "{route}");
         let wait = reply.headers().get(header::RETRY_AFTER).cloned();
         let text = to_bytes(reply.into_body(), 4096).await.unwrap();
         let text = String::from_utf8(text.to_vec()).unwrap();
