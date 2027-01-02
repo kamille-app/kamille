@@ -1,203 +1,22 @@
 //! Website and mobile recipe reads with viewer-scoped sharing.
 use axum::{
-    Extension, Json,
-    extract::{Query, State},
+    Json,
     response::{IntoResponse, Response},
 };
-use chrono::NaiveDate;
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User, js_trim, not_found,
-    pagination::{decode_cursor, decode_text_cursor, encode_cursor, invalid, param},
+    ApiError, js_trim, not_found,
+    nutrition_macros::{Macros, per_serving},
+    pagination::{cursor_issue, decode_cursor, encode_cursor, invalid, limit, param},
     parse_uuid,
+    public::Writer,
 };
+use kamille_platform::files;
 
 const RECIPES: &str = "recipes";
-const CHECK_INS: &str = "nutrition-check-ins";
-
-fn limit(params: &[(String, String)], issues: &mut Vec<Value>) -> Option<usize> {
-    let raw = param(params, "limit").unwrap_or("20");
-    let limit = raw.parse::<usize>().ok().filter(|n| {
-        raw.len() <= 3 && raw.bytes().all(|b| b.is_ascii_digit()) && (1..=100).contains(n)
-    });
-    if limit.is_none() {
-        issues.push(json!({"path": "limit", "message": "limit must be from 1 to 100"}));
-    }
-    limit
-}
-
-fn cursor_error() -> Value {
-    json!({"path": "cursor", "message": "cursor must be a nextCursor from this list"})
-}
-
-// Stored targets and recipe totals use the same five quantities, with different
-// names on the wire. Do not pass through extra keys from the stored JSON.
-#[derive(Deserialize, Serialize, FromRow)]
-#[serde(rename_all = "camelCase")]
-struct Macros {
-    calories_kcal: f64,
-    #[serde(rename(deserialize = "proteinG"))]
-    protein_grams: f64,
-    #[serde(rename(deserialize = "carbsG"))]
-    carbs_grams: f64,
-    #[serde(rename(deserialize = "fatG"))]
-    fat_grams: f64,
-    #[serde(rename(deserialize = "fiberG"))]
-    fiber_grams: f64,
-}
-
-impl Macros {
-    fn targets(value: Value) -> Option<Self> {
-        if !value.is_object() {
-            return None;
-        }
-        serde_json::from_value(value).ok()
-    }
-
-    fn same_targets(&self, proposed: &Self) -> bool {
-        self.calories_kcal == proposed.calories_kcal
-            && (self.protein_grams - proposed.protein_grams).abs() < 0.05
-            && (self.carbs_grams - proposed.carbs_grams).abs() < 0.05
-            && (self.fat_grams - proposed.fat_grams).abs() < 0.05
-            && (self.fiber_grams - proposed.fiber_grams).abs() < 0.05
-    }
-
-    fn web(&self) -> Value {
-        json!({
-            "caloriesKcal": self.calories_kcal, "proteinG": self.protein_grams,
-            "carbsG": self.carbs_grams, "fatG": self.fat_grams, "fiberG": self.fiber_grams,
-        })
-    }
-
-    fn per_serving(&self, servings: i32) -> Self {
-        let portion = |value| per_serving(value, servings);
-        Self {
-            calories_kcal: portion(self.calories_kcal),
-            protein_grams: portion(self.protein_grams),
-            carbs_grams: portion(self.carbs_grams),
-            fat_grams: portion(self.fat_grams),
-            fiber_grams: portion(self.fiber_grams),
-        }
-    }
-}
-
-fn per_serving(value: f64, servings: i32) -> f64 {
-    let scaled = value / f64::from(servings) * 100.0;
-    // Math.round resolves halfway values toward positive infinity.
-    (scaled.floor() + f64::from(scaled - scaled.floor() >= 0.5)) / 100.0
-}
-
-#[derive(FromRow)]
-struct CheckIn {
-    id: Uuid,
-    date: NaiveDate,
-    status: String,
-    logged_days: i32,
-    weigh_in_days: i32,
-    previous_expenditure_kcal: f64,
-    expenditure_kcal: f64,
-    trend_weight_kg: Option<f64>,
-    previous_targets: Value,
-    proposed_targets: Value,
-    applied_targets: Option<Value>,
-    decided_at: Option<String>,
-}
-
-impl CheckIn {
-    fn present(self) -> Value {
-        let current = Macros::targets(self.previous_targets);
-        let proposed = Macros::targets(self.proposed_targets);
-        let keep = current
-            .as_ref()
-            .zip(proposed.as_ref())
-            .is_some_and(|(a, b)| a.same_targets(b));
-        json!({
-            "id": self.id, "date": self.date, "status": self.status,
-            "loggedDays": self.logged_days, "weighInDays": self.weigh_in_days,
-            "previousExpenditureKcal": self.previous_expenditure_kcal,
-            "expenditureKcal": self.expenditure_kcal, "trendWeightKg": self.trend_weight_kg,
-            "currentTargets": current, "proposedTargets": proposed,
-            "appliedTargets": self.applied_targets.and_then(Macros::targets),
-            "keepRecommended": keep, "decidedAt": self.decided_at,
-        })
-    }
-}
-
-/// A check-in as the website names it, in the words of the app.
-pub(crate) fn app_check_in(row: &Value) -> Option<Value> {
-    let text = |name: &str| row[name].as_str().map(str::to_owned);
-    let count = |name: &str| row[name].as_i64()?.try_into().ok();
-    let row = CheckIn {
-        id: parse_uuid(row["id"].as_str()?)?,
-        date: row["scheduledFor"].as_str()?.parse().ok()?,
-        status: text("status")?,
-        logged_days: count("adherenceLoggedDays")?,
-        weigh_in_days: count("adherenceWeighInDays")?,
-        previous_expenditure_kcal: row["previousExpenditureKcal"].as_f64()?,
-        expenditure_kcal: row["newExpenditureKcal"].as_f64()?,
-        trend_weight_kg: row["trendWeightKg"].as_f64(),
-        previous_targets: row["previousTargets"].clone(),
-        proposed_targets: row["proposedTargets"].clone(),
-        applied_targets: Some(row["appliedTargets"].clone()),
-        decided_at: text("decidedAt"),
-    };
-    Some(row.present())
-}
-
-fn check_in_cursor(raw: &str) -> Option<(NaiveDate, Uuid)> {
-    let (day, id) = decode_text_cursor(CHECK_INS, raw)?;
-    let date = day.parse::<NaiveDate>().ok()?;
-    // Match isCalendarDate, including Date.UTC's treatment of years 00–99.
-    (day.len() == 10 && !day.starts_with("00") && date.to_string() == day).then_some((date, id))
-}
-
-pub(crate) async fn check_ins(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let mut issues = Vec::new();
-    let limit = limit(&params, &mut issues);
-    let cursor = param(&params, "cursor");
-    let after = cursor.and_then(check_in_cursor);
-    if cursor.is_some() && after.is_none() {
-        issues.push(cursor_error());
-    }
-    let Some(limit) = limit.filter(|_| issues.is_empty()) else {
-        return Ok(invalid(issues));
-    };
-    let (date, id) = after.unzip();
-    let mut rows = sqlx::query_as::<_, CheckIn>(
-        r#"SELECT id, scheduled_for AS date, status, adherence_logged_days AS logged_days,
-                  adherence_weigh_in_days AS weigh_in_days, previous_expenditure_kcal::float8,
-                  new_expenditure_kcal::float8 AS expenditure_kcal, trend_weight_kg::float8,
-                  previous_targets, proposed_targets, applied_targets,
-                  to_char(decided_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS decided_at
-             FROM nutrition_check_ins
-            WHERE user_id = $1 AND status <> 'pending'
-              AND ($2::date IS NULL OR (scheduled_for, id) < ($2, $3::uuid))
-            ORDER BY scheduled_for DESC, id DESC LIMIT $4"#,
-    )
-    .bind(&user.id)
-    .bind(date)
-    .bind(id)
-    .bind(limit as i64 + 1)
-    .persistent(*crate::database::PREPARE)
-    .fetch_all(&pool)
-    .await
-    .map_err(ApiError::mobile)?;
-    let next = (rows.len() > limit).then(|| {
-        let last = &rows[limit - 1];
-        encode_cursor(CHECK_INS, &last.date.to_string(), &last.id.to_string())
-    });
-    rows.truncate(limit);
-    let items: Vec<_> = rows.into_iter().map(CheckIn::present).collect();
-    Ok(Json(json!({"items": items, "nextCursor": next})).into_response())
-}
 
 const SUMMARY: &str = r#"r.id, r.name, r.description, r.servings, r.visibility,
     r.prep_minutes, r.cook_minutes, r.total_calories_kcal::float8 AS calories_kcal,
@@ -288,7 +107,7 @@ fn app_query(params: &[(String, String)]) -> Result<AppPage<'_>, Response> {
     let cursor = param(params, "cursor");
     let after = cursor.and_then(|raw| decode_cursor(RECIPES, raw));
     if cursor.is_some() && after.is_none() {
-        issues.push(cursor_error());
+        issues.push(cursor_issue());
     }
     let scope = param(params, "scope").unwrap_or("mine");
     if !matches!(scope, "mine" | "friends") {
@@ -298,9 +117,9 @@ fn app_query(params: &[(String, String)]) -> Result<AppPage<'_>, Response> {
     if q.encode_utf16().count() > 100 || q.contains('\0') {
         issues.push(json!({"path":"q","message":"q must be at most 100 characters"}));
     }
-    let Some(limit) = limit.filter(|_| issues.is_empty()) else {
+    if !issues.is_empty() {
         return Err(invalid(issues));
-    };
+    }
     Ok(AppPage {
         limit,
         q,
@@ -440,72 +259,24 @@ fn app_detail(detail: Detail, owner: &str, ingredients: Vec<Value>) -> Value {
     item
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn targets_require_all_five_numbers_and_compare_before_rounding() {
-        let mut stored = json!({
-            "caloriesKcal": 1800, "proteinG": 100, "carbsG": 190,
-            "fatG": 70, "fiberG": 22, "extra": "not part of the response",
-        });
-        let current = Macros::targets(stored.clone()).unwrap();
-        assert_eq!(
-            json!(current),
-            json!({
-                "caloriesKcal": 1800.0, "proteinGrams": 100.0, "carbsGrams": 190.0,
-                "fatGrams": 70.0, "fiberGrams": 22.0,
-            })
+/// Where the photo of a recipe is, in full and small.
+pub(crate) async fn recipe_photo(
+    writer: &Writer,
+    viewer: &str,
+    owner: &str,
+    file: Uuid,
+) -> (Option<String>, Option<String>) {
+    let url = |variant| async move {
+        let link = files::link(
+            writer.0.as_ref(),
+            Some(owner),
+            file,
+            variant,
+            owner != viewer,
         );
-        stored["proteinG"] = json!(100.049);
-        assert!(current.same_targets(&Macros::targets(stored.clone()).unwrap()));
-        stored["proteinG"] = json!(100.051);
-        assert!(!current.same_targets(&Macros::targets(stored.clone()).unwrap()));
-        stored["proteinG"] = json!("100");
-        assert!(Macros::targets(stored).is_none());
-        assert!(Macros::targets(json!([1800, 100, 190, 70, 22])).is_none());
-    }
-
-    #[test]
-    fn web_recipe_uses_editor_macro_names_and_partial_servings() {
-        let macros = Macros {
-            calories_kcal: 154.13,
-            protein_grams: 4.56,
-            carbs_grams: 25.12,
-            fat_grams: 1.9,
-            fiber_grams: 3.0,
-        };
-        assert_eq!(
-            macros.per_serving(3).web(),
-            json!({
-                "caloriesKcal": 51.38, "proteinG": 1.52, "carbsG": 8.37,
-                "fatG": 0.63, "fiberG": 1.0
-            })
-        );
-    }
-
-    #[test]
-    fn per_serving_matches_javascript_binary_rounding() {
-        assert_eq!(per_serving(2.01, 2), 1.0);
-        assert_eq!(per_serving(2.25, 2), 1.13);
-        assert_eq!(per_serving(230.75, 3), 76.92);
-    }
-
-    #[test]
-    fn only_canonical_calendar_positions_resume_check_ins() {
-        let id = "23549503-b648-4878-b46e-8a4eec499373";
-        assert!(check_in_cursor(&encode_cursor(CHECK_INS, "2024-02-29", id)).is_some());
-        for day in [
-            "2026-02-29",
-            "2026-2-01",
-            "0099-01-01",
-            "2026-01-01T00:00:00Z",
-        ] {
-            assert!(check_in_cursor(&encode_cursor(CHECK_INS, day, id)).is_none());
-        }
-        assert!(check_in_cursor(&encode_cursor(RECIPES, "2024-02-29", id)).is_none());
-    }
+        files::shown(link.await)
+    };
+    tokio::join!(url(None), url(Some("medium")))
 }
 
 // Direct web reads use the authenticated viewer from the session. The owner
@@ -514,49 +285,6 @@ mod tests {
 pub(crate) mod direct {
     use super::*;
 
-    async fn decision(
-        pool: &PgPool,
-        user: &str,
-        id: Uuid,
-        pending: bool,
-    ) -> Result<CheckIn, ApiError> {
-        let row = sqlx::query_as::<_, CheckIn>(
-            r#"SELECT id, scheduled_for AS date, status, adherence_logged_days AS logged_days,
-                  adherence_weigh_in_days AS weigh_in_days, previous_expenditure_kcal::float8,
-                  new_expenditure_kcal::float8 AS expenditure_kcal, trend_weight_kg::float8,
-                  previous_targets, proposed_targets, applied_targets,
-                  to_char(decided_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS decided_at
-             FROM nutrition_check_ins WHERE user_id = $1 AND id=$2 AND (status='pending')=$3"#,
-        )
-        .bind(user)
-        .bind(id)
-        .bind(pending)
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(pool)
-        .await
-        .map_err(|e| ApiError::database(e, "Failed to load check-in"))?;
-        Ok(row)
-    }
-    pub(crate) async fn app_decision(
-        pool: &PgPool,
-        user: &str,
-        id: Uuid,
-        pending: bool,
-    ) -> Result<Value, ApiError> {
-        Ok(decision(pool, user, id, pending).await?.present())
-    }
-    pub(crate) async fn decided(pool: &PgPool, user: &str, id: Uuid) -> Result<Value, ApiError> {
-        let row = decision(pool, user, id, false).await?;
-        let targets = |v: Value| Macros::targets(v).map(|m| m.web());
-        Ok(json!({
-          "id":row.id,"scheduledFor":row.date,"status":row.status,"adherenceLoggedDays":row.logged_days,
-          "adherenceWeighInDays":row.weigh_in_days,"previousExpenditureKcal":row.previous_expenditure_kcal,
-          "newExpenditureKcal":row.expenditure_kcal,"trendWeightKg":row.trend_weight_kg,
-          "previousTargets":targets(row.previous_targets),"proposedTargets":targets(row.proposed_targets),
-          "appliedTargets":row.applied_targets.and_then(targets),"decidedAt":row.decided_at,
-          "recommendHold":row.status!="accepted"
-        }))
-    }
     const DISPLAY: &str = "r.user_id, r.photo_file_id, r.photo_width, r.photo_height, v.image";
     const VISIBLE: &str = "FROM recipes r
         JOIN kamille_api_recipe_owners u ON u.id=r.user_id
@@ -648,7 +376,7 @@ pub(crate) mod direct {
             .fetch_optional(pool).await
     }
     async fn decorate(
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         rows: &mut [(Value, Display)],
     ) -> Result<(), ApiError> {
@@ -657,28 +385,20 @@ pub(crate) mod direct {
         owners.dedup();
         // A server that may not save can not ask for a picture either.
         let urls = match writer.0.as_ref() {
-            Some(writer) => crate::public::social::avatars(writer, viewer, &owners, false)
+            Some(writer) => files::avatars(writer, viewer, &owners, false)
                 .await
-                .map_err(|e| match e {
-                    ApiError::Waited(_) => ApiError::Waited(None),
-                    _ => ApiError::Mobile,
-                })?,
+                .map_err(ApiError::mobile)?,
             None => Default::default(),
         };
         let mut avatars = std::collections::HashMap::new();
         for (owner, url) in urls {
-            avatars.insert(
-                owner,
-                kamille_platform::files::avatar(writer.0.as_ref(), viewer, &url).await,
-            );
+            avatars.insert(owner, files::avatar(writer.0.as_ref(), viewer, &url).await);
         }
         for (item, d) in rows {
             item["isMine"] = json!(d.user_id == viewer);
             item["owner"]["avatarUrl"] = json!(avatars.get(&d.user_id));
             if let Some(file) = d.photo_file_id {
-                let (full, thumb) =
-                    crate::public::app_nutrition::recipe_photo(writer, viewer, &d.user_id, file)
-                        .await;
+                let (full, thumb) = recipe_photo(writer, viewer, &d.user_id, file).await;
                 item["photo"] = json!({"id":file,"url":full,"thumbnailUrl":thumb,"width":d.photo_width,"height":d.photo_height});
             }
         }
@@ -686,7 +406,7 @@ pub(crate) mod direct {
     }
     pub(crate) async fn app_list(
         pool: &PgPool,
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         params: &[(String, String)],
     ) -> Result<Response, ApiError> {
@@ -724,7 +444,7 @@ pub(crate) mod direct {
     }
     pub(crate) async fn app_recipe(
         pool: &PgPool,
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         raw: &str,
     ) -> Result<Response, ApiError> {

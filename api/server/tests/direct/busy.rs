@@ -270,7 +270,6 @@ pub async fn run(person: &Person<'_>) {
 
     // The same requests work afterwards, and none of them was saved before.
     held.rollback().await.unwrap();
-    writer.close().await;
     check(water(keys[0]), 201).await;
     check(entry(), 201).await;
     check(snack(keys[4]), 201).await;
@@ -293,9 +292,46 @@ pub async fn run(person: &Person<'_>) {
         204,
     )
     .await;
+    fitness(person, &writer).await;
+    writer.close().await;
     saved(person, &bearer).await;
     reused(person, &bearer).await;
     signed_in(person).await;
+}
+
+/// Changes of fitness in the app that wait for their key. Nothing has these ids, so that is
+/// the answer when they are sent again.
+async fn fitness(person: &Person<'_>, writer: &PgPool) {
+    let key = Uuid::new_v4();
+    let changes = [
+        (Method::DELETE, "routines", ""),
+        (Method::DELETE, "live-workout", ""),
+        (Method::DELETE, "exercises", ""),
+        (Method::POST, "workouts", "/retry-hevy-export"),
+    ]
+    .map(|(method, area, end)| (method, format!("fitness/{area}/{key}{end}")));
+    let send = |(method, path): &(Method, String)| {
+        let mut name = header::HeaderMap::new();
+        name.insert("idempotency-key", key.to_string().parse().unwrap());
+        let sent = person.send(Way::App, method.clone(), path, Value::Null);
+        sent.headers(name)
+    };
+    let mut held = writer.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||$2)::bigint)")
+        .bind(person.id)
+        .bind(key.to_string())
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let asked = changes.each_ref().map(send);
+    let asked = asked.map(|request| tokio::spawn(async { request.send().await.unwrap() }));
+    for reply in asked {
+        come_back(reply.await.unwrap()).await;
+    }
+    held.rollback().await.unwrap();
+    for change in &changes {
+        check(send(change), 404).await;
+    }
 }
 
 /// Nobody can look up a session. That is not the same as having none.

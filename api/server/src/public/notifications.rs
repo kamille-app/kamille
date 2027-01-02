@@ -89,7 +89,9 @@ pub(crate) async fn avatars(
         StatusCode::SERVICE_UNAVAILABLE,
         "Picture lookup unavailable",
     ))?;
-    let mut map = super::social::avatars(pool, viewer, ids, !mobile).await?;
+    let mut map = files::avatars(pool, viewer, ids, !mobile)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to load avatars"))?;
     if mobile {
         for url in map.values_mut() {
             *url = files::avatar(writer.0.as_ref(), viewer, url)

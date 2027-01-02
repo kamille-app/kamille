@@ -404,7 +404,7 @@ SQL functions. The others get the data in the first of these ways that fits:
      services. `SERVICES` in the layer check lists them.
    - [files.rs](../api/crates/platform/src/files.rs) and
      [uploads.rs](../api/crates/platform/src/uploads.rs): the address of a file that an account
-     may see, and what it sends. What they do with a file by its key asks nobody who may see
+     may see, and what it sends. `avatars` has the profile pictures of people. What they do with a file by its key asks nobody who may see
      it. `BY_KEY` in the layer check lists which crate may name which of these functions: one
      whose SQL function checks the account and then gives it the key. Only the server erases
      and copies the files of every feature. A job or a handler that stores a picture from
@@ -490,6 +490,9 @@ They are decided:
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [app_connectors.rs](../api/server/src/public/app_connectors.rs) and [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
 | The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
+| Notifications: the list in [notice_reads.rs](../api/server/src/notice_reads.rs), marking as read in [notifications.rs](../api/server/src/public/notifications.rs), the number of unread ones, and the choice of what to be told in [notice_settings.rs](../api/server/src/notice_settings.rs) | Identity, as the last part of its move. The app's home page still reads the number of unread ones together with the rest. |
+| `GET /api/v1/settings` and `PATCH /api/v1/settings/privacy`, in [mobile_settings.rs](../api/server/src/mobile_settings.rs) | The server, because they show what many features supply. Identity supplies its own part, and one function that checks and saves the change. |
+| Push messages, in [jobs/push.rs](../api/server/src/jobs/push.rs) | The server, with the keys for Apple and the queue. A job of a crate calls `platform::jobs::alert`, and the server passes in the function that adds to the queue. A page that has to know if push is on, such as the list of devices, gets a yes or no from the server. |
 
 Books, watching and imports have files of their own in
 [public/media/](../api/server/src/public/media.rs). What all three need is in `platform`:
@@ -499,8 +502,9 @@ and words the refusals.
 ### Which features can move at the same time
 
 Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync` and `integrations`. A wave starts
-when the one before is on `main`, because it asks those features for data.
+each other through `app_connections::sync` and `integrations`. A feature waits for those of
+the wave before that it asks for data, and not for the others. Fitness asks only connections
+and health, so it can move while the rest of wave 1 does.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
@@ -529,15 +533,15 @@ files of the server and who takes something from them.
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
 | Connections | 1,395 | 976 | 1: social |
-| Books | 4,484 | 3,541 | 8: watching, imports, social |
+| Books | 4,606 | 3,541 | 8: watching, imports, social |
 | Watching | 4,318 | 2,909 | 8: books, imports, social |
-| Imports | 3,465 | 1,047 | 6: books, watching, social |
-| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Imports | 3,467 | 1,434 | 6: books, watching, social |
+| Social | 4,029 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,328 | 5,425 | 5: social, nutrition, identity |
-| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
-| Productivity | 13,670 | 5,241 | 1: social |
-| Identity | 6,702 | 2,833 | 2: social, fitness, nutrition |
+| Fitness | 11,042 | 5,007 | 5: social, nutrition, identity |
+| Nutrition | 14,856 | 5,270 | 3: fitness, identity |
+| Productivity | 13,671 | 5,241 | 1: social |
+| Identity | 6,703 | 2,833 | 2: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as

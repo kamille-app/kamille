@@ -276,8 +276,9 @@ async fn every_path_in_a_rule_is_a_mounted_route() {
         "/api/weather/places",
         "/api/recipes/{id}/photo",
         "/api/v1/settings/account-deletion",
-        "/api/v1/nutrition/foods/barcode/{code}",
         "/api/v1/nutrition/photo-uploads/{id}/attach",
+        "/api/v1/nutrition/recipes/{id}/log",
+        "/api/v1/nutrition/water/{id}/restore",
     ] {
         assert!(rules.contains_key(path), "{path} was not found");
     }

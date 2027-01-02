@@ -68,7 +68,7 @@ impl Pump {
         Self::new("hardcover-sync", 500, move || {
             let db = db.clone();
             let q = q.clone();
-            async move { super::hardcover::library::drain(&db, &q).await }
+            async move { super::books::drain(&db, &q).await }
         })
     }
     pub(super) fn github(db: PgPool, q: std::sync::Arc<Queue>) -> Self {

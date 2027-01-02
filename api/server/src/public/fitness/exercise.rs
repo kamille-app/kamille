@@ -1,4 +1,8 @@
 use super::*;
+use crate::{
+    custom_exercise_write::{Action, command, execute},
+    fitness_receipt::Refused,
+};
 
 fn normalize(input: Value, create: bool) -> Option<Value> {
     let mut data = json!({});
@@ -48,8 +52,14 @@ pub(super) async fn save(
     uri: Uri,
     Input { fields, .. }: Input<false>,
 ) -> Web {
-    let data = normalize(Value::Object(fields), method == Method::POST).ok_or_else(bad)?;
-    mutate(write, user, method, uri, data).await
+    let create = method == Method::POST;
+    let data = normalize(Value::Object(fields), create).ok_or_else(bad)?;
+    let action = if create {
+        Action::Create(None)
+    } else {
+        Action::Update(target(&uri)?)
+    };
+    mutate(write, user, action, data).await
 }
 
 pub(super) async fn remove(
@@ -57,43 +67,43 @@ pub(super) async fn remove(
     Extension(user): Extension<User>,
     uri: Uri,
 ) -> Web {
-    mutate(write, user, Method::DELETE, uri, json!({})).await
+    mutate(write, user, Action::Delete(target(&uri)?), json!({})).await
 }
 
-async fn mutate(write: Writer, user: User, method: Method, uri: Uri, data: Value) -> Web {
-    let create = method == Method::POST;
-    let missing = || ApiError::not_found("Exercise not found");
-    if !create && uri.path().rsplit('/').next().and_then(parse_uuid).is_none() {
-        return Err(missing());
+fn missing() -> ApiError {
+    ApiError::not_found("Exercise not found")
+}
+
+/// As it was sent. An escaped ID is none.
+fn target(uri: &Uri) -> Result<Uuid, ApiError> {
+    let id = uri.path().rsplit('/').next().and_then(parse_uuid);
+    id.ok_or_else(missing)
+}
+
+async fn mutate(write: Writer, user: User, action: Action, data: Value) -> Web {
+    let status = if matches!(action, Action::Create(_)) {
+        StatusCode::CREATED
+    } else {
+        StatusCode::OK
+    };
+    let pool = writer(write)?;
+    if matches!(action, Action::Update(id) | Action::Delete(id) if id.is_nil() || id.is_max()) {
+        return Err(bad());
     }
-    match crate::custom_exercise_write::write(
-        State(writer(write)?),
-        operation(&user),
-        method,
-        uri,
-        json!({"data":data}).to_string().into(),
-    )
-    .await
-    {
-        Ok(value) => Ok((
-            if create {
-                StatusCode::CREATED
-            } else {
-                StatusCode::OK
-            },
-            value,
-        )
-            .into_response()),
-        Err((StatusCode::CONFLICT, _)) => Err(ApiError::Web(
-            StatusCode::CONFLICT,
-            "You already have an exercise with that name",
-        )),
-        Err((StatusCode::NOT_FOUND | StatusCode::FORBIDDEN, _)) => Err(missing()),
-        Err((StatusCode::BAD_REQUEST, _)) => Err(bad()),
-        Err((StatusCode::SERVICE_UNAVAILABLE, _)) => {
-            Err(ApiError::Busy(Contract::Web, Repeat::Safe))
+    let cmd = command(action, data, false).ok_or_else(bad)?;
+    let Extension(operation) = operation(&user);
+    match execute(&pool, operation, cmd, None).await {
+        Ok(value) => Ok((status, Json(value)).into_response()),
+        Err(Refused::NameTaken | Refused::IdTaken | Refused::KeyReused | Refused::Repeated) => {
+            Err(ApiError::Web(
+                StatusCode::CONFLICT,
+                "You already have an exercise with that name",
+            ))
         }
-        Err(_) => Err(ApiError::Web(
+        Err(Refused::NotFound | Refused::ReadOnly) => Err(missing()),
+        Err(Refused::Invalid) => Err(bad()),
+        Err(Refused::Busy) => Err(ApiError::Busy(Contract::Web, Repeat::Safe)),
+        Err(Refused::Unexplained | Refused::HevyLocked | Refused::Failed) => Err(ApiError::Web(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Failed to save exercise",
         )),
