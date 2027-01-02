@@ -166,6 +166,7 @@ for file in api/server/tests/direct/*_answers.sql; do
 done
 "${owner[@]}" -f api/server/tests/direct/notices.sql
 "${owner[@]}" -f api/server/tests/direct/filters.sql
+"${owner[@]}" -f api/server/tests/direct/food_limits.sql
 "${owner[@]}" -f api/server/tests/direct/unusual.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
 "${owner[@]}" <<'SQL'
