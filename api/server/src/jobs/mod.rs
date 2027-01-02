@@ -58,9 +58,9 @@ mod nutrition_jobs;
 
 // productivity
 mod github;
+mod productivity;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod productivity_jobs;
-mod productivity_queue;
 mod todoist;
 #[cfg(feature = "queue-rehearsal")]
 pub use todoist::rehearse_refresh;
@@ -252,7 +252,7 @@ async fn execute(
         // nutrition
         "check-in-notify" => check_ins::run(db, q, plans).await,
         // productivity
-        "github-poll" => productivity_queue::github_round(db, conn).await,
+        "github-poll" => productivity::github_round(db, conn).await,
         _ => Err(()),
     }
 }
@@ -528,11 +528,9 @@ pub async fn launch(
                     }
                     // productivity
                     "github-sync" => {
-                        Some(productivity_queue::github_queued(&db, &queue, job.data()).await)
+                        Some(productivity::github_queued(&db, &queue, job.data()).await)
                     }
-                    "todoist-push" => {
-                        Some(productivity_queue::todoist_queued(&db, &queue, &job).await)
-                    }
+                    "todoist-push" => Some(productivity::todoist_queued(&db, &queue, &job).await),
                     // identity
                     _ => None,
                 };

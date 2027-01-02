@@ -11,8 +11,8 @@ mod todoist_problems;
 mod todoist_push;
 
 use super::{
-    effects, github as github_jobs, library_connection, productivity_queue as queue_jobs,
-    schedules, todoist as todoist_jobs,
+    effects, github as github_jobs, library_connection, productivity as queue_jobs, schedules,
+    todoist as todoist_jobs,
 };
 use axum::{
     Json, Router,

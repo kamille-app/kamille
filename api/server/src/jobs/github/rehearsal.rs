@@ -1,6 +1,6 @@
 //! Local provider and queue. Only exercised by the disposable PostgreSQL test.
 use super::*;
-use crate::jobs::{productivity_queue, schedules};
+use crate::jobs::{productivity, schedules};
 use axum::{
     Json, Router,
     extract::State,
@@ -134,7 +134,7 @@ async fn serve(graph: Router, last: u32) -> (App, tokio::task::JoinHandle<()>) {
 /// One sync, and the next one in the queue, as the server does it.
 async fn execute(db: &PgPool, q: &bullmq::Queue, user: Option<&str>, app: &App) -> Option<Value> {
     let (stats, next) = sync::once(db, user, app, sync::RUN).await.unwrap()?;
-    productivity_queue::github_next(q, next).await.unwrap();
+    productivity::github_next(q, next).await.unwrap();
     Some(stats)
 }
 

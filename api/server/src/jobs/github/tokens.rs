@@ -3,7 +3,7 @@
 use super::*;
 use crate::jobs::{
     kept_tokens::{Fault, SHORT, Service, Situation, compare, key},
-    productivity_queue::github_round,
+    productivity::github_round,
 };
 use Step::{Later, Poll, Short, Sync};
 use bullmq::options::RedisConnectionOptions;
