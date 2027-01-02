@@ -10,7 +10,10 @@ use axum::{
     routing::{get, post},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
-use kamille_platform::settings;
+use kamille_platform::{
+    effects::{self, Effect},
+    settings,
+};
 use ring::hmac;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -172,11 +175,8 @@ async fn todoist(
     .await
     .map_err(db)?;
     if let Some(id) = user {
-        sqlx::query("SELECT public.kamille_api_enqueue($1,$2,'todoist-hook')")
-            .bind(id)
-            .bind(Uuid::new_v4())
-            .persistent(*PREPARE)
-            .execute(writer.0.as_ref().ok_or_else(unavailable)?)
+        let writer = writer.0.as_ref().ok_or_else(unavailable)?;
+        effects::queue(writer, &id, Effect::TodoistChanged)
             .await
             .map_err(db)?;
     }

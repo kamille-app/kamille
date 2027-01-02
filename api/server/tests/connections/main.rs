@@ -9,6 +9,7 @@ mod books;
 mod callbacks;
 mod exercises;
 mod films;
+mod notes;
 mod site;
 mod uploads;
 use serde_json::{Value, json};
