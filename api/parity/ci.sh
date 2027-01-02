@@ -485,7 +485,17 @@ server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
 }
 workers="127.0.0.1:$postgres_port/kamille_parity_jobs"
-"${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" \
+# This one has all settings of a complete installation of an older version, with push and
+# pictures on. The eight in `old` do nothing any more.
+old=(KAMILLE_STANDALONE)
+for name in JOBS BOOK_IMPORTS LETTERBOXD TODOIST HARDCOVER HEVY_EXPORT GITHUB_SYNC; do
+  old+=("KAMILLE_RUST_$name")
+done
+push_key=$("${clean[@]}" openssl genpkey -algorithm EC \
+  -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve)
+"${clean[@]}" "${old[@]/%/=1}" KAMILLE_RUST_PUSH=1 KAMILLE_RUST_PICTURES=1 \
+  APNS_TEAM_ID=ABCDE12345 APNS_KEY_ID=ABCDE12345 APNS_BUNDLE_ID=app.test \
+  APNS_KEY="$push_key" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
   KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 EMAIL_DELIVERY=off \
   KAMILLE_JOBS_DATABASE_URL="postgresql://kamille_parity_jobs:$jobs_password@$workers" \
@@ -497,6 +507,13 @@ workers="127.0.0.1:$postgres_port/kamille_parity_jobs"
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
 wait_ready "The API" "$rust_pid" "$scratch/rust.log" server_ready
+# It runs every worker, and says once which settings do nothing.
+plain=$(sed $'s/\033\\[[0-9;]*m//g' "$scratch/rust.log")
+[[ $plain == *'background workers registered checks=27 push=true pictures=true'* ]] ||
+  { echo "Some workers of a complete installation do not run: $plain" >&2; exit 1; }
+for name in "${old[@]}"; do
+  [[ $(grep -cw "$name" <<<"$plain") == 1 ]] || { echo "The log does not name $name once." >&2; exit 1; }
+done
 # Ask this rehearsal build for a new check, since /readyz shares its answer
 # between callers for two seconds. A normal build ignores the query.
 assert_ready() {
