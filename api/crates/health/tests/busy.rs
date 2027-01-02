@@ -11,6 +11,7 @@ use kamille_platform::{
     request::{AppSession, Writer},
 };
 use kamille_shared::auth::User;
+use serde_json::{Map, Value};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use std::{sync::Arc, time::Duration};
 use tower::ServiceExt;
@@ -59,36 +60,40 @@ async fn every_route_says_that_it_can_be_tried_again() {
     let place = r#"{"name":"Oslo","latitude":59.9,"longitude":10.7}"#;
     let saved = format!(r#"{{"place":{place}}}"#);
     let (writer, none) = (Writer(Some(pool)), Writer(None));
-    // The search for a place needs no database, so it is not here.
-    for (method, path, body, writer) in [
-        ("GET", "/api/settings/weather", "", &writer),
-        ("PUT", "/api/settings/weather", &*saved, &writer),
+    let routes = include_str!("../../../routes.json");
+    let routes: Map<String, Value> = serde_json::from_str(routes).unwrap();
+    let routes = ["web", "v1"].map(|group| routes[group].as_object().unwrap().keys());
+    let routes = routes.into_iter().flatten().map(|route| {
+        let body = match route.as_str() {
+            "PUT /api/settings/weather" => &saved,
+            "PUT /api/v1/settings/weather/place" => place,
+            _ => "{}",
+        };
+        (route.as_str(), body, &writer)
+    });
+    let more = [
         (
-            "PUT",
-            "/api/settings/weather",
+            "PUT /api/settings/weather",
             r#"{"temperatureUnit":"f"}"#,
             &writer,
         ),
-        ("DELETE", "/api/settings/weather", "", &writer),
-        (
-            "GET",
-            "/api/weather?start=2026-05-01&end=2026-05-07",
-            "",
-            &writer,
-        ),
         // Without a writer, only the days that are stored are read.
-        (
-            "GET",
-            "/api/weather?start=2026-05-01&end=2026-05-07",
-            "",
-            &none,
-        ),
-        ("PUT", "/api/v1/settings/weather/place", place, &writer),
-        ("DELETE", "/api/v1/settings/weather/place", "", &writer),
-    ] {
+        ("GET /api/weather", "{}", &none),
+    ];
+    let mut answered = 0;
+    for (route, body, writer) in routes.chain(more) {
+        // The search for a place needs no database.
+        if route.ends_with("/weather/places") {
+            continue;
+        }
+        let (method, path) = route.split_once(' ').unwrap();
+        let path = format!("{path}?start=2026-05-01&end=2026-05-07");
         let router = router.clone().layer(Extension(writer.clone()));
-        let response = router.oneshot(request(method, path, body)).await.unwrap();
-        let route = format!("{method} {path}");
+        let response = router.oneshot(request(method, &path, body)).await.unwrap();
+        // The routes of the server and of the other crates.
+        if response.status() == StatusCode::NOT_FOUND {
+            continue;
+        }
         assert_eq!(
             response.status(),
             StatusCode::SERVICE_UNAVAILABLE,
@@ -98,5 +103,8 @@ async fn every_route_says_that_it_can_be_tried_again() {
         let body = to_bytes(response.into_body(), 4096).await.unwrap();
         let text = String::from_utf8(body.to_vec()).unwrap();
         assert!(text.contains("Nothing was wrong"), "{route}: {text}");
+        answered += 1;
     }
+    // Four of the website, two of the app, and the two above.
+    assert!(answered >= 8, "{answered}");
 }
