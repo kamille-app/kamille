@@ -15,9 +15,8 @@ FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.
 INSERT INTO public.follows(follower_id,followed_id,created_at,updated_at) VALUES
  ('books-reader','books-friend',now(),now()),('books-friend','books-reader',now(),now()),
  ('books-stranger','books-reader',now(),now());
--- Where the first one lives it is not the same day as in UTC, whenever this runs.
-INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
-SELECT 'books-reader',jsonb_build_object('timezone',CASE WHEN extract(hour FROM now())<11 THEN 'Etc/GMT+12' ELSE 'Etc/GMT-14' END),now(),now();
+-- books_test.clock() says where the first one lives.
+INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at) VALUES('books-reader','{}',now(),now());
 
 CREATE SCHEMA books_test;
 CREATE TABLE books_test.clock AS SELECT date_trunc('minute',now()::timestamp)-interval '1 day' AS newest;
@@ -156,10 +155,14 @@ FROM clock c CROSS JOIN (VALUES
  (6,1,70,'running','scheduled',NULL,NULL,NULL,NULL)
 ) r(person,k,ago,status,trigger,error,summary,changes,failed) JOIN linked l USING(person);
 
--- What the test asks the database itself, so that it does not trust the answers for it.
-CREATE FUNCTION books_test.clock() RETURNS TABLE(newest timestamp,hours integer) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
- SELECT c.newest,CASE p.preferences->>'timezone' WHEN 'Etc/GMT+12' THEN -12 ELSE 14 END
- FROM books_test.clock c,public.user_preferences p WHERE p.user_id='books-reader' $$;
+-- What the test asks the database itself, so that it does not trust the answers for it. It
+-- asks once, when it starts. From then on it is another day where the first one lives than in
+-- UTC. This file may have run before midnight, and then it would be the same day by now.
+CREATE FUNCTION books_test.clock() RETURNS TABLE(newest timestamp,hours integer) LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
+ UPDATE public.user_preferences p SET preferences=jsonb_build_object('timezone',z.name)
+ FROM books_test.clock c,(SELECT extract(hour FROM now() AT TIME ZONE 'UTC')<11 AS early) t,
+  LATERAL (SELECT CASE WHEN early THEN 'Etc/GMT+12' ELSE 'Etc/GMT-14' END AS name,CASE WHEN early THEN -12 ELSE 14 END AS hours) z
+ WHERE p.user_id='books-reader' RETURNING c.newest,z.hours $$;
 -- Every row that a change of the shelf writes, for one account.
 CREATE FUNCTION books_test.rows(person text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT jsonb_build_object(

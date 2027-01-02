@@ -1135,7 +1135,10 @@ async fn spotify_sync_answers() {
     };
     if found != expected {
         let file = format!("{}/{name}", env!("CARGO_TARGET_TMPDIR"));
-        std::fs::write(&file, found).unwrap();
-        panic!("The jobs ask or leave something else. Compare {file} with tests/jobs/{name}.");
+        std::fs::write(&file, &found).unwrap();
+        panic!(
+            "The jobs ask or leave something else. Compare {file} with tests/jobs/{name}.\n{}",
+            kamille_platform::stored::difference(expected, &found)
+        );
     }
 }
