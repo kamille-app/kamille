@@ -504,7 +504,7 @@ impl Stage {
                     .iter()
                     .map(|text| format!("  {text}")),
             );
-            // The rows first, because the queue names them.
+            // The rows get their names first, and the jobs that tell of them use these.
             let new = read(&self.owner).await;
             let changed = changes(&old, &new, &mut names);
             for queue in [&*self.queue, &self.push] {
@@ -561,11 +561,11 @@ async fn compare(file: &str, situations: &[Situation], expected: &str) {
     let owner = connect("JOBS_OWNER_URL").await;
     let worker = connect("JOBS_WORKER_URL").await;
     let redis = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
-    let [queue, push] = [schedules::PRIMARY, "kamille-push"].map(|name| {
-        let redis = &redis;
-        async move { schedules::connect(name, redis).await.unwrap() }
-    });
-    let (queue, push) = (Arc::new(queue.await), push.await);
+    let queue = async |name| schedules::connect(name, &redis).await.unwrap();
+    let (queue, push) = (
+        Arc::new(queue(schedules::PRIMARY).await),
+        queue("kamille-push").await,
+    );
     let refuse = include_str!("import_jobs/refuse.sql");
     sqlx::raw_sql(refuse).execute(&owner).await.unwrap();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
