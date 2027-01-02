@@ -326,7 +326,7 @@ impl Storage {
             .unwrap();
     }
 }
-impl files::Covers for Storage {
+impl kamille_platform::cover_store::Covers for Storage {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         self.0.note(format!("fetches {url}"));
         if url.contains("moved") {

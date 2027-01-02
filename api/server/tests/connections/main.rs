@@ -152,7 +152,8 @@ fn promised(who: &str, service: &str) -> (Vec<&'static str>, Vec<String>) {
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn a_sync_is_one_job() {
-    let site = Site::start(false).await;
+    let site = Site::start().await;
+    site.hold_syncs().await;
     assert_eq!(site.jobs().await, []);
     // GitHub sends a person here after they chose repositories for its app.
     let setup = "GET /api/integrations/github/setup?installation_id=1&setup_action=install";
@@ -195,7 +196,7 @@ async fn a_sync_is_one_job() {
         assert_eq!(site.jobs().await, queued, "{service}");
     }
     let web = site.jobs().await;
-    // The app waits for a while for the result, which no worker brings here.
+    // The app waits for a while for the result, which comes too late here.
     let routes = SERVICES.map(|service| format!("POST /api/v1/connections/{service}/sync"));
     let waiting = routes
         .each_ref()
@@ -242,7 +243,8 @@ async fn told_to_wait(site: &Site, who: &str, minutes: i32) -> String {
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn a_sync_says_when_spotify_wants_a_wait() {
-    let site = Site::start(false).await;
+    let site = Site::start().await;
+    site.hold_syncs().await;
     let web = "POST /api/integrations/spotify/sync";
     let app = "POST /api/v1/connections/spotify/sync";
     let wait = |headers: &reqwest::header::HeaderMap| -> u32 {
@@ -263,8 +265,8 @@ async fn a_sync_says_when_spotify_wants_a_wait() {
     let queued = site.jobs().await;
     assert_eq!(queued.len(), 1);
 
-    // Spotify refuses the very sync that the app asked for. No worker runs here, so this
-    // does what it would.
+    // Spotify refuses the very sync that the app asked for. The worker does not get it, so
+    // this does what it would.
     let reply = tokio::spawn(site.request("app", app).send());
     let until = Instant::now() + Duration::from_secs(5);
     while site.jobs().await.len() == 1 {
@@ -301,7 +303,7 @@ async fn a_sync_says_when_spotify_wants_a_wait() {
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn a_disconnect_removes_what_is_promised() {
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     let mut before = site.rows().await;
     for (who, letter) in [("web", 'a'), ("app", 'b')] {
         let own = [format!("\"{letter}0000000-"), format!("\"{who}\"")];

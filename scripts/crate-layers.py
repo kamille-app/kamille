@@ -135,7 +135,13 @@ OPEN = {
     "origin": "it only takes an address apart",
     "pictures": "it only waits for its turn to decode",
 }
-# What kamille_platform::files and ::uploads do with a file by its key, without asking who
+# Modules of kamille-platform whose types src/inbound has to name, and why. With a query or a
+# request in one of them, no handler or job that takes the type could ever be sorted.
+NAMED = {
+    "catalogue": "a handler gets the pool of the catalogue from the server and passes it on",
+    "cover_store": "a handler or a job gets the storage from the server and passes it on",
+}
+# What kamille_platform::files, ::uploads and ::cover_store do with a file by its key, without asking who
 # may see it. A crate may name what it has an SQL function for that checks the account and
 # then gives it the key. Nobody here may name Store and FileStore, which erase and copy the
 # files of every feature: the server has the jobs for that and hands over a store of Covers.
@@ -153,8 +159,8 @@ BY_KEY = {
     "Store": set(),
     "FileStore": set(),
 }
-FILES = "files|uploads"
-# The rest of both modules, for every crate: it gets no key, asks the database who may see
+FILES = "files|uploads|cover_store"
+# The rest of these modules, for every crate: it gets no key, asks the database who may see
 # the file, or is only a type or a setting.
 ASKS = {
     "link", "shown", "loadable", "book_cover", "avatar", "Link", "Error", "Copies", "MoveFailure",
@@ -348,6 +354,8 @@ def check(root):
     reaching = reaching_modules(crates[PLATFORM][0]) if PLATFORM in crates else set()
     for module in reaching & http - OPEN.keys():
         errors.append(f"No layer could use {module}: it knows HTTP, and it has a query or a request")
+    for module in reaching & NAMED.keys():
+        errors.append(f"{module} must not have a query or a request: {NAMED[module]}")
     for module in OPEN.keys() - reaching:
         if [*(api / "crates/platform/src").glob(f"{module}*")]:
             errors.append(f"OPEN has {module}, which reaches nothing outside. Remove it")
@@ -547,6 +555,8 @@ def self_test():
         "api/crates/platform/src/request.rs": "pub struct Writer;",
         "api/crates/platform/src/mail.rs": "use crate::database::log;",
         "api/crates/platform/src/files.rs": "use crate::database::{self, scalar};",
+        "api/crates/platform/src/catalogue.rs": "use sqlx::PgPool;\npub struct Catalogue(PgPool);",
+        "api/crates/platform/src/cover_store.rs": "pub trait Covers {}",
         "api/crates/platform/src/fetch/mod.rs": "// reqwest",
         "api/crates/platform/src/fetch/client.rs": "use reqwest::Client;",
         "api/crates/platform/src/lane.rs": "fn a() { turns.acquire_owned(); }",
@@ -701,6 +711,10 @@ def self_test():
         ("api/crates/platform/src/origin.rs", "fn a() {}", "OPEN has origin"),
         (files, "\nuse crate::reply::ApiError;", "No layer could use files"),
         (files, "\n#[cfg(test)]\nmod tests {\n use axum::http;\n}", None),
+        (inbound, "\nuse kamille_platform::{catalogue::Catalogue, reply};", None),
+        (inbound, "\nuse kamille_platform::cover_store::Covers;", f"{inbound} -> cover_store::Covers: no SQL"),
+        (inbound, "\nuse kamille_platform::cover_store as store;", f"{inbound} -> cover_store: must not"),
+        ("api/crates/platform/src/cover_store.rs", "\npub fn put(key: &str) {}\npub fn raw() {}", "offers raw"),
     ]
     layer, other = "api/crates/music/src", "api/crates/social/src/outbound"
     shared_sql = "kamille-social -> public.plays: kamille-music names it too"
@@ -730,13 +744,19 @@ def self_test():
         (f"{other}/feed/database.rs", 'const SQL: &str = "INSERT INTO public.plays";', None),
         ("api/crates/imports/src/outbound.rs", "use kamille_platform::files::{download, remove};", None),
         ("api/crates/imports/src/outbound.rs", "use kamille_platform::files::head;", "files::head"),
+        ("api/crates/platform/src/catalogue.rs", "use crate::database::scalar;", "catalogue must not have a query"),
+        ("api/crates/platform/src/cover_store.rs", "use reqwest::Client;", "cover_store must not have a query"),
         ("api/crates/music/layers.toml", '[[allow]]\nfrom = "kamille-music"\nto = "public.songs"\n'
          'reason = "Feed"', "public.songs needs an owner"),
     ]
     wishes, music_exceptions = f"{layer}/outbound/wishes.rs", "api/crates/music/layers.toml"
     reads_them = 'const SQL: &str = "SELECT a FROM user_preferences";'
     begin_with = allow.replace('"sqlx"', '"begin_with"').replace("uses = 2", "uses = 1")
+    books = {"api/crates/books/Cargo.toml": '[package]\nname = "kamille-books"\n'}
+    jobs = "api/crates/books/src/inbound/jobs.rs"
     more = [  # several files, and the one error that they must cause
+        ({**books, jobs: "use kamille_platform::cover_store::Covers;"}, None),
+        ({**books, jobs: "use kamille_platform::files::Covers;"}, f"{jobs} -> files: inbound must leave"),
         ({inbound: asks, music_exceptions: allow}, None),
         ({inbound: asks + "\nfn b() { sqlx::query(MORE); }", music_exceptions: allow}, "sqlx 3 times, and its exception allows 2"),
         ({inbound: "fn a() { sqlx::query(SQL); }", music_exceptions: allow}, "needs uses = 1"),

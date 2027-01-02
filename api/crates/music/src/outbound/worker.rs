@@ -5,12 +5,17 @@ use crate::core::{
     spotify::{Error, Result},
 };
 use kamille_platform::{
-    database::{command, scalar},
-    jobs::tokens::{Ended, Saved},
+    connections::waits_until,
+    database::scalar,
+    jobs::{
+        ends::connect,
+        tokens::{Ended, Saved},
+    },
 };
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use tokio::time::Instant;
 use uuid::Uuid;
 
 impl From<sqlx::Error> for Error {
@@ -23,21 +28,27 @@ fn typed<T: DeserializeOwned>(answer: Option<Value>) -> Result<Option<T>> {
     typed.map_err(|_| Error::Unavailable)
 }
 
-/// The next person who waits to be connected.
-pub(crate) async fn claim_link(db: &PgPool) -> Result<Option<Ticket>> {
+/// The next person who waits to be connected, and until when.
+pub(crate) async fn claim_link(db: &PgPool) -> Result<Option<(Ticket, Instant)>> {
     let sql = "SELECT public.kamille_worker_spotify_claim_link()";
-    typed(scalar(sql).fetch_one(db).await?)
+    let ticket: Option<Ticket> = typed(scalar(sql).fetch_one(db).await?)?;
+    Ok(ticket.map(|ticket| {
+        let until = waits_until(ticket.cipher.as_deref(), ticket.nonce.as_deref());
+        (ticket, until)
+    }))
 }
-/// Connect the person, or say why that did not work.
-/// The answer is `false` when the attempt is already over. This is the last step of the
-/// job, so there is nothing else to do then.
-pub(crate) async fn finish_link(db: &PgPool, ticket: Uuid, answer: Value) -> Result<()> {
-    command("SELECT public.kamille_worker_spotify_link($1,$2)")
-        .bind(ticket)
-        .bind(answer)
-        .execute(db)
-        .await?;
-    Ok(())
+/// Connect the person, or say why that did not work. This is the last step of the job, so there
+/// is nothing else to do, whatever becomes of it.
+pub(crate) async fn finish_link(db: &PgPool, ticket: Uuid, until: Instant, answer: &Value) {
+    connect("Spotify", until, || {
+        let save = scalar::<bool>("SELECT public.kamille_worker_spotify_link($1,$2)")
+            .bind(ticket)
+            .bind(answer)
+            .fetch_one(db);
+        // It answers `false` when the request is not open any more.
+        async { save.await.map(|open| open.then_some(())) }
+    })
+    .await;
 }
 
 /// Every account to sync.

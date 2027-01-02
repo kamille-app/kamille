@@ -2,6 +2,7 @@
 //! and writes there. Resolve authorization before signing, including for anonymous
 //! public files.
 use crate::{
+    cover_store::Covers,
     database::{self, scalar},
     fetch, pictures,
 };
@@ -479,18 +480,7 @@ pub enum MoveFailure {
     Retry,
     Unreadable,
 }
-/// What the jobs of a feature do with the storage: add a picture from an outside address. A
-/// test has its own.
-pub trait Covers: Send + Sync + 'static {
-    fn cover(&self, url: &str) -> impl Future<Output = Option<(Value, Vec<u8>)>> + Send;
-    fn upload_cover(
-        &self,
-        key: &str,
-        mime: &str,
-        bytes: Vec<u8>,
-    ) -> impl Future<Output = Option<Value>> + Send;
-}
-/// The same with what only the jobs of the server do, for the files of every feature: erase
+/// `Covers` with what only the jobs of the server do, for the files of every feature: erase
 /// one, or copy it to a new place.
 pub trait Store: Covers {
     fn bucket(&self) -> Option<String>;
