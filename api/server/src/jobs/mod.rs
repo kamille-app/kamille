@@ -34,6 +34,8 @@ pub use tmdb::interactive as screen_catalogue;
 
 // imports
 mod expired_imports;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod import_jobs;
 
 // social
 mod social;
