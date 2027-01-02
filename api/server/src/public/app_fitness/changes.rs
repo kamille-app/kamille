@@ -297,9 +297,6 @@ async fn run<const KEY: bool, const BODY: bool>(
         }
     }
     let mut response = answer(op, &reader, &writer, &user, &receipt).await;
-    if response.status() == StatusCode::NO_CONTENT && receipt["status"] != 204 {
-        return op.missing();
-    }
     if response.status().is_success() {
         let Some(status) = receipt["status"].as_u64().and_then(|s| match s {
             200 => Some(StatusCode::OK),

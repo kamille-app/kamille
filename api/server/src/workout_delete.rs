@@ -64,9 +64,6 @@ fn failure(code: Option<&str>) -> Response {
 }
 
 fn checked_reply(value: Value) -> Option<Response> {
-    if value == json!({"code":"unexecuted"}) {
-        return Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response());
-    }
     let replayed = value["replayed"].as_bool()?;
     (value == json!({"status":204,"result":null,"replayed":replayed}))
         .then(|| Json(value).into_response())
@@ -112,8 +109,6 @@ pub(crate) async fn write(
         let _ = tx.rollback().await;
         return failure(None);
     };
-    // "Nothing was changed" is committed too, so that this operation is used up. It is
-    // said only after the commit, because before nobody knows how that ends.
     if let Err(e) = tx.commit().await {
         return failure(state(&e).as_deref());
     }
@@ -255,20 +250,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn only_the_exact_marker_says_that_nothing_was_changed() {
+    async fn only_known_sql_states_have_a_reason_of_their_own() {
         for bad in [
             Value::Null,
             json!({}),
-            json!({"code":"unexecuted","extra":null}),
+            // Only a saved workout gets this.
+            json!({"code":"unexecuted"}),
             json!({"code":"not_found"}),
             json!({"unexecuted":true}),
         ] {
             assert!(checked_reply(bad).is_none());
         }
-        let reply = checked_reply(json!({"code":"unexecuted"})).unwrap();
-        assert_eq!(reply.status(), 204);
-        assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
-        assert!(to_bytes(reply.into_body(), 0).await.unwrap().is_empty());
         for (state, status, code) in [
             (Some("K0001"), 409, "replay"),
             (Some("K0004"), 404, "not_found"),
