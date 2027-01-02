@@ -12,4 +12,7 @@ pub use inbound::{
     jobs::{erase_phones, finalize_weather},
     web::web_routes,
 };
-pub use service::{ask_private_log, ask_whoop, forecast_for, private_counts, weather_place};
+pub use service::{
+    ask_private_log, ask_whoop, forecast_for, private_counts, weather_place, whoop_badges,
+    whoop_recoveries, whoop_week,
+};
