@@ -7,10 +7,11 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User};
+use kamille_platform::preferences;
 
 #[derive(FromRow, Serialize)]
 struct NutritionProfile {
@@ -30,7 +31,8 @@ pub(crate) async fn profile(
     // Match bodySignals and dailyWeights. Even a removed Kamille weight
     // cuts off subsequent imports. Legacy null origins affect the same-day
     // ranking without applying that cutoff. JS dates compare milliseconds.
-    let result = sqlx::query_as::<_, NutritionProfile>(
+    let failed = |error| ApiError::database(error, "Failed to load nutrition profile");
+    let mut result = sqlx::query_as::<_, NutritionProfile>(
         r#"WITH signals AS (
                SELECT date_trunc('milliseconds', e.recorded_at) AS recorded,
                       date_trunc('milliseconds', e.created_at) AS created,
@@ -89,15 +91,13 @@ pub(crate) async fn profile(
                   jsonb_build_object(
                       'weightKg', w.kg,
                       'heightCm', CASE WHEN p.user_id IS NULL THEN h.cm
-                                       ELSE coalesce(nullif(p.height_cm, 'NaN'::numeric), 0) END,
-                      'weightUnit', CASE WHEN u.fitness_weight_unit = 'lbs' THEN 'lbs' ELSE 'kg' END
+                                       ELSE coalesce(nullif(p.height_cm, 'NaN'::numeric), 0) END
                   ) AS prefill,
                   (w.conflict OR (p.user_id IS NULL AND h.conflict)) AS ambiguous
              FROM (SELECT min(value) AS kg, min(value) IS DISTINCT FROM max(value) AS conflict
                      FROM latest_weight) w
              CROSS JOIN (SELECT min(value) AS cm, min(value) IS DISTINCT FROM max(value) AS conflict
                            FROM latest_height) h
-             LEFT JOIN user_preferences u ON u.user_id = $1
              LEFT JOIN nutrition_profiles p ON p.user_id = $1
              LEFT JOIN nutrition_goals g ON g.user_id = $1 AND g.is_active
              LEFT JOIN nutrition_programs r ON r.user_id = $1 AND r.is_active
@@ -109,7 +109,10 @@ pub(crate) async fn profile(
     .persistent(*crate::database::PREPARE)
     .fetch_one(&pool)
     .await
-    .map_err(|error| ApiError::database(error, "Failed to load nutrition profile"))?;
+    .map_err(failed)?;
+    let pounds = preferences::uses_pounds(&pool, &user.id).await;
+    let unit = if pounds.map_err(failed)? { "lbs" } else { "kg" };
+    result.prefill["weightUnit"] = json!(unit);
 
     // The SQL picks the minimum from an equally ranked set.
     Ok(Json(result).into_response())

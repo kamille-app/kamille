@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool, types::Json as DbJson};
 
 use crate::ApiError;
+use kamille_platform::preferences;
 
 #[derive(FromRow)]
 struct Day {
@@ -16,7 +17,9 @@ struct Day {
     status: String,
     notes: Option<String>,
     weight_kg: Option<f64>,
+    #[sqlx(skip)]
     imperial: bool,
+    #[sqlx(skip)]
     goal_ml: f64,
     water_ml: f64,
     drinks_ml: f64,
@@ -33,7 +36,7 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
     // therefore already include the rounding after each addition in Bun.
     // One that is no number counts as nothing and is shown as not set, as in
     // the functions that answer a change.
-    sqlx::query_as::<_, Day>(
+    let mut day = sqlx::query_as::<_, Day>(
         r#"WITH cutoff AS (
             SELECT date_trunc('milliseconds', e.recorded_at) AS first_at
               FROM fitness_progress_entries e
@@ -92,14 +95,8 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
               FROM nutrition_log_entries e
               LEFT JOIN nutrition_foods f ON f.id = e.food_id AND (f.user_id IS NULL OR f.user_id = $1)
              WHERE e.user_id = $1 AND e.local_date = $2 AND e.deleted_at IS NULL
-        ), prefs AS (
-            SELECT fitness_weight_unit, preferences #> '{nutrition,fluidGoalMl}' AS goal
-              FROM user_preferences WHERE user_id = $1
         )
         SELECT coalesce(d.status,'normal') AS status, d.notes, w.kg AS weight_kg,
-               coalesce(u.fitness_weight_unit = 'lbs',false) AS imperial,
-               CASE WHEN jsonb_typeof(u.goal) = 'number' AND u.goal BETWEEN '500'::jsonb AND '8000'::jsonb
-                    THEN u.goal::float8 ELSE 2500 END AS goal_ml,
                water.ml::float8 AS water_ml, food.ml::float8 AS drinks_ml,
                (water.ml + food.ml)::float8 AS total_ml, water.logs AS water,
                food.logs AS entries, food.totals,
@@ -132,7 +129,6 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
                       )
                   ) END AS program
           FROM weight w CROSS JOIN water CROSS JOIN food
-          LEFT JOIN prefs u ON true
           LEFT JOIN nutrition_days d ON d.user_id = $1 AND d.local_date = $2
           LEFT JOIN nutrition_profiles p ON p.user_id = $1
           LEFT JOIN nutrition_goals g ON g.user_id = $1 AND g.is_active
@@ -145,7 +141,10 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
     .bind(JS_SPACE)
     .persistent(*crate::database::PREPARE)
     .fetch_one(pool)
-    .await
+    .await?;
+    day.imperial = preferences::uses_pounds(pool, user).await?;
+    day.goal_ml = preferences::fluid_goal_of(pool, user).await?;
+    Ok(day)
 }
 
 pub(crate) fn singular(word: &str) -> String {

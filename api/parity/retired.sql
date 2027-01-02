@@ -15,7 +15,7 @@ BEGIN
   FROM jsonb_each(list->'columns') v
   CROSS JOIN LATERAL jsonb_array_elements_text(v.value) c(name)
   LEFT JOIN pg_attribute a ON a.attrelid=to_regclass('public.'||v.key) AND a.attname=c.name AND NOT a.attisdropped;
- SELECT array_agg(p.oid) INTO functions FROM pg_proc p
+ SELECT coalesce(array_agg(p.oid),'{}') INTO functions FROM pg_proc p
   WHERE p.pronamespace='public'::regnamespace AND list->'functions' ? p.proname;
  ASSERT cardinality(functions)=jsonb_array_length(list->'functions'),'a retired function is missing or has two forms';
  ASSERT NOT EXISTS(SELECT FROM retired_columns WHERE attnum IS NULL),'a retired column is missing';
