@@ -23,7 +23,6 @@ mod writer_db;
 mod connection_reads;
 mod integration_directory;
 mod oauth_redirect;
-mod sync_history;
 
 // books
 mod book_connection;

@@ -483,7 +483,7 @@ They are decided:
 
 | What | Where it belongs |
 | --- | --- |
-| The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
+| The sync by hand, in [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
@@ -502,7 +502,7 @@ and words the refusals.
 ### Which features can move at the same time
 
 Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
+each other through `app_connections::sync` and `integrations`. A wave starts
 when the one before is on `main`, because it asks those features for data.
 
 | Wave | Features | Names in SQL that two of them have |
@@ -531,7 +531,7 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,936 | 1,068 | 1: social |
+| Connections | 1,399 | 976 | 1: social |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
 | Watching | 5,005 | 2,087 | 8: books, imports, social |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |

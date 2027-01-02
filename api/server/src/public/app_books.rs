@@ -20,12 +20,6 @@ pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .merge(crate::book_connection::routes())
         .route("/api/v1/books/search", get(shelf::search))
-        .route(
-            "/api/v1/books/syncs",
-            get(|state, user, params| {
-                crate::sync_history::service_history(state, user, params, "hardcover")
-            }),
-        )
         .merge(crate::book_details::routes())
         .merge(crate::mobile_books::routes())
         .route("/api/v1/books/statistics", get(crate::book_stats::books))
@@ -156,11 +150,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn native_errors_include_malformed_sync_cursors() {
+    async fn wrong_questions_name_their_field() {
         let app = offline().await;
         for (path, field) in [
             ("?status=ignored", "status"),
-            ("/syncs?include=unknown", "include"),
             ("/stats?year=1800", "year"),
             ("/statistics?interval=hour", "interval"),
             ("/search?q=%20", "q"),
@@ -172,10 +165,6 @@ mod tests {
         let (status, body) = send(&app, "GET", "/01", false).await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert_eq!(body["error"]["message"], "Book not found.");
-        let path = format!("/syncs?cursor={}", "A".repeat(84));
-        let (status, body) = send(&app, "GET", &path, false).await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(body["error"]["issues"][0]["path"], "cursor");
     }
 
     #[tokio::test]
