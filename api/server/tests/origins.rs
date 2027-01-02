@@ -174,6 +174,7 @@ fn settings_without_effect_are_named_once_and_not_shown() {
         .filter(|l| l.contains("no longer have any effect"))
         .collect();
     assert_eq!(lines.len(), 1);
+    assert!(lines[0].contains("Going back to an older version needs all eight"));
     for (name, _) in old {
         assert_eq!(log.matches(name).count(), 1, "{name}");
     }

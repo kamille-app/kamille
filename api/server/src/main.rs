@@ -247,7 +247,7 @@ async fn main() -> Result<(), &'static str> {
     let ignored = kamille_api::start::ignored();
     if !ignored.is_empty() {
         tracing::info!(
-            "These settings no longer have any effect and can be removed: {}. A server that can save always runs its jobs.",
+            "These settings no longer have any effect: {}. A server that can save always runs its jobs. Going back to an older version needs all eight again, each as 1, so remove them only after that is no longer an option.",
             ignored.join(", ")
         );
     }
