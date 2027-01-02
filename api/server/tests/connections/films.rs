@@ -294,6 +294,26 @@ impl Later {
     }
 }
 
+/// A request that starts something beside its answer. TMDB says nothing for the paths in `held`
+/// until the answer is there. The program does not wait for that, and a quick TMDB could come
+/// before the answer, which then shows what is new already. Both are right, but only one of them
+/// can be stored.
+async fn beside(
+    site: &Site,
+    notes: &mut Notes,
+    (who, route, sent): (&str, &str, Value),
+    held: &[&str],
+    later: Later,
+) {
+    site.outside.hold(held);
+    notes
+        .ask_and(site, who, route, sent, async |asked| {
+            site.outside.hold(&[]);
+            later.wait(site, asked).await
+        })
+        .await;
+}
+
 const SCREENS: &[&str] = &[
     "screen_titles",
     "screen_seasons",
@@ -370,18 +390,12 @@ async fn website(site: &Site, notes: &mut Notes) {
     }
     // An old answer comes at once, and a new one for the next time.
     let old = get(format!("titles/{}", title(5)));
-    notes
-        .ask_and(site, "new", &old, Value::Null, async |asked| {
-            Later::Renewed(990_105).wait(site, asked).await
-        })
-        .await;
+    let ask = ("new", &*old, Value::Null);
+    beside(site, notes, ask, &["movie/990105"], Later::Renewed(990_105)).await;
     notes.ask(site, "new", &old, Value::Null).await;
     let breaks = get(format!("titles/{}", title(10)));
-    notes
-        .ask_and(site, "new", &breaks, Value::Null, async |asked| {
-            Later::Asked.wait(site, asked).await
-        })
-        .await;
+    let ask = ("new", &*breaks, Value::Null);
+    beside(site, notes, ask, &["movie/990110"], Later::Asked).await;
     // Who made a film, and what else they made. The second one is not in it, and the third is
     // known. Nobody asks for one again within a minute.
     for path in [
@@ -411,41 +425,35 @@ async fn website(site: &Site, notes: &mut Notes) {
             .await;
     }
     let show = json!({"kind":"tv","tmdbId":990_256,"status":"watching"});
-    notes
-        .ask_and(
-            site,
-            "stays",
-            "POST /api/watching/entries",
-            show,
-            async |asked| Later::Jobs.wait(site, asked).await,
-        )
-        .await;
+    let ask = ("stays", "POST /api/watching/entries", show);
+    beside(site, notes, ask, &["tv/990256/season/"], Later::Jobs).await;
     let marks = |n: u32| {
         format!("POST /api/watching/entries/a0000000-0000-4000-8000-000000000{n}/episodes")
     };
-    for (n, sent) in [
+    let others: &[&str] = &["tv/990104/season/2", "tv/990104/season/3"];
+    for (n, sent, held) in [
         (
             104,
             json!({"watched":true,"seasonNumber":1,"watchedOn":"2026-03-01"}),
+            others,
         ),
         (
             104,
             json!({"watched":true,"upTo":{"seasonNumber":2,"episodeNumber":1},"watchedOn":"2026-03-01"}),
+            &[],
         ),
         (
             104,
             json!({"watched":true,"seasonNumber":3,"watchedOn":"2026-03-01"}),
+            &[],
         ),
         (
             103,
             json!({"watched":true,"upTo":{"seasonNumber":2,"episodeNumber":1},"watchedOn":"2026-03-01"}),
+            &[],
         ),
     ] {
-        notes
-            .ask_and(site, "web", &marks(n), sent, async |asked| {
-                Later::Jobs.wait(site, asked).await
-            })
-            .await;
+        beside(site, notes, ("web", &marks(n), sent), held, Later::Jobs).await;
     }
     // The worker gets what the shelf shows and does not have, and the sizes of pictures.
     sqlx::query("UPDATE public.tmdb_configuration SET fetched_at=fetched_at-interval '40 days'")
@@ -454,11 +462,8 @@ async fn website(site: &Site, notes: &mut Notes) {
         .unwrap();
     notes.changes(site).await;
     let shelf = "GET /api/watching/entries?kind=tv";
-    notes
-        .ask_and(site, "web", shelf, Value::Null, async |asked| {
-            Later::Jobs.wait(site, asked).await
-        })
-        .await;
+    let ask = ("web", shelf, Value::Null);
+    beside(site, notes, ask, &["configuration", "tv/"], Later::Jobs).await;
 }
 
 async fn app(site: &Site, notes: &mut Notes) {
@@ -490,11 +495,8 @@ async fn app(site: &Site, notes: &mut Notes) {
         notes.ask(site, "app", &get(path), Value::Null).await;
     }
     let old = get(format!("titles/{}", title(25)));
-    notes
-        .ask_and(site, "app", &old, Value::Null, async |asked| {
-            Later::Renewed(990_125).wait(site, asked).await
-        })
-        .await;
+    let ask = ("app", &*old, Value::Null);
+    beside(site, notes, ask, &["movie/990125"], Later::Renewed(990_125)).await;
     notes.ask(site, "app", &old, Value::Null).await;
     for sent in [
         json!({"kind":"movie","tmdbId":990_261,"status":"watchlist"}),

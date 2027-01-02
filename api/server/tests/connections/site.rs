@@ -27,7 +27,7 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::watch};
 
 pub const SERVICES: [&str; 7] = [
     "github",
@@ -62,10 +62,18 @@ pub struct Outside {
     pub installed: AtomicBool,
     /// Hardcover, for the test that asks it about books.
     pub books: OnceLock<Books>,
+    /// The beginnings of the paths for which TMDB does not answer yet.
+    held: watch::Sender<Vec<String>>,
 }
 impl Outside {
     pub fn take(&self) -> Vec<String> {
         std::mem::take(&mut self.sent.lock().unwrap())
+    }
+    /// From now on TMDB notes what it is asked for these, and answers only when they are not held
+    /// any more. So nothing that comes of its answer can be there before.
+    pub fn hold(&self, paths: &[&str]) {
+        let paths = paths.iter().map(|path| path.to_string()).collect();
+        self.held.send_replace(paths);
     }
 }
 /// The id of the new account at every service.
@@ -120,6 +128,8 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
         let query = parts.uri.query().unwrap_or_default();
         outside.sent.lock().unwrap().push(format!("{sent}?{query}"));
         let path = parts.uri.path().split_once("/3/").unwrap().1;
+        let free = |held: &Vec<String>| !held.iter().any(|begin| path.starts_with(begin));
+        let _ = outside.held.subscribe().wait_for(free).await;
         return super::films::tmdb(path, query);
     }
     outside.sent.lock().unwrap().push(sent);
