@@ -113,7 +113,7 @@ async fn a_picture_from_the_phone_is_shown() {
     let app = Router::new().fallback(store).with_state(files.clone());
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     // With the workers: without them no fitness data can change.
-    let site = Site::start_with(true, Some(address)).await;
+    let site = Site::start_with(Some(address)).await;
     let phone = Phone { site, files };
     let (photo, text) = (photo(), vec![b'x'; 300]);
 

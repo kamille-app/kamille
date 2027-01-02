@@ -170,11 +170,11 @@ INSERT INTO public.kamille_api_social_effects(actor_id,recipient_id,event)
 INSERT INTO public.books(hardcover_book_id,title,cover_source_url,created_at,updated_at)
  VALUES(999,'Shared','https://assets.hardcover.app/fixture.jpg',now(),now());
 
--- An hourly poll should add this account and deduplicate probe's pending sync.
+-- An hourly poll should add the first account and leave the pending sync of the second.
 INSERT INTO public."user"(id,name,email,created_at,updated_at)
- VALUES('hourly','Fixture','hourly@example.invalid',now(),now());
+ VALUES('hourly','Fixture','hourly@example.invalid',now(),now()),('limited','Fixture','limited@example.invalid',now(),now());
 INSERT INTO public.integration_accounts(user_id,provider_slug,status,created_at,updated_at)
- VALUES('hourly','github','connected',now(),now());
+ VALUES('hourly','github','connected',now(),now()),('limited','github','connected',now(),now());
 
 -- Run the actual BullMQ continuation for both import phases without network access.
 INSERT INTO public."user"(id,name,email,created_at,updated_at)

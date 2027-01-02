@@ -17,6 +17,18 @@ const maintenance = registry
   .map((job) => job.name)
   .sort();
 
+// An installation has all of these.
+const switches = {
+  KAMILLE_STANDALONE: "1",
+  KAMILLE_RUST_JOBS: "1",
+  KAMILLE_RUST_BOOK_IMPORTS: "1",
+  KAMILLE_RUST_LETTERBOXD: "1",
+  KAMILLE_RUST_TODOIST: "1",
+  KAMILLE_RUST_HARDCOVER: "1",
+  KAMILLE_RUST_HEVY_EXPORT: "1",
+  KAMILLE_RUST_GITHUB_SYNC: "1",
+};
+
 execFileSync(
   "cargo",
   ["build", "--locked", "-p", "kamille-api", "--example", "queue_probe"],
@@ -86,6 +98,7 @@ try {
         env: {
           PROBE_PORT: String(port),
           PROBE_PASSWORD: password,
+          PROBE_TAKEOVER: "1",
           KAMILLE_STANDALONE: "1",
           KAMILLE_RUST_PUSH: "0",
         },
@@ -177,8 +190,6 @@ async function everyJob() {
     ]
   );
   const { privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
-  const on = ["JOBS", "BOOK_IMPORTS", "LETTERBOXD", "TODOIST", "HARDCOVER"];
-  const switches = [...on, "HEVY_EXPORT", "GITHUB_SYNC", "PICTURES", "PUSH"];
   execFileSync(
     "scripts/fixture-test.sh",
     [
@@ -200,8 +211,9 @@ async function everyJob() {
         HTTPS_PROXY: proxy,
         HTTP_PROXY: proxy,
         NO_PROXY: "127.0.0.1",
-        KAMILLE_STANDALONE: "1",
-        ...Object.fromEntries(switches.map((k) => [`KAMILLE_RUST_${k}`, "1"])),
+        ...switches,
+        KAMILLE_RUST_PICTURES: "1",
+        KAMILLE_RUST_PUSH: "1",
         KAMILLE_JOBS_DATABASE_URL: database("worker", PROBE_PG_PASSWORD),
         KAMILLE_PUSH_DATABASE_URL: database("push", PROBE_PUSH_PASSWORD),
         REDIS_URL: `redis://:${password}@127.0.0.1:${port}/2`,
@@ -291,35 +303,6 @@ async function test() {
       { pattern: "*/1 * * * * *", tz: "UTC" },
       { name: "test-poll", data: {} }
     );
-    const existing = new Queue("kamille", { connection });
-    try {
-      // Seed one schedule that is still owned by the original queue.
-      const legacy = registry.find(
-        (job) =>
-          job.queue === "kamille" &&
-          job.schedule &&
-          !maintenance.includes(job.name)
-      );
-      if (legacy?.schedule) {
-        const s = legacy.schedule;
-        await existing.upsertJobScheduler(
-          s.id,
-          { pattern: s.pattern, tz: "UTC" },
-          {
-            name: legacy.name,
-            data: {},
-            opts: {
-              attempts: s.attempts,
-              backoff: { type: "exponential", delay: 30000 },
-              removeOnComplete: s.completed,
-              removeOnFail: s.failed,
-            },
-          }
-        );
-      }
-    } finally {
-      await existing.close();
-    }
     if (process.env.PROBE_PG_PORT && process.env.PROBE_PG_PASSWORD) {
       const pictures = new Queue("kamille-pictures", { connection });
       try {
@@ -353,9 +336,12 @@ async function test() {
         PROBE_PG_PASSWORD: process.env.PROBE_PG_PASSWORD,
         PROBE_PUSH_PASSWORD: process.env.PROBE_PUSH_PASSWORD,
         PROBLEM_ALERTS_EMAIL: "off",
+        ...switches,
         KAMILLE_RUST_PUSH: "1",
-        KAMILLE_RUST_LETTERBOXD: "1",
-        KAMILLE_RUST_BOOK_IMPORTS: "1",
+        // Nothing listens there, so every request to outside fails at once.
+        HTTPS_PROXY: "http://127.0.0.1:1",
+        HTTP_PROXY: "http://127.0.0.1:1",
+        NO_PROXY: "127.0.0.1",
         EMAIL_DELIVERY: "off",
         MEDIA_CATALOG_COVERS_DAILY: "12",
         GITHUB_APP_SLUG: "probe",
@@ -389,8 +375,9 @@ async function test() {
       }
       const mixed = new Queue("kamille", { connection });
       try {
+        // The workers run them at once, so they can be in any state.
         const submissions = async () =>
-          (await mixed.getJobs(["waiting", "delayed"])).filter(
+          (await mixed.getJobs()).filter(
             (j) =>
               !j.repeatJobKey &&
               [
@@ -400,21 +387,24 @@ async function test() {
                 "hardcover-push",
               ].includes(j.name)
           );
-        await until(async () => (await submissions()).length === 7);
+        // Seven from the database, and the workout once more from the drain.
+        await until(async () => (await submissions()).length === 8);
         const jobs = await submissions();
+        const submittedAs = (id: string) =>
+          jobs.find((j) => j.opts.deduplication?.id === id);
         const exports = jobs.filter((j) => j.name === "hevy-export");
-        assert.equal(exports.length, 2);
+        assert.equal(exports.length, 3);
         const drain = exports.find((j) => !j.data.activityId);
         assert.deepEqual(drain?.data, { userId: "probe" });
         assert.equal(drain?.opts.attempts, 1);
         assert.equal(drain?.opts.removeOnFail, 200);
-        assert.deepEqual(exports.find((j) => j.data.activityId)?.data, {
-          userId: "probe",
-          activityId: "00000000-0000-4000-8000-000000000090",
-        });
+        for (const one of exports.filter((j) => j !== drain))
+          assert.deepEqual(one.data, {
+            userId: "probe",
+            activityId: "00000000-0000-4000-8000-000000000090",
+          });
         for (const name of ["github-sync", "hardcover-push"]) {
-          const id = await mixed.getDeduplicationJobId(name + ":probe");
-          const submitted = jobs.find((j) => j.id === id);
+          const submitted = submittedAs(name + ":probe");
           assert(submitted);
           assert.equal(submitted.name, name);
           assert.deepEqual(submitted.data, { userId: "probe" });
@@ -433,9 +423,7 @@ async function test() {
           ["todoist-push", null],
           ["todoist-webhook", "scheduled"],
         ] as const) {
-          const dedup = prefix + ":probe";
-          const id = await mixed.getDeduplicationJobId(dedup);
-          const job = jobs.find((j) => j.id === id);
+          const job = submittedAs(prefix + ":probe");
           assert(job);
           assert.deepEqual(
             job.data,
@@ -474,20 +462,10 @@ async function test() {
         await push.close();
       }
     }
-    for (const name of [
-      "kamille",
-      "kamille-maintenance",
-      "kamille-pictures",
-      "kamille-media",
-    ]) {
+    for (const name of ["kamille", "kamille-pictures", "kamille-media"]) {
       const q = new Queue(name, { connection });
       try {
-        const expected = registry.filter(
-          (e) =>
-            e.schedule &&
-            (maintenance.includes(e.name) ? "kamille-maintenance" : e.queue) ===
-              name
-        );
+        const expected = registry.filter((e) => e.schedule && e.queue === name);
         assert.equal(await q.getJobSchedulersCount(), expected.length);
         for (const def of expected) {
           const s = def.schedule!;
@@ -531,7 +509,7 @@ async function test() {
       assert(await q.removeJobScheduler("test-poll"));
     }
     if (process.env.PROBE_PG_PORT) {
-      const q = new Queue("kamille-maintenance", { connection });
+      const q = new Queue("kamille", { connection });
       try {
         for (const [name, data] of [
           [
@@ -577,28 +555,20 @@ async function test() {
         }
         for (const name of [...maintenance, "unexpected"]) {
           if (name === "github-poll") {
-            const mixed = new Queue("kamille", { connection });
-            try {
-              const previous =
-                await mixed.getDeduplicationJobId("github-sync:probe");
-              assert(previous);
-              await (await mixed.getJob(previous))!.remove();
-              await mixed.add(
-                "github-sync",
-                { userId: "probe" },
-                {
-                  delay: 300000,
-                  jobId: "rate-limited-sync",
-                  deduplication: {
-                    id: "github-sync:probe",
-                    keepLastIfActive: true,
-                    replace: true,
-                  },
-                }
-              );
-            } finally {
-              await mixed.close();
-            }
+            // GitHub told this account to wait.
+            await q.add(
+              "github-sync",
+              { userId: "limited" },
+              {
+                delay: 300000,
+                jobId: "rate-limited-sync",
+                deduplication: {
+                  id: "github-sync:limited",
+                  keepLastIfActive: true,
+                  replace: true,
+                },
+              }
+            );
           }
           const job = await q.add(name, {});
           await until(async () =>
@@ -717,24 +687,15 @@ async function test() {
               busy: 0,
               cleaned: 0,
             });
-            const mixed = new Queue("kamille", { connection });
-            try {
-              const syncs = (
-                await mixed.getJobs(["waiting", "delayed"])
-              ).filter((j) => j.name === "github-sync");
-              assert.equal(syncs.length, 2);
-              const retry = syncs.find((j) => j.id === "rate-limited-sync");
-              assert.equal(await retry?.getState(), "delayed");
-              assert.equal(retry?.opts.delay, 300000);
-              const id =
-                await mixed.getDeduplicationJobId("github-sync:hourly");
-              const fresh = syncs.find((j) => j.id === id);
-              assert.deepEqual(fresh?.data, { userId: "hourly" });
-              assert.equal(fresh?.opts.removeOnFail, 200);
-              assert.equal(fresh?.opts.attempts, 1);
-            } finally {
-              await mixed.close();
-            }
+            const retry = await q.getJob("rate-limited-sync");
+            assert.equal(await retry?.getState(), "delayed");
+            assert.equal(retry?.opts.delay, 300000);
+            const syncs = (await q.getJobs()).filter(
+              (j) => j.name === "github-sync" && j.data.userId === "hourly"
+            );
+            assert.equal(syncs.length, 1);
+            assert.equal(syncs[0]?.opts.removeOnFail, 200);
+            assert.equal(syncs[0]?.opts.attempts, 1);
           }
           if (name === "summary-emails") {
             assert.deepEqual(stored?.returnvalue, {
