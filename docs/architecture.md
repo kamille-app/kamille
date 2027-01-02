@@ -628,7 +628,8 @@ in [reader.json](../api/reader.json) and every function in
 [writer_db.rs](../api/server/src/writer_db.rs). See
 [update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
 
-What nothing uses any more goes in two releases:
+A `kamille_api_*` function, or a column, view or table that the reader may see, goes in two
+releases once nothing uses it:
 
 1. **Stop requiring it.** Name it in [retired.json](../api/retired.json): a function, or the
    columns of a table or view. Take a function out of `writer_db.rs` too. Everything else
@@ -668,7 +669,18 @@ the function.
 
 **Do not remove a function of either kind, or change its arguments or its result.** During a
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
-a new name. To remove one that nothing calls, see [a migration](#a-migration).
+a new name.
+
+To remove one that nothing calls takes two releases. For a `kamille_api_*` function, see
+[a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
+
+1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
+   list `unchecked` of `exclusive_functions_match_the_startup_check`.
+2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
+   and out of `unchecked`.
+
+**Nothing notices if something still calls it.** Look for its name in the code and in the
+functions of the database before the first step.
 
 ### A background job
 
