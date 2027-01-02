@@ -317,10 +317,10 @@ impl Stage {
             }
             Work::Loop => {
                 self.lines.push("The loop".into());
+                self.sql("SELECT watching_test.go()").await;
                 self.drain().await;
             }
         }
-        other.rollback().await.unwrap();
         let log = {
             let mut running = self.tmdb.running.lock().unwrap();
             running.step += 1;
@@ -329,6 +329,10 @@ impl Stage {
         let log = log.into_iter().map(|line| format!("  {line}"));
         self.lines.splice(first..first, log);
         self.changes().await;
+        if !step.during.is_empty() {
+            self.sql("SELECT watching_test.again()").await;
+        }
+        other.rollback().await.unwrap();
     }
     async fn play(&mut self, scenario: &Scenario) -> Vec<String> {
         loop {

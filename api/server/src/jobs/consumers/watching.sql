@@ -46,18 +46,26 @@ $$;
 CREATE FUNCTION watching_test.due() RETURNS void LANGUAGE sql AS $$
  UPDATE public.media_catalog_progress SET next_at=watching_test.ago(1)
 $$;
--- What the website leaves for the loop. An earlier `n` comes first.
+-- What the website leaves for the loop, the one with a smaller `n` earlier. The loop reads all
+-- the time, so a job waits for a day until its step begins. `go` begins it.
 CREATE FUNCTION watching_test.shows(n integer, who text, VARIADIC titles integer[]) RETURNS void LANGUAGE sql AS $$
  INSERT INTO public.kamille_api_media_jobs(id,user_id,action,payload,available_at)
  VALUES(watching_test.id('fd',n),who,'refresh-shows',jsonb_build_object('titleIds',
-   (SELECT jsonb_agg(watching_test.id('fa',t) ORDER BY at) FROM unnest(titles) WITH ORDINALITY l(t,at))),now()-(100-n)*interval '1 second')
+   (SELECT jsonb_agg(watching_test.id('fa',t) ORDER BY at) FROM unnest(titles) WITH ORDINALITY l(t,at))),now()+interval '1 day'+n*interval '1 second')
 $$;
 CREATE FUNCTION watching_test.images(n integer, days numeric) RETURNS void LANGUAGE sql AS $$
  INSERT INTO public.kamille_api_media_jobs(id,user_id,action,payload,available_at)
- VALUES(watching_test.id('fd',n),'me','refresh-images','{}',now()-(100-n)*interval '1 second');
+ VALUES(watching_test.id('fd',n),'me','refresh-images','{}',now()+interval '1 day'+n*interval '1 second');
  DELETE FROM public.tmdb_configuration;
  INSERT INTO public.tmdb_configuration(id,secure_base_url,poster_sizes,backdrop_sizes,fetched_at)
  SELECT 'images','https://image.tmdb.org/t/p/','["w1"]','["w2"]',watching_test.ago(days) WHERE days IS NOT NULL
+$$;
+CREATE FUNCTION watching_test.go() RETURNS void LANGUAGE sql AS $$
+ UPDATE public.kamille_api_media_jobs SET available_at=available_at-interval '2 days' WHERE available_at>now()+interval '12 hours'
+$$;
+-- The same job in the next step, after the time for which a worker has it.
+CREATE FUNCTION watching_test.again() RETURNS void LANGUAGE sql AS $$
+ UPDATE public.kamille_api_media_jobs SET available_at=now()+interval '1 day'
 $$;
 CREATE FUNCTION watching_test.imports(n integer, who text, state text, minutes integer, fields jsonb DEFAULT '{}') RETURNS void LANGUAGE sql AS $$
  INSERT INTO public.watching_imports SELECT (jsonb_populate_record(NULL::public.watching_imports,jsonb_build_object(
@@ -103,7 +111,7 @@ CREATE FUNCTION watching_test.rows() RETURNS TABLE(name text, fields jsonb) LANG
  UNION ALL SELECT format('seed %s %s',kind,external_id),to_jsonb(s)-'{kind,external_id}'::text[] FROM public.media_catalog_seeds s
  UNION ALL SELECT 'progress '||stream,to_jsonb(p)-'stream' FROM public.media_catalog_progress p
  UNION ALL SELECT 'settings '||id,to_jsonb(c)-'id' FROM public.tmdb_configuration c
- UNION ALL SELECT 'job '||right(id::text,1),to_jsonb(j)-'{id,lease}'::text[]||jsonb_build_object('held',lease IS NOT NULL) FROM public.kamille_api_media_jobs j WHERE user_id<>'last'
+ UNION ALL SELECT 'job '||right(id::text,1),jsonb_build_object('user',user_id,'action',action,'payload',payload,'kept until',CASE WHEN lease IS NOT NULL THEN available_at END) FROM public.kamille_api_media_jobs j WHERE user_id<>'last'
  UNION ALL SELECT format('import %s of %s',right(id::text,1),user_id),to_jsonb(i)-'{id,user_id}'::text[] FROM public.watching_imports i
  UNION ALL SELECT format('film of import %s',right(import_id::text,1)),jsonb_build_object('title',(SELECT tmdb_id FROM public.screen_titles WHERE id=title_id)) FROM public.watching_import_films
  UNION ALL SELECT format('book import of %s from %s',user_id,source),to_jsonb(i)-'{id,user_id,source}'::text[] FROM public.reading_imports i

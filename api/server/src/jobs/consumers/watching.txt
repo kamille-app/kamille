@@ -590,7 +590,7 @@ The loop
 # TMDB wants a pause from the loop
 The loop
   asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
-  ~ job 1 {"available_at":"<now +2 min>","held":true}
+  ~ job 1 {"kept until":"<now +2 min>"}
   ~ title 1001 {"refresh_attempted_at":"<now>"}
 The loop
   asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
@@ -607,14 +607,14 @@ The loop
 # TMDB does not say its settings
 The loop
   asks configuration {} Bearer films
-  ~ job 1 {"available_at":"<now +2 min>","held":true}
+  ~ job 1 {"kept until":"<now +2 min>"}
 # another worker has the job
 The loop
 The loop
 # the loop loses its job
 The loop
   asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
-  ~ job 1 {"available_at":"<now +2 min>","held":true}
+  ~ job 1 {"kept until":"<now +2 min>"}
   + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
   + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
   ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}

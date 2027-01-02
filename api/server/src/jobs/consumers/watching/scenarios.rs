@@ -350,12 +350,13 @@ pub(super) const LOOP: &[Scenario] = &[
         setup: "SELECT watching_test.title(1001,31), watching_test.title(1002,31), watching_test.has('me',1002), watching_test.has('other',1001);
             SELECT watching_test.shows(2,'me',1002), watching_test.shows(1,'other',1001), watching_test.shows(3,'me',1002);
             UPDATE public.kamille_api_media_jobs SET payload='{\"titleIds\":[]}' WHERE id=watching_test.id('fd',3);
-            INSERT INTO public.kamille_api_media_jobs(id,user_id,action,payload) VALUES(watching_test.id('fd',4),'me','refresh-shows','{\"titleIds\":[\"no title\"]}')",
+            INSERT INTO public.kamille_api_media_jobs(id,user_id,action,payload,available_at) VALUES(watching_test.id('fd',4),'me','refresh-shows','{\"titleIds\":[\"no title\"]}',now()+interval '1 day 4 seconds')",
         steps: &[step(Loop, "")],
         says: plain,
     },
     Scenario {
         // The loop goes on with the next title. Only a pause would stop it.
+        // As in the night, nobody asks for the season after one that is gone for long.
         name: "TMDB has no answer for the loop",
         setup: "SELECT watching_test.title(1003,31), watching_test.title(1005,31), watching_test.title(1004,181), watching_test.title(1006,31);
             SELECT watching_test.title(2001,2), watching_test.title(2002,2), watching_test.title(2003,2);
@@ -373,7 +374,7 @@ pub(super) const LOOP: &[Scenario] = &[
             step(Loop, ""),
             step(
                 Loop,
-                "UPDATE public.kamille_api_media_jobs SET available_at=now();
+                "SELECT watching_test.again();
                  UPDATE public.screen_titles SET refresh_attempted_at=refresh_attempted_at-interval '2 minutes'",
             ),
         ],
@@ -395,11 +396,11 @@ pub(super) const LOOP: &[Scenario] = &[
         name: "another worker has the job",
         setup: "SELECT watching_test.title(1001,31), watching_test.has('me',1001), watching_test.shows(1,'me',1001)",
         steps: &[
-            // It is just taking it.
+            // It is just taking it. Its lock lets `go` pass, and not the loop.
             Step {
                 work: Loop,
                 before: "",
-                during: "SELECT FROM public.kamille_api_media_jobs FOR UPDATE",
+                during: "SELECT FROM public.kamille_api_media_jobs FOR KEY SHARE",
             },
             // And works on it.
             step(
