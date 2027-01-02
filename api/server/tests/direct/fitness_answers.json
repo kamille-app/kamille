@@ -252,6 +252,65 @@
     "status": 400
   },
   {
+    "body": {
+      "avg_workout_duration_min": null,
+      "last_workout_at": null,
+      "total_sets": 0,
+      "total_volume_kg": 0.0,
+      "total_workouts": 0
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended GET /api/analytics/fitness/overview?BACK",
+    "status": 200
+  },
+  {
+    "body": [],
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended GET /api/analytics/fitness/timeseries?BACK&fill=data",
+    "status": 200
+  },
+  {
+    "body": [],
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended GET /api/analytics/fitness/timeseries?BACK",
+    "status": 200
+  },
+  {
+    "body": {
+      "sets_per_workout": [
+        {
+          "bucket": "0-5",
+          "count": 0
+        },
+        {
+          "bucket": "6-10",
+          "count": 0
+        },
+        {
+          "bucket": "11-15",
+          "count": 0
+        },
+        {
+          "bucket": "16+",
+          "count": 0
+        }
+      ],
+      "top_exercises_by_sets": [],
+      "top_exercises_by_volume": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended GET /api/analytics/fitness/tops?BACK",
+    "status": 200
+  },
+  {
     "body": [
       {
         "duration_min": 0.0,
@@ -2714,13 +2773,411 @@
           "providerSlug": "hevy",
           "updatedAt": "2026-03-05T10:00:00.000Z",
           "userId": "fit-ended"
+        },
+        {
+          "createdAt": "2026-03-04T09:00:00.000Z",
+          "exercises": [
+            {
+              "id": "57a10000-0000-4000-8000-000000000109",
+              "name": "Ended Press",
+              "notes": null,
+              "orderIndex": 0,
+              "restSeconds": null,
+              "sets": [
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000300",
+                  "orderIndex": 0,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000301",
+                  "orderIndex": 1,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000302",
+                  "orderIndex": 2,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000303",
+                  "orderIndex": 3,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000304",
+                  "orderIndex": 4,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000305",
+                  "orderIndex": 5,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000306",
+                  "orderIndex": 6,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000307",
+                  "orderIndex": 7,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000308",
+                  "orderIndex": 8,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000309",
+                  "orderIndex": 9,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000310",
+                  "orderIndex": 10,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000311",
+                  "orderIndex": 11,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000312",
+                  "orderIndex": 12,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000313",
+                  "orderIndex": 13,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000314",
+                  "orderIndex": 14,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000315",
+                  "orderIndex": 15,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000316",
+                  "orderIndex": 16,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000317",
+                  "orderIndex": 17,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000318",
+                  "orderIndex": 18,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000319",
+                  "orderIndex": 19,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000320",
+                  "orderIndex": 20,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000321",
+                  "orderIndex": 21,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000322",
+                  "orderIndex": 22,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000323",
+                  "orderIndex": 23,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000324",
+                  "orderIndex": 24,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000325",
+                  "orderIndex": 25,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000326",
+                  "orderIndex": 26,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000327",
+                  "orderIndex": 27,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000328",
+                  "orderIndex": 28,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000329",
+                  "orderIndex": 29,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000330",
+                  "orderIndex": 30,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                }
+              ],
+              "supersetId": null
+            }
+          ],
+          "externalId": null,
+          "folderExternalId": null,
+          "folderTitle": null,
+          "id": "b7a10000-0000-4000-8000-000000000302",
+          "itemCount": "1",
+          "name": "Long day",
+          "notes": null,
+          "providerData": {},
+          "providerSlug": null,
+          "updatedAt": "2026-03-05T09:00:00.000Z",
+          "userId": "fit-ended"
         }
       ],
       "pagination": {
         "hasMore": false,
         "limit": 20,
         "page": 1,
-        "totalCount": "1",
+        "totalCount": "2",
         "totalPages": 1
       }
     },
@@ -2866,7 +3323,7 @@
         "hasMore": false,
         "limit": 2,
         "page": 2,
-        "totalCount": "1",
+        "totalCount": "2",
         "totalPages": 1
       }
     },
@@ -3214,13 +3671,411 @@
           "providerSlug": "hevy",
           "updatedAt": "2026-03-05T10:00:00.000Z",
           "userId": "fit-ended"
+        },
+        {
+          "createdAt": "2026-03-04T09:00:00.000Z",
+          "exercises": [
+            {
+              "id": "57a10000-0000-4000-8000-000000000109",
+              "name": "Ended Press",
+              "notes": null,
+              "orderIndex": 0,
+              "restSeconds": null,
+              "sets": [
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000300",
+                  "orderIndex": 0,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000301",
+                  "orderIndex": 1,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000302",
+                  "orderIndex": 2,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000303",
+                  "orderIndex": 3,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000304",
+                  "orderIndex": 4,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000305",
+                  "orderIndex": 5,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000306",
+                  "orderIndex": 6,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000307",
+                  "orderIndex": 7,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000308",
+                  "orderIndex": 8,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000309",
+                  "orderIndex": 9,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000310",
+                  "orderIndex": 10,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000311",
+                  "orderIndex": 11,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000312",
+                  "orderIndex": 12,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000313",
+                  "orderIndex": 13,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000314",
+                  "orderIndex": 14,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000315",
+                  "orderIndex": 15,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000316",
+                  "orderIndex": 16,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000317",
+                  "orderIndex": 17,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000318",
+                  "orderIndex": 18,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000319",
+                  "orderIndex": 19,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000320",
+                  "orderIndex": 20,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000321",
+                  "orderIndex": 21,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000322",
+                  "orderIndex": 22,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000323",
+                  "orderIndex": 23,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000324",
+                  "orderIndex": 24,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000325",
+                  "orderIndex": 25,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000326",
+                  "orderIndex": 26,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000327",
+                  "orderIndex": 27,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000328",
+                  "orderIndex": 28,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000329",
+                  "orderIndex": 29,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                },
+                {
+                  "customMetric": null,
+                  "distanceM": null,
+                  "durationSec": null,
+                  "id": "57a10000-0000-4000-8000-000000000330",
+                  "orderIndex": 30,
+                  "repRangeEnd": null,
+                  "repRangeStart": null,
+                  "reps": 5,
+                  "setType": null,
+                  "weightKg": null
+                }
+              ],
+              "supersetId": null
+            }
+          ],
+          "externalId": null,
+          "folderExternalId": null,
+          "folderTitle": null,
+          "id": "b7a10000-0000-4000-8000-000000000302",
+          "itemCount": "1",
+          "name": "Long day",
+          "notes": null,
+          "providerData": {},
+          "providerSlug": null,
+          "updatedAt": "2026-03-05T09:00:00.000Z",
+          "userId": "fit-ended"
         }
       ],
       "pagination": {
         "hasMore": false,
         "limit": 20,
         "page": 1,
-        "totalCount": "1",
+        "totalCount": "2",
         "totalPages": 1
       }
     },
@@ -9015,6 +9870,153 @@
   },
   {
     "body": {
+      "from": "2026-03-31T23:59:59.999Z",
+      "interval": "week",
+      "series": [],
+      "setsPerWorkout": [
+        {
+          "maxSets": 5,
+          "minSets": 0,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 10,
+          "minSets": 6,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 15,
+          "minSets": 11,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": null,
+          "minSets": 16,
+          "workoutCount": 0
+        }
+      ],
+      "timeZone": "America/New_York",
+      "to": "2026-02-01T00:00:00.000Z",
+      "topExercisesBySets": [],
+      "topExercisesByVolume": [],
+      "totals": {
+        "averageDurationSeconds": null,
+        "averageMovingSeconds": null,
+        "distanceMeters": null,
+        "elevationGainMeters": null,
+        "lastWorkoutAt": null,
+        "setCount": 0,
+        "volumeKg": 0.0,
+        "workoutCount": 0
+      },
+      "view": "strength"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/fitness/statistics?BACK",
+    "status": 200
+  },
+  {
+    "body": {
+      "from": "2026-03-31T23:59:59.999Z",
+      "interval": "week",
+      "series": [],
+      "setsPerWorkout": [
+        {
+          "maxSets": 5,
+          "minSets": 0,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 10,
+          "minSets": 6,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 15,
+          "minSets": 11,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": null,
+          "minSets": 16,
+          "workoutCount": 0
+        }
+      ],
+      "timeZone": "Europe/Oslo",
+      "to": "2026-02-01T00:00:00.000Z",
+      "topExercisesBySets": [],
+      "topExercisesByVolume": [],
+      "totals": {
+        "averageDurationSeconds": null,
+        "averageMovingSeconds": null,
+        "distanceMeters": null,
+        "elevationGainMeters": null,
+        "lastWorkoutAt": null,
+        "setCount": 0,
+        "volumeKg": 0.0,
+        "workoutCount": 0
+      },
+      "view": "strength"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend GET /api/v1/fitness/statistics?BACK",
+    "status": 200
+  },
+  {
+    "body": {
+      "from": "2026-03-31T23:59:59.999Z",
+      "interval": "week",
+      "series": [],
+      "setsPerWorkout": [
+        {
+          "maxSets": 5,
+          "minSets": 0,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 10,
+          "minSets": 6,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": 15,
+          "minSets": 11,
+          "workoutCount": 0
+        },
+        {
+          "maxSets": null,
+          "minSets": 16,
+          "workoutCount": 0
+        }
+      ],
+      "timeZone": "UTC",
+      "to": "2026-02-01T00:00:00.000Z",
+      "topExercisesBySets": [],
+      "topExercisesByVolume": [],
+      "totals": {
+        "averageDurationSeconds": null,
+        "averageMovingSeconds": null,
+        "distanceMeters": null,
+        "elevationGainMeters": null,
+        "lastWorkoutAt": null,
+        "setCount": 0,
+        "volumeKg": 0.0,
+        "workoutCount": 0
+      },
+      "view": "strength"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty,ended GET /api/v1/fitness/statistics?BACK",
+    "status": 200
+  },
+  {
+    "body": {
       "from": "2026-02-01T00:00:00.000Z",
       "interval": "week",
       "series": [
@@ -11344,12 +12346,33 @@
           "updatedAt": "2026-03-05T10:00:00.000Z"
         }
       ],
-      "nextCursor": null
+      "nextCursor": "WyJyb3V0aW5lcyIsIjIwMjYtMDMtMDUgMTA6MDA6MDAuMDAwMDAwIiwiYjdhMTAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMzAxIl0"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "ended GET /api/v1/fitness/routines?limit=1 page 1",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "exerciseCount": 1,
+          "folderName": null,
+          "id": "b7a10000-0000-4000-8000-000000000302",
+          "name": "Long day",
+          "notes": null,
+          "source": "manual",
+          "updatedAt": "2026-03-05T09:00:00.000Z"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended GET /api/v1/fitness/routines?limit=1 page 2",
     "status": 200
   },
   {
@@ -16996,6 +18019,440 @@
       },
       "routines": [
         {
+          "created_at": "2026-03-04T09:00:00",
+          "deleted_at": null,
+          "external_id": null,
+          "folder_external_id": null,
+          "id": "b7a10000-0000-4000-8000-000000000302",
+          "items": [
+            {
+              "created_at": "2026-03-01T00:00:00",
+              "day_index": 0,
+              "duration_sec": null,
+              "exercise_id": "e7a10000-0000-4000-8000-000000000301",
+              "exercise_name": "Ended Press",
+              "exercise_template_id": null,
+              "notes": null,
+              "order_index": 0,
+              "rest_seconds": null,
+              "sets": [
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 0,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 1,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 2,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 3,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 4,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 5,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 6,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 7,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 8,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 9,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 10,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 11,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 12,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 13,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 14,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 15,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 16,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 17,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 18,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 19,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 20,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 21,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 22,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 23,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 24,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 25,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 26,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 27,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 28,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 29,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                },
+                {
+                  "created_at": "2026-03-01T00:00:00",
+                  "custom_metric": null,
+                  "distance_m": null,
+                  "duration_sec": null,
+                  "order_index": 30,
+                  "rep_range_end": null,
+                  "rep_range_start": null,
+                  "reps": 5,
+                  "set_type": null,
+                  "updated_at": "2026-03-01T00:00:00",
+                  "weight_kg": null
+                }
+              ],
+              "superset_id": null,
+              "target_reps": null,
+              "target_weight_kg": null,
+              "updated_at": "2026-03-01T00:00:00"
+            }
+          ],
+          "name": "Long day",
+          "notes": null,
+          "provider_data": {},
+          "provider_slug": null,
+          "updated_at": "2026-03-05T09:00:00"
+        },
+        {
           "created_at": "2026-03-04T10:00:00",
           "deleted_at": null,
           "external_id": "fit-301",
@@ -19827,6 +21284,38 @@
     "status": 422
   },
   {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Routine not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty POST /api/v1/fitness/routines/ROUTINE302/duplicate {\"id\":\"OWN16\"} (key 61)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Use at most 40 exercises and 30 sets on each.",
+            "path": "exercises"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended POST /api/v1/fitness/routines/ROUTINE302/duplicate {\"id\":\"OWN16\"} (key 61)",
+    "status": 422
+  },
+  {
     "body": "",
     "headers": {},
     "request": "full,friend,empty,ended DELETE /api/v1/fitness/routines/OWN13 (key 56)",
@@ -22625,6 +24114,38 @@
       "content-type": "application/json"
     },
     "request": "full,friend,empty,ended POST /api/v1/fitness/workouts/WORKOUT12/save-as-routine {\"id\":\"OWN27\"} (key 84)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Use at most 40 exercises and 30 sets on each.",
+            "path": "exercises"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full POST /api/v1/fitness/workouts/WORKOUT16/save-as-routine {\"id\":\"OWN27\"} (key 88)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Workout not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,empty,ended POST /api/v1/fitness/workouts/WORKOUT16/save-as-routine {\"id\":\"OWN27\"} (key 88)",
     "status": 404
   },
   {

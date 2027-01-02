@@ -293,6 +293,7 @@ pub async fn run(person: &Person<'_>) {
     )
     .await;
     fitness(person, &writer).await;
+    saved_but_not_shown(person, &writer).await;
     writer.close().await;
     saved(person, &bearer).await;
     reused(person, &bearer).await;
@@ -339,6 +340,87 @@ async fn fitness(person: &Person<'_>, writer: &PgPool) {
     for change in &changes {
         check(send(change), 404).await;
     }
+}
+
+/// The app saves something of fitness and then cannot read it. The same request shows it, and
+/// saves nothing twice. Only the read uses the table of an exercise and that of a routine.
+async fn saved_but_not_shown(person: &Person<'_>, writer: &PgPool) {
+    let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
+        .await
+        .unwrap();
+    for (area, table, sent) in [
+        (
+            "body-check-ins",
+            "fitness_progress_entries",
+            json!({"date":DAY,"measurements":[{"name":"Weight","kind":"weight","unit":"kg","value":70}]}),
+        ),
+        (
+            "exercises",
+            "activity_sets",
+            json!({"name":"Busy lift","trackingType":"weight_reps","equipment":null,
+                "instructions":null,"primaryMuscles":["lats"],"secondaryMuscles":[]}),
+        ),
+        (
+            "routines",
+            "fitness_routine_folders",
+            json!({"name":"Busy day","notes":null,"exercises":[]}),
+        ),
+    ] {
+        let id = Uuid::new_v4();
+        let send = || {
+            let mut sent = sent.clone();
+            sent["id"] = json!(id);
+            let request = person.send(Way::App, Method::POST, &format!("fitness/{area}"), sent);
+            let mut key = header::HeaderMap::new();
+            key.insert("idempotency-key", id.to_string().parse().unwrap());
+            request.headers(key)
+        };
+        let ask = || {
+            let request = send();
+            tokio::spawn(async { request.send().await.unwrap() })
+        };
+        let (held, reply) = if area == "body-check-ins" {
+            // The change uses the table too. So it waits for its next one, and then this
+            // request for the table is before that of the read.
+            let mut next = auth.begin().await.unwrap();
+            sqlx::query("SELECT sharing_test.hold_changes('fitness_progress_measurements')")
+                .execute(&mut *next)
+                .await
+                .unwrap();
+            let reply = ask();
+            waiting(writer, 1, &reply).await;
+            let held = tokio::spawn({
+                let auth = auth.clone();
+                async move { hold(&auth, &[table]).await }
+            });
+            let asked = "SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted
+                AND mode='AccessExclusiveLock' AND relation=$1::text::regclass)";
+            while !sqlx::query_scalar::<_, bool>(asked)
+                .bind(format!("public.{table}"))
+                .fetch_one(writer)
+                .await
+                .unwrap()
+            {
+                assert!(!reply.is_finished(), "the change did not wait");
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            next.rollback().await.unwrap();
+            (held.await.unwrap(), reply)
+        } else {
+            (hold(&auth, &[table]).await, ask())
+        };
+        come_back(reply.await.unwrap()).await;
+        held.rollback().await.unwrap();
+        let reply = check(send(), 201).await;
+        let replayed = reply.headers().get("idempotency-replayed");
+        assert!(
+            replayed.is_some_and(|v| v == "true"),
+            "{area} was not saved"
+        );
+        let shown: Value = reply.json().await.unwrap();
+        assert_eq!(shown["id"], json!(id), "{area}");
+    }
+    auth.close().await;
 }
 
 /// Nobody can look up a session. That is not the same as having none.

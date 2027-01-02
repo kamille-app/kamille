@@ -2909,6 +2909,13 @@
           }
         },
         {
+          "id": "b5170000-0000-4000-8000-000000000004",
+          "whoop": {
+            "recoveryScore": null,
+            "strain": 7.75
+          }
+        },
+        {
           "id": "b5170000-0000-4000-8000-000000000001",
           "whoop": {
             "recoveryScore": 66,
@@ -2921,7 +2928,7 @@
         "hasMore": false,
         "limit": 20,
         "page": 1,
-        "totalCount": "3",
+        "totalCount": "4",
         "totalPages": 1
       }
     },
@@ -3004,6 +3011,39 @@
     "headers": {
       "content-type": "application/json"
     },
+    "request": "nobody GET /api/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": "Workout not found"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended GET /api/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    "status": 404
+  },
+  {
+    "body": {
+      "whoop": {
+        "recoveryScore": null,
+        "strain": 7.75
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
     "request": "nobody GET /api/fitness/workouts/FULL70000-0000-4000-8000-000000000003",
     "status": 401
   },
@@ -3048,6 +3088,9 @@
           "id": "b5170000-0000-4000-8000-000000000002"
         },
         {
+          "id": "b5170000-0000-4000-8000-000000000004"
+        },
+        {
           "id": "b5170000-0000-4000-8000-000000000001"
         }
       ],
@@ -3085,6 +3128,13 @@
           "whoop": {
             "recoveryScore": 0,
             "strain": "NaN"
+          }
+        },
+        {
+          "id": "b5170000-0000-4000-8000-000000000004",
+          "whoop": {
+            "recoveryScore": null,
+            "strain": 7.75
           }
         },
         {
@@ -6832,6 +6882,13 @@
           }
         },
         {
+          "id": "b5170000-0000-4000-8000-000000000004",
+          "whoop": {
+            "recoveryPercent": null,
+            "strain": 7.75
+          }
+        },
+        {
           "id": "b5170000-0000-4000-8000-000000000001",
           "whoop": {
             "recoveryPercent": 66,
@@ -6881,6 +6938,13 @@
         {
           "content": {
             "whoop": null,
+            "workoutId": "b5170000-0000-4000-8000-000000000004"
+          },
+          "id": "workout:b5170000-0000-4000-8000-000000000004"
+        },
+        {
+          "content": {
+            "whoop": null,
             "workoutId": "b5170000-0000-4000-8000-000000000001"
           },
           "id": "workout:b5170000-0000-4000-8000-000000000001"
@@ -6924,6 +6988,16 @@
             "workoutId": "b5170000-0000-4000-8000-000000000002"
           },
           "id": "workout:b5170000-0000-4000-8000-000000000002"
+        },
+        {
+          "content": {
+            "whoop": {
+              "recoveryPercent": null,
+              "strain": 7.75
+            },
+            "workoutId": "b5170000-0000-4000-8000-000000000004"
+          },
+          "id": "workout:b5170000-0000-4000-8000-000000000004"
         },
         {
           "content": {
@@ -6982,6 +7056,46 @@
       "content-type": "application/json"
     },
     "request": "full GET /api/v1/fitness/workouts/FULL70000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Workout not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended GET /api/v1/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    "status": 404
+  },
+  {
+    "body": {
+      "whoop": {
+        "recoveryPercent": null,
+        "strain": 7.75
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/fitness/workouts/FULL70000-0000-4000-8000-000000000004",
     "status": 200
   },
   {

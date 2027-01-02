@@ -95,7 +95,9 @@ FROM (VALUES
 INSERT INTO public.activities(id,user_id,source,sport,title,start_time,end_time,duration_sec,visibility,created_at,updated_at) VALUES
  ('b5170000-0000-4000-8000-000000000001','health-full','manual','run','Late run','2025-02-18 03:30','2025-02-18 04:00',1800,'followers',now(),now()),
  ('b5170000-0000-4000-8000-000000000002','health-full','manual','strength','Lift','2025-02-20 15:00','2025-02-20 16:00',3600,'followers',now(),now()),
- ('b5170000-0000-4000-8000-000000000003','health-full','manual','walk','Walk without a day','2025-02-25 15:00','2025-02-25 16:00',3600,'followers',now(),now());
+ ('b5170000-0000-4000-8000-000000000003','health-full','manual','walk','Walk without a day','2025-02-25 15:00','2025-02-25 16:00',3600,'followers',now(),now()),
+ -- On the day with three cycles.
+ ('b5170000-0000-4000-8000-000000000004','health-full','manual','walk','Walk of three','2025-02-18 16:00','2025-02-18 17:00',3600,'followers',now(),now());
 
 -- Photos. None of them exists in a bucket, their links are only signed.
 INSERT INTO public.storage_files(id,user_id,bucket,region,key,folder,filename,content_type,size_bytes,is_public,source,status,s3_uri,http_url,deleted_at,created_at,updated_at)

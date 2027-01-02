@@ -152,16 +152,19 @@ SELECT pg_temp.ref('b',n),owner,provider,CASE WHEN provider IS NOT NULL THEN 'fi
  (1,'fit-full',NULL,'Push day','Full plan','{}',NULL,NULL,'2026-03-05 08:00'),(2,'fit-full','hevy','Hevy day',NULL,'{"from":"Hevy"}','folder-1',NULL,'2026-03-04 08:00:00.123456'),
  (3,'fit-full',NULL,NULL,NULL,'{}',NULL,NULL,'2026-03-04 08:00:00.123456'),(4,'fit-full',NULL,'Removed',NULL,'{}',NULL,'2026-03-04','2026-03-03 08:00'),
  (5,'fit-full',NULL,'Unlinked day',NULL,'{}',NULL,NULL,'2026-03-02 08:00'),(101,'fit-friend',NULL,'Friend day',NULL,'{}',NULL,NULL,'2026-03-05 09:00'),
- (301,'fit-ended','hevy','Ended day',NULL,'{}','folder-1',NULL,'2026-03-05 10:00')) r(n,owner,provider,name,notes,data,folder,gone,made);
+ (301,'fit-ended','hevy','Ended day',NULL,'{}','folder-1',NULL,'2026-03-05 10:00'),(302,'fit-ended',NULL,'Long day',NULL,'{}',NULL,NULL,'2026-03-05 09:00')) r(n,owner,provider,name,notes,data,folder,gone,made);
 INSERT INTO public.fitness_routine_items(id,routine_id,day_index,order_index,exercise_id,exercise_name,notes,rest_seconds,superset_id,created_at,updated_at)
 SELECT pg_temp.ref('5',100+n),pg_temp.ref('b',r),0,line,pg_temp.ref('e',e),name,notes,rest,pair,'2026-03-01','2026-03-01' FROM (VALUES
  (1,1,0,1,'Bench Press','Slowly',120,1),(2,1,1,3,'Plank',NULL,NULL,1),(3,1,2,7,'Old Curl',NULL,0,NULL),(4,1,3,1,'Bench Press',NULL,NULL,NULL),
- (5,2,0,8,'Hevy Squat',NULL,90,NULL::int),(6,5,0,NULL::int,'Unlinked Lift',NULL,NULL,NULL),(7,101,0,101,'Friend Curl',NULL,NULL,NULL),(8,301,0,301,'Ended Press',NULL,NULL,NULL)) i(n,r,line,e,name,notes,rest,pair);
+ (5,2,0,8,'Hevy Squat',NULL,90,NULL::int),(6,5,0,NULL::int,'Unlinked Lift',NULL,NULL,NULL),(7,101,0,101,'Friend Curl',NULL,NULL,NULL),(8,301,0,301,'Ended Press',NULL,NULL,NULL),(9,302,0,301,'Ended Press',NULL,NULL,NULL)) i(n,r,line,e,name,notes,rest,pair);
 INSERT INTO public.fitness_routine_sets(id,item_id,order_index,set_type,reps,rep_range_start,rep_range_end,weight_kg,distance_m,duration_sec,custom_metric,created_at,updated_at)
 SELECT pg_temp.ref('5',200+n),pg_temp.ref('5',100+i),line,kind,reps,low,high,kg,metres,long,custom,'2026-03-01','2026-03-01' FROM (VALUES
  (1,1,0,'warmup',10,NULL::int,NULL::int,20.00,NULL::int,NULL::int,NULL::numeric),(2,1,1,NULL,NULL,6,10,60.5,NULL,NULL,NULL),(3,1,2,'failure',8,NULL,NULL,60,NULL,NULL,NULL),
  (4,2,0,NULL,NULL,NULL,NULL,NULL,NULL,45,NULL),(5,3,0,NULL,12,NULL,NULL,15,NULL,NULL,NULL),(6,5,0,'normal',5,NULL,NULL,100,NULL,NULL,2.5),(7,5,1,' DropSet ',8,5,NULL,80,NULL,NULL,NULL),
  (8,7,0,NULL,10,NULL,NULL,12.5,NULL,NULL,NULL),(9,8,0,NULL,5,NULL,NULL,40,NULL,NULL,NULL)) s(n,i,line,kind,reps,low,high,kg,metres,long,custom);
+-- More sets than one exercise of the app can have.
+INSERT INTO public.fitness_routine_sets(id,item_id,order_index,reps,created_at,updated_at)
+SELECT pg_temp.ref('5',300+n),pg_temp.ref('5',109),n,5,'2026-03-01','2026-03-01' FROM generate_series(0,30) n;
 DROP TABLE people;
 
 CREATE SCHEMA fitness_test;

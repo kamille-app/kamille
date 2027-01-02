@@ -101,4 +101,33 @@ pub(super) const SITUATIONS: &[Situation] = &[
         ],
         answer: |_| None,
     },
+    Situation {
+        name: "one link is refused, and then it is not",
+        setup: r##"UPDATE integration_sync_state SET cursor='{"exerciseTemplatesSyncedAt":"@-2h"}' WHERE account_id='#a1';
+            INSERT INTO activities(id,user_id,source,sport,created_at,updated_at) VALUES('#b1','me','manual','strength','@-9d','@-9d');
+            INSERT INTO activity_sets(id,activity_id,order_index,exercise_name) VALUES('#21','#b1',0,'Plank'),('#22','#b1',1,'Refused');
+            CREATE FUNCTION refuse_link() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$;
+            CREATE TRIGGER refuse_link BEFORE UPDATE ON activity_sets FOR EACH ROW WHEN (NEW.exercise_name='Refused') EXECUTE FUNCTION refuse_link()"##,
+        jobs: &[
+            (ExerciseLinks, ASKED),
+            // That request is over.
+            (ExerciseLinks, "DROP FUNCTION refuse_link CASCADE"),
+            (ExerciseLinks, ASKED),
+        ],
+        answer: |_| None,
+    },
+    Situation {
+        name: "the time for a request ran out",
+        setup: r##"UPDATE integration_sync_state SET cursor='{"exerciseTemplatesSyncedAt":"@-2h"}' WHERE account_id='#a1';
+            INSERT INTO activities(id,user_id,source,sport,created_at,updated_at) VALUES('#b1','me','manual','strength','@-9d','@-9d');
+            INSERT INTO activity_sets(id,activity_id,order_index,exercise_name) VALUES('#21','#b1',0,'Plank');
+            CREATE FUNCTION end_claim() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.lease_until:=now(); RETURN NEW; END $$;
+            CREATE TRIGGER end_claim BEFORE UPDATE ON kamille_api_fitness_effects FOR EACH ROW WHEN (NEW.status='running') EXECUTE FUNCTION end_claim()"##,
+        jobs: &[
+            (ExerciseLinks, ASKED),
+            (ExerciseLinks, "DROP FUNCTION end_claim CASCADE"),
+            (ExerciseLinks, ASKED),
+        ],
+        answer: |_| None,
+    },
 ];
