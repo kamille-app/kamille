@@ -19,18 +19,11 @@ pub(super) async fn run(db: &PgPool, hash: &str, name: &str, mut args: Value) ->
         let values = json!([args["time"], args["bristolType"], args["note"]]);
         args["hash"] = json!(hex::encode(Sha256::digest(values.to_string())));
     }
-    let result =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_connector_private_log($1,$2,$3)")
-            .bind(hash)
-            .bind(action)
-            .bind(args)
-            .persistent(*crate::database::PREPARE)
-            .fetch_one(db)
-            .await;
+    let result = kamille_health::ask_private_log(db, hash, action, args).await;
     let result = match result {
         Ok(v) => v,
         Err(e) => {
-            return refused(match state(&e).as_deref() {
+            return refused(match e.state().as_deref() {
                 // One statement, and a clientRequestId logs an entry only once.
                 Some(BUSY) => return Repeat::Safe.tool(),
                 Some("K0011") => {
