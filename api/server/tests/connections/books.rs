@@ -281,6 +281,10 @@ async fn own(site: &Site, notes: &mut Notes) {
     search(notes, site, "app", "stale%203").await;
     search(notes, site, "app", "revoked").await;
     search(notes, site, "app", "heron").await;
+    // Nobody can search for this account now.
+    notes
+        .ask(site, "app", "GET /api/v1/books/connection", Value::Null)
+        .await;
 }
 
 /// Accounts without a working connection use the token of the installation.
@@ -342,4 +346,8 @@ async fn shared(site: &Site, notes: &mut Notes) {
     }
     writeln!(notes.text, "{counts:?} more searches before that").unwrap();
     search(notes, site, "new", "dozen").await;
+    // Its own connection is gone, and it can still search.
+    notes
+        .ask(site, "app", "GET /api/v1/books/connection", Value::Null)
+        .await;
 }
