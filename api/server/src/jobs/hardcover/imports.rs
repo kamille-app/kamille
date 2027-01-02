@@ -202,6 +202,22 @@ pub(in crate::jobs) async fn run(
     send: bool,
     job: &Job,
 ) -> bullmq::Result<Value> {
+    let failed = || bullmq::Error::ProcessingError("reading import batch failed".into());
+    let actor = text(&job.data()["userId"])
+        .ok_or_else(|| bullmq::Error::Unrecoverable("invalid reading import".into()))?;
+    let mut session = Session::new(db, actor).map_err(|_| failed())?;
+    let result = batch(db, q, push, send, job, &mut session).await;
+    session.saved().await;
+    result
+}
+async fn batch(
+    db: &PgPool,
+    q: &Queue,
+    push: &Queue,
+    send: bool,
+    job: &Job,
+    session: &mut Session<'_>,
+) -> bullmq::Result<Value> {
     let invalid = || bullmq::Error::Unrecoverable("invalid reading import".into());
     let failed = || bullmq::Error::ProcessingError("reading import batch failed".into());
     let actor = text(&job.data()["userId"]).ok_or_else(invalid)?;
@@ -225,7 +241,6 @@ pub(in crate::jobs) async fn run(
         .as_i64()
         .and_then(|n| i32::try_from(n).ok())
         .ok_or_else(invalid)?;
-    let mut session = Session::new(db, actor).map_err(|_| failed())?;
     let apply = |data: Value| {
         sqlx::query_scalar::<_, Option<Value>>(
             "SELECT public.kamille_worker_books_apply($1,$2,$3,$4,$5)",
@@ -239,7 +254,7 @@ pub(in crate::jobs) async fn run(
     };
     let outcome = if matching {
         let result = async {
-            let pairs = match_rows(&mut session, &packet).await?;
+            let pairs = match_rows(session, &packet).await?;
             sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_books_match($1,$2,$3,$4)")
                 .bind(actor)
                 .bind(import)
@@ -259,7 +274,7 @@ pub(in crate::jobs) async fn run(
         }
     } else {
         let result = async {
-            let data = load(db, &mut session, &packet, last).await?;
+            let data = load(db, session, &packet, last).await?;
             apply(data).await.map_err(|_| ())
         }
         .await;

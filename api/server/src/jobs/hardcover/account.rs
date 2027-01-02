@@ -1,11 +1,15 @@
-//! Keep the row lock through refresh. Hardcover invalidates a token family
-//! if a spent refresh token is presented again.
-use super::text;
+//! What a person's account at Hardcover is asked. `renewal.rs` gets new tokens.
+use super::{
+    renewal::{self, Renewal},
+    text,
+};
 use crate::integration_key::Key;
-use kamille_platform::{catalogue::Error, outside, settings};
+use kamille_platform::{
+    catalogue::Error, database::scalar, jobs::tokens::Locked, outside, settings,
+};
 use reqwest::{Client, Response};
 use serde_json::{Value, json};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use std::time::Duration;
 use tokio::time::{Instant, sleep_until};
 
@@ -28,20 +32,16 @@ pub(super) async fn bounded(mut r: Response, limit: usize) -> Result<Value, ()> 
     }
     serde_json::from_slice(&bytes).map_err(|_| ())
 }
-async fn state(
-    c: &mut PgConnection,
+/// The person, the step and its data.
+pub(super) const ACCESS: &str = "SELECT public.kamille_worker_hardcover_access($1,$2,$3)";
+pub(super) async fn state(
+    db: &PgPool,
     user: &str,
     op: &str,
-    d: Value,
-) -> Result<Option<Value>, Error> {
-    Ok(
-        sqlx::query_scalar("SELECT public.kamille_worker_hardcover_access($1,$2,$3)")
-            .bind(user)
-            .bind(op)
-            .bind(d)
-            .fetch_one(c)
-            .await?,
-    )
+    data: Value,
+) -> sqlx::Result<Option<Value>> {
+    let step = scalar(ACCESS).bind(user).bind(op).bind(data);
+    step.fetch_one(db).await
 }
 pub(super) fn replacement(key: &Key, old: &Value, r: &Value) -> Option<(String, Value)> {
     let token = text(&r["access_token"])?;
@@ -57,7 +57,7 @@ pub(super) fn replacement(key: &Key, old: &Value, r: &Value) -> Option<(String, 
  "scope":text(&r["scope"]).unwrap_or("read:me:content read:library write:library write:reviews read:catalog")}),
     ))
 }
-fn revoked(code: u16, r: &Value) -> bool {
+pub(super) fn revoked(code: u16, r: &Value) -> bool {
     !matches!(code, 408 | 429)
         && !matches!(
             text(&r["error"]),
@@ -74,6 +74,8 @@ pub(super) struct Session<'a> {
     credential: Option<String>,
     endpoint: String,
     search_shared: Option<bool>,
+    /// The last new tokens that it has waited for.
+    renewal: Option<Renewal>,
     /// Whether the last query was answered, with errors instead of data.
     pub(super) objected: bool,
 }
@@ -87,6 +89,7 @@ impl<'a> Session<'a> {
             next: Instant::now(),
             credential: None,
             search_shared: None,
+            renewal: None,
             objected: false,
             endpoint: outside::service("https://api.hardcover.app/v1/graphql").into(),
         })
@@ -103,8 +106,9 @@ impl<'a> Session<'a> {
     pub(super) fn search_as(&mut self, shared: bool) {
         self.search_shared = Some(shared);
     }
+    /// The access token, renewed if it ends soon or if Hardcover has just rejected it.
     async fn access(
-        &self,
+        &mut self,
         rejected: Option<&str>,
         last: bool,
         catalog: bool,
@@ -112,66 +116,67 @@ impl<'a> Session<'a> {
         if self.search_shared == Some(true) {
             return Ok((settings::hardcover_catalog().ok_or(())?, None));
         }
-        let mut tx = self.db.begin().await?;
-        let Some(d) = state(&mut tx, self.user, "read", json!({})).await? else {
-            if self.search_shared == Some(false)
-                || self.credential.is_some()
-                || !catalog
-                || rejected.is_some()
+        // Once more when the database has got other tokens meanwhile.
+        for _ in 0..2 {
+            let read = scalar(ACCESS).bind(self.user).bind("read").bind(json!({}));
+            let (locked, tokens) = Locked::read(self.db, read).await?;
+            let Some(tokens) = tokens else {
+                if self.search_shared == Some(false)
+                    || self.credential.is_some()
+                    || !catalog
+                    || rejected.is_some()
+                {
+                    return Err(Error::Unavailable);
+                }
+                return Ok((settings::hardcover_catalog().ok_or(())?, None));
+            };
+            if let Some(id) = self.credential.as_deref()
+                && tokens["id"] != id
             {
                 return Err(Error::Unavailable);
             }
-            return Ok((settings::hardcover_catalog().ok_or(())?, None));
-        };
-        if let Some(id) = self.credential.as_deref()
-            && d["id"] != id
-        {
-            return Err(Error::Unavailable);
-        }
-        let key = Key::load().ok_or(())?;
-        let iv = text(&d["iv"]).ok_or(())?;
-        let same = rejected == Some(iv);
-        if !same && d["renew"] != true {
-            return Ok((
-                key.open(text(&d["access"]).ok_or(())?, iv).ok_or(())?,
-                Some(iv.to_owned()),
-            ));
-        }
-        if !last {
-            let refresh = key
-                .open(text(&d["refresh"]).ok_or(())?, text(&d["nonce"]).ok_or(())?)
-                .ok_or(())?;
-            let (id, secret) = settings::credentials("hardcover").ok_or(())?;
-            let response = self
-                .client
-                .post(outside::service("https://api.hardcover.app/oauth2/token"))
-                .basic_auth(id, Some(secret))
-                .form(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)])
-                .send()
-                .await
-                .map_err(|_| ())?;
-            let code = response.status().as_u16();
-            let r = bounded(response, 65536).await.unwrap_or_default();
-            if (200..300).contains(&code) {
-                if let Some((token, update)) = replacement(&key, &d, &r) {
-                    let new_iv = update["iv"].as_str().ok_or(())?.to_owned();
-                    state(&mut tx, self.user, "renew", update)
-                        .await?
-                        .ok_or(())?;
-                    tx.commit().await?;
-                    return Ok((token, Some(new_iv)));
+            let iv = text(&tokens["iv"]).ok_or(())?;
+            let (renewal, first) = match renewal::open(self.user, &tokens)? {
+                Some(renewal) => {
+                    drop(locked);
+                    (renewal, false)
                 }
-            } else if !revoked(code, &r) {
-                return Err(Error::Unavailable);
+                None => {
+                    let same = rejected == Some(iv);
+                    if !same && tokens["renew"] != true {
+                        let key = Key::load().ok_or(())?;
+                        let token = key.open(text(&tokens["access"]).ok_or(())?, iv);
+                        return Ok((token.ok_or(())?, Some(iv.to_owned())));
+                    }
+                    if last {
+                        drop(locked);
+                        if same {
+                            let data = json!({"id":tokens["id"],"old":iv});
+                            state(self.db, self.user, "lost", data).await?.ok_or(())?;
+                        }
+                        return Err(Error::Unavailable);
+                    }
+                    let (db, client) = (self.db, &self.client);
+                    (renewal::start(db, client, self.user, locked, tokens)?, true)
+                }
+            };
+            self.renewal = Some(renewal.clone());
+            if let Some(fresh) = renewal::token(renewal, first).await? {
+                // Hardcover has rejected this one, too.
+                if rejected == Some(fresh.iv.as_str()) {
+                    return Err(Error::Unavailable);
+                }
+                return Ok((fresh.token, Some(fresh.iv)));
             }
         }
-        if same || !last {
-            state(&mut tx, self.user, "lost", json!({"id":d["id"],"old":iv}))
-                .await?
-                .ok_or(())?;
-            tx.commit().await?;
-        }
         Err(Error::Unavailable)
+    }
+    /// Waits for a save of new tokens that is still open. A job does this before it ends. A
+    /// person who waits for a search does not.
+    pub(super) async fn saved(&self) {
+        if let Some(renewal) = self.renewal.clone() {
+            renewal::over(renewal).await
+        }
     }
     pub(super) async fn query(&mut self, q: &str, variables: Value) -> Result<Value, Error> {
         let catalog = q.trim_start().starts_with("query ");
