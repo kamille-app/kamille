@@ -3,7 +3,7 @@
 //! has the old tokens, nobody here may send them again.
 use super::{
     account::{ACCESS, bounded, replacement, revoked, state},
-    text,
+    connection, text,
 };
 use crate::integration_key::Key;
 use kamille_platform::{
@@ -16,7 +16,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
     collections::{HashMap, hash_map::Entry},
-    sync::{LazyLock, Mutex},
+    sync::{
+        Arc, LazyLock, Mutex,
+        atomic::{AtomicBool, Ordering::Relaxed},
+    },
     time::Duration,
 };
 use tokio::{sync::watch, time::timeout};
@@ -117,6 +120,8 @@ pub(super) fn start(
     let db = db.clone();
     tokio::spawn(async move {
         let (user, connection, _) = listed.0.clone();
+        // A new token that nobody has any more.
+        let mut unused = None;
         let asked = async {
             let response = request.send().await.ok()?;
             let code = response.status().as_u16();
@@ -131,26 +136,31 @@ pub(super) fn start(
                     let iv = update["iv"].as_str().unwrap_or_default().to_owned();
                     let old = update["old"].as_str().unwrap_or_default().to_owned();
                     tell.send_replace(State::Given(Fresh {
-                        token,
+                        token: token.clone(),
                         iv: iv.clone(),
                     }));
+                    let gone = Arc::new(AtomicBool::new(false));
+                    let found = gone.clone();
                     let attempt = move |held| {
                         let (user, update) = (user.clone(), update.clone());
-                        renew(
-                            db.clone(),
-                            held,
-                            ACCESS,
-                            user,
-                            update,
-                            old.clone(),
-                            iv.clone(),
-                        )
+                        let (db, old, iv) = (db.clone(), old.clone(), iv.clone());
+                        let saved = renew(db, held, ACCESS, user, update, old, iv);
+                        let gone = gone.clone();
+                        async move {
+                            let saved = saved.await?;
+                            // The database says so. A try without an answer may have saved it.
+                            gone.store(saved == Saved::Lost, Relaxed);
+                            Ok::<_, sqlx::Error>(saved)
+                        }
                     };
                     let mut saves = Saves::of(connection);
                     match saves.save("Hardcover", Some(locked), attempt).await {
                         Ok(Saved::Done) => End::Done,
                         Ok(Saved::Newer) => End::Newer,
-                        Ok(Saved::Lost) | Err(_) => End::Lost,
+                        Ok(Saved::Lost) | Err(_) => {
+                            unused = found.load(Relaxed).then_some(token);
+                            End::Lost
+                        }
                     }
                 } else {
                     drop(locked);
@@ -164,8 +174,15 @@ pub(super) fn start(
             }
             None => End::Lost,
         };
-        // The token goes with this.
+        // Nobody else gets the token after this.
         tell.send_replace(State::Over(end));
+        // The person has disconnected meanwhile, or is gone. What ended the access at Hardcover
+        // knew only the old token.
+        if let Some(token) = unused
+            && connection::revoke(&token).await.is_none()
+        {
+            tracing::warn!("Hardcover did not confirm the end of a token that nobody uses");
+        }
         drop(listed);
     });
     Ok(renewal)
