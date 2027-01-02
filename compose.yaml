@@ -138,7 +138,7 @@ services:
     environment:
       PORT: "8080"
       KAMILLE_API_BIND: 0.0.0.0
-      # Current images do not need this. Kept so that this file still works with an older image.
+      # Current images do not need this. An older image needs the compose.yaml of its own version.
       KAMILLE_API_MODE: public
       KAMILLE_PUBLIC_ORIGIN: ${KAMILLE_PUBLIC_ORIGIN:?}
       KAMILLE_LOCAL_HTTP: "${KAMILLE_LOCAL_HTTP:-0}"
