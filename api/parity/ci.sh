@@ -397,14 +397,14 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMI
   "$library_test" --ignored erasure_survives_disconnect
 "${owner[@]}" -f api/server/tests/direct/erased.sql
 
-# What no test may leave, in the database of each. direct/sharing.sql gives the accounts that are
-# deleted in the first one an unused job.
+# What no test may leave, in the database of each. direct/sharing.sql gives some of it to the
+# accounts `leaving-…`, which are deleted in the first database only.
 for name in kamille_api_test $(seq -f 'kamille_api_test_%g' 10 $((copy - 1))); do
   "${psql_ci[@]}" -q -d "${owner_url%/*}/$name" <<'SQL'
 DO $nothing$
 BEGIN
   IF EXISTS (SELECT FROM public.kamille_api_operations) OR EXISTS (SELECT FROM public.kamille_api_task_jobs
-    WHERE action<>'unused' OR current_database()='kamille_api_test') THEN
+    WHERE user_id NOT LIKE 'leaving-%' OR current_database()='kamille_api_test') THEN
     RAISE EXCEPTION 'Standalone listener requested a legacy operation in %', current_database();
   END IF;
   IF EXISTS (SELECT FROM kamille_api_effects WHERE user_id='auth-provider')
@@ -413,7 +413,8 @@ BEGIN
     OR NOT EXISTS (SELECT FROM notifications WHERE user_id='auth-provider' AND kind='syncFailures' AND read_at IS NULL) THEN
     RAISE EXCEPTION 'A request of someone else changed auth-provider in %', current_database();
   END IF;
-  IF EXISTS (SELECT FROM kamille_api_notice_pages) THEN
+  IF EXISTS (SELECT FROM kamille_api_notice_pages
+    WHERE user_id NOT LIKE 'leaving-%' OR current_database()='kamille_api_test') THEN
     RAISE EXCEPTION 'Pages of notifications are left in %', current_database();
   END IF;
   IF EXISTS (SELECT FROM task_projects WHERE is_inbox AND deleted_at IS NULL GROUP BY user_id HAVING count(*)>1) THEN
