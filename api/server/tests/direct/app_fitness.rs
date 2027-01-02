@@ -468,6 +468,24 @@ pub async fn over_limits(client: &Client, auth: &sqlx::PgPool) {
             {"key":uuid::Uuid::new_v4(),"kind":"working","weightKg":null,"reps":5,"durationSeconds":null,
              "distanceMeters":null,"completed":true,"completedAt":null,"planned":plan}]})
     };
+    // Two wrong ways to finish it. The exercise counts only repetitions.
+    let finish = format!("{path}/finish");
+    let mut wrong = live.clone();
+    wrong["exercises"] = json!([row()]);
+    wrong["endedAt"] = json!(chrono::Utc::now());
+    wrong["visibility"] = json!("private");
+    wrong["workoutId"] = Value::Null;
+    let refused = send(Method::POST, &finish, &wrong, 422).await;
+    assert_eq!(refused["error"]["issues"][0]["path"], "workoutId");
+    wrong.as_object_mut().unwrap().remove("workoutId");
+    wrong["exercises"][0]["sets"][0]["reps"] = Value::Null;
+    wrong["exercises"][0]["sets"][0]["durationSeconds"] = json!(45);
+    let refused = send(Method::POST, &finish, &wrong, 422).await;
+    assert_eq!(
+        refused["error"]["issues"],
+        json!([{"path":"exercises","message":"Add at least one set with a value."}])
+    );
+
     live["exercises"] = (0..40).map(|_| row()).collect();
     let first = send(Method::PUT, &path, &live, 200).await;
     live["exercises"] = json!([row()]);
@@ -475,7 +493,6 @@ pub async fn over_limits(client: &Client, auth: &sqlx::PgPool) {
     assert_eq!(refused["error"]["code"], "workout_over_limits");
     live["endedAt"] = json!(chrono::Utc::now());
     live["visibility"] = json!("private");
-    let finish = format!("{path}/finish");
     let refused = send(Method::POST, &finish, &live, 409).await;
     assert_eq!(refused["error"]["code"], "workout_over_limits");
     // Together they are short enough, so the app is told to save first.

@@ -249,9 +249,12 @@ impl<'a> Part<'a> {
         if finish {
             self.time("endedAt", Neither, time)?;
             self.choice("visibility", &["public", "friends", "private"])?;
-            self.is("workoutId", BeMissing, "must be a UUID", |v| {
-                v.as_str().and_then(parse_uuid).is_some()
-            })?;
+            // It can be missing, but not null.
+            if self.0.get("workoutId").is_some() {
+                self.is("workoutId", Neither, "must be a UUID", |v| {
+                    v.as_str().and_then(parse_uuid).is_some()
+                })?;
+            }
         }
         Ok(())
     }
@@ -468,6 +471,11 @@ mod tests {
             let path = found(op, &|v| v[field] = json!("x"));
             assert_eq!(path.0, field);
         }
+        let null = found(Finish, &|v| v["workoutId"] = Value::Null);
+        assert_eq!(null, is("workoutId", "must not be null"));
+        let mut sent = body(Finish);
+        sent.as_object_mut().unwrap().remove("workoutId");
+        assert_eq!(look(Finish, &sent), Ok(()));
     }
 
     #[test]

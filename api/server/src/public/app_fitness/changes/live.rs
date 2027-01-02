@@ -135,6 +135,10 @@ impl Edit<'_> {
             Some("not_found" | "missing") => Save.missing(),
             Some("conflict") => conflict(),
             Some("unknown") => invalid(true, "exercises", "Unknown exercise"),
+            // All else was checked before. An amount that its exercise does not track is none.
+            Some("unexecuted") if cmd == "finish" && !stage => {
+                invalid(true, "exercises", "Add at least one set with a value.")
+            }
             _ => bad(),
         })
     }
