@@ -31,14 +31,17 @@ INSERT INTO public.nutrition_goals(id,user_id,goal_type,target_rate_pct_per_week
 SELECT ('c1670000-0000-4000-8000-00000000000'||g.n)::uuid,g.owner,g.kind,g.rate,g.target,today-g.since,today-g.until,g.until IS NULL,
  today-g.since+time '08:00',today-g.since+time '08:00' FROM clock CROSS JOIN (VALUES
  (1,'plan-coached','lose',0.5,76,20,NULL),(2,'plan-manual','gain',0.25,61,60,18),(3,'plan-manual','lose',0.5,59.5,18,NULL),
- (4,'plan-holding','lose',0.5,64,10,NULL),(5,'plan-nowhere','maintain',0,NULL,3,NULL),(6,'plan-zero','lose',0.5,0,3,NULL)
+ (4,'plan-holding','lose',0.5,64,10,NULL),(5,'plan-nowhere','maintain',0,NULL,0,NULL),(6,'plan-zero','lose',0.5,0,0,NULL)
  ) g(n,owner,kind,rate,target,since,until);
+-- A new plan waits a week for its first check-in, and one whose weekday is over comes at once.
+-- So a plan without a decision started today or is due today. Any other number of days would
+-- give another date on some weekdays.
 INSERT INTO public.nutrition_programs(id,user_id,goal_id,mode,protein_level,macro_split,target_calories_kcal,target_protein_g,target_carbs_g,
  target_fat_g,target_fiber_g,effective_from,is_active,created_at,updated_at)
 SELECT ('d1670000-0000-4000-8000-00000000000'||p.n)::uuid,p.owner,('c1670000-0000-4000-8000-00000000000'||p.goal)::uuid,p.mode,'high','balanced',
  p.kcal,p.kcal*0.06,p.kcal*0.11,p.kcal*0.035,p.kcal*0.014,today-p.since,true,today-p.since+time '08:00',today-p.since+time '08:00'
 FROM clock CROSS JOIN (VALUES (1,'plan-coached',1,'coached',2100,20),(2,'plan-manual',3,'manual',1500,0),
- (3,'plan-holding',4,'coached',1900,10),(4,'plan-nowhere',5,'coached',1950,3),(5,'plan-zero',6,'manual',2150,3)) p(n,owner,goal,mode,kcal,since);
+ (3,'plan-holding',4,'coached',1900,10),(4,'plan-nowhere',5,'coached',1950,0),(5,'plan-zero',6,'manual',2150,0)) p(n,owner,goal,mode,kcal,since);
 -- The last decision is two weeks old, and the next one is for today.
 INSERT INTO public.nutrition_check_ins(id,user_id,program_id,scheduled_for,status,adherence_logged_days,adherence_weigh_in_days,
  previous_expenditure_kcal,new_expenditure_kcal,trend_weight_kg,previous_targets,proposed_targets,applied_targets,decided_at,created_at,updated_at)

@@ -2236,7 +2236,7 @@
         "goalType": "maintain",
         "id": "<id 4>",
         "ratePctPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null
       },
       "goalProgress": {
@@ -2244,7 +2244,7 @@
         "noEstimate": "maintaining",
         "ratePctPerWeek": 0.0,
         "startWeightKg": null,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendOn": null,
         "trendWeightKg": null,
         "weeklyChangeKg": null
@@ -2264,7 +2264,7 @@
         "timelineStartHour": 6
       },
       "program": {
-        "effectiveFrom": "<today -3>",
+        "effectiveFrom": "<today +0>",
         "goalId": "<id 4>",
         "id": "<id 5>",
         "macroSplit": "balanced",
@@ -2293,7 +2293,7 @@
       "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null,
         "type": "maintain"
       },
@@ -2301,7 +2301,7 @@
         "estimatedOn": null,
         "noEstimate": "maintaining",
         "startWeightKg": null,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendWeightKg": null
       },
       "nextCheckInOn": "<today +7>",
@@ -2321,7 +2321,7 @@
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targets": {
           "caloriesKcal": 1950,
           "carbsGrams": 214.5,
@@ -2346,7 +2346,7 @@
       "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null,
         "type": "maintain"
       },
@@ -2354,7 +2354,7 @@
         "estimatedOn": null,
         "noEstimate": "maintaining",
         "startWeightKg": null,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendWeightKg": null
       },
       "nextCheckInOn": "<today +7>",
@@ -2374,7 +2374,7 @@
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targets": {
           "caloriesKcal": 1950,
           "carbsGrams": 214.5,
@@ -2415,7 +2415,7 @@
       "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null,
         "type": "maintain"
       },
@@ -2423,7 +2423,7 @@
         "estimatedOn": null,
         "noEstimate": "maintaining",
         "startWeightKg": 70.5,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendWeightKg": 70.5
       },
       "nextCheckInOn": "<today +7>",
@@ -2443,7 +2443,7 @@
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targets": {
           "caloriesKcal": 1950,
           "carbsGrams": 214.5,
@@ -2468,7 +2468,7 @@
       "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null,
         "type": "maintain"
       },
@@ -2476,7 +2476,7 @@
         "estimatedOn": null,
         "noEstimate": "maintaining",
         "startWeightKg": 70.5,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendWeightKg": 70.5
       },
       "nextCheckInOn": "<today +7>",
@@ -2496,7 +2496,7 @@
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targets": {
           "caloriesKcal": 1950,
           "carbsGrams": 214.5,
@@ -2522,7 +2522,7 @@
       "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null,
         "type": "maintain"
       },
@@ -2530,7 +2530,7 @@
         "estimatedOn": null,
         "noEstimate": "maintaining",
         "startWeightKg": 70.5,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "trendWeightKg": 70.5
       },
       "nextCheckInOn": "<today +7>",
@@ -2550,7 +2550,7 @@
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targets": {
           "caloriesKcal": 1950,
           "carbsGrams": 214.5,
@@ -2603,7 +2603,7 @@
         "goalType": "maintain",
         "id": "<id 4>",
         "ratePctPerWeek": 0.0,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": null
       },
       "prefill": {
@@ -2623,7 +2623,7 @@
         "timelineStartHour": 6
       },
       "program": {
-        "effectiveFrom": "<today -3>",
+        "effectiveFrom": "<today +0>",
         "goalId": "<id 4>",
         "id": "<id 5>",
         "macroSplit": "balanced",
@@ -2759,7 +2759,7 @@
         "goalType": "lose",
         "id": "<id 6>",
         "ratePctPerWeek": 0.5,
-        "startedOn": "<today -3>",
+        "startedOn": "<today +0>",
         "targetWeightKg": 0.0
       },
       "prefill": {
@@ -2779,7 +2779,7 @@
         "timelineStartHour": 6
       },
       "program": {
-        "effectiveFrom": "<today -3>",
+        "effectiveFrom": "<today +0>",
         "goalId": "<id 6>",
         "id": "<id 7>",
         "macroSplit": "balanced",
