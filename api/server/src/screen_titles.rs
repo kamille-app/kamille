@@ -542,7 +542,7 @@ fn list_sql(sort: &str) -> String {
 }
 
 pub(crate) async fn titles(
-    direct: Option<Extension<crate::web_watching::Direct>>,
+    direct: Option<Extension<crate::refreshes::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -593,7 +593,7 @@ pub(crate) async fn titles(
 }
 
 pub(crate) async fn schedule(
-    direct: Option<Extension<crate::web_watching::Direct>>,
+    direct: Option<Extension<crate::refreshes::Direct>>,
     user: &str,
     images: bool,
     renew: Vec<Uuid>,
@@ -618,7 +618,7 @@ pub(crate) async fn search(
     pool: &PgPool,
     user: &User,
     found: Vec<Uuid>,
-    direct: crate::web_watching::Direct,
+    direct: crate::refreshes::Direct,
 ) -> Result<Response, ApiError> {
     let sql = format!(
         "{FIELDS} AS fields, ARRAY[]::text[] AS keys {JOINS}

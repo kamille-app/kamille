@@ -7,8 +7,8 @@ use crate::{
     database::PREPARE,
     not_found, parse_uuid,
     public::{input, media::screens},
+    refreshes::Direct,
     screen_titles::View,
-    web_watching::Direct,
 };
 use axum::{Json, body::to_bytes, http::HeaderValue};
 use kamille_api::jobs::screen_catalogue;
