@@ -1,8 +1,7 @@
 //! Website and mobile recipe reads with viewer-scoped sharing.
 use axum::{
     Extension, Json,
-    extract::{Path, Query, State},
-    http::StatusCode,
+    extract::{Query, State},
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
@@ -200,17 +199,13 @@ pub(crate) async fn check_ins(
     Ok(Json(json!({"items": items, "nextCursor": next})).into_response())
 }
 
-// Only test whether the caller must resolve a picture. No file paths or keys are read.
 const SUMMARY: &str = r#"r.id, r.name, r.description, r.servings, r.visibility,
     r.prep_minutes, r.cook_minutes, r.total_calories_kcal::float8 AS calories_kcal,
     r.total_protein_g::float8 AS protein_grams, r.total_carbs_g::float8 AS carbs_grams,
     r.total_fat_g::float8 AS fat_grams, r.total_fiber_g::float8 AS fiber_grams,
     to_char(r.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at,
     to_char(r.updated_at, 'YYYY-MM-DD HH24:MI:SS.US') AS position,
-    u.username, u.name AS owner_name, u.first_name, u.last_name,
-    (r.photo_file_id IS NOT NULL OR u.has_picture) AS needs_image"#;
-const OWNED: &str =
-    "FROM recipes r JOIN kamille_api_recipe_owners u ON u.id = r.user_id WHERE r.user_id = $1";
+    u.username, u.name AS owner_name, u.first_name, u.last_name"#;
 
 #[derive(FromRow)]
 struct Recipe {
@@ -229,7 +224,6 @@ struct Recipe {
     owner_name: String,
     first_name: Option<String>,
     last_name: Option<String>,
-    needs_image: bool,
 }
 
 impl Recipe {
@@ -314,65 +308,6 @@ fn app_query(params: &[(String, String)]) -> Result<AppPage<'_>, Response> {
         friends: scope == "friends",
     })
 }
-pub(crate) async fn recipes(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let AppPage {
-        limit,
-        q,
-        after,
-        friends,
-    } = match app_query(&params) {
-        Ok(v) => v,
-        Err(e) => return Ok(e),
-    };
-    if friends {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let mut rows = owner_page(&pool, &user.id, q, after, limit)
-        .await
-        .map_err(ApiError::mobile)?;
-    let next = (rows.len() > limit).then(|| {
-        let last = &rows[limit - 1];
-        encode_cursor(RECIPES, &last.position, &last.id.to_string())
-    });
-    rows.truncate(limit);
-    if rows.iter().any(|r| r.needs_image) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
-    let items: Vec<_> = rows.iter().map(|r| r.present(&user.id)).collect();
-    Ok(Json(json!({"items": items, "nextCursor": next})).into_response())
-}
-
-async fn owner_page(
-    pool: &PgPool,
-    owner: &str,
-    q: &str,
-    after: Option<(String, Uuid)>,
-    limit: usize,
-) -> Result<Vec<Recipe>, sqlx::Error> {
-    let term = q.replace(['%', '_', '\\'], "");
-    let (at, id) = after.unzip();
-    let sql = format!(
-        "SELECT {SUMMARY} {OWNED}
-           AND ($2::text IS NULL OR r.name ILIKE $2 OR r.description ILIKE $2)
-           AND ($3::text IS NULL OR r.updated_at < $3::timestamp
-                OR (r.updated_at = $3::timestamp AND r.id > $4::uuid))
-         ORDER BY r.updated_at DESC, r.id LIMIT $5"
-    );
-    sqlx::query_as::<_, Recipe>(&sql)
-        .bind(owner)
-        .bind((!term.is_empty()).then(|| format!("%{term}%")))
-        .bind(at)
-        .bind(id)
-        .bind(limit as i64 + 1)
-        .persistent(*crate::database::PREPARE)
-        .fetch_all(pool)
-        .await
-}
-
 #[derive(FromRow)]
 struct Detail {
     #[sqlx(flatten)]
@@ -383,47 +318,6 @@ struct Detail {
     cooked_weight_g: Option<f64>,
     ingredients_weight_g: f64,
     steps: Value,
-}
-
-enum Access<T> {
-    Owned(T),
-    Missing,
-    Handoff,
-}
-
-async fn owner_detail(pool: &PgPool, owner: &str, id: Uuid) -> Result<Access<Detail>, sqlx::Error> {
-    let sql = format!(
-        r#"SELECT {SUMMARY}, to_char(r.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
-                  r.source_url, r.copied_from_recipe_id IS NOT NULL AS is_copy,
-                  r.cooked_weight_g::float8, r.ingredients_weight_g::float8, r.steps
-           {OWNED} AND r.id = $2"#
-    );
-    let detail = sqlx::query_as::<_, Detail>(&sql)
-        .bind(owner)
-        .bind(id)
-        .persistent(*crate::database::PREPARE)
-        .fetch_optional(pool)
-        .await?;
-    let Some(detail) = detail else {
-        // Only friends.ts can decide access to another person's shared recipe.
-        let shared = sqlx::query_scalar::<_, bool>(
-            "SELECT EXISTS(SELECT 1 FROM recipes WHERE id = $1 AND visibility = 'followers')",
-        )
-        .bind(id)
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(pool)
-        .await?;
-        return Ok(if shared {
-            Access::Handoff
-        } else {
-            Access::Missing
-        });
-    };
-    Ok(if detail.recipe.needs_image {
-        Access::Handoff
-    } else {
-        Access::Owned(detail)
-    })
 }
 
 impl Detail {
@@ -523,27 +417,6 @@ fn web_detail(detail: Detail, owner: &str, ingredients: Vec<Value>) -> Value {
     item
 }
 
-pub(crate) async fn recipe(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Path(raw): Path<String>,
-) -> Result<Response, ApiError> {
-    let Some(id) = parse_uuid(&raw) else {
-        return Ok(not_found("Recipe not found."));
-    };
-    let detail = match owner_detail(&pool, &user.id, id)
-        .await
-        .map_err(ApiError::mobile)?
-    {
-        Access::Missing => return Ok(not_found("Recipe not found.")),
-        Access::Handoff => return Ok(StatusCode::NO_CONTENT.into_response()),
-        Access::Owned(detail) => detail,
-    };
-    let ingredients = owner_ingredients(&pool, &user.id, id, MOBILE_LINES)
-        .await
-        .map_err(ApiError::mobile)?;
-    Ok(Json(app_detail(detail, &user.id, ingredients)).into_response())
-}
 fn app_detail(detail: Detail, owner: &str, ingredients: Vec<Value>) -> Value {
     let row = &detail.recipe;
     let dish = detail.dish();
@@ -782,17 +655,16 @@ pub(crate) mod direct {
         let mut owners: Vec<_> = rows.iter().map(|(_, d)| d.user_id.clone()).collect();
         owners.sort_unstable();
         owners.dedup();
-        let urls = crate::public::social::avatars(
-            writer.0.as_ref().ok_or(ApiError::Mobile)?,
-            viewer,
-            &owners,
-            false,
-        )
-        .await
-        .map_err(|e| match e {
-            ApiError::Waited(_) => ApiError::Waited(None),
-            _ => ApiError::Mobile,
-        })?;
+        // A server that may not save can not ask for a picture either.
+        let urls = match writer.0.as_ref() {
+            Some(writer) => crate::public::social::avatars(writer, viewer, &owners, false)
+                .await
+                .map_err(|e| match e {
+                    ApiError::Waited(_) => ApiError::Waited(None),
+                    _ => ApiError::Mobile,
+                })?,
+            None => Default::default(),
+        };
         let mut avatars = std::collections::HashMap::new();
         for (owner, url) in urls {
             avatars.insert(

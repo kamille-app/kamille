@@ -78,6 +78,7 @@ const OTHERS: &[(&str, &[&str])] = &[
             "/api/nutrition/foods/search",
             "/api/reading/catalog",
             "/api/v1/about",
+            "/api/v1/nutrition/entries/c5050000-0000-4000-8000-000000000002/picture-candidates",
             "/api/v1/nutrition/foods",
             "/api/v1/settings/weather/places",
             "/api/weather/places",
@@ -105,8 +106,6 @@ const OTHERS: &[(&str, &[&str])] = &[
         &[
             "/api/account/delete",
             "/api/v1/feed",
-            "/api/v1/nutrition/entries/c5050000-0000-4000-8000-000000000002/picture-candidates",
-            "/api/v1/nutrition/photo-uploads",
             "/api/v1/posts/workout:c5040000-0000-4000-8000-000000000002",
             "/api/v1/profiles/reads_friend/posts",
             "/api/v1/settings/account-deletion",
