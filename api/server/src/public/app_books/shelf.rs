@@ -1,6 +1,6 @@
 use super::*;
 use crate::{js_trim, not_found, parse_uuid, public::input};
-use axum::{Json, body::to_bytes, extract::State, http::HeaderValue};
+use axum::{Json, extract::State, http::HeaderValue};
 use kamille_api::jobs::book_catalogue;
 use kamille_platform::{catalogue::Error, files::FileStore, media_jobs, settings};
 use serde_json::{Map, Value};
@@ -337,32 +337,23 @@ pub(super) async fn run<const KEY: bool, const BODY: bool>(
             book_catalogue::cover(catalogue, &user.id, id, url, &FileStore).await;
         }
     }
-    let load = || {
-        kamille_books::book(
-            Extension(Writer(Some(writer.clone()))),
-            State(reader.clone()),
-            Extension(user.clone()),
-            Path(raw.clone()),
-        )
+    let load = || async {
+        kamille_books::shelf_book(reader, writer, &user.id, book)
+            .await
+            .map_err(|e| crate::ApiError::mobile(e).into_response())?
+            .ok_or_else(missing)
     };
     if let Some(code) = result["code"].as_str() {
         if code != "version_conflict" {
             return Err(refusal(code));
         }
-        let res = load().await.map_err(IntoResponse::into_response)?;
-        if !res.status().is_success() {
-            return Err(res);
-        }
-        let bytes = to_bytes(res.into_body(), 8 * 1024 * 1024)
-            .await
-            .map_err(|_| unavailable())?;
-        let current: Value = serde_json::from_slice(&bytes).map_err(|_| unavailable())?;
+        let current = load().await?;
         return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":code,"message":"This changed since you loaded it. Refresh and try again.","current":current}}))).into_response());
     }
     let mut res = if result["status"] == 204 {
         StatusCode::NO_CONTENT.into_response()
     } else {
-        load().await.map_err(IntoResponse::into_response)?
+        Json(load().await?).into_response()
     };
     if res.status().is_success() {
         if result["status"] == 201 {
