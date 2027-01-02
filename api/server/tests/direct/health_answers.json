@@ -19377,6 +19377,78 @@
   },
   {
     "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full POST /api/training-week {\"action\":\"log\"} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "privateCounter": {
+        "count": 1,
+        "label": "<private log>",
+        "lastTime": "<time>"
+      }
+    },
+    "request": "friend,stranger counts"
+  },
+  {
+    "body": {
+      "privateCounter": null
+    },
+    "request": "empty counts"
+  },
+  {
+    "body": {
+      "privateCounter": {
+        "count": 1,
+        "label": "<private log>",
+        "lastTime": "<time>"
+      }
+    },
+    "request": "ended,full counts"
+  },
+  {
+    "body": {
+      "error": "Invalid request data"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full POST /api/training-week {\"action\":\"log\",\"more\":1,\"requestId\":\"b5000000-0000-4000-8000-000000000001\"} (no key)",
+    "status": 400
+  },
+  {
+    "body": {
+      "privateCounter": {
+        "count": 1,
+        "label": "<private log>",
+        "lastTime": "<time>"
+      }
+    },
+    "request": "friend,stranger counts"
+  },
+  {
+    "body": {
+      "privateCounter": null
+    },
+    "request": "empty counts"
+  },
+  {
+    "body": {
+      "privateCounter": {
+        "count": 1,
+        "label": "<private log>",
+        "lastTime": "<time>"
+      }
+    },
+    "request": "ended,full counts"
+  },
+  {
+    "body": {
       "location": {
         "name": "Friend Bay",
         "since": "2025-01-01"
@@ -24566,6 +24638,58 @@
   },
   {
     "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "token GET /api/health/whoop",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie GET /api/v1/health/days",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie GET /api/v1/health/days/2025-02-17",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie GET /api/v1/health/statistics",
+    "status": 401
+  },
+  {
+    "body": {
       "apple_health_connections": [
         {
           "connected_at": "<newest -2880 min>",
@@ -25690,5 +25814,591 @@
     },
     "request": "nobody POST /api/v1/fitness/photo-uploads/one/complete",
     "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger GET /api/v1/health/days?limit=1 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "not_connected"
+      },
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/v1/health/days?limit=1 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended,full GET /api/v1/health/days?limit=1 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full GET /api/v1/health/days?limit=0 without saving",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "day": {
+        "averageHeartRateBpm": 66,
+        "burnedKcal": 1434.0,
+        "date": "2025-02-17",
+        "endedAt": "2025-02-18T05:00:00.000Z",
+        "hrvMilliseconds": 36.5,
+        "inBedSeconds": null,
+        "isInProgress": false,
+        "maxHeartRateBpm": 156,
+        "napCount": 0,
+        "naps": [],
+        "recoveryPercent": 46,
+        "recoveryState": "scored",
+        "restingHeartRateBpm": 56,
+        "sleep": null,
+        "sleepPerformancePercent": null,
+        "sleepSeconds": null,
+        "sleepState": null,
+        "startedAt": "2025-02-17T05:00:00.000Z",
+        "stepCount": 6600,
+        "strain": 6.5,
+        "strainState": "scored",
+        "workouts": []
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "not_connected"
+      },
+      "day": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended,full GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31",
+            "path": "date"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full GET /api/v1/health/days/2025-2-17 without saving",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 35.83,
+          "averageRecoveryPercent": 45.33,
+          "averageRestingHeartRateBpm": 55.33,
+          "averageSleepSeconds": null,
+          "averageStepCount": 5867.0,
+          "averageStrain": 5.83,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": null,
+          "averageRecoveryPercent": null,
+          "averageRestingHeartRateBpm": null,
+          "averageSleepSeconds": null,
+          "averageStepCount": null,
+          "averageStrain": null,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 35.83,
+        "averageRecoveryPercent": 45.33,
+        "averageRestingHeartRateBpm": 55.33,
+        "averageSleepSeconds": null,
+        "averageStrain": 5.83
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": null,
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "not_connected"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": null,
+        "averageRecoveryPercent": null,
+        "averageRestingHeartRateBpm": null,
+        "averageSleepSeconds": null,
+        "averageStrain": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -30 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 48.67,
+          "averageRecoveryPercent": 51.0,
+          "averageRestingHeartRateBpm": 61.0,
+          "averageSleepSeconds": 27036.0,
+          "averageStepCount": 4100.0,
+          "averageStrain": 6.38,
+          "date": "2025-01-01"
+        },
+        {
+          "averageHrvMilliseconds": 51.11,
+          "averageRecoveryPercent": 52.13,
+          "averageRestingHeartRateBpm": 69.0,
+          "averageSleepSeconds": 27072.0,
+          "averageStepCount": 4505.0,
+          "averageStrain": 8.3,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": 120.05,
+          "averageRecoveryPercent": 99.0,
+          "averageRestingHeartRateBpm": 41.0,
+          "averageSleepSeconds": 108.0,
+          "averageStepCount": 0.0,
+          "averageStrain": 0.13,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 51.72,
+        "averageRecoveryPercent": 52.9,
+        "averageRestingHeartRateBpm": 62.24,
+        "averageSleepSeconds": 26064.0,
+        "averageStrain": 6.68
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "interval must be one of day, week, month",
+            "path": "interval"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full GET /api/v1/health/statistics?interval=year without saving",
+    "status": 422
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "date": "2025-01-18",
+          "id": "b5430000-0000-4000-8000-000000000002",
+          "measurements": [
+            {
+              "id": "b5440000-0000-4000-8000-000000000201",
+              "kind": "weight",
+              "name": "Weight",
+              "unit": "kg",
+              "value": 70.0
+            }
+          ],
+          "notes": null,
+          "photos": [],
+          "source": "manual"
+        },
+        {
+          "date": "2025-01-11",
+          "id": "b5430000-0000-4000-8000-000000000001",
+          "measurements": [
+            {
+              "id": "b5440000-0000-4000-8000-000000000101",
+              "kind": "weight",
+              "name": "Weight",
+              "unit": "kg",
+              "value": 70.25
+            },
+            {
+              "id": "b5440000-0000-4000-8000-000000000102",
+              "kind": "length",
+              "name": "Waist",
+              "unit": "cm",
+              "value": 76.2
+            },
+            {
+              "id": "b5440000-0000-4000-8000-000000000103",
+              "kind": "custom",
+              "name": "Mood",
+              "unit": "of 10",
+              "value": 7.25
+            }
+          ],
+          "notes": "Friend in pounds",
+          "photos": [],
+          "source": "manual"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "date": "2025-01-13",
+          "id": "b5530000-0000-4000-8000-000000000001",
+          "measurements": [
+            {
+              "id": "b5540000-0000-4000-8000-000000000101",
+              "kind": "weight",
+              "name": "Weight",
+              "unit": "kg",
+              "value": 55.55
+            }
+          ],
+          "notes": "Stranger alone",
+          "photos": [],
+          "source": "manual"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "empty GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "date": "2025-01-10",
+          "id": "b5230000-0000-4000-8000-000000000001",
+          "measurements": [
+            {
+              "id": "b5240000-0000-4000-8000-000000000101",
+              "kind": "weight",
+              "name": "Weight",
+              "unit": "kg",
+              "value": 66.66
+            }
+          ],
+          "notes": null,
+          "photos": [],
+          "source": "hevy"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "ended GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "limit must be from 1 to 100",
+            "path": "limit"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full GET /api/v1/fitness/body-check-ins?limit=0 without saving",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Check-in not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000007 without saving",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000007 without saving",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Check-in not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000011 without saving",
+    "status": 404
+  },
+  {
+    "body": {
+      "date": "2025-02-20",
+      "id": "b5130000-0000-4000-8000-000000000011",
+      "measurements": [
+        {
+          "id": "b5140000-0000-4000-8000-000000001101",
+          "kind": "weight",
+          "name": "Weight",
+          "unit": "kg",
+          "value": 77.25
+        }
+      ],
+      "notes": "Full later",
+      "photos": [],
+      "source": "manual"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000011 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Check-in not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "friend,stranger,empty,ended,full GET /api/v1/fitness/body-check-ins/one without saving",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": "Dashboard unavailable"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full POST /api/training-week without saving",
+    "status": 503
   }
 ]

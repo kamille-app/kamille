@@ -15,7 +15,7 @@ use sqlx::{FromRow, PgPool};
 use crate::{ApiError, User, database::PREPARE};
 
 use kamille_platform::{
-    connections::{connections, valid_slug},
+    connections::{connections, github_slug, valid_slug},
     zones,
 };
 
@@ -47,6 +47,20 @@ SELECT a.status, a.last_synced_at, a.login,
   FROM (SELECT) one
   LEFT JOIN public.kamille_api_github_status a ON a.user_id=$1
 "#;
+
+/// The website sends no name of the app at GitHub, so the server adds it.
+pub(crate) async fn activity(
+    state: State<PgPool>,
+    user: Extension<User>,
+    uri: Uri,
+) -> Result<Response, ApiError> {
+    let mut h = HeaderMap::new();
+    h.insert(
+        "x-kamille-github",
+        github_slug().as_deref().unwrap_or("-").parse().unwrap(),
+    );
+    read(state, user, uri, h).await
+}
 
 pub(crate) async fn read(
     State(pool): State<PgPool>,

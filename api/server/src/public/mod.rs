@@ -65,6 +65,7 @@ pub(crate) use task_routes::{comments::display as display_comment, history as ta
 // identity
 mod account;
 pub(crate) mod app_account;
+mod app_connectors;
 mod connectors;
 mod consent;
 mod oauth;
@@ -176,6 +177,10 @@ fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<P
             get(crate::connection_reads::github_sharing),
         )
         // productivity
+        .route(
+            "/api/integrations/github/activity",
+            get(crate::github_reads::activity),
+        )
         .merge(task_api().route_layer(middleware::from_fn(reads::<false>)))
         // nutrition
         .merge(nutrition_routes::routes().route_layer(middleware::from_fn(reads::<false>)))
@@ -214,6 +219,8 @@ fn phone(access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
         .merge(app_books::routes().route_layer(middleware::from_fn(reads::<true>)))
         // imports
         .merge(app_imports::routes().route_layer(middleware::from_fn(reads::<true>)))
+        // identity
+        .merge(app_connectors::routes())
         // connections
         .merge(app_connections::routes())
         // fitness
