@@ -19,7 +19,8 @@ use std::{
 
 /// The day from which the answers count.
 static TODAY: Mutex<NaiveDate> = Mutex::new(NaiveDate::MIN);
-/// A time that is newer than the start of this test comes from the clock.
+/// A time that is newer than the start of this test comes from the clock. Only the noon at
+/// which the app stores a weight counts from today, as it can be still to come.
 static STARTED: LazyLock<DateTime<Utc>> = LazyLock::new(Utc::now);
 const WEEKDAYS: [&str; 7] = [
     "sunday",
@@ -45,6 +46,7 @@ fn prepare(body: &mut Value) {
                 .replace_all(text, |found: &Captures| {
                     if let Ok(at) = found[0].parse::<DateTime<Utc>>()
                         && at >= *STARTED
+                        && !found[0].ends_with("T12:00:00.000Z")
                     {
                         return "<now>".into();
                     }
