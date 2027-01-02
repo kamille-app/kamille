@@ -57,7 +57,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/fitness/statistics",
-            get(crate::activity_stats::stats),
+            get(crate::activity_stats::stats::<true>),
         )
         .route("/api/v1/fitness/workouts", get(crate::workout_reads::list))
         .route(

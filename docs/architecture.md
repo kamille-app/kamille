@@ -534,9 +534,9 @@ files of the server and who takes something from them.
 | Imports | 3,443 | 1,047 | 6: books, watching, social |
 | Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,334 | 2,569 | 5: social, nutrition, identity |
+| Fitness | 11,112 | 2,550 | 5: social, nutrition, identity |
 | Nutrition | 14,112 | 5,427 | 3: fitness, identity |
-| Productivity | 13,666 | 5,241 | 1: social |
+| Productivity | 13,585 | 5,241 | 1: social |
 | Identity | 6,709 | 2,833 | 2: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
