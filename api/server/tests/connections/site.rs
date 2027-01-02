@@ -457,6 +457,21 @@ impl Site {
         sqlx::query_as(&sql).fetch_all(&self.owner).await.unwrap()
     }
 
+    /// The jobs of this name in the queue, also those that have ended: the id and the data.
+    pub async fn queued(&self, name: &str) -> Vec<(String, Value)> {
+        let conn = RedisConnectionOptions::new().url(redis());
+        let queue = schedules::connect(schedules::primary(), &conn)
+            .await
+            .unwrap();
+        let mut jobs = queue.get_jobs(&[], 0, -1, true).await.unwrap();
+        queue.close().await;
+        // Not those of a schedule.
+        jobs.retain(|job| job.name() == name && job.repeat_job_key().is_none());
+        jobs.iter()
+            .map(|job| (job.id().to_owned(), job.data().clone()))
+            .collect()
+    }
+
     pub async fn jobs(&self) -> Vec<(String, String, String, uuid::Uuid)> {
         sqlx::query_as("SELECT a.user_id,a.provider_slug,j.reason,j.generation FROM public.kamille_api_sync_jobs j JOIN public.integration_accounts a ON a.id=j.account_id ORDER BY 1,2")
             .fetch_all(&self.owner)
