@@ -31,7 +31,7 @@ pub(super) enum Fault {
     Renewed,
     /// The person connects again while the service answers.
     Reconnected,
-    /// It ends before the save, and another process keeps the account for five seconds then.
+    /// It ends before the save, and another process keeps the account for six seconds then.
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
     Busy,
@@ -42,7 +42,7 @@ pub(super) enum Fault {
     Overtaken,
     /// The database refuses every save for three seconds, and the connection stays.
     Refusing,
-    /// The same for six seconds, which is longer than a request waits.
+    /// The same for seven seconds, which is longer than a request waits.
     RefusingLonger,
     /// The same for as long as the situation lasts.
     Never,
@@ -53,7 +53,7 @@ pub(super) enum Fault {
     Rejected,
     /// As `RefusingLonger`, and the person connects again after the first job.
     ReconnectedAfter,
-    /// The save takes a second, and the one who waits for the job is gone after half of it.
+    /// The one who waits for the job is gone during the save, which ends only after that.
     Closed,
     /// The stored access token has no `iv`, so no save could find what to replace.
     Nameless,
@@ -76,6 +76,8 @@ pub(super) trait Service: Sized + 'static {
     /// Where the service gives new tokens, and what its other addresses begin with.
     const TOKENS: &'static str;
     const DATA: &'static str;
+    /// Where it ends a token that it is given.
+    const ENDS: Option<&'static str> = None;
     /// Tokens that it has ended.
     const REFUSED: (u16, &'static str);
     /// More of what the person has: names and SQL, for `jsonb_build_object`. `a` is the account.
@@ -103,6 +105,9 @@ struct Provider {
     newest: String,
     renewed: usize,
     asked: Vec<String>,
+    /// The tokens that it was asked to end. A save that is tried again asks for that whenever it
+    /// gets to it, so these belong to no step.
+    ended: Vec<String>,
     /// Keeps the account in the database for so long, from the next new tokens on.
     busy: Option<Duration>,
     /// Another process waits for the account, from the next new tokens on.
@@ -113,7 +118,7 @@ struct Provider {
     refuses_tries: Option<u32>,
     /// It records no end either.
     refuses_ends: bool,
-    /// The save takes long, and nobody waits for the job, from the next new tokens on.
+    /// The save waits until nobody waits for the job any more, from the next new tokens on.
     closes: bool,
     /// The person connects again, at the next new tokens.
     reconnects: bool,
@@ -129,6 +134,8 @@ struct World {
     other: Arc<Mutex<Option<JoinHandle<()>>>>,
     /// The one who waits for the job is gone.
     closed: Arc<Notify>,
+    /// What is left then is known, so the save may go on.
+    seen: Arc<Notify>,
     owner: PgPool,
 }
 impl World {
@@ -193,14 +200,31 @@ impl World {
         .await
         .unwrap();
     }
-    /// A save takes a second, and after half of it the job is dropped.
+    /// The job is dropped as soon as its save waits in the database.
     async fn close(&self) {
-        self.before_save("SELECT", "PERFORM pg_sleep(1);").await;
-        let closed = self.closed.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(500)).await;
-            closed.notify_one();
+        const LOCK: &str = "pg_advisory_xact_lock(4)";
+        self.before_save("SELECT", &format!("PERFORM {LOCK};"))
+            .await;
+        let world = self.clone();
+        let mut tx = world.owner.begin().await.unwrap();
+        sqlx::query(&format!("SELECT {LOCK}"))
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let other = tokio::spawn(async move {
+            let waits = "SELECT EXISTS(SELECT FROM pg_locks WHERE locktype='advisory' AND objid=4 AND NOT granted)";
+            while !sqlx::query_scalar::<_, bool>(waits)
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap()
+            {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            world.closed.notify_one();
+            world.seen.notified().await;
+            tx.rollback().await.unwrap();
         });
+        *self.other.lock().unwrap() = Some(other);
     }
     /// What the database does before it changes the tokens.
     async fn before_save(&self, prepare: &str, act: &str) {
@@ -333,6 +357,15 @@ async fn token<S: Service>(
     }
     (StatusCode::OK, Json(answer))
 }
+/// Ends a token, whoever has it.
+async fn end(State(world): State<World>, Form(form): Form<HashMap<String, String>>) {
+    let mut provider = world.provider.lock().unwrap();
+    let token = &form["token"];
+    provider.ended.push(token.clone());
+    if *token == format!("access {}", provider.newest) {
+        provider.newest.clear();
+    }
+}
 async fn data<S: Service>(
     State(world): State<World>,
     request: Request,
@@ -387,7 +420,7 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         refuses_ends: situation.fault == Fault::RefusingTheEnd,
         refusing: match situation.fault {
             Fault::Refusing | Fault::RefusingTheEnd => Some("3 seconds"),
-            Fault::RefusingLonger | Fault::ReconnectedAfter => Some("6 seconds"),
+            Fault::RefusingLonger | Fault::ReconnectedAfter => Some("7 seconds"),
             Fault::Never => Some("1 day"),
             _ => None,
         },
@@ -412,17 +445,14 @@ async fn play<S: Service>(
     let cut = cut.map(|cut| line.cut(cut, S::words(all.steps[0])));
     let meanwhile = async {
         let Some(cut) = cut else { return };
-        cut.await.unwrap();
+        // The job notices the cut when all of this is done.
+        let _held = cut.await.unwrap();
         match all.fault {
             Fault::Renewed => {
                 world.store("of another process", 6).await;
                 world.provider.lock().unwrap().newest = "of another process".into();
             }
-            Fault::LostAndBusy => {
-                // The next try comes after a second, and everything else at once.
-                tokio::time::sleep(Duration::from_millis(500)).await;
-                world.keep(Duration::from_secs(5)).await
-            }
+            Fault::LostAndBusy => world.keep(Duration::from_secs(6)).await,
             Fault::Overtaken => {
                 service.step(db, &world.owner, S::BESIDE.unwrap()).await;
             }
@@ -458,11 +488,17 @@ async fn play<S: Service>(
         }
         let other = world.other.lock().unwrap().take();
         if let Some(other) = other {
+            if all.fault == Fault::Closed {
+                world.seen.notify_one();
+            }
             other.await.unwrap();
         }
         if let Some(found) = world.provider.lock().unwrap().found.take() {
             told += &format!("  another process finds {found}\n");
         }
+    }
+    for token in std::mem::take(&mut world.provider.lock().unwrap().ended) {
+        told += &format!("  asks at some time for the end of {token}\n");
     }
     told
 }
@@ -485,14 +521,16 @@ pub(super) async fn compare<S: Service>() {
         provider: Arc::default(),
         other: Arc::default(),
         closed: Arc::default(),
+        seen: Arc::default(),
         owner,
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let service = S::at(format!("http://{}", listener.local_addr().unwrap()));
-    let app = Router::new()
-        .route(S::TOKENS, axum::routing::post(token::<S>))
-        .fallback(data::<S>)
-        .with_state(world.clone());
+    let mut app = Router::new().route(S::TOKENS, axum::routing::post(token::<S>));
+    if let Some(ends) = S::ENDS {
+        app = app.route(ends, axum::routing::post(end));
+    }
+    let app = app.fallback(data::<S>).with_state(world.clone());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let mut found = String::new();
     for situation in S::SITUATIONS {

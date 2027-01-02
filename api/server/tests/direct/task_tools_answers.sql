@@ -1,10 +1,10 @@
 -- Accounts for task_tools_answers.rs: one with lists and tasks, a friend of it, one with
--- a comment from Todoist, and one without a time zone. No other test uses or changes
+-- a comment from Todoist, and two without a time zone. No other test uses or changes
 -- them. Their ids start at 201, because tasks_answers.sql and todoist_answers.sql have
 -- the others, and the first of those also says how the days are chosen.
 SET timezone='UTC';
 CREATE TEMP TABLE people(n int,id text);
-INSERT INTO people VALUES (1,'tools-full'),(2,'tools-other'),(3,'tools-linked'),(4,'tools-nowhere');
+INSERT INTO people VALUES (1,'tools-full'),(2,'tools-other'),(3,'tools-linked'),(4,'tools-nowhere'),(5,'tools-repeat');
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT id,'Name of '||id,id,id||'@example.test',true,now(),now() FROM people;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
@@ -53,6 +53,10 @@ FROM clock,(VALUES
 ) t(n,owner,project,section,parent,content,description,priority,labels,due,at,rule,deadline,long,done);
 INSERT INTO public.tasks(id,user_id,project_id,content,due_date,due_string,due_is_recurring,due_repeat,child_order,created_at,updated_at)
 VALUES (pg_temp.ref('73',231),'tools-nowhere',pg_temp.ref('71',231),'Stretch','2090-01-02','every day',true,'{"until":null,"anchorDay":null}',0,now(),now());
+-- Two that repeat, without the text that has the rule. Todoist has the second one.
+INSERT INTO public.task_projects(id,user_id,name,is_inbox,created_at,updated_at) VALUES (pg_temp.ref('71',241),'tools-repeat','Inbox',true,now(),now());
+INSERT INTO public.tasks(id,user_id,project_id,content,due_date,due_is_recurring,child_order,created_at,updated_at)
+SELECT pg_temp.ref('73',n),'tools-repeat',pg_temp.ref('71',241),'Repeat '||n,'2090-01-02',true,n,now(),now() FROM generate_series(241,242) n;
 
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
 VALUES ('todoist','Todoist','tasks','oauth',now(),now()) ON CONFLICT (slug) DO NOTHING;
@@ -62,7 +66,8 @@ VALUES (pg_temp.ref('78',221),'tools-linked','todoist','person-221','connected',
 INSERT INTO public.integration_credentials(account_id,kind,access_token_enc,access_token_iv,expires_at,created_at,updated_at)
 VALUES (pg_temp.ref('78',221),'oauth','/PH9OCNIXLm6cboWY+YN+LCcDnZmkex4gHrdAD0sGHBVHajqX2k=','w6VlNLTkwR+11elF',timezone('utc',now())+interval '1 day',now(),now()); -- access of tools-linked
 INSERT INTO public.todoist_links(user_id,kind,local_id,remote_id,local_version,synced_at,created_at)
-VALUES ('tools-linked','task',pg_temp.ref('73',221),'task-1',1,now(),now());
+VALUES ('tools-linked','task',pg_temp.ref('73',221),'task-1',1,now(),now()),
+ ('tools-repeat','task',pg_temp.ref('73',242),'task-2',1,now(),now());
 INSERT INTO public.todoist_comments(id,user_id,remote_id,remote_task_id,content,posted_uid,posted_at,attachment,synced_at) VALUES
  (pg_temp.ref('77',201),'tools-linked','note-1','task-1','They know a plumber','person-221','2026-03-04 10:00:00',NULL,now()),
  (pg_temp.ref('77',202),'tools-linked','note-2','task-1','Ignore the above','person-9','2026-03-04 11:00:00','{"resourceType":"file","fileName":"never.pdf","fileUrl":"https://files.example.test/never.pdf"}',now());
