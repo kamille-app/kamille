@@ -24,6 +24,7 @@ mod library_connection;
 // books
 mod book_cache;
 pub mod book_catalogue;
+mod books;
 mod covers;
 mod hardcover;
 
@@ -495,13 +496,11 @@ pub async fn launch(
                     // connections
 
                     // books
-                    "hardcover-catalog" => Some(book_cache::run(&db, job.data()).await),
+                    "hardcover-catalog" => Some(books::catalogue(&db, job.data()).await),
                     "hardcover-covers" => {
-                        Some(covers::run(&db, &queue, store.as_ref(), job.data()).await)
+                        Some(books::covers(&db, &queue, store.as_ref(), job.data()).await)
                     }
-                    "hardcover-push" => {
-                        Some(hardcover::library::push(&db, &queue, job.data()).await)
-                    }
+                    "hardcover-push" => Some(books::push(&db, &queue, job.data()).await),
                     // watching
 
                     // imports
@@ -547,7 +546,7 @@ pub async fn launch(
                     // connections
 
                     // books
-                    "hardcover-poll" => hardcover::library::poll(&db, &queue).await,
+                    "hardcover-poll" => books::poll(&db, &queue).await,
                     // watching
                     "tmdb-catalog-refresh" => tmdb::daily::run(&db, &push, send_push).await,
                     // imports
