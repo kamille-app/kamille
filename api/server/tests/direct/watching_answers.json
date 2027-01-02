@@ -9710,7 +9710,7 @@
       },
       "series": [
         {
-          "ts": "<newest -1623165 min>",
+          "ts": "2023-12-01 00:00:00",
           "values": {
             "episodes": 1,
             "films": 1,
@@ -9718,7 +9718,7 @@
           }
         },
         {
-          "ts": "<newest -1578525 min>",
+          "ts": "2024-01-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 1,
@@ -9726,7 +9726,7 @@
           }
         },
         {
-          "ts": "<newest -1533885 min>",
+          "ts": "2024-02-01 00:00:00",
           "values": {
             "episodes": 3,
             "films": 1,
@@ -9734,7 +9734,7 @@
           }
         },
         {
-          "ts": "<newest -1492125 min>",
+          "ts": "2024-03-01 00:00:00",
           "values": {
             "episodes": 3,
             "films": 4,
@@ -9762,7 +9762,7 @@
       },
       "series": [
         {
-          "ts": "<newest -1623165 min>",
+          "ts": "2023-12-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9770,7 +9770,7 @@
           }
         },
         {
-          "ts": "<newest -1578525 min>",
+          "ts": "2024-01-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9778,7 +9778,7 @@
           }
         },
         {
-          "ts": "<newest -1533885 min>",
+          "ts": "2024-02-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9786,7 +9786,7 @@
           }
         },
         {
-          "ts": "<newest -1492125 min>",
+          "ts": "2024-03-01 00:00:00",
           "values": {
             "episodes": 2,
             "films": 1,
@@ -9814,7 +9814,7 @@
       },
       "series": [
         {
-          "ts": "<newest -1623165 min>",
+          "ts": "2023-12-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9822,7 +9822,7 @@
           }
         },
         {
-          "ts": "<newest -1578525 min>",
+          "ts": "2024-01-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9830,7 +9830,7 @@
           }
         },
         {
-          "ts": "<newest -1533885 min>",
+          "ts": "2024-02-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -9838,7 +9838,7 @@
           }
         },
         {
-          "ts": "<newest -1492125 min>",
+          "ts": "2024-03-01 00:00:00",
           "values": {
             "episodes": 0,
             "films": 0,
@@ -24444,80 +24444,6 @@
       "entries": [
         {
           "favouritePosition": null,
-          "id": "<id 11>",
-          "importSource": null,
-          "kind": "movie",
-          "lastWatchedOn": "<today where the owner lives>",
-          "liked": true,
-          "logCount": 3,
-          "nextEpisode": null,
-          "progress": null,
-          "rating": 3,
-          "seasonRatings": [],
-          "status": "watched",
-          "title": {
-            "backdropPath": "/fern-wide.jpg",
-            "backdropUrl": "https://pictures.example.test/t/p/w1280/fern-wide.jpg",
-            "detailFetched": true,
-            "detailsExpired": false,
-            "director": null,
-            "genres": [],
-            "id": "fa000000-0000-4000-8000-000000000007",
-            "imdbId": null,
-            "kind": "movie",
-            "originalTitle": null,
-            "overview": "Only the friend has it.",
-            "posterPath": null,
-            "posterUrl": null,
-            "releaseDate": "2007-07-07",
-            "runtimeMinutes": 77,
-            "title": "Fern Harbour",
-            "tmdbId": 870007,
-            "year": 2007
-          },
-          "upcomingEpisode": null,
-          "version": 4,
-          "visibility": "private"
-        },
-        {
-          "favouritePosition": null,
-          "id": "<id 8>",
-          "importSource": null,
-          "kind": "movie",
-          "lastWatchedOn": null,
-          "liked": false,
-          "logCount": 0,
-          "nextEpisode": null,
-          "progress": null,
-          "rating": null,
-          "seasonRatings": [],
-          "status": "watched",
-          "title": {
-            "backdropPath": null,
-            "backdropUrl": null,
-            "detailFetched": true,
-            "detailsExpired": false,
-            "director": null,
-            "genres": [],
-            "id": "fa000000-0000-4000-8000-000000000008",
-            "imdbId": null,
-            "kind": "movie",
-            "originalTitle": null,
-            "overview": "Nobody has it.",
-            "posterPath": "/gorse.jpg",
-            "posterUrl": "https://pictures.example.test/t/p/w342/gorse.jpg",
-            "releaseDate": "2008-08-08",
-            "runtimeMinutes": 88,
-            "title": "Gorse Harbour",
-            "tmdbId": 870008,
-            "year": 2008
-          },
-          "upcomingEpisode": null,
-          "version": 2,
-          "visibility": "private"
-        },
-        {
-          "favouritePosition": null,
           "id": "fe500000-0000-4000-8000-000000000001",
           "importSource": null,
           "kind": "movie",
@@ -24712,6 +24638,80 @@
         },
         {
           "favouritePosition": null,
+          "id": "<id 11>",
+          "importSource": null,
+          "kind": "movie",
+          "lastWatchedOn": "<today where the owner lives>",
+          "liked": true,
+          "logCount": 3,
+          "nextEpisode": null,
+          "progress": null,
+          "rating": 3,
+          "seasonRatings": [],
+          "status": "watched",
+          "title": {
+            "backdropPath": "/fern-wide.jpg",
+            "backdropUrl": "https://pictures.example.test/t/p/w1280/fern-wide.jpg",
+            "detailFetched": true,
+            "detailsExpired": false,
+            "director": null,
+            "genres": [],
+            "id": "fa000000-0000-4000-8000-000000000007",
+            "imdbId": null,
+            "kind": "movie",
+            "originalTitle": null,
+            "overview": "Only the friend has it.",
+            "posterPath": null,
+            "posterUrl": null,
+            "releaseDate": "2007-07-07",
+            "runtimeMinutes": 77,
+            "title": "Fern Harbour",
+            "tmdbId": 870007,
+            "year": 2007
+          },
+          "upcomingEpisode": null,
+          "version": 4,
+          "visibility": "private"
+        },
+        {
+          "favouritePosition": null,
+          "id": "<id 8>",
+          "importSource": null,
+          "kind": "movie",
+          "lastWatchedOn": null,
+          "liked": false,
+          "logCount": 0,
+          "nextEpisode": null,
+          "progress": null,
+          "rating": null,
+          "seasonRatings": [],
+          "status": "watched",
+          "title": {
+            "backdropPath": null,
+            "backdropUrl": null,
+            "detailFetched": true,
+            "detailsExpired": false,
+            "director": null,
+            "genres": [],
+            "id": "fa000000-0000-4000-8000-000000000008",
+            "imdbId": null,
+            "kind": "movie",
+            "originalTitle": null,
+            "overview": "Nobody has it.",
+            "posterPath": "/gorse.jpg",
+            "posterUrl": "https://pictures.example.test/t/p/w342/gorse.jpg",
+            "releaseDate": "2008-08-08",
+            "runtimeMinutes": 88,
+            "title": "Gorse Harbour",
+            "tmdbId": 870008,
+            "year": 2008
+          },
+          "upcomingEpisode": null,
+          "version": 2,
+          "visibility": "private"
+        },
+        {
+          "favouritePosition": null,
           "id": "fe500000-0000-4000-8000-000000000009",
           "importSource": null,
           "kind": "movie",
@@ -24797,80 +24797,6 @@
       "entries": [
         {
           "favouritePosition": null,
-          "id": "<id 9>",
-          "importSource": null,
-          "kind": "movie",
-          "lastWatchedOn": null,
-          "liked": false,
-          "logCount": 0,
-          "nextEpisode": null,
-          "progress": null,
-          "rating": null,
-          "seasonRatings": [],
-          "status": "watched",
-          "title": {
-            "backdropPath": null,
-            "backdropUrl": null,
-            "detailFetched": true,
-            "detailsExpired": false,
-            "director": null,
-            "genres": [],
-            "id": "fa000000-0000-4000-8000-000000000008",
-            "imdbId": null,
-            "kind": "movie",
-            "originalTitle": null,
-            "overview": "Nobody has it.",
-            "posterPath": "/gorse.jpg",
-            "posterUrl": "https://pictures.example.test/t/p/w342/gorse.jpg",
-            "releaseDate": "2008-08-08",
-            "runtimeMinutes": 88,
-            "title": "Gorse Harbour",
-            "tmdbId": 870008,
-            "year": 2008
-          },
-          "upcomingEpisode": null,
-          "version": 2,
-          "visibility": "public"
-        },
-        {
-          "favouritePosition": null,
-          "id": "<id 13>",
-          "importSource": null,
-          "kind": "movie",
-          "lastWatchedOn": "<today>",
-          "liked": true,
-          "logCount": 3,
-          "nextEpisode": null,
-          "progress": null,
-          "rating": 3,
-          "seasonRatings": [],
-          "status": "watched",
-          "title": {
-            "backdropPath": "/fern-wide.jpg",
-            "backdropUrl": "https://pictures.example.test/t/p/w1280/fern-wide.jpg",
-            "detailFetched": true,
-            "detailsExpired": false,
-            "director": null,
-            "genres": [],
-            "id": "fa000000-0000-4000-8000-000000000007",
-            "imdbId": null,
-            "kind": "movie",
-            "originalTitle": null,
-            "overview": "Only the friend has it.",
-            "posterPath": null,
-            "posterUrl": null,
-            "releaseDate": "2007-07-07",
-            "runtimeMinutes": 77,
-            "title": "Fern Harbour",
-            "tmdbId": 870007,
-            "year": 2007
-          },
-          "upcomingEpisode": null,
-          "version": 4,
-          "visibility": "public"
-        },
-        {
-          "favouritePosition": null,
           "id": "fe400000-0000-4000-8000-000000000001",
           "importSource": "letterboxd",
           "kind": "movie",
@@ -24913,6 +24839,80 @@
           },
           "upcomingEpisode": null,
           "version": 1,
+          "visibility": "public"
+        },
+        {
+          "favouritePosition": null,
+          "id": "<id 13>",
+          "importSource": null,
+          "kind": "movie",
+          "lastWatchedOn": "<today>",
+          "liked": true,
+          "logCount": 3,
+          "nextEpisode": null,
+          "progress": null,
+          "rating": 3,
+          "seasonRatings": [],
+          "status": "watched",
+          "title": {
+            "backdropPath": "/fern-wide.jpg",
+            "backdropUrl": "https://pictures.example.test/t/p/w1280/fern-wide.jpg",
+            "detailFetched": true,
+            "detailsExpired": false,
+            "director": null,
+            "genres": [],
+            "id": "fa000000-0000-4000-8000-000000000007",
+            "imdbId": null,
+            "kind": "movie",
+            "originalTitle": null,
+            "overview": "Only the friend has it.",
+            "posterPath": null,
+            "posterUrl": null,
+            "releaseDate": "2007-07-07",
+            "runtimeMinutes": 77,
+            "title": "Fern Harbour",
+            "tmdbId": 870007,
+            "year": 2007
+          },
+          "upcomingEpisode": null,
+          "version": 4,
+          "visibility": "public"
+        },
+        {
+          "favouritePosition": null,
+          "id": "<id 9>",
+          "importSource": null,
+          "kind": "movie",
+          "lastWatchedOn": null,
+          "liked": false,
+          "logCount": 0,
+          "nextEpisode": null,
+          "progress": null,
+          "rating": null,
+          "seasonRatings": [],
+          "status": "watched",
+          "title": {
+            "backdropPath": null,
+            "backdropUrl": null,
+            "detailFetched": true,
+            "detailsExpired": false,
+            "director": null,
+            "genres": [],
+            "id": "fa000000-0000-4000-8000-000000000008",
+            "imdbId": null,
+            "kind": "movie",
+            "originalTitle": null,
+            "overview": "Nobody has it.",
+            "posterPath": "/gorse.jpg",
+            "posterUrl": "https://pictures.example.test/t/p/w342/gorse.jpg",
+            "releaseDate": "2008-08-08",
+            "runtimeMinutes": 88,
+            "title": "Gorse Harbour",
+            "tmdbId": 870008,
+            "year": 2008
+          },
+          "upcomingEpisode": null,
+          "version": 2,
           "visibility": "public"
         }
       ]
@@ -25945,24 +25945,6 @@
         {
           "created_at": "<now>",
           "deleted_at": null,
-          "entry_id": "<id 20>",
-          "external_id": null,
-          "id": "<id 21>",
-          "import_source": null,
-          "log_target": "season",
-          "logged_at": "<now>",
-          "rating": null,
-          "review": null,
-          "rewatch": false,
-          "season_number": 1,
-          "tags": [],
-          "updated_at": "<now>",
-          "version": 1,
-          "watched_on": null
-        },
-        {
-          "created_at": "<now>",
-          "deleted_at": null,
           "entry_id": "<id 13>",
           "external_id": null,
           "id": "<id 14>",
@@ -26033,6 +26015,24 @@
           "updated_at": "<newest -2999 min>",
           "version": 1,
           "watched_on": "2024-03-02"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "<id 20>",
+          "external_id": null,
+          "id": "<id 21>",
+          "import_source": null,
+          "log_target": "season",
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": 1,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": null
         }
       ],
       "plays": null,

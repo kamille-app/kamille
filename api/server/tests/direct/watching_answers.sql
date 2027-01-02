@@ -177,12 +177,13 @@ CREATE FUNCTION watching_test.images(days integer) RETURNS void LANGUAGE sql SEC
  INSERT INTO public.tmdb_configuration(id,secure_base_url,poster_sizes,backdrop_sizes,fetched_at)
  SELECT 'images','https://pictures.example.test/t/p/','["w92","w342","w780"]','["w300","w1280"]',now()-days*interval '1 day' WHERE days IS NOT NULL $$;
 -- Every row that a change of the shelf writes, for one account.
+-- A new entry has another id in each run, and its title does not.
 CREATE FUNCTION watching_test.rows(person text) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
  SELECT jsonb_build_object(
   'entries',(SELECT jsonb_agg(to_jsonb(e)-'user_id' ORDER BY e.title_id,e.created_at,e.id) FROM public.watch_entries e WHERE e.user_id=person),
-  'logs',(SELECT jsonb_agg(to_jsonb(l)-'user_id' ORDER BY l.entry_id,l.created_at,l.id) FROM public.watch_logs l WHERE l.user_id=person),
-  'plays',(SELECT jsonb_agg(jsonb_build_array(p.entry_id,p.episode_id,p.watched_on,p.version,p.deleted_at IS NOT NULL) ORDER BY p.entry_id,p.episode_id,p.created_at,p.id) FROM public.watch_episode_plays p WHERE p.user_id=person),
-  'season ratings',(SELECT jsonb_agg(jsonb_build_array(r.entry_id,r.season_number,r.rating,r.version,r.deleted_at IS NOT NULL) ORDER BY r.entry_id,r.season_number,r.created_at,r.id) FROM public.watch_season_ratings r WHERE r.user_id=person),
+  'logs',(SELECT jsonb_agg(to_jsonb(l)-'user_id' ORDER BY e.title_id,e.created_at,l.created_at,l.id) FROM public.watch_logs l JOIN public.watch_entries e ON e.id=l.entry_id WHERE l.user_id=person),
+  'plays',(SELECT jsonb_agg(jsonb_build_array(p.entry_id,p.episode_id,p.watched_on,p.version,p.deleted_at IS NOT NULL) ORDER BY e.title_id,e.created_at,p.episode_id,p.created_at,p.id) FROM public.watch_episode_plays p JOIN public.watch_entries e ON e.id=p.entry_id WHERE p.user_id=person),
+  'season ratings',(SELECT jsonb_agg(jsonb_build_array(r.entry_id,r.season_number,r.rating,r.version,r.deleted_at IS NOT NULL) ORDER BY e.title_id,e.created_at,r.season_number,r.created_at,r.id) FROM public.watch_season_ratings r JOIN public.watch_entries e ON e.id=r.entry_id WHERE r.user_id=person),
   'sharing',(SELECT s.watching_visibility FROM public.user_social_settings s WHERE s.user_id=person),
   'jobs',(SELECT jsonb_agg(x.job ORDER BY x.job::text) FROM (SELECT DISTINCT jsonb_build_array(j.action,j.payload) AS job FROM public.kamille_api_media_jobs j WHERE j.user_id=person) x),
   'receipts',(SELECT jsonb_agg(jsonb_build_array(k.key,k.status,k.result) ORDER BY k.key) FROM public.api_idempotency_keys k WHERE k.user_id=person),

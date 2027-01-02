@@ -209,13 +209,14 @@ fn moment(text: &str) -> Option<&'static str> {
     let at: NaiveDateTime = text.trim_end_matches('Z').replace(' ', "T").parse().ok()?;
     ((Utc::now().naive_utc() - at).abs() < Duration::minutes(20)).then_some("<now>")
 }
-/// A time of a row, which has no zone and can have a microsecond.
+/// A time of a row, which has no zone and can have a microsecond. A fixed one is longer ago.
 fn stored(text: &str) -> Option<String> {
     let at: NaiveDateTime = text.replace(' ', "T").parse().ok()?;
     let (newest, _) = CLOCK.get().unwrap();
     let distance = at - *newest;
     let whole = distance == Duration::minutes(distance.num_minutes());
-    whole.then(|| format!("<newest {:+} min>", distance.num_minutes()))
+    (whole && distance.num_days().abs() < 90)
+        .then(|| format!("<newest {:+} min>", distance.num_minutes()))
 }
 /// Today is another day for the owner than for the others, who have no zone.
 fn day(text: &str) -> Option<&'static str> {
@@ -298,10 +299,11 @@ fn prepare(body: &mut Value) {
     }
     named(body);
 }
-/// A change of several titles gives them one time, and the website sorts by nothing else.
+/// A change of several titles gives them one time, and the website sorts by nothing else. An
+/// entry that is not of the fixture has another id in each run, and its title does not.
 fn prepare_picks(body: &mut Value) {
     if let Some(Value::Array(entries)) = body.get_mut("entries") {
-        entries.sort_by_key(|entry| entry["id"].to_string());
+        entries.sort_by_key(|entry| entry["title"]["id"].to_string());
     }
     prepare(body);
 }
