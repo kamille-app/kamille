@@ -504,6 +504,8 @@ pub(super) const SITUATIONS: &[Situation] = &[
                 VALUES('#a2','@now-5m','running','manual','@now-5m','@now-5m')"),
             (Job::Queue("takes no job for me"), "UPDATE integration_sync_runs SET started_at='@now-20m' WHERE status='running'"),
             (Job::GithubPoll, ""),
+            (Job::Queue("takes no job for other"), ""),
+            (Job::GithubPoll, ""),
             (Job::Queue("is full"), ""),
             (Job::GithubPoll, "UPDATE integration_accounts SET status='revoked',updated_at='@now-6m' WHERE id='#a102'"),
             (Job::Queue("works"), ""),

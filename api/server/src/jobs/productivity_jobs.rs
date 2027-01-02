@@ -85,7 +85,7 @@ enum Job {
     /// Hand the noted changes over to the queue.
     Dispatch,
     /// No job. From here on the queue `is full`, so that nobody can open it, or it can be opened
-    /// and `takes no job`, or none of GitHub `for me`, or it `works`.
+    /// and `takes no job`, or none of GitHub for `me` or `other`, or it `works`.
     Queue(&'static str),
 }
 
@@ -627,11 +627,12 @@ impl Stage {
     /// A Redis without room refuses each change. One that has something else where the queue
     /// counts its jobs, or where it remembers the one of a person, refuses only those jobs.
     async fn queue_gets(&self, state: &str) {
+        let refused = state.strip_prefix("takes no job for ");
         let next = Utc::now().timestamp_millis().to_string();
         let (room, count) = match state {
             "is full" => (1, None),
             "takes no job" => (0, Some("none".into())),
-            "takes no job for me" | "works" => (0, Some(next)),
+            _ if refused.is_some() || state == "works" => (0, Some(next)),
             other => panic!("{other}"),
         };
         let client = redis::Client::open(self.redis.url.as_str()).unwrap();
@@ -640,10 +641,13 @@ impl Stage {
         let mut all = redis::pipe();
         all.cmd("CONFIG").arg("SET").arg("maxmemory").arg(room);
         if let Some(count) = count {
-            let mine = key("de:github-sync:me");
-            all.set(key("id"), count).del(&mine);
-            if state == "takes no job for me" {
-                all.rpush(mine, "something else");
+            all.set(key("id"), count);
+            for person in ["me", "other"] {
+                let last = key(&format!("de:github-sync:{person}"));
+                all.del(&last);
+                if refused == Some(person) {
+                    all.rpush(last, "something else");
+                }
             }
         }
         all.exec_async(&mut redis).await.unwrap();

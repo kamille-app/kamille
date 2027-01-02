@@ -1198,6 +1198,9 @@ GithubPoll returns "failed"
 Queue takes no job for me returns null
 GithubPoll returns "failed"
   queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"other"},"delay":"0 ms","keep":[48,200],"name":"github-sync","once":{"id":"github-sync:other"}}
+Queue takes no job for other returns null
+GithubPoll returns "failed"
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"github-sync","once":{"id":"github-sync:me"}}
 Queue is full returns null
 GithubPoll returns "failed"
   {"accept":"application/vnd.github+json","authorization":"Basic github-id:github-secret","body":{"access_token":"other-access"},"request":"DELETE api.github.com/applications/github-id/grant","x-github-api-version":"2022-11-28"}
