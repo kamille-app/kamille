@@ -4,7 +4,7 @@
 //! the books: the dashboard, the charts and the feed.
 //!
 //! Hardcover does not answer here, and what needs it is in `tests/connections/books.rs`.
-use super::{super::ORIGIN, Answers, Setup, URL, Write};
+use super::{super::ORIGIN, Answers, Setup, URL, Write, signed_address};
 use crate::direct_sharing::{Person, Way};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, Timelike, Utc, Weekday};
@@ -166,11 +166,7 @@ fn text(text: &str) -> String {
     let named = DAY.replace_all(&named, |found: &Captures| {
         day(&found[0]).map_or_else(|| found[0].to_owned(), str::to_owned)
     });
-    // A signed address has its time and its signature behind the path.
-    match named.split_once("?X-Amz-") {
-        Some((path, _)) => format!("{path}?<signed>"),
-        None => named.into_owned(),
-    }
+    signed_address(&named)
 }
 
 /// The only two rows that no order of the website and of the dashboard tells apart. The

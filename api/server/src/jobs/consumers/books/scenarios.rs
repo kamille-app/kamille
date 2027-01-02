@@ -413,15 +413,84 @@ pub(super) const SCENARIOS: &[Scenario] = &[
             SELECT books_test.linked('me',188,'{"rating":4}','{"rating":3}',true)"#,
         steps: &[
             (Push(r#"{"userId":"me"}"#), COMPLETE),
+            // Not before a scheduled sync has found everything in order.
             (Push(r#"{"userId":"me"}"#), ""),
+            (Poll, ""),
+            (
+                Push(r#"{"userId":"me"}"#),
+                "UPDATE reading_entries SET rating=5,version=version+1 WHERE id=books_test.id('e0','me',188)",
+            ),
         ],
         shelf: |step| match step {
             0 => vec![],
             _ => (181..=188)
-                .map(|n| row(n, json!({"rating":(n == 188).then_some(3)})))
+                .map(|n| {
+                    row(
+                        n,
+                        json!({"rating":(n == 188).then_some(if step == 3 {4} else {3})}),
+                    )
+                })
                 .collect(),
         },
         other: plain,
+    },
+    Scenario {
+        name: "a scheduled sync while Hardcover says that nothing is there, and what follows",
+        setup: r#"SELECT books_test.linked('me',n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM generate_series(181,187) n"#,
+        steps: &[
+            (Poll, COMPLETE),
+            (Push(r#"{"userId":"me"}"#), ""),
+            (Poll, ""),
+            (Push(r#"{"userId":"me"}"#), ""),
+            (Sync, ""),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: |_| (181..=187).map(|n| row(n, json!({}))).collect(),
+        other: |ask| match (ask.step, ask.what) {
+            (0, "KamilleShelfSnapshot") => Some(Data(json!({"user_books":[]}))),
+            (2, "KamilleShelfSnapshot") => Some(Status(500)),
+            _ => None,
+        },
+    },
+    Scenario {
+        name: "a book that is gone only after another one was added again",
+        setup: r#"SELECT books_test.linked('me',n), books_test.linked_read('me',n,1,'{"progress_pages":20}','{"progressPages":10}',true) FROM unnest(ARRAY[140,146]) n"#,
+        steps: &[(Poll, COMPLETE), (Poll, "")],
+        shelf: |step| match step {
+            0 => vec![],
+            _ => [(140, 90_001), (146, 90_002)]
+                .map(|(book, id)| {
+                    let reads = [read(0, 0, json!({"id":id,"progress_pages":20}))];
+                    row(book, json!({"id":book+2000,"user_book_reads":reads}))
+                })
+                .to_vec(),
+        },
+        other: |ask| match ask.what {
+            "GetLibraryIds" if ask.step == 0 => {
+                Some(Data(json!({"user_books":[{"id":1140},{"id":1146}]})))
+            }
+            "KamilleInsertUserBook" => {
+                let book = ask.with["object"]["book_id"].as_i64().unwrap();
+                let saved = row(book, json!({"id":book+2000}));
+                Some(Data(
+                    json!({"insert_user_book":{"id":book+2000,"error":null,"user_book":saved}}),
+                ))
+            }
+            "KamilleShelfSnapshot" if ask.step == 0 => {
+                let id = ask.with["ids"][0].as_i64().unwrap();
+                let there = match id {
+                    // Its read changed there as well, so the next pull has to look first.
+                    1146 if ask.before < 2 => {
+                        let reads = [read(146, 1, json!({"progress_pages":15}))];
+                        vec![row(146, json!({"user_book_reads":reads}))]
+                    }
+                    2140 | 2146 => vec![row(id - 2000, json!({"id":id}))],
+                    _ => vec![],
+                };
+                Some(Data(json!({"user_books":there})))
+            }
+            _ => None,
+        },
     },
     Scenario {
         name: "an empty shelf at Hardcover, while one of two books changed here",
