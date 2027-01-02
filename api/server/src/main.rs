@@ -20,8 +20,6 @@ mod weekly_goals;
 mod writer_db;
 
 // connections
-mod connection_reads;
-mod integration_directory;
 mod oauth_redirect;
 
 // books

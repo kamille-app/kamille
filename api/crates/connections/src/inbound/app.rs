@@ -1,6 +1,9 @@
 //! The routes of the app. The pages for books and fitness have addresses of their own.
-use super::history::page;
-use crate::core::history::{Search, View, wrong_field};
+use super::{connections::connections, history::page};
+use crate::{
+    core::history::{Search, View, wrong_field},
+    service::Asked,
+};
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
@@ -9,20 +12,57 @@ use axum::{
     routing::get,
 };
 use kamille_platform::{
-    contract::Repeat,
+    contract::{Contract, Repeat},
     input::{AppInput, invalid},
     reply::{ApiError, not_found},
+    request::Writer,
 };
 use kamille_shared::auth::User;
+use serde_json::json;
 use sqlx::PgPool;
 
 type Params = Vec<(String, String)>;
 
-pub fn app_routes() -> Router<PgPool> {
+pub fn app_routes(asked: Asked) -> Router<PgPool> {
     Router::new()
+        .route("/api/v1/connections", get(list))
+        .route("/api/v1/fitness/connections", get(of_fitness))
+        .layer(Extension(asked))
         .route("/api/v1/connections/syncs", get(all))
         .route("/api/v1/books/syncs", get(books))
         .route("/api/v1/fitness/connections/{service}/syncs", get(fitness))
+}
+
+async fn list(
+    State(reader): State<PgPool>,
+    Extension(user): Extension<User>,
+    Extension(Writer(writer)): Extension<Writer>,
+    Extension(asked): Extension<Asked>,
+    _: AppInput<false, false>,
+) -> Result<Response, ApiError> {
+    let Some(writer) = writer else {
+        return Ok(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
+    };
+    let items = connections(&reader, &writer, &user.id, &[], &asked).await?;
+    Ok(Json(json!({"items":items,"nextCursor":null})).into_response())
+}
+
+async fn of_fitness(
+    State(reader): State<PgPool>,
+    Extension(user): Extension<User>,
+    Extension(Writer(writer)): Extension<Writer>,
+    Extension(asked): Extension<Asked>,
+) -> Result<Response, ApiError> {
+    const SERVICES: [&str; 3] = ["hevy", "strava", "whoop"];
+    let Some(writer) = writer else {
+        return Ok(Contract::App.error(StatusCode::SERVICE_UNAVAILABLE));
+    };
+    let rows = connections(&reader, &writer, &user.id, &SERVICES, &asked).await?;
+    let items = SERVICES
+        .into_iter()
+        .filter_map(|s| rows.iter().find(|v| v["service"] == s))
+        .collect::<Vec<_>>();
+    Ok(Json(json!({"items":items,"nextCursor":null})).into_response())
 }
 
 async fn all(

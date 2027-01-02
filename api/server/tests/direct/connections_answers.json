@@ -6256,6 +6256,156 @@
     "status": 200
   },
   {
+    "step": "The workouts cannot be read, and then what Kamille keeps of Spotify"
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/connections",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/connections",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/fitness/connections",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/fitness/connections",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/connections",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/connections",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/fitness/connections",
+    "status": 401
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "canSync": true,
+          "canSyncAt": "<newest +1 min>",
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": "<newest -103 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": null,
+          "erasedOnDisconnect": {
+            "deletedWorkoutCount": 2,
+            "photoCount": 1,
+            "workoutCount": 4
+          },
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": "<newest -105 min>",
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "connected"
+        },
+        {
+          "canSync": true,
+          "canSyncAt": null,
+          "erasedOnDisconnect": null,
+          "error": null,
+          "isSyncing": false,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "connected"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-full GET /api/v1/fitness/connections",
+    "status": 200
+  },
+  {
     "step": "The switches"
   },
   {

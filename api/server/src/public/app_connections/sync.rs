@@ -180,12 +180,13 @@ async fn request(
         let status = kamille_music::music_status(&writer, &user.id).await;
         return Ok(Json(status.map_err(unseen)?).into_response());
     }
-    let Some(mut connection) = super::details(&reader, &writer, &user.id, &[slug])
-        .await
-        // The sync goes on, and a repeat would ask for another one.
-        .map_err(|e| e.repeat(Repeat::CheckFirst))?
-        .into_iter()
-        .find(|v| v["service"] == slug)
+    let Some(mut connection) =
+        kamille_connections::connections(&reader, &writer, &user.id, &[slug], &CONNECTIONS)
+            .await
+            // The sync goes on, and a repeat would ask for another one.
+            .map_err(|e| e.repeat(Repeat::CheckFirst))?
+            .into_iter()
+            .find(|v| v["service"] == slug)
     else {
         return Ok(refusal(surface, slug, "missing", None));
     };
