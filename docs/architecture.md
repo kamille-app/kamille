@@ -531,16 +531,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,399 | 976 | 1: social |
-| Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 4,301 | 2,886 | 8: books, imports, social |
-| Imports | 3,473 | 1,049 | 6: books, watching, social |
-| Social | 4,095 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
-| Health | 1,776 | 2,406 | none |
-| Fitness | 11,119 | 2,550 | 5: social, nutrition, identity |
-| Nutrition | 14,106 | 5,432 | 4: fitness, productivity, identity |
-| Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
-| Identity | 6,731 | 2,844 | 3: social, fitness, nutrition, productivity |
+| Connections | 1,395 | 976 | 1: social |
+| Books | 4,484 | 3,111 | 8: watching, imports, social |
+| Watching | 4,291 | 2,878 | 8: books, imports, social |
+| Imports | 3,443 | 1,047 | 6: books, watching, social |
+| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Health | 1,776 | 2,408 | none |
+| Fitness | 11,099 | 2,550 | 5: social, nutrition, identity |
+| Nutrition | 14,106 | 5,429 | 4: fitness, productivity, identity |
+| Productivity | 13,413 | 5,236 | 2: social, nutrition, identity |
+| Identity | 6,709 | 2,833 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
