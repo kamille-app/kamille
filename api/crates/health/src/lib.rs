@@ -11,4 +11,4 @@ pub use inbound::{
     jobs::{erase_phones, finalize_weather},
     web::web_routes,
 };
-pub use service::{forecast_for, weather_place};
+pub use service::{ask_private_log, forecast_for, private_counts, weather_place};
