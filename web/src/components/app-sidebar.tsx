@@ -45,9 +45,12 @@ type NavItem = {
   title: string;
   url: string;
   icon: LucideIcon;
+  /** Previews say this themselves: their address is not the page's. */
+  active?: boolean;
+  search?: Record<string, string>;
 };
 
-type NavSection = {
+export type NavSection = {
   /** Heading shown above the section. The first section has none. */
   label?: string;
   items: NavItem[];
@@ -174,7 +177,10 @@ export function SidebarCollapseButton() {
   );
 }
 
-interface AppSidebarProps extends ComponentProps<typeof Sidebar> {}
+interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
+  /** Other pages than the app's own, for a preview. */
+  sections?: NavSection[];
+}
 
 type DashboardLoaderUser = {
   id: string;
@@ -184,7 +190,11 @@ type DashboardLoaderUser = {
   accountType?: string | null;
 };
 
-export function AppSidebar({ className, ...props }: AppSidebarProps) {
+export function AppSidebar({
+  className,
+  sections = navSections,
+  ...props
+}: AppSidebarProps) {
   const router = useRouterState();
   const currentPath = router.location.pathname;
   const { user: authUser } = useAuth();
@@ -232,7 +242,7 @@ export function AppSidebar({ className, ...props }: AppSidebarProps) {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {navSections.map((section, index) => (
+        {sections.map((section, index) => (
           <SidebarGroup
             className={cn("py-1", index === 0 && "pt-2")}
             key={section.label ?? "main"}
@@ -246,7 +256,8 @@ export function AppSidebar({ className, ...props }: AppSidebarProps) {
               <SidebarMenu aria-label={section.label}>
                 {section.items.map((item) => {
                   if (item.url === "/dashboard/music" && !spotify) return null;
-                  const isActive = isMenuItemActive(item.url, currentPath);
+                  const isActive =
+                    item.active ?? isMenuItemActive(item.url, currentPath);
                   const label = (
                     <>
                       <item.icon />
@@ -262,7 +273,11 @@ export function AppSidebar({ className, ...props }: AppSidebarProps) {
                         className="h-11 lg:h-8"
                         isActive={isActive}
                       >
-                        <Link onClick={closeMobileSidebar} to={item.url}>
+                        <Link
+                          onClick={closeMobileSidebar}
+                          search={item.search}
+                          to={item.url}
+                        >
                           {label}
                         </Link>
                       </SidebarMenuButton>

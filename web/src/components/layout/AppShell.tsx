@@ -19,7 +19,7 @@ import {
   type ReactNode,
   useContext,
 } from "react";
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar, type NavSection } from "@/components/app-sidebar";
 import { CommandMenu } from "@/components/command-menu/CommandMenu";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { StreakButton } from "@/components/streak/StreakButton";
@@ -72,6 +72,7 @@ export function AppShell({
   streak = true,
   tabBar = false,
   extras,
+  sections,
   children,
 }: {
   /** Shown in the phone bar. */
@@ -86,6 +87,8 @@ export function AppShell({
   tabBar?: boolean;
   /** Fixed-position extras, such as the install prompt. */
   extras?: ReactNode;
+  /** Other sidebar pages than the app's own, for a preview. */
+  sections?: NavSection[];
   children: ReactNode;
 }) {
   // The search window closes, and forgets its text, for another account.
@@ -102,7 +105,7 @@ export function AppShell({
       <a className="app-skip-link" href={`#${APP_CONTENT_ID}`}>
         Skip to content
       </a>
-      <AppSidebar collapsible="icon" variant="inset" />
+      <AppSidebar collapsible="icon" sections={sections} variant="inset" />
       <SidebarInset className="lg:peer-data-[variant=inset]:m-0 lg:peer-data-[variant=inset]:shadow-none">
         <header
           className="app-chrome sticky top-0 z-30 mx-2 mt-[max(0.5rem,env(safe-area-inset-top))] flex min-h-14 shrink-0 items-center gap-2 rounded-[1.25rem] px-3 py-2 max-lg:glass-chrome sm:px-4"
