@@ -456,8 +456,9 @@ For the moves of fitness and productivity this means:
 - **They take** the handlers, queries and jobs of workouts, exercises, routines and measurements,
   and those of tasks, GitHub and Todoist. That includes the client for Todoist in
   [week/todoist](../api/server/src/public/week/todoist/client.rs).
-- **They leave** the three files and the routes `/api/training-week`, `/api/v1/training-week`,
-  `/api/weekly-goals` and `/api/fitness/summary`. The second one is in the router of
+- **They leave** the three files and the routes `/api/training-week` (only its GET, as `health` has
+  the POST), `/api/v1/training-week`, `/api/weekly-goals` and `/api/fitness/summary`. The app's
+  route is in the router of
   [app_fitness.rs](../api/server/src/public/app_fitness.rs) and has to get out of it first.
 - **Until a feature is sorted**, the three files read its tables themselves. The layer check
   allows that, because it does not ask the server. When its queries go to `outbound/`, each

@@ -105,10 +105,13 @@ async fn every_route_says_that_it_can_be_tried_again() {
         let path = format!("{path}?start=2026-05-01&end=2026-05-07");
         let router = router.clone().layer(Extension(writer.clone()));
         let response = router.oneshot(request(method, &path, body)).await.unwrap();
-        // The routes of the server and of the other crates. The server has the GET of one address
-        // of which this crate has the POST.
-        let other = [StatusCode::NOT_FOUND, StatusCode::METHOD_NOT_ALLOWED];
-        if other.contains(&response.status()) {
+        // The server has the GET of an address of which this crate has the POST.
+        if route == "GET /api/training-week" {
+            assert_eq!(response.status(), StatusCode::METHOD_NOT_ALLOWED);
+            continue;
+        }
+        // The routes of the server and of the other crates.
+        if response.status() == StatusCode::NOT_FOUND {
             continue;
         }
         assert_eq!(
