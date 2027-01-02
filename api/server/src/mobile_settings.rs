@@ -4,8 +4,10 @@ use axum::{
     Json,
     response::{IntoResponse, Response},
 };
-use chrono::NaiveDate;
-use kamille_platform::connections::{Connection, connections};
+use kamille_platform::{
+    connections::{Connection, connections},
+    preferences,
+};
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgPool};
 
@@ -16,7 +18,7 @@ use crate::{
     js_trim,
     mobile::fitness_preferences_of,
     not_found, notice_settings, nutrition,
-    settings::{Fitness, Social, Weather},
+    settings::{Fitness, Social},
     watching,
 };
 
@@ -53,13 +55,8 @@ fn profile(id: &str, row: Profile) -> Value {
     }
     .response()
     .settings;
-    let temperature = Weather {
-        temperature_unit: row.temperature,
-        fitness_distance_unit: row.distance.clone(),
-        ..Default::default()
-    }
-    .response()
-    .temperature_unit;
+    let temperature =
+        preferences::temperature_unit(row.temperature.as_deref(), row.distance.as_deref());
     let units = Fitness {
         fitness_weight_unit: row.weight,
         fitness_distance_unit: row.distance,
@@ -165,8 +162,6 @@ struct Saved {
     profile_visibility: Option<String>,
     notifications: Option<Value>,
     fluid_goal: Option<Value>,
-    place: Option<String>,
-    since: Option<NaiveDate>,
     spotify: bool,
     shares_playlists: Option<bool>,
     liked_enabled: Option<bool>,
@@ -239,16 +234,11 @@ async fn settings_body(
                 CASE WHEN jsonb_typeof(p.preferences #> '{nutrition,fluidGoalMl}') = 'number'
                       AND p.preferences #> '{nutrition,fluidGoalMl}' BETWEEN '500'::jsonb AND '8000'::jsonb
                      THEN p.preferences #> '{nutrition,fluidGoalMl}' END AS fluid_goal,
-                w.name AS place, w.effective_from AS since,
                 m.user_id IS NOT NULL AS spotify, m.shares_playlists, m.liked_enabled,
                 g.share_totals AS github_totals
            FROM (VALUES ($1::text)) AS owner(user_id)
            LEFT JOIN public.user_social_settings s USING (user_id)
            LEFT JOIN public.user_preferences p USING (user_id)
-           LEFT JOIN LATERAL (
-             SELECT name, effective_from FROM public.weather_locations
-              WHERE user_id = owner.user_id ORDER BY effective_from DESC LIMIT 1
-           ) w ON true
            LEFT JOIN public.kamille_api_music_connection m
              ON m.user_id = owner.user_id AND m.status = 'connected'
            LEFT JOIN public.kamille_api_github_sharing g ON g.user_id = owner.user_id",
@@ -270,11 +260,9 @@ async fn settings_body(
     let files = storage_of(&pool, &user.id)
         .await
         .map_err(ApiError::mobile)?;
-    let place = saved
-        .place
-        .as_ref()
-        .zip(saved.since)
-        .map(|(name, since)| json!({"name": name, "since": since}));
+    let place = kamille_health::weather_place(&pool, &user.id)
+        .await
+        .map_err(ApiError::mobile)?;
     Ok(json!({
         "privacy": privacy(&saved, &watching, &recipes),
         "notifications": notifications(saved.notifications),

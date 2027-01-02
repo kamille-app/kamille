@@ -146,7 +146,7 @@ The [GitHub poll](../api/server/src/jobs/github.rs) needs `GITHUB_APP_CLIENT_ID`
 
 A page and its resume position commit together under the current credential identity. The limits are 12 provider requests for a manual sync and 40 for a background job. The next job continues after two seconds or waits for the provider reset. Repository discovery saves the installation and page across budget interruptions. Only the latest 20 pull request titles are retained at run completion. The offline rehearsal forces a rejected access token, token rotation, a rate-limited private history page and a listing that spans multiple runs.
 
-[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
+[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. New tokens are saved by a [task of their own](../api/server/src/jobs/hardcover/renewal.rs), which a sync or an import waits for before it ends. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
 
 One book never holds up the others:
 
@@ -155,13 +155,15 @@ One book never holds up the others:
 | Removed here and gone at Hardcover | It is done. |
 | Changed here and gone at Hardcover | It is added there again, with all its reads. The same for a single read. |
 | Hardcover merged the book into another one | The change goes to the same entry of the shelf. The book here changes when the whole shelf is read, at least once a day. |
-| Hardcover refuses a change with an `error` of its own, answers with another entry, or does not have the book to add | The sync is done, and its history says how many could not be sent. The same change is tried again after a day, after another change of it, or when the person asks for a sync. |
-| Hardcover refuses five or more in one sync | Everything else is sent, and then the sync fails. |
+| Hardcover refuses a change with an `error` of its own, answers with another entry, or does not have the book to add | The sync is done, and its history says how many could not be sent. A scheduled sync, or one that the person asks for, remembers this. Then the change is tried again after a day, after another change of it, or when the person asks for a sync. A push does not remember it, so the next push or sync tries it again. |
+| Hardcover refuses five or more in one sync | The rest is still tried, within the limits of one sync, and then the sync fails. |
 | No usable answer: no connection, a time limit, an error of the server, too many requests, a refused token, or `errors` instead of data, unless it is for adding a book that Hardcover does not have | The sync fails, and ends after the fifth. |
-| A book that this sync added does not show yet when its reads follow | The sync fails, and the next one sends the reads. The book is not added twice. |
-| More than five books or reads are gone in one sync | The sync ends and fails after five, because such answers are rather wrong. The next one goes on. |
+| A book that this sync added does not show yet when its reads follow | The sync fails and does not add the book again. The next one sends the reads. If the book still does not show by then, that one adds it a second time. |
+| More than five books or reads are gone in one sync | The sync ends and fails after five, because such answers are rather wrong. The next scheduled sync goes on, and so does one that the person asks for. Changes here start no push until a scheduled sync has succeeded. |
 
 Hardcover answers an addition with the same errors when it has no such book and when it breaks. So after such an answer the worker asks for the book itself.
+
+Redis keeps the stop for pushes, in `<prefix>:kamille:hardcover-hold:<user ID>`, for a week at most. All replicas share it. The changes stay in PostgreSQL. If Redis loses the key, pushes start again early, and each can again take up to five changes for gone.
 
 Confirm a private book, a reading session, an edit and a delete against a test account before allowing live writes.
 

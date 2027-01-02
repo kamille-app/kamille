@@ -201,9 +201,6 @@ fn shorten(value: &mut Value) {
 
 /// The lists that the product returns without an order, or in that of a random id.
 fn sort(body: &mut Value) {
-    if let Some(views) = body.get_mut("viewOptions").and_then(Value::as_array_mut) {
-        views.sort_by_key(|view| view["viewKey"].as_str().unwrap().to_owned());
-    }
     // The places in this map are those of random ids.
     if let Some(open) = body.pointer_mut("/counts/openByProject")
         && let Some(counts) = open.as_object()

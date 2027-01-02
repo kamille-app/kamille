@@ -4,6 +4,9 @@ pub(super) mod account;
 pub(super) mod connection;
 pub(super) mod interactive;
 pub(super) mod library;
+mod renewal;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod tokens;
 
 // imports
 pub(super) mod imports;

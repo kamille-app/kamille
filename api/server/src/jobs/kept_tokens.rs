@@ -19,7 +19,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use tokio::task::JoinHandle;
+use tokio::{sync::Notify, task::JoinHandle};
 
 /// What goes wrong in the first job of a situation, while it saves the new tokens.
 #[derive(Clone, Copy, PartialEq)]
@@ -42,6 +42,14 @@ pub(super) enum Fault {
     Overtaken,
     /// The database refuses every save for three seconds, and the connection stays.
     Refusing,
+    /// The same for six seconds, which is longer than a request waits.
+    RefusingLonger,
+    /// The same for as long as the situation lasts.
+    Never,
+    /// As `RefusingLonger`, and the person connects again after the first job.
+    ReconnectedAfter,
+    /// The save takes a second, and the one who waits for the job is gone after half of it.
+    Closed,
     /// The stored access token has no `iv`, so no save could find what to replace.
     Nameless,
 }
@@ -95,7 +103,9 @@ struct Provider {
     /// Another process waits for the account, from the next new tokens on.
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
-    refusing: bool,
+    refusing: Option<&'static str>,
+    /// The save takes long, and nobody waits for the job, from the next new tokens on.
+    closes: bool,
     /// The person connects again, at the next new tokens.
     reconnects: bool,
     /// Which token that process finds.
@@ -106,6 +116,8 @@ struct World {
     provider: Arc<Mutex<Provider>>,
     /// The other process, for as long as it has the account.
     other: Arc<Mutex<Option<JoinHandle<()>>>>,
+    /// The one who waits for the job is gone.
+    closed: Arc<Notify>,
     owner: PgPool,
 }
 impl World {
@@ -139,19 +151,48 @@ impl World {
         // It has to be there before the job goes on.
         tokio::time::sleep(Duration::from_millis(500)).await;
     }
-    /// The database gives errors, as a function that fails does.
-    async fn refuse(&self) {
-        sqlx::raw_sql(
-            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '3 seconds' AS until;
+    /// The database gives errors for a while, as a function that fails does.
+    async fn refuse(&self, time: &str) {
+        self.before_save(&format!(
+            "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '{time}' AS until"
+        ), "IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;")
+        .await;
+    }
+    /// A save takes a second, and after half of it the job is dropped.
+    async fn close(&self) {
+        self.before_save("SELECT", "PERFORM pg_sleep(1);").await;
+        let closed = self.closed.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            closed.notify_one();
+        });
+    }
+    /// What the database does before it changes the tokens.
+    async fn before_save(&self, prepare: &str, act: &str) {
+        sqlx::raw_sql(&format!(
+            "{prepare};
              CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
-               IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;
-               RETURN NEW;
+               {act} RETURN NEW;
              END $$;
-             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()",
-        )
+             CREATE TRIGGER refuse BEFORE UPDATE ON integration_credentials FOR EACH ROW EXECUTE FUNCTION refuse()"
+        ))
         .execute(&self.owner)
         .await
         .unwrap();
+    }
+    /// The person connects again, which makes another connection.
+    async fn reconnect(&self) {
+        let name = "of the new connection";
+        sqlx::query("DROP FUNCTION refuse CASCADE")
+            .execute(&self.owner)
+            .await
+            .unwrap();
+        self.store(name, 6).await;
+        sqlx::query("UPDATE integration_credentials SET id=gen_random_uuid()")
+            .execute(&self.owner)
+            .await
+            .unwrap();
+        self.provider.lock().unwrap().newest = name.into();
     }
     async fn store(&self, name: &str, hours: i32) {
         let seal = |kind: &str| key().seal(&format!("{kind} {name}")).unwrap();
@@ -193,7 +234,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing, reconnects) = {
+    let (answer, busy, waiting, refusing, closes, reconnects) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -214,8 +255,10 @@ async fn token<S: Service>(
             name
         };
         let waiting = std::mem::take(&mut provider.waiting);
-        let refusing = std::mem::take(&mut provider.refusing);
-        (answer, provider.busy.take(), waiting, refusing, reconnects)
+        let refusing = provider.refusing.take();
+        let closes = std::mem::take(&mut provider.closes);
+        let busy = provider.busy.take();
+        (answer, busy, waiting, refusing, closes, reconnects)
     };
     if reconnects {
         world.store("of the new connection", 6).await;
@@ -224,8 +267,11 @@ async fn token<S: Service>(
             .await
             .unwrap();
     }
-    if refusing {
-        world.refuse().await;
+    if let Some(time) = refusing {
+        world.refuse(time).await;
+    }
+    if closes {
+        world.close().await;
     }
     if waiting {
         world.wait().await;
@@ -281,7 +327,13 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
         reconnects: situation.fault == Fault::Reconnected,
-        refusing: situation.fault == Fault::Refusing,
+        refusing: match situation.fault {
+            Fault::Refusing => Some("3 seconds"),
+            Fault::RefusingLonger | Fault::ReconnectedAfter => Some("6 seconds"),
+            Fault::Never => Some("1 day"),
+            _ => None,
+        },
+        closes: situation.fault == Fault::Closed,
         ..Provider::default()
     };
 }
@@ -320,9 +372,15 @@ async fn play<S: Service>(
         }
     };
     let mut meanwhile = Some(meanwhile);
+    let mut reconnects = true;
     let mut told = format!("# {}\n", all.name);
     for &now in all.steps {
-        let result = service.step(db, &world.owner, now);
+        let result = async {
+            tokio::select! {
+                result = service.step(db, &world.owner, now) => result,
+                () = world.closed.notified() => json!("nobody waits any more"),
+            }
+        };
         let result = match meanwhile.take() {
             Some(meanwhile) => {
                 let both = async { tokio::join!(result, meanwhile).0 };
@@ -336,6 +394,10 @@ async fn play<S: Service>(
             told += &format!("  asks {ask}\n");
         }
         told += &format!("  leaves {}\n", world.left::<S>().await);
+        if all.fault == Fault::ReconnectedAfter && reconnects {
+            world.reconnect().await;
+            reconnects = false;
+        }
         let other = world.other.lock().unwrap().take();
         if let Some(other) = other {
             other.await.unwrap();
@@ -364,6 +426,7 @@ pub(super) async fn compare<S: Service>() {
     let world = World {
         provider: Arc::default(),
         other: Arc::default(),
+        closed: Arc::default(),
         owner,
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();

@@ -61,7 +61,6 @@ mod social_reads;
 // health
 mod calendar_selection;
 mod health_reads;
-mod place_search;
 mod web_health;
 
 // fitness

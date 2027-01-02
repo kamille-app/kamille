@@ -7,7 +7,10 @@ use super::{
 use chrono::{Months, TimeDelta, Utc};
 use kamille_platform::{
     database::scalar,
-    jobs::tokens::{Ended, Saved, Saves},
+    jobs::{
+        ends::{Recorded, record},
+        tokens::{Ended, Saved, Saves},
+    },
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -65,7 +68,7 @@ async fn end(
     credential: Option<Uuid>,
     state: &str,
     report: Value,
-    ended: Ended,
+    ended: &Ended,
 ) -> Result<Value> {
     step(db, ended.run(), credential, state, report).await
 }
@@ -730,9 +733,20 @@ pub(super) async fn once(
         Err(_) => ("failed", None),
     };
     let report = json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":added+updated});
-    let answer = match end(db, credential, state, report, ended).await {
-        Err(Error::Replaced) => return replaced,
-        answer => answer?,
+    let end = record("github", || async {
+        match end(db, credential, state, report.clone(), &ended).await {
+            Ok(answer) => Ok(Some(answer)),
+            Err(Error::Replaced) => Ok(None),
+            Err(error) => Err(error),
+        }
+    })
+    .await;
+    let answer = match end {
+        Recorded::Done(answer) => answer,
+        // What follows the end is still to do. Whom to write to is lost with the answer.
+        Recorded::Perhaps => Value::Null,
+        Recorded::Over => return replaced,
+        Recorded::Lost => return Err(Error::Failed),
     };
     if let Some(to) = answer["to"].as_str() {
         let _ = crate::identity::notification_email(

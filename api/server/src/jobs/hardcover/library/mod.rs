@@ -81,6 +81,9 @@ impl<'a> Run<'a> {
         self.client.query(q, vars).await.map_err(|_| ())
     }
     async fn step(&self, op: &str, mut d: Value) -> Result<Value, ()> {
+        if matches!(op, "finish" | "error") {
+            self.client.saved().await;
+        }
         d["credential"] = self.grant["credential"].clone();
         d["run"] = self.grant["run"].clone();
         call(self.db, self.user, op, d).await?.ok_or(())
@@ -140,6 +143,11 @@ async fn enqueue(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
         .map_err(|_| ())?;
     Ok(())
 }
+/// While this key is there, no change here starts a sync of this person. Redis keeps it beside
+/// the queue, so every replica sees it. Without it only the protection is lost, never a change.
+fn hold(q: &Queue, user: &str) -> String {
+    format!("{}:hardcover-hold:{user}", q.keys().base())
+}
 #[derive(PartialEq)]
 enum Reason {
     Push,
@@ -161,6 +169,28 @@ async fn sync(
     };
     run.asked = reason == Reason::Asked;
     let result = run.execute(push).await;
+    // Every push would take a few more changes for gone, as long as the answers are wrong.
+    let mut redis = q.connection().connection();
+    let noted = if run.too_much_gone() {
+        // A week, for an account that has no scheduled sync any more.
+        redis::cmd("SET")
+            .arg(hold(q, user))
+            .arg(1)
+            .arg("EX")
+            .arg(7 * 86400)
+            .query_async::<()>(&mut redis)
+            .await
+    } else if reason == Reason::Scheduled && result.is_ok() {
+        redis::cmd("DEL")
+            .arg(hold(q, user))
+            .query_async(&mut redis)
+            .await
+    } else {
+        Ok(())
+    };
+    if noted.is_err() {
+        tracing::warn!("Hardcover push hold unavailable")
+    }
     if !push
         && run.changes[0][0] + run.changes[0][1] > 0
         && q.add("hardcover-covers", json!({"userId":user}))
@@ -182,6 +212,15 @@ async fn sync(
 pub(in crate::jobs) async fn push(db: &PgPool, q: &Queue, data: &Value) -> bullmq::Result<Value> {
     let failed = || bullmq::Error::Unrecoverable("Hardcover push failed".into());
     let user = text(&data["userId"]).ok_or_else(failed)?;
+    let held: bool = redis::cmd("EXISTS")
+        .arg(hold(q, user))
+        .query_async(&mut q.connection().connection())
+        .await
+        .map_err(|_| failed())?;
+    // The changes wait for the next scheduled sync.
+    if held {
+        return Ok(json!({"held":true}));
+    }
     let Some(grant) = call(db, user, "start", json!({"trigger":"push"}))
         .await
         .map_err(|_| failed())?
@@ -253,4 +292,4 @@ pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
 }
 
 #[cfg(all(test, feature = "queue-rehearsal"))]
-mod rehearsal;
+pub(super) mod rehearsal;

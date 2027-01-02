@@ -55,7 +55,7 @@ impl Job {
             Job::CalendarPoll => calendar::poll(db).await,
             Job::CalendarRequest => calendar::request(db).await.map(Value::from),
             Job::CalendarLink => calendar::connection::drain(db).await.map(Value::from),
-            Job::Weather => super::weather(db).await,
+            Job::Weather => kamille_health::finalize_weather(db).await.map_err(|_| ()),
             Job::WeatherStore => sky::store(db).await,
             Job::ErasePhone => super::erase_health(db).await,
         }
@@ -604,12 +604,15 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
         }
     }
     server.abort();
-    // Behind a transaction pooler the next statement may come to another connection. These
-    // jobs do not follow the setting yet. Turn this around as soon as they do.
+    // Behind a transaction pooler the next statement may come to another connection. Only the
+    // job of the weather follows the setting yet. Turn this around as soon as the others do.
     if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
-        let kept = "SELECT count(*) FROM pg_prepared_statements";
-        let kept = sqlx::raw_sql(kept).fetch_one(&worker).await.unwrap();
-        assert_ne!(kept.get::<i64, _>(0), 0, "nothing stays prepared any more");
+        let kept = sqlx::raw_sql("SELECT statement FROM pg_prepared_statements");
+        let kept = kept.fetch_all(&worker).await.unwrap();
+        let kept: Vec<String> = kept.iter().map(|row| row.get(0)).collect();
+        assert!(!kept.is_empty(), "nothing stays prepared any more");
+        let weather: Vec<_> = kept.iter().filter(|sql| sql.contains("weather")).collect();
+        assert!(weather.is_empty(), "these stay prepared: {weather:#?}");
     }
     assert!(
         differ.is_empty(),

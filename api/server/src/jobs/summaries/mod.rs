@@ -151,25 +151,14 @@ impl<'a> Recipient<'a> {
                 data["weather"]["lat"].as_i64(),
                 data["weather"]["lon"].as_i64(),
             )
-            && let Some(result) = crate::weather_provider::fetch(
-                lat as i32,
-                lon as i32,
-                self.today,
-                self.today,
-                false,
-                chrono::Utc::now().naive_utc(),
-            )
-            .await
-            && let Some(day) = result["days"].as_array().and_then(|a| a.first())
+            && let Some(day) =
+                kamille_health::forecast_for(lat as i32, lon as i32, self.today).await
         {
-            for (key, field) in [
-                ("low", "low"),
-                ("high", "high"),
-                ("precipitation", "mm"),
-                ("code", "code"),
-            ] {
-                data["weather"][key] = day[field].clone();
-            }
+            let weather = &mut data["weather"];
+            weather["low"] = json!(day.low);
+            weather["high"] = json!(day.high);
+            weather["precipitation"] = json!(day.mm);
+            weather["code"] = json!(day.code);
         }
         let (subject, html, plain) = render::message(self.meta, w, &data, &previous)?;
         let Some(claim) = self

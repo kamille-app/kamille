@@ -11,5 +11,18 @@ queue-rehearsal = ["kamille-platform/queue-rehearsal"]
 
 [dependencies]
 kamille-platform = { workspace = true }
+kamille-shared = { workspace = true }
 axum = { workspace = true }
+chrono = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 sqlx = { workspace = true }
+tokio = { workspace = true, features = ["rt", "time"] }
+tracing = { workspace = true }
+uuid = { workspace = true }
+
+[dev-dependencies]
+kamille-platform = { workspace = true, features = ["test-sessions"] }
+tokio = { workspace = true, features = ["macros", "net"] }
+tower = { workspace = true }
