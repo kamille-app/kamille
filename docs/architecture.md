@@ -79,7 +79,7 @@ until when, and so does one for `user_preferences`. The check fails when it is n
 and when one crate waits for two different things. So a new query in a file that has an exception
 usually shows, and the next part of a feature moves only after the last one is
 [sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
-left. The other rules have no exceptions. Music and health need none any more.
+left. The other rules have no exceptions. Music needs none any more.
 
 **What the check does not see**, so that whoever reviews a move reads it by hand:
 
@@ -530,7 +530,7 @@ files of the server and who takes something from them.
 | Watching | 5,029 | 2,087 | 9: books, imports, social, nutrition |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
 | Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,918 | 2,527 | 1: social, fitness |
+| Health | 2,370 | 2,465 | 1: social, fitness |
 | Fitness | 10,798 | 2,291 | 5: social, health, nutrition, identity |
 | Nutrition | 14,706 | 5,124 | 5: watching, fitness, productivity, identity |
 | Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |

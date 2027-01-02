@@ -147,36 +147,6 @@ async fn history(conn: &RedisConnectionOptions) -> Result<Value, ()> {
     }
 }
 
-async fn erase_health(db: &PgPool) -> Result<Value, ()> {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
-    let mut samples = 0_i64;
-    let mut connections = 0_i64;
-    let mut failed = false;
-    loop {
-        let done = if tokio::time::Instant::now() >= deadline {
-            false
-        } else if let Some((rows, erased, error)) = sqlx::query_as::<_, (i32, i32, bool)>(
-            "SELECT samples, connections, failed FROM public.kamille_worker_erase_health()",
-        )
-        .fetch_optional(db)
-        .await
-        .map_err(|_| ())?
-        {
-            samples += i64::from(rows);
-            connections += i64::from(erased);
-            failed |= error;
-            continue;
-        } else {
-            true
-        };
-        return if failed {
-            Err(())
-        } else {
-            Ok(json!({"samples":samples,"connections":connections,"done":done}))
-        };
-    }
-}
-
 async fn notifications(db: &PgPool) -> Result<Value, ()> {
     let deleted = prune(db, "notifications", i64::MAX, 1)
         .await
@@ -268,7 +238,7 @@ async fn execute(
         }
         // health
         "weather-finalize" => kamille_health::finalize_weather(db).await.map_err(|_| ()),
-        "apple-health-erasure" => erase_health(db).await,
+        "apple-health-erasure" => kamille_health::erase_phones(db).await.map_err(|_| ()),
         // nutrition
         "check-in-notify" => check_ins::run(db, q, plans).await,
         // productivity
