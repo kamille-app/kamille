@@ -19944,6 +19944,35 @@
     "status": 503
   },
   {
+    "meanwhile": "import-reader has books 82: failed, 5 min"
+  },
+  {
+    "meanwhile": "import-reader has books 83: failed, nothing known, 5 min"
+  },
+  {
+    "body": {
+      "error": "Media service unavailable"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "import-reader GET /api/reading/imports",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "import-reader GET /api/v1/books/imports/current",
+    "status": 503
+  },
+  {
     "meanwhile": "import-friend has books 84: running, 31 min"
   },
   {
@@ -20784,6 +20813,35 @@
       "content-type": "application/json"
     },
     "request": "import-reader GET /api/v1/watching/imports/c8200000-0000-4000-8000-000000000089/rows",
+    "status": 503
+  },
+  {
+    "meanwhile": "import-reader has films 82: failed, 5 min"
+  },
+  {
+    "meanwhile": "import-reader has films 83: failed, nothing known, 5 min"
+  },
+  {
+    "body": {
+      "error": "Media service unavailable"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "import-reader GET /api/watching/imports",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unavailable",
+        "message": "Temporarily unavailable."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "import-reader GET /api/v1/watching/imports/current",
     "status": 503
   },
   {

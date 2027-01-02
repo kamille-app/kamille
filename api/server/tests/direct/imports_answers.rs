@@ -1239,6 +1239,17 @@ async fn without_saving(run: &mut Run<'_>, reader: &Person<'_>, friend: &Person<
             run.only(reader, books, n, state, age).await;
             show(run, reader, books, n).await;
         }
+        // Of two with one moment it leaves the choice to the part that may save.
+        run.only(reader, books, 82, "failed", 5).await;
+        run.also(reader, books, 83, "failed, nothing known", 5)
+            .await;
+        run.get(reader, Way::Web, base(Way::Web, books)).await;
+        run.get(
+            reader,
+            Way::App,
+            &format!("{}/current", base(Way::App, books)),
+        )
+        .await;
         // Of somebody else. For books that is enough.
         run.only(friend, books, 84, "running", 31).await;
         run.only(reader, books, 86, "ready", 2).await;

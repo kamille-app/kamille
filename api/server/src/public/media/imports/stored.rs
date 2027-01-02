@@ -379,7 +379,7 @@ fn files_are_read_the_same() {
         while pair.0.is_some() && pair.0 == pair.1 {
             (line, pair) = (line + 1, (old.next(), new.next()));
         }
-        assert_eq!(pair.0, pair.1, "line {line} of stored.txt, see {}", file);
+        assert_eq!(pair.0, pair.1, "line {line} of stored.txt, see {file}");
         panic!("only the ends of the lines differ");
     }
 }
