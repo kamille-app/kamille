@@ -169,18 +169,7 @@ impl<'a> Part<'a> {
             });
         }
         let least = usize::from(create);
-        self.exercises(
-            (least, 1),
-            may,
-            |_| Ok(()),
-            |set| {
-                // A change does not round.
-                set.is("weightKg", may, "must have at most 2 decimals", |v| {
-                    let kg = v.as_f64().unwrap_or_default();
-                    create || decimal(kg).is_some_and(|s| s.parse() == Ok(kg))
-                })
-            },
-        )
+        self.exercises((least, 1), may, |_| Ok(()), |_| Ok(()))
     }
 
     fn routine(&self, create: bool) -> Found {
