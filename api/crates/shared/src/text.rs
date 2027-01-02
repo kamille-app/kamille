@@ -39,3 +39,33 @@ pub fn picture_id(url: &str) -> String {
     }
     format!("{:x}", Sha256::digest(url.as_bytes()))[..32].to_owned()
 }
+
+/// A number times ten for each of `digits`, rounded as JavaScript's `toFixed(digits)` does:
+/// 1.125 with 2 is 113.
+// toFixed rounds the exact binary value, unlike Math.round(n * scale).
+// Detect exact ties (not rounded products) before Rust's ties-to-even.
+pub fn fixed(n: f64, digits: u32) -> i64 {
+    let scale = 10_f64.powi(digits as i32);
+    let scaled = n * scale;
+    if (n * 2_f64.powi(digits as i32)).fract() == 0.5 {
+        scaled.round() as i64
+    } else {
+        (format!("{n:.precision$}", precision = digits as usize)
+            .parse::<f64>()
+            .unwrap()
+            * scale)
+            .round() as i64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_amounts_match_to_fixed() {
+        assert_eq!(fixed(1.005, 2), 100);
+        assert_eq!(fixed(1.125, 2), 113);
+        assert_eq!(fixed(0.625, 2), 63);
+    }
+}
