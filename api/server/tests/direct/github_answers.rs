@@ -1,6 +1,7 @@
 //! Every answer about activity on GitHub, whole, for an account with activity, one that
-//! is still being read, one whose connection ended, and one without any. The routes that
-//! connect are the same for every service. They are tested in `connections`.
+//! is still being read, one whose connection ended, one without any, and one with two
+//! repositories of one name. The routes that connect are the same for every service. They
+//! are tested in `connections`.
 use super::{
     Answers, Setup,
     productivity::{self, Day, Step, note, send},
@@ -159,5 +160,10 @@ async fn answers_stay_the_same() {
         let name = format!("The worker gets for {}", person.id);
         note(&mut answers, &name, json!(waits));
     }
+    // One of the two repositories with the same name is private, and the other is not.
+    let again = Person::sign_in(client, &setup.auth, "github-again", 5).await;
+    let read = |(way, path)| (way, Method::GET, path, None, Value::Null);
+    let pages = [READS[0], READS[4]].map(read).to_vec();
+    send(&mut answers, &[&again], &day, pages).await;
     answers.compare("github", include_str!("github_answers.json"));
 }
