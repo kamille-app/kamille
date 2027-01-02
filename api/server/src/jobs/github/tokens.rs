@@ -1,8 +1,12 @@
 //! Each way to renew the tokens of GitHub, when the database fails. See `kept_tokens.rs`. Only
 //! the one open run of an account renews them, so no other process can have newer ones.
 use super::*;
-use crate::jobs::kept_tokens::{Fault, SHORT, Service, Situation, compare, key};
+use crate::jobs::{
+    kept_tokens::{Fault, SHORT, Service, Situation, compare, key},
+    productivity::github_round,
+};
 use Step::{Later, Poll, Short, Sync};
+use bullmq::options::RedisConnectionOptions;
 use kamille_platform::database::line::Cut;
 
 #[derive(Clone, Copy, Debug)]
@@ -121,7 +125,7 @@ impl Service for App {
             Short => SHORT,
             Poll => {
                 // This never reaches a queue.
-                let counts = poll(db, &RedisConnectionOptions::default()).await;
+                let counts = github_round(db, &RedisConnectionOptions::default()).await;
                 return json!(counts.map_err(|()| "failed"));
             }
             Later => {

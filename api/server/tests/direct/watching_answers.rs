@@ -191,6 +191,10 @@ const NUMBERS: &[(Way, &str)] = &[
         Way::Web,
         "analytics/areas?area=watching&from=2023-12-31T00:00:00Z&to=2024-03-05T23:59:59Z&granularity=month&tz=UTC",
     ),
+    (
+        Way::Web,
+        "analytics/areas?area=watching&from=2024-01-09T00:00:00Z&to=2024-03-02T23:59:59Z&granularity=week&fill=data&tz=UTC",
+    ),
 ];
 const SHOWN: &[(Way, &str)] = &[
     (Way::App, "home/media"),
@@ -860,6 +864,7 @@ async fn answers_stay_the_same() {
     let all = [&owner, &friend, &empty];
     let in_the_app = [&owner, &friend];
     let on_the_website = [&web, &stranger];
+    let only_empty = [&empty];
 
     let mut answers = Answers::new(client, &in_the_app, newest.and_utc(), known(), prepare);
     for all_of_them in [SHELF, DIARY, NUMBERS, SHOWN] {
@@ -900,6 +905,13 @@ async fn answers_stay_the_same() {
     rows(&mut answers, &setup, &on_the_website).await;
     // What the owner had for friends is private now, or the other way round.
     shown(&mut answers, &[&friend]).await;
+
+    // A shelf with a title, of which nothing has been watched yet.
+    let waits = json!({"kind":"movie","tmdbId":870_008,"status":"watchlist"});
+    let add = vec![(Some(1), Method::POST, "titles", waits)];
+    answers.people = &only_empty;
+    answers.writes(&changes(Way::App, OWNER, add)).await;
+    reads(&mut answers, &[&empty], SHOWN).await;
 
     // The addresses of pictures, with sizes that are old, expired or not there.
     for (days, age) in [
