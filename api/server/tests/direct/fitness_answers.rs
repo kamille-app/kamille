@@ -18,13 +18,14 @@ use std::{
 };
 
 /// An id of the fixture, or one that only this person uses.
-fn id(kind: &str, number: u32) -> String {
+pub fn id(kind: &str, number: u32) -> String {
     let start = match kind {
         "WORKOUT" => "a7a10000".into(),
         "EXERCISE" => "e7a10000".into(),
         "ROUTINE" => "b7a10000".into(),
         "FILE" => "f7a10000".into(),
         "STRAVA" => "57a10000".into(),
+        "LIVE" => "17a10000".into(),
         "KEY" => "c7a10000".into(),
         own => format!("d7a1000{own}"),
     };
@@ -33,17 +34,17 @@ fn id(kind: &str, number: u32) -> String {
 
 /// All of them, which an answer shows as they are. The database makes up every other.
 pub static IDS: LazyLock<String> = LazyLock::new(|| {
-    let kinds = ["WORKOUT", "EXERCISE", "ROUTINE", "FILE", "STRAVA"];
+    let kinds = ["WORKOUT", "EXERCISE", "ROUTINE", "FILE", "STRAVA", "LIVE"];
     let own = ["1", "2", "3", "4", "5", "6"];
     let all = kinds.into_iter().chain(own);
-    let all = all.flat_map(|kind| (0..520).map(move |number| id(kind, number)));
+    let all = all.flat_map(|kind| (0..700).map(move |number| id(kind, number)));
     all.collect::<Vec<_>>().join(" ")
 });
 
 /// Put the id for a name such as `WORKOUT7`. `OWN7` is another one for each person.
-fn fill(person: usize, text: &str) -> String {
+pub fn fill(person: usize, text: &str) -> String {
     static NAME: LazyLock<Regex> =
-        LazyLock::new(|| Regex::new(r"(WORKOUT|EXERCISE|ROUTINE|OWN)(\d+)").unwrap());
+        LazyLock::new(|| Regex::new(r"(WORKOUT|EXERCISE|ROUTINE|LIVE|OWN)(\d+)").unwrap());
     let own = person.to_string();
     let put = |found: &Captures| {
         let kind = if &found[1] == "OWN" { &own } else { &found[1] };

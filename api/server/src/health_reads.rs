@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -35,51 +34,11 @@ fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
-// Leave provider seeding and sync error presentation with Bun. The restricted
-// view exposes neither the stored error nor any provider identifiers or keys.
-async fn connection(pool: &PgPool, user: &str, _native: bool) -> Result<Option<Value>, ApiError> {
-    if _native {
-        let whoop = connections::connections(pool, user, &["whoop"])
-            .await
-            .map_err(ApiError::mobile)?;
-        return whoop
-            .first()
-            .map(|w| Some(w.brief()))
-            .ok_or(ApiError::Mobile);
-    }
-    let Some(whoop) = connections::provider(pool, "whoop")
+async fn connection(pool: &PgPool, user: &str) -> Result<Value, ApiError> {
+    let whoop = connections::connections(pool, user, &["whoop"])
         .await
-        .map_err(ApiError::mobile)?
-    else {
-        return Ok(None);
-    };
-    let row = sqlx::query_as::<_, (Option<String>, Option<NaiveDateTime>, bool)>(
-        "SELECT status, last_synced_at, needs_bun FROM public.kamille_api_mobile_whoop
-          WHERE user_id = $1",
-    )
-    .bind(user)
-    .persistent(*crate::database::PREPARE)
-    .fetch_optional(pool)
-    .await
-    .map_err(ApiError::mobile)?;
-    let (status, synced, false) = row.unwrap_or_default() else {
-        return Ok(None);
-    };
-    let (name, enabled) = (whoop.display_name, whoop.enabled);
-    let (state, last_sync, error) = match (enabled, status.as_deref()) {
-        (false, _) => ("unavailable", None, None),
-        (_, Some("connected")) => ("connected", synced, None),
-        (_, Some("error")) => (
-            "needs_reconnect",
-            synced,
-            Some(format!("{name} needs to be reconnected.")),
-        ),
-        _ => ("not_connected", None, None),
-    };
-    Ok(Some(json!({
-        "service":"whoop", "name":name, "state":state, "lastSyncedAt": last_sync.map(iso),
-        "error":error, "manageUrl":format!("{}/dashboard/integrations#whoop", app_origin())
-    })))
+        .map_err(ApiError::mobile)?;
+    whoop.first().map(|w| w.brief()).ok_or(ApiError::Mobile)
 }
 
 fn encode(date: NaiveDate) -> String {
@@ -96,7 +55,6 @@ fn decode(raw: &str) -> Option<NaiveDate> {
 }
 
 async fn list(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -118,24 +76,15 @@ async fn list(
     let Some(limit) = limit.filter(|_| issues.is_empty()) else {
         return Ok(invalid(issues));
     };
-    let Some(connection) = connection(&pool, &user.id, native.is_some()).await? else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    let connection = connection(&pool, &user.id).await?;
     let mut rows = cycles(&pool, &user.id, before, None, limit as i64 + 1).await?;
     let next = (rows.len() > limit).then(|| encode(rows[limit - 1].local_date));
     rows.truncate(limit);
-    let Some(items) = rows
-        .iter()
-        .map(|row| row.present(false, native.is_some()))
-        .collect::<Option<Vec<_>>>()
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    let items: Vec<_> = rows.iter().map(|row| row.present(false)).collect();
     Ok(Json(json!({"connection":connection,"items":items,"nextCursor":next})).into_response())
 }
 
 async fn detail(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -147,17 +96,9 @@ async fn detail(
             json!({"path":"date","message":"date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31"}),
         ]));
     };
-    let Some(connection) = connection(&pool, &user.id, native.is_some()).await? else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    let connection = connection(&pool, &user.id).await?;
     let rows = cycles(&pool, &user.id, None, Some(date), 1).await?;
-    let day = match rows.first() {
-        None => Value::Null,
-        Some(row) => match row.present(true, native.is_some()) {
-            Some(day) => day,
-            None => return Ok(StatusCode::NO_CONTENT.into_response()),
-        },
-    };
+    let day = rows.first().map(|row| row.present(true));
     Ok(Json(json!({"connection":connection,"day":day})).into_response())
 }
 
@@ -269,14 +210,12 @@ fn events(stored: &Value) -> impl Iterator<Item = (&str, &Value)> {
         .filter_map(|item| Some((text(&item["start"])?, item)))
 }
 
-fn utc(stamp: &str, native: bool) -> Option<String> {
+/// A time, or a day without one, which begins at midnight.
+fn utc(stamp: &str) -> Option<String> {
     DateTime::parse_from_rfc3339(stamp)
         .ok()
         .map(|t| iso(t.naive_utc()))
         .or_else(|| {
-            if !native {
-                return None;
-            }
             let date = stamp.parse::<NaiveDate>().ok()?.and_hms_opt(0, 0, 0)?;
             Some(iso(date))
         })
@@ -284,26 +223,17 @@ fn utc(stamp: &str, native: bool) -> Option<String> {
 
 /// Whether the app lists this workout: only one that says when it began.
 pub(crate) fn listed(workout: &Value) -> bool {
-    text(&workout["start"]).is_some_and(|start| utc(start, true).is_some())
+    text(&workout["start"]).is_some_and(|start| utc(start).is_some())
 }
 
-// Older provider payloads may have timestamps accepted only by JS Date.
-// Let Bun interpret those. Never forward raw provider JSON.
-fn timeline(stored: &Value, workouts: bool, native: bool) -> Option<Vec<Value>> {
-    let utc = |stamp: &str| utc(stamp, native);
+/// Leave out what does not say when it began. Never forward raw provider JSON.
+fn timeline(stored: &Value, workouts: bool) -> Vec<Value> {
     let mut items = vec![];
     for (start, item) in events(stored) {
         let Some(start) = utc(start) else {
-            if native {
-                continue;
-            }
-            return None;
+            continue;
         };
-        let end = match text(&item["end"]) {
-            Some(end) if native => utc(end),
-            Some(end) => Some(utc(end)?),
-            None => None,
-        };
+        let end = text(&item["end"]).and_then(utc);
         let mut event = json!({"startedAt":start, "endedAt":end});
         if workouts {
             event["sport"] = json!(text(&item["sportName"]).unwrap_or("workout"));
@@ -320,11 +250,11 @@ fn timeline(stored: &Value, workouts: bool, native: bool) -> Option<Vec<Value>> 
         items.push(event);
     }
     items.sort_by(|a, b| a["startedAt"].as_str().cmp(&b["startedAt"].as_str()));
-    Some(items)
+    items
 }
 
 impl Cycle {
-    fn present(&self, detail: bool, native: bool) -> Option<Value> {
+    fn present(&self, detail: bool) -> Value {
         let mut day = json!({
             "date":self.local_date, "isInProgress":self.end_time.is_none(),
             "recoveryPercent":self.recovery_score, "recoveryState":self.recovery_state.as_deref().map(state),
@@ -335,7 +265,7 @@ impl Cycle {
             "inBedSeconds":self.in_bed_milli.map(seconds), "strain":self.strain,
             "strainState":state(&self.strain_state), "stepCount":self.step_count.filter(|n| *n >= 0),
             "burnedKcal":self.kilojoule.map(|n| round(n / 4.184)).filter(|n| *n >= 0.0),
-            "napCount":events(&self.naps).count(), "workouts":timeline(&self.workouts, true,native)?,
+            "napCount":events(&self.naps).count(), "workouts":timeline(&self.workouts, true),
         });
         if detail {
             day["startedAt"] = json!(iso(self.start_time));
@@ -349,9 +279,9 @@ impl Cycle {
                 "efficiencyPercent":self.efficiency.map(tenth), "consistencyPercent":self.consistency.map(tenth),
                 "disturbanceCount":self.disturbance_count, "breathsPerMinute":self.respiratory_rate.map(tenth),
             })));
-            day["naps"] = Value::Array(timeline(&self.naps, false, native)?);
+            day["naps"] = Value::Array(timeline(&self.naps, false));
         }
-        Some(day)
+        day
     }
 }
 
@@ -437,7 +367,6 @@ impl Bucket {
 }
 
 async fn statistics(
-    native: Option<Extension<crate::exercise_reads::NativeFitness>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -446,9 +375,7 @@ async fn statistics(
         Ok(range) => range,
         Err(response) => return Ok(response),
     };
-    let Some(connection) = connection(&pool, &user.id, native.is_some()).await? else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+    let connection = connection(&pool, &user.id).await?;
     // The chart uses the sum of recorded sleep stages, not the day card's
     // in-bed duration. Zero recorded time contributes no sleep observation.
     let rows = sqlx::query_as::<_, Recovery>(
@@ -526,16 +453,19 @@ mod tests {
         let rows = json!([
             {"start":"2026-12-01T09:00:00Z","id":"hidden","strain":"9.126"},
             {"start":"2026-12-01T10:00:00+02:00","sportName":"running"},
-            null, {"start":""},
+            null, {"start":""}, {"start":"soon"},
         ]);
         assert_eq!(
-            timeline(&rows, true, false).unwrap(),
+            timeline(&rows, true),
             vec![
                 json!({"startedAt":"2026-12-01T08:00:00.000Z","endedAt":null,"sport":"running","strain":null}),
                 json!({"startedAt":"2026-12-01T09:00:00.000Z","endedAt":null,"sport":"workout","strain":9.13}),
             ]
         );
-        assert!(timeline(&json!([{"start":"2026-12-01"}]), false, false).is_none());
+        assert_eq!(
+            timeline(&json!([{"start":"2026-12-01","end":"later"}]), false),
+            vec![json!({"startedAt":"2026-12-01T00:00:00.000Z","endedAt":null})]
+        );
     }
 
     #[test]
