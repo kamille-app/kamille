@@ -1,5 +1,7 @@
 /// <reference types="bun" />
 import { expect, test } from "bun:test";
+import reader from "./reader.json";
+import retired from "./retired.json";
 
 function generate() {
   const script = import.meta.path.replace(/\.test\.ts$/, ".ts");
@@ -217,15 +219,53 @@ test("grants only schema usage and the exact writer signatures", () => {
   expect(sql).not.toMatch(/\b(?:REVOKE|ALTER ROLE|PASSWORD)\b/i);
 });
 
+const name = (signature: string) => signature.slice(7, signature.indexOf("("));
+const isRetired = (signature: string) =>
+  retired.functions.includes(name(signature));
+
+test("the API does not name what is retired, and its rights stay", async () => {
+  const sql = generate();
+  for (const old of retired.functions)
+    expect(sql).toContain(`('public.${old}(`);
+  const seen: Record<string, string[]> = reader;
+  const views = Object.entries(retired.columns);
+  for (const [view, columns] of views)
+    expect(seen[view]).toEqual(expect.arrayContaining(columns));
+  // A view of which nothing is left has no reader. Of another one, no file that reads it
+  // names the column.
+  const gone = views.filter(([view, columns]) =>
+    seen[view].every((column) => columns.includes(column))
+  );
+  const names = [...retired.functions, ...gone.map(([view]) => view)];
+  const found: string[] = [];
+  let files = 0;
+  for (const file of new Bun.Glob("{server,crates}/**/*.rs").scanSync(
+    import.meta.dir
+  )) {
+    files++;
+    const text = await Bun.file(`${import.meta.dir}/${file}`).text();
+    const words = new Set(text.match(/\w+/g));
+    for (const old of names) if (words.has(old)) found.push(`${file} ${old}`);
+    for (const [view, columns] of views)
+      if (words.has(view))
+        for (const column of columns)
+          if (words.has(column)) found.push(`${file} ${view}.${column}`);
+  }
+  expect(found).toEqual([]);
+  expect(files).toBeGreaterThan(300);
+});
+
 test("readiness requires every granted writer with its declared return type", async () => {
   const sql = generate();
   const ready = await Bun.file(
     new URL("./server/src/writer_db.rs", import.meta.url)
   ).text();
-  const writers = [
+  const granted = [
     ...sql.matchAll(/GRANT EXECUTE ON FUNCTION (.+) TO kamille_api_writer;/g),
   ];
-  expect(writers).toHaveLength(197);
+  expect(granted).toHaveLength(197);
+  const writers = granted.filter(([, signature]) => !isRetired(signature));
+  expect(writers).toHaveLength(169);
   // Direct-only functions can be absent from an older private deployment.
   const normalized = ready.replaceAll(
     /to_regprocedure\(('([^']+)')\)/g,

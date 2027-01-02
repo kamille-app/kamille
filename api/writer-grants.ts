@@ -1,6 +1,7 @@
 /** Print SQL for the schema owner. Never connect or provision a login here. */
 // Only the definer functions are callable by the writer. The invoker
 // helpers must be installed too, but retain owner-only EXECUTE.
+// What retired.json names stays here until a migration drops it. The API does not need it.
 const writers = {
   "public.kamille_api_operation(uuid, jsonb)": "boolean",
   "public.kamille_api_operation_result(uuid)": "jsonb",

@@ -13,8 +13,8 @@ The API runs the scheduler, Redis consumers and database work queues.
 
 - [server](server) is the `kamille-api` package: the router, the workers and
   the features that have not moved to their crate yet.
-- [crates](crates) has one crate for each feature. So far only
-  [music](crates/music) has its code there, and the others are empty.
+- [crates](crates) has one crate for each feature. [music](crates/music) has all of
+  its code there, and the others get theirs part by part.
 - [crates/shared](crates/shared) holds pure types and helpers that every
   feature uses, such as IDs, cursors, text and dates.
 - [crates/platform](crates/platform) holds the plumbing that needs a framework
