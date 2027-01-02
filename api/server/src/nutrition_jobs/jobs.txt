@@ -406,3 +406,7 @@ plan-none has none
 plan-heights has none
 plan-nowhere has none
 plan-zero has none
+plan-early has one for <today +0>
+  {"adherence_logged_days":0,"adherence_weigh_in_days":2,"new_expenditure_kcal":2392.0,"previous_expenditure_kcal":2392.0,"previous_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"program_id":"d1670000-0000-4000-8000-000000000011","proposed_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"scheduled_for":"<today +0>","status":"pending","trend_weight_kg":66.55,"user_id":"plan-early"}
+plan-small has one for <today +0>
+  {"adherence_logged_days":0,"adherence_weigh_in_days":1,"new_expenditure_kcal":552.0,"previous_expenditure_kcal":552.0,"previous_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"program_id":"d1670000-0000-4000-8000-000000000012","proposed_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"scheduled_for":"<today +0>","status":"pending","trend_weight_kg":5.0,"user_id":"plan-small"}

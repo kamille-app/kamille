@@ -121,7 +121,7 @@ pub(crate) async fn for_program(
         .map_err(failed)?;
     let reference = trend_series(weights.clone())
         .last_key_value()
-        .map_or(70., |(_, kg)| *kg);
+        .map_or(super::WITHOUT_WEIGHT, |(_, kg)| *kg);
     let result = estimate(&p, day, open, day, weights, food).ok_or_else(invalid)?;
     targets(
         result.current.expenditure_kcal,
@@ -153,7 +153,7 @@ impl Proposal<'_> {
         } else {
             targets(
                 current.expenditure_kcal,
-                self.reference.unwrap_or(70.),
+                self.reference.unwrap_or(super::WITHOUT_WEIGHT),
                 self.sex,
                 self.goal,
                 self.program,

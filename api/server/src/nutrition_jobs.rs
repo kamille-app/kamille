@@ -537,6 +537,8 @@ async fn check_ins(owner: &PgPool) -> Vec<String> {
         "plan-heights",
         "plan-nowhere",
         "plan-zero",
+        "plan-early",
+        "plan-small",
     ] {
         let first = plans.refresh(user, today).await;
         let again = plans.refresh(user, today).await;
