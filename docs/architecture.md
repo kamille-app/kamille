@@ -800,8 +800,9 @@ than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each on
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **The stored answers of one area, or one job of the queue rehearsal:**
-  `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`, and
+- **The stored answers of one area, the tests with stand-ins for outside services, or one job
+  of the queue rehearsal:** `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`,
+  `bash api/parity/ci.sh --connections NAME` for `tests/connections/NAME.rs`, and
   `bash scripts/queue-maintenance.sh NAME` for the line `jobs_of NAME`. The other HTTP tests
   can't run alone yet.
 
