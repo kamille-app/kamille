@@ -9855,6 +9855,170 @@
   },
   {
     "body": {
+      "area": "watching",
+      "hasData": true,
+      "kpis": {
+        "avg_rating": 3.67,
+        "episodes_watched": 3,
+        "films_watched": 2,
+        "hours_watched": 4.4,
+        "rewatches": 0
+      },
+      "series": [
+        {
+          "ts": "2024-02-05 00:00:00",
+          "values": {
+            "episodes": 3,
+            "films": 0,
+            "hours": 0.92
+          }
+        },
+        {
+          "ts": "2024-02-12 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-19 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-26 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 2,
+            "hours": 3.43
+          }
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-owner GET /api/analytics/areas?area=watching&from=2024-01-09T00:00:00Z&to=2024-03-02T23:59:59Z&granularity=week&fill=data&tz=UTC",
+    "status": 200
+  },
+  {
+    "body": {
+      "area": "watching",
+      "hasData": true,
+      "kpis": {
+        "avg_rating": null,
+        "episodes_watched": 1,
+        "films_watched": 0,
+        "hours_watched": 0.5,
+        "rewatches": 0
+      },
+      "series": [
+        {
+          "ts": "2024-02-26 00:00:00",
+          "values": {
+            "episodes": 1,
+            "films": 0,
+            "hours": 0.5
+          }
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-friend GET /api/analytics/areas?area=watching&from=2024-01-09T00:00:00Z&to=2024-03-02T23:59:59Z&granularity=week&fill=data&tz=UTC",
+    "status": 200
+  },
+  {
+    "body": {
+      "area": "watching",
+      "hasData": false,
+      "kpis": {
+        "avg_rating": null,
+        "episodes_watched": 0,
+        "films_watched": 0,
+        "hours_watched": 0.0,
+        "rewatches": 0
+      },
+      "series": [
+        {
+          "ts": "2024-01-08 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-01-15 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-01-22 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-01-29 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-05 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-12 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-19 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        },
+        {
+          "ts": "2024-02-26 00:00:00",
+          "values": {
+            "episodes": 0,
+            "films": 0,
+            "hours": 0.0
+          }
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-empty GET /api/analytics/areas?area=watching&from=2024-01-09T00:00:00Z&to=2024-03-02T23:59:59Z&granularity=week&fill=data&tz=UTC",
+    "status": 200
+  },
+  {
+    "body": {
       "watching": {
         "films": [
           {
@@ -26793,6 +26957,97 @@
       "content-type": "application/json"
     },
     "request": "watch-friend GET /api/v1/posts/watch-episodes:fe100000-0000-4000-8000-000000000028:2023-12-31/comments (for everybody)",
+    "status": 200
+  },
+  {
+    "body": {
+      "backdropId": null,
+      "backdropUrl": null,
+      "cast": [],
+      "countries": [],
+      "diary": [],
+      "directors": [],
+      "entry": {
+        "addedAt": "<now>",
+        "isFavorite": false,
+        "lastWatchedOn": null,
+        "nextEpisode": null,
+        "progress": null,
+        "rating": null,
+        "seasonRatingCount": 0,
+        "status": "watchlist",
+        "topPickPosition": null,
+        "upcomingEpisode": null,
+        "version": 1,
+        "visibility": "private",
+        "watchCount": 0,
+        "watchedEpisodeCount": 0
+      },
+      "genres": [],
+      "id": "fa000000-0000-4000-8000-000000000008",
+      "imdbId": null,
+      "kind": "movie",
+      "largePosterUrl": "https://pictures.example.test/t/p/w780/gorse.jpg",
+      "originalLanguage": "de",
+      "originalTitle": null,
+      "overview": "Nobody has it.",
+      "posterId": "gorse.jpg",
+      "posterUrl": "https://pictures.example.test/t/p/w342/gorse.jpg",
+      "releaseDate": "2008-08-08",
+      "runtimeMinutes": 88,
+      "seasons": [],
+      "showStatus": null,
+      "title": "Gorse Harbour",
+      "tmdbId": 870008,
+      "year": 2008
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-empty POST /api/v1/watching/titles {\"kind\":\"movie\",\"status\":\"watchlist\",\"tmdbId\":870008} (key 1)",
+    "status": 201
+  },
+  {
+    "body": {
+      "watching": {
+        "films": [],
+        "shows": []
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-empty GET /api/v1/home/media",
+    "status": 200
+  },
+  {
+    "body": {
+      "watching": {
+        "films": [],
+        "shows": []
+      }
+    },
+    "headers": {
+      "content-type": "application/json;charset=utf-8"
+    },
+    "request": "watch-empty GET /api/dashboard/media",
+    "status": 200
+  },
+  {
+    "body": {
+      "moviesAndTv": {
+        "defaultVisibility": "private",
+        "titleCounts": {
+          "friends": 0,
+          "private": 1,
+          "public": 0
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-empty GET /api/v1/settings",
     "status": 200
   },
   {

@@ -1,11 +1,13 @@
 //! Local provider and queue. Only exercised by the disposable PostgreSQL test.
 use super::*;
+use crate::jobs::{productivity, schedules};
 use axum::{
     Json, Router,
     extract::State,
     http::{HeaderMap, StatusCode},
     routing::{get, post},
 };
+use bullmq::options::RedisConnectionOptions;
 use chrono::Utc;
 use std::{
     env,
@@ -129,27 +131,28 @@ async fn serve(graph: Router, last: u32) -> (App, tokio::task::JoinHandle<()>) {
     (app, server)
 }
 
+/// One sync, and the next one in the queue, as the server does it.
+async fn execute(db: &PgPool, q: &bullmq::Queue, user: Option<&str>, app: &App) -> Option<Value> {
+    let (stats, next) = sync::once(db, user, app, sync::RUN).await.unwrap()?;
+    productivity::github_next(q, next).await.unwrap();
+    Some(stats)
+}
+
 #[tokio::test]
 #[ignore = "only with isolated local database and Redis"]
 async fn github_round_trip() {
     let db = database().await;
     let q = queue("github-rehearsal").await;
     let (app, server) = serve(Router::new().route("/graphql", post(graph)), 50).await;
-    let first = sync::execute(&db, &q, None, &app).await.unwrap().unwrap();
+    let first = execute(&db, &q, None, &app).await.unwrap();
     assert_eq!(first["complete"], false);
     assert!(first["retryAt"].is_string());
     // Keep the first delayed job available to the TypeScript interop check.
     let next = queue("github-long").await;
-    let partial = sync::execute(&db, &next, Some("gh"), &app)
-        .await
-        .unwrap()
-        .unwrap();
+    let partial = execute(&db, &next, Some("gh"), &app).await.unwrap();
     assert_eq!(partial["complete"], false);
     assert_eq!(partial["requests"], 40);
-    let last = sync::execute(&db, &next, Some("gh"), &app)
-        .await
-        .unwrap()
-        .unwrap();
+    let last = execute(&db, &next, Some("gh"), &app).await.unwrap();
     assert_eq!(last["complete"], true);
     server.abort();
     q.close().await;
@@ -234,10 +237,7 @@ async fn github_round_trip_of_two_pages() {
         .with_state(history.clone());
     let (app, server) = serve(routes, 6).await;
     let poll = async || {
-        let out = sync::execute(&db, &q, Some("gh-history"), &app)
-            .await
-            .unwrap()
-            .unwrap();
+        let out = execute(&db, &q, Some("gh-history"), &app).await.unwrap();
         let count = |key: &str| out[key].as_u64().unwrap();
         (out["complete"] == true, count("inserted"), count("updated"))
     };

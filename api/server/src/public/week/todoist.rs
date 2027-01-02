@@ -2,9 +2,9 @@
 //! necessarily have a corresponding completion in the local task log.
 pub(in crate::public) mod client;
 mod fill;
+pub(super) use fill::start as fill;
 mod stats;
-use super::{Contract, Repeat};
-use crate::{ApiError, User, database::PREPARE, pagination::param};
+use crate::{ApiError, database::PREPARE};
 use axum::{
     Json,
     http::StatusCode,
@@ -12,6 +12,7 @@ use axum::{
 };
 use chrono::{Days, NaiveDate};
 use client::{Error, Token};
+use kamille_platform::contract::{Contract, Repeat};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use stats::items;
@@ -106,8 +107,7 @@ pub(in crate::public) fn goal_error(error: Error) -> Response {
     (status, Json(body)).into_response()
 }
 
-fn task_view(current: NaiveDate, prefs: &Value, stats: &Value) -> Value {
-    let settings = &prefs["weeklyGoals"];
+fn task_view(current: NaiveDate, settings: &Value, stats: &Value) -> Value {
     let paused = items(&settings["pausedWeeks"]);
     let mut log = BTreeMap::new();
     let mut started = false;
@@ -172,74 +172,75 @@ fn task_view(current: NaiveDate, prefs: &Value, stats: &Value) -> Value {
         "target":now["target"],"count":now["count"],"weeks":weeks,"streak":streak})
 }
 
-pub(super) async fn linked(
+/// A new weekly target for tasks is saved in Todoist, where the goal is. What is left of the
+/// change turns the goal on here. The token is for reading the goal afterwards.
+pub(super) async fn save_target(
+    writer: &PgPool,
+    user: &str,
+    change: &mut Option<Value>,
+) -> Result<Option<Token>, Response> {
+    let Some(data) = change
+        .as_ref()
+        .filter(|data| data["goal"] == "tasks" && data.get("target").is_some())
+    else {
+        return Ok(None);
+    };
+    if !data.as_object().is_some_and(|o| o.len() == 2)
+        || !matches!(data["target"].as_u64(), Some(1..=10000))
+    {
+        let invalid = ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request data");
+        return Err(invalid.into_response());
+    }
+    let answer = async {
+        let mut token = Token::load(writer, user, None).await?;
+        token
+            .command(
+                writer,
+                user,
+                "update_goals",
+                json!({"weekly_goal":data["target"]}),
+                Uuid::new_v4(),
+            )
+            .await?;
+        Ok(token)
+    }
+    .await;
+    let token = answer.map_err(goal_error)?;
+    *change = Some(json!({"goal":"tasks","on":true}));
+    Ok(Some(token))
+}
+
+/// The weekly goal for tasks of somebody with Todoist.
+pub(super) struct Goal {
+    pub answer: Value,
+    /// What is saved, if weeks before it are missing. `fill` reads them.
+    pub missing: Option<Value>,
+}
+
+/// `settings` are the person's weekly goals, and `current` is the Monday of this week.
+pub(super) async fn goal(
     reader: &PgPool,
     writer: &PgPool,
-    user: &User,
-    params: &[(String, String)],
-    mut change: Option<Value>,
-) -> Result<Response, ApiError> {
-    let mut updated = None;
-    if let Some(data) = &change
-        && data["goal"] == "tasks"
-        && data.get("target").is_some()
-    {
-        if !data.as_object().is_some_and(|o| o.len() == 2)
-            || !matches!(data["target"].as_u64(), Some(1..=10000))
-        {
-            return Err(super::invalid());
-        }
-        let answer = async {
-            let mut token = Token::load(writer, &user.id, None).await?;
-            token
-                .command(
-                    writer,
-                    &user.id,
-                    "update_goals",
-                    json!({"weekly_goal":data["target"]}),
-                    Uuid::new_v4(),
-                )
-                .await?;
-            Ok(token)
-        }
-        .await;
-        match answer {
-            Ok(token) => updated = Some(token),
-            Err(e) => return Ok(goal_error(e)),
-        }
-        change = Some(json!({"goal":"tasks","on":true}));
-    }
-    let mut result = super::local(reader, writer, user, params, change).await?;
-    let prefs=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('timezone',preferences->'timezone','weeklyGoals',preferences->'weeklyGoals') FROM public.user_preferences WHERE user_id=$1")
-        .bind(&user.id).persistent(*PREPARE).fetch_optional(reader).await.map_err(|e|ApiError::database(e,"Failed to load weekly goals"))?.unwrap_or(Value::Null);
-    let current = result["week"]
-        .as_str()
-        .and_then(|s| s.parse::<NaiveDate>().ok())
-        .ok_or_else(super::unavailable)?;
-    let (mut stats, failure) =
-        read(reader, writer, &user.id, updated, Duration::from_secs(3)).await?;
+    user: &str,
+    token: Option<Token>,
+    settings: &Value,
+    current: NaiveDate,
+) -> Result<Goal, ApiError> {
+    let (mut stats, failure) = read(reader, writer, user, token, Duration::from_secs(3)).await?;
     if stats.is_object() && !stats["weekLog"].is_object() {
         stats["weekLog"] = stats::merge(&Value::Null, &stats);
     }
-    let mut tasks = task_view(current, &prefs, &stats);
-    tasks["notice"] = match failure {
+    let mut answer = task_view(current, settings, &stats);
+    answer["notice"] = match failure {
         Some(Error::Reconnect) => json!("Reconnect Todoist to see your latest tasks."),
         _ if stats.is_null() => json!("Couldn't reach Todoist just now."),
         Some(_) => json!("Couldn't reach Todoist just now. Showing what Kamille read last."),
         None => Value::Null,
     };
-    let mut filling = false;
-    if stats["weekLog"]["filled"] != true && !items(&stats["weekLog"]["weeks"]).is_empty() {
-        let zone = crate::viewer_zone(
-            reader,
-            param(params, "timeZone"),
-            prefs["timezone"].as_str(),
-        )
-        .await
-        .map_err(|e| ApiError::database(e, "Failed to load time zone"))?;
-        filling = fill::start(reader.clone(), writer.clone(), user.id.clone(), zone, stats);
-    }
-    tasks["filling"] = json!(filling);
-    result["goals"]["tasks"] = tasks;
-    Ok(Json(result).into_response())
+    let missing =
+        stats["weekLog"]["filled"] != true && !items(&stats["weekLog"]["weeks"]).is_empty();
+    Ok(Goal {
+        answer,
+        missing: missing.then_some(stats),
+    })
 }

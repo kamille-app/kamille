@@ -75,7 +75,7 @@ impl Pump {
         Self::new("github-sync", 500, move || {
             let db = db.clone();
             let q = q.clone();
-            async move { super::github::manual(&db, &q).await }
+            async move { super::productivity::github_by_hand(&db, &q).await }
         })
     }
     pub(super) fn github_grants(db: PgPool) -> Self {

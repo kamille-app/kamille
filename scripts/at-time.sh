@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Run one stored test as if it were another time, to see whether what it stores depends on
 # the date or the hour.
-# Usage: scripts/at-time.sh answers|jobs NAME ['YYYY-MM-DD HH:MM:SS' in UTC]...
-#   answers NAME  api/server/tests/direct/NAME_answers.rs
-#   jobs NAME     the line `jobs_of NAME` in scripts/queue-maintenance.sh
+# Usage: scripts/at-time.sh answers|connections|jobs NAME ['YYYY-MM-DD HH:MM:SS' in UTC]...
+#   answers NAME      api/server/tests/direct/NAME_answers.rs
+#   connections NAME  the tests in api/server/tests/connections/NAME.rs
+#   jobs NAME         the line `jobs_of NAME` in scripts/queue-maintenance.sh
 # Without a time it tries those below. It always begins with a run at the time of the machine,
 # which also builds everything. TIMES_AT_ONCE says how many run beside each other, or 2.
 #
@@ -34,7 +35,7 @@ times=(
 usage() { sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p;}' scripts/at-time.sh >&2; exit 2; }
 run() {
   case $kind in
-    answers) api/parity/ci.sh --answers "$name" ;;
+    answers | connections) api/parity/ci.sh "--$kind" "$name" ;;
     jobs) scripts/queue-maintenance.sh "$name" ;;
   esac
 }
@@ -88,7 +89,7 @@ WRAPPER
   exit 0
 fi
 
-[[ $# -ge 2 && $1 =~ ^(answers|jobs)$ ]] || usage
+[[ $# -ge 2 && $1 =~ ^(answers|connections|jobs)$ ]] || usage
 kind=$1 name=$2
 shift 2
 (($# == 0)) || times=("$@")

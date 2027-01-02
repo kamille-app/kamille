@@ -279,49 +279,31 @@ struct Watches {
 
 async fn watching(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
-    let rows = sqlx::query_as::<_, (NaiveDate, String, Option<i32>, Option<i16>, bool)>(
-        "SELECT l.watched_on, e.kind, t.runtime_minutes, l.rating, l.rewatch
-         FROM watch_logs l
-         JOIN watch_entries e ON e.id=l.entry_id AND e.user_id=l.user_id
-         JOIN screen_titles t ON t.id=e.title_id
-         WHERE l.user_id=$1 AND l.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND l.watched_on BETWEEN $2 AND $3
-         UNION ALL
-         SELECT p.watched_on, 'episode', ep.runtime_minutes, NULL, false
-         FROM watch_episode_plays p
-         JOIN watch_entries e ON e.id=p.entry_id AND e.user_id=p.user_id
-         JOIN screen_episodes ep ON ep.id=p.episode_id
-         WHERE p.user_id=$1 AND p.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND p.watched_on BETWEEN $2 AND $3",
-    )
-    .bind(owner)
-    .bind(range.start())
-    .bind(range.to)
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await?;
-
+    let rows = kamille_watching::watches(pool, owner, range.start(), range.to).await?;
     let has_data = !rows.is_empty();
     let mut buckets = BTreeMap::<_, Watches>::new();
     let mut total = Watches::default();
     let mut stars = Mean::default();
     let mut rewatches = 0;
-    for (date, kind, minutes, rating, rewatch) in rows {
-        stars.add(rating.map(|n| f64::from(n) / 2.0));
+    for row in rows {
+        stars.add(row.rating.map(|n| f64::from(n) / 2.0));
         // A show log affects hasData and ratings, but never starts the series.
-        if kind == "tv" {
+        if row.kind == "tv" {
             continue;
         }
-        if kind == "movie" && rewatch {
+        if row.kind == "movie" && row.rewatch {
             rewatches += 1;
         }
-        for b in [&mut total, buckets.entry(range.align(date)).or_default()] {
-            if kind == "movie" {
+        for b in [
+            &mut total,
+            buckets.entry(range.align(row.date)).or_default(),
+        ] {
+            if row.kind == "movie" {
                 b.films += 1;
             } else {
                 b.episodes += 1;
             }
-            b.hours += f64::from(minutes.unwrap_or_default()) / 60.0;
+            b.hours += f64::from(row.minutes.unwrap_or_default()) / 60.0;
         }
     }
     let series = chart.series(buckets, |b| {
