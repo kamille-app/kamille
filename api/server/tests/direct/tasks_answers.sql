@@ -1,5 +1,6 @@
 -- Accounts for tasks_answers.rs: one with many lists, a friend of it with a few tasks of
--- their own, and ten that never opened the tasks. No other test uses or changes them,
+-- their own, one whose rows are alike, and ten that never opened the tasks. No other test
+-- uses or changes them,
 -- and none of them has Todoist (that is in todoist_answers.sql).
 -- Every row has its own distance to the newest task, so that an answer shows which row
 -- it came from. Completions have fixed times, because statistics count them by day.
@@ -8,7 +9,7 @@
 SET timezone='UTC';
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT id,'Name of '||id,id,id||'@example.test',true,now(),now()
-FROM (SELECT unnest(ARRAY['tasks-full','tasks-other','tasks-none']) UNION ALL SELECT 'tasks-new-'||generate_series(1,9)) people(id);
+FROM (SELECT unnest(ARRAY['tasks-full','tasks-other','tasks-alike','tasks-none']) UNION ALL SELECT 'tasks-new-'||generate_series(1,9)) people(id);
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
 SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
 FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.id LIKE 'tasks-%';
@@ -20,7 +21,7 @@ SELECT zone,(now() AT TIME ZONE zone)::date AS today,
        date_trunc('milliseconds',now() AT TIME ZONE 'UTC')-interval '1 day' AS newest
 FROM (SELECT CASE WHEN extract(hour FROM now())<10 THEN 'Etc/GMT+12' ELSE 'Etc/GMT-14' END AS zone) z;
 INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
-SELECT id,jsonb_build_object('timezone',zone),now(),now() FROM clock,unnest(ARRAY['tasks-full','tasks-other']) id;
+SELECT id,jsonb_build_object('timezone',zone),now(),now() FROM clock,unnest(ARRAY['tasks-full','tasks-other','tasks-alike']) id;
 -- A time so many minutes before the newest task.
 CREATE FUNCTION pg_temp.ago(minutes int) RETURNS timestamp LANGUAGE sql AS 'SELECT newest-minutes*interval ''1 minute'' FROM clock';
 CREATE FUNCTION pg_temp.ref(kind text,n int) RETURNS uuid LANGUAGE sql IMMUTABLE AS
@@ -156,6 +157,26 @@ FROM (VALUES
  (8,'tasks-full','label:unknown','priority',NULL,NULL,false,NULL,NULL),
  (1,'tasks-other','upcoming','priority',NULL,NULL,false,NULL,NULL)
 ) v(n,owner,key,grouped,sorted,direction,completed,priority,label);
-INSERT INTO public.task_changes(user_id,revision) VALUES ('tasks-full',41),('tasks-other',7)
+-- Rows that differ in nothing but their id and their name. They are written in the order that
+-- a list does not have, so that one without a last key shows it. Of the due dates only the
+-- day is known, and not how somebody wrote it.
+INSERT INTO public.task_projects(id,user_id,name,color,view_style,child_order,default_order,is_inbox,created_at,updated_at)
+VALUES (pg_temp.ref('71',51),'tasks-alike','Inbox','charcoal','list',0,0,true,pg_temp.ago(2600),pg_temp.ago(2600));
+INSERT INTO public.task_filters(id,user_id,name,query,color,item_order,created_at,updated_at)
+SELECT pg_temp.ref('75',n),'tasks-alike','Same','today',CASE n WHEN 51 THEN 'red' ELSE 'blue' END,0,pg_temp.ago(2600),pg_temp.ago(2600)
+FROM unnest(ARRAY[52,51]) WITH ORDINALITY f(n,place) ORDER BY place;
+INSERT INTO public.tasks(id,user_id,project_id,content,due_date,child_order,checked,completed_at,created_at,updated_at)
+SELECT pg_temp.ref('73',n),'tasks-alike',pg_temp.ref('71',51),'Alike '||n,today+due,0,done IS NOT NULL,done::timestamp,pg_temp.ago(2600),pg_temp.ago(2600)
+FROM clock,(VALUES (1,53,0,NULL),(2,52,0,NULL),(3,51,0,NULL),(4,56,-1,NULL),(5,55,-1,NULL),(6,54,-1,NULL),
+ (7,57,NULL::int,'2026-03-04 08:00:00'),(8,58,NULL,'2026-03-04 08:00:00'),(9,59,NULL,'2026-03-04 08:00:00')) t(place,n,due,done) ORDER BY place;
+INSERT INTO public.task_completions(id,user_id,task_id,content,completed_at,closed,source,created_at)
+SELECT pg_temp.ref('76',n+20),'tasks-alike',pg_temp.ref('73',n),'Alike '||n,'2026-03-04 08:00:00',true,'app',pg_temp.ago(2600)
+FROM unnest(ARRAY[58,59,57]) WITH ORDINALITY c(n,place) ORDER BY place;
+INSERT INTO public.task_view_options(user_id,view_key,show_completed,created_at,updated_at)
+SELECT 'tasks-alike',key,false,pg_temp.ago(2600),pg_temp.ago(2600)
+FROM unnest(ARRAY['upcoming','today','inbox']) WITH ORDINALITY v(key,place) ORDER BY place;
+-- With this the database reads the few rows in the order they were written, and not by an index.
+ANALYZE public.task_view_options;
+INSERT INTO public.task_changes(user_id,revision) VALUES ('tasks-full',41),('tasks-other',7),('tasks-alike',1)
 ON CONFLICT (user_id) DO UPDATE SET revision=excluded.revision;
 DROP TABLE clock;

@@ -1026,6 +1026,15 @@ token at once, so one failed save can cost the person the connection. `save` rep
   start several saves at once, and never hold a transaction or a connection while you wait for
   `save` or `close`.
 
+**Record the end of a run with `record`** from
+[jobs/ends.rs](../api/crates/platform/src/jobs/ends.rs). If a single try fails because the
+database is busy, people see the sync as running, and no other can begin for 15 minutes. `record`
+repeats it like a save of tokens, for 66 seconds at most, and comes after `close`. So a job with
+both needs more than two minutes between its time limit and the end of its lease. The sync of
+[GitHub](../api/server/src/jobs/github/sync.rs) uses it, and the others still try once. A try
+can find the run over because an earlier one has recorded it. `Perhaps` says so, and then the
+job does what comes after the end.
+
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job
 cannot do without is required there. Read the SQL for each field:
