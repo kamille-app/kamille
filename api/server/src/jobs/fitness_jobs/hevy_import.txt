@@ -600,13 +600,29 @@ HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 5>","kind":"length","name":"Hips","unit":"cm","value":90.0}
   + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 6>","kind":"length","name":"Waist","unit":"cm","value":80.0}
   + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 7>","status":"waiting","user_id":"me"}
-HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
   {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
   {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
   {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
   {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
   {"request":"GET api.hevyapp.com/v1/body_measurements/2026-03-01","token":"first"}
   {"body":{"chest_cm":101.0,"date":"2026-03-02","waist":80.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"chest_cm":101.0,"date":"2026-03-03","hips":90.0,"waist":80.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-04","weight_kg":70.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"request":"GET api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"waist":80.46,"weight_kg":70.0},"request":"PUT api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"date":"2026-03-05","neck_cm":37.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":5,"finished_at":"<now>","id":"<new 8>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":5,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":1,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[{"failed":5,"kind":"measurement"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
   - integration_credentials {"id":"#c1"}
-  + integration_credentials {"access_token":"first","account_id":"#a1","created_at":"<start -20 d>","id":"<new 8>","kind":"api_key","updated_at":"<start -1 d>"}
-  + integration_sync_runs {"account_id":"#a1","created_at":"<now>","error":"Connection changed","finished_at":"<now>","id":"<new 9>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + integration_credentials {"access_token":"first","account_id":"#a1","created_at":"<start -20 d>","id":"<new 9>","kind":"api_key","updated_at":"<start -1 d>"}
+  + integration_sync_runs {"account_id":"#a1","created_at":"<now>","error":"Connection changed","finished_at":"<now>","id":"<new 10>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}

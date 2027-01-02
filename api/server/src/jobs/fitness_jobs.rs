@@ -407,15 +407,14 @@ async fn ticket(owner: &PgPool, provider: &str, text: &str) {
 struct Stage {
     owner: PgPool,
     worker: PgPool,
-    /// Every queue that may get a job, so that the stored text does not depend on which one.
-    queues: Vec<Arc<Queue>>,
+    queue: Arc<Queue>,
     running: Shared,
     /// The requests that were not for the stand-in.
     outside: Arc<Mutex<Vec<String>>>,
 }
 impl Stage {
     async fn run(&self, job: Job) -> Value {
-        let (db, queue) = (&self.worker, &self.queues[0]);
+        let (db, queue) = (&self.worker, &self.queue);
         let pictures = Pictures(self.running.clone());
         let word = |result: Result<Value, ()>| result.unwrap_or(json!("failed"));
         match job {
@@ -439,7 +438,7 @@ impl Stage {
                 }
             }
             Job::Dispatch => {
-                let pump = effects::Pump::dispatch(db.clone(), queue.clone(), queue.clone());
+                let pump = effects::Pump::dispatch(db.clone(), queue.clone());
                 // Each batch has four of them, so the first look that finds nothing ends it.
                 let due = "SELECT count(*) FROM kamille_api_fitness_effects j JOIN hevy_workout_exports h USING(activity_id)
                     WHERE j.action='hevy' AND j.status<>'done' AND h.status='pending'";
@@ -559,16 +558,14 @@ impl Stage {
                 same = 1;
             }
             let mut waiting = vec![];
-            for queue in &self.queues {
-                for job in queue.get_jobs(&[], 0, -1, true).await.unwrap() {
-                    let options = job.opts();
-                    waiting.push(json!({"name":job.name(),"data":job.data(),
-                        "delay":format!("{} ms", job.delay()),"attempts":options.attempts,
-                        "backoff":options.backoff,"once":options.deduplication,
-                        "keep":[options.remove_on_complete,options.remove_on_fail]}));
-                }
-                queue.obliterate(true, 1000).await.unwrap();
+            for job in self.queue.get_jobs(&[], 0, -1, true).await.unwrap() {
+                let options = job.opts();
+                waiting.push(json!({"name":job.name(),"data":job.data(),
+                    "delay":format!("{} ms", job.delay()),"attempts":options.attempts,
+                    "backoff":options.backoff,"once":options.deduplication,
+                    "keep":[options.remove_on_complete,options.remove_on_fail]}));
             }
+            self.queue.obliterate(true, 1000).await.unwrap();
             names.sort(&mut waiting);
             for job in &mut waiting {
                 names.replace(job);
@@ -681,10 +678,11 @@ async fn compare(files: &[File]) {
     let owner = connect("JOBS_OWNER_URL").await;
     let worker = connect("JOBS_WORKER_URL").await;
     let redis = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
-    let mut queues = vec![];
-    for name in ["kamille", schedules::MAINTENANCE] {
-        queues.push(Arc::new(schedules::connect(name, &redis).await.unwrap()));
-    }
+    let queue = Arc::new(
+        schedules::connect(schedules::PRIMARY, &redis)
+            .await
+            .unwrap(),
+    );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     outside::stand_in_at(listener.local_addr().unwrap());
     let outside = consumers::trap().await;
@@ -695,7 +693,7 @@ async fn compare(files: &[File]) {
     let stage = Stage {
         owner,
         worker,
-        queues,
+        queue,
         running,
         outside,
     };
@@ -721,9 +719,7 @@ async fn compare(files: &[File]) {
             ));
         }
     }
-    for queue in &stage.queues {
-        queue.close().await;
-    }
+    stage.queue.close().await;
     server.abort();
     assert!(
         different.is_empty(),
