@@ -201,3 +201,19 @@ Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
 Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks graphql with Bearer access 1
   leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
+# an import finds books: the database refuses the save for longer than a request waits
+Find: {"Ok":[987]}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Find: {"Ok":[987]}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+# an import keeps books: the database refuses the save for longer than a request waits
+Keep: {"Ok":[]}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+Keep: {"Ok":[]}
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}

@@ -33,7 +33,6 @@ const NOT_YET: &[&str] = &[
     "server/src/jobs/github.rs",
     "server/src/jobs/github/sync.rs",
     "server/src/jobs/hardcover.rs",
-    "server/src/jobs/hardcover/imports.rs",
     "server/src/jobs/hardcover/interactive.rs",
     "server/src/jobs/hardcover/library/mod.rs",
     "server/src/jobs/hardcover/library/pull.rs",

@@ -12,7 +12,7 @@ if [[ $# -gt 1 || ( -n $only && -z $(grep -E "(^| )jobs_of $only " "$0") ) ]]; t
 fi
 # These jobs wait the longest. The first part has the others and the rest of this script, which
 # compiles more. What is not named here is in the first part.
-second=' spotify books watching watching_loop watching_without_key whoop calendar hevy strava_sync productivity reading_imports film_imports '
+second=' spotify books watching watching_loop watching_without_key whoop calendar hevy strava_sync productivity reading_imports reading_imports_without_key film_imports film_imports_without_key '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
@@ -233,12 +233,13 @@ jobs_of watching_loop watching_jobs watching_loop loop TMDB_API_READ_ACCESS_TOKE
 jobs_of watching_without_key watching_jobs watching_without_key 'without a key'
 
 # imports
-# These jobs do not follow the setting yet, so the second run is one without a key of Kamille
-# for Hardcover and TMDB.
+# Usage: import_jobs reading|film [SETTING]. Without the setting Kamille has no key of its own.
 import_jobs() (
- [[ $DATABASE_PREPARED_STATEMENTS == off ]] || export HARDCOVER_CATALOG_TOKEN=catalogue TMDB_API_READ_ACCESS_TOKEN=films
+ # The jobs for films do not follow the setting yet, so the second run would be the first again.
+ [[ $1 == reading || $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ [[ $# == 1 ]] || export "$2"
  redis_port=${JOBS_PORTS% *} password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
- folder=$dir/$1_imports_$DATABASE_PREPARED_STATEMENTS
+ folder=$dir/imports_$redis_port
  mkdir "$folder"
  printf 'requirepass %s\n' "$password" > "$folder/redis.conf"
  redis-server "$folder/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$folder" --save '' --appendonly no > "$folder/log" 2>&1 &
@@ -252,8 +253,10 @@ import_jobs() (
   scripts/fixture-test.sh kamille-api "$1_imports_ask_and_leave_the_same" --features queue-rehearsal --lib
  finished
 )
-jobs_of reading_imports import_jobs reading
-jobs_of film_imports import_jobs film
+jobs_of reading_imports import_jobs reading HARDCOVER_CATALOG_TOKEN=catalogue
+jobs_of reading_imports_without_key import_jobs reading
+jobs_of film_imports import_jobs film TMDB_API_READ_ACCESS_TOKEN=films
+jobs_of film_imports_without_key import_jobs film
 
 # social
 

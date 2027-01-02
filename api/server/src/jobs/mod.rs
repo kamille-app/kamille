@@ -33,9 +33,9 @@ mod tmdb;
 pub use tmdb::interactive as screen_catalogue;
 
 // imports
-mod expired_imports;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod import_jobs;
+mod imports;
 
 // social
 mod social;
@@ -513,7 +513,7 @@ pub async fn launch(
 
                     // imports
                     "goodreads-match" | "goodreads-import" => {
-                        Some(hardcover::imports::run(&db, &queue, &push, send_push, &job).await)
+                        Some(imports::books(&db, &queue, &push, send_push, &job).await)
                     }
                     "letterboxd-match" | "letterboxd-import" => {
                         Some(tmdb::letterboxd::run(&db, &queue, &push, send_push, &job).await)
@@ -561,7 +561,7 @@ pub async fn launch(
                     // The imports that ended come first. If that fails, the job has failed, and the
                     // catalogue waits for the next night.
                     "tmdb-catalog-refresh" => {
-                        match expired_imports::run(&db, &push, send_push).await {
+                        match imports::end_expired(&db, &push, send_push).await {
                             Ok(()) => tmdb::daily::run(&db).await,
                             Err(()) => Err(()),
                         }
