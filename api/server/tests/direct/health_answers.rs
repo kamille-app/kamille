@@ -1098,6 +1098,7 @@ impl<'a> Run<'a> {
         let site = "/api/integrations/apple-health";
         let app = "/api/v1/apple-health";
         let health = "/api/v1/health";
+        let check_ins = "/api/v1/fitness/body-check-ins";
         for (who, method, url) in [
             ("token", Method::GET, site.to_owned()),
             ("token", Method::DELETE, site.to_owned()),
@@ -1110,6 +1111,8 @@ impl<'a> Run<'a> {
             ("cookie", Method::GET, format!("{health}/days")),
             ("cookie", Method::GET, format!("{health}/days/2025-02-17")),
             ("cookie", Method::GET, format!("{health}/statistics")),
+            ("cookie", Method::GET, check_ins.to_owned()),
+            ("cookie", Method::GET, format!("{check_ins}/one")),
         ] {
             let name = format!("{who} {method} {url}");
             let request = person.client.request(method, format!("{URL}{url}"));
@@ -1302,6 +1305,13 @@ fn outside(asked: &Asked) -> Value {
     json!({"request":"outside asked","body":asked})
 }
 
+/// The last sync of WHOOP failed for this reason, or went well.
+async fn whoop_failed(auth: &PgPool, person: &Person<'_>, reason: Option<&str>) {
+    let fail = sqlx::query("SELECT health_test.whoop_failed($1,$2)");
+    let fail = fail.bind(person.id).bind(reason);
+    fail.execute(auth).await.unwrap();
+}
+
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn answers_stay_the_same() {
@@ -1376,13 +1386,10 @@ async fn answers_stay_the_same() {
     // The page shows the days that it has, if any, and says what the app says.
     let (stranger, empty) = (everybody[1], everybody[2]);
     for reason in ["HTTP 503", "HTTP 401", "unknown"] {
-        let fail = sqlx::query("SELECT health_test.whoop_failed($1,$2)");
-        let fail = fail.bind(stranger.id).bind(reason);
-        fail.execute(auth).await.unwrap();
+        whoop_failed(auth, stranger, Some(reason)).await;
         run.whoop(stranger, reason).await;
     }
-    let well = sqlx::query("SELECT health_test.whoop_failed($1,NULL)");
-    well.bind(stranger.id).execute(auth).await.unwrap();
+    whoop_failed(auth, stranger, None).await;
     let without_days = "SELECT health_test.whoop_without_days($1)";
     let connect = sqlx::query(without_days).bind(true);
     connect.execute(auth).await.unwrap();
@@ -1489,6 +1496,9 @@ async fn answers_stay_the_same() {
     let request = full[0].send(Way::Web, Method::POST, "training-week", press);
     let name = "health-full POST /api/training-week without saving";
     run.answers.add(name.into(), request).await;
+    whoop_failed(auth, stranger, Some("HTTP 503")).await;
+    run.whoop(stranger, "HTTP 503, without saving").await;
+    whoop_failed(auth, stranger, None).await;
     drop(paused);
     sqlx::query("SELECT social_test.workers_elsewhere()")
         .execute(auth)

@@ -1,8 +1,7 @@
 //! Mobile Whoop data is visible only to the owner. A day is the one the person
 //! woke up on. It shows the last cycle that has a value, whereas Recovery
 //! statistics include every cycle.
-use std::collections::BTreeMap;
-
+use crate::core::whoop::{text, utc};
 use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
@@ -10,34 +9,35 @@ use axum::{
     routing::get,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use chrono::{DateTime, NaiveDate, NaiveDateTime, SecondsFormat};
+use chrono::{NaiveDate, NaiveDateTime};
+use kamille_platform::{
+    connections,
+    contract::{Contract, Repeat},
+    database::{Error, record},
+    input::stats_range,
+    reply::{ApiError, invalid},
+};
+use kamille_shared::{auth::User, dates::iso, pagination::param, text::js_trim};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
+use std::collections::BTreeMap;
 
-pub(crate) use kamille_platform::origin::app_origin;
-
-use crate::{
-    ApiError, User, js_trim,
-    pagination::{invalid, param},
-    stats_range,
-};
-use kamille_platform::connections;
-
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/health/days", get(list))
         .route("/api/v1/health/days/{date}", get(detail))
         .route("/api/v1/health/statistics", get(statistics))
 }
 
-fn iso(time: NaiveDateTime) -> String {
-    time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
+/// A repeat is always safe: these routes only read.
+fn failure(error: impl Into<Error>) -> ApiError {
+    ApiError::mobile(error).repeat(Repeat::Safe)
 }
 
 async fn connection(pool: &PgPool, user: &str) -> Result<Value, ApiError> {
     let whoop = connections::connections(pool, user, &["whoop"])
         .await
-        .map_err(ApiError::mobile)?;
+        .map_err(failure)?;
     whoop.first().map(|w| w.brief()).ok_or(ApiError::Mobile)
 }
 
@@ -141,7 +141,7 @@ async fn cycles(
     date: Option<NaiveDate>,
     limit: i64,
 ) -> Result<Vec<Cycle>, ApiError> {
-    sqlx::query_as(
+    record(
         "SELECT DISTINCT ON (local_date) local_date, start_time, end_time, strain_state,
                 strain::float8, kilojoule::float8, avg_hr, max_hr, step_count, sleep_state,
                 sleep_start, sleep_end, performance::float8, consistency::float8, efficiency::float8,
@@ -159,10 +159,9 @@ async fn cycles(
     .bind(before)
     .bind(date)
     .bind(limit)
-    .persistent(*crate::database::PREPARE)
     .fetch_all(pool)
     .await
-    .map_err(ApiError::mobile)
+    .map_err(failure)
 }
 
 // Math.round resolves negative halves toward positive infinity.
@@ -198,32 +197,12 @@ fn state(value: &str) -> String {
     }
 }
 
-fn text(value: &Value) -> Option<&str> {
-    value.as_str().filter(|v| !v.is_empty())
-}
-
 fn events(stored: &Value) -> impl Iterator<Item = (&str, &Value)> {
     stored
         .as_array()
         .into_iter()
         .flatten()
         .filter_map(|item| Some((text(&item["start"])?, item)))
-}
-
-/// A time, or a day without one, which begins at midnight.
-fn utc(stamp: &str) -> Option<String> {
-    DateTime::parse_from_rfc3339(stamp)
-        .ok()
-        .map(|t| iso(t.naive_utc()))
-        .or_else(|| {
-            let date = stamp.parse::<NaiveDate>().ok()?.and_hms_opt(0, 0, 0)?;
-            Some(iso(date))
-        })
-}
-
-/// Whether the app lists this workout: only one that says when it began.
-pub(crate) fn listed(workout: &Value) -> bool {
-    text(&workout["start"]).is_some_and(|start| utc(start).is_some())
 }
 
 /// Leave out what does not say when it began. Never forward raw provider JSON.
@@ -373,12 +352,12 @@ async fn statistics(
 ) -> Result<Response, ApiError> {
     let range = match stats_range(&pool, &user.id, &params).await {
         Ok(range) => range,
-        Err(response) => return Ok(response),
+        Err(response) => return Ok(Contract::App.repeat(response, Repeat::Safe)),
     };
     let connection = connection(&pool, &user.id).await?;
     // The chart uses the sum of recorded sleep stages, not the day card's
     // in-bed duration. Zero recorded time contributes no sleep observation.
-    let rows = sqlx::query_as::<_, Recovery>(
+    let rows = record::<Recovery>(
         "SELECT local_date, recovery_score, hrv_rmssd::float8, resting_hr, strain::float8, step_count,
                 nullif(coalesce(light_milli, 0)::bigint + coalesce(slow_wave_milli, 0)
                      + coalesce(rem_milli, 0), 0) AS asleep_ms
@@ -388,10 +367,9 @@ async fn statistics(
     .bind(&user.id)
     .bind(range.start())
     .bind(range.to)
-    .persistent(*crate::database::PREPARE)
     .fetch_all(&pool)
     .await
-    .map_err(ApiError::mobile)?;
+    .map_err(failure)?;
     let mut totals = Bucket::default();
     let mut buckets = BTreeMap::<_, Bucket>::new();
     for row in rows {
