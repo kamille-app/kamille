@@ -13,6 +13,7 @@ use axum::{
     routing::{delete, get, patch, post},
 };
 use kamille_platform::zones;
+use kamille_shared::text::fixed;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -125,7 +126,7 @@ pub(super) fn decimal(value: f64) -> Option<String> {
     if !value.is_finite() || !(0.0..100000.0).contains(&value) {
         return None;
     }
-    let cents = super::nutrition_routes::fixed(value, 2);
+    let cents = fixed(value, 2);
     (cents < 10_000_000).then(|| format!("{}.{:02}", cents / 100, cents % 100))
 }
 

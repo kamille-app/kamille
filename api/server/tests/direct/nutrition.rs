@@ -120,16 +120,19 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
         400,
     )
     .await;
-    let sharing = check(
-        write(Method::PUT, "recipes/sharing")
-            .json(&json!({"defaultVisibility":"private","domain":"watching"})),
-        200,
-    )
-    .await
-    .json::<Value>()
-    .await
-    .unwrap();
-    assert_eq!(sharing["sharing"]["defaultVisibility"], "private");
+    // The same request again is saved again, not refused as a repeat.
+    for _ in 0..2 {
+        let sharing = check(
+            write(Method::PUT, "recipes/sharing")
+                .json(&json!({"defaultVisibility":"private","domain":"watching"})),
+            200,
+        )
+        .await
+        .json::<Value>()
+        .await
+        .unwrap();
+        assert_eq!(sharing["sharing"]["defaultVisibility"], "private");
+    }
 
     let goal = |body: Value| write(Method::PUT, "nutrition/fluid-goal").json(&body);
     check(goal(json!({"data":{"goalMl":1200}})), 400).await;
