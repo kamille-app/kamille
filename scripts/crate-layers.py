@@ -180,21 +180,6 @@ NOBODYS = {
     "user_preferences": "a function of kamille_platform::preferences, or of ::zones for the time "
     "zone and the day. Add one there if none fits",
 }
-# The first move was made before an exception had to say uses and until. Its reasons end with
-# when, which is enough for what these files named then. How often is not counted. While one of
-# them is left, health may also name user_preferences. Remove this with them.
-FIRST_MOVE = {
-    f"api/crates/health/src/inbound/{file}": names.split()
-    for file, names in {
-        "forecast.rs": "reqwest",
-        "places.rs": "reqwest",
-        "saved.rs": "sqlx",
-        "app/weather.rs": "begin scalar sqlx",
-        "jobs/weather.rs": "command record",
-        "web/weather.rs": "begin record scalar sqlx zones",
-    }.items()
-}
-FIRST_REASON = re.compile(r"when (the weather is sorted)\.$")
 # The tests that have a database may prepare the rows of another feature.
 WITH_DATABASE = {"database", "rehearsal"}
 LOCAL = "crate|super"
@@ -285,9 +270,7 @@ def mentions(folder, name):
 
 def until(entry):
     """Return what has to be done before an exception can go, if it says that."""
-    first = entry.get("to") in FIRST_MOVE.get(entry.get("from"), ()) and "uses" not in entry
-    first = first and FIRST_REASON.search(entry.get("reason", ""))
-    return entry.get("until", "").strip() or (first and first[1]) or None
+    return entry.get("until", "").strip() or None
 
 
 def exceptions(folder):
@@ -464,8 +447,6 @@ def check(root):
 
     for table, instead in NOBODYS.items():
         for name in users.pop(f"public.{table}", ()):
-            if any("until" not in entry and until(entry) for entry in exceptions(crates[name][0])):
-                continue  # The weather reads it, see FIRST_MOVE.
             found[name, f"public.{table}"] = f"no feature names it. Use {instead}"
     shared = {used: those for used, those in users.items() if len(those) > 1}
     for used, those in shared.items():
@@ -495,7 +476,7 @@ def check(root):
                 errors.append(f"Exception {pair[0]} -> {pair[1]} needs a reason")
             if pair in allowed or pair not in found:
                 errors.append(f"Exception {pair[0]} -> {pair[1]} is no longer needed. Remove it")
-            elif passes and ("until" in entry or not until(entry)):
+            elif passes:
                 if pair[0] == crate:
                     now = mentions(path.parent, table)
                 else:
@@ -551,7 +532,6 @@ def self_test():
         '[dependencies]\nkamille-shared = {}\nsqlx = "0.8"\n',
         "api/crates/music/Cargo.toml": '[package]\nname = "kamille-music"\n'
         '[dependencies]\nkamille-platform = {}\naxum = "0.8"\n',
-        "api/crates/health/Cargo.toml": '[package]\nname = "kamille-health"\n',
         "api/crates/imports/Cargo.toml": '[package]\nname = "kamille-imports"\n',
         "api/crates/social/Cargo.toml": '[package]\nname = "kamille-social"\n'
         '[dependencies]\nkamille-music = {}\n',
@@ -755,12 +735,6 @@ def self_test():
     ]
     wishes, music_exceptions = f"{layer}/outbound/wishes.rs", "api/crates/music/layers.toml"
     reads_them = 'const SQL: &str = "SELECT a FROM user_preferences";'
-    health = "api/crates/health/src/inbound/calendar.rs"
-    weather, prefs_of_health = "api/crates/health/src/inbound/web/weather.rs", "api/crates/health/src/outbound.rs"
-    health_exceptions = "api/crates/health/layers.toml"
-    first = f'\n[[allow]]\nfrom = "{weather}"\nto = "sqlx"\nreason = "It moves when the weather is sorted."'
-    calendar = (f'\n[[allow]]\nfrom = "{health}"\nto = "begin"\nuses = 1\nuntil = "the calendar is sorted"\n'
-                'reason = "Moved as it was"')
     begin_with = allow.replace('"sqlx"', '"begin_with"').replace("uses = 2", "uses = 1")
     more = [  # several files, and the one error that they must cause
         ({inbound: asks, music_exceptions: allow}, None),
@@ -783,21 +757,6 @@ def self_test():
         ({wishes: reads_them, other + "/feed.rs": reads_them, music_exceptions: prefs}, "kamille-social -> public.user_pref"),
         ({inbound: asks, wishes: reads_them, music_exceptions: allow + prefs.replace("music is", "plays are")},
          "until music is sorted and until plays are sorted. Sort what has moved"),
-        # What the first move left needs neither field, and nothing else of that crate is spared.
-        ({weather: asks, prefs_of_health: reads_them, health_exceptions: first}, None),
-        ({weather: asks, health_exceptions: first.replace("weather is", "calendar is")}, "needs uses = 2"),
-        ({weather: asks, health: "fn a() { pool.begin(); }", health_exceptions: first + calendar},
-         "until the calendar is sorted and until the weather is sorted. Sort what has moved"),
-        # Only for what these files named then, and only in health.
-        ({health: asks, health_exceptions: first.replace(weather, health)}, "needs uses = 2"),
-        ({health: asks, health_exceptions: first.replace(weather, health)}, "needs an until"),
-        ({weather: "use reqwest::Client;", health_exceptions: first.replace("sqlx", "reqwest")}, "needs uses = 1"),
-        ({inbound: asks, music_exceptions: first.replace(weather, inbound)}, "needs an until"),
-        ({inbound: asks, wishes: reads_them, music_exceptions: first.replace(weather, inbound)},
-         "kamille-music -> public.user_preferences"),
-        ({health: asks, prefs_of_health: reads_them, health_exceptions: first.replace(weather, health)},
-         "kamille-health -> public.user_preferences"),
-        ({prefs_of_health: reads_them}, "kamille-health -> public.user_preferences"),
     ]
     more += [({wishes: text}, "public.user_preferences: no feature names it") for text in (
         'const SQL: &str = "SELECT a FROM plays, user_preferences";',

@@ -1,8 +1,8 @@
 //! The routes of the features that have a crate. Every crate is here already, so a
 //! move does not change this file, unless the routes need a layer of their own.
 //! The names keep two such changes apart.
-use super::{Access, reads};
-use axum::{Extension, Router, middleware::from_fn};
+use super::Access;
+use axum::{Extension, Router};
 use sqlx::PgPool;
 
 /// Behind the sign-in of the website.
@@ -21,7 +21,7 @@ pub(super) fn web() -> Router<PgPool> {
         // social
         .merge(kamille_social::web_routes())
         // health
-        .merge(kamille_health::web_routes().route_layer(from_fn(reads::<false>)))
+        .merge(kamille_health::web_routes())
         // fitness
         .merge(kamille_fitness::web_routes())
         // nutrition
@@ -48,11 +48,7 @@ pub(super) fn app(access: &Access) -> Router<PgPool> {
         // social
         .merge(kamille_social::app_routes())
         // health
-        .merge(
-            kamille_health::app_routes()
-                .layer(Extension(access.limits.clone()))
-                .route_layer(from_fn(reads::<true>)),
-        )
+        .merge(kamille_health::app_routes().layer(Extension(access.limits.clone())))
         // fitness
         .merge(kamille_fitness::app_routes())
         // nutrition
