@@ -487,8 +487,9 @@ They are decided:
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
-| The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
-| The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
+| What disconnecting Strava erases, `erased_with_strava` in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness. The server passes it to the list of connections. |
+| The views `kamille_api_calendar_enabled`, for who may connect Google Calendar, and `kamille_api_github_sharing`, for whether a person shares the totals of GitHub | Connections. Social gets the second answer from the server when it moves. |
+| The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [app_connectors.rs](../api/server/src/public/app_connectors.rs) and [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
 | The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
@@ -502,9 +503,7 @@ and words the refusals.
 
 Those of one wave, with one exception: **connections moves before books**, because they use
 each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
-when the one before is on `main`, because it asks those features for data. Connections also
-uses code that lies beside that of fitness and identity, which are in the second wave. The
-table above says who gets it.
+when the one before is on `main`, because it asks those features for data.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
@@ -532,7 +531,7 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 2,080 | 1,110 | 3: social, identity |
+| Connections | 1,936 | 1,068 | 1: social |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
 | Watching | 5,005 | 2,087 | 8: books, imports, social |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
@@ -541,7 +540,7 @@ files of the server and who takes something from them.
 | Fitness | 10,798 | 2,291 | 5: social, health, nutrition, identity |
 | Nutrition | 14,106 | 5,432 | 4: fitness, productivity, identity |
 | Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
-| Identity | 6,633 | 2,754 | 5: connections, social, fitness, nutrition, productivity |
+| Identity | 6,731 | 2,844 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
