@@ -170,7 +170,7 @@ fn commands(row: &Value, state: &Value, reference: &str, rows: &[Value]) -> Resu
     Ok(cmds)
 }
 
-fn plan(rows: &[Value], cursor: &Value, manual: bool) -> Result<Value, ()> {
+pub(super) fn plan(rows: &[Value], cursor: &Value, manual: bool) -> Result<Value, ()> {
     let planned = Utc::now().to_rfc3339();
     let mut refs = HashMap::new();
     for row in rows {
@@ -236,7 +236,7 @@ fn plan(rows: &[Value], cursor: &Value, manual: bool) -> Result<Value, ()> {
     }
     Ok(json!({"commands":all,"writes":writes,"plannedAt":planned}))
 }
-fn resolve(v: &mut Value, keys: &[&str], ids: &HashMap<String, String>) {
+pub(super) fn resolve(v: &mut Value, keys: &[&str], ids: &HashMap<String, String>) {
     for k in keys {
         if let Some(real) = text(&v[k]).and_then(|id| ids.get(id)) {
             v[k] = json!(real)
@@ -256,9 +256,11 @@ impl Run<'_> {
             .ok_or(())?
             .parse::<DateTime<Utc>>()
             .map_err(|_| ())?;
-        // Never replay a create once its provider idempotency window has elapsed.
+        // Todoist may no longer know the ids of these commands, so they are never
+        // sent again. The pull compares the changes with what Todoist has and ends
+        // the batch. The push then sends what is still missing, with new ids.
         if Utc::now() - planned > chrono::Duration::days(13) {
-            return Err(());
+            return Ok(());
         }
         let mut ids = HashMap::new();
         let mut ok = HashSet::new();
@@ -282,7 +284,9 @@ impl Run<'_> {
             for cmd in group {
                 let key = text(&cmd["uuid"]).ok_or(())?;
                 let status = &answer["sync_status"][key];
-                if status == "ok" {
+                let gone = status["http_code"] == 404
+                    && text(&cmd["type"]).is_some_and(|op| op.ends_with("_delete"));
+                if status == "ok" || gone {
                     ok.insert(key);
                     if let Some(temp) = text(&cmd["temp_id"]) {
                         ids.insert(
@@ -291,7 +295,10 @@ impl Run<'_> {
                         );
                     }
                 } else if status["error_code"] == 20
-                    || matches!(status["http_code"].as_u64(), Some(400 | 413 | 422))
+                    || matches!(
+                        status["http_code"].as_u64(),
+                        Some(400 | 403 | 404 | 413 | 422)
+                    )
                 {
                     refused.insert(key);
                 } else {
@@ -307,6 +314,7 @@ impl Run<'_> {
         }
         for write in array(&pending["writes"]) {
             let kind = text(&write["kind"]).ok_or(())?;
+            let index = KINDS.iter().position(|k| *k == kind).ok_or(())?;
             let local = text(&write["localId"]).ok_or(())?;
             let key = format!("{kind}:{local}");
             let needs = write["requires"].as_array().ok_or(())?;
@@ -319,6 +327,7 @@ impl Run<'_> {
                 .any(|id| text(id).is_none_or(|s| !ok.contains(s)))
             {
                 self.failed += 1;
+                self.counts[index][4] += 1;
                 if needs
                     .iter()
                     .any(|v| text(v).is_some_and(|s| refused.contains(s)))
@@ -345,7 +354,7 @@ impl Run<'_> {
             cursor["refused"].as_object_mut().ok_or(())?.remove(&key);
             edits.push(json!({"kind":kind,"action":if write["drop"]==true{"drop"}else{"ack"},"id":local,"remote":actual,"version":write["localVersion"],"syncedAt":write["syncedAt"],"state":state}));
             if !needs.is_empty() {
-                self.counts[KINDS.iter().position(|k| *k == kind).ok_or(())?][3] += 1;
+                self.counts[index][3] += 1;
             }
         }
         let mut tx = self.db.begin().await.map_err(|_| ())?;
@@ -374,8 +383,9 @@ impl Run<'_> {
                 .await?;
             tx.commit().await.map_err(|_| ())?;
             self.cursor["pendingPush"] = pending;
+            let failed = self.failed;
             self.flush().await?;
-            if self.failed > 0 {
+            if self.failed > failed {
                 break;
             }
         }

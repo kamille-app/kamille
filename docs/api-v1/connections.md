@@ -229,7 +229,7 @@ The sync history, newest first. Finished syncs are kept for 30 days.
 | `finishedAt` | time | yes  | `null` while it runs, and for one that was interrupted         |
 | `status`     | text | no   | `running`, `done` or `failed`                                  |
 | `changes`    | text | yes  | What changed, in English and ready to show. `null` for nothing |
-| `problems`   | text | yes  | What could not be read, in the same way                        |
+| `problems`   | text | yes  | What could not be read or sent, in the same way                |
 | `error`      | text | yes  | Why it failed, in the same way. Only for `failed`              |
 
 **Disconnecting a service keeps its history** in the list for those 30 days, as on the website. Only

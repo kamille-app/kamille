@@ -459,6 +459,10 @@ BEGIN
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);
 END $verify$;
 SQL
+createdb -T postgres km_todoist_old
+psql -X -v ON_ERROR_STOP=1 -d km_todoist_old -f api/parity/todoist-old-changes.sql
+INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
+ scripts/fixture-test.sh kamille-api todoist_old_changes --features queue-rehearsal --lib
 createdb -T postgres km_refresh
 psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
 # One test in the library, and the whole module of the API, whatever its tests are called.

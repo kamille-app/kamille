@@ -1,4 +1,5 @@
 pub(super) mod connection;
+mod old;
 mod pull;
 mod push;
 const KINDS: [&str; 5] = ["project", "label", "filter", "section", "task"];
@@ -27,7 +28,8 @@ struct Run<'a> {
     grant: Value,
     http: transport::Transport,
     cursor: Value,
-    counts: [[u64; 4]; 5],
+    /// Added, updated, removed, sent and not sent, for each kind.
+    counts: [[u64; 5]; 5],
     failed: u64,
 }
 impl Run<'_> {
@@ -73,7 +75,7 @@ impl<'a> Run<'a> {
             user,
             grant,
             cursor,
-            counts: [[0; 4]; 5],
+            counts: [[0; 5]; 5],
             failed: 0,
             http: transport::Transport::new()?,
         })
@@ -90,18 +92,22 @@ impl<'a> Run<'a> {
     }
     async fn execute(&mut self, trigger: &str) -> Result<Value, ()> {
         let done = self.sync(trigger).await;
-        let count = self.counts.iter().flatten().sum::<u64>();
+        let count = self.counts.iter().flat_map(|row| &row[..4]).sum::<u64>();
         let pushed = self.counts.iter().map(|row| row[3]).sum::<u64>();
-        let changes = KINDS
+        let mut changes = KINDS
             .iter()
             .enumerate()
             .filter(|(_, k)| **k != "filter")
             .map(|(i, k)| {
-                let [added, updated, removed, sent] = self.counts[i];
-                json!({"kind":k,"added":added,"updated":updated,"removed":removed,"sent":sent})
+                let [added, updated, removed, sent, unsent] = self.counts[i];
+                json!({"kind":k,"added":added,"updated":updated,"removed":removed,"sent":sent,"sendFailed":unsent})
             })
             .collect::<Vec<_>>();
-        let [inserted, updated, deleted, _] = self.counts[4];
+        // The history has no word for filters.
+        if self.counts[2][4] > 0 {
+            changes.push(json!({"kind":"change","sendFailed":self.counts[2][4]}));
+        }
+        let [inserted, updated, deleted, ..] = self.counts[4];
         let failed = self.failed + u64::from(done.is_err());
         let stats = json!({"inserted":inserted,"updated":updated,"deleted":deleted,"pushed":pushed,"pushFailed":failed});
         let mut c = self.db.acquire().await.map_err(|_| ())?;
