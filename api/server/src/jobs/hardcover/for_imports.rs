@@ -1,5 +1,6 @@
 //! What an import of books asks Hardcover. Each call is one turn of a person: it keeps the
-//! pause between its requests, and waits for the new tokens that it got.
+//! pause between its requests, and waits until the new tokens that it got are saved. There is no
+//! pause between two calls, so a job makes only one.
 use super::{account::Session, facts, number, text};
 use kamille_platform::database::scalar;
 use serde_json::{Value, json};

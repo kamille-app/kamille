@@ -19,9 +19,9 @@ use sqlx::PgPool;
 use std::time::Duration;
 use tokio::time::timeout;
 
-/// Adds one job of an import. Those that find books have the most tries, because Hardcover can
-/// be away for a while. One that waited before it came here has an id, so that the queue takes
-/// it once.
+/// Adds one job of an import. One that waited before it came here has an id, so that the queue
+/// takes it once. While books are found, the database ends the import at the third failure of
+/// Hardcover. The other tries are for when the database or the queue fails, which is not counted.
 async fn add(
     q: &Queue,
     name: &str,

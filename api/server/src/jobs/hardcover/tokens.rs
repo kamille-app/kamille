@@ -1,10 +1,10 @@
 //! Each way to renew the tokens of Hardcover, when the database fails. See `kept_tokens.rs`.
-use super::{interactive, library, renewal};
+use super::{for_imports, interactive, library, renewal};
 use crate::jobs::{
     Runtime,
     kept_tokens::{Fault, Service, Situation, compare},
 };
-use Step::{Both, Disconnect, Search, Stop, Sync, Wait};
+use Step::{Both, Disconnect, Find, Keep, Search, Stop, Sync, Wait};
 use kamille_platform::{database::line::Cut, outside};
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
@@ -17,6 +17,10 @@ pub(super) enum Step {
     Sync,
     /// Both at once. Either may get the account first, and the stored text is the same.
     Both,
+    /// An import finds a book.
+    Find,
+    /// An import keeps what Hardcover says of a book.
+    Keep,
     /// The person disconnects Hardcover.
     Disconnect,
     /// As long as a save is open.
@@ -130,7 +134,21 @@ const SITUATIONS: &[Situation<Step>] = &[
         fault: Fault::RefusingLonger,
         steps: &[Sync, Sync],
     },
+    // The jobs of an import save what they asked for only after this, and then they can end.
+    Situation {
+        name: "an import finds books: the database refuses the save for longer than a request waits",
+        fault: Fault::RefusingLonger,
+        steps: &[Find, Find],
+    },
+    Situation {
+        name: "an import keeps books: the database refuses the save for longer than a request waits",
+        fault: Fault::RefusingLonger,
+        steps: &[Keep, Keep],
+    },
 ];
+
+/// Of the one book.
+const ISBN: &str = "9780000000987";
 
 struct Hardcover;
 impl Service for Hardcover {
@@ -156,8 +174,12 @@ impl Service for Hardcover {
     /// An answer for each query: one book, and a library without any.
     fn data(path: &str, _: &str) -> Option<Value> {
         let found = json!([{"document":{"id":"987","title":"A title","author_names":["Writer"]}}]);
-        (path == "graphql")
-            .then(|| json!({"data":{"search":{"results":{"hits":found}},"user_books":[]}}))
+        let edition = json!({"isbn_13":ISBN,"book":{"id":987}});
+        let book = json!({"id":987,"title":"A title"});
+        (path == "graphql").then(|| {
+            json!({"data":{"search":{"results":{"hits":found}},"user_books":[],
+                "editions":[edition],"books":[book]}})
+        })
     }
     async fn step(&self, db: &PgPool, owner: &PgPool, step: Step) -> Value {
         match step {
@@ -166,6 +188,18 @@ impl Service for Hardcover {
             Both => {
                 let (search, sync) = tokio::join!(search(db), library::rehearsal::once(db, "me"));
                 json!({"search":search,"sync":sync})
+            }
+            Find => {
+                let book = for_imports::Clues {
+                    goodreads: None,
+                    isbn13: Some(ISBN.into()),
+                    isbn10: None,
+                };
+                json!(for_imports::find(db, "me", &[book]).await)
+            }
+            Keep => {
+                let kept = for_imports::keep(db, "me", &[987], false).await;
+                json!(kept.map(|kept| kept.unchecked))
             }
             Disconnect => {
                 for sql in [
