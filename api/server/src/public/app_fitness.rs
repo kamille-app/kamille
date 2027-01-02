@@ -6,7 +6,7 @@ use axum::{
     Extension, Json, Router,
     body::to_bytes,
     extract::{Path, State},
-    http::{HeaderValue, Method, StatusCode, Uri},
+    http::{HeaderValue, StatusCode, Uri},
     middleware,
     response::{IntoResponse, Response},
     routing::{delete, get, patch, post, put},
@@ -57,7 +57,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route(
             "/api/v1/fitness/statistics",
-            get(crate::activity_stats::stats::<true>),
+            get(crate::activity_stats::stats),
         )
         .route("/api/v1/fitness/workouts", get(crate::workout_reads::list))
         .route(

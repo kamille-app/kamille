@@ -24,9 +24,7 @@ pub(super) fn exercise(op: Change, fields: &Value) -> Option<Value> {
     }
     let mut data = json!({"name":js_trim(fields["name"].as_str()?),"trackingType":fields["trackingType"].as_str()?,
         "equipment":fields["equipment"],"instructions":text(&fields["instructions"])?});
-    if op == CreateExercise {
-        data["id"] = json!(new_id(fields)?);
-    } else {
+    if op == EditExercise {
         fields.get("equipment")?;
         fields.get("instructions")?;
     }
@@ -175,7 +173,8 @@ pub(super) fn routine(op: Change, fields: &Value, params: &Value) -> Option<Valu
     Some(data)
 }
 
-pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<Value> {
+/// The workout in the form of the website, and what only the app sends of it.
+pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<(Value, Value)> {
     let create = op == Log;
     let id = if create {
         new_id(fields)?
@@ -239,7 +238,7 @@ pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<Valu
             extras[key] = n;
         }
     }
-    Some(json!({"workout":workout,"extras":extras}))
+    Some((workout, extras))
 }
 
 #[cfg(test)]
@@ -251,9 +250,9 @@ mod tests {
     fn workout_shape_preserves_visibility_and_explicit_nulls() {
         let mut body = json!({"id":ID,"title":"Test","sport":"walk","visibility":"friends","durationSeconds":120,
             "exercises":[],"startedAt":"2025-12-01T12:00:00.123Z","caloriesKcal":null,"maxHeartRateBpm":161});
-        let draft = workout(Log, &body, &json!({})).unwrap();
-        assert_eq!(draft["workout"]["visibility"], "followers");
-        assert_eq!(draft["extras"], json!({"caloriesKcal":null,"maxHr":161}));
+        let (draft, extras) = workout(Log, &body, &json!({})).unwrap();
+        assert_eq!(draft["visibility"], "followers");
+        assert_eq!(extras, json!({"caloriesKcal":null,"maxHr":161}));
         assert!(workout(Edit, &body, &json!({"id":ID})).is_none());
         body["visibility"] = json!("followers");
         assert!(workout(Log, &body, &json!({})).is_none());
@@ -265,8 +264,8 @@ mod tests {
             let body = json!({"id":ID,"title":"Lift","notes":null,"sport":"strength","visibility":"private",
                 "durationSeconds":120,"distanceMeters":null,"averageHeartRateBpm":null,
                 "exercises":[{"exerciseId":ID,"sets":[set]}],"startedAt":"2025-12-01T12:00:00.123Z"});
-            let saved = workout(op, &body, &json!({"id":ID})).unwrap();
-            let stored = &saved["workout"]["exercises"][0]["sets"][0]["weightKg"];
+            let (saved, _) = workout(op, &body, &json!({"id":ID})).unwrap();
+            let stored = &saved["exercises"][0]["sets"][0]["weightKg"];
             assert_eq!(stored, "82.13", "{op:?}");
         }
     }
@@ -288,8 +287,8 @@ mod tests {
                 ("perceivedExertion", "rpe", 1, 10),
             ] {
                 for value in [json!(low), json!(high), Value::Null] {
-                    let saved = with(name, value.clone()).unwrap();
-                    assert_eq!(saved["extras"], json!({stored:value}));
+                    let (_, extras) = with(name, value.clone()).unwrap();
+                    assert_eq!(extras, json!({stored:value}));
                 }
                 for value in [json!(low - 1), json!(high + 1), json!(1.5), json!("1")] {
                     assert!(with(name, value).is_none(), "{name}");
@@ -315,7 +314,7 @@ mod tests {
         let data = exercise(CreateExercise, &input).unwrap();
         assert_eq!(
             data,
-            json!({"name":"Test","id":ID,"trackingType":"duration","equipment":null,"instructions":null,
+            json!({"name":"Test","trackingType":"duration","equipment":null,"instructions":null,
             "primaryMuscles":["neck"],"secondaryMuscles":["back"]})
         );
         assert!(exercise(EditExercise, &input).is_none());

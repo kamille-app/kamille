@@ -1,5 +1,5 @@
-//! Live reads never start, reconcile, save or finish a workout. Older documents
-//! needing Bun's recovery logic return a 204, which the caller hands off.
+//! Live reads never start, reconcile, save or finish a workout. A stored document
+//! that cannot be read is answered with a 409.
 use std::collections::{HashMap, HashSet};
 
 use axum::{
