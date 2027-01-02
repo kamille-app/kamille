@@ -75,7 +75,7 @@ pub(super) async fn decide(
         return Err(failed());
     }
     tx.commit().await.map_err(db)?;
-    let saved = crate::recipe_reads::direct::decided(&reader, &user.id, id)
+    let saved = crate::nutrition_check_ins::decided(&reader, &user.id, id)
         .await
         .map_err(check_first)?;
     Ok(Json(saved).into_response())

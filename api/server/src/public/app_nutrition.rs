@@ -26,7 +26,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(crate::mobile_custom_foods::routes())
         .route(
             "/api/v1/nutrition/check-ins",
-            get(crate::recipe_reads::check_ins),
+            get(crate::nutrition_check_ins::check_ins),
         )
         .route(
             "/api/v1/nutrition/check-ins/{id}/decision",
