@@ -215,7 +215,7 @@ async fn page(url: &Url, user: &str) -> Result<(Url, Value, bool), Error> {
         return Err(Error::Busy);
     }
     let turn = Turn(user.to_owned());
-    photos::limit("recipe_import", user, 30, 3600).map_err(|_| Error::Busy)?;
+    limits::limit("recipe_import", user, 30, 3600).map_err(|_| Error::Busy)?;
     let (page, bytes) = fetch::get(url.clone(), false).await?;
     let base = page.clone();
     let task = tokio::task::spawn_blocking(move || {
@@ -268,7 +268,7 @@ pub(in crate::public) async fn load<const APP: bool>(
     );
     if APP {
         let nutrients = (!recipe["siteNutrition"].is_null())
-            .then(|| crate::nutrition_day::nutrients(&recipe["siteNutrition"]));
+            .then(|| crate::nutrition_macros::nutrients(&recipe["siteNutrition"]));
         return Ok(Json(json!({"sourceUrl":source.as_str(),"name":recipe["name"],"description":recipe["description"],
             "prepMinutes":recipe["prepMinutes"],"cookMinutes":recipe["cookMinutes"],"servings":recipe["servings"],
             "servingsText":recipe["yieldText"],"nutrientsOnPage":nutrients,"ingredients":recipe["ingredients"],

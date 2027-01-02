@@ -1,5 +1,6 @@
 //! A meal photo and a recipe photo on the website's own routes: uploaded,
 //! attached, shown and deleted, until the worker's job has erased every object.
+//! Then a person's own picture of a food, all three in the app, and copied recipes.
 //! Here and not in tests/, because only this binary can send its requests for
 //! objects to a local store.
 use super::*;
@@ -24,6 +25,12 @@ const OTHER: &str = "app-watch";
 const DAY: &str = "GET /api/nutrition/day?date=2026-01-02";
 const SECRET: &[u8] = b"synthetic-photo-test-signing-secret";
 
+fn signed(token: &str) -> String {
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
+    mac.update(token.as_bytes());
+    format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
+}
+
 /// The whole API, as a browser sees it.
 struct Site {
     app: Router,
@@ -40,14 +47,74 @@ impl Site {
             .header("origin", kamille_api::origin::VITE)
             .extension(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 1))));
         if let Some(who) = who {
-            let mut mac = Hmac::<sha2::Sha256>::new_from_slice(SECRET).unwrap();
-            mac.update(who.as_bytes());
-            let signature = STANDARD.encode(mac.finalize().into_bytes());
-            let cookie = format!("better-auth.session_token={who}.{signature}");
+            let cookie = format!("better-auth.session_token={}", signed(who));
             request = request.header("cookie", cookie);
         }
         let request = request.body(Body::from(body.to_string())).unwrap();
         self.app.clone().oneshot(request).await.unwrap()
+    }
+    /// Ask as the app of the first account. A repeated request has the same key.
+    async fn app(&self, key: u8, route: &str, body: &Value, expected: u16) -> (bool, Value) {
+        let (method, path) = route.split_once(' ').unwrap();
+        let token = format!("app_{USER}");
+        let sent = if body.is_null() {
+            Body::empty()
+        } else {
+            Body::from(body.to_string())
+        };
+        let request = axum::http::Request::builder()
+            .method(method)
+            .uri(format!("/api/v1/nutrition/{path}"))
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {}", signed(&token)))
+            .header(
+                "idempotency-key",
+                format!("19750000-0000-4000-8000-0000000001{key:02}"),
+            )
+            .extension(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 1))))
+            .body(sent)
+            .unwrap();
+        let response = self.app.clone().oneshot(request).await.unwrap();
+        let status = response.status().as_u16();
+        let again = response.headers().contains_key("idempotency-replayed");
+        let bytes = to_bytes(response.into_body(), 1 << 20).await.unwrap();
+        assert_eq!(status, expected, "{route} {bytes:?}");
+        (again, serde_json::from_slice(&bytes).unwrap())
+    }
+    /// The same as `send` in the app, where the second time nothing is attached again.
+    async fn send_app(&self, key: u8, ticket: &str, mut details: Value, attach: &str) -> Value {
+        let before = self.objects.keys().len();
+        details["contentType"] = json!("image/png");
+        details["sizeBytes"] = json!(png().len());
+        let (_, ticket) = self.app(key, ticket, &details, 201).await;
+        let id = ticket["id"].as_str().unwrap();
+        let sent = if attach.contains("{id}") {
+            Value::Null
+        } else {
+            json!({ "uploadId": id })
+        };
+        let attach = attach.replace("{id}", id);
+        let (_, early) = self.app(key + 1, &attach, &sent, 409).await;
+        assert_eq!(early["error"]["code"], "not_uploaded");
+        upload(&ticket).await;
+        let (again, mut first) = self.app(key + 1, &attach, &sent, 200).await;
+        assert!(!again, "{attach}");
+        let (again, mut second) = self.app(key + 1, &attach, &sent, 200).await;
+        assert!(again, "{attach}");
+        assert_eq!(self.objects.keys().len(), before + 3, "{attach}");
+        // Every answer signs the addresses anew.
+        for answer in [&mut first, &mut second] {
+            for photo in ["photo", "picture"] {
+                if answer[photo].is_object() {
+                    for address in ["url", "thumbnailUrl"] {
+                        assert!(answer[photo][address].is_string(), "{answer}");
+                        answer[photo][address] = Value::Null;
+                    }
+                }
+            }
+        }
+        assert_eq!(first, second);
+        first
     }
     async fn response(&self, route: &str, body: Value, expected: u16) -> Response {
         let response = self.visit(Some(USER), route, body).await;
@@ -65,8 +132,9 @@ impl Site {
         let before = self.objects.keys().len();
         details["contentType"] = json!("image/png");
         details["sizeBytes"] = json!(png().len());
+        let food = details["key"].clone();
         let ticket = self.ask(ticket, details, 200).await;
-        let id = json!({"uploadId":ticket["uploadId"]});
+        let id = json!({"uploadId":ticket["uploadId"],"key":food});
         let attach = attach.replace("{id}", ticket["uploadId"].as_str().unwrap());
         assert_eq!(
             self.ask(&attach, id.clone(), 409).await["code"],
@@ -199,4 +267,64 @@ async fn web_photos_until_erased() {
     let erased = json!({"moved":0,"notMoved":0,"erased":4,"failed":0,"remaining":0});
     assert_eq!(erase(&worker, &FileStore).await.unwrap(), erased);
     assert_eq!(site.objects.keys(), Vec::<String>::new());
+
+    // A picture of a food that the account took itself.
+    let own = "POST /api/nutrition/food-pictures/own";
+    let food = site
+        .send(&format!("{own}-upload"), json!({"key":"soup"}), own)
+        .await;
+    assert_eq!(food["picture"]["choice"], "own");
+    site.shows(&food["picture"]["picture"]).await;
+
+    // The same three in the app. Each replaces what was there.
+    sqlx::query("INSERT INTO public.session(id,token,user_id,expires_at,created_at,updated_at) VALUES('app','app_'||$1,$1,now()+interval '1 hour',now(),now())")
+        .bind(USER)
+        .execute(&owner)
+        .await
+        .unwrap();
+    let size = (&json!(24), &json!(24));
+    let id = recipe.rsplit('/').next().unwrap();
+    let shown = site
+        .send_app(
+            10,
+            &format!("POST recipes/{id}/photo-uploads"),
+            json!({}),
+            &format!("PUT recipes/{id}/photo"),
+        )
+        .await;
+    assert_eq!(shown["id"], id);
+    assert_eq!((&shown["photo"]["width"], &shown["photo"]["height"]), size);
+    let shown = site
+        .send_app(
+            20,
+            &format!("POST entries/{entry}/picture-uploads"),
+            json!({}),
+            &format!("PUT entries/{entry}/picture"),
+        )
+        .await;
+    assert_eq!(shown["id"], entry);
+    assert_eq!(shown["picture"]["kind"], "own");
+    let shown = site
+        .send_app(
+            30,
+            "POST photo-uploads",
+            json!({"entryIds":[entry]}),
+            "POST photo-uploads/{id}/attach",
+        )
+        .await;
+    assert_eq!(shown["photo"]["entryIds"], json!([entry]));
+    assert_eq!(shown["skippedEntryIds"], json!([]));
+
+    // A copy of a recipe gets a copy of its photo.
+    let before = site.objects.keys().len();
+    let copy = site
+        .ask(&format!("POST {recipe}/copy"), json!({}), 201)
+        .await;
+    site.shows(&copy["recipe"]["photo"]).await;
+    let id = json!({"id":"19750000-0000-4000-8000-000000000012"});
+    let route = format!("POST {}/copy", &recipe["/api/".len()..]);
+    let (_, copy) = site.app(40, &route, &id, 201).await;
+    assert_eq!(copy["id"], id["id"]);
+    assert_eq!((&copy["photo"]["width"], &copy["photo"]["height"]), size);
+    assert_eq!(site.objects.keys().len(), before + 6);
 }

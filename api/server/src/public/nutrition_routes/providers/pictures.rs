@@ -1,7 +1,7 @@
 pub(crate) mod worker;
+use super::food_names::singular;
 use super::*;
-use crate::nutrition_day::singular;
-use day::names::normalize;
+use food_names::normalize;
 use regex::Regex;
 use url::Url;
 
@@ -136,13 +136,13 @@ pub(in crate::public) async fn search(
                 .into_response(),
         );
     }
-    photos::require_product_pictures()?;
+    food_pictures::require_product_pictures()?;
     let State(writer) = writer(pool)?;
     let db = |e| safe(ApiError::database(e, "Failed to look up pictures"));
     let mut tx = writer.begin().await.map_err(db)?;
-    photos::ensure(&reader, &mut tx, &user.id, key, None).await?;
+    food_pictures::ensure(&reader, &mut tx, &user.id, key, None).await?;
     tx.commit().await.map_err(db)?;
-    let row = day::views(&reader, &user.id, &[key])
+    let row = food_pictures::views(&reader, &user.id, &[key])
         .await
         .map_err(db)?
         .remove(key)
@@ -152,8 +152,8 @@ pub(in crate::public) async fn search(
     let products = if let Some(cached) = IMAGES.get(&cache_key) {
         cached
     } else {
-        photos::limit("picture_search", &user.id, 20, 600)?;
-        photos::limit("picture_global", "all", 4, 60)?;
+        limits::limit("picture_search", &user.id, 20, 600)?;
+        limits::limit("picture_global", "all", 4, 60)?;
         let result = off_search(&term, true).await.ok_or_else(|| {
             ApiError::Web(
                 StatusCode::SERVICE_UNAVAILABLE,

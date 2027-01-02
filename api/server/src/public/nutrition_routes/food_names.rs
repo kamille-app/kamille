@@ -1,6 +1,5 @@
 //! Keep cleaned food names and the account's stored picture keys aligned with
 //! src/lib/nutrition/food-picture-match.ts. This only reads existing choices.
-use crate::nutrition_day::{looking, singular};
 use regex::{Captures, Regex};
 use serde_json::Value;
 use std::{collections::HashSet, sync::LazyLock};
@@ -179,6 +178,74 @@ fn clean(raw: &str) -> (String, bool) {
     (cut(&collapse(&main), 120).to_owned(), many)
 }
 
+pub(crate) fn singular(word: &str) -> String {
+    if word.len() <= 3
+        || ["ss", "us", "is", "ous"]
+            .iter()
+            .any(|end| word.ends_with(end))
+    {
+        return word.into();
+    }
+    if word.len() > 4
+        && let Some(stem) = word.strip_suffix("ies")
+    {
+        return format!("{stem}y");
+    }
+    if ["ches", "shes", "xes", "oes"]
+        .iter()
+        .any(|end| word.ends_with(end))
+    {
+        return word[..word.len() - 2].into();
+    }
+    word.strip_suffix('s').unwrap_or(word).into()
+}
+
+// For a new entry without a worker row the clients ask whether a lookup
+// is expected. Keep these words in sync with looksLikeProduct.
+pub(crate) fn looking(key: &str) -> bool {
+    static PLAIN: LazyLock<HashSet<String>> = LazyLock::new(|| {
+        let mut words: HashSet<_> = "a an and by de del des di du et for from in la le of on the to with w beverage bottle can
+            carbonated drink edition energy fitness flavor flavored flavour flavoured fl
+            juice multipack natural naturally oz pack pop protein shake soda sparkling
+            style water".split_ascii_whitespace().map(str::to_string).collect();
+        words.extend(
+            "almond americano apple avocado bacon bagel baked banana bar bean beef berry black
+            blueberry boiled bowl bread breast broccoli brown burger burrito butter cake
+            cappuccino carrot cashew celery cereal cheddar cheese chia chicken chip
+            chocolate coffee cold cooked cottage cream croissant cucumber cup dark decaf
+            diet dressing dried egg espresso extra fat feta fillet fish flat free french
+            fresh fried fries frozen fruit garlic grape greek green grilled ground half
+            ham hard honey hot hummus ice iced jam kale ketchup kiwi large latte lean
+            lemon lentil lettuce light lime low macchiato mango mashed mayo meat medium
+            milk mixed mocha mozzarella muffin mushroom mustard noodle nonfat nut oat
+            oatmeal oil olive omelet omelette onion orange pancake parmesan pasta peach
+            peanut pear pea pepper piece pineapple pizza plain plate poached pork potato
+            quinoa raspberry raw red reduced regular rice roast roasted salad salmon
+            salt sandwich sauce sausage scrambled seed shrimp skim skinny slice small
+            smoothie soup soy spinach steak steamed stick strawberry string sugar sushi
+            sweet syrup taco tea thigh toast tofu tomato tuna turkey vanilla vegetable
+            waffle walnut watermelon white whole wrap yogurt yoghurt zucchini quick add
+            snack meal breakfast lunch dinner leftover homemade apricot arugula
+            asparagus basil beet biscuit blackberry boneless brie brownie bun cabbage
+            casserole cauliflower cherry chili cilantro clementine cod cookie corn
+            couscous crab cracker cranberry crispy croissant crouton cupcake curry
+            cutlet diced donut doughnut drumstick duck dumpling edamame eggplant enchilada
+            fig frittata fry gouda granola gravy grapefruit guacamole herb jerky kefir
+            lamb lasagna lemonade lobster mandarin meatball melon mini mint mix nacho
+            naan nectarine organic parsley patty pesto pie pita plum popcorn pretzel
+            provolone pudding pulp pumpkin quesadilla radish ricotta risotto roll salsa
+            scallop scramble seltzer skinless sliced sour spicy squash stew stir swiss
+            tangerine tart thick thin tilapia tortilla unsalted unsweetened veal veggie
+            wing"
+                .split_ascii_whitespace()
+                .map(singular),
+        );
+        words
+    });
+    key.split_ascii_whitespace()
+        .any(|word| word.len() > 1 && !PLAIN.contains(&singular(word)))
+}
+
 pub(crate) fn view(entry: &Value) -> Name {
     let (mut name, many) = clean(entry["foodName"].as_str().unwrap_or(""));
     let (brand, _) = clean(entry["brand"].as_str().unwrap_or(""));
@@ -218,5 +285,20 @@ mod tests {
         ] {
             assert_eq!(view(&serde_json::json!({"foodName":name})).key, want);
         }
+    }
+
+    #[test]
+    fn generic_names_and_plurals_skip_the_initial_product_lookup() {
+        for key in [
+            "boiled eggs",
+            "berries and peaches",
+            "coffee with milk",
+            "quick add",
+            "water",
+        ] {
+            assert!(!looking(key), "{key}");
+        }
+        assert!(looking("example tea"));
+        assert!(looking("celsius lemon lime"));
     }
 }
