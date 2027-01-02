@@ -1,4 +1,6 @@
 use super::*;
+use kamille_platform::preferences::temperature_unit;
+
 pub(super) struct Today {
     pub morning: Option<Morning>,
     pub weather: Option<Weather>,
@@ -113,11 +115,7 @@ fn weather(w: &Value, meta: &Value) -> Option<Weather> {
         95.. => "⛈️",
         _ => "☁️",
     };
-    let f = match text(&meta["temperature"]) {
-        Some("f") => true,
-        Some("c") => false,
-        _ => meta["distance"] == "mi",
-    };
+    let f = temperature_unit(meta["temperature"].as_str(), meta["distance"].as_str()) == "f";
     let temp = |v| round(if f { v * 9. / 5. + 32. } else { v });
     let mut bits = vec![label.to_owned()];
     if let Some(hi) = num(&w["high"]).map(temp) {

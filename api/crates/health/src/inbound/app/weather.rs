@@ -182,7 +182,11 @@ mod tests {
             ("PUT", "place", 422, Some("Idempotency-Key")),
             ("DELETE", "place", 422, Some("Idempotency-Key")),
             ("GET", "places", 422, Some("q")),
+            ("GET", "places?q=Os%00lo", 422, Some("q")),
             ("GET", "places?q=a", 200, None),
+            // The first one counts.
+            ("GET", "places?q=a&q=Os%00lo", 200, None),
+            ("GET", "places?q=Os%00lo&q=a", 422, Some("q")),
         ] {
             let request = Request::builder()
                 .method(method)

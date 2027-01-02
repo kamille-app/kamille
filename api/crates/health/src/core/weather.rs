@@ -10,6 +10,14 @@ pub(crate) struct Spot {
     pub lon: i32,
 }
 
+/// A place where somebody lives now.
+pub(crate) struct Home {
+    pub spot: Spot,
+    pub yesterday: NaiveDate,
+    /// The last reading of yesterday is missing and it is time to ask again.
+    pub due: bool,
+}
+
 /// A degree in tenths, or nothing beyond `max`. A half goes up, as in JavaScript.
 pub(crate) fn tenths(degrees: f64, max: f64) -> Option<i32> {
     (degrees.abs() <= max).then(|| (degrees * 10. + 0.5).floor() as i32)
