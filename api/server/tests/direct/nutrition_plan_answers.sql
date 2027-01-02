@@ -2,7 +2,9 @@
 -- same with too little logged for it, a manual one that started today, one without a plan,
 -- one without a plan that measured two heights at one moment, a coached one in a zone that
 -- does not exist, one with a goal of zero, and one with two goals and two weights of the
--- same moment. No other test uses or changes them.
+-- same moment. The last two each have a weigh-in that the calculation of the plan cannot
+-- use: one from before 1900, and one that is too low for the height and the age. No other
+-- test uses or changes them.
 -- The app asks the clock which day it is. So every date here is a number of days before
 -- today, in a zone where the day has hours left. A second zone is a day ahead of it.
 SET timezone='UTC';
@@ -12,13 +14,13 @@ FROM (SELECT CASE WHEN h<10 THEN 'Etc/GMT+12' WHEN h<21 THEN 'UTC' ELSE 'Etc/GMT
   CASE WHEN h<10 THEN 'Etc/GMT-10' ELSE 'Etc/GMT-14' END AS ahead FROM extract(hour FROM now()) h) zones;
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT id,'Name of '||id,id,id||'@example.test',true,now(),now()
-FROM unnest(ARRAY['plan-coached','plan-holding','plan-manual','plan-none','plan-heights','plan-nowhere','plan-zero','plan-ties']) id;
+FROM unnest(ARRAY['plan-coached','plan-holding','plan-manual','plan-none','plan-heights','plan-nowhere','plan-zero','plan-ties','plan-early','plan-small']) id;
 INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at,updated_at)
 SELECT u.id,u.id,u.id,'credential',a.password,now(),now()
 FROM public."user" u CROSS JOIN public.account a WHERE a.id='auth-parity' AND u.id LIKE 'plan-%';
 INSERT INTO public.user_preferences(user_id,preferences,created_at,updated_at)
 SELECT p.id,jsonb_build_object('timezone',CASE p.id WHEN 'plan-manual' THEN ahead WHEN 'plan-nowhere' THEN 'Example/Nowhere' ELSE zone END),now(),now()
-FROM clock CROSS JOIN (VALUES ('plan-coached'),('plan-holding'),('plan-manual'),('plan-none'),('plan-nowhere'),('plan-zero'),('plan-ties')) p(id);
+FROM clock CROSS JOIN (VALUES ('plan-coached'),('plan-holding'),('plan-manual'),('plan-none'),('plan-nowhere'),('plan-zero'),('plan-ties'),('plan-early'),('plan-small')) p(id);
 
 -- Nobody counts as older than 90. So three of the ages stay the same where one zone is
 -- already in the next year and another is not.
@@ -74,6 +76,26 @@ SELECT ('b1670000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid,owner,t
  today-ago+time '06:00','kamille' FROM clock CROSS JOIN weighed;
 INSERT INTO public.fitness_progress_measurements(entry_id,name,kind,value,unit,created_at)
 SELECT ('b1670000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid,name,kind,value,CASE kind WHEN 'weight' THEN 'kg' ELSE 'cm' END,now() FROM weighed;
+-- Apart from the first weigh-in the one is the same as plan-holding.
+INSERT INTO public.nutrition_profiles(user_id,sex,birth_year,height_cm,activity_level,checkin_day_of_week,
+ min_valid_day_kcal,timeline_start_hour,timeline_end_hour,created_at,updated_at)
+SELECT p.owner,'female',year-p.age,p.cm,p.activity,weekday,500,6,22,now(),now()
+FROM clock CROSS JOIN (VALUES ('plan-early',35,170,'active'),('plan-small',95,50,'light')) p(owner,age,cm,activity);
+INSERT INTO public.nutrition_goals(id,user_id,goal_type,target_rate_pct_per_week,target_weight_kg,started_on,is_active,created_at,updated_at)
+SELECT g.id::uuid,g.owner,g.kind,g.rate,g.target,today-10,true,today-10+time '08:00',today-10+time '08:00' FROM clock CROSS JOIN (VALUES
+ ('c1670000-0000-4000-8000-000000000011','plan-early','lose',0.5,64),
+ ('c1670000-0000-4000-8000-000000000012','plan-small','maintain',0,NULL)) g(id,owner,kind,rate,target);
+INSERT INTO public.nutrition_programs(id,user_id,goal_id,mode,protein_level,macro_split,target_calories_kcal,target_protein_g,target_carbs_g,
+ target_fat_g,target_fiber_g,effective_from,is_active,created_at,updated_at)
+SELECT replace(g.id::text,'c167','d167')::uuid,g.user_id,g.id,'coached','high','balanced',1900,114,209,66.5,26.6,today-10,true,
+ today-10+time '08:00',today-10+time '08:00' FROM clock CROSS JOIN public.nutrition_goals g WHERE g.user_id IN ('plan-early','plan-small');
+INSERT INTO weighed VALUES (21,'plan-early',64000,'Weight','weight',70),(22,'plan-early',9,'Weight','weight',66),
+ (23,'plan-early',1,'Weight','weight',67),(24,'plan-small',9,'Weight','weight',5);
+INSERT INTO public.fitness_progress_entries(id,user_id,recorded_at,created_at,updated_at,origin)
+SELECT ('b1670000-0000-4000-8000-0000000000'||n)::uuid,owner,today-ago+time '06:00',today+time '00:00',today+time '00:00','kamille'
+FROM clock CROSS JOIN weighed WHERE n>20;
+INSERT INTO public.fitness_progress_measurements(entry_id,name,kind,value,unit,created_at)
+SELECT ('b1670000-0000-4000-8000-0000000000'||n)::uuid,name,kind,value,'kg',now() FROM weighed WHERE n>20;
 DROP TABLE clock,weighed;
 -- With one more weight, the check-in of this account cannot be saved, so its plan cannot be
 -- shown either. The jobs run this file more than once.

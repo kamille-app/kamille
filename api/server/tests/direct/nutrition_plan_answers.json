@@ -3793,9 +3793,317 @@
   },
   {
     "body": {
+      "error": "Your plan could not be refreshed. Check your nutrition settings and try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/nutrition/strategy?today={today}",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": "Your plan could not be refreshed. Check your nutrition settings and try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/nutrition/strategy?today={today}&range=all",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/v1/nutrition/plan",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/v1/nutrition/expenditure?from={today-9}",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":40} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":40} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/v1/nutrition/plan",
+    "status": 500
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "id": "<id 14>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "40.0",
+              "id": "<id 15>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today +0>T12:00:00.000Z"
+        },
+        {
+          "id": "<id 16>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "67.0",
+              "id": "<id 17>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today -1>T06:00:00.000Z"
+        },
+        {
+          "id": "<id 18>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "66.0",
+              "id": "<id 19>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today -9>T06:00:00.000Z"
+        },
+        {
+          "id": "<id 20>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "70.0",
+              "id": "<id 21>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today -64000>T06:00:00.000Z"
+        }
+      ],
+      "pagination": {
+        "hasMore": false,
+        "limit": 10,
+        "page": 1,
+        "totalCount": 4,
+        "totalPages": 1
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-early GET /api/fitness/progress",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Your plan could not be refreshed. Check your nutrition settings and try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/nutrition/strategy?today={today}",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": "Your plan could not be refreshed. Check your nutrition settings and try again."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/nutrition/strategy?today={today}&range=all",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/v1/nutrition/plan",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/v1/nutrition/expenditure?from={today-9}",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":40} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":40} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/v1/nutrition/plan",
+    "status": 500
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "id": "<id 22>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "40.0",
+              "id": "<id 23>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today +0>T12:00:00.000Z"
+        },
+        {
+          "id": "<id 24>",
+          "measurements": [
+            {
+              "displayUnit": "kg",
+              "displayValue": "5.0",
+              "id": "<id 25>",
+              "kind": "weight",
+              "name": "Weight"
+            }
+          ],
+          "notes": null,
+          "origin": "kamille",
+          "photos": [],
+          "providerSlug": null,
+          "recordedAt": "<today -9>T06:00:00.000Z"
+        }
+      ],
+      "pagination": {
+        "hasMore": false,
+        "limit": 10,
+        "page": 1,
+        "totalCount": 2,
+        "totalPages": 1
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-small GET /api/fitness/progress",
+    "status": 200
+  },
+  {
+    "body": {
       "goal": {
         "goalType": "maintain",
-        "id": "<id 14>",
+        "id": "<id 26>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -3818,8 +4126,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 14>",
-        "id": "<id 15>",
+        "goalId": "<id 26>",
+        "id": "<id 27>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",

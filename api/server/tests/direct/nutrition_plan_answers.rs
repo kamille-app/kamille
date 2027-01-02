@@ -177,8 +177,10 @@ async fn answers_stay_the_same() {
     let nowhere = Person::sign_in(client, &setup.auth, "plan-nowhere", 6).await;
     let zero = Person::sign_in(client, &setup.auth, "plan-zero", 7).await;
     let ties = Person::sign_in(client, &setup.auth, "plan-ties", 8).await;
+    let early = Person::sign_in(client, &setup.auth, "plan-early", 9).await;
+    let small = Person::sign_in(client, &setup.auth, "plan-small", 10).await;
     let people = [
-        &coached, &manual, &none, &heights, &holding, &nowhere, &zero, &ties,
+        &coached, &manual, &none, &heights, &holding, &nowhere, &zero, &ties, &early, &small,
     ];
     let fixture = include_str!("nutrition_plan_answers.sql");
     // No time counts from a newest one here, as all count from today or from the clock.
@@ -386,6 +388,27 @@ async fn answers_stay_the_same() {
     let request = ties.get(Way::Web, &zones.fill(path));
     let name = format!("plan-ties GET /api/{path}");
     ask.answers.add(name, request).await;
+    // A weigh-in from before 1900, and one that is too low for the height and the age. Each
+    // stays in the list of measurements.
+    for person in [&early, &small] {
+        let path = "nutrition/strategy?today={today}";
+        let request = person.get(Way::Web, &zones.fill(path));
+        let name = format!("{} GET /api/{path}", person.id);
+        ask.answers.add(name, request).await;
+        let path = "nutrition/strategy?today={today}&range=all";
+        let request = person.get(Way::Web, &zones.fill(path));
+        let name = format!("{} GET /api/{path}", person.id);
+        ask.answers.add(name, request).await;
+        let paths = ["nutrition/plan", "nutrition/expenditure?from={today-9}"];
+        ask.get(person, &paths).await;
+        let weight = json!({"currentWeightKg":40});
+        ask.patch(person, 1, weight.clone()).await;
+        ask.patch(person, 1, weight).await;
+        ask.get(person, &["nutrition/plan"]).await;
+        let list = person.get(Way::Web, "fitness/progress");
+        let name = format!("{} GET /api/fitness/progress", person.id);
+        ask.answers.add(name, list).await;
+    }
     // The website names no day here, and then it is the one of UTC. So that day must not end
     // before the answer.
     let left = 86_400 - Utc::now().timestamp() % 86_400;

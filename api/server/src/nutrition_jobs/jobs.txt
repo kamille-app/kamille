@@ -406,3 +406,5 @@ plan-none has none
 plan-heights has none
 plan-nowhere has none
 plan-zero has none
+plan-early has an error
+plan-small has an error
