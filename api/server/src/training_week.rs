@@ -15,9 +15,12 @@ use crate::{
     pagination::{invalid, param},
 };
 
-use kamille_platform::{contract::Repeat, preferences, zones};
+use kamille_platform::{contract::Repeat, database::Error, preferences, zones};
+use std::collections::HashMap;
 
 type Params = Vec<(String, String)>;
+/// The recovery of each WHOOP day, and what the week shows of it.
+type Whoop = HashMap<NaiveDate, (Option<i32>, Value)>;
 
 pub(crate) async fn mobile(
     State(pool): State<PgPool>,
@@ -46,9 +49,12 @@ pub(crate) async fn direct_week(
         issues.push(json!({"path":"date","message":"date must be a day such as 2026-12-01, from 1900-01-01 to 2100-12-31"}));
     }
     let zone = param(params, "timeZone");
-    let db_error = |e| ApiError::mobile(e).repeat(Repeat::Safe).into_response();
+    let db_error = |e: Error| ApiError::mobile(e).repeat(Repeat::Safe).into_response();
     if let Some(z) = zone
-        && zones::zone_name(pool, z).await.map_err(db_error)?.is_none()
+        && zones::zone_name(pool, z)
+            .await
+            .map_err(|e| db_error(e.into()))?
+            .is_none()
     {
         issues.push(
             json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
@@ -172,13 +178,6 @@ struct Day {
     water: f64,
     drinks: f64,
     total: f64,
-    recovery_score: Option<i32>,
-    strain: Option<f64>,
-    step_count: Option<i32>,
-    performance: Option<f64>,
-    in_bed_milli: Option<i32>,
-    awake_milli: Option<i32>,
-    kilojoule: Option<f64>,
 }
 
 async fn days(
@@ -215,27 +214,17 @@ async fn days(
              SELECT local_date AS day, sum(volume_ml) AS ml FROM nutrition_water_logs
               WHERE $4 AND $5 AND user_id=$1 AND deleted_at IS NULL
                 AND local_date BETWEEN $2::date AND $2::date+6 GROUP BY 1
-         ), cycles AS (
-             SELECT DISTINCT ON (local_date) local_date AS day, recovery_score,
-                    strain::float8, step_count, performance::float8, in_bed_milli, awake_milli, kilojoule::float8
-               FROM whoop_cycles
-              WHERE $6 AND user_id=$1 AND local_date BETWEEN $2::date AND $2::date+6
-              ORDER BY local_date,
-                    coalesce(recovery_score,strain,hrv_rmssd,resting_hr,performance,step_count) IS NULL,
-                    start_time DESC, id
          )
          SELECT d.day, coalesce(c.n,0) AS completed, coalesce(q.n,0) AS open,
                 coalesce(n.status,'normal') AS status, coalesce(f.kcal,0)::float8 AS calories,
                 coalesce(f.protein,0)::float8 AS protein, coalesce(w.ml,0)::float8 AS water,
-                coalesce(f.drinks,0)::float8 AS drinks, (coalesce(w.ml,0)+coalesce(f.drinks,0))::float8 AS total,
-                h.recovery_score,h.strain,h.step_count,h.performance,h.in_bed_milli,h.awake_milli,
-                h.kilojoule
+                coalesce(f.drinks,0)::float8 AS drinks, (coalesce(w.ml,0)+coalesce(f.drinks,0))::float8 AS total
            FROM (SELECT $2::date+i AS day FROM generate_series(0,6) AS i) d
            LEFT JOIN completed c USING(day) LEFT JOIN due q USING(day)
-           LEFT JOIN food f USING(day) LEFT JOIN water w USING(day) LEFT JOIN cycles h USING(day)
+           LEFT JOIN food f USING(day) LEFT JOIN water w USING(day)
            LEFT JOIN nutrition_days n ON $4 AND n.user_id=$1 AND n.local_date=d.day
           ORDER BY d.day"
-    ).bind(owner).bind(start).bind(zone).bind(v.configured).bind(mobile).bind(v.whoop)
+    ).bind(owner).bind(start).bind(zone).bind(v.configured).bind(mobile)
         .persistent(*PREPARE).fetch_all(pool).await
 }
 
@@ -252,45 +241,6 @@ fn lane(on: bool, count: usize) -> Value {
         "sessions"
     };
     json!({"connection":connection(on),"count":count,"kind":kind})
-}
-
-impl Day {
-    fn signal(&self, mobile: bool) -> Value {
-        // The dashboard uses whole minutes, including when only time in
-        // bed was recorded. Mobile converts those rounded minutes to seconds.
-        let minutes = self.in_bed_milli.and_then(|ms| {
-            let bed = i64::from(ms);
-            let asleep = self
-                .awake_milli
-                .map_or(bed, |a| (bed - i64::from(a)).max(0));
-            (asleep >= -30_000).then_some((asleep + 30_000) / 60_000)
-        });
-        let kcal = self
-            .kilojoule
-            .filter(|n| n.is_finite())
-            .map(|kj| kj / 4.184)
-            .filter(|n| *n >= -0.5)
-            .map(|n| n.max(0.0).round() as i64);
-        let steps = self.step_count.filter(|n| *n >= 0);
-        let performance = self.performance.filter(|n| n.is_finite() && *n >= 0.0);
-        let strain = self.strain.filter(|n| n.is_finite());
-        if self.recovery_score.is_none()
-            && strain.is_none()
-            && steps.is_none()
-            && performance.is_none()
-            && minutes.is_none()
-            && kcal.is_none()
-        {
-            return Value::Null;
-        }
-        if mobile {
-            json!({"recoveryPercent":self.recovery_score,"strain":strain,"stepCount":steps,
-                "sleepPerformancePercent":performance,"sleepSeconds":minutes.map(|n| n*60),"burnedKcal":kcal})
-        } else {
-            json!({"recoveryScore":self.recovery_score,"strain":strain,"stepCount":steps,
-                "sleepPerformance":performance,"timeAsleepMin":minutes,"caloriesBurnedKcal":kcal})
-        }
-    }
 }
 
 #[derive(Default)]
@@ -347,7 +297,14 @@ impl Summary {
     }
 }
 
-fn present(v: &Viewer, w: &Window, rows: Vec<Day>, workouts: Vec<Workout>, mobile: bool) -> Value {
+fn present(
+    v: &Viewer,
+    w: &Window,
+    rows: Vec<Day>,
+    workouts: Vec<Workout>,
+    mut whoop: Whoop,
+    mobile: bool,
+) -> Value {
     let mut summary = Summary::default();
     let mut days = Vec::with_capacity(7);
     for day in rows {
@@ -373,14 +330,14 @@ fn present(v: &Viewer, w: &Window, rows: Vec<Day>, workouts: Vec<Workout>, mobil
         summary.lifting += lifting.len();
         summary.completed += day.completed;
         summary.open += day.open;
-        if let Some(score) = day.recovery_score {
+        let (recovery, signal) = whoop.remove(&day.day).unwrap_or_default();
+        if let Some(score) = recovery {
             summary.scores += 1;
             summary.recovery += f64::from(score);
         }
         let mut item = json!({"date":day.day,"isToday":day.day==v.today,
             "tasks":{"completed":day.completed,"open":day.open},
             "nutrition":summary.nutrition(&day,v,mobile)});
-        let signal = day.signal(mobile);
         if mobile {
             item["cardio"] = Value::Array(cardio);
             item["lifting"] = Value::Array(lifting);
@@ -413,7 +370,7 @@ pub(crate) async fn load(
     date: Option<NaiveDate>,
     zone: Option<&str>,
     mobile: bool,
-) -> Result<(NaiveDate, String, Value), sqlx::Error> {
+) -> Result<(NaiveDate, String, Value), Error> {
     // The answer keeps the spelling of whoever wrote the zone.
     let (wire, zone) = zones::page_zone(pool, owner, zone).await?;
     let mut v = viewer(pool, owner, &zone).await?;
@@ -425,7 +382,12 @@ pub(crate) async fn load(
     let w = window(v.today, date);
     let sessions = workouts(pool, owner, w.start, &zone).await?;
     let rows = days(pool, owner, w.start, &v, &zone, mobile).await?;
-    let mut body = present(&v, &w, rows, sessions, mobile);
+    let whoop = if v.whoop {
+        kamille_health::whoop_week(pool, owner, w.start, mobile).await?
+    } else {
+        Whoop::new()
+    };
+    let mut body = present(&v, &w, rows, sessions, whoop, mobile);
     body["timeZone"] = json!(wire);
     Ok((v.today, zone, body))
 }
