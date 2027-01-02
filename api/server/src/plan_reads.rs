@@ -360,9 +360,10 @@ async fn history(pool: &PgPool, user: &str) -> Result<Vec<Value>, sqlx::Error> {
         .collect())
 }
 
-async fn height(pool: &PgPool, user: &str) -> Result<(Option<f64>, bool), sqlx::Error> {
-    sqlx::query_as(
-        r#"SELECT min(cm)::float8, min(cm) IS DISTINCT FROM max(cm)
+/// The last one. Of two at the same moment it is the smaller one, as in the website's setup.
+async fn height(pool: &PgPool, user: &str) -> Result<Option<f64>, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT min(cm)::float8
              FROM (SELECT coalesce(nullif(m.value, 'NaN'::numeric), 0) AS cm
                      FROM fitness_progress_entries e
                      JOIN fitness_progress_measurements m ON m.entry_id = e.id
@@ -607,10 +608,7 @@ async fn calculate(
     if mobile {
         let cm = match &setup {
             Some(s) => Some(s.profile.height_cm),
-            None => match height(pool, user).await.map_err(failed)? {
-                (_, true) => return Ok(None),
-                (cm, false) => cm,
-            },
+            None => height(pool, user).await.map_err(failed)?,
         };
         body["program"] = json!(schedule.mobile_program());
         body["suggested"] = json!({

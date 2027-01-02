@@ -2596,16 +2596,23 @@
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": null,
+      "goalProgress": null,
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": null,
+      "program": null,
+      "suggested": {
+        "heightCm": 180.0,
+        "weightKg": null
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-heights GET /api/v1/nutrition/plan",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
