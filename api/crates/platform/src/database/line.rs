@@ -4,7 +4,10 @@
 use crate::outside::loopback;
 use std::{
     net::SocketAddr,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
@@ -21,6 +24,8 @@ pub enum Cut {
     After,
 }
 struct Plan {
+    /// Each has another one, from 1.
+    number: usize,
     cut: Cut,
     words: &'static [&'static str],
     done: oneshot::Sender<Held>,
@@ -42,6 +47,7 @@ impl Plan {
 pub struct Line {
     url: String,
     plan: Arc<Mutex<Option<Plan>>>,
+    plans: AtomicUsize,
 }
 impl Line {
     /// A line to the database with this address. It stays for as long as the test runs.
@@ -64,6 +70,7 @@ impl Line {
         Self {
             url: url.into(),
             plan,
+            plans: AtomicUsize::new(0),
         }
     }
     /// The address of the database by way of this line.
@@ -75,7 +82,12 @@ impl Line {
     /// connections stay.
     pub fn cut(&self, cut: Cut, words: &'static [&'static str]) -> oneshot::Receiver<Held> {
         let (done, cut_now) = oneshot::channel();
-        let plan = Plan { cut, words, done };
+        let plan = Plan {
+            number: self.plans.fetch_add(1, Ordering::Relaxed) + 1,
+            cut,
+            words,
+            done,
+        };
         let before = self.plan.lock().unwrap().replace(plan);
         assert!(before.is_none(), "the line still waits for another cut");
         cut_now
@@ -98,8 +110,8 @@ async fn carry(mut client: TcpStream, database: SocketAddr, plans: Arc<Mutex<Opt
         return;
     };
     let (mut asked, mut answered) = (vec![0; 65536], vec![0; 65536]);
-    // What the client said since the last word, and how many of them it has said.
-    let (mut said, mut words) = (vec![], 0);
+    // What the client said since the last word, how many of them it has said, and for which plan.
+    let (mut said, mut words, mut number) = (vec![], 0, 0);
     // What came back of the answer that gets lost.
     let mut lost: Option<(Plan, Vec<u8>)> = None;
     loop {
@@ -109,10 +121,12 @@ async fn carry(mut client: TcpStream, database: SocketAddr, plans: Arc<Mutex<Opt
                 let mut before = None;
                 if lost.is_none() {
                     let mut plan = plans.lock().unwrap();
-                    if plan.is_none() {
-                        // What it says before somebody waits for it does not count.
-                        (said, words) = (vec![], 0);
-                    } else {
+                    let now = plan.as_ref().map_or(0, |plan| plan.number);
+                    if now != number {
+                        // What it said before somebody waited for this does not count.
+                        (said, words, number) = (vec![], 0, now);
+                    }
+                    if plan.is_some() {
                         said.extend_from_slice(&asked[..count]);
                     }
                     while let Some(word) = plan.as_ref().and_then(|plan| plan.words.get(words))
@@ -220,6 +234,27 @@ mod tests {
             }
             assert_eq!(all.iter().any(|text| text == "the end"), cut == Cut::After);
         }
+    }
+
+    /// Nobody waits for the word that it said when another connection was cut.
+    #[tokio::test]
+    async fn a_connection_begins_anew_for_the_next_cut() {
+        let (url, _heard) = database().await;
+        let line = Line::to(&url).await;
+        let address = url::Url::parse(line.url()).unwrap();
+        let address = format!("127.0.0.1:{}", address.port().unwrap());
+        let mut client = TcpStream::connect(&address).await.unwrap();
+        let mut other = TcpStream::connect(&address).await.unwrap();
+        let first = line.cut(Cut::Before, &["save", "end"]);
+        assert!(say(&mut client, "save").await);
+        other.write_all(b"save end").await.unwrap();
+        drop(first.await.unwrap());
+        let second = line.cut(Cut::Before, &["read"]);
+        let wait = Duration::from_secs(5);
+        let heard = timeout(wait, say(&mut client, "something else")).await;
+        assert!(heard.expect("cut too soon"));
+        client.write_all(b"read").await.unwrap();
+        drop(second.await.unwrap());
     }
 
     #[tokio::test]

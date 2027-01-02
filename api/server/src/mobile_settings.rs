@@ -19,7 +19,6 @@ use crate::{
     mobile::fitness_preferences_of,
     not_found, notice_settings, nutrition,
     settings::{Fitness, Social},
-    watching,
 };
 
 #[derive(Default, FromRow)]
@@ -246,7 +245,7 @@ async fn settings_body(
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
-    let watching = watching::sharing_of(&pool, &user.id)
+    let watching = kamille_watching::sharing_of(&pool, &user.id)
         .await
         .map_err(ApiError::mobile)?;
     let recipes = nutrition::sharing_of(&pool, &user.id)
