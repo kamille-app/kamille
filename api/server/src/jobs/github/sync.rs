@@ -1,7 +1,7 @@
 //! The stored v1 cursor is shared with the old worker so a handoff does
 //! not restart a backfill. Only a successful page advances the cursor.
 use super::{
-    App, connection,
+    App, Next, connection,
     pages::{Page, Time, bounds, fingerprint, quarter, start, time},
 };
 use chrono::{Months, TimeDelta, Utc};
@@ -656,29 +656,13 @@ impl Run<'_> {
 /// room for a third step of that kind. If no try can record the end, the run shows as running
 /// until the next start, which for a scheduled sync can take about an hour.
 pub(super) const RUN: Duration = Duration::from_secs(12 * 60);
-pub(super) async fn execute(
-    db: &PgPool,
-    q: &bullmq::Queue,
-    actor: Option<&str>,
-    app: &App,
-) -> Result<Option<Value>> {
-    let Some((stats, next)) = once(db, actor, app, RUN).await? else {
-        return Ok(None);
-    };
-    if let Some((user, delay)) = next {
-        super::submit(q, &user, Some(delay))
-            .await
-            .map_err(|_| Error::Failed)?;
-    }
-    Ok(Some(stats))
-}
-/// One run, and after how many milliseconds the next one of this person goes on.
+/// One run, and the next one of this person if there is more to read.
 pub(super) async fn once(
     db: &PgPool,
     actor: Option<&str>,
     app: &App,
     time: Duration,
-) -> Result<Option<(Value, Option<(String, u64)>)>> {
+) -> Result<Option<(Value, Option<Next>)>> {
     let Some(ticket) =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_github_start($1)")
             .bind(actor)
@@ -784,7 +768,10 @@ pub(super) async fn once(
     let next = match retry {
         Some(delay) => {
             let user = ticket["user"].as_str().ok_or(Error::Failed)?;
-            Some((user.to_owned(), delay))
+            Some(Next {
+                user: user.to_owned(),
+                later: Duration::from_millis(delay),
+            })
         }
         None => None,
     };
