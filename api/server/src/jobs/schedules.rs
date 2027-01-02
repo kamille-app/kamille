@@ -4,7 +4,7 @@ use bullmq::{
     options::RedisConnectionOptions,
     types::{BackoffStrategy, RemoveOnFinish},
 };
-pub use kamille_platform::settings::pictures_disabled;
+use kamille_platform::settings::pictures_disabled;
 use serde::Deserialize;
 
 /// The queue of every job that has none of its own.

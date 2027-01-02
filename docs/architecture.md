@@ -433,9 +433,6 @@ SQL functions. The others get the data in the first of these ways that fits:
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
    | Health | The unit for temperatures, for which `temperature_unit_of` is there. It follows the unit for distances if nobody chose one. | [outbound/weather.rs](../api/crates/health/src/outbound/weather.rs) |
-   | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
-   | Nutrition | The goal for drinking, with its limits and its default, for which `fluid_goal_of` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
-   | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
    | Fitness | The rest timer and the units | [mobile.rs](../api/server/src/mobile.rs), [settings.rs](../api/server/src/settings.rs) |
    | Identity | The choice of notifications | [account.rs](../api/server/src/public/account.rs), [preferences.rs](../api/server/src/public/preferences.rs) |
    | Productivity | Nothing. The weekly goals stay in `api/server`, which reads them and the zone and passes both in. | [week/todoist.rs](../api/server/src/public/week/todoist.rs) |
@@ -532,14 +529,14 @@ files of the server and who takes something from them.
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
 | Connections | 1,395 | 976 | 1: social |
-| Books | 4,484 | 3,111 | 8: watching, imports, social |
+| Books | 4,484 | 3,541 | 8: watching, imports, social |
 | Watching | 4,291 | 2,878 | 8: books, imports, social |
 | Imports | 3,443 | 1,047 | 6: books, watching, social |
 | Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
 | Fitness | 11,099 | 2,550 | 5: social, nutrition, identity |
-| Nutrition | 14,106 | 5,429 | 4: fitness, productivity, identity |
-| Productivity | 13,413 | 5,236 | 2: social, nutrition, identity |
+| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
+| Productivity | 13,413 | 5,236 | 2: social, identity |
 | Identity | 6,709 | 2,833 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
@@ -628,7 +625,8 @@ in [reader.json](../api/reader.json) and every function in
 [writer_db.rs](../api/server/src/writer_db.rs). See
 [update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
 
-What nothing uses any more goes in two releases:
+A `kamille_api_*` function, or a column, view or table that the reader may see, goes in two
+releases once nothing uses it:
 
 1. **Stop requiring it.** Name it in [retired.json](../api/retired.json): a function, or the
    columns of a table or view. Take a function out of `writer_db.rs` too. Everything else
@@ -668,7 +666,18 @@ the function.
 
 **Do not remove a function of either kind, or change its arguments or its result.** During a
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
-a new name. To remove one that nothing calls, see [a migration](#a-migration).
+a new name.
+
+To remove one that nothing calls takes two releases. For a `kamille_api_*` function, see
+[a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
+
+1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
+   list `unchecked` of `exclusive_functions_match_the_startup_check`.
+2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
+   and out of `unchecked`.
+
+**Nothing notices if something still calls it.** Look for its name in the code and in the
+functions of the database before the first step.
 
 ### A background job
 
@@ -964,6 +973,9 @@ code behind them moves. A small server on this machine plays the service:
   [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
   another process do something meanwhile. A service tells it only what differs, as
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
+- **Let the queue and Redis fail too**, if the job adds other jobs or keeps something there.
+  `Faults` in [consumers/books.rs](../api/server/src/jobs/consumers/books.rs) breaks one thing
+  for one job, from its start or from its first request on.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a

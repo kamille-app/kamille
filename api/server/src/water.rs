@@ -11,6 +11,7 @@ use serde_json::Value;
 use sqlx::{FromRow, PgPool};
 
 use crate::{ApiError, User, calendar_date};
+use kamille_platform::preferences;
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/nutrition/water", get(day))
@@ -24,7 +25,9 @@ struct Day {
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Fluid {
-    unit: String,
+    #[sqlx(skip)]
+    unit: &'static str,
+    #[sqlx(skip)]
     goal_ml: f64,
     water_ml: f64,
     drinks_ml: f64,
@@ -44,7 +47,8 @@ async fn day(
 
     // Both inputs store tenths of a millilitre. Aggregate them separately
     // using exact decimals before converting the totals for the web client.
-    let fluid = sqlx::query_as::<_, Fluid>(
+    let failed = |error| ApiError::database(error, "Failed to load fluid");
+    let mut fluid = sqlx::query_as::<_, Fluid>(
         "WITH water AS (
              SELECT coalesce(sum(volume_ml), 0) AS ml,
                     coalesce(jsonb_agg(
@@ -59,23 +63,24 @@ async fn day(
                FROM nutrition_log_entries
               WHERE user_id = $1 AND local_date = $2 AND deleted_at IS NULL
                 AND volume_ml IS NOT NULL
-         ), prefs AS (
-             SELECT fitness_weight_unit, preferences #> '{nutrition,fluidGoalMl}' AS goal
-               FROM user_preferences WHERE user_id = $1
          )
-         SELECT CASE WHEN fitness_weight_unit = 'lbs' THEN 'fl_oz' ELSE 'ml' END AS unit,
-                CASE WHEN jsonb_typeof(goal) = 'number'
-                          AND goal BETWEEN '500'::jsonb AND '8000'::jsonb
-                     THEN goal::float8 ELSE 2500 END AS goal_ml,
-                water.ml::float8 AS water_ml, drinks.ml::float8 AS drinks_ml,
+         SELECT water.ml::float8 AS water_ml, drinks.ml::float8 AS drinks_ml,
                 (water.ml + drinks.ml)::float8 AS total_ml, water.logs AS water
-           FROM water CROSS JOIN drinks LEFT JOIN prefs ON true",
+           FROM water CROSS JOIN drinks",
     )
     .bind(&user.id)
     .bind(date)
     .persistent(*crate::database::PREPARE)
     .fetch_one(&pool)
     .await
-    .map_err(|error| ApiError::database(error, "Failed to load fluid"))?;
+    .map_err(failed)?;
+    let pounds = preferences::uses_pounds(&pool, &user.id).await;
+    fluid.unit = if pounds.map_err(failed)? {
+        "fl_oz"
+    } else {
+        "ml"
+    };
+    let goal = preferences::fluid_goal_of(&pool, &user.id).await;
+    fluid.goal_ml = goal.map_err(failed)?;
     Ok(Json(Day { fluid }))
 }
