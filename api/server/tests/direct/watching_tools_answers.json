@@ -1,0 +1,5396 @@
+[
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": true,
+                  "rating": 4.5,
+                  "review": "Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Lo",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [
+                    "sea"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-05",
+                  "year": 2001
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000010",
+                  "id": "fd600000-0000-4000-8000-000000000005",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2,
+                  "review": "A hidden review",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "watchedOn": "2024-03-02",
+                  "year": 2010
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000021",
+                  "id": "fd600000-0000-4000-8000-000000000004",
+                  "kind": "tv",
+                  "liked": true,
+                  "rating": 4,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": 1,
+                  "tags": [],
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "watchedOn": "2024-02-01",
+                  "year": 2020
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000002",
+                  "kind": "movie",
+                  "liked": true,
+                  "rating": 3.5,
+                  "review": null,
+                  "rewatch": true,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2023-12-31",
+                  "year": 2001
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000005",
+                  "id": "fd600000-0000-4000-8000-000000000003",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 3,
+                  "review": "An odd day",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Elm Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000005",
+                  "watchedOn": null,
+                  "year": 2005
+                }
+              ],
+              "total": 5
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe700000-0000-4000-8000-000000000001",
+                  "id": "fd700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2.5,
+                  "review": "A review of the other one",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-04",
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": true,
+                  "rating": 4.5,
+                  "review": "Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Lo",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [
+                    "sea"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-05",
+                  "year": 2001
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000010",
+                  "id": "fd600000-0000-4000-8000-000000000005",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2,
+                  "review": "A hidden review",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "watchedOn": "2024-03-02",
+                  "year": 2010
+                }
+              ],
+              "total": 5
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe700000-0000-4000-8000-000000000001",
+                  "id": "fd700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2.5,
+                  "review": "A review of the other one",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-04",
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": true,
+                  "rating": 4.5,
+                  "review": "Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Lo",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [
+                    "sea"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-05",
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"kind\":\"movie\",\"likedOnly\":true,\"minStars\":4}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [],
+              "total": 0
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"kind\":\"movie\",\"likedOnly\":true,\"minStars\":4}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000002",
+                  "kind": "movie",
+                  "liked": true,
+                  "rating": 3.5,
+                  "review": null,
+                  "rewatch": true,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2023-12-31",
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"rewatchOnly\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [],
+              "total": 0
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"rewatchOnly\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000010",
+                  "id": "fd600000-0000-4000-8000-000000000005",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2,
+                  "review": "A hidden review",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "watchedOn": "2024-03-02",
+                  "year": 2010
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000021",
+                  "id": "fd600000-0000-4000-8000-000000000004",
+                  "kind": "tv",
+                  "liked": true,
+                  "rating": 4,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": 1,
+                  "tags": [],
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "watchedOn": "2024-02-01",
+                  "year": 2020
+                }
+              ],
+              "total": 2
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"from\":\"2024-02-01\",\"to\":\"2024-03-04\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe700000-0000-4000-8000-000000000001",
+                  "id": "fd700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2.5,
+                  "review": "A review of the other one",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-04",
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"from\":\"2024-02-01\",\"to\":\"2024-03-04\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "from must be on or before to."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"from\":\"2024-03-04\",\"to\":\"2024-02-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "from must be on or before to."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"from\":\"2024-03-04\",\"to\":\"2024-02-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid date."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"from\":\"2024-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid date."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"from\":\"2024-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Ratings must be 0.5 to 5 stars in half-star steps."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"minStars\":4.2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Ratings must be 0.5 to 5 stars in half-star steps."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"minStars\":4.2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {\"limit\":51}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {\"limit\":51}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "favourite": true,
+                  "favouritePosition": 1,
+                  "id": "fe600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-05",
+                  "liked": true,
+                  "rating": 4.5,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 2,
+                  "year": 2001
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000002",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": null,
+                  "status": "watchlist",
+                  "title": "birch Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000002",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2002
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000005",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": 3,
+                  "status": "watched",
+                  "title": "Elm Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000005",
+                  "visibility": "public",
+                  "watchCount": 1,
+                  "year": 2005
+                },
+                {
+                  "episodesTotal": 3,
+                  "episodesWatched": 1,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000022",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": {
+                    "episodeNumber": 2,
+                    "seasonNumber": 1
+                  },
+                  "rating": null,
+                  "status": "watching",
+                  "title": "Larch Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000022",
+                  "visibility": "friends",
+                  "watchCount": 0,
+                  "year": 2024
+                },
+                {
+                  "episodesTotal": 5,
+                  "episodesWatched": 5,
+                  "favourite": true,
+                  "favouritePosition": 1,
+                  "id": "fe600000-0000-4000-8000-000000000021",
+                  "kind": "tv",
+                  "lastWatchedOn": "2024-02-01",
+                  "liked": true,
+                  "nextEpisode": null,
+                  "rating": 5,
+                  "status": "finished",
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "visibility": "private",
+                  "watchCount": 1,
+                  "year": 2020
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000010",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-02",
+                  "liked": false,
+                  "rating": 2,
+                  "status": "watched",
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "visibility": "private",
+                  "watchCount": 1,
+                  "year": 2010
+                }
+              ],
+              "total": 6
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_shelf {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-04",
+                  "liked": false,
+                  "rating": 2.5,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 1,
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_shelf {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "favourite": true,
+                  "favouritePosition": 1,
+                  "id": "fe600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-05",
+                  "liked": true,
+                  "rating": 4.5,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 2,
+                  "year": 2001
+                }
+              ],
+              "total": 6
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_shelf {\"limit\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-04",
+                  "liked": false,
+                  "rating": 2.5,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 1,
+                  "year": 2001
+                }
+              ],
+              "total": 1
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_shelf {\"limit\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "episodesTotal": 3,
+                  "episodesWatched": 1,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000022",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": {
+                    "episodeNumber": 2,
+                    "seasonNumber": 1
+                  },
+                  "rating": null,
+                  "status": "watching",
+                  "title": "Larch Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000022",
+                  "visibility": "friends",
+                  "watchCount": 0,
+                  "year": 2024
+                }
+              ],
+              "total": 1
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_shelf {\"kind\":\"tv\",\"status\":\"watching\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [],
+              "total": 0
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_shelf {\"kind\":\"tv\",\"status\":\"watching\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_shelf {\"status\":\"read\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_shelf {\"status\":\"read\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-03-05",
+                "liked": true,
+                "logs": [
+                  {
+                    "entryId": "fe600000-0000-4000-8000-000000000001",
+                    "id": "fd600000-0000-4000-8000-000000000001",
+                    "kind": "movie",
+                    "liked": true,
+                    "rating": 4.5,
+                    "review": "Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. Long. ",
+                    "rewatch": false,
+                    "seasonNumber": null,
+                    "tags": [
+                      "sea"
+                    ],
+                    "title": "Amber Harbour",
+                    "titleId": "fa000000-0000-4000-8000-000000000001",
+                    "watchedOn": "2024-03-05",
+                    "year": 2001
+                  },
+                  {
+                    "entryId": "fe600000-0000-4000-8000-000000000001",
+                    "id": "fd600000-0000-4000-8000-000000000002",
+                    "kind": "movie",
+                    "liked": true,
+                    "rating": 3.5,
+                    "review": null,
+                    "rewatch": true,
+                    "seasonNumber": null,
+                    "tags": [],
+                    "title": "Amber Harbour",
+                    "titleId": "fa000000-0000-4000-8000-000000000001",
+                    "watchedOn": "2023-12-31",
+                    "year": 2001
+                  }
+                ],
+                "rating": 4.5,
+                "seasonRatings": [],
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 2,
+                "year": 2001
+              }
+            },
+            "says": "Shelf entry and diary."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe700000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-03-04",
+                "liked": false,
+                "logs": [
+                  {
+                    "entryId": "fe700000-0000-4000-8000-000000000001",
+                    "id": "fd700000-0000-4000-8000-000000000001",
+                    "kind": "movie",
+                    "liked": false,
+                    "rating": 2.5,
+                    "review": "A review of the other one",
+                    "rewatch": false,
+                    "seasonNumber": null,
+                    "tags": [],
+                    "title": "Amber Harbour",
+                    "titleId": "fa000000-0000-4000-8000-000000000001",
+                    "watchedOn": "2024-03-04",
+                    "year": 2001
+                  }
+                ],
+                "rating": 2.5,
+                "seasonRatings": [],
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 1,
+                "year": 2001
+              }
+            },
+            "says": "Shelf entry and diary."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "episodes": [
+                  {
+                    "episodeNumber": 1,
+                    "seasonNumber": 1,
+                    "watchedOn": "2024-03-04"
+                  }
+                ],
+                "episodesTotal": 3,
+                "episodesWatched": 1,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "logs": [],
+                "nextEpisode": {
+                  "episodeNumber": 2,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "seasonRatings": [],
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              }
+            },
+            "says": "Shelf entry and diary."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "That title is not on your shelf."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000010",
+                "kind": "movie",
+                "lastWatchedOn": "2024-03-02",
+                "liked": false,
+                "logs": [
+                  {
+                    "entryId": "fe600000-0000-4000-8000-000000000010",
+                    "id": "fd600000-0000-4000-8000-000000000005",
+                    "kind": "movie",
+                    "liked": false,
+                    "rating": 2,
+                    "review": "A hidden review",
+                    "rewatch": false,
+                    "seasonNumber": null,
+                    "tags": [],
+                    "title": "Iris Harbour",
+                    "titleId": "fa000000-0000-4000-8000-000000000010",
+                    "watchedOn": "2024-03-02",
+                    "year": 2010
+                  }
+                ],
+                "rating": 2,
+                "seasonRatings": [],
+                "status": "watched",
+                "title": "Iris Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000010",
+                "visibility": "private",
+                "watchCount": 1,
+                "year": 2010
+              }
+            },
+            "says": "Shelf entry and diary."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "That title is not on your shelf."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "That title is not on your shelf."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "That title is not on your shelf."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Specify one entryId or titleId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000001\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Specify one entryId or titleId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"entryId\":\"fe600000-0000-4000-8000-000000000001\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Specify one entryId or titleId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Specify one entryId or titleId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_entry {\"entryId\":\"1\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_entry {\"entryId\":\"1\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "stats": {
+                "averageRating": null,
+                "distribution": {
+                  "0.5": 0,
+                  "1": 0,
+                  "1.5": 0,
+                  "2": 0,
+                  "2.5": 0,
+                  "3": 0,
+                  "3.5": 0,
+                  "4": 0,
+                  "4.5": 0,
+                  "5": 0
+                },
+                "filmsWatched": 0,
+                "ratingCount": 0,
+                "statusCounts": {
+                  "dropped": 0,
+                  "finished": 1,
+                  "paused": 0,
+                  "watched": 3,
+                  "watching": 1,
+                  "watchlist": 1
+                },
+                "year": "<this year>"
+              }
+            },
+            "says": "Watching statistics."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_stats {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "stats": {
+                "averageRating": null,
+                "distribution": {
+                  "0.5": 0,
+                  "1": 0,
+                  "1.5": 0,
+                  "2": 0,
+                  "2.5": 0,
+                  "3": 0,
+                  "3.5": 0,
+                  "4": 0,
+                  "4.5": 0,
+                  "5": 0
+                },
+                "filmsWatched": 0,
+                "ratingCount": 0,
+                "statusCounts": {
+                  "dropped": 0,
+                  "finished": 0,
+                  "paused": 0,
+                  "watched": 1,
+                  "watching": 0,
+                  "watchlist": 0
+                },
+                "year": "<this year>"
+              }
+            },
+            "says": "Watching statistics."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_stats {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "stats": {
+                "averageRating": 3.5,
+                "distribution": {
+                  "0.5": 0,
+                  "1": 0,
+                  "1.5": 0,
+                  "2": 1,
+                  "2.5": 0,
+                  "3": 0,
+                  "3.5": 0,
+                  "4": 1,
+                  "4.5": 1,
+                  "5": 0
+                },
+                "filmsWatched": 2,
+                "ratingCount": 3,
+                "statusCounts": {
+                  "dropped": 0,
+                  "finished": 1,
+                  "paused": 0,
+                  "watched": 3,
+                  "watching": 1,
+                  "watchlist": 1
+                },
+                "year": 2024
+              }
+            },
+            "says": "Watching statistics."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_stats {\"year\":2024}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "stats": {
+                "averageRating": 2.5,
+                "distribution": {
+                  "0.5": 0,
+                  "1": 0,
+                  "1.5": 0,
+                  "2": 0,
+                  "2.5": 1,
+                  "3": 0,
+                  "3.5": 0,
+                  "4": 0,
+                  "4.5": 0,
+                  "5": 0
+                },
+                "filmsWatched": 1,
+                "ratingCount": 1,
+                "statusCounts": {
+                  "dropped": 0,
+                  "finished": 0,
+                  "paused": 0,
+                  "watched": 1,
+                  "watching": 0,
+                  "watchlist": 0
+                },
+                "year": 2024
+              }
+            },
+            "says": "Watching statistics."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_stats {\"year\":2024}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks get_watch_stats {\"year\":3001}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other get_watch_stats {\"year\":3001}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "results": [
+                {
+                  "id": "fa000000-0000-4000-8000-000000000021",
+                  "kind": "tv",
+                  "rating": 5,
+                  "status": "finished",
+                  "title": "Kelp Lights",
+                  "year": 2020
+                }
+              ]
+            },
+            "says": "Catalogue matches."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks search_watch_titles {\"query\":\" kelp \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "results": [
+                {
+                  "id": "fa000000-0000-4000-8000-000000000021",
+                  "kind": "tv",
+                  "title": "Kelp Lights",
+                  "year": 2020
+                }
+              ]
+            },
+            "says": "Catalogue matches."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other search_watch_titles {\"query\":\" kelp \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "results": [
+                {
+                  "id": "fa000000-0000-4000-8000-000000000006",
+                  "kind": "movie",
+                  "title": "Elm Harbour",
+                  "year": 2006
+                }
+              ]
+            },
+            "says": "Catalogue matches."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks search_watch_titles {\"kind\":\"movie\",\"query\":\"elm harbour\",\"year\":2006}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "results": [
+                {
+                  "id": "fa000000-0000-4000-8000-000000000006",
+                  "kind": "movie",
+                  "title": "Elm Harbour",
+                  "year": 2006
+                }
+              ]
+            },
+            "says": "Catalogue matches."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other search_watch_titles {\"kind\":\"movie\",\"query\":\"elm harbour\",\"year\":2006}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load watching data."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks search_watch_titles {\"query\":\"nothing like it\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load watching data."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other search_watch_titles {\"query\":\"nothing like it\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Provide a title to search for."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks search_watch_titles {\"query\":\" \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Provide a title to search for."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other search_watch_titles {\"query\":\" \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks search_watch_titles {\"kind\":\"book\",\"query\":\"kelp\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid tool arguments. Check the required fields and value ranges."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other search_watch_titles {\"kind\":\"book\",\"query\":\"kelp\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 1>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": null,
+                "status": "watchlist",
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2008
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 2>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": null,
+                "status": "watchlist",
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2008
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 1>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": null,
+                "status": "watchlist",
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2008
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 2>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": null,
+                "status": "watchlist",
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2008
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000007\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"add\",\"titleId\":\"fa000000-0000-4000-8000-000000000007\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": true,
+              "entry": {
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-03-05",
+                "liked": true,
+                "rating": 4.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 2,
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"there\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": true,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe700000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-03-04",
+                "liked": false,
+                "rating": 2.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 1,
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"there\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "episodesTotal": 2,
+                "episodesWatched": 0,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 3>",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 1,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watchlist",
+                "title": "Quince Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000027",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2018
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"show\",\"titleId\":\"fa000000-0000-4000-8000-000000000027\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyOnShelf": false,
+              "entry": {
+                "episodesTotal": 2,
+                "episodesWatched": 0,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 4>",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 1,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watchlist",
+                "title": "Quince Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000027",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2018
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"show\",\"titleId\":\"fa000000-0000-4000-8000-000000000027\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"none\",\"titleId\":\"fa000000-0000-4000-8000-000000000099\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"none\",\"titleId\":\"fa000000-0000-4000-8000-000000000099\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include a request ID."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\" \",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include a request ID."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\" \",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks add_to_watchlist {\"clientRequestId\":\"unknown\",\"titleId\":\"fa000000-0000-4000-8000-000000000025\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other add_to_watchlist {\"clientRequestId\":\"unknown\",\"titleId\":\"fa000000-0000-4000-8000-000000000025\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": true,
+                "rating": 3.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 3,
+                "year": 2001
+              },
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "<id 5>",
+                "kind": "movie",
+                "liked": true,
+                "rating": 3.5,
+                "review": "Seen again",
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [
+                  "ice"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2024-05-01",
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3.5,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe700000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": true,
+                "rating": 3.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 2,
+                "year": 2001
+              },
+              "log": {
+                "entryId": "fe700000-0000-4000-8000-000000000001",
+                "id": "<id 6>",
+                "kind": "movie",
+                "liked": true,
+                "rating": 3.5,
+                "review": "Seen again",
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [
+                  "ice"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2024-05-01",
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3.5,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": true,
+                "rating": 3.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 3,
+                "year": 2001
+              },
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "<id 5>",
+                "kind": "movie",
+                "liked": true,
+                "rating": 3.5,
+                "review": "Seen again",
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [
+                  "ice"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2024-05-01",
+                "year": 2001
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3.5,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe700000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": true,
+                "rating": 3.5,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 2,
+                "year": 2001
+              },
+              "log": {
+                "entryId": "fe700000-0000-4000-8000-000000000001",
+                "id": "<id 6>",
+                "kind": "movie",
+                "liked": true,
+                "rating": 3.5,
+                "review": "Seen again",
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [
+                  "ice"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2024-05-01",
+                "year": 2001
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3.5,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"film\",\"liked\":true,\"review\":\" Seen again \",\"stars\":3,\"tags\":[\" ice \"],\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":\"2024-05-01\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 1>",
+                "kind": "movie",
+                "lastWatchedOn": "<today where the owner lives>",
+                "liked": false,
+                "rating": null,
+                "status": "watched",
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "visibility": "private",
+                "watchCount": 1,
+                "year": 2008
+              },
+              "log": {
+                "entryId": "<id 1>",
+                "id": "<id 7>",
+                "kind": "movie",
+                "liked": false,
+                "rating": null,
+                "review": null,
+                "rewatch": false,
+                "seasonNumber": null,
+                "tags": [],
+                "title": "Gorse Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000008",
+                "watchedOn": "<today where the owner lives>",
+                "year": 2008
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"today\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"today\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "episodesTotal": 5,
+                "episodesWatched": 5,
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000021",
+                "kind": "tv",
+                "lastWatchedOn": "2024-02-01",
+                "liked": true,
+                "nextEpisode": null,
+                "rating": 5.0,
+                "status": "finished",
+                "title": "Kelp Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000021",
+                "visibility": "private",
+                "watchCount": 2,
+                "year": 2020
+              },
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000021",
+                "id": "<id 8>",
+                "kind": "tv",
+                "liked": true,
+                "rating": null,
+                "review": null,
+                "rewatch": false,
+                "seasonNumber": null,
+                "tags": [],
+                "title": "Kelp Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000021",
+                "watchedOn": null,
+                "year": 2020
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"show log\",\"rewatch\":false,\"stars\":null,\"titleId\":\"fa000000-0000-4000-8000-000000000021\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "episodesTotal": 5,
+                "episodesWatched": 0,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 9>",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 1,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watching",
+                "title": "Kelp Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000021",
+                "visibility": "private",
+                "watchCount": 1,
+                "year": 2020
+              },
+              "log": {
+                "entryId": "<id 9>",
+                "id": "<id 10>",
+                "kind": "tv",
+                "liked": false,
+                "rating": null,
+                "review": null,
+                "rewatch": false,
+                "seasonNumber": null,
+                "tags": [],
+                "title": "Kelp Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000021",
+                "watchedOn": null,
+                "year": 2020
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"show log\",\"rewatch\":false,\"stars\":null,\"titleId\":\"fa000000-0000-4000-8000-000000000021\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid date."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"bad\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\",\"watchedOn\":\"2024-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Invalid date."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"bad\",\"titleId\":\"fa000000-0000-4000-8000-000000000008\",\"watchedOn\":\"2024-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Ratings must be 0.5 to 5 stars in half-star steps."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"bad\",\"stars\":3.3,\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Ratings must be 0.5 to 5 stars in half-star steps."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"bad\",\"stars\":3.3,\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Tags cannot be blank."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks log_watch {\"clientRequestId\":\"bad\",\"tags\":[\" \"],\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Tags cannot be blank."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other log_watch {\"clientRequestId\":\"bad\",\"tags\":[\" \"],\"titleId\":\"fa000000-0000-4000-8000-000000000008\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks rate_title {\"clientRequestId\":\"rate\",\"stars\":5,\"titleId\":\"fa000000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load this title."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other rate_title {\"clientRequestId\":\"rate\",\"stars\":5,\"titleId\":\"fa000000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 11>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": 5.0,
+                "status": "watched",
+                "title": "Cedar \"Harbour\"",
+                "titleId": "fa000000-0000-4000-8000-000000000003",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": null
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks rate_title {\"clientRequestId\":\"rate\",\"stars\":5,\"titleId\":\"fa000000-0000-4000-8000-000000000003\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 12>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": false,
+                "rating": 5.0,
+                "status": "watched",
+                "title": "Cedar \"Harbour\"",
+                "titleId": "fa000000-0000-4000-8000-000000000003",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": null
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other rate_title {\"clientRequestId\":\"rate\",\"stars\":5,\"titleId\":\"fa000000-0000-4000-8000-000000000003\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": true,
+                "favouritePosition": 1,
+                "id": "fe600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": false,
+                "rating": null,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 3,
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks rate_title {\"clientRequestId\":\"clear\",\"liked\":false,\"stars\":null,\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe700000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "lastWatchedOn": "2024-05-01",
+                "liked": false,
+                "rating": null,
+                "status": "watched",
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "visibility": "friends",
+                "watchCount": 2,
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other rate_title {\"clientRequestId\":\"clear\",\"liked\":false,\"stars\":null,\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Send stars or liked."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks rate_title {\"clientRequestId\":\"nothing\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Send stars or liked."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other rate_title {\"clientRequestId\":\"nothing\",\"titleId\":\"fa000000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000005",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": true,
+                "rating": 3.0,
+                "status": "watched",
+                "title": "Elm Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000005",
+                "visibility": "public",
+                "watchCount": 1,
+                "year": 2005
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks rate_title {\"clientRequestId\":\"new\",\"liked\":true,\"titleId\":\"fa000000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 13>",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": true,
+                "rating": null,
+                "status": "watched",
+                "title": "Elm Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000005",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2005
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other rate_title {\"clientRequestId\":\"new\",\"liked\":true,\"titleId\":\"fa000000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "fd600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "liked": false,
+                "rating": 1.0,
+                "review": null,
+                "rewatch": false,
+                "seasonNumber": null,
+                "tags": [
+                  "x"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": null,
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks update_watch_log {\"clientRequestId\":\"edit\",\"logId\":\"fd600000-0000-4000-8000-000000000001\",\"review\":null,\"stars\":1,\"tags\":[\"x\"],\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other update_watch_log {\"clientRequestId\":\"edit\",\"logId\":\"fd600000-0000-4000-8000-000000000001\",\"review\":null,\"stars\":1,\"tags\":[\"x\"],\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "fd600000-0000-4000-8000-000000000001",
+                "kind": "movie",
+                "liked": false,
+                "rating": 1.0,
+                "review": null,
+                "rewatch": false,
+                "seasonNumber": null,
+                "tags": [
+                  "x"
+                ],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": null,
+                "year": 2001
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks update_watch_log {\"clientRequestId\":\"edit\",\"logId\":\"fd600000-0000-4000-8000-000000000001\",\"review\":null,\"stars\":1,\"tags\":[\"x\"],\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other update_watch_log {\"clientRequestId\":\"edit\",\"logId\":\"fd600000-0000-4000-8000-000000000001\",\"review\":null,\"stars\":1,\"tags\":[\"x\"],\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Choose a field to update."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks update_watch_log {\"clientRequestId\":\"edit none\",\"logId\":\"fd600000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Choose a field to update."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other update_watch_log {\"clientRequestId\":\"edit none\",\"logId\":\"fd600000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks update_watch_log {\"clientRequestId\":\"edit gone\",\"logId\":\"fd600000-0000-4000-8000-000000000099\",\"stars\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other update_watch_log {\"clientRequestId\":\"edit gone\",\"logId\":\"fd600000-0000-4000-8000-000000000099\",\"stars\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "deleted": true,
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "fd600000-0000-4000-8000-000000000002",
+                "kind": "movie",
+                "liked": false,
+                "rating": 3.5,
+                "review": null,
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2023-12-31",
+                "year": 2001
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks delete_watch_log {\"clientRequestId\":\"delete\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other delete_watch_log {\"clientRequestId\":\"delete\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "deleted": true,
+              "log": {
+                "entryId": "fe600000-0000-4000-8000-000000000001",
+                "id": "fd600000-0000-4000-8000-000000000002",
+                "kind": "movie",
+                "liked": false,
+                "rating": 3.5,
+                "review": null,
+                "rewatch": true,
+                "seasonNumber": null,
+                "tags": [],
+                "title": "Amber Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000001",
+                "watchedOn": "2023-12-31",
+                "year": 2001
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks delete_watch_log {\"clientRequestId\":\"delete\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other delete_watch_log {\"clientRequestId\":\"delete\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks delete_watch_log {\"clientRequestId\":\"delete again\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Log not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other delete_watch_log {\"clientRequestId\":\"delete again\",\"logId\":\"fd600000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": true,
+              "entry": {
+                "episodesTotal": 3,
+                "episodesWatched": 1,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 2,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              },
+              "replayed": false,
+              "unmarked": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"one\",\"episode\":{\"episodeNumber\":1,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"one\",\"episode\":{\"episodeNumber\":1,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 3,
+                "episodesWatched": 2,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 3,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              },
+              "replayed": false,
+              "unmarked": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"two\",\"episode\":{\"episodeNumber\":2,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"two\",\"episode\":{\"episodeNumber\":2,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 3,
+                "episodesWatched": 2,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 3,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              },
+              "replayed": true,
+              "unmarked": false
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"two\",\"episode\":{\"episodeNumber\":2,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"two\",\"episode\":{\"episodeNumber\":2,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not apply that watch change. Check the title and fields."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"four\",\"episode\":{\"episodeNumber\":4,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"four\",\"episode\":{\"episodeNumber\":4,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not apply that watch change. Check the title and fields."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"nine\",\"episode\":{\"episodeNumber\":9,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Include watchedOn because no time zone is saved."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"nine\",\"episode\":{\"episodeNumber\":9,\"seasonNumber\":1},\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 3,
+                "episodesWatched": 3,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": null,
+                "rating": null,
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              },
+              "replayed": false,
+              "unmarked": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"up to\",\"titleId\":\"fa000000-0000-4000-8000-000000000022\",\"upTo\":{\"episodeNumber\":3,\"seasonNumber\":1},\"watchedOn\":\"2024-05-02\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Add this title to your shelf first."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"up to\",\"titleId\":\"fa000000-0000-4000-8000-000000000022\",\"upTo\":{\"episodeNumber\":3,\"seasonNumber\":1},\"watchedOn\":\"2024-05-02\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 3,
+                "episodesWatched": 0,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000022",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": {
+                  "episodeNumber": 1,
+                  "seasonNumber": 1
+                },
+                "rating": null,
+                "status": "watching",
+                "title": "Larch Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000022",
+                "visibility": "friends",
+                "watchCount": 0,
+                "year": 2024
+              },
+              "replayed": false,
+              "unmarked": true
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"back\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000022\",\"unmark\":true,\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Add this title to your shelf first."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"back\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000022\",\"unmark\":true,\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 2,
+                "episodesWatched": 2,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 3>",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": null,
+                "rating": null,
+                "status": "finished",
+                "title": "Quince Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000027",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2018
+              },
+              "replayed": false,
+              "unmarked": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"end\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000027\",\"watchedOn\":\"2024-05-03\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "alreadyWatched": false,
+              "entry": {
+                "episodesTotal": 2,
+                "episodesWatched": 2,
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "<id 4>",
+                "kind": "tv",
+                "lastWatchedOn": null,
+                "liked": false,
+                "nextEpisode": null,
+                "rating": null,
+                "status": "finished",
+                "title": "Quince Lights",
+                "titleId": "fa000000-0000-4000-8000-000000000027",
+                "visibility": "private",
+                "watchCount": 0,
+                "year": 2018
+              },
+              "replayed": false,
+              "unmarked": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"end\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000027\",\"watchedOn\":\"2024-05-03\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Choose one episode, a season, or episodes up to a point."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"both\",\"episode\":{\"episodeNumber\":1,\"seasonNumber\":1},\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Choose one episode, a season, or episodes up to a point."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"both\",\"episode\":{\"episodeNumber\":1,\"seasonNumber\":1},\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000022\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load the show episodes."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"a film\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load the show episodes."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"a film\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000001\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load the show episodes."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks mark_episodes_watched {\"clientRequestId\":\"not here\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000024\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Could not load the show episodes."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other mark_episodes_watched {\"clientRequestId\":\"not here\",\"seasonNumber\":1,\"titleId\":\"fa000000-0000-4000-8000-000000000024\",\"watchedOn\":null}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "deleted": true,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000005",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": true,
+                "rating": 3.0,
+                "status": "watched",
+                "title": "Elm Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000005",
+                "visibility": "public",
+                "watchCount": 1,
+                "year": 2005
+              },
+              "replayed": false
+            },
+            "says": "Watching change saved."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks remove_from_shelf {\"clientRequestId\":\"remove\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Entry not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other remove_from_shelf {\"clientRequestId\":\"remove\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "deleted": true,
+              "entry": {
+                "favourite": false,
+                "favouritePosition": null,
+                "id": "fe600000-0000-4000-8000-000000000005",
+                "kind": "movie",
+                "lastWatchedOn": null,
+                "liked": true,
+                "rating": 3.0,
+                "status": "watched",
+                "title": "Elm Harbour",
+                "titleId": "fa000000-0000-4000-8000-000000000005",
+                "visibility": "public",
+                "watchCount": 1,
+                "year": 2005
+              },
+              "replayed": true
+            },
+            "says": "Returning the original result."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks remove_from_shelf {\"clientRequestId\":\"remove\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Entry not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other remove_from_shelf {\"clientRequestId\":\"remove\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Entry not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks remove_from_shelf {\"clientRequestId\":\"remove again\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "says": "Entry not found."
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other remove_from_shelf {\"clientRequestId\":\"remove again\",\"entryId\":\"fe600000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "<id 1>",
+                  "id": "<id 7>",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": null,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Gorse Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000008",
+                  "watchedOn": "<today where the owner lives>",
+                  "year": 2008
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "<id 5>",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 3.5,
+                  "review": "Seen again",
+                  "rewatch": true,
+                  "seasonNumber": null,
+                  "tags": [
+                    "ice"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-05-01",
+                  "year": 2001
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000010",
+                  "id": "fd600000-0000-4000-8000-000000000005",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2,
+                  "review": "A hidden review",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "watchedOn": "2024-03-02",
+                  "year": 2010
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000021",
+                  "id": "fd600000-0000-4000-8000-000000000004",
+                  "kind": "tv",
+                  "liked": true,
+                  "rating": 4,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": 1,
+                  "tags": [],
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "watchedOn": "2024-02-01",
+                  "year": 2020
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000021",
+                  "id": "<id 8>",
+                  "kind": "tv",
+                  "liked": true,
+                  "rating": null,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "watchedOn": null,
+                  "year": 2020
+                },
+                {
+                  "entryId": "fe600000-0000-4000-8000-000000000001",
+                  "id": "fd600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 1,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [
+                    "x"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": null,
+                  "year": 2001
+                }
+              ],
+              "total": 6
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_diary {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "logs": [
+                {
+                  "entryId": "fe700000-0000-4000-8000-000000000001",
+                  "id": "<id 6>",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 3.5,
+                  "review": "Seen again",
+                  "rewatch": true,
+                  "seasonNumber": null,
+                  "tags": [
+                    "ice"
+                  ],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-05-01",
+                  "year": 2001
+                },
+                {
+                  "entryId": "fe700000-0000-4000-8000-000000000001",
+                  "id": "fd700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "liked": false,
+                  "rating": 2.5,
+                  "review": "A review of the other one",
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "watchedOn": "2024-03-04",
+                  "year": 2001
+                },
+                {
+                  "entryId": "<id 9>",
+                  "id": "<id 10>",
+                  "kind": "tv",
+                  "liked": false,
+                  "rating": null,
+                  "review": null,
+                  "rewatch": false,
+                  "seasonNumber": null,
+                  "tags": [],
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "watchedOn": null,
+                  "year": 2020
+                }
+              ],
+              "total": 3
+            },
+            "says": "Diary, newest first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_diary {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "episodesTotal": 2,
+                  "episodesWatched": 2,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 3>",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": null,
+                  "rating": null,
+                  "status": "finished",
+                  "title": "Quince Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000027",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2018
+                },
+                {
+                  "episodesTotal": 3,
+                  "episodesWatched": 0,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000022",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": {
+                    "episodeNumber": 1,
+                    "seasonNumber": 1
+                  },
+                  "rating": null,
+                  "status": "watching",
+                  "title": "Larch Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000022",
+                  "visibility": "friends",
+                  "watchCount": 0,
+                  "year": 2024
+                },
+                {
+                  "favourite": true,
+                  "favouritePosition": 1,
+                  "id": "fe600000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-05-01",
+                  "liked": false,
+                  "rating": null,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 2,
+                  "year": 2001
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 11>",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": 5,
+                  "status": "watched",
+                  "title": "Cedar \"Harbour\"",
+                  "titleId": "fa000000-0000-4000-8000-000000000003",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": null
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 1>",
+                  "kind": "movie",
+                  "lastWatchedOn": "<today where the owner lives>",
+                  "liked": false,
+                  "rating": null,
+                  "status": "watched",
+                  "title": "Gorse Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000008",
+                  "visibility": "private",
+                  "watchCount": 1,
+                  "year": 2008
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000002",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": null,
+                  "status": "watchlist",
+                  "title": "birch Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000002",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2002
+                },
+                {
+                  "episodesTotal": 5,
+                  "episodesWatched": 5,
+                  "favourite": true,
+                  "favouritePosition": 1,
+                  "id": "fe600000-0000-4000-8000-000000000021",
+                  "kind": "tv",
+                  "lastWatchedOn": "2024-02-01",
+                  "liked": true,
+                  "nextEpisode": null,
+                  "rating": 5,
+                  "status": "finished",
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "visibility": "private",
+                  "watchCount": 2,
+                  "year": 2020
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe600000-0000-4000-8000-000000000010",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-03-02",
+                  "liked": false,
+                  "rating": 2,
+                  "status": "watched",
+                  "title": "Iris Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000010",
+                  "visibility": "private",
+                  "watchCount": 1,
+                  "year": 2010
+                }
+              ],
+              "total": 8
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks list_watch_shelf {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "episodesTotal": 2,
+                  "episodesWatched": 2,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 4>",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": null,
+                  "rating": null,
+                  "status": "finished",
+                  "title": "Quince Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000027",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2018
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 13>",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": true,
+                  "rating": null,
+                  "status": "watched",
+                  "title": "Elm Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000005",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2005
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "fe700000-0000-4000-8000-000000000001",
+                  "kind": "movie",
+                  "lastWatchedOn": "2024-05-01",
+                  "liked": false,
+                  "rating": null,
+                  "status": "watched",
+                  "title": "Amber Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000001",
+                  "visibility": "friends",
+                  "watchCount": 2,
+                  "year": 2001
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 12>",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": 5,
+                  "status": "watched",
+                  "title": "Cedar \"Harbour\"",
+                  "titleId": "fa000000-0000-4000-8000-000000000003",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": null
+                },
+                {
+                  "episodesTotal": 5,
+                  "episodesWatched": 0,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 9>",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": {
+                    "episodeNumber": 1,
+                    "seasonNumber": 1
+                  },
+                  "rating": null,
+                  "status": "watching",
+                  "title": "Kelp Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000021",
+                  "visibility": "private",
+                  "watchCount": 1,
+                  "year": 2020
+                },
+                {
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 2>",
+                  "kind": "movie",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "rating": null,
+                  "status": "watchlist",
+                  "title": "Gorse Harbour",
+                  "titleId": "fa000000-0000-4000-8000-000000000008",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2008
+                }
+              ],
+              "total": 6
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-other list_watch_shelf {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "data": {
+              "entries": [
+                {
+                  "episodesTotal": 2,
+                  "episodesWatched": 2,
+                  "favourite": false,
+                  "favouritePosition": null,
+                  "id": "<id 3>",
+                  "kind": "tv",
+                  "lastWatchedOn": null,
+                  "liked": false,
+                  "nextEpisode": null,
+                  "rating": null,
+                  "status": "finished",
+                  "title": "Quince Lights",
+                  "titleId": "fa000000-0000-4000-8000-000000000027",
+                  "visibility": "private",
+                  "watchCount": 0,
+                  "year": 2018
+                }
+              ],
+              "total": 8
+            },
+            "says": "Shelf, newest update first."
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks with a token that reads list_watch_shelf {\"limit\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": -32602,
+        "message": "Tool not found"
+      },
+      "id": 1,
+      "jsonrpc": "2.0"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-asks with a token that reads add_to_watchlist {\"clientRequestId\":\"reader\",\"titleId\":\"fa000000-0000-4000-8000-000000000007\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": -32001,
+        "message": "Invalid bearer token"
+      },
+      "id": null,
+      "jsonrpc": "2.0"
+    },
+    "headers": {
+      "access-control-expose-headers": "WWW-Authenticate",
+      "content-type": "application/json",
+      "www-authenticate": "Bearer realm=\"kamille\", resource_metadata=\"https://kamille.app/.well-known/oauth-protected-resource/mcp\", scope=\"read write\", error=\"invalid_token\", error_description=\"Invalid bearer token\""
+    },
+    "request": "nobody list_watch_shelf",
+    "status": 401
+  },
+  {
+    "rows": {
+      "entries": [
+        {
+          "created_at": "<newest -2610 min>",
+          "deleted_at": null,
+          "favourite_position": 1,
+          "hidden_by_admin_at": null,
+          "id": "fe600000-0000-4000-8000-000000000001",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": null,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000001",
+          "updated_at": "<now>",
+          "version": 6,
+          "visibility": "followers"
+        },
+        {
+          "created_at": "<newest -2620 min>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "fe600000-0000-4000-8000-000000000002",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": null,
+          "status": "watchlist",
+          "title_id": "fa000000-0000-4000-8000-000000000002",
+          "updated_at": "<newest -620 min>",
+          "version": 1,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 11>",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": 10,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000003",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<newest -2630 min>",
+          "deleted_at": "<now>",
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "fe600000-0000-4000-8000-000000000005",
+          "import_source": null,
+          "kind": "movie",
+          "liked": true,
+          "rating": 6,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000005",
+          "updated_at": "<now>",
+          "version": 3,
+          "visibility": "public"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 1>",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": null,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000008",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<newest -2660 min>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": "<newest +0 min>",
+          "id": "fe600000-0000-4000-8000-000000000010",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": 4,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000010",
+          "updated_at": "<newest -660 min>",
+          "version": 1,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<newest -2650 min>",
+          "deleted_at": null,
+          "favourite_position": 1,
+          "hidden_by_admin_at": null,
+          "id": "fe600000-0000-4000-8000-000000000021",
+          "import_source": null,
+          "kind": "tv",
+          "liked": true,
+          "rating": 10,
+          "status": "finished",
+          "title_id": "fa000000-0000-4000-8000-000000000021",
+          "updated_at": "<newest -650 min>",
+          "version": 1,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<newest -2640 min>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "fe600000-0000-4000-8000-000000000022",
+          "import_source": null,
+          "kind": "tv",
+          "liked": false,
+          "rating": null,
+          "status": "watching",
+          "title_id": "fa000000-0000-4000-8000-000000000022",
+          "updated_at": "<now>",
+          "version": 5,
+          "visibility": "followers"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 3>",
+          "import_source": null,
+          "kind": "tv",
+          "liked": false,
+          "rating": null,
+          "status": "finished",
+          "title_id": "fa000000-0000-4000-8000-000000000027",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        }
+      ],
+      "jobs": null,
+      "logs": [
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "<id 1>",
+          "external_id": null,
+          "id": "<id 7>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": "<today where the owner lives>"
+        },
+        {
+          "created_at": "<newest -2999 min>",
+          "deleted_at": null,
+          "entry_id": "fe600000-0000-4000-8000-000000000001",
+          "external_id": null,
+          "id": "fd600000-0000-4000-8000-000000000001",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<newest -1600 min>",
+          "rating": 2,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [
+            "x"
+          ],
+          "updated_at": "<now>",
+          "version": 2,
+          "watched_on": null
+        },
+        {
+          "created_at": "<newest -2998 min>",
+          "deleted_at": "<now>",
+          "entry_id": "fe600000-0000-4000-8000-000000000001",
+          "external_id": null,
+          "id": "fd600000-0000-4000-8000-000000000002",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<newest -1610 min>",
+          "rating": 7,
+          "review": null,
+          "rewatch": true,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 2,
+          "watched_on": "2023-12-31"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "fe600000-0000-4000-8000-000000000001",
+          "external_id": null,
+          "id": "<id 5>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": 7,
+          "review": "Seen again",
+          "rewatch": true,
+          "season_number": null,
+          "tags": [
+            "ice"
+          ],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": "2024-05-01"
+        },
+        {
+          "created_at": "<newest -2997 min>",
+          "deleted_at": "<now>",
+          "entry_id": "fe600000-0000-4000-8000-000000000005",
+          "external_id": null,
+          "id": "fd600000-0000-4000-8000-000000000003",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<newest -1620 min>",
+          "rating": 6,
+          "review": "An odd day",
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 2,
+          "watched_on": null
+        },
+        {
+          "created_at": "<newest -2995 min>",
+          "deleted_at": null,
+          "entry_id": "fe600000-0000-4000-8000-000000000010",
+          "external_id": null,
+          "id": "fd600000-0000-4000-8000-000000000005",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<newest -1640 min>",
+          "rating": 4,
+          "review": "A hidden review",
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<newest -2995 min>",
+          "version": 1,
+          "watched_on": "2024-03-02"
+        },
+        {
+          "created_at": "<newest -2996 min>",
+          "deleted_at": null,
+          "entry_id": "fe600000-0000-4000-8000-000000000021",
+          "external_id": null,
+          "id": "fd600000-0000-4000-8000-000000000004",
+          "import_source": null,
+          "log_target": "season",
+          "logged_at": "<newest -1630 min>",
+          "rating": 8,
+          "review": null,
+          "rewatch": false,
+          "season_number": 1,
+          "tags": [],
+          "updated_at": "<newest -2996 min>",
+          "version": 1,
+          "watched_on": "2024-02-01"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "fe600000-0000-4000-8000-000000000021",
+          "external_id": null,
+          "id": "<id 8>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": null
+        }
+      ],
+      "plays": [
+        [
+          "<id 3>",
+          "fc000000-0000-4000-8000-000000002711",
+          "2024-05-03",
+          1,
+          false
+        ],
+        [
+          "<id 3>",
+          "fc000000-0000-4000-8000-000000002712",
+          "2024-05-03",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          "fc000000-0000-4000-8000-000000002111",
+          "2024-02-11",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          "fc000000-0000-4000-8000-000000002112",
+          "2024-02-11",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          "fc000000-0000-4000-8000-000000002113",
+          "2024-02-12",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          "fc000000-0000-4000-8000-000000002121",
+          "2024-02-13",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          "fc000000-0000-4000-8000-000000002122",
+          "2024-02-13",
+          1,
+          false
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000022",
+          "fc000000-0000-4000-8000-000000002211",
+          "2024-03-04",
+          2,
+          true
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000022",
+          "fc000000-0000-4000-8000-000000002212",
+          "<today where the owner lives>",
+          2,
+          true
+        ],
+        [
+          "fe600000-0000-4000-8000-000000000022",
+          "fc000000-0000-4000-8000-000000002213",
+          "2024-05-02",
+          2,
+          true
+        ]
+      ],
+      "receipts": null,
+      "requests of the assistant": [
+        [
+          "add",
+          "add_to_watchlist"
+        ],
+        [
+          "back",
+          "mark_episodes_watched"
+        ],
+        [
+          "clear",
+          "rate_title"
+        ],
+        [
+          "delete",
+          "delete_watch_log"
+        ],
+        [
+          "edit",
+          "update_watch_log"
+        ],
+        [
+          "end",
+          "mark_episodes_watched"
+        ],
+        [
+          "film",
+          "log_watch"
+        ],
+        [
+          "new",
+          "rate_title"
+        ],
+        [
+          "one",
+          "mark_episodes_watched"
+        ],
+        [
+          "rate",
+          "rate_title"
+        ],
+        [
+          "remove",
+          "remove_from_shelf"
+        ],
+        [
+          "show",
+          "add_to_watchlist"
+        ],
+        [
+          "show log",
+          "log_watch"
+        ],
+        [
+          "there",
+          "add_to_watchlist"
+        ],
+        [
+          "today",
+          "log_watch"
+        ],
+        [
+          "two",
+          "mark_episodes_watched"
+        ],
+        [
+          "up to",
+          "mark_episodes_watched"
+        ]
+      ],
+      "season ratings": [
+        [
+          "fe600000-0000-4000-8000-000000000021",
+          1,
+          7,
+          1,
+          false
+        ]
+      ],
+      "sharing": null,
+      "streak": [
+        "<today where the owner lives>"
+      ]
+    },
+    "rows of": "watch-asks"
+  },
+  {
+    "rows": {
+      "entries": [
+        {
+          "created_at": "<newest -2710 min>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "fe700000-0000-4000-8000-000000000001",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": null,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000001",
+          "updated_at": "<now>",
+          "version": 4,
+          "visibility": "followers"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 12>",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": 10,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000003",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 13>",
+          "import_source": null,
+          "kind": "movie",
+          "liked": true,
+          "rating": null,
+          "status": "watched",
+          "title_id": "fa000000-0000-4000-8000-000000000005",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 2>",
+          "import_source": null,
+          "kind": "movie",
+          "liked": false,
+          "rating": null,
+          "status": "watchlist",
+          "title_id": "fa000000-0000-4000-8000-000000000008",
+          "updated_at": "<now>",
+          "version": 1,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 9>",
+          "import_source": null,
+          "kind": "tv",
+          "liked": false,
+          "rating": null,
+          "status": "watching",
+          "title_id": "fa000000-0000-4000-8000-000000000021",
+          "updated_at": "<now>",
+          "version": 1,
+          "visibility": "private"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "favourite_position": null,
+          "hidden_by_admin_at": null,
+          "id": "<id 4>",
+          "import_source": null,
+          "kind": "tv",
+          "liked": false,
+          "rating": null,
+          "status": "finished",
+          "title_id": "fa000000-0000-4000-8000-000000000027",
+          "updated_at": "<now>",
+          "version": 2,
+          "visibility": "private"
+        }
+      ],
+      "jobs": null,
+      "logs": [
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "<id 9>",
+          "external_id": null,
+          "id": "<id 10>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": null
+        },
+        {
+          "created_at": "<newest -2999 min>",
+          "deleted_at": null,
+          "entry_id": "fe700000-0000-4000-8000-000000000001",
+          "external_id": null,
+          "id": "fd700000-0000-4000-8000-000000000001",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<newest -1700 min>",
+          "rating": 5,
+          "review": "A review of the other one",
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<newest -2999 min>",
+          "version": 1,
+          "watched_on": "2024-03-04"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "fe700000-0000-4000-8000-000000000001",
+          "external_id": null,
+          "id": "<id 6>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": 7,
+          "review": "Seen again",
+          "rewatch": true,
+          "season_number": null,
+          "tags": [
+            "ice"
+          ],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": "2024-05-01"
+        }
+      ],
+      "plays": [
+        [
+          "<id 4>",
+          "fc000000-0000-4000-8000-000000002711",
+          "2024-05-03",
+          1,
+          false
+        ],
+        [
+          "<id 4>",
+          "fc000000-0000-4000-8000-000000002712",
+          "2024-05-03",
+          1,
+          false
+        ]
+      ],
+      "receipts": null,
+      "requests of the assistant": [
+        [
+          "add",
+          "add_to_watchlist"
+        ],
+        [
+          "clear",
+          "rate_title"
+        ],
+        [
+          "end",
+          "mark_episodes_watched"
+        ],
+        [
+          "film",
+          "log_watch"
+        ],
+        [
+          "new",
+          "rate_title"
+        ],
+        [
+          "rate",
+          "rate_title"
+        ],
+        [
+          "show",
+          "add_to_watchlist"
+        ],
+        [
+          "show log",
+          "log_watch"
+        ],
+        [
+          "there",
+          "add_to_watchlist"
+        ]
+      ],
+      "season ratings": null,
+      "sharing": "private",
+      "streak": [
+        "<today>"
+      ]
+    },
+    "rows of": "watch-other"
+  },
+  {
+    "asked": {},
+    "request": "what left the server"
+  }
+]
