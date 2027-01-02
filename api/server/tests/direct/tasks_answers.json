@@ -11856,6 +11856,63 @@
   {
     "body": {
       "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "from must not be after to",
+            "path": "from"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-full GET /api/v1/tasks/statistics?from=2026-03-05T00:00:00.000Z&to=2026-03-01T00:00:00.000Z&timeZone=UTC",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "from must not be after to",
+            "path": "from"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-other GET /api/v1/tasks/statistics?from=2026-03-05T00:00:00.000Z&to=2026-03-01T00:00:00.000Z&timeZone=UTC",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "from must not be after to",
+            "path": "from"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-none GET /api/v1/tasks/statistics?from=2026-03-05T00:00:00.000Z&to=2026-03-01T00:00:00.000Z&timeZone=UTC",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
         "code": "unauthorized",
         "message": "Sign in again."
       }
