@@ -393,10 +393,18 @@ SQL functions. The others get the data in the first of these ways that fits:
    [dashboard](../api/server/src/public/week.rs) does with music.
 
    If the route belongs to the crate that asks, or if only what it has read shows whether it
-   has to ask, **the server passes the function in**, once, when it mounts the routes.
+   has to ask, **the server passes the function in** when it mounts the routes.
    [Connections](../api/crates/connections/src/service.rs) does it like this:
    - The crate has a struct `Asked` in `service.rs`, and `app_routes` takes it. The server
-     fills it in [features.rs](../api/server/src/public/features.rs).
+     fills it in one constant in [features.rs](../api/server/src/public/features.rs).
+   - Code that is still in the server and calls a function of the crate which needs `Asked`
+     passes the same constant. Two places do, because they answer with a connection as the
+     list shows it: [the sync by hand](../api/server/src/public/app_connections/sync.rs), and
+     [connecting Hevy in the app](../api/server/src/public/app_fitness/changes/connections.rs).
+     That ends when they move.
+   - In the crate, a layer gives `Asked` to the routes **above** it. A route that is added below
+     `.layer(Extension(asked))` compiles and answers 500 at its first request. To forget `Asked`
+     where the server mounts the routes does not compile.
    - It holds plain functions only, with no state and no pool. Each one gets the pool and the
      account when it is called, and its comment says which login it needs.
    - Each is named for what this crate asks, `erased_with_strava`, and not for the feature that
@@ -899,7 +907,7 @@ files has no test. Run it on the old code twice, then with the clock moved
 | `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
 | [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
-| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to a router in which [every GET](#when-the-database-is-busy) had it. If the crate also begins or completes connections, let it offer those reads as a router of their own, such as `web_reads`, and put the layer on that one: the code of a callback works once. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
+| [public/features.rs](../api/server/src/public/features.rs) | A layer that the old routes had for themselves, such as the one with the limits, and the [functions that the crate asks for](#data-that-two-features-read). Nothing else. The layer `reads` says that a read can be sent again. Give it only to a router in which [every GET](#when-the-database-is-busy) had it. If the crate also begins or completes connections, let it offer those reads as a router of their own, such as `web_reads`, and put the layer on that one: the code of a callback works once. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. Clippy refuses `Result<_, ()>` for a public function. Return the `Error` of `platform`, and let the server make its plain failure of it. | It does not compile, or the queue rehearsal fails |
 | A job test that stays in `api/server`, because its setup is shared | The path of the job in it | Only a build with `--features queue-rehearsal` fails |
 | [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting. The test reads every crate, so each query of a job is converted to the [helpers](#the-parts-of-a-feature-crate) as it moves. | `cargo test` fails |

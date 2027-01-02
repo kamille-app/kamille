@@ -7,8 +7,9 @@ use std::pin::Pin;
 
 pub type Answer<T> = Pin<Box<dyn Future<Output = Result<T, Error>> + Send>>;
 
-/// What only other features know. The server passes it in, once, with the routes. Each
-/// function gets a pool and the account.
+/// What only other features know. The server passes it in with the routes, and also where
+/// its own code calls `connections`: after a sync by hand, and after the app connected Hevy.
+/// Each function gets a pool and the account.
 #[derive(Clone, Copy)]
 pub struct Asked {
     /// What disconnecting Strava erases. It gets the login that reads.
