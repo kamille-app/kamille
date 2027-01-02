@@ -53,6 +53,8 @@ mod direct_media;
 mod direct_music;
 #[path = "direct/nutrition.rs"]
 mod direct_nutrition;
+#[path = "direct/paused.rs"]
+mod direct_paused;
 #[path = "direct/picture_changes.rs"]
 mod direct_picture_changes;
 #[path = "direct/reads.rs"]
@@ -246,32 +248,17 @@ async fn start_with(
         command.env("KAMILLE_REHEARSAL_STAND_IN", stand_in);
         command.env("NO_PROXY", "127.0.0.1");
     }
-    if !paused {
-        command
-            .env("REDIS_URL", redis_url())
-            .env(
-                "KAMILLE_JOBS_DATABASE_URL",
-                database("jobs", "JOBS_PARITY_DB_PASSWORD"),
-            )
-            .env(
-                "KAMILLE_PUSH_DATABASE_URL",
-                database("push", "PUSH_PARITY_DB_PASSWORD"),
-            )
-            .env("KAMILLE_RUST_PUSH", "0");
-        for flag in [
-            "KAMILLE_STANDALONE",
-            "KAMILLE_RUST_JOBS",
-            "KAMILLE_RUST_PICTURES",
-            "KAMILLE_RUST_BOOK_IMPORTS",
-            "KAMILLE_RUST_LETTERBOXD",
-            "KAMILLE_RUST_TODOIST",
-            "KAMILLE_RUST_HARDCOVER",
-            "KAMILLE_RUST_HEVY_EXPORT",
-            "KAMILLE_RUST_GITHUB_SYNC",
-        ] {
-            command.env(flag, "1");
-        }
-    }
+    command
+        .env("REDIS_URL", redis_url())
+        .env(
+            "KAMILLE_JOBS_DATABASE_URL",
+            database("jobs", "JOBS_PARITY_DB_PASSWORD"),
+        )
+        .env(
+            "KAMILLE_PUSH_DATABASE_URL",
+            database("push", "PUSH_PARITY_DB_PASSWORD"),
+        )
+        .env("KAMILLE_RUST_PICTURES", "1");
     // A paused server must not try this login.
     let silent = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     silent.set_nonblocking(true).unwrap();

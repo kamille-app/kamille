@@ -87,9 +87,7 @@ async fn finish_read(
     mut req: Request,
     next: Next,
 ) -> Response {
-    if kamille_platform::catalogue::enabled(false)
-        && let Some(db) = writer.0.as_ref()
-    {
+    if let Some(db) = writer.0.as_ref() {
         req.extensions_mut()
             .insert(crate::web_watching::Direct(db.clone()));
     }
@@ -117,9 +115,7 @@ fn operation<const KEY: bool, const BODY: bool>(
             let Some(pool) = writer.0 else {
                 return Contract::App.error(StatusCode::SERVICE_UNAVAILABLE);
             };
-            let Some(Extension(native)) =
-                native.filter(|_| kamille_platform::catalogue::enabled(false))
-            else {
+            let Some(Extension(native)) = native else {
                 return catalogue::unavailable();
             };
             if action == "watching.search" {

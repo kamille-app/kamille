@@ -50,7 +50,7 @@ bash scripts/queue-maintenance.sh
 
 The [HTTP rehearsal](parity/ci.sh) creates disposable PostgreSQL and Redis
 instances and exercises the Rust API with synthetic accounts. It runs the
-standalone workers against an empty database clone and exercises a paused writer.
+workers against an empty database clone and exercises a paused writer.
 It tests restricted roles, session boundaries, write receipts
 and readiness under missing or excessive grants. The [queue rehearsal](../scripts/queue-maintenance.sh)
 also exercises migration recovery and queue scheduling. Keep real data
@@ -96,7 +96,7 @@ bun --no-env-file api/writer-grants.ts > "$release_dir/writer.sql"
 | `DATABASE_URL`                                           | Apply the SQL from [grants.ts](grants.ts) for [reader.json](reader.json). Grant the login only `kamille_api_reader` and set `default_transaction_read_only=on`.                                                                  |
 | `KAMILLE_API_WRITE_DATABASE_URL`                         | Apply the SQL from [writer-grants.ts](writer-grants.ts), create a login with only `kamille_api_writer`, then reapply to validate it. It can execute approved functions without table grants or access to internal claim helpers. |
 | `KAMILLE_AUTH_DATABASE_URL`                              | Apply [auth.sql](grants/auth.sql) and give the identity login only the inherited `kamille_auth_service` role.                                                                                                                    |
-| `KAMILLE_JOBS_DATABASE_URL`, `KAMILLE_PUSH_DATABASE_URL` | Apply [jobs.sql](grants/jobs.sql) with `jobs_role` and `push_role`. Standalone mode requires both logins even with APNs disabled. Use separate non-owner logins without role memberships.                                        |
+| `KAMILLE_JOBS_DATABASE_URL`, `KAMILLE_PUSH_DATABASE_URL` | Apply [jobs.sql](grants/jobs.sql) with `jobs_role` and `push_role`. Both are needed even with APNs disabled. Use separate non-owner logins without role memberships.                                                                |
 
 Reconcile grants whenever the manifests or schema change. Review obsolete
 column privileges separately. Avoid monitoring roles, direct table access and
@@ -140,17 +140,17 @@ of the public API requires an explicit `KAMILLE_PUBLIC_ORIGIN`.
 See [public origins](../docs/origins.md) for local Compose, HTTPS proxy
 setup and OAuth callbacks.
 
-- Without the writer URL, or with `KAMILLE_API_WRITER_PAUSED=1`, the listener
-  can serve sessions and reads. Business writes return 503. The app's social
-  reads have no pictures of people then, as their addresses cannot be signed.
+- With [`KAMILLE_API_WRITER_PAUSED=1`](../docs/configuration.md#a-server-that-saves-nothing) the listener
+  can serve sessions and reads. Business writes return 503. Recipes in the
+  app have no photos and the app's social reads no pictures of people then, as
+  their addresses cannot be signed.
   The feed, single posts, the posts of a profile and the comments on posts other
   than workouts return 503. Lists on the website that need pictures return 503
   too. Identity has its own connection. Creating an Inbox on first access may
-  also need the writer.
-  Standalone workers require a writable API.
+  also need the writer. No background job runs. Without the writer URL and this
+  setting the API does not start.
 - Check `GET /readyz` on port 8080. It verifies reader and identity access
-  and, when enabled, the writer. Standalone mode also checks worker health.
-  A writable non-standalone fixture requires a recent effect heartbeat.
+  and, when enabled, the writer and the health of the workers.
   All callers share one answer for two seconds, and only one check runs at a
   time. A check that takes over three seconds in total counts as not ready.
   PostgreSQL stops its statement shortly before, which frees the connection.

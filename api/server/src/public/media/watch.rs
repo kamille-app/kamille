@@ -19,7 +19,7 @@ use axum::{
 };
 use kamille_api::jobs::screen_catalogue;
 use kamille_platform::{
-    catalogue::{self, Catalogue},
+    catalogue::Catalogue,
     media_changes::{
         bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
         trimmed, unavailable, unread, version_conflict, visibility,
@@ -105,9 +105,7 @@ async fn handoff(
     }
     let (action, payload) = query(&uri)?;
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
-    let native = catalogue
-        .filter(|_| catalogue::enabled(false))
-        .ok_or_else(unavailable)?;
+    let native = catalogue.ok_or_else(unavailable)?;
     screens::read(&reader, writer, &native, &user.id, action, &payload).await
 }
 
@@ -557,11 +555,7 @@ async fn write(
         .split('/')
         .collect::<Vec<_>>();
     let owner = UserShelf {
-        native: req
-            .extensions()
-            .get::<Catalogue>()
-            .cloned()
-            .filter(|_| catalogue::enabled(false)),
+        native: req.extensions().get::<Catalogue>().cloned(),
         reader,
         writer: Extension(Direct(writer.0.ok_or_else(unavailable)?)),
         user: user.id,

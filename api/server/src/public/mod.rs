@@ -301,13 +301,11 @@ pub fn router(
         .route(
             "/readyz",
             get(move |State(pool): State<PgPool>, uri: Uri| async move {
-                let standalone = writer.is_some() && kamille_api::jobs::schedules::standalone();
-                // Look at the workers on every request. That costs nothing.
-                if (!standalone || healthy())
+                // Look at the workers on every request. That costs nothing. Only a server that
+                // cannot save has none.
+                if (writer.is_none() || healthy())
                     && readiness
-                        .get(readiness::fresh(&uri), || {
-                            connected(pool, writer, identity, standalone)
-                        })
+                        .get(readiness::fresh(&uri), || connected(pool, writer, identity))
                         .await
                 {
                     StatusCode::OK
@@ -348,12 +346,7 @@ async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
 }
 
 /// Whether each database login still has the rights and schema it needs.
-async fn connected(
-    pool: PgPool,
-    writer: Option<PgPool>,
-    identity: Arc<Identity>,
-    standalone: bool,
-) -> bool {
+async fn connected(pool: PgPool, writer: Option<PgPool>, identity: Arc<Identity>) -> bool {
     let deadline = std::time::Instant::now() + readiness::STATEMENTS;
     let check = async {
         if let Some(writer) = &writer {
@@ -362,19 +355,6 @@ async fn connected(
             drop(tx);
             if !ready {
                 return Ok(false);
-            }
-            if !standalone {
-                let mut tx = database::until(&pool, deadline).await?;
-                let recent = sqlx::query_scalar::<_, bool>(
-                    "SELECT EXISTS (SELECT 1 FROM public.kamille_api_effect_pulse
-                     WHERE seen_at > statement_timestamp()-interval '30 seconds')",
-                )
-                .persistent(*database::PREPARE)
-                .fetch_one(&mut *tx)
-                .await?;
-                if !recent {
-                    return Ok(false);
-                }
             }
         }
         let mut tx = database::until(&pool, deadline).await?;

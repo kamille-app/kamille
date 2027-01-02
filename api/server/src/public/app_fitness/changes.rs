@@ -238,10 +238,6 @@ async fn run<const KEY: bool, const BODY: bool>(
         )
         .await;
     }
-    // Only an installation that runs the workers can save anything else.
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
-        return unavailable();
-    }
     match op {
         PostCheck | PatchCheck | RemoveCheck | Reserve | Complete => {
             let id = params.get("id").map(String::as_str);

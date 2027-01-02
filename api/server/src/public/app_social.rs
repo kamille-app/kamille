@@ -143,9 +143,6 @@ fn operation<const KEY: bool, const BODY: bool>(
             let Some(writer) = writer.0 else {
                 return unavailable();
             };
-            if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
-                return unavailable();
-            }
             let charge = match action {
                 "social.addComment" | "social.editComment" => {
                     reserve(&user.id, Kind::Comment, &mut params)
@@ -329,16 +326,13 @@ async fn like(
     let liked = method == Method::PUT;
     let comment = params.get("commentId");
     let Some(activity) = params.get("postId").and_then(|id| workout(id)) else {
-        if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-            let context = comments::Context {
-                reader: &reader,
-                writer: &writer,
-                user: &user,
-                params: &params,
-            };
-            return again(context.react(Some(liked)).await.unwrap_or_else(|r| r));
-        }
-        return unavailable();
+        let context = comments::Context {
+            reader: &reader,
+            writer: &writer,
+            user: &user,
+            params: &params,
+        };
+        return again(context.react(Some(liked)).await.unwrap_or_else(|r| r));
     };
     // The website's comment URL has no parent. Here the SQL call must
     // require the comment to belong to the workout in the URL as well.
@@ -382,9 +376,6 @@ async fn delete_comment(
     let Some(writer) = writer.0 else {
         return unavailable();
     };
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
-        return unavailable();
-    }
     let context = comments::Context {
         reader: &reader,
         writer: &writer,
