@@ -217,7 +217,7 @@ HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
   + hevy_exercise_links {"claim_token":"<new 1>","claimed_at":"<now>","created_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
 
 # saved workouts come to the queue
-Dispatch returns null
+Dispatch returns "all are in the queue"
   queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
   queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b3","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
   ~ kamille_api_fitness_effects {"id":"#31","status":"done"}

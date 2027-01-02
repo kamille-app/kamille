@@ -453,9 +453,8 @@ impl Stage {
                     }
                 };
                 let done = tokio::time::timeout(Duration::from_secs(30), emptied).await;
-                done.expect("the saved workouts stay where they are");
                 pump.stop().await;
-                Value::Null
+                json!(done.map_or("some stay", |()| "all are in the queue"))
             }
             Job::ExerciseLinks => match exercise_link::drain(db).await {
                 Ok(found) => json!(found),
