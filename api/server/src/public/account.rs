@@ -65,7 +65,6 @@ async fn save(writer: &Writer, user: &User, kind: &str, data: Value) -> Result<V
         .map_err(|e| ApiError::database(e, "Could not save settings").repeat(Repeat::Safe))?;
     match reply["code"].as_str() {
         Some("taken") => Err(invalid("Username is already taken")),
-        Some("unexecuted") => Err(invalid("Unknown time zone")),
         Some(_) => Err(ApiError::Web(
             StatusCode::INTERNAL_SERVER_ERROR,
             "Could not save settings",

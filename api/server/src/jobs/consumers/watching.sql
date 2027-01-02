@@ -74,11 +74,25 @@ CREATE FUNCTION watching_test.imports(n integer, who text, state text, minutes i
    'created_at',watching_test.ago(minutes/1440.0),'updated_at',watching_test.ago(minutes/1440.0))||fields)).*;
  INSERT INTO public.watching_import_films(import_id,key,"position",payload) VALUES(watching_test.id('fe',n),'a film',0,'{}')
 $$;
+-- A table in this list takes no change, as if something was wrong with it.
+CREATE TABLE watching_test.broken(name text PRIMARY KEY);
+CREATE FUNCTION watching_test.refuse() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','pg_temp' AS $$
+BEGIN
+ IF EXISTS(SELECT FROM watching_test.broken WHERE name=TG_TABLE_NAME) THEN RAISE 'broken on purpose'; END IF;
+ RETURN coalesce(NEW,OLD);
+END $$;
+CREATE TRIGGER broken BEFORE UPDATE ON public.watching_imports FOR EACH ROW EXECUTE FUNCTION watching_test.refuse();
+CREATE TRIGGER broken BEFORE UPDATE ON public.reading_imports FOR EACH ROW EXECUTE FUNCTION watching_test.refuse();
+CREATE TRIGGER broken BEFORE DELETE ON public.screen_titles FOR EACH ROW EXECUTE FUNCTION watching_test.refuse();
+CREATE FUNCTION watching_test.breaks(only_this text) RETURNS void LANGUAGE sql AS $$
+ DELETE FROM watching_test.broken; INSERT INTO watching_test.broken SELECT only_this WHERE only_this IS NOT NULL
+$$;
 
 -- Before every scenario: some people, and nothing about films. The job of the last one ends a turn of the loop.
 CREATE FUNCTION watching_test.start() RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
  -- The loops read meanwhile, so nothing may wait for a lock on a whole table.
+ DELETE FROM watching_test.broken;
  DELETE FROM public."user";
  DELETE FROM public.kamille_api_media_jobs;
  DELETE FROM public.screen_titles;

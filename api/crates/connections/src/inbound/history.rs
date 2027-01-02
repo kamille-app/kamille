@@ -8,16 +8,19 @@ use axum::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{NaiveDateTime, SecondsFormat, Utc};
+use kamille_platform::{
+    database::PREPARE,
+    reply::{ApiError, invalid},
+};
+use kamille_shared::{auth::User, ids::parse_uuid, pagination::param};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use uuid::Uuid;
 
-use crate::{ApiError, User, database::PREPARE, pagination::param, parse_uuid};
-
 const CALENDAR: &str = "google-calendar";
 
 // Use the registry names, independent of the connection's current status.
-pub(crate) fn name(slug: &str) -> Option<&'static str> {
+pub fn name(slug: &str) -> Option<&'static str> {
     Some(match slug {
         "github" => "GitHub",
         CALENDAR => "Google Calendar",
@@ -39,7 +42,7 @@ struct Filters<'a> {
     cursor: Option<Cursor>,
 }
 
-pub(crate) fn invalid_mobile_field(params: &[(String, String)]) -> Option<&'static str> {
+pub fn invalid_mobile_field(params: &[(String, String)]) -> Option<&'static str> {
     ["service", "cursor", "include", "limit"]
         .into_iter()
         .find(|key| {
@@ -155,10 +158,7 @@ fn number(n: u64) -> String {
 }
 
 // Only the first verb per kind names the object, independently for each list.
-pub(crate) fn describe(
-    entries: &Value,
-    provider: &str,
-) -> Option<(Option<String>, Option<String>)> {
+pub fn describe(entries: &Value, provider: &str) -> Option<(Option<String>, Option<String>)> {
     let mut changes = Vec::new();
     let mut problems = Vec::new();
     let mut seen = Vec::new();
@@ -370,7 +370,7 @@ async fn candidates(
         .await
 }
 
-pub(crate) async fn history<const MOBILE: bool>(
+pub async fn history<const MOBILE: bool>(
     state: State<PgPool>,
     user: Extension<User>,
     query: Query<Vec<(String, String)>>,
@@ -378,7 +378,7 @@ pub(crate) async fn history<const MOBILE: bool>(
     page::<MOBILE>(state, user, query, false).await
 }
 
-pub(crate) async fn service_history(
+pub async fn service_history(
     state: State<PgPool>,
     user: Extension<User>,
     Query(mut params): Query<Vec<(String, String)>>,
@@ -392,9 +392,7 @@ pub(crate) async fn service_history(
             "cursor" => "cursor must be a nextCursor from this list",
             _ => "include must be changes or all",
         };
-        return Ok(crate::pagination::invalid(vec![
-            json!({"path":field,"message":msg}),
-        ]));
+        return Ok(invalid(vec![json!({"path":field,"message":msg})]));
     }
     let response = page::<true>(state, user, Query(params), true).await?;
     if response.status() == StatusCode::NO_CONTENT {

@@ -32,6 +32,7 @@ python3 scripts/crate-layers.py
 python3 scripts/features.py --check
 python3 scripts/settings.py
 python3 scripts/outside.py
+python3 scripts/sql-callers.py
 cargo clippy --locked --manifest-path api/Cargo.toml --workspace --all-targets -- -D warnings
 cargo test --locked --manifest-path api/Cargo.toml --workspace
 cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored
