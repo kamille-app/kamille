@@ -45,6 +45,8 @@ mod strava;
 
 // nutrition
 pub mod check_ins;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod nutrition_jobs;
 
 // productivity
 mod github;
