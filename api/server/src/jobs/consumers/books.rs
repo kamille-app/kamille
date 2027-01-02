@@ -6,7 +6,10 @@ mod scenarios;
 use super::*;
 use crate::{integration_key::Key, jobs::hardcover::account::clock};
 use chrono::{NaiveDateTime, Timelike, Utc};
-use kamille_platform::stored::difference;
+use kamille_platform::{
+    database::line::{Cut, Line},
+    stored::difference,
+};
 use regex::{Captures, Regex};
 use scenarios::SCENARIOS;
 use std::{collections::HashMap, fmt::Write, sync::LazyLock};
@@ -60,6 +63,41 @@ enum Work {
     /// other than in the sealed packet of the website.
     Connect(&'static str),
     Disconnect,
+    /// The same while something does not work. A job that is added here may try twice.
+    Without(Fault, &'static Work),
+    /// The same when something stops working with the first request of the job.
+    Losing(Fault, &'static Work),
+}
+#[derive(Clone, Copy)]
+enum Fault {
+    /// The database goes away at these words of one connection.
+    Database(Cut, &'static [&'static str]),
+    /// Redis does not answer for the keys that let pushes wait.
+    Hold,
+    /// The queue takes no new job.
+    Queue,
+    /// The library jobs are switched off.
+    Off,
+}
+impl Fault {
+    fn text(self) -> String {
+        match self {
+            Self::Database(cut, words) => {
+                let words: Vec<_> = words
+                    .iter()
+                    .map(|word| word.trim_matches(|c: char| c == '(' || c.is_control()))
+                    .collect();
+                let side = match cut {
+                    Cut::Before => "before it hears",
+                    Cut::After => "after it did",
+                };
+                format!("the database goes away {side} {}", words.join(" "))
+            }
+            Self::Hold => "Redis does not say whose pushes wait".into(),
+            Self::Queue => "the queue takes no job".into(),
+            Self::Off => "the library jobs are off".into(),
+        }
+    }
 }
 struct Scenario {
     name: &'static str,
@@ -90,10 +128,106 @@ struct Running {
 }
 /// Hardcover and the storage.
 pub(super) struct Hardcover {
+    faults: Faults,
     running: Mutex<Option<Running>>,
     /// The text of every operation, once.
     documents: Mutex<BTreeMap<String, String>>,
     owner: PgPool,
+}
+/// The switch of the library jobs. They look at it again for each job.
+const SWITCH: &str = "KAMILLE_RUST_HARDCOVER";
+/// Breaks one thing at a time, and repairs it after the step.
+struct Faults {
+    line: Line,
+    redis: redis::aio::MultiplexedConnection,
+    /// What the keys of the queue begin with.
+    base: String,
+    next: Mutex<Option<Fault>>,
+    now: Mutex<Option<Broken>>,
+}
+enum Broken {
+    Database(tokio::task::JoinHandle<()>),
+    Hold,
+    /// With the number of the last job.
+    Queue(String),
+    Off,
+}
+impl Faults {
+    async fn begin(&self, fault: Fault) {
+        let mut redis = self.redis.clone();
+        let broken = match fault {
+            Fault::Database(cut, words) => {
+                let gone = self.line.cut(cut, words);
+                Broken::Database(tokio::spawn(async move { drop(gone.await.unwrap()) }))
+            }
+            Fault::Hold => {
+                redis::cmd("ACL")
+                    .arg(&["SETUSER", "default", "resetkeys"])
+                    .arg(format!("~{}:[^h]*", self.base))
+                    .arg(format!("~{}:", self.base))
+                    .arg(format!("~{}-*", self.base))
+                    .exec_async(&mut redis)
+                    .await
+                    .unwrap();
+                Broken::Hold
+            }
+            Fault::Queue => {
+                // A new job gets the next number.
+                let last = redis::cmd("GETSET")
+                    .arg(format!("{}:id", self.base))
+                    .arg("none")
+                    .query_async(&mut redis)
+                    .await
+                    .unwrap();
+                Broken::Queue(last)
+            }
+            Fault::Off => {
+                // SAFETY: the test has one thread.
+                unsafe { env::set_var(SWITCH, "0") };
+                Broken::Off
+            }
+        };
+        assert!(self.now.lock().unwrap().replace(broken).is_none());
+    }
+    /// Called with each request.
+    async fn request(&self) {
+        let next = self.next.lock().unwrap().take();
+        if let Some(fault) = next {
+            self.begin(fault).await;
+        }
+    }
+    async fn end(&self) {
+        assert!(
+            self.next.lock().unwrap().is_none(),
+            "no request, so nothing broke"
+        );
+        let mut redis = self.redis.clone();
+        let broken = self.now.lock().unwrap().take();
+        match broken {
+            None => {}
+            Some(Broken::Database(cut)) => {
+                let cut = tokio::time::timeout(Duration::from_secs(5), cut).await;
+                cut.expect("the line was not cut").unwrap();
+            }
+            Some(Broken::Hold) => {
+                redis::cmd("ACL")
+                    .arg(&["SETUSER", "default", "allkeys"])
+                    .exec_async(&mut redis)
+                    .await
+                    .unwrap();
+            }
+            Some(Broken::Queue(last)) => {
+                redis::cmd("SET")
+                    .arg(format!("{}:id", self.base))
+                    .arg(last)
+                    .exec_async(&mut redis)
+                    .await
+                    .unwrap();
+            }
+            // SAFETY: as above.
+            Some(Broken::Off) => unsafe { env::set_var(SWITCH, "1") },
+        }
+    }
 }
 fn merge(mut into: Value, more: &Value) -> Value {
     for (name, value) in more.as_object().unwrap() {
@@ -240,6 +374,7 @@ impl Hardcover {
             assert!(old.is_none_or(|old| old == text), "two kinds of {name}");
         }
         assert_eq!(header("user-agent"), "Kamille/1.0");
+        self.faults.request().await;
         let token = header("authorization");
         let reply = {
             let mut running = self.running.lock().unwrap();
@@ -329,6 +464,7 @@ impl Storage {
 impl kamille_platform::cover_store::Covers for Storage {
     async fn cover(&self, url: &str) -> Option<(Value, Vec<u8>)> {
         self.0.note(format!("fetches {url}"));
+        self.0.faults.request().await;
         if url.contains("moved") {
             self.another("moved").await;
         }
@@ -508,6 +644,29 @@ struct Stage {
     names: Names,
     rows: Rows,
     lines: Vec<String>,
+    /// Whose pushes wait, and for how many days.
+    held: BTreeMap<&'static str, String>,
+}
+/// The first two words of a line and how many there are, when there are very many of them.
+fn short(lines: Vec<String>) -> Vec<String> {
+    let kind = |line: &String| line.splitn(5, ' ').take(4).collect::<Vec<_>>().join(" ");
+    let mut count = HashMap::<String, usize>::new();
+    for line in &lines {
+        *count.entry(kind(line)).or_default() += 1;
+    }
+    let mut told = vec![];
+    for line in lines {
+        let kind = kind(&line);
+        match count[&kind] {
+            0 => {}
+            n if n > 100 => {
+                count.insert(kind.clone(), 0);
+                told.push(format!("{kind} … {n} times"));
+            }
+            _ => told.push(line),
+        }
+    }
+    told
 }
 impl Stage {
     async fn sql(&self, sql: &str) {
@@ -689,7 +848,12 @@ impl Stage {
             self.names.meet(&self.rows);
         }
         let first = self.lines.len() + 1;
-        self.lines.push(match work {
+        let (work, fault, later) = match work {
+            Work::Without(fault, work) => (*work, Some(fault), false),
+            Work::Losing(fault, work) => (*work, Some(fault), true),
+            work => (work, None, false),
+        };
+        let mut title: String = match work {
             Work::Poll => "The poll".into(),
             Work::Sync => "A sync that the person asks for".into(),
             Work::Changed => "A change of the shelf".into(),
@@ -701,14 +865,28 @@ impl Stage {
             Work::Connect("{}") => "A new connection".into(),
             Work::Connect(other) => format!("A new connection with {other}"),
             Work::Disconnect => "The end of the connection".into(),
-        });
+            Work::Without(..) | Work::Losing(..) => panic!("one fault at a time"),
+        };
+        if let Some(fault) = fault {
+            let when = if later { "and then" } else { "while" };
+            title += &format!(", {when} {}", fault.text());
+        }
+        self.lines.push(title);
+        let faults = &self.hardcover.faults;
+        match fault {
+            Some(fault) if later => *faults.next.lock().unwrap() = Some(fault),
+            Some(fault) => faults.begin(fault).await,
+            None => {}
+        }
+        let twice = fault.is_some();
         let parse = |data: &str| serde_json::from_str::<Value>(data).unwrap();
         match work {
-            Work::Poll => self.rehearsal.add("hardcover-poll", json!({})).await,
-            Work::Push(data) => self.rehearsal.add("hardcover-push", parse(data)).await,
-            Work::Covers(data) => self.rehearsal.add("hardcover-covers", parse(data)).await,
-            Work::Catalog(data) => self.rehearsal.add("hardcover-catalog", parse(data)).await,
-            Work::Warm => self.rehearsal.add("media-catalog-warm", json!({})).await,
+            Work::Poll => self.add("hardcover-poll", json!({}), twice).await,
+            Work::Push(data) => self.add("hardcover-push", parse(data), twice).await,
+            Work::Covers(data) => self.add("hardcover-covers", parse(data), twice).await,
+            Work::Catalog(data) => self.add("hardcover-catalog", parse(data), twice).await,
+            Work::Without(..) | Work::Losing(..) => {}
+            Work::Warm => self.add("media-catalog-warm", json!({}), twice).await,
             Work::Hurry(name) => {
                 self.rehearsal
                     .known
@@ -737,6 +915,7 @@ impl Stage {
             }
         }
         self.jobs().await;
+        self.hardcover.faults.end().await;
         let mut log = {
             let mut running = self.hardcover.running.lock().unwrap();
             let running = running.as_mut().unwrap();
@@ -750,12 +929,46 @@ impl Stage {
             log.sort();
         }
         self.changes().await;
+        self.holds().await;
         let log: Vec<_> = log
             .iter()
             .map(|line| format!("  {}", self.names.text(line)))
             .collect();
         // The requests come first, although only the rows give them their names.
         self.lines.splice(first..first, log);
+        let lines = self.lines.split_off(first);
+        self.lines.extend(short(lines));
+    }
+    async fn add(&self, name: &str, data: Value, twice: bool) {
+        if !twice {
+            return self.rehearsal.add(name, data).await;
+        }
+        let queue = self.rehearsal.queue(name);
+        let job = queue.add(name, data).attempts(2);
+        job.backoff(bullmq::types::BackoffStrategy::Fixed(60_000))
+            .await
+            .unwrap();
+    }
+    /// For how long pushes wait after an answer that cannot be true.
+    async fn holds(&mut self) {
+        let faults = &self.hardcover.faults;
+        for user in ["me", "twin"] {
+            let left: i64 = redis::cmd("TTL")
+                .arg(format!("{}:hardcover-hold:{user}", faults.base))
+                .query_async(&mut faults.redis.clone())
+                .await
+                .unwrap();
+            let days = match left {
+                -2 => "no more".into(),
+                -1 => "for ever".into(),
+                left => format!("for {:.0} days", left as f64 / 86400.0),
+            };
+            let before = self.held.insert(user, days.clone());
+            if before.as_ref().map_or(left != -2, |before| *before != days) {
+                let line = format!("  pushes of {user} wait {days}");
+                self.lines.push(self.names.text(&line));
+            }
+        }
     }
     /// What the website leaves for the worker when a person connects or disconnects.
     async fn ticket(&self, id: uuid::Uuid, operation: &str, packet: Option<Value>) {
@@ -798,6 +1011,8 @@ impl Stage {
         }
     }
     async fn play(&mut self, scenario: &'static Scenario) -> Vec<String> {
+        // Only a failed test shows it.
+        eprintln!("{}", scenario.name);
         // No hour and so no day may end in between: a count is for an hour.
         while (Utc::now().minute(), Utc::now().second()) >= (59, 0) {
             tokio::time::sleep(Duration::from_secs(1)).await;
@@ -810,6 +1025,7 @@ impl Stage {
         }
         self.sql(scenario.setup).await;
         self.names = Names::default();
+        self.held.clear();
         self.rows = self.read().await;
         self.names.meet(&self.rows);
         *self.hardcover.running.lock().unwrap() = Some(Running {
@@ -878,7 +1094,32 @@ async fn books_jobs_answer() {
         .execute(&owner)
         .await
         .unwrap();
+    let conn = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
+    postpone(&conn).await;
+    let mut queues = BTreeMap::new();
+    for name in schedules::QUEUES {
+        queues.insert(name, schedules::connect(name, &conn).await.unwrap());
+    }
+    // The workers reach the database by a line that can be cut. They say every query whole
+    // each time, so that a word of it is always heard.
+    const DATABASE: &str = "KAMILLE_JOBS_DATABASE_URL";
+    let line = Line::to(&env::var(DATABASE).unwrap()).await;
+    let mut database: url::Url = line.url().parse().unwrap();
+    database
+        .query_pairs_mut()
+        .append_pair("statement-cache-capacity", "0");
+    // SAFETY: the test has one thread.
+    unsafe { env::set_var(DATABASE, database.as_str()) };
+    let redis = redis::Client::open(env::var("REDIS_URL").unwrap()).unwrap();
+    let faults = Faults {
+        line,
+        redis: redis.get_multiplexed_async_connection().await.unwrap(),
+        base: queues["kamille"].keys().base().to_string(),
+        next: Mutex::default(),
+        now: Mutex::default(),
+    };
     let hardcover = Arc::new(Hardcover {
+        faults,
         running: Mutex::default(),
         documents: Mutex::default(),
         owner: owner.clone(),
@@ -888,12 +1129,6 @@ async fn books_jobs_answer() {
         ..Default::default()
     });
     let services = serve(outside.clone()).await;
-    let conn = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
-    postpone(&conn).await;
-    let mut queues = BTreeMap::new();
-    for name in schedules::QUEUES {
-        queues.insert(name, schedules::connect(name, &conn).await.unwrap());
-    }
     let runtime = start(Some(NoPlans), Storage(hardcover.clone()))
         .await
         .unwrap()
@@ -911,6 +1146,7 @@ async fn books_jobs_answer() {
         names: Names::default(),
         rows: Rows::new(),
         lines: vec![],
+        held: BTreeMap::new(),
     };
     let mut found = String::new();
     // To look at some of them quickly. With it, the test never passes.

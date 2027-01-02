@@ -951,6 +951,9 @@ code behind them moves. A small server on this machine plays the service:
   [kept_tokens.rs](../api/server/src/jobs/kept_tokens.rs) does both for renewed tokens, and lets
   another process do something meanwhile. A service tells it only what differs, as
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
+- **Let the queue and Redis fail too**, if the job adds other jobs or keeps something there.
+  `Faults` in [consumers/books.rs](../api/server/src/jobs/consumers/books.rs) breaks one thing
+  for one job, from its start or from its first request on.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
   `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a

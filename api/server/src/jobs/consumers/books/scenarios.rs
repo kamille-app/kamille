@@ -11,6 +11,15 @@ const AGAIN: &str =
 const EXPIRED: &str =
     "UPDATE integration_credentials SET expires_at=(now() AT TIME ZONE 'UTC')+interval '4 minutes'";
 
+/// One more than a sync sends of books that an import added.
+const IMPORTED: &str = r#"SELECT books_test.entry('me',n,'{"import_source":"goodreads"}') FROM generate_series(301,451) n"#;
+/// The first account of a poll is done, and the next one begins.
+const SECOND: Fault = Fault::Database(Cut::Before, &["kamille_worker_shelf(", "scheduled"]);
+/// The database does not hear this any more.
+const fn gone(words: &'static &'static str) -> Fault {
+    Fault::Database(Cut::Before, std::slice::from_ref(words))
+}
+
 /// The person connects again, and the exchange with Hardcover is done. The sync that this asks
 /// for would run beside the one of the scenario, so it is left out.
 const RECONNECTED: &str = r#"INSERT INTO kamille_api_provider_jobs(id,user_id,provider,operation,claimed)
@@ -132,6 +141,10 @@ fn sent(_: usize) -> Vec<Value> {
         ),
         row(153, json!({"review_markdown":"Before"})),
     ]
+}
+/// A book that changed here is not there any more.
+fn missing(ask: &Ask) -> Option<Reply> {
+    (ask.what == "KamilleShelfSnapshot").then(|| Data(json!({"user_books":[]})))
 }
 fn six(_: usize) -> Vec<Value> {
     (161..=166).map(|n| row(n, json!({"rating":1}))).collect()
@@ -1001,6 +1014,217 @@ pub(super) const SCENARIOS: &[Scenario] = &[
                 _ => return None,
             })
         },
+    },
+    Scenario {
+        name: "the database goes away during jobs for covers",
+        setup: r#"SELECT books_test.book(180+n,jsonb_build_object('cover_source_url','https://assets.hardcover.app/ok-'||n||'.jpeg')), books_test.entry('me',180+n)
+            FROM generate_series(1,2) n"#,
+        steps: &[
+            // The job that the sync adds may try three times.
+            (Without(gone(&"kamille_worker_covers("), &Sync), ""),
+            (
+                Without(
+                    gone(&"kamille_worker_cover_reserve("),
+                    &Hurry("hardcover-covers"),
+                ),
+                "",
+            ),
+            (
+                Without(
+                    Fault::Database(Cut::After, &["kamille_worker_cover_save("]),
+                    &Hurry("hardcover-covers"),
+                ),
+                "",
+            ),
+            (Hurry("hardcover-covers"), ""),
+        ],
+        shelf: one,
+        other: plain,
+    },
+    Scenario {
+        name: "the database goes away during a page of the catalogue",
+        setup: "",
+        steps: &[
+            (
+                Without(
+                    Fault::Database(Cut::Before, &["kamille_worker_book_cache(", "Second"]),
+                    &Catalog(
+                        r#"{"fetchedAt":"2026-02-01T00:00:00Z","complete":false,"books":[
+                        {"id":501,"title":"First"},{"id":502,"title":"Second"},{"id":503,"title":"Third"}]}"#,
+                    ),
+                ),
+                "",
+            ),
+            (Hurry("hardcover-catalog"), ""),
+        ],
+        shelf: no_rows,
+        other: plain,
+    },
+    Scenario {
+        name: "two accounts, and the database goes away between them",
+        setup: "",
+        steps: &[
+            // The first one fails, and its failure is not counted.
+            (Losing(SECOND, &Poll), ""),
+            (Hurry("hardcover-poll"), ""),
+        ],
+        shelf: one,
+        other: |ask| (ask.step == 0).then_some(Status(500)),
+    },
+    Scenario {
+        name: "two accounts, of which the first one is done when the database goes away",
+        setup: "",
+        steps: &[(Losing(SECOND, &Poll), "")],
+        shelf: one,
+        other: plain,
+    },
+    Scenario {
+        name: "two accounts, and the same after the first one is told that nothing is there",
+        setup: r#"SELECT books_test.linked(who,n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM unnest(ARRAY['me','twin']) who, generate_series(181,187) n"#,
+        steps: &[(Losing(SECOND, &Poll), COMPLETE)],
+        shelf: |_| (181..=187).map(|n| row(n, json!({}))).collect(),
+        other: missing,
+    },
+    Scenario {
+        name: "the database goes away before, at the end of and after the sync of an account",
+        setup: "",
+        steps: &[
+            (Without(gone(&"kamille_worker_shelf_targets("), &Poll), ""),
+            (
+                Without(
+                    Fault::Database(Cut::Before, &["kamille_worker_shelf(", "\u{6}finish"]),
+                    &Hurry("hardcover-poll"),
+                ),
+                "",
+            ),
+            (
+                Without(gone(&"kamille_worker_poll_problem("), &Poll),
+                "UPDATE integration_sync_runs SET started_at=started_at-interval '20 minutes'; UPDATE integration_sync_state SET cursor='{}' WHERE cursor->>'fullAttemptAt'<'2100'",
+            ),
+            (Hurry("hardcover-poll"), ""),
+        ],
+        shelf: one,
+        // Only a failure is counted after the last account.
+        other: |ask| (ask.step == 2).then_some(Status(500)),
+    },
+    Scenario {
+        name: "the database goes away at the start and at the end of a push",
+        setup: r#"SELECT books_test.linked('me',151,'{"rating":4}','{"rating":2}',true)"#,
+        steps: &[
+            (
+                Without(
+                    Fault::Database(Cut::Before, &["kamille_worker_shelf(", "\u{5}start"]),
+                    &Push(r#"{"userId":"me"}"#),
+                ),
+                COMPLETE,
+            ),
+            (
+                Without(
+                    Fault::Database(Cut::After, &["kamille_worker_shelf(", "\u{6}finish"]),
+                    &Push(r#"{"userId":"me"}"#),
+                ),
+                "",
+            ),
+        ],
+        shelf: sent,
+        other: plain,
+    },
+    Scenario {
+        name: "more imported books than one push sends",
+        setup: IMPORTED,
+        steps: &[
+            (Push(r#"{"userId":"me"}"#), COMPLETE),
+            (Hurry("hardcover-push"), ""),
+        ],
+        shelf: no_rows,
+        other: plain,
+    },
+    Scenario {
+        name: "the same when the queue does not take the next push",
+        setup: IMPORTED,
+        steps: &[
+            (Losing(Fault::Queue, &Push(r#"{"userId":"me"}"#)), COMPLETE),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: no_rows,
+        other: plain,
+    },
+    Scenario {
+        name: "a poll for which the queue takes neither the covers nor the next push",
+        setup: IMPORTED,
+        steps: &[(Losing(Fault::Queue, &Poll), "")],
+        shelf: one,
+        other: plain,
+    },
+    Scenario {
+        name: "only the covers, in a poll and by hand, and then a push that cannot wait for a sync",
+        setup: "",
+        steps: &[
+            (Losing(Fault::Queue, &Poll), ""),
+            (Without(Fault::Queue, &Sync), ""),
+            (
+                Push(r#"{"userId":"me"}"#),
+                r#"INSERT INTO integration_sync_runs(account_id,status,trigger,started_at,created_at,updated_at)
+                SELECT id,'running','scheduled',(now() AT TIME ZONE 'UTC')-interval '10 minutes',now(),now() FROM integration_accounts WHERE user_id='me'"#,
+            ),
+            (Without(Fault::Queue, &Hurry("hardcover-push")), ""),
+        ],
+        shelf: |step| {
+            (101..=101 + step.min(1) as i64)
+                .map(|n| row(n, json!({})))
+                .collect()
+        },
+        other: plain,
+    },
+    Scenario {
+        name: "covers when the queue does not take the next job",
+        setup: r#"SELECT books_test.book(180+n,jsonb_build_object('cover_source_url','https://assets.hardcover.app/ok-'||n||'.jpeg')), books_test.entry('me',180+n)
+            FROM generate_series(1,5) n"#,
+        steps: &[
+            (Losing(Fault::Queue, &Covers(r#"{"userId":"me"}"#)), ""),
+            (Hurry("hardcover-covers"), ""),
+        ],
+        shelf: no_rows,
+        other: plain,
+    },
+    Scenario {
+        name: "Redis does not say whose pushes wait",
+        setup: r#"SELECT books_test.linked('me',n,'{"deleted_at":"2026-01-11T00:00:00"}','{}',true) FROM generate_series(181,193) n;
+            SELECT books_test.linked('me',194,'{"rating":4}','{"rating":3}',true)"#,
+        steps: &[
+            (Without(Fault::Hold, &Push(r#"{"userId":"me"}"#)), COMPLETE),
+            // Nothing is noted, so the next push is not held.
+            (Without(Fault::Hold, &Poll), ""),
+            (Push(r#"{"userId":"me"}"#), ""),
+            // The note stays, although everything is in order.
+            (Without(Fault::Hold, &Poll), ""),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: |_| {
+            let rating = |n| json!({"rating":(n == 194).then_some(3)});
+            (181..=194).map(|n| row(n, rating(n))).collect()
+        },
+        other: |ask| match ask.step {
+            1 | 2 => missing(ask),
+            _ => None,
+        },
+    },
+    Scenario {
+        name: "the library jobs are off",
+        setup: IMPORTED,
+        steps: &[
+            (Without(Fault::Off, &Push(r#"{"userId":"me"}"#)), COMPLETE),
+            (Without(Fault::Off, &Changed), ""),
+            (Without(Fault::Off, &Hurry("hardcover-push")), ""),
+            // These two go on, without a push after them.
+            (Without(Fault::Off, &Sync), ""),
+            (Without(Fault::Off, &Poll), ""),
+        ],
+        shelf: |step| match step {
+            4 => (301..=450).map(|n| row(n, json!({}))).collect(),
+            _ => vec![],
+        },
+        other: plain,
     },
     Scenario {
         name: "a person connects for the first time",
