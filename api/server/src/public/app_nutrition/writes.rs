@@ -113,63 +113,6 @@ const MACROS: [(&str, &str); 5] = [
     ("fiberGrams", "fiberG"),
 ];
 
-fn entry(fields: &Fields, create: bool) -> Option<Value> {
-    let mut data = json!({});
-    if create {
-        if fields.get("kind")? != "quick_add"
-            || fields.get("volumeMl").is_some_and(|v| !v.is_null())
-        {
-            return None;
-        }
-        data["kind"] = json!("quick_add");
-        data["id"] = json!(fresh(fields.get("id")?)?);
-    } else {
-        if fields.contains_key("servingLabel") {
-            return None;
-        }
-        if let Some(v) = fields.get("quantity") {
-            if fields.contains_key("name") || fields.contains_key("nutrients") {
-                return None;
-            }
-            data["servingQuantity100"] = json!((number(v, 0.01, 100.)? * 100.).round() as i32)
-        }
-        if let Some(v) = fields.get("volumeMl") {
-            data["volumeMl10"] = if v.is_null() {
-                Value::Null
-            } else {
-                json!((number(v, 0.1, 5000.)? * 10.).round() as i32)
-            }
-        }
-    }
-    timed(&mut data, fields, create)?;
-    if create || fields.contains_key("name") {
-        data["name"] = json!(
-            optional(fields.get("name").unwrap_or(&Value::Null), 120)?.unwrap_or("Quick add")
-        );
-    }
-    if create || fields.contains_key("nutrients") {
-        let n = fields.get("nutrients")?.as_object()?;
-        if !create && !MACROS.iter().any(|(k, _)| n.contains_key(*k)) {
-            return None;
-        }
-        for (k, out) in MACROS {
-            if !create && !n.contains_key(k) {
-                continue;
-            }
-            let amount = if k == "caloriesKcal" {
-                number(n.get(k)?, 0., 10000.)?
-            } else {
-                match n.get(k) {
-                    None | Some(Value::Null) => 0.,
-                    Some(v) => number(v, 0., 1000.)?,
-                }
-            };
-            data[format!("{out}100")] = json!((amount * 100.).round() as i32);
-        }
-    }
-    (!data.as_object()?.is_empty()).then_some(data)
-}
-
 fn copies(fields: &Fields) -> Option<Value> {
     let entries = fields.get("entries")?.as_array()?;
     if !(1..=100).contains(&entries.len()) {
@@ -246,8 +189,6 @@ fn command(action: &str, fields: &Fields) -> Option<Value> {
         "nutrition.putFluidGoal" => {
             Some(json!({"goalMl":number(fields.get("goalMl")?,500.,8000.)?.round() as i32}))
         }
-        "nutrition.postEntry" => entry(fields, true),
-        "nutrition.patchEntry" => entry(fields, false),
         "nutrition.postEntryCopies" => copies(fields),
         "nutrition.patchDay" => {
             let mut data = json!({});
@@ -335,8 +276,7 @@ async fn change<const KEY: bool, const BODY: bool>(
 ) -> Reply {
     let pool = writer.0.as_ref().ok_or_else(paused)?;
     let action = action(path.as_str(), &input.method).ok_or_else(failed)?;
-    let native = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-    if native && matches!(action, "nutrition.postEntry" | "nutrition.patchEntry") {
+    if matches!(action, "nutrition.postEntry" | "nutrition.patchEntry") {
         return entries::save(
             &reader,
             &writer,
@@ -346,15 +286,13 @@ async fn change<const KEY: bool, const BODY: bool>(
         )
         .await;
     }
-    if native
-        && matches!(
-            action,
-            "nutrition.attachPhotoUpload"
-                | "nutrition.putRecipePhoto"
-                | "nutrition.putFoodPicture"
-                | "nutrition.deleteFoodPicture"
-        )
-    {
+    if matches!(
+        action,
+        "nutrition.attachPhotoUpload"
+            | "nutrition.putRecipePhoto"
+            | "nutrition.putFoodPicture"
+            | "nutrition.deleteFoodPicture"
+    ) {
         return photos::app::apply(
             reader,
             writer,
@@ -365,7 +303,7 @@ async fn change<const KEY: bool, const BODY: bool>(
         )
         .await;
     }
-    if native && !KEY {
+    if !KEY {
         use crate::public::nutrition_routes::recipes as shared;
         return match action {
             "nutrition.importRecipe" => {
@@ -384,12 +322,10 @@ async fn change<const KEY: bool, const BODY: bool>(
             }
         });
     }
-    if native
-        && matches!(
-            action,
-            "nutrition.patchPlan" | "nutrition.postCheckInDecision"
-        )
-    {
+    if matches!(
+        action,
+        "nutrition.patchPlan" | "nutrition.postCheckInDecision"
+    ) {
         return crate::public::nutrition_routes::plan::app::change(
             &reader,
             pool,
@@ -404,19 +340,17 @@ async fn change<const KEY: bool, const BODY: bool>(
         "nutrition.postPhotoUpload" => "meal",
         _ => "food",
     };
-    let command = if native && matches!(action, "nutrition.postRecipe" | "nutrition.putRecipe") {
+    let command = if matches!(action, "nutrition.postRecipe" | "nutrition.putRecipe") {
         Some(recipes::save(&reader, pool, &user.id, &params, &input).await?)
-    } else if native
-        && matches!(
-            action,
-            "nutrition.postPhotoUpload"
-                | "nutrition.postFoodPictureUpload"
-                | "nutrition.postRecipePhotoUpload"
-                | "nutrition.deleteRecipePhoto"
-                | "nutrition.removePhotoUpload"
-                | "nutrition.removePhoto"
-        )
-    {
+    } else if matches!(
+        action,
+        "nutrition.postPhotoUpload"
+            | "nutrition.postFoodPictureUpload"
+            | "nutrition.postRecipePhotoUpload"
+            | "nutrition.deleteRecipePhoto"
+            | "nutrition.removePhotoUpload"
+            | "nutrition.removePhoto"
+    ) {
         if params.get("id").is_some_and(|v| parse_uuid(v).is_none()) {
             return Err(crate::not_found("Photo not found."));
         }
@@ -462,7 +396,6 @@ async fn change<const KEY: bool, const BODY: bool>(
                 .get("x-kamille-write")
                 .is_some_and(|v| v == "unexecuted");
         let reply = if handoff
-            && native
             && matches!(
                 action,
                 "nutrition.postRecipeCopy" | "nutrition.removeRecipe"
@@ -485,7 +418,7 @@ async fn change<const KEY: bool, const BODY: bool>(
                 input.receipt.as_ref().ok_or_else(failed)?,
             )
             .await?
-        } else if handoff && native {
+        } else if handoff {
             return Err(match action {
                 // The amount fits, so grams need a weight that the recipe does not have.
                 "nutrition.postRecipeLog" => invalid(
@@ -504,8 +437,6 @@ async fn change<const KEY: bool, const BODY: bool>(
                 }
                 _ => photos::app::declined(&reader, &user.id, &input.fields, action).await,
             });
-        } else if handoff {
-            return Err(paused());
         } else {
             reply
         };
@@ -572,10 +503,7 @@ async fn change<const KEY: bool, const BODY: bool>(
                     diary::by_ids(&reader, &writer, &user.id, &ids.ok_or_else(failed)?, true)
                         .await?
                 }
-                "nutrition.postEntry"
-                | "nutrition.patchEntry"
-                | "nutrition.restoreEntry"
-                | "nutrition.postRecipeLog" => {
+                "nutrition.restoreEntry" | "nutrition.postRecipeLog" => {
                     diary::by_ids(&reader, &writer, &user.id, &[id()?], false).await?
                 }
                 "nutrition.postRecipe"
@@ -583,27 +511,9 @@ async fn change<const KEY: bool, const BODY: bool>(
                 | "nutrition.patchRecipe"
                 | "nutrition.postRecipeCopy" => {
                     let recipe_id = id()?.to_string();
-                    let found = if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-                        crate::recipe_reads::direct::app_recipe(
-                            &reader, &writer, &user.id, &recipe_id,
-                        )
+                    crate::recipe_reads::direct::app_recipe(&reader, &writer, &user.id, &recipe_id)
                         .await
                         .into_response()
-                    } else {
-                        crate::recipe_reads::recipe(
-                            State(reader),
-                            Extension(user.clone()),
-                            Path(recipe_id.clone()),
-                        )
-                        .await
-                        .into_response()
-                    };
-                    if !native && found.status() == StatusCode::NO_CONTENT {
-                        // The change is saved, but cannot be shown without the workers.
-                        paused()
-                    } else {
-                        found
-                    }
                 }
                 _ => return Err(failed()),
             }
@@ -618,21 +528,18 @@ async fn change<const KEY: bool, const BODY: bool>(
         }
         return Ok(response);
     }
-    if native {
-        if params.get("id").is_some_and(|id| parse_uuid(id).is_none()) {
-            return Err(crate::not_found("Item not found."));
-        }
-        if action == "nutrition.postRecipeLog"
-            && let (Some(unit @ Value::String(_)), Some(sent @ Value::Number(_))) =
-                (input.fields.get("unit"), input.fields.get("amount"))
-            && matches!(unit.as_str(), Some("servings" | "grams"))
-            && portion(unit, sent).is_none()
-        {
-            return Err(invalid(true, "amount", AMOUNT));
-        }
-        return Err(invalid(true, "", "Invalid nutrition request."));
+    if params.get("id").is_some_and(|id| parse_uuid(id).is_none()) {
+        return Err(crate::not_found("Item not found."));
     }
-    Err(paused())
+    if action == "nutrition.postRecipeLog"
+        && let (Some(unit @ Value::String(_)), Some(sent @ Value::Number(_))) =
+            (input.fields.get("unit"), input.fields.get("amount"))
+        && matches!(unit.as_str(), Some("servings" | "grams"))
+        && portion(unit, sent).is_none()
+    {
+        return Err(invalid(true, "amount", AMOUNT));
+    }
+    Err(invalid(true, "", "Invalid nutrition request."))
 }
 
 async fn dispatch(
@@ -676,11 +583,7 @@ async fn dispatch(
                 .await
                 .into_response()
         }
-        "nutrition.postEntry" => crate::log_mutations::write(db, write, body)
-            .await
-            .into_response(),
         "nutrition.postEntryCopies" => crate::copy_mutations::write::<true>(db, write, body).await,
-        "nutrition.patchEntry" => crate::portion_mutations::write(db, write, uri, body).await,
         "nutrition.deleteEntry" | "nutrition.restoreEntry" => {
             crate::entry_mutations::write(db, write, method, uri, body)
                 .await
@@ -770,24 +673,6 @@ mod tests {
         );
         f["id"] = json!("69FA7829-E6B5-5AD3-A96D-5B8EBE4DD32A");
         assert!(command("nutrition.postWater", f.as_object().unwrap()).is_none());
-    }
-    #[test]
-    fn partial_update_preserves_omission() {
-        let patch = |v: Value| command("nutrition.patchEntry", v.as_object().unwrap());
-        assert_eq!(
-            patch(json!({"time":"07:30"})),
-            Some(json!({"loggedHour":7,"loggedMinute":30}))
-        );
-        assert_eq!(
-            patch(json!({"volumeMl":null})),
-            Some(json!({"volumeMl10":null}))
-        );
-        assert_eq!(
-            patch(json!({"nutrients":{"proteinGrams":null}})),
-            Some(json!({"proteinG100":0}))
-        );
-        assert!(patch(json!({"name":"renamed","quantity":1})).is_none());
-        assert!(patch(json!({"servingLabel":"250 g","quantity":1})).is_none());
     }
     #[test]
     fn custom_food_retains_volume_for_older_clients() {

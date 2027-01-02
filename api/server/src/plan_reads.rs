@@ -1,8 +1,7 @@
-//! Both screens refresh a pending check-in, even outside its scheduled week.
-//! Only answer when the original handler has no check-in work to do.
+//! Both screens refresh a pending check-in, even outside its scheduled week. That needs the
+//! writer, so without one a plan with a check-in that is due has no answer.
 use axum::{
-    Extension, Json,
-    extract::{Query, State},
+    Json,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -12,19 +11,10 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use super::{JS_SPACE, Profile, Series, estimate, intake, trend_series};
-use crate::{ApiError, User, database::PREPARE, day_for, pagination::param};
+use crate::{ApiError, database::PREPARE, day_for};
 
 fn handoff() -> Response {
     StatusCode::NO_CONTENT.into_response()
-}
-
-pub(crate) async fn plan(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, Response> {
-    let (today, _) = day_for(&pool, &user.id, param(&params, "timeZone")).await?;
-    read(&pool, &user.id, today, None, None).await
 }
 
 #[derive(FromRow)]
@@ -76,7 +66,6 @@ struct Schedule {
     wait_start: Option<NaiveDate>,
     last_scheduled: Option<NaiveDate>,
     pending: bool,
-    tied: bool,
 }
 
 impl Schedule {
@@ -135,10 +124,10 @@ async fn schedule(pool: &mut sqlx::PgConnection, user: &str) -> Result<Schedule,
                     )) END AS program,
                 CASE WHEN date_trunc('milliseconds', r.created_at) <= date_trunc('milliseconds', d.decided_at)
                      THEN NULL ELSE r.effective_from END AS wait_start,
-                d.scheduled_for AS last_scheduled, d.tied,
+                d.scheduled_for AS last_scheduled,
                 EXISTS (SELECT 1 FROM nutrition_check_ins WHERE user_id = $1 AND status = 'pending') AS pending
-           FROM (SELECT max(scheduled_for) AS scheduled_for, max(decided_at) AS decided_at,
-                        count(*) > 1 AS tied FROM decisions) d
+           FROM (SELECT max(scheduled_for) AS scheduled_for, max(decided_at) AS decided_at
+                   FROM decisions) d
            LEFT JOIN user_preferences u ON u.user_id = $1
            LEFT JOIN nutrition_programs r ON r.user_id = $1 AND r.is_active
             AND EXISTS (SELECT 1 FROM nutrition_goals g WHERE g.id = r.goal_id AND g.user_id = $1)",
@@ -157,7 +146,6 @@ struct Goal {
     target: Option<f64>,
     start: NaiveDate,
     end: Option<NaiveDate>,
-    tied: bool,
 }
 
 fn start_point(series: &Series, day: NaiveDate) -> Option<(NaiveDate, f64)> {
@@ -465,8 +453,7 @@ async fn calculate(
     let goals = sqlx::query_as::<_, Goal>(
         "SELECT id, goal_type AS kind, coalesce(nullif(target_rate_pct_per_week,'NaN'::numeric),0)::float8 AS rate,
                 CASE WHEN target_weight_kg > 0 THEN nullif(target_weight_kg,'NaN'::numeric) END::float8 AS target, started_on AS start,
-                CASE WHEN NOT is_active THEN coalesce(ended_on, started_on) END AS \"end\",
-                count(*) OVER (PARTITION BY started_on, created_at) > 1 AS tied
+                CASE WHEN NOT is_active THEN coalesce(ended_on, started_on) END AS \"end\"
            FROM nutrition_goals WHERE user_id = $1 ORDER BY started_on, created_at,id",
     )
     .bind(user)
@@ -475,9 +462,6 @@ async fn calculate(
     .await
     .map_err(failed)?;
     snapshot.commit().await.map_err(failed)?;
-    if goals.iter().any(|g| g.tied && writer.is_none()) {
-        return Ok(None);
-    }
     let active = goals.iter().find(|g| g.end.is_none());
     let mut next = None;
     let mut pending = None;
@@ -493,18 +477,13 @@ async fn calculate(
             let offset = today.weekday().num_days_from_sunday() as i32 - setup.weekday;
             let scheduled = (today == day && offset >= 0).then(|| today - Days::new(offset as u64));
             pending = Some((pool, scheduled));
-        } else if schedule.tied && writer.is_none() {
-            return Ok(None);
         } else {
             next = Some(day);
         }
     }
-    let Some(weights) = super::weight_snapshot(pool, user, None, writer.is_some())
+    let weights = super::weight_snapshot(pool, user, None)
         .await
-        .map_err(failed)?
-    else {
-        return Ok(None);
-    };
+        .map_err(failed)?;
     let mut trend = trend_series(weights.clone());
     let reference = trend.last_key_value().map_or(70.0, |(_, &kg)| kg);
     for kg in trend.values_mut() {
@@ -643,7 +622,6 @@ mod tests {
             wait_start: Some(monday + Days::new(2)),
             last_scheduled: None,
             pending: false,
-            tied: false,
         };
         assert_eq!(timing.next(monday, 1), monday + Days::new(9));
         timing.wait_start = None;
