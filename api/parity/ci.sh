@@ -151,6 +151,9 @@ if [[ $writer_restricted != t ]]; then
   exit 1
 fi
 
+# Before any fixture adds functions of its own.
+"${owner[@]}" -q -v retired="$(<api/retired.json)" -f api/parity/retired.sql
+
 # Frozen Better Auth hash for the synthetic password Café parity 42.
 auth_password=$("${clean[@]}" openssl rand -hex 24)
 auth_hash=a74b7ebda0fa6f9ec6a6fd8409189144:5e592c062cd1a5cc1462887682ad5a123e77f0786833311b094b07dbb9a3b260ee026170fdbda147cccd73fda890ad2ac342c5601de1874afad17c3e7920800f
