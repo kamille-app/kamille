@@ -115,3 +115,134 @@ h1.landing-title {
     display: none;
   }
 }
+
+/* The assistant */
+.ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 32px clamp(32px, 6vw, 72px);
+}
+.ask > div > p {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.ask-chat {
+  padding: clamp(18px, 2.6vw, 26px);
+  border: 1px solid var(--border);
+  border-radius: 23px;
+  background: var(--card);
+  box-shadow:
+    0 32px 58px -30px #0b234d4d,
+    inset 0 1px var(--glass-highlight);
+}
+.ask-chat fieldset {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.ask-chat legend {
+  margin-bottom: 10px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.ask-chat label {
+  border-radius: 18px 18px 5px;
+  cursor: pointer;
+}
+.ask-chat label:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.ask-chat label span {
+  display: block;
+  padding: 9px 15px;
+  border: 1px solid var(--input);
+  border-radius: inherit;
+}
+.ask-chat label:hover span {
+  background: var(--accent);
+}
+.ask-chat input:checked + span {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.ask-answer {
+  min-height: 9.5rem;
+  margin-top: 20px;
+}
+.ask-answer small {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.ask-answer p {
+  margin-top: 4px;
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Yours to run: what it is, and the questions people have first */
+.yours {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 24px clamp(32px, 6vw, 72px);
+}
+.yours > div:first-child p {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+.yours a {
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.yours a:hover {
+  text-decoration: underline;
+}
+.yours details {
+  border-bottom: 1px solid var(--border);
+}
+.yours summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 2px;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  list-style: none;
+  cursor: pointer;
+}
+.yours summary::-webkit-details-marker {
+  display: none;
+}
+.yours summary:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.yours summary svg {
+  flex-shrink: 0;
+  width: 18px;
+  color: var(--muted-foreground);
+}
+.yours [open] summary svg {
+  rotate: 45deg;
+}
+.yours details p {
+  padding: 0 2px 16px;
+  color: var(--muted-foreground);
+  text-wrap: pretty;
+}
+
+@media (max-width: 760px) {
+  .ask,
+  .yours {
+    grid-template-columns: 1fr;
+  }
+}
