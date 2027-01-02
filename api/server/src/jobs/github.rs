@@ -123,8 +123,8 @@ pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<V
         .into_iter()
         .partition(|(_, _, phase)| phase == "cleanup");
     let (mut queued, mut busy, mut cleaned, mut failures) = (0, 0, 0, 0);
-    // Somebody who has disconnected must not wait for the settings. Without them nobody can ask
-    // GitHub, and the keys and the counts go anyway.
+    // Somebody who has disconnected must not wait for the settings. Without the ID, the secret or
+    // the slug of the app, GitHub is not asked, and the keys and the counts go anyway.
     for (account, _, _) in left {
         match App::cleanup(app.as_ref(), db, account, None).await {
             Ok(changed) => cleaned += i32::from(changed),
