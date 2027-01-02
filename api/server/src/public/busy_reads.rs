@@ -44,7 +44,6 @@ const OTHERS: &[(&str, &[&str])] = &[
         &[
             "/api/calendar/events",
             "/api/integrations/accounts",
-            "/api/integrations/apple-health",
             // These three look at the database only when GitHub is set up.
             "/api/integrations/github/activity",
             "/api/integrations/github/available",
@@ -54,7 +53,6 @@ const OTHERS: &[(&str, &[&str])] = &[
             "/api/integrations/providers",
             "/api/integrations/strava/stored",
             "/api/integrations/sync-history",
-            "/api/v1/apple-health",
             "/api/v1/connections",
             "/api/v1/connections/syncs",
             "/api/v1/fitness/connections",

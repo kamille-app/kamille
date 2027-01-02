@@ -333,7 +333,9 @@ whole or not at all, and sending it again is harmless.
 **A batch must not be sent unchanged for ever.** After a 422, or the third 500 for the same batch, send
 the first half and then the second half of it, and halve again the one that fails. When a single
 sample or deleted id is left that still fails, skip it, keep its UUID, report its type and `path`, and
-go on: the anchor can then move. Two things can cause a 422 that is not about size:
+go on: the anchor can then move. **A 503 with `Retry-After` says
+nothing about the size.** Kamille was busy, so send the same batch again after that time, and do not count
+it as one of the three. Two things can cause a 422 that is not about size:
 
 - A zero character (`U+0000`) or half of an emoji anywhere in the batch, also in a key. **Take them out of
   every text** before sending.

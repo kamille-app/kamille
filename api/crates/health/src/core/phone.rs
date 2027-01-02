@@ -7,8 +7,54 @@ use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use uuid::Uuid;
 
+/// The phone of an account.
+pub(crate) struct Connection {
+    pub id: Uuid,
+    pub connected: DateTime<Utc>,
+    pub last_batch: Option<DateTime<Utc>>,
+    pub samples: i64,
+    pub bytes: i64,
+    pub types: Value,
+}
+/// What the website shows of it.
+pub(crate) struct Summary {
+    pub last_batch: Option<DateTime<Utc>>,
+    pub samples: i64,
+}
+/// What a step of the job erased.
+pub(crate) struct Erased {
+    pub samples: i32,
+    pub connections: i32,
+    /// The database kept some of it.
+    pub failed: bool,
+}
+
+// APPLE_HEALTH_LIMITS.bytesPerAccount in web/src/lib/limits.ts.
+const MAX_STORED_BYTES: i64 = 2 * 1024 * 1024 * 1024;
+
+pub(crate) fn app_status(phone: Option<Connection>) -> Value {
+    let row = phone.as_ref();
+    json!({
+        "isConnected": row.is_some(),
+        "connectionId": row.map(|c| c.id),
+        "connectedAt": row.map(|c| iso(c.connected)),
+        "lastBatchAt": row.and_then(|c| c.last_batch).map(iso),
+        "sampleCount": row.map_or(0, |c| c.samples),
+        "storedBytes": row.map_or(0, |c| c.bytes),
+        "maxStoredBytes": MAX_STORED_BYTES,
+        "types": phone.map_or_else(|| json!([]), |c| c.types),
+    })
+}
+pub(crate) fn web_status(phone: Option<Summary>) -> Value {
+    json!({
+        "isConnected": phone.is_some(),
+        "lastBatchAt": phone.as_ref().and_then(|p| p.last_batch).map(iso),
+        "sampleCount": phone.map_or(0, |p| p.samples),
+    })
+}
+
 /// A time as JavaScript writes it.
-pub(crate) fn iso(time: DateTime<Utc>) -> String {
+fn iso(time: DateTime<Utc>) -> String {
     time.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
