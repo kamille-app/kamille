@@ -607,7 +607,8 @@ impl Test {
         self.link("me", "hardcover", [Data(keys(json!({}))), slow])
             .await;
 
-        // The keys are lost then. The page says that it failed when it stops waiting.
+        // It stays busy for as long as the worker tries. The keys are lost then, and the page says
+        // that it failed when it stops waiting. The worker goes on with the next person.
         for service in SERVICES {
             self.start(&format!(
                 "{service}: the database is busy when the keys are there, and then not"

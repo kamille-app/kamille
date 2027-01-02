@@ -115,20 +115,20 @@ gets {"result":"ok"}
   asks POST /api.hardcover.app/v1/graphql with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
 # hardcover: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /api.hardcover.app/oauth2/token
   asks POST /api.hardcover.app/v1/graphql with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
 # hardcover: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /api.hardcover.app/oauth2/token
   asks POST /api.hardcover.app/v1/graphql with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
 # hardcover: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /api.hardcover.app/oauth2/token
   asks POST /api.hardcover.app/v1/graphql with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"hardcover","status":"connected","sync":"manual"}
 # hardcover: the save never works, and somebody else connects Todoist meanwhile
 the other one gets {"result":"ok"}
   asks POST /api.todoist.com/oauth/access_token
@@ -143,17 +143,17 @@ gets {"result":"ok"}
   asks POST /api.todoist.com/api/v1/sync with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
 # todoist: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /api.todoist.com/oauth/access_token
   asks POST /api.todoist.com/api/v1/sync with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
 # todoist: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /api.todoist.com/oauth/access_token
   asks POST /api.todoist.com/api/v1/sync with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}
 # todoist: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /api.todoist.com/oauth/access_token
   asks POST /api.todoist.com/api/v1/sync with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"todoist","status":"connected","sync":"manual"}

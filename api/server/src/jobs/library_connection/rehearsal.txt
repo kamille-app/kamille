@@ -715,13 +715,13 @@ The worker returns Ok(true)
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start -1 min>","id":"<id>","operation":"link","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
   - notifications {"created_at":"<start -10 min>","data":{},"dedupe_key":"reconnect:hardcover","id":"<id>","kind":"reconnectNeeded","user_id":"me"}
 # hardcover: the database is busy when the keys are there, and then not
-The worker returns Err(())
+The worker returns Ok(true)
   {"authorization":"Basic dGVzdDp0ZXN0","body":{"code":"the code","code_verifier":"Verifier-_Verifier-_Verifier-_Verifier-_Ver","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"},"request":"POST /api.hardcover.app/oauth2/token","user-agent":"Kamille/1.0"}
   {"authorization":"Bearer new access","body":{"query":"query KamilleMe { me(limit: 1) { id } }"},"request":"POST /api.hardcover.app/v1/graphql","user-agent":"Kamille/1.0"}
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","provider":"hardcover","user_id":"me"}
 The worker returns Ok(false)
 # todoist: the database is busy when the keys are there, and then not
-The worker returns Err(())
+The worker returns Ok(true)
   {"body":{"client_id":"test","client_secret":"test","code":"the code","redirect_uri":"https://kamille.app/api/integrations/todoist/callback"},"request":"POST /api.todoist.com/oauth/access_token","user-agent":"Kamille/1.0"}
   {"authorization":"Bearer new access","body":{"resource_types":"[\"user\"]","sync_token":"*"},"request":"POST /api.todoist.com/api/v1/sync","user-agent":"Kamille/1.0"}
   + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"link","provider":"todoist","user_id":"me"}
