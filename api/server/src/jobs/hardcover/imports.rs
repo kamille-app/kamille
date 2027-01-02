@@ -13,9 +13,6 @@ use std::{
 };
 use uuid::Uuid;
 
-pub(in crate::jobs) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_BOOK_IMPORTS").as_deref() == Ok("1")
-}
 fn id(v: &Value) -> Option<i32> {
     i32::try_from(number(v)?).ok().filter(|i| *i > 0)
 }

@@ -190,8 +190,7 @@ books_jobs() (
  at_exit stop_redis
  redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
  wait_ready Redis "$redis" "$dir/books/log" redis_answers
- export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
- KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+ KAMILLE_RUST_PICTURES=1 KAMILLE_RUST_PUSH=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
   KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
   REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
   EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HARDCOVER_CLIENT_ID=fixture HARDCOVER_CLIENT_SECRET=fixture \
@@ -222,8 +221,7 @@ watching_jobs() (
  at_exit stop_redis
  redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
  wait_ready Redis "$redis" "$dir/$1/log" redis_answers
- export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
- env "${@:3}" WATCHING_PART="$2" KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+ env "${@:3}" WATCHING_PART="$2" KAMILLE_RUST_PICTURES=1 KAMILLE_RUST_PUSH=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
   KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
   REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
   EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off MEDIA_CATALOG_TMDB_DAILY=72 \
@@ -317,7 +315,7 @@ jobs_of github_tokens env EMAIL_DELIVERY=off scripts/fixture-test.sh kamille-api
 # The test starts a Redis of its own, for the jobs that add another one to the queue.
 productivity_jobs() {
  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off \
-  KAMILLE_RUST_TODOIST=1 KAMILLE_RUST_GITHUB_SYNC=1 GITHUB_APP_SLUG=example \
+  GITHUB_APP_SLUG=example \
   TODOIST_CLIENT_ID=todoist-id TODOIST_CLIENT_SECRET=todoist-secret \
   GITHUB_APP_CLIENT_ID=github-id GITHUB_APP_CLIENT_SECRET=github-secret \
   scripts/fixture-test.sh kamille-api productivity_jobs --features queue-rehearsal --lib
@@ -446,7 +444,6 @@ SQL
   env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
     scripts/fixture-test.sh kamille-api web_photos_until_erased --features queue-rehearsal --bin kamille-api
   env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
-    KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
   env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
@@ -488,7 +485,6 @@ SQL
     KM_IMPORTS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
     S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \
     HTTPS_PROXY=http://127.0.0.1:1 HARDCOVER_CATALOG_TOKEN=fixture \
-    KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --bin kamille-api "$test" -- --ignored --exact | tee "$dir/imports"
   # A renamed test would select nothing and still pass.
   grep -Fqx "test $test ... ok" "$dir/imports"

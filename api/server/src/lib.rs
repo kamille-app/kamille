@@ -4,6 +4,7 @@
 
 // The server itself, or several features
 pub mod jobs;
+pub mod start;
 pub use kamille_platform::{integration_key, origin};
 
 // productivity

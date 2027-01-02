@@ -457,10 +457,7 @@ mod tests {
         let redis = std::env::var("REDIS_URL").unwrap();
         assert!(db.starts_with("postgres://km_test_worker:") && db.contains("@127.0.0.1:"));
         assert!(redis.starts_with("redis://:") && redis.contains("@127.0.0.1:"));
-        let runtime = kamille_api::jobs::start_pictures(true, run)
-            .await
-            .unwrap()
-            .unwrap();
+        let runtime = kamille_api::jobs::start_pictures(run).await.unwrap();
         let conn = bullmq::options::RedisConnectionOptions::new().url(redis);
         let q = kamille_api::jobs::schedules::connect("kamille-pictures", &conn)
             .await

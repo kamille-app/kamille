@@ -17,18 +17,6 @@ const maintenance = registry
   .map((job) => job.name)
   .sort();
 
-// An installation has all of these.
-const switches = {
-  KAMILLE_STANDALONE: "1",
-  KAMILLE_RUST_JOBS: "1",
-  KAMILLE_RUST_BOOK_IMPORTS: "1",
-  KAMILLE_RUST_LETTERBOXD: "1",
-  KAMILLE_RUST_TODOIST: "1",
-  KAMILLE_RUST_HARDCOVER: "1",
-  KAMILLE_RUST_HEVY_EXPORT: "1",
-  KAMILLE_RUST_GITHUB_SYNC: "1",
-};
-
 execFileSync(
   "cargo",
   ["build", "--locked", "-p", "kamille-api", "--example", "queue_probe"],
@@ -99,7 +87,6 @@ try {
           PROBE_PORT: String(port),
           PROBE_PASSWORD: password,
           PROBE_TAKEOVER: "1",
-          KAMILLE_STANDALONE: "1",
           KAMILLE_RUST_PUSH: "0",
         },
       });
@@ -122,8 +109,15 @@ try {
     );
     const before = await solo.getJobScheduler(s.id);
     const held = await split.add("github-sync", {}, { delay: 60000 });
-    assert.throws(takeover, /unattended queue/);
+    assert.throws(takeover, /the queue kamille-maintenance of an older version/);
     await held.remove();
+    // A schedule stays until someone deletes the queue, as docs/rust-jobs.md says.
+    await split.upsertJobScheduler("old", { pattern: "0 * * * *" });
+    assert.throws(takeover, /docs\/rust-jobs.md#the-old-queue/);
+    const old = await client.duplicate({ db: 1 });
+    for (const key of await old.keys("bull:kamille-maintenance:*"))
+      await old.unlink(key);
+    old.disconnect();
     takeover();
     assert.deepEqual(await solo.getJobScheduler(s.id), before);
     assert.equal(await solo.getJobSchedulersCount(), maintenance.length);
@@ -211,7 +205,6 @@ async function everyJob() {
         HTTPS_PROXY: proxy,
         HTTP_PROXY: proxy,
         NO_PROXY: "127.0.0.1",
-        ...switches,
         KAMILLE_RUST_PICTURES: "1",
         KAMILLE_RUST_PUSH: "1",
         KAMILLE_JOBS_DATABASE_URL: database("worker", PROBE_PG_PASSWORD),
@@ -336,7 +329,7 @@ async function test() {
         PROBE_PG_PASSWORD: process.env.PROBE_PG_PASSWORD,
         PROBE_PUSH_PASSWORD: process.env.PROBE_PUSH_PASSWORD,
         PROBLEM_ALERTS_EMAIL: "off",
-        ...switches,
+        KAMILLE_RUST_PICTURES: "1",
         KAMILLE_RUST_PUSH: "1",
         // Nothing listens there, so every request to outside fails at once.
         HTTPS_PROXY: "http://127.0.0.1:1",

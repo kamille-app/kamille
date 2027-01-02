@@ -118,7 +118,8 @@ async fn history(conn: &RedisConnectionOptions) -> Result<Value, ()> {
         "{}-0",
         chrono::Utc::now().timestamp_millis() - 7 * DAY as i64
     );
-    for name in schedules::QUEUES {
+    // The old queue can still have jobs that ended, with the ids of accounts.
+    for name in schedules::QUEUES.into_iter().chain([schedules::OLD]) {
         let Ok(q) = schedules::connect(name, conn).await else {
             errors = true;
             continue;
@@ -266,75 +267,23 @@ pub struct Runtime {
     pumps: Vec<effects::Pump>,
     db: PgPool,
 }
+/// Start every job. `start.rs` has checked the settings.
 pub async fn start(
-    plans: Option<impl check_ins::Plans>,
+    plans: impl check_ins::Plans,
     store: impl Store,
-) -> Result<Option<Runtime>, &'static str> {
-    // Validate before launching any worker or changing recurring schedules.
-    picture_worker(schedules::standalone(), env::var("KAMILLE_RUST_PICTURES"))?;
-    match env::var("KAMILLE_STANDALONE").as_deref() {
-        Err(env::VarError::NotPresent) | Ok("0") => {}
-        Ok("1")
-            if [
-                "KAMILLE_RUST_JOBS",
-                "KAMILLE_RUST_BOOK_IMPORTS",
-                "KAMILLE_RUST_LETTERBOXD",
-                "KAMILLE_RUST_TODOIST",
-                "KAMILLE_RUST_HARDCOVER",
-                "KAMILLE_RUST_HEVY_EXPORT",
-                "KAMILLE_RUST_GITHUB_SYNC",
-            ]
-            .iter()
-            .all(|k| env::var(k).as_deref() == Ok("1"))
-                && matches!(env::var("KAMILLE_RUST_PUSH").as_deref(), Ok("0" | "1"))
-                && (env::var("KAMILLE_RUST_PUSH").as_deref() != Ok("0") || !push::configured()) => {
-        }
-        _ => return Err("incomplete standalone worker configuration"),
-    }
-    match env::var("KAMILLE_RUST_JOBS").as_deref() {
-        Err(env::VarError::NotPresent) | Ok("0") => return Ok(None),
-        Ok("1") if plans.is_some() => {}
-        _ => return Err("invalid worker configuration"),
-    }
-    if crate::integration_key::Key::load().is_none() {
-        return Err("missing integration encryption key");
-    }
-    let email = env::var("EMAIL_DELIVERY").unwrap_or_default();
-    if !matches!(
-        email.trim().to_ascii_lowercase().as_str(),
-        "live" | "allowlist" | "off"
-    ) {
-        return Err("set explicit worker EMAIL_DELIVERY mode");
-    }
-    if email.trim().eq_ignore_ascii_case("live")
-        && ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_API_TOKEN"]
-            .iter()
-            .any(|k| env::var(k).map_or(true, |v| v.trim().is_empty()))
-    {
-        return Err("missing worker mail configuration");
-    }
-    let url = env::var("REDIS_URL").map_err(|_| "missing Redis URL")?;
-    if !url.starts_with("redis://") && !url.starts_with("rediss://") {
-        return Err("invalid Redis URL");
-    }
+) -> Result<Runtime, &'static str> {
+    let url = env::var("REDIS_URL").map_err(|_| "missing REDIS_URL")?;
     let media = ["TMDB", "HARDCOVER", "COVERS"]
         .iter()
         .any(|k| daily_limit(k) > 0);
     let database =
-        env::var("KAMILLE_JOBS_DATABASE_URL").map_err(|_| "missing jobs database URL")?;
+        env::var("KAMILLE_JOBS_DATABASE_URL").map_err(|_| "missing KAMILLE_JOBS_DATABASE_URL")?;
     tokio::time::timeout(
         Duration::from_secs(30),
-        launch(
-            &database,
-            &url,
-            media,
-            store,
-            plans.ok_or("jobs require writer")?,
-        ),
+        launch(&database, &url, media, store, plans),
     )
     .await
     .map_err(|_| "jobs startup timeout")?
-    .map(Some)
 }
 
 async fn connect_database(database: &str, push: bool) -> Result<PgPool, &'static str> {
@@ -515,17 +464,11 @@ pub async fn launch(
     let store = Arc::new(store);
     let db = connect_database(database, false).await?;
     let conn = RedisConnectionOptions::new().url(url);
-    schedules::install(&conn, media)
-        .await
-        .map_err(|_| "could not verify BullMQ schedules")?;
-    let dispatch = schedules::connect("kamille", &conn)
-        .await
-        .map_err(|_| "provider queue unavailable")?;
-    let dispatch = Arc::new(dispatch);
+    schedules::install(&conn, media).await?;
     let queue = Arc::new(
-        schedules::connect(schedules::primary(), &conn)
+        schedules::connect(schedules::PRIMARY, &conn)
             .await
-            .map_err(|_| "check-in queue unavailable")?,
+            .map_err(|_| "job queue unavailable")?,
     );
     let push = Arc::new(
         schedules::connect("kamille-push", &conn)
@@ -539,7 +482,7 @@ pub async fn launch(
     let provider_jobs = queue.clone();
     let pool = db.clone();
     let worker = Worker::with_options(
-        schedules::primary(),
+        schedules::PRIMARY,
         move |mut job: Job, _| {
             let db = pool.clone();
             let store = store.clone();
@@ -558,16 +501,16 @@ pub async fn launch(
                     "hardcover-covers" => {
                         Some(covers::run(&db, &queue, store.as_ref(), job.data()).await)
                     }
-                    "hardcover-push" if hardcover::library::enabled() => {
+                    "hardcover-push" => {
                         Some(hardcover::library::push(&db, &queue, job.data()).await)
                     }
                     // watching
 
                     // imports
-                    "goodreads-match" | "goodreads-import" if hardcover::imports::enabled() => {
+                    "goodreads-match" | "goodreads-import" => {
                         Some(hardcover::imports::run(&db, &queue, &push, send_push, &job).await)
                     }
-                    "letterboxd-match" | "letterboxd-import" if tmdb::letterboxd::enabled() => {
+                    "letterboxd-match" | "letterboxd-import" => {
                         Some(tmdb::letterboxd::run(&db, &queue, &push, send_push, &job).await)
                     }
                     // social
@@ -575,20 +518,14 @@ pub async fn launch(
                     // health
 
                     // fitness
-                    "hevy-export" if hevy::enabled() => {
-                        Some(hevy::run(&db, &queue, job.data()).await)
-                    }
+                    "hevy-export" => Some(hevy::run(&db, &queue, job.data()).await),
                     // nutrition
                     "check-in-alert" => {
                         Some(check_ins::alert(&db, &push, &mut job, send_push).await)
                     }
                     // productivity
-                    "github-sync" if github::enabled() => {
-                        Some(github::run(&db, &queue, job.data()).await)
-                    }
-                    "todoist-push" if todoist::enabled() => {
-                        Some(todoist::run(&db, &queue, &job).await)
-                    }
+                    "github-sync" => Some(github::run(&db, &queue, job.data()).await),
+                    "todoist-push" => Some(todoist::run(&db, &queue, &job).await),
                     // identity
                     _ => None,
                 };
@@ -653,7 +590,7 @@ pub async fn launch(
     let pump = effects::Pump::cleanup(db.clone());
     let social = effects::Pump::social(db.clone(), social_push, send_push);
     let links = effects::Pump::links(db.clone());
-    let submissions = effects::Pump::dispatch(db.clone(), dispatch, provider_jobs.clone());
+    let submissions = effects::Pump::dispatch(db.clone(), provider_jobs.clone());
     let mut runtime = Runtime::consume(
         worker,
         db.clone(),
@@ -681,13 +618,9 @@ pub async fn launch(
             effects::Pump::calendar(db.clone()),
             effects::Pump::calendar_grants(db.clone()),
             effects::Pump::github_grants(db.clone()),
+            effects::Pump::github(db.clone(), provider_jobs),
         ],
     );
-    if github::enabled() {
-        runtime
-            .pumps
-            .push(effects::Pump::github(db.clone(), provider_jobs));
-    }
     if media {
         let catalog = Worker::with_options(
             "kamille-media",
@@ -814,42 +747,13 @@ impl Runtime {
     }
 }
 
-fn picture_worker(
-    standalone: bool,
-    flag: Result<String, env::VarError>,
-) -> Result<bool, &'static str> {
-    match flag.as_deref() {
-        Ok("1") => Ok(true),
-        Ok("0") => Ok(false),
-        Err(env::VarError::NotPresent) if !standalone => Ok(false),
-        _ => Err("set KAMILLE_RUST_PICTURES to 0 or 1"),
-    }
-}
-
-#[test]
-fn standalone_pictures_require_an_explicit_switch() {
-    assert!(picture_worker(true, Ok("1".into())).unwrap());
-    assert!(!picture_worker(true, Ok("0".into())).unwrap());
-    assert!(picture_worker(true, Err(env::VarError::NotPresent)).is_err());
-    assert!(!picture_worker(false, Err(env::VarError::NotPresent)).unwrap());
-    for raw in ["", "true", "off", " 0", "2"] {
-        assert!(picture_worker(true, Ok(raw.into())).is_err());
-    }
-}
-
 // Pictures already have a dedicated queue, so no pending jobs or schedules
 // have to move. Keep them off the maintenance worker during slow image reads.
-pub async fn start_pictures<F, Fut>(enabled: bool, run: F) -> Result<Option<Runtime>, &'static str>
+pub async fn start_pictures<F, Fut>(run: F) -> Result<Runtime, &'static str>
 where
     F: Fn(PgPool) -> Fut + Send + Sync + 'static + Copy,
     Fut: Future<Output = Result<Value, sqlx::Error>> + Send + 'static,
 {
-    if !picture_worker(schedules::standalone(), env::var("KAMILLE_RUST_PICTURES"))? {
-        return Ok(None);
-    }
-    if !enabled {
-        return Err("picture jobs require maintenance");
-    }
     let database = env::var("KAMILLE_JOBS_DATABASE_URL").map_err(|_| "no jobs database")?;
     let url = env::var("REDIS_URL").map_err(|_| "no jobs redis")?;
     let db = connect_database(&database, false).await?;
@@ -882,7 +786,7 @@ where
             WorkerOptions::new().concurrency(1).connection(conn),
         )
         .await?;
-        Ok::<_, bullmq::Error>(Some(Runtime::consume(worker, db, "pictures", vec![])))
+        Ok::<_, bullmq::Error>(Runtime::consume(worker, db, "pictures", vec![]))
     })
     .await
     .map_err(|_| "picture worker startup timeout")?
