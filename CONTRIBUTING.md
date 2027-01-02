@@ -49,6 +49,8 @@ stack on macOS. Keep tests offline from live accounts and services.
   `python3 scripts/rust-notices.py` with Python 3.11 or later for Rust notice
   updates. Keep the browser copies of LICENSE and THIRD_PARTY_NOTICES.md in
   sync under `web/public/` as `license.txt` and `notices.txt`.
+- Add a line to the newest entry of the [changelog](CHANGELOG.md) if people who
+  use or run Kamille notice the change. Say if they have to do something.
 - Keep pull requests free of deployment access. For sensitive reports see
   [SECURITY.md](SECURITY.md).
 

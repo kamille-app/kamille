@@ -16,7 +16,7 @@ Ask on GitHub. There is no guaranteed answer time.
 
 | Area | Supported |
 | --- | --- |
-| Version | The latest commit on `main` and its images. Fixes are not added to older versions |
+| Version | The newest [version](CHANGELOG.md). Fixes are not added to older ones |
 | Installation | One server with the `compose.yaml` in this repository and Docker Compose 2.24 or newer |
 | Processors | AMD64 and ARM64 |
 | Database | PostgreSQL 16. Keep the versions in `compose.yaml` |

@@ -6,4 +6,9 @@ services:
       dockerfile: api/Dockerfile
   web:
     image: ${KAMILLE_WEB_IMAGE:-kamille-local-web:dev}
-    build: ./web
+    build:
+      context: ./web
+      args:
+        # Where the Source code link leads. See "License and name" in README.md.
+        VITE_KAMILLE_REVISION: ${VITE_KAMILLE_REVISION:-}
+        VITE_KAMILLE_SOURCE_URL: ${VITE_KAMILLE_SOURCE_URL:-}

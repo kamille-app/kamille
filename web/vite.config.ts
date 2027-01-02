@@ -93,7 +93,10 @@ export default defineConfig({
   define: {
     global: "globalThis",
     "import.meta.env.KAMILLE_SOURCE_URL": JSON.stringify(
-      sourceCodeUrl(process.env.VITE_KAMILLE_REVISION)
+      sourceCodeUrl(
+        process.env.VITE_KAMILLE_REVISION,
+        process.env.VITE_KAMILLE_SOURCE_URL
+      )
     ),
   },
   resolve: { tsconfigPaths: true, dedupe: ["react", "react-dom"] },

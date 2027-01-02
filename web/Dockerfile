@@ -7,6 +7,7 @@ COPY public ./public
 COPY src ./src
 COPY scripts/spa ./scripts/spa
 ARG VITE_KAMILLE_REVISION
+ARG VITE_KAMILLE_SOURCE_URL
 RUN bun run build:spa && bun --no-env-file scripts/spa/caddy.ts
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0

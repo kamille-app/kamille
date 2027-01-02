@@ -53,6 +53,7 @@ try {
         VITE_KAMILLE_LEGACY_MCP: process.env.VITE_KAMILLE_LEGACY_MCP ?? "",
         VITE_KAMILLE_API_ORIGIN: process.env.VITE_KAMILLE_API_ORIGIN ?? "",
         VITE_KAMILLE_REVISION: process.env.VITE_KAMILLE_REVISION ?? "",
+        VITE_KAMILLE_SOURCE_URL: process.env.VITE_KAMILLE_SOURCE_URL ?? "",
       },
     }
   );
