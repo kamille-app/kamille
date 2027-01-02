@@ -12720,6 +12720,927 @@
   },
   {
     "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/settings",
+    "status": 401
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-owner@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 3000
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-friend@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 2500
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-other@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 2500
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2235.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 3000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 111.75,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 3041.13,
+            "fluid": {
+              "drinksMl": 55.5,
+              "goalMl": 3000.0,
+              "totalMl": 55.5,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 152.06,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 1826.61,
+            "fluid": {
+              "drinksMl": 578.8,
+              "goalMl": 3000.0,
+              "totalMl": 1329.3,
+              "waterMl": 750.5
+            },
+            "isLogged": true,
+            "proteinGrams": 91.34,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 3000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 3000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 3000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 3000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 1800,
+            "targetProteinGrams": 108.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 2368,
+          "targetCaloriesKcal": 1800,
+          "targetProteinGrams": 108.0
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "Europe/Oslo",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/v1/training-week?date=2021-03-17",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2510.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 125.5,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2505.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 125.25,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 363.0,
+            "fluid": {
+              "drinksMl": 200.0,
+              "goalMl": 2500.0,
+              "totalMl": 350.0,
+              "waterMl": 150.0
+            },
+            "isLogged": true,
+            "proteinGrams": 18.15,
+            "status": "fasting",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2500.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2800,
+            "targetProteinGrams": 168.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 1672,
+          "targetCaloriesKcal": 2800,
+          "targetProteinGrams": 168.0
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/v1/training-week?date=2021-03-17",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": null,
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": null,
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/v1/training-week?date=2021-03-17",
+    "status": 200
+  },
+  {
+    "body": {
       "items": [
         {
           "barcode": "40123455",
@@ -25835,6 +26756,1022 @@
       "content-type": "application/json"
     },
     "request": "diary-other GET /api/nutrition/foods/barcode/40123462",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "nobody GET /api/v1/settings",
+    "status": 401
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-owner@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 2000
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-friend@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 2000
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "account": {
+        "email": "diary-other@example.test",
+        "isEmailVerified": true
+      },
+      "connections": [
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#github",
+          "name": "GitHub",
+          "service": "github",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hardcover",
+          "name": "Hardcover",
+          "service": "hardcover",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#hevy",
+          "name": "Hevy",
+          "service": "hevy",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#spotify",
+          "name": "Spotify",
+          "service": "spotify",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#strava",
+          "name": "Strava",
+          "service": "strava",
+          "state": "not_connected"
+        },
+        {
+          "error": null,
+          "lastSyncedAt": null,
+          "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+          "name": "Whoop",
+          "service": "whoop",
+          "state": "not_connected"
+        }
+      ],
+      "fitness": {
+        "defaultRestSeconds": 120,
+        "sendWorkoutsToHevy": null
+      },
+      "notifications": {
+        "email": {
+          "checkInReady": true,
+          "comments": true,
+          "friends": true,
+          "likes": true,
+          "syncFailures": true
+        },
+        "inApp": {
+          "checkInReady": true,
+          "comments": true,
+          "friendAccepted": true,
+          "friendRequests": true,
+          "importFinished": true,
+          "likes": true,
+          "reconnectNeeded": true,
+          "syncFailures": true
+        },
+        "summaryEmails": {
+          "daily": false,
+          "monthly": false,
+          "weekly": false
+        }
+      },
+      "nutrition": {
+        "fluidGoalMl": 2000
+      },
+      "privacy": {
+        "github": null,
+        "moviesAndTv": {
+          "defaultVisibility": "private",
+          "titleCounts": {
+            "friends": 0,
+            "private": 0,
+            "public": 0
+          }
+        },
+        "music": null,
+        "profileVisibility": "friends",
+        "recipes": {
+          "defaultVisibility": "friends",
+          "recipeCounts": {
+            "friends": 0,
+            "private": 0
+          }
+        }
+      },
+      "storage": {
+        "groups": [],
+        "limitBytes": 5368709120,
+        "usedBytes": 0
+      },
+      "weather": {
+        "place": null
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/v1/settings",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2235.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 111.75,
+            "status": "normal",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2921.13,
+            "fluid": {
+              "drinksMl": 55.5,
+              "goalMl": 2000.0,
+              "totalMl": 55.5,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 146.06,
+            "status": "incomplete",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2955.76,
+            "fluid": {
+              "drinksMl": 570.0,
+              "goalMl": 2000.0,
+              "totalMl": 870.0,
+              "waterMl": 300.0
+            },
+            "isLogged": true,
+            "proteinGrams": 147.79,
+            "status": "fasting",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 1851.89,
+            "fluid": {
+              "drinksMl": 661.8,
+              "goalMl": 2000.0,
+              "totalMl": 5897.2,
+              "waterMl": 5235.4
+            },
+            "isLogged": true,
+            "proteinGrams": 82.9,
+            "status": "normal",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 138.6,
+            "fluid": {
+              "drinksMl": 330.0,
+              "goalMl": 2000.0,
+              "totalMl": 330.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 6.93,
+            "status": "normal",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2794.14,
+            "fluid": {
+              "drinksMl": 262.0,
+              "goalMl": 2000.0,
+              "totalMl": 574.4,
+              "waterMl": 312.4
+            },
+            "isLogged": true,
+            "proteinGrams": 135.2,
+            "status": "fasting",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2503,
+            "targetProteinGrams": 100.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 845,
+          "targetCaloriesKcal": 2503,
+          "targetProteinGrams": 100.0
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "Europe/Oslo",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner GET /api/v1/training-week?date=2021-03-17",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2510.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 125.5,
+            "status": "normal",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 2505.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 125.25,
+            "status": "incomplete",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 90.0,
+            "fluid": {
+              "drinksMl": 200.0,
+              "goalMl": 2000.0,
+              "totalMl": 200.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 4.5,
+            "status": "fasting",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 276.96,
+            "fluid": {
+              "drinksMl": 33.3,
+              "goalMl": 2000.0,
+              "totalMl": 5268.7,
+              "waterMl": 5235.4
+            },
+            "isLogged": true,
+            "proteinGrams": 11.68,
+            "status": "normal",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 0.0,
+            "status": "fasting",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 2357,
+            "targetProteinGrams": 124.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 697,
+          "targetCaloriesKcal": 2357,
+          "targetProteinGrams": 124.0
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend GET /api/v1/training-week?date=2021-03-17",
+    "status": 200
+  },
+  {
+    "body": {
+      "connections": {
+        "hevy": false,
+        "strava": false,
+        "whoop": false
+      },
+      "days": [
+        {
+          "cardio": [],
+          "date": "2021-03-15",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-16",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 0.0,
+            "status": "incomplete",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-17",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 0.0,
+            "status": "fasting",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-18",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 276.96,
+            "fluid": {
+              "drinksMl": 33.3,
+              "goalMl": 2000.0,
+              "totalMl": 5268.7,
+              "waterMl": 5235.4
+            },
+            "isLogged": true,
+            "proteinGrams": 11.68,
+            "status": "normal",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-19",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-20",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": true,
+            "proteinGrams": 0.0,
+            "status": "fasting",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        },
+        {
+          "cardio": [],
+          "date": "2021-03-21",
+          "isToday": false,
+          "lifting": [],
+          "nutrition": {
+            "caloriesKcal": 0.0,
+            "fluid": {
+              "drinksMl": 0.0,
+              "goalMl": 2000.0,
+              "totalMl": 0.0,
+              "waterMl": 0.0
+            },
+            "isLogged": false,
+            "proteinGrams": 0.0,
+            "status": "normal",
+            "targetCaloriesKcal": 3094,
+            "targetProteinGrams": 113.0
+          },
+          "tasks": {
+            "completed": 0,
+            "open": 0
+          },
+          "whoop": null
+        }
+      ],
+      "endDate": "2021-03-21",
+      "isCurrent": false,
+      "nextDate": "2021-03-22",
+      "previousDate": "2021-03-08",
+      "startDate": "2021-03-15",
+      "summary": {
+        "averageRecoveryPercent": null,
+        "cardioCount": 0,
+        "liftingCount": 0,
+        "nutrition": {
+          "averageCaloriesKcal": 92,
+          "targetCaloriesKcal": 3094,
+          "targetProteinGrams": 113.0
+        },
+        "tasks": {
+          "completed": 0,
+          "open": 0
+        }
+      },
+      "timeZone": "UTC",
+      "today": "<today>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other GET /api/v1/training-week?date=2021-03-17",
     "status": 200
   },
   {

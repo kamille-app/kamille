@@ -4,12 +4,12 @@ use axum::{Extension, Json, body::Bytes, extract::State, http::StatusCode};
 use serde::{Deserialize, de};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use uuid::Uuid;
 
 use crate::{
-    database::{BUSY, PREPARE, state},
+    database::{BUSY, state},
     write_auth::VerifiedWrite,
 };
+use kamille_platform::preferences::{Shared, save_default_visibility};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -89,19 +89,13 @@ pub(crate) async fn write(
     body: Bytes,
 ) -> Reply {
     let data = command(&body).ok_or_else(|| failure(Some("22023")))?;
-    let result = sqlx::query_scalar::<_, Value>(
-        "SELECT public.kamille_api_write_sharing($1, $2, $3, $4, $5, $6, $7)",
+    let result = save_default_visibility(
+        &pool,
+        &verified.user_id,
+        Shared::Recipes,
+        &data.default_visibility,
+        data.apply_to_existing,
     )
-    .bind(verified.user_id)
-    .bind(verified.operation_id)
-    .bind(data.domain)
-    .bind(data.default_visibility)
-    .bind(data.apply_to_existing)
-    // The website sends no idempotency key.
-    .bind(None::<Uuid>)
-    .bind(None::<String>)
-    .persistent(*PREPARE)
-    .fetch_one(&pool)
     .await;
     response(result)
 }
@@ -112,6 +106,7 @@ mod tests {
     use axum::response::IntoResponse;
     use axum::{body::Body, http::Request, middleware};
     use tower::ServiceExt;
+    use uuid::Uuid;
 
     const RECIPES: &str = "/api/recipes/sharing";
     const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
