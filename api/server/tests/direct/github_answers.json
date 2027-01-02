@@ -1916,5 +1916,28 @@
   },
   {
     "The worker gets for github-ended": "manual"
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-again GET /api/integrations/github/activity",
+    "status": 503
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Something went wrong. Try again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "github-again GET /api/v1/github/activity",
+    "status": 500
   }
 ]
