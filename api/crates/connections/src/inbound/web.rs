@@ -1,5 +1,9 @@
 //! The routes of the website.
-use super::history::page;
+use super::{
+    connections::github_sharing,
+    directory::{accounts, github_available, providers},
+    history::page,
+};
 use crate::{
     core::history::{CALENDAR, Search, View},
     outbound::history,
@@ -16,7 +20,12 @@ use serde_json::Value;
 use sqlx::PgPool;
 
 pub fn web_routes() -> Router<PgPool> {
-    Router::new().route("/api/integrations/sync-history", get(syncs))
+    Router::new()
+        .route("/api/integrations/accounts", get(accounts))
+        .route("/api/integrations/providers", get(providers))
+        .route("/api/integrations/github/available", get(github_available))
+        .route("/api/integrations/github/sharing", get(github_sharing))
+        .route("/api/integrations/sync-history", get(syncs))
 }
 
 async fn syncs(

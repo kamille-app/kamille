@@ -2,16 +2,17 @@
 use super::{
     Contract, Repeat, Writer,
     effects::AppInput,
+    features::CONNECTIONS,
     integrations,
     lane::{self, Missed},
 };
-use crate::{ApiError, User, connection_reads, database::PREPARE, not_found};
+use crate::{ApiError, User, database::PREPARE, not_found};
 use axum::{
     Extension, Router,
     extract::{Path, State},
     http::{Method, StatusCode},
     response::{IntoResponse, Response},
-    routing::{delete, get, post},
+    routing::{delete, post},
 };
 use kamille_platform::connections::{self, ConnectedService};
 use serde_json::{Value, json};
@@ -22,48 +23,12 @@ pub(super) mod sync;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .route("/api/v1/connections", get(list))
         .route("/api/v1/connections/{service}/sync", post(provider))
         .route("/api/v1/connections/{service}", delete(provider))
 }
 
 fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
-}
-
-/// The connections of an account, and what disconnecting one would erase.
-async fn details(
-    reader: &PgPool,
-    writer: &PgPool,
-    user: &str,
-    services: &[&str],
-) -> Result<Vec<Value>, ApiError> {
-    let mut items = connection_reads::connections(reader, user, services).await?;
-    for item in &mut items {
-        // Spotify can also ask for a longer wait.
-        if item["service"] == "spotify"
-            && item["canSync"] == true
-            && let Some(time) = kamille_music::next_sync(writer, user)
-                .await
-                .map_err(ApiError::mobile)?
-        {
-            item["canSyncAt"] = json!(time);
-        }
-    }
-    Ok(items)
-}
-
-async fn list(
-    State(reader): State<PgPool>,
-    Extension(user): Extension<User>,
-    Extension(Writer(writer)): Extension<Writer>,
-    _: AppInput<false, false>,
-) -> Result<Response, ApiError> {
-    let Some(writer) = writer else {
-        return Ok(unavailable());
-    };
-    let items = details(&reader, &writer, &user.id, &[]).await?;
-    Ok(axum::Json(json!({"items":items,"nextCursor":null})).into_response())
 }
 
 fn provider_action(service: &str, sync: bool) -> Result<&'static str, &'static str> {

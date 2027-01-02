@@ -71,7 +71,7 @@ pub(super) async fn get(
                 | "accountType"
         )
     });
-    let providers = super::integrations::available(&pool, &user.id).await;
+    let providers = kamille_connections::available(&pool, &user.id).await;
     let mut result = json!({"user":account,"availableProviders":providers});
     if param(&params, "timeZone") != Some("0") {
         match sqlx::query_scalar::<_, String>(

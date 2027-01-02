@@ -2,13 +2,18 @@
 //! provider settings.
 use axum::{Extension, extract::State};
 use chrono::Utc;
-use kamille_platform::connections as platform;
+use kamille_platform::{
+    connections as platform,
+    database::PREPARE,
+    reply::{ApiError, web_json},
+};
+use kamille_shared::auth::User;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{ApiError, User, database::PREPARE, stored_reads::erased_with_strava};
+use crate::service::Asked;
 
-pub(crate) async fn github_sharing(
+pub(super) async fn github_sharing(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<axum::response::Response, ApiError> {
@@ -20,7 +25,7 @@ pub(crate) async fn github_sharing(
     .fetch_optional(&pool)
     .await
     .map_err(|e| ApiError::database(e, "Failed to load GitHub sharing"))?;
-    Ok(crate::web_json(json!({
+    Ok(web_json(json!({
         "connected": sharing.is_some(),
         "shareTotals": sharing.unwrap_or(true),
     })))
@@ -28,22 +33,32 @@ pub(crate) async fn github_sharing(
 
 /// The connections of an account as the app shows them, with what disconnecting Strava
 /// would erase.
-pub(crate) async fn connections(
-    pool: &PgPool,
+pub async fn connections(
+    reader: &PgPool,
+    writer: &PgPool,
     user: &str,
     services: &[&str],
+    asked: &Asked,
 ) -> Result<Vec<Value>, ApiError> {
     let now = Utc::now().naive_utc();
     let mut items = vec![];
-    for connection in platform::connections(pool, user, services)
+    for connection in platform::connections(reader, user, services)
         .await
         .map_err(ApiError::mobile)?
     {
         let mut item = connection.full(now);
         if connection.service == "strava" && connection.is_linked() {
-            item["erasedOnDisconnect"] = erased_with_strava(pool, user)
+            let erased = (asked.erased_with_strava)(reader.clone(), user.to_owned()).await;
+            item["erasedOnDisconnect"] = erased.map_err(ApiError::mobile)?.shown();
+        }
+        // Spotify can also ask for a longer wait.
+        if connection.service == "spotify"
+            && connection.can_sync()
+            && let Some(time) = (asked.next_sync_of_spotify)(writer.clone(), user.to_owned())
                 .await
-                .map_err(ApiError::mobile)?;
+                .map_err(ApiError::mobile)?
+        {
+            item["canSyncAt"] = json!(time);
         }
         items.push(item);
     }

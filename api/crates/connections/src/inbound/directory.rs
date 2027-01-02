@@ -1,11 +1,16 @@
-use crate::{ApiError, User, database::PREPARE};
 use axum::{
-    Extension,
+    Extension, Json,
     extract::State,
     response::{IntoResponse, Response},
 };
 use chrono::{NaiveDateTime, SecondsFormat};
-use kamille_platform::connections::slowed;
+use kamille_platform::{
+    connections::{configured, slowed},
+    database::PREPARE,
+    integration_key::Key,
+    reply::ApiError,
+};
+use kamille_shared::auth::User;
 use serde_json::{Map, Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
@@ -30,7 +35,7 @@ struct Account {
     needs_bun: bool,
 }
 
-pub(crate) async fn accounts(
+pub(super) async fn accounts(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
 ) -> Result<Response, ApiError> {
@@ -107,7 +112,7 @@ struct Provider {
     updated_at: NaiveDateTime,
 }
 
-pub(crate) async fn directory(
+async fn directory(
     pool: PgPool,
     user: User,
     availability: impl Fn(&str, bool) -> Option<bool>,
@@ -130,4 +135,44 @@ pub(crate) async fn directory(
         }
     }
     Ok(axum::Json(Value::Object(grouped)).into_response())
+}
+
+/// The services that an account can connect here. Nothing if they cannot be read.
+pub async fn available(pool: &PgPool, user: &str) -> Vec<String> {
+    if Key::load().is_none() {
+        return Vec::new();
+    }
+    let rows = sqlx::query_scalar::<_, String>(
+        "SELECT slug FROM public.integration_providers WHERE enabled AND deleted_at IS NULL
+         AND (slug <> 'google-calendar' OR EXISTS (SELECT FROM public.kamille_api_calendar_enabled WHERE user_id=$1))
+         ORDER BY slug",
+    ).bind(user).persistent(*PREPARE).fetch_all(pool).await;
+    match rows {
+        Ok(rows) => rows.into_iter().filter(|slug| configured(slug)).collect(),
+        Err(_) => {
+            tracing::warn!("Failed to load available integrations");
+            Vec::new()
+        }
+    }
+}
+
+pub(super) async fn providers(
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+) -> Result<Response, ApiError> {
+    directory(pool, user, |slug, enabled| {
+        (enabled && configured(slug)).then_some(true)
+    })
+    .await
+}
+
+pub(super) async fn github_available(
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+) -> Json<Value> {
+    let enabled = available(&pool, &user.id)
+        .await
+        .iter()
+        .any(|s| s == "github");
+    Json(json!({"available":enabled}))
 }

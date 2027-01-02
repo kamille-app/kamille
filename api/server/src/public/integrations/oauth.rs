@@ -1,6 +1,6 @@
 //! The browser state is both host-only and single use. A callback may enqueue
 //! one encrypted grant for a worker, never an arbitrary callback URL.
-use super::*;
+use super::{super::crypto::Key, *};
 use crate::oauth_redirect::Redirect;
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD as B64};
 use rand::{Rng, RngCore, distributions::Alphanumeric, rngs::OsRng};
