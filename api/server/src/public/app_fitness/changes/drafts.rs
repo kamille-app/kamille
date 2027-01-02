@@ -1,7 +1,6 @@
 //! Only submit canonical fields understood by the restricted write functions.
 //! Other shapes are handled by the original domain validators before a change.
 use super::*;
-use chrono::{DateTime, Utc};
 
 pub(super) fn new_id(fields: &Value) -> Option<Uuid> {
     parse_uuid(fields["id"].as_str()?).filter(|id| id.get_version_num() == 4)
@@ -184,10 +183,7 @@ pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<Valu
         parse_uuid(params["id"].as_str()?)?
     };
     let stamp = fields["startedAt"].as_str()?;
-    if !crate::workout_log::instant(stamp)
-        || DateTime::parse_from_rfc3339(stamp).ok()?.timestamp_millis()
-            > Utc::now().timestamp_millis()
-    {
+    if !crate::workout_log::instant(stamp) {
         return None;
     }
     let title = js_trim(fields["title"].as_str()?);

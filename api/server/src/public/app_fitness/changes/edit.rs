@@ -82,6 +82,7 @@ impl Command<'_> {
         db: &mut PgConnection,
         id: Uuid,
         payload: Option<Value>,
+        fields: &Value,
     ) -> Result<Value, Response> {
         let reply: Value =
             sqlx::query_scalar("SELECT public.kamille_api_app_edit($1,$2,$3,$4,$5,$6)")
@@ -110,6 +111,7 @@ impl Command<'_> {
             ),
             Some("future") => invalid(true, "startedAt", "must not be in the future"),
             Some("exercises") => invalid(true, "exercises", "Add at least one exercise."),
+            Some("invalid") => self.exercises_refused(fields, Some(id)).await,
             _ => bad(),
         })
     }
@@ -119,12 +121,18 @@ impl Command<'_> {
             .and_then(parse_uuid)
             .ok_or_else(|| Edit.missing())?;
         let mut tx = self.pool.begin().await.map_err(lost)?;
-        let before = self.edit_step(&mut tx, id, None).await?;
+        let before = self.edit_step(&mut tx, id, None, fields).await?;
         let receipt = if before["replayed"] == true {
             before
         } else {
+            // A start that stays as it was is not looked at again.
+            let fields = if fields["startedAt"] == before["startedAt"] {
+                fields
+            } else {
+                &refusal::dated(fields, refusal::clock(&mut *tx).await?)?
+            };
             let d = prepare(id, fields, &before).ok_or_else(bad)?;
-            self.edit_step(&mut tx, id, Some(d)).await?
+            self.edit_step(&mut tx, id, Some(d), fields).await?
         };
         tx.commit().await.map_err(lost)?;
         Ok(Json(receipt).into_response())
@@ -154,6 +162,8 @@ impl Command<'_> {
                     .filter(|s| s.contains('T') && s.ends_with('Z'))
                     .ok_or_else(bad)?;
                 let date = chrono::DateTime::parse_from_rfc3339(raw).map_err(|_| bad())?;
+                let date =
+                    refusal::past("startedAt", date.to_utc(), refusal::clock(self.pool).await?)?;
                 let routine = match &fields["routineId"] {
                     Value::Null => None,
                     v => Some(v.as_str().and_then(parse_uuid).ok_or_else(bad)?),
