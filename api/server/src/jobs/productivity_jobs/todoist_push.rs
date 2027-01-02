@@ -211,7 +211,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         setup: REPORT,
         jobs: &[(PUSH, "")],
         answer: |ask| match ask.what() {
-            "commands" => Some(Beside("#a1", 3, "", Box::new(Data(accepted(ask))))),
+            "commands" => Some(Beside("#a1", Until::Seconds(3), "", Box::new(Data(accepted(ask))))),
             _ => quiet(ask),
         },
     },
