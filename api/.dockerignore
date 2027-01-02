@@ -8,5 +8,6 @@
 !server/src
 !server/src/**
 !reader.json
+!retired.json
 !server/templates
 !server/templates/**

@@ -7,3 +7,4 @@ pub(crate) mod forecast;
 pub(crate) mod phone;
 pub(crate) mod places;
 pub(crate) mod weather;
+pub(crate) mod whoop;

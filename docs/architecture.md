@@ -533,11 +533,11 @@ files of the server and who takes something from them.
 | --- | --- | --- | --- |
 | Connections | 1,399 | 976 | 1: social |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 5,005 | 2,087 | 8: books, imports, social |
+| Watching | 4,301 | 2,886 | 8: books, imports, social |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
-| Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,370 | 2,465 | 1: social, fitness |
-| Fitness | 10,798 | 2,291 | 5: social, health, nutrition, identity |
+| Social | 4,095 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Health | 1,776 | 2,406 | none |
+| Fitness | 11,119 | 2,550 | 5: social, nutrition, identity |
 | Nutrition | 14,106 | 5,432 | 4: fitness, productivity, identity |
 | Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
 | Identity | 6,731 | 2,844 | 3: social, fitness, nutrition, productivity |
@@ -623,8 +623,22 @@ Add `api/migrations/NNNN_what_it_does.sql` with the next number, without `BEGIN`
 `COMMIT`. The migrator refuses a gap or a changed file.
 
 The previous version of the API may still be running while a deploy migrates. Do not
-remove or rename a table or column that it uses. Do that in a later release. See
+remove or rename a table or column that it uses, **or only requires at start**: every column
+in [reader.json](../api/reader.json) and every function in
+[writer_db.rs](../api/server/src/writer_db.rs). See
 [update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
+
+What nothing uses any more goes in two releases:
+
+1. **Stop requiring it.** Name it in [retired.json](../api/retired.json): a function, or the
+   columns of a table or view. Take a function out of `writer_db.rs` too. Everything else
+   stays, also its rights, so the database does not change.
+2. **Drop it in a migration**, once every installation that matters runs the first release.
+   In the same change, take it out of `retired.json`, `reader.json`,
+   [writer-grants.ts](../api/writer-grants.ts) and its test.
+
+`bun test ./api/writer-grants.test.ts` fails if the code still names something retired, and
+`api/parity/ci.sh` if a function, view or default in the database still uses it.
 
 ### An SQL function
 
@@ -654,7 +668,7 @@ the function.
 
 **Do not remove a function of either kind, or change its arguments or its result.** During a
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
-a new name.
+a new name. To remove one that nothing calls, see [a migration](#a-migration).
 
 ### A background job
 

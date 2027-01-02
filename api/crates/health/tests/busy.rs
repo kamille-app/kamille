@@ -102,6 +102,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
             continue;
         }
         let (method, path) = route.split_once(' ').unwrap();
+        let path = path.replace("{date}", "2026-05-01");
         let path = format!("{path}?start=2026-05-01&end=2026-05-07");
         let router = router.clone().layer(Extension(writer.clone()));
         let response = router.oneshot(request(method, &path, body)).await.unwrap();
@@ -134,6 +135,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
     for route in PHONE {
         assert!(answered.contains(&route), "{route}");
     }
-    // Four of the weather on the website, two in the app, the two above, and the private log.
-    assert!(answered.len() >= PHONE.len() + 9, "{answered:#?}");
+    // Four of the weather on the website, two in the app, the two above, the private log, and
+    // the WHOOP days: one on the website and three in the app.
+    assert!(answered.len() >= PHONE.len() + 13, "{answered:#?}");
 }
