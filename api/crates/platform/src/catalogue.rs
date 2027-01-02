@@ -1,6 +1,6 @@
 //! What is known about books, films and shows, whoever has them on a shelf. Requests to
-//! Hardcover and TMDB write it, through a pool that may change only that.
-use crate::database::{self, scalar};
+//! Hardcover and TMDB write it, through a pool that may change only that. Nothing here runs a
+//! query, because handlers name these types.
 use sqlx::PgPool;
 
 /// The pool of the worker. A handler passes it on, and the SQL functions that it may call
@@ -18,6 +18,7 @@ impl Catalogue {
     }
 }
 
+/// `database.rs` turns an error of the database into one of these.
 #[derive(Debug)]
 pub enum Error {
     Unavailable,
@@ -33,14 +34,6 @@ impl From<()> for Error {
         Self::Unavailable
     }
 }
-impl From<sqlx::Error> for Error {
-    fn from(error: sqlx::Error) -> Self {
-        match database::state(&error).as_deref() {
-            Some(database::BUSY) => Self::Waited,
-            _ => Self::Unavailable,
-        }
-    }
-}
 
 /// Whether the worker here takes the jobs for books, or for films and shows.
 pub fn enabled(books: bool) -> bool {
@@ -51,15 +44,6 @@ pub fn enabled(books: bool) -> bool {
         } else {
             "KAMILLE_RUST_LETTERBOXD"
         })
-}
-
-/// Whether an account has to connect Hardcover again before it can search there. Nothing
-/// without a connection.
-pub async fn needs_reconnect(pool: &PgPool, user: &str) -> sqlx::Result<Option<bool>> {
-    scalar("SELECT needs_reconnect FROM public.kamille_api_book_connection WHERE user_id=$1")
-        .bind(user)
-        .fetch_optional(pool)
-        .await
 }
 
 /// How many seconds to leave a provider of the catalogue alone after it refused a request
@@ -84,6 +68,14 @@ pub fn cooldown(status: u16, retry: Option<&str>) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_busy_database_is_told_apart_from_a_broken_one() {
+        let of = Error::from;
+        assert!(matches!(of(sqlx::Error::PoolTimedOut), Error::Waited));
+        assert!(matches!(of(sqlx::Error::RowNotFound), Error::Unavailable));
+        assert!(matches!(of(sqlx::Error::PoolClosed), Error::Unavailable));
+    }
 
     #[test]
     fn a_provider_can_ask_for_more_time_but_not_for_less() {

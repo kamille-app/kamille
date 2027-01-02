@@ -338,7 +338,7 @@ async fn upload(
     }
     if books
         && settings::hardcover_catalog().is_none()
-        && catalogue::needs_reconnect(reader, user)
+        && kamille_platform::connections::needs_reconnect(reader, user)
             .await
             .map_err(database)?
             != Some(false)

@@ -394,7 +394,7 @@ pub(super) async fn search(
     if !(1..=200).contains(&q.encode_utf16().count()) || q.contains('\0') {
         return Ok(input::invalid(true, "q", "q must be 1 to 200 characters"));
     }
-    let access = catalogue::needs_reconnect(&reader, &user.id)
+    let access = kamille_platform::connections::needs_reconnect(&reader, &user.id)
         .await
         .map_err(crate::ApiError::mobile)?;
     let shared = access != Some(false);

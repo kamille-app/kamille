@@ -404,10 +404,13 @@ SQL functions. The others get the data in the first of these ways that fits:
      may see, and what it sends. What they do with a file by its key asks nobody who may see
      it. `BY_KEY` in the layer check lists which crate may name which of these functions: one
      whose SQL function checks the account and then gives it the key. Only the server erases
-     and copies the files of every feature.
+     and copies the files of every feature. A job or a handler that stores a picture from
+     outside gets the storage from the server, as the trait `Covers` in
+     [cover_store.rs](../api/crates/platform/src/cover_store.rs).
    - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
    - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
-     Hardcover and TMDB say. What is asked there belongs to books and to watching.
+     Hardcover and TMDB say. What is asked there belongs to books and to watching. Like
+     `cover_store.rs`, it has no query or request, so that `inbound` may name its types.
    - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films that a
      request leaves for the worker
 

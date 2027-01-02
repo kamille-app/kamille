@@ -3,7 +3,7 @@
 use super::{covers, hardcover};
 use kamille_platform::{
     catalogue::{Catalogue, Error},
-    files::Covers,
+    cover_store::Covers,
 };
 use serde_json::Value;
 use uuid::Uuid;
