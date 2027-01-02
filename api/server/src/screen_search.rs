@@ -4,7 +4,7 @@ use crate::{
     database::PREPARE,
     js_trim,
     pagination::param,
-    web_watching::{Images, SUMMARY},
+    title_summary::{Images, SUMMARY},
 };
 use axum::{
     Json,

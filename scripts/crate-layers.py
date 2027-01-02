@@ -163,7 +163,7 @@ FILES = "files|uploads|cover_store"
 # The rest of these modules, for every crate: it gets no key, asks the database who may see
 # the file, or is only a type or a setting.
 ASKS = {
-    "link", "shown", "loadable", "book_cover", "avatar", "Link", "Error", "Copies", "MoveFailure",
+    "link", "shown", "loadable", "book_cover", "avatar", "avatars", "Link", "Error", "Copies", "MoveFailure",
     "public_base", "location", "record", "verify", "request", "camel", "SignedPut", "Unfit",
     "FIXTURE", "fixture_url",  # only in a rehearsal
 }

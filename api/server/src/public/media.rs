@@ -8,6 +8,7 @@ use sqlx::PgPool;
 pub(super) mod books;
 
 // watching
+mod screen_reads;
 pub(super) mod screens;
 mod watch;
 

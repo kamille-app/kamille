@@ -256,7 +256,7 @@ pub(super) async fn page(
         .collect::<HashSet<_>>()
         .into_iter()
         .collect();
-    let map = avatars(writer, &user.id, &authors, false).await?;
+    let map = avatars(writer, &user.id, &authors).await?;
     for row in items.iter_mut().chain(&mut media) {
         let link = row["userId"].as_str().and_then(|id| map.get(id));
         row["authorAvatarUrl"] = json!(link);
