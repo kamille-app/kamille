@@ -229,7 +229,7 @@ nutrition_jobs() (
   scripts/fixture-test.sh kamille-api nutrition_jobs --features queue-rehearsal --bin kamille-api
  # The check-in does not follow the setting yet, so a second run would be the same.
  [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
- redis_port=$(free_port) password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=${JOBS_PORTS% *} password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
  mkdir "$dir/nutrition"
  printf 'requirepass %s\n' "$password" > "$dir/nutrition/redis.conf"
  redis-server "$dir/nutrition/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/nutrition" --save '' --appendonly no > "$dir/nutrition/log" 2>&1 &
