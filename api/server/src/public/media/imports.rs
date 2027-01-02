@@ -3,6 +3,8 @@ mod letterboxd;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 pub(in crate::public) mod staged;
+#[cfg(test)]
+mod stored;
 use super::preview;
 use crate::{
     ApiError, User,
