@@ -742,6 +742,13 @@ website, with a stand-in for TMDB. It also compares parsers in Rust with those i
 in the tests named `matches_spa`. The second takes away one right, index or trigger at a time and expects
 `/readyz` to answer 503.
 
+Most of these tests wait: for a limit of five seconds in the database, or for a service that
+does not answer. So both scripts run some beside each other. Every ignored test in
+`tests/public_api.rs` gets a program, a copy of the databases and a number of Redis to itself,
+also a new one. Only the two that the checks of the script look at afterwards stay in the first
+database. A test can't rely on the rows of another one. `TESTS_AT_ONCE` says how many run at the
+same time. It is 4 unless you set it, and 1 is one after the other.
+
 ### Run one alone
 
 - **A Rust unit test:** add a part of its name.
@@ -922,10 +929,10 @@ code behind them moves. A small server on this machine plays the service:
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
-  `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
-  twice, the second time with `DATABASE_PREPARED_STATEMENTS=off`. Look there that nothing stays
-  prepared. That finds a query that forgets the setting, also one in a helper of `platform`
-  such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
+  `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a
+  copy of the database, and one of them with `DATABASE_PREPARED_STATEMENTS=off`. Look there that
+  nothing stays prepared. That finds a query that forgets the setting, also one in a helper of
+  `platform` such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
 
 **Then break the old code on purpose**, once for each rule that you find while you read it, and
 run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a
