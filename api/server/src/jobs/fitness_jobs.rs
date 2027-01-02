@@ -19,6 +19,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use bullmq::{Queue, options::RedisConnectionOptions};
+use chrono::Utc;
 use kamille_platform::{cover_store::Covers, integration_key::Key, outside, settings, stored};
 use names::{Clock, Names};
 use serde_json::{Map, Value, json};
@@ -484,6 +485,7 @@ impl Stage {
     async fn play(&self, situation: &Situation) -> Vec<String> {
         loop {
             let clock = Clock::now();
+            let before = Utc::now();
             self.prepare(&clock).await;
             self.begin(&clock, |_| Some(Data(json!([]))));
             strava::poll(&self.worker, &Pictures(self.running.clone()))
@@ -492,14 +494,20 @@ impl Stage {
             let clock = Clock::now();
             self.prepare(&clock).await;
             self.begin(&clock, situation.answer);
-            let lines = self.situation(situation, &clock).await;
+            let names = Names::new(&clock, before);
+            let lines = self.situation(situation, &clock, names).await;
             if clock.same_quarter() {
                 return lines;
             }
         }
     }
 
-    async fn situation(&self, situation: &Situation, clock: &Clock) -> Vec<String> {
+    async fn situation(
+        &self,
+        situation: &Situation,
+        clock: &Clock,
+        mut names: Names,
+    ) -> Vec<String> {
         let owner = &self.owner;
         let sql = async |sql: &str| {
             sqlx::raw_sql(&clock.fill(sql))
@@ -507,7 +515,6 @@ impl Stage {
                 .await
                 .unwrap();
         };
-        let mut names = Names::new(clock);
         sql(situation.setup).await;
         let mut lines = vec![format!("# {}", situation.name)];
         let mut last = read(owner).await;

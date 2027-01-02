@@ -104,11 +104,13 @@ pub(super) struct Names {
     swapped: bool,
 }
 impl Names {
-    pub(super) fn new(clock: &Clock) -> Self {
+    /// `before` is when the request began that comes before the situation. Strava's count can
+    /// still have its time.
+    pub(super) fn new(clock: &Clock, before: DateTime<Utc>) -> Self {
         Self {
             clock: clock.clone(),
             ids: HashMap::new(),
-            jobs: vec![],
+            jobs: vec![(before, Utc::now())],
             times: HashMap::new(),
             swapped: false,
         }
