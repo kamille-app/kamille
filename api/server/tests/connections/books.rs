@@ -334,10 +334,14 @@ async fn hardcover_finds_and_adds_books() {
         let kind = if token.is_some() { "with" } else { "without" };
         writeln!(found, "--- {kind} a token for everybody\n{}", notes.text).unwrap();
     }
-    if found != include_str!("books.txt") {
+    let stored = include_str!("books.txt");
+    if found != stored {
         let file = concat!(env!("CARGO_TARGET_TMPDIR"), "/connections-books.txt");
-        std::fs::write(file, found).unwrap();
-        panic!("Hardcover is used differently. Compare {file} with books.txt.");
+        std::fs::write(file, &found).unwrap();
+        panic!(
+            "Hardcover is used differently. Compare {file} with books.txt.\n{}",
+            kamille_platform::stored::difference(stored, &found)
+        );
     }
 }
 

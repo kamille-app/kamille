@@ -690,10 +690,14 @@ async fn connections_jobs() {
     }
 
     let found = test.lines.join("\n") + "\n";
-    if found != include_str!("rehearsal.txt") {
+    let stored = include_str!("rehearsal.txt");
+    if found != stored {
         let file = env::temp_dir().join("connections_jobs.txt");
-        std::fs::write(&file, found).unwrap();
-        let file = file.display();
-        panic!("The jobs ask or leave something else. Compare {file} with rehearsal.txt.");
+        std::fs::write(&file, &found).unwrap();
+        panic!(
+            "The jobs ask or leave something else. Compare {} with rehearsal.txt.\n{}",
+            file.display(),
+            kamille_platform::stored::difference(stored, &found)
+        );
     }
 }

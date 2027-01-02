@@ -10,6 +10,7 @@ mod checkins;
 mod drafts;
 mod edit;
 mod live;
+mod refusal;
 mod services;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -269,6 +270,7 @@ async fn run<const KEY: bool, const BODY: bool>(
     let fields = json!(input.fields);
     let change = Command {
         pool: &writer,
+        reader: &reader,
         user: &user,
         op,
         key: *key,
@@ -279,12 +281,7 @@ async fn run<const KEY: bool, const BODY: bool>(
     let reply = match op {
         Edit => change.edit(&fields, &params).await,
         Start | Delete | Duplicate | Convert => change.workout_action(&fields, &params).await,
-        _ => {
-            let reply = change.execute(&fields, &params).await;
-            reply
-                .filter(|r| !unexecuted(r))
-                .ok_or_else(|| op.refused(&params))
-        }
+        _ => change.submit(&fields, &params).await,
     };
     let receipt = match reply {
         Ok(reply) => match decode(op, reply).await {
@@ -336,6 +333,7 @@ fn unexecuted(reply: &Response) -> bool {
 
 struct Command<'a> {
     pool: &'a PgPool,
+    reader: &'a PgPool,
     user: &'a User,
     op: Change,
     key: Uuid,
@@ -345,6 +343,22 @@ struct Command<'a> {
 }
 
 impl Command<'_> {
+    async fn submit(&self, fields: &Value, params: &Value) -> Result<Response, Response> {
+        let dated = match self.op {
+            Log => Some(refusal::dated(fields, refusal::clock(self.pool).await?)?),
+            _ => None,
+        };
+        let fields = dated.as_ref().unwrap_or(fields);
+        match self.execute(fields, params).await {
+            Some(reply) if !unexecuted(&reply) => Ok(reply),
+            Some(_) if matches!(self.op, Log | CreateRoutine | EditRoutine) => {
+                let target = params["id"].as_str().and_then(parse_uuid);
+                Err(self.exercises_refused(fields, target).await)
+            }
+            _ => Err(self.op.refused(params)),
+        }
+    }
+
     async fn execute(&self, fields: &Value, params: &Value) -> Option<Response> {
         let state = State(self.pool.clone());
         let verified = Extension(VerifiedWrite {

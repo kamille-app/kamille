@@ -31,7 +31,7 @@ use names::{Clock, Names};
 use serde_json::{Map, Value, json};
 use sqlx::{ConnectOptions, Connection, PgConnection, PgPool, postgres::PgPoolOptions};
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     env,
     process::{Child, Command, Stdio},
     sync::{Arc, Mutex},
@@ -131,8 +131,16 @@ enum Reply {
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(String, Value),
-    /// Another process works on the account for so many seconds, and does this meanwhile.
-    Beside(&'static str, u64, &'static str, Box<Reply>),
+    /// Another process works on the account until then, and does this meanwhile.
+    Beside(&'static str, Until, &'static str, Box<Reply>),
+}
+/// When another process is done with an account.
+#[derive(Clone, Copy)]
+enum Until {
+    Seconds(u64),
+    /// So many steps of the job have waited for it in vain, and one more waits. So it does not
+    /// matter how fast the machine is.
+    Failed(usize),
 }
 use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Slow, Status, Wait};
 
@@ -275,7 +283,7 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
         }
     };
     let reply = match reply {
-        Beside(account, seconds, sql, reply) => {
+        Beside(account, until, sql, reply) => {
             let clock = Clock::now();
             let lock = format!("SELECT FROM integration_accounts WHERE id='{account}' FOR UPDATE");
             let mut other = hold(&owner, &clock.fill(&lock)).await;
@@ -284,7 +292,12 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
                 sqlx::query(&sql).execute(&mut other).await.unwrap();
             }
             tokio::spawn(async move {
-                tokio::time::sleep(Duration::from_secs(seconds)).await;
+                match until {
+                    Until::Seconds(seconds) => {
+                        tokio::time::sleep(Duration::from_secs(seconds)).await;
+                    }
+                    Until::Failed(steps) => waited(&mut other, steps + 1).await,
+                }
                 sqlx::query("COMMIT").execute(&mut other).await.unwrap();
                 other.close().await.unwrap();
             });
@@ -466,6 +479,25 @@ async fn queued(
     }
     *last = now;
     lines
+}
+
+/// Returns when that many steps have waited for what this connection locks, one after the other.
+/// A job that asks for less ends it after half a minute, and then the stored text shows that.
+async fn waited(other: &mut PgConnection, steps: usize) {
+    let sql = "SELECT waitstart::text FROM pg_locks WHERE NOT granted AND waitstart IS NOT NULL
+        AND pg_backend_pid()=ANY(pg_blocking_pids(pid))";
+    let mut seen = HashSet::new();
+    for _ in 0..1500 {
+        let waits: Vec<String> = sqlx::query_scalar(sql)
+            .fetch_all(&mut *other)
+            .await
+            .unwrap();
+        seen.extend(waits);
+        if seen.len() >= steps {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }
 
 /// Another process that keeps what this SQL locks, until its connection ends.
@@ -759,7 +791,10 @@ fn compare(file: &str, found: &str, expected: &str, different: &mut Vec<String>)
         std::fs::create_dir_all(folder).unwrap();
         let path = format!("{folder}/productivity_jobs_{file}.txt");
         std::fs::write(&path, found).unwrap();
-        different.push(format!("{path} with src/jobs/productivity_jobs/{file}.txt"));
+        different.push(format!(
+            "{path} with src/jobs/productivity_jobs/{file}.txt:\n{}",
+            kamille_platform::stored::difference(expected, found)
+        ));
     }
 }
 
@@ -831,7 +866,7 @@ async fn todoist_and_github_sync_answers() {
     server.abort();
     assert!(
         different.is_empty(),
-        "The jobs ask or leave something else. Compare {}.",
-        different.join(", and ")
+        "The jobs ask or leave something else. Compare {}",
+        different.join("\nand ")
     );
 }

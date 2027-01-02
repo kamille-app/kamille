@@ -397,8 +397,8 @@ pub(super) const SITUATIONS: &[Situation] = &[
         setup: "",
         jobs: &[(QUEUED, ""), (QUEUED, "")],
         answer: |ask| match account(ask) {
-            // Each step waits two seconds: one fails and the next one works.
-            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", 3, "", Box::new(reply))),
+            // Each step waits two seconds: the page is not saved, and then the end is.
+            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", Until::Failed(1), "", Box::new(reply))),
             reply => reply,
         },
     },
@@ -407,7 +407,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         setup: "",
         jobs: &[(QUEUED, ""), (QUEUED, "")],
         answer: |ask| match account(ask) {
-            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", 6, "", Box::new(reply))),
+            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", Until::Failed(2), "", Box::new(reply))),
             reply => reply,
         },
     },
@@ -418,7 +418,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         jobs: &[(QUEUED, ""), (QUEUED, "")],
         answer: |ask| if ask.job == 0 {
             let recorded = "UPDATE integration_sync_runs SET status='ok',finished_at=now(),updated_at=now() WHERE account_id='#a2' AND status='running'";
-            Some(Beside("#a2", 3, recorded, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
+            Some(Beside("#a2", Until::Failed(1), recorded, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
         } else {
             account(ask)
         },
@@ -442,7 +442,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         jobs: &[(Job::GithubManual, "")],
         answer: |ask| if ask.what() == "KamilleIssues" {
             let anew = "UPDATE integration_credentials SET id=gen_random_uuid() WHERE account_id='#a2'";
-            Some(Beside("#a2", 0, anew, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
+            Some(Beside("#a2", Until::Seconds(0), anew, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
         } else {
             account(ask)
         },

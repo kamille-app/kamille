@@ -482,11 +482,12 @@ pub(super) async fn compare<S: Service>() {
     server.abort();
     if found != S::STORED {
         let file = env::temp_dir().join(format!("{}_tokens.txt", S::SLUG));
-        std::fs::write(&file, found).unwrap();
+        std::fs::write(&file, &found).unwrap();
         panic!(
-            "The jobs ask or leave something else. Compare {} with the tokens.txt of {}.",
+            "The jobs ask or leave something else. Compare {} with the tokens.txt of {}.\n{}",
             file.display(),
-            S::SLUG
+            S::SLUG,
+            kamille_platform::stored::difference(S::STORED, &found)
         );
     }
 }
