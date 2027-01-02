@@ -59,6 +59,8 @@ mod private_log;
 mod fitness;
 #[path = "fitness_tools_answers.rs"]
 mod fitness_tools;
+#[path = "live_workout_answers.rs"]
+mod live_workout;
 
 // nutrition
 #[path = "nutrition_answers.rs"]
