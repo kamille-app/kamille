@@ -1,5 +1,5 @@
 use super::*;
-use crate::{connection_reads, database::PREPARE, not_found};
+use crate::{database::PREPARE, not_found, public::features::CONNECTIONS};
 use kamille_platform::connections::{self, ConnectedService};
 
 pub(super) async fn connection(
@@ -59,10 +59,14 @@ pub(super) async fn connection(
             "apiKey",
             "Hevy didn't accept that API key. Check it and try again.",
         ),
-        Some("ok") => match connection_reads::connections(reader, user, &[slug]).await {
-            Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
-            _ => unavailable(),
-        },
+        Some("ok") => {
+            match kamille_connections::connections(reader, writer, user, &[slug], &CONNECTIONS)
+                .await
+            {
+                Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
+                _ => unavailable(),
+            }
+        }
         _ => problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "unavailable",

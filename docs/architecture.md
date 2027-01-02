@@ -391,6 +391,20 @@ SQL functions. The others get the data in the first of these ways that fits:
    and the other one a function that takes it as an argument. The route stays in
    `api/server`, which calls the one and then the other, as the
    [dashboard](../api/server/src/public/week.rs) does with music.
+
+   If the route belongs to the crate that asks, or if only what it has read shows whether it
+   has to ask, **the server passes the function in**, once, when it mounts the routes.
+   [Connections](../api/crates/connections/src/service.rs) does it like this:
+   - The crate has a struct `Asked` in `service.rs`, and `app_routes` takes it. The server
+     fills it in [features.rs](../api/server/src/public/features.rs).
+   - It holds plain functions only, with no state and no pool. Each one gets the pool and the
+     account when it is called, and its comment says which login it needs.
+   - Each is named for what this crate asks, `erased_with_strava`, and not for the feature that
+     answers. Its result is a plain one or has a type of this crate. The server turns what the
+     other feature returns into that, so neither crate names the other.
+   - Its error is the `Error` of `platform`, which goes up whole. So the handler answers the same
+     as for a query of its own that fails, and a busy database stays one. Store that answer
+     with only the other feature out of reach, before the move.
 2. **One query reads both**, because it sorts, filters or counts pages across them. It belongs
    to the feature whose answer it is. That crate gets an exception for each name that it does
    not own, with the reason. Read a view of the owner rather than its tables.
@@ -485,7 +499,7 @@ They are decided:
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
-| What disconnecting Strava erases, `erased_with_strava` in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness. The server passes it to the list of connections. |
+| What disconnecting Strava erases, `erased_with_strava` in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness. The server passes it to connections, as it passes when Spotify can sync again from music. |
 | The views `kamille_api_calendar_enabled`, for who may connect Google Calendar, and `kamille_api_github_sharing`, for whether a person shares the totals of GitHub | Connections. Social gets the second answer from the server when it moves. |
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [app_connectors.rs](../api/server/src/public/app_connectors.rs) and [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
@@ -532,16 +546,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,395 | 976 | 1: social |
-| Books | 4,484 | 3,541 | 8: watching, imports, social |
+| Connections | 1,127 | 976 | none |
+| Books | 4,606 | 3,541 | 8: watching, imports, social |
 | Watching | 4,318 | 2,909 | 8: books, imports, social |
-| Imports | 3,465 | 1,047 | 6: books, watching, social |
-| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Imports | 3,467 | 1,434 | 6: books, watching, social |
+| Social | 4,029 | 540 | 11: books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,328 | 5,425 | 5: social, nutrition, identity |
-| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
+| Fitness | 11,028 | 5,007 | 5: social, nutrition, identity |
+| Nutrition | 14,856 | 5,270 | 3: fitness, identity |
 | Productivity | 13,498 | 5,236 | 2: social, identity |
-| Identity | 6,702 | 2,833 | 3: social, fitness, nutrition, productivity |
+| Identity | 6,703 | 2,833 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as

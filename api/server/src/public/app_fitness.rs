@@ -65,7 +65,6 @@ pub(super) fn routes() -> Router<PgPool> {
             get(super::fitness::details::mobile),
         )
         .route_layer(middleware::from_fn(super::reads::<true>))
-        .route("/api/v1/fitness/connections", get(services))
         .merge(changes::routes())
 }
 
@@ -85,21 +84,4 @@ fn failed() -> Response {
 /// A failed step of a change, which still tells when the database was only busy.
 fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
-}
-
-async fn services(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Extension(Writer(writer)): Extension<Writer>,
-) -> Result<Response, crate::ApiError> {
-    if writer.is_none() {
-        return Ok(unavailable());
-    }
-    let rows =
-        crate::connection_reads::connections(&pool, &user.id, &["hevy", "whoop", "strava"]).await?;
-    let items = ["hevy", "strava", "whoop"]
-        .into_iter()
-        .filter_map(|s| rows.iter().find(|v| v["service"] == s))
-        .collect::<Vec<_>>();
-    Ok(Json(json!({"items":items,"nextCursor":null})).into_response())
 }

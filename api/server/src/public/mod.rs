@@ -171,11 +171,6 @@ fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<P
             "/api/notifications/read",
             axum::routing::post(notifications::read),
         )
-        // connections
-        .route(
-            "/api/integrations/github/sharing",
-            get(crate::connection_reads::github_sharing),
-        )
         // productivity
         .route(
             "/api/integrations/github/activity",
