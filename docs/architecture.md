@@ -1027,9 +1027,11 @@ token at once, so one failed save can cost the person the connection. `save` rep
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
   Two services are exceptions until a migration changes them, and neither has a step that reads
-  again. The SQL function of GitHub checks the run and not the old tokens. It has at most one
-  open run for each account, and nothing else renews its tokens. That of Google Calendar compares
-  the encrypted refresh token and not the `iv`.
+  again. The SQL function of GitHub checks the run and not the old tokens. That does no harm:
+  each account has one open run, nothing else renews its tokens, and a second try writes the same
+  ones again. Only a try that was given up could still come after a second renewal in the same
+  run. So a run whose save needed another try does not renew again, and fails instead. That of
+  Google Calendar compares the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for
@@ -1057,11 +1059,17 @@ Hardcover ends the whole connection when it gets a used refresh token again.
 **Record the end of a run with `record`** from
 [jobs/ends.rs](../api/crates/platform/src/jobs/ends.rs). If a single try fails because the
 database is busy, people see the sync as running, and no other can begin for 15 minutes. `record`
-repeats it like a save of tokens, for 66 seconds at most, and comes after `close`. So a job with
-both needs more than two minutes between its time limit and the end of its lease. The sync of
+repeats it like a save of tokens, for 66 seconds at most. It takes the `Ended` of the `Saves` and
+gives the id of the run to each try, so no job can record its end while a save is open. A job that
+renews no tokens has `Saves::none`. A job with both needs 2:12 between its time limit and the end
+of its lease, and nothing else of that kind may come there. The sync of
 [GitHub](../api/server/src/jobs/github/sync.rs) uses it, and the others still try once. A try
 can find the run over because an earlier one has recorded it. `Perhaps` says so, and then the
 job does what comes after the end.
+
+To change one of the others: look at its time limit first, and make it shorter if 2:12 do not fit.
+Give `record` what `close` returns, take the id of the run only from its try, and answer `None`
+when the SQL function knows no such run. Then decide what the job still does after `Perhaps`.
 
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job

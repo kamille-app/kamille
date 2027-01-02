@@ -243,6 +243,9 @@ assistant and ask it to run `whoami`.
   `POST` with `Content-Type: application/json` and an `Accept` header that
   names both `application/json` and `text/event-stream`. Answers are JSON.
   Other methods get status 405 with a valid token.
+- A server that cannot save anything, or runs no background jobs, cannot check
+  a token. It answers every call that has one with status 503 and the error
+  "Temporarily unavailable."
 - Protocol versions are `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`
   and `2024-10-07`.
 - The server offers tools only. The token goes into the `Authorization`

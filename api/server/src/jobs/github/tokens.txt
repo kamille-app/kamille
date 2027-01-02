@@ -1,0 +1,172 @@
+# sync: nothing fails
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: the connection ends before the save
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: only the answer of the save is lost
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: the person connects again while GitHub answers
+Sync: {"skipped":"replaced"}
+  asks new tokens with refresh 0
+  leaves {"access":"access of the new connection","contributions":0,"refresh":"refresh of the new connection","runs":["error: Connection changed during sync"],"status":"connected"}
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks graphql with Bearer access of the new connection
+  asks user/installations with Bearer access of the new connection
+  asks graphql with Bearer access of the new connection
+  asks graphql with Bearer access of the new connection
+  asks graphql with Bearer access of the new connection
+  asks graphql with Bearer access of the new connection
+  asks user/installations with Bearer access of the new connection
+  leaves {"access":"access of the new connection","contributions":1,"refresh":"refresh of the new connection","runs":["error: Connection changed during sync","ok"],"status":"connected"}
+# sync: another process has the account
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: the database refuses the save at first
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: the time of the run ends before the save works
+Short: "Failed"
+  asks new tokens with refresh 0
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Later: null
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["error: GitHub sync failed","ok"],"status":"connected"}
+# sync: the save works late, and then the end of the run
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok"],"status":"connected"}
+Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
+  asks user/installations with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  asks user/installations with Bearer access 1
+  leaves {"access":"access 1","contributions":1,"refresh":"refresh 1","runs":["ok","ok"],"status":"connected"}
+# sync: the save never works
+Sync: "Failed"
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 0","runs":["error: GitHub sync failed"],"status":"connected"}
+Later: null
+  leaves {"access":"access 0","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 0","runs":["error: GitHub sync failed"],"status":"connected"}
+Sync: "Failed"
+  asks new tokens with refresh 0
+  leaves {"access":"access 0","contributions":0,"problem":"Reconnect GitHub","refresh":"refresh 0","runs":["error: GitHub sync failed","error: Reconnect GitHub"],"status":"error"}
+# sync: the save works late, and GitHub does not take the new token
+Sync: "Failed"
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Later: null
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+  asks graphql with Bearer access 1
+  asks new tokens with refresh 1
+  asks graphql with Bearer access 2
+  asks user/installations with Bearer access 2
+  asks graphql with Bearer access 2
+  asks graphql with Bearer access 2
+  asks graphql with Bearer access 2
+  asks graphql with Bearer access 2
+  asks user/installations with Bearer access 2
+  leaves {"access":"access 2","contributions":1,"refresh":"refresh 2","runs":["error: GitHub sync failed","ok"],"status":"connected"}
+# disconnect: interrupted, and the settings of GitHub are gone
+Poll: {"Ok":{"busy":0,"checked":0,"cleaned":1,"queued":0}}
+  leaves {"access":null,"contributions":0,"refresh":null,"status":"revoked"}

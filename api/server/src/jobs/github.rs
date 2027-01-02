@@ -113,14 +113,28 @@ impl App {
 }
 
 pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<Value, ()> {
-    let Some(app) = App::configured()? else {
-        return Ok(json!({"checked":0,"queued":0,"busy":0,"cleaned":0}));
-    };
+    let app = App::configured()?;
     let targets: Vec<(Uuid, String, String)> =
         sqlx::query_as("SELECT * FROM public.kamille_worker_github_targets()")
             .fetch_all(db)
             .await
             .map_err(|_| ())?;
+    let (left, targets): (Vec<_>, Vec<_>) = targets
+        .into_iter()
+        .partition(|(_, _, phase)| phase == "cleanup");
+    let (mut queued, mut busy, mut cleaned, mut failures) = (0, 0, 0, 0);
+    // Somebody who has disconnected must not wait for the settings. Without the ID, the secret or
+    // the slug of the app, GitHub is not asked, and the keys and the counts go anyway.
+    for (account, _, _) in left {
+        match App::cleanup(app.as_ref(), db, account, None).await {
+            Ok(changed) => cleaned += i32::from(changed),
+            Err(()) => failures += 1,
+        }
+    }
+    if app.is_none() {
+        let counts = json!({"checked":0,"queued":0,"busy":0,"cleaned":cleaned});
+        return if failures > 0 { Err(()) } else { Ok(counts) };
+    }
     let q = schedules::connect(
         if enabled() {
             schedules::primary()
@@ -131,14 +145,9 @@ pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<V
     )
     .await
     .map_err(|_| ())?;
-    let (mut queued, mut busy, mut cleaned, mut failures) = (0, 0, 0, 0);
-    for (account, actor, phase) in targets {
+    for (_, actor, phase) in targets {
         match phase.as_str() {
             "busy" => busy += 1,
-            "cleanup" => match App::cleanup(Some(&app), db, account, None).await {
-                Ok(changed) => cleaned += i32::from(changed),
-                Err(()) => failures += 1,
-            },
             "sync" => {
                 let result = submit(&q, &actor, None).await;
                 if result.is_ok() {
@@ -190,7 +199,7 @@ pub(super) async fn run(db: &PgPool, q: &bullmq::Queue, data: &Value) -> bullmq:
         return Ok(json!({"skipped":"not_configured"}));
     };
     match sync::execute(db, q, Some(actor), &app).await {
-        Ok(None) | Err(sync::Error::Replaced) => Ok(json!({"skipped":"unavailable"})),
+        Ok(None) => Ok(json!({"skipped":"unavailable"})),
         Ok(Some(result)) => Ok(result),
         Err(_) => Err(failed()),
     }
@@ -206,3 +215,5 @@ pub(super) async fn manual(db: &PgPool, q: &bullmq::Queue) -> Result<bool, ()> {
 }
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod tokens;
