@@ -332,17 +332,14 @@ async fn play<S: Service>(
     let cut = cut.map(|cut| line.cut(cut, S::words(all.steps[0])));
     let meanwhile = async {
         let Some(cut) = cut else { return };
-        cut.await.unwrap();
+        // The job notices the cut when all of this is done.
+        let _held = cut.await.unwrap();
         match all.fault {
             Fault::Renewed => {
                 world.store("of another process", 6).await;
                 world.provider.lock().unwrap().newest = "of another process".into();
             }
-            Fault::LostAndBusy => {
-                // The next try comes after a second, and everything else at once.
-                tokio::time::sleep(Duration::from_millis(500)).await;
-                world.keep(Duration::from_secs(5)).await
-            }
+            Fault::LostAndBusy => world.keep(Duration::from_secs(5)).await,
             Fault::Overtaken => {
                 service.step(db, &world.owner, S::BESIDE.unwrap()).await;
             }
