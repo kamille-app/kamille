@@ -4,7 +4,8 @@ use bullmq::{
     options::RedisConnectionOptions,
     types::{BackoffStrategy, RemoveOnFinish},
 };
-pub use kamille_platform::settings::{pictures_disabled, standalone};
+use kamille_platform::settings::pictures_disabled;
+pub use kamille_platform::settings::standalone;
 use serde::Deserialize;
 
 pub const MAINTENANCE: &str = "kamille-maintenance";
