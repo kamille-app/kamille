@@ -51,13 +51,22 @@ impl Profile {
             _ => return None,
         };
         let age = f64::from((today.year() - self.birth_year).clamp(15, 90));
-        let base = 10.0 * kg + 6.25 * self.height_cm - 5.0 * age
-            + if self.sex == "male" { 5.0 } else { -161.0 };
-        (base >= 0.0).then(|| (base * multiplier).round())
+        let base = |kg: f64| {
+            10.0 * kg + 6.25 * self.height_cm - 5.0 * age
+                + if self.sex == "male" { 5.0 } else { -161.0 }
+        };
+        // Nobody burns less than nothing. Such a weight counts as little as none.
+        let base = Some(base(kg))
+            .filter(|kcal| *kcal >= 0.0)
+            .unwrap_or_else(|| base(WITHOUT_WEIGHT));
+        Some((base * multiplier).round())
     }
 }
 
 type Series = BTreeMap<NaiveDate, f64>;
+
+/// What somebody without a weigh-in is taken to weigh.
+const WITHOUT_WEIGHT: f64 = 70.0;
 
 // Match String.trim() on measurement names, including the BOM.
 const JS_SPACE: &str = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\u{2003}\u{2004}\u{2005}\u{2006}\u{2007}\u{2008}\u{2009}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}";
@@ -69,6 +78,8 @@ pub(crate) async fn weight_snapshot(
 ) -> Result<Series, sqlx::Error> {
     // A deleted Kamille weight still cuts off later imports. Rank the
     // remaining weights per UTC day at JS Date precision. The lowest of a tie counts.
+    // A weigh-in from before 1900 is a slip, and the calculation goes day by day from the
+    // first one. So it only stays in the list of measurements.
     let rows = sqlx::query_as::<_, (NaiveDate, f64)>(
         r#"WITH signals AS (
                SELECT date_trunc('milliseconds', e.recorded_at) AS recorded,
@@ -89,7 +100,7 @@ pub(crate) async fn weight_snapshot(
                                    CASE WHEN manual THEN created ELSE recorded END DESC) AS priority
                  FROM signals CROSS JOIN cutoff
                 WHERE deleted_at IS NULL AND lower(btrim(name, $2) COLLATE "C") = 'weight'
-                  AND value > 0 AND value <> 'NaN'::numeric
+                  AND value > 0 AND value <> 'NaN'::numeric AND recorded >= '1900-01-01'
                   AND (first_at IS NULL OR origin IS NULL OR origin NOT IN ('whoop','hevy')
                        OR recorded <= first_at)
            )
@@ -185,7 +196,9 @@ fn estimate(
 ) -> Option<Estimate> {
     let trend = trend_series(weights);
     // Even a first weigh-in after the requested day sets the static prior.
-    let kg = trend.first_key_value().map_or(70.0, |(_, &kg)| kg);
+    let kg = trend
+        .first_key_value()
+        .map_or(WITHOUT_WEIGHT, |(_, &kg)| kg);
     let mut kcal = profile.prior(today, kg)?;
     let mut current = Current {
         expenditure_kcal: kcal,
@@ -361,6 +374,23 @@ mod tests {
         assert_eq!(result.current.weigh_in_days, 4);
         assert_eq!(result.points[8].trend_weight_kg, Some(78.59));
         assert_eq!(result.points[8].intake_kcal, None);
+    }
+
+    #[test]
+    fn a_start_below_zero_is_that_of_somebody_without_a_weigh_in() {
+        let small = Profile {
+            sex: "female".into(),
+            birth_year: 1900,
+            height_cm: 50.0,
+            ..profile()
+        };
+        let without = small.prior(day(0), WITHOUT_WEIGHT);
+        // 10 * 70 + 6.25 * 50 - 5 * 90 - 161, times 1.55.
+        assert_eq!(without, Some(622.0));
+        assert_eq!(small.prior(day(0), 5.0), without);
+        // The first weight that is not below zero counts as it is.
+        assert_eq!(small.prior(day(0), 29.85), Some(0.0));
+        assert_eq!(small.prior(day(0), 40.0), Some(157.0));
     }
 
     #[test]

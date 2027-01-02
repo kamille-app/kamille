@@ -483,7 +483,9 @@ async fn calculate(
         .await
         .map_err(failed)?;
     let mut trend = trend_series(weights.clone());
-    let reference = trend.last_key_value().map_or(70.0, |(_, &kg)| kg);
+    let reference = trend
+        .last_key_value()
+        .map_or(super::WITHOUT_WEIGHT, |(_, &kg)| kg);
     for kg in trend.values_mut() {
         *kg = rounded(*kg);
     }
@@ -512,7 +514,9 @@ async fn calculate(
         let food = intake(pool, user, today, open, profile.min_valid_day_kcal)
             .await
             .map_err(failed)?;
-        let first = weights.first_key_value().map_or(70.0, |(_, &kg)| kg);
+        let first = weights
+            .first_key_value()
+            .map_or(super::WITHOUT_WEIGHT, |(_, &kg)| kg);
         // A check-in also says what was burned a week ago.
         let Some(result) = estimate(
             profile,
