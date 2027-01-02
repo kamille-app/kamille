@@ -4,7 +4,6 @@ pub(in crate::public) mod client;
 mod fill;
 pub(super) use fill::start as fill;
 mod stats;
-use super::{Contract, Repeat};
 use crate::{ApiError, database::PREPARE};
 use axum::{
     Json,
@@ -13,6 +12,7 @@ use axum::{
 };
 use chrono::{Days, NaiveDate};
 use client::{Error, Token};
+use kamille_platform::contract::{Contract, Repeat};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use stats::items;
@@ -188,7 +188,8 @@ pub(super) async fn save_target(
     if !data.as_object().is_some_and(|o| o.len() == 2)
         || !matches!(data["target"].as_u64(), Some(1..=10000))
     {
-        return Err(super::invalid().into_response());
+        let invalid = ApiError::Web(StatusCode::BAD_REQUEST, "Invalid request data");
+        return Err(invalid.into_response());
     }
     let answer = async {
         let mut token = Token::load(writer, user, None).await?;
