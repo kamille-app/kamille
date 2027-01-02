@@ -19455,6 +19455,25 @@
   },
   {
     "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Choose an available exercise.",
+            "path": "exercises.0.exerciseId"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended PUT /api/v1/fitness/routines/OWN11 {\"exercises\":[{\"exerciseId\":\"EXERCISE699\",\"notes\":null,\"restSeconds\":null,\"sets\":[{\"distanceMeters\":null,\"durationSeconds\":45,\"kind\":\"working\",\"repRange\":null,\"reps\":null,\"weightKg\":null}],\"supersetGroup\":null}],\"name\":\"Changed day\",\"notes\":\"Short\"} (key 46)",
+    "status": 422
+  },
+  {
+    "body": {
       "exerciseCount": 4,
       "exercises": [
         {
@@ -19820,6 +19839,32 @@
     },
     "request": "full,friend,empty,ended DELETE /api/v1/fitness/routines/OWN13 (key 57)",
     "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "idempotency_key_reused",
+        "message": "This Idempotency-Key belongs to another request."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended DELETE /api/v1/fitness/routines/ROUTINE1 (key 56)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Hevy routines stay in sync. Duplicate this one to edit it."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended DELETE /api/v1/fitness/routines/%627a10000-0000-4000-8000-000000000001 (key 60)",
+    "status": 403
   },
   {
     "body": {
@@ -24253,6 +24298,16 @@
     },
     "request": "friend,empty,ended DELETE /api/fitness/exercises/custom/EXERCISE5",
     "status": 404
+  },
+  {
+    "body": {
+      "error": "Invalid request payload"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended DELETE /api/fitness/exercises/custom/00000000-0000-0000-0000-000000000000",
+    "status": 400
   },
   {
     "body": {
