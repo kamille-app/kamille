@@ -270,11 +270,7 @@ impl Request<'_> {
 }
 
 fn present(mut res: Response, r: &Value, status: u16) -> Result<Response, Response> {
-    if r["status"] != status
-        || !r["replayed"].is_boolean()
-        || !res.status().is_success()
-        || res.status() == StatusCode::NO_CONTENT && status != 204
-    {
+    if r["status"] != status || !r["replayed"].is_boolean() || !res.status().is_success() {
         return Err(unavailable());
     }
     *res.status_mut() = StatusCode::from_u16(status).unwrap();
@@ -300,7 +296,6 @@ async fn detail(
     .map_err(|e| unread(e.into_response()))?;
     match res.status() {
         StatusCode::OK => Ok(res),
-        StatusCode::NO_CONTENT => Err(unavailable()),
         _ => Err(res),
     }
 }
