@@ -55,6 +55,8 @@ mod health;
 mod nutrition;
 #[path = "nutrition_plan_answers.rs"]
 mod nutrition_plan;
+#[path = "recipes_answers.rs"]
+mod recipes;
 
 // productivity
 #[path = "github_answers.rs"]
@@ -73,7 +75,7 @@ mod todoist;
 /// A fixture puts this text where no answer may show it.
 const SECRET: &str = "never-return";
 
-/// Headers that every answer has.
+/// Headers that nearly every answer has. Where one has another value, it is stored.
 const EVERYWHERE: [(&str, &str); 3] = [
     ("cache-control", "private, no-store"),
     ("referrer-policy", "no-referrer"),
@@ -258,7 +260,10 @@ impl<'a> Answers<'a> {
             headers.remove(unimportant);
         }
         for (name, value) in EVERYWHERE {
-            assert_eq!(headers.remove(name).as_deref(), Some(value), "{name}");
+            let found = headers.remove(name).expect(name);
+            if found != value {
+                headers.insert(name.into(), found);
+            }
         }
         if let Some(timing) = headers.get_mut("server-timing") {
             *timing = timing.trim_end_matches(|c: char| !c.is_alphabetic()).into();

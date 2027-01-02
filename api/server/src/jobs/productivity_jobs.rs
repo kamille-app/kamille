@@ -131,8 +131,8 @@ enum Reply {
     Moved(&'static str),
     /// Something that happens in the database before this answer comes.
     Meanwhile(String, Value),
-    /// Another process works on the account for a moment, longer than some steps wait.
-    Beside(&'static str, Value),
+    /// Another process works on the account for so many seconds, and does this meanwhile.
+    Beside(&'static str, u64, &'static str, Box<Reply>),
 }
 use Reply::{Beside, Broken, Data, Meanwhile, Moved, Refused, Slow, Status, Wait};
 
@@ -274,7 +274,26 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
             reply => reply,
         }
     };
+    let reply = match reply {
+        Beside(account, seconds, sql, reply) => {
+            let clock = Clock::now();
+            let lock = format!("SELECT FROM integration_accounts WHERE id='{account}' FOR UPDATE");
+            let mut other = hold(&owner, &clock.fill(&lock)).await;
+            if !sql.is_empty() {
+                let sql = clock.fill(sql);
+                sqlx::query(&sql).execute(&mut other).await.unwrap();
+            }
+            tokio::spawn(async move {
+                tokio::time::sleep(Duration::from_secs(seconds)).await;
+                sqlx::query("COMMIT").execute(&mut other).await.unwrap();
+                other.close().await.unwrap();
+            });
+            *reply
+        }
+        reply => reply,
+    };
     match reply {
+        Beside(..) => unreachable!("one process at a time"),
         Data(data) => Json(data).into_response(),
         Status(code) => (StatusCode::from_u16(code).unwrap(), "{}").into_response(),
         Refused(code, data) => (StatusCode::from_u16(code).unwrap(), Json(data)).into_response(),
@@ -293,16 +312,6 @@ async fn stand_in(State((service, owner)): State<Service>, request: Request) -> 
             Json(json!({})).into_response()
         }
         Moved(place) => (StatusCode::FOUND, [("location", place)]).into_response(),
-        Beside(account, data) => {
-            let sql = format!("SELECT FROM integration_accounts WHERE id='{account}' FOR UPDATE");
-            let other = hold(&owner, &Clock::now().fill(&sql)).await;
-            tokio::spawn(async move {
-                // GitHub's steps wait two seconds each: one fails and the next one works.
-                tokio::time::sleep(Duration::from_secs(3)).await;
-                other.close().await.unwrap();
-            });
-            Json(data).into_response()
-        }
         Meanwhile(sql, data) => {
             sqlx::raw_sql(&sql).execute(&owner).await.unwrap();
             Json(data).into_response()

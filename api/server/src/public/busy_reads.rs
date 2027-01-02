@@ -113,6 +113,7 @@ const OTHERS: &[(&str, &[&str])] = &[
             "/api/v1/profiles/reads_friend/posts",
             "/api/v1/settings/account-deletion",
             "/api/v1/watching/search",
+            "/api/watching/search",
         ],
     ),
 ];

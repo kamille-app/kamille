@@ -114,7 +114,8 @@ async fn load(
               AND ($6::text IS NULL OR (c.completed_at, c.id) < ($6::text::timestamp, $7::uuid))
             ORDER BY c.completed_at DESC,
                      CASE WHEN $8 THEN c.id END DESC,
-                     CASE WHEN NOT $8 THEN c.created_at END DESC
+                     CASE WHEN NOT $8 THEN c.created_at END DESC,
+                     c.id DESC
             LIMIT $9"#,
     )
     .bind(user)

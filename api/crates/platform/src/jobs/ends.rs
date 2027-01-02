@@ -1,0 +1,97 @@
+//! Recording that a run of a job is over.
+use super::tokens::{SAVING, TRY};
+use std::time::Duration;
+use tokio::time::{Instant, sleep, timeout};
+
+/// What became of the end of a run.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Recorded<T> {
+    /// The database has it, and answered this.
+    Done(T),
+    /// The run was over at a later try. An earlier one has recorded it, and only its answer got
+    /// lost, or something else has ended the run meanwhile.
+    Perhaps,
+    /// The run was over before this. Something else has ended it, such as a disconnect.
+    Over,
+    /// The database gave only errors. It shows the run as running until its time is over.
+    Lost,
+}
+
+/// Records the end of a run, and tries again while the database gives errors. Otherwise people
+/// would see a run that goes on, and no other could begin, until the time of the run is over.
+///
+/// `attempt` is one try. `None` means that the database knows no such run that goes on.
+///
+/// The tries take a bit more than a minute at most. So the time limit of the job has to leave
+/// that much of the time that the database gives the run, and this has to be outside of it.
+/// [`Saves`](super::tokens::Saves) of the same run come first: close them before this.
+///
+/// The log has a line when the end is lost, with the service and nothing else.
+pub async fn record<T, E, F>(service: &'static str, attempt: impl Fn() -> F) -> Recorded<T>
+where
+    F: Future<Output = Result<Option<T>, E>>,
+{
+    let end = Instant::now() + SAVING;
+    let mut again = false;
+    loop {
+        match timeout(TRY, attempt()).await {
+            Ok(Ok(Some(answer))) => return Recorded::Done(answer),
+            Ok(Ok(None)) if again => return Recorded::Perhaps,
+            Ok(Ok(None)) => return Recorded::Over,
+            _ if Instant::now() < end => sleep(Duration::from_secs(1)).await,
+            _ => {
+                tracing::warn!(service, "the end of a run could not be recorded");
+                return Recorded::Lost;
+            }
+        }
+        again = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    /// Runs the tries on a clock that does not wait. Says what became of the end, how many tries
+    /// it took and after how many seconds.
+    async fn run(attempt: impl AsyncFn(u64) -> Result<Option<u8>, ()>) -> (Recorded<u8>, u64, u64) {
+        let (begin, tries) = (Instant::now(), Cell::new(0));
+        let recorded = record("Test", || {
+            tries.set(tries.get() + 1);
+            attempt(tries.get())
+        })
+        .await;
+        (recorded, tries.get(), begin.elapsed().as_secs())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_busy_database_gets_another_try() {
+        let first = run(async |_| Ok(Some(7))).await;
+        assert_eq!(first, (Recorded::Done(7), 1, 0));
+        let busy = async |n| if n < 4 { Err(()) } else { Ok(Some(7)) };
+        assert_eq!(run(busy).await, (Recorded::Done(7), 4, 3));
+        let never = run(async |_| Err(())).await;
+        let seconds = SAVING.as_secs();
+        assert_eq!(never, (Recorded::Lost, seconds + 1, seconds));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn only_a_later_try_may_find_its_own_end() {
+        let over = run(async |_| Ok(None)).await;
+        assert_eq!(over, (Recorded::Over, 1, 0));
+        let unheard = async |n| if n == 1 { Err(()) } else { Ok(None) };
+        assert_eq!(run(unheard).await, (Recorded::Perhaps, 2, 1));
+    }
+
+    #[cfg(not(feature = "queue-rehearsal"))]
+    #[tokio::test(start_paused = true)]
+    async fn a_try_without_an_answer_does_not_keep_the_run() {
+        use std::future::pending;
+        let silent = async |n| if n == 1 { pending().await } else { Ok(Some(7)) };
+        assert_eq!(run(silent).await, (Recorded::Done(7), 2, 21));
+        // At most this long after the run, whatever the database does.
+        let never = run(async |_| pending().await).await;
+        assert_eq!(never, (Recorded::Lost, 3, 62));
+    }
+}

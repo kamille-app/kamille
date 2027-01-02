@@ -250,7 +250,7 @@ Each client is next to the code that uses it. There is no common client yet.
 
 | Services | Where |
 | --- | --- |
-| Weather and place search | [forecast.rs](../api/crates/health/src/inbound/forecast.rs), [places.rs](../api/crates/health/src/inbound/places.rs) in the `health` crate |
+| Weather and place search | [forecast.rs](../api/crates/health/src/outbound/forecast.rs), [places.rs](../api/crates/health/src/outbound/places.rs) in the `health` crate |
 | Strava, Todoist, Hevy, WHOOP, Google Calendar, GitHub, Hardcover, TMDB | [jobs/](../api/server/src/jobs), one file or folder each. In the crate of its feature once that has moved. |
 | Todoist, when a request needs its answer | [week/todoist/client.rs](../api/server/src/public/week/todoist/client.rs) |
 | Spotify | [outbound/spotify.rs](../api/crates/music/src/outbound/spotify.rs) in the `music` crate. Its jobs are in [inbound/jobs/](../api/crates/music/src/inbound/jobs). |
@@ -407,8 +407,8 @@ SQL functions. The others get the data in the first of these ways that fits:
    - [posters.rs](../api/crates/platform/src/posters.rs): where TMDB has its posters
    - [catalogue.rs](../api/crates/platform/src/catalogue.rs): the pool that writes what
      Hardcover and TMDB say. What is asked there belongs to books and to watching.
-   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films whose answer a
-     request waits for
+   - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films that a
+     request leaves for the worker
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none
@@ -421,7 +421,7 @@ SQL functions. The others get the data in the first of these ways that fits:
 
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
-   | Health | The unit for temperatures. It follows the unit for distances if nobody chose one. | The weather |
+   | Health | The unit for temperatures, for which `temperature_unit_of` is there. It follows the unit for distances if nobody chose one. | [outbound/weather.rs](../api/crates/health/src/outbound/weather.rs) |
    | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
    | Nutrition | The goal for drinking, with its limits and its default | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
    | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
@@ -823,7 +823,7 @@ files has no test. Run it on the old code twice and commit the result.
 | `queue-rehearsal` of the crate | Nothing. Every crate has the feature, and the rehearsals turn it on through the one of `api/server`. A job gives the address of an outside service to `kamille_platform::outside::service`. | |
 | [outside.py](../scripts/outside.py) | The path of a moved file that is on its list | `outside.py` fails |
 | [public/mod.rs](../api/server/src/public/mod.rs), [main.rs](../api/server/src/main.rs) | Remove the old routes and modules | `cargo test` fails |
-| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to a router in which [every GET](#when-the-database-is-busy) had it. If the crate also begins or completes connections, let it offer those reads as a router of their own, such as `web_reads`, and put the layer on that one: the code of a callback works once. Where the layer is around all routes of a crate, do not copy that without looking at each GET. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
+| [public/features.rs](../api/server/src/public/features.rs) | Only a layer that the old routes had for themselves, such as the one with the limits. The layer `reads` says that a read can be sent again. Give it only to a router in which [every GET](#when-the-database-is-busy) had it. If the crate also begins or completes connections, let it offer those reads as a router of their own, such as `web_reads`, and put the layer on that one: the code of a callback works once. It goes as soon as the routes say that themselves. Routes that work without a sign-in, such as webhooks, get a router of their own, merged where they were. | The route answers 500 or 401, or `cargo test` fails |
 | [jobs/mod.rs](../api/server/src/jobs/mod.rs), [effects.rs](../api/server/src/jobs/effects.rs) | The calls of its jobs. Their names in `registry.json` stay. Clippy refuses `Result<_, ()>` for a public function. Return the `Error` of `platform`, and let the server make its plain failure of it. | It does not compile, or the queue rehearsal fails |
 | A job test that stays in `api/server`, because its setup is shared | The path of the job in it | Only a build with `--features queue-rehearsal` fails |
 | [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting. The test reads every crate, so each query of a job is converted to the [helpers](#the-parts-of-a-feature-crate) as it moves. | `cargo test` fails |
@@ -1025,6 +1025,34 @@ token at once, so one failed save can cost the person the connection. `save` rep
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for
   `save` or `close`.
+
+**A request cannot wait for 66 seconds.** Book searches renew tokens while a person waits, and
+Hardcover ends the whole connection when it gets a used refresh token again.
+[renewal.rs](../api/server/src/jobs/hardcover/renewal.rs) shows how that works:
+
+- The renewal is a task of its own, from the question to the save. It goes on when the person
+  closes the page.
+- The request waits for the save for three seconds at most, and then uses the new token, which
+  works already. A job waits for the save before it ends.
+- Until the save is over, the new token is in memory for everybody in this process who needs it, so
+  nobody sends the old one again. It is found only under the person, the connection and the old
+  token that the database has at that moment. So a new connection never gets a token of the old
+  one. It is never in a log or an error, and it is gone when the save is over.
+- Another process does not see that memory, and a restart loses it. If one of them sends the old
+  token while the database still has it, Hardcover ends the connection, and the person has to
+  connect again. Only a change in SQL can prevent that.
+- Searches of several people can save at the same time, which a job never does. So no renewal
+  begins while 500 are open. Then a search that needs one answers 429 and asks the person to try
+  again in a minute. Nothing is lost, because the old token was not sent.
+
+**Record the end of a run with `record`** from
+[jobs/ends.rs](../api/crates/platform/src/jobs/ends.rs). If a single try fails because the
+database is busy, people see the sync as running, and no other can begin for 15 minutes. `record`
+repeats it like a save of tokens, for 66 seconds at most, and comes after `close`. So a job with
+both needs more than two minutes between its time limit and the end of its lease. The sync of
+[GitHub](../api/server/src/jobs/github/sync.rs) uses it, and the others still try once. A try
+can find the run over because an earlier one has recorded it. `Perhaps` says so, and then the
+job does what comes after the end.
 
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job
