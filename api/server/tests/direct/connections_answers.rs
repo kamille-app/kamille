@@ -120,8 +120,9 @@ const SEARCHES: [(Way, &str); 27] = [
     (Way::App, "fitness/connections/spotify/syncs"),
     (Way::App, "books/syncs?include=all&limit=1"),
 ];
-/// What the history says about Google Calendar. The app does not know it.
-const CALENDARS: [(Way, &str); 5] = [
+/// What the history says about Google Calendar, which the app does not know, and about a
+/// service that nobody knows.
+const CALENDARS: [(Way, &str); 7] = [
     (Way::Web, "integrations/sync-history"),
     (
         Way::Web,
@@ -133,6 +134,11 @@ const CALENDARS: [(Way, &str); 5] = [
     ),
     (Way::App, "connections/syncs?include=all"),
     (Way::App, "connections/syncs?service=google-calendar"),
+    (Way::App, "connections/syncs?include=all&limit=1"),
+    (
+        Way::Web,
+        "integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    ),
 ];
 
 fn cursor(time: NaiveDateTime, id: &str) -> String {
@@ -683,7 +689,7 @@ fn ways_back(service: &str) -> (&'static str, Vec<String>) {
 fn ids() -> &'static str {
     let services = (1..=4).flat_map(|person| (1..=7).map(move |service| (person, service)));
     let ids = services
-        .chain([(6, 8), (7, 5), (7, 8)])
+        .chain([(6, 8), (7, 5), (7, 8), (7, 9)])
         .flat_map(|(person, service)| {
             (0..=24).map(move |n| format!("cc{person}{service}0000-0000-4000-8000-{n:012}"))
         });

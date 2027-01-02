@@ -4,7 +4,7 @@
 -- those of the workers, and the others are from earlier versions. ended: the service
 -- or the person ended the connection. friend and stranger have none, and the friend
 -- is one of full. calendar may use Google Calendar. The stranger no longer may, and is
--- still connected to it.
+-- still connected to it. calendar also has a sync of a service that Kamille does not know.
 --
 -- Every time has a fixed distance to the newest sync, which is tomorrow. So a sync is
 -- still running and a wait goes on, however long the other tests take before.
@@ -15,7 +15,7 @@ CREATE TEMP TABLE people(who,id) AS VALUES (1,'connections-full'),(2,'connection
  (3,'connections-ended'),(4,'connections-older'),(5,'connections-friend'),(6,'connections-stranger'),
  (7,'connections-calendar');
 CREATE TEMP TABLE services(service,slug) AS VALUES (1,'github'),(2,'hardcover'),(3,'hevy'),(4,'spotify'),
- (5,'strava'),(6,'todoist'),(7,'whoop'),(8,'google-calendar');
+ (5,'strava'),(6,'todoist'),(7,'whoop'),(8,'google-calendar'),(9,'connections-other');
 CREATE TEMP TABLE clock AS SELECT date_trunc('milliseconds',now() AT TIME ZONE 'UTC')+interval '1 day' AS newest;
 
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
@@ -25,6 +25,8 @@ SELECT p.id,p.id,p.id,'credential',a.password,now(),now() FROM people p CROSS JO
 INSERT INTO public.follows(follower_id,followed_id,created_at,updated_at) VALUES
  ('connections-full','connections-friend',now(),now()),('connections-friend','connections-full',now(),now());
 
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,enabled,created_at,updated_at)
+ VALUES ('connections-other','never-return','fixture','oauth',false,now(),now());
 INSERT INTO public.account_feature_flags(user_id,flag,enabled_at) VALUES ('connections-calendar','google_calendar',now());
 
 -- How each connection is. `synced` counts in minutes. An empty cursor is NULL.
@@ -68,7 +70,8 @@ FROM clock c CROSS JOIN (VALUES
 
  (6,'google-calendar','connected','{}',-601,NULL,false),
  (7,'google-calendar','connected','{}',-701,NULL,false),
- (7,'strava','connected','{}',-702,NULL,false)
+ (7,'strava','connected','{}',-702,NULL,false),
+ (7,'connections-other','connected','{}',-703,NULL,false)
 ) a(who,slug,status,settings,synced,problem,deleted)
 JOIN people p ON p.who=a.who JOIN services s ON s.slug=a.slug;
 INSERT INTO public.integration_sync_state(account_id,last_status,last_error,cursor,created_at,updated_at)
@@ -151,7 +154,11 @@ CREATE TEMP TABLE runs(who,slug,n,ago,status,trigger,found,lost,summary) AS VALU
  (6,'google-calendar',1,50,'ok','scheduled',1,0,'[{"kind":"event","added":1}]'),
  (7,'google-calendar',1,50,'error','scheduled',NULL,NULL,NULL),
  (7,'google-calendar',2,51,'ok','scheduled',4,0,'[{"kind":"event","added":1,"removed":2},{"kind":"calendar","updated":1}]'),
- (7,'strava',1,52,'ok','scheduled',1,0,'[{"kind":"activity","added":1}]');
+ (7,'strava',1,52,'ok','scheduled',1,0,'[{"kind":"activity","added":1}]'),
+ (7,'connections-other',1,49,'ok','scheduled',1,0,'[{"kind":"activity","added":1}]');
+-- With these a page of one item for the app ends before it comes to Strava, if the query
+-- returns the calendar. They found nothing, so only the whole history has them.
+INSERT INTO runs SELECT 7,'google-calendar',2+n,51,'ok','scheduled',0,0,NULL FROM generate_series(1,8) n;
 -- Nothing says that these found nothing, so a page can end before it has an item.
 INSERT INTO runs SELECT 4,'strava',n,40+n,'ok','scheduled',NULL::integer,NULL::integer,NULL FROM generate_series(1,23) n;
 INSERT INTO runs VALUES (4,'strava',24,64,'ok','scheduled',1,0,'[{"kind":"activity","added":1}]'),

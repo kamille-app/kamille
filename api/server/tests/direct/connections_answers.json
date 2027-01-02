@@ -6189,6 +6189,73 @@
     "status": 422
   },
   {
+    "body": {
+      "items": [
+        {
+          "changes": "1 activity added",
+          "error": null,
+          "finishedAt": "<newest -51 min>",
+          "id": "cc750000-0000-4000-8000-000000000001",
+          "name": "Strava",
+          "problems": null,
+          "service": "strava",
+          "startedAt": "<newest -52 min>",
+          "status": "done"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/v1/connections/syncs?include=all&limit=1",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/v1/connections/syncs?include=all&limit=1",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": [
+        {
+          "name": "Google Calendar",
+          "slug": "google-calendar"
+        },
+        {
+          "name": "Strava",
+          "slug": "strava"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
     "step": "The switches"
   },
   {
