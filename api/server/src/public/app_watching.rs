@@ -95,7 +95,7 @@ async fn finish_read(
 ) -> Response {
     if let Some(db) = writer.0.as_ref() {
         req.extensions_mut()
-            .insert(crate::web_watching::Direct(db.clone()));
+            .insert(crate::refreshes::Direct(db.clone()));
     }
     let response = next.run(req).await;
     if response.status() == StatusCode::NO_CONTENT {
