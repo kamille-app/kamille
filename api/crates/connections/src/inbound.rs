@@ -1,4 +1,4 @@
 //! What calls this crate: routes.
 pub mod app;
-pub mod history;
+mod history;
 pub mod web;

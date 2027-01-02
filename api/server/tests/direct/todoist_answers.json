@@ -13004,6 +13004,218 @@
     "status": 200
   },
   {
+    "body": {
+      "tasks": {
+        "count": 21,
+        "filling": false,
+        "notice": null,
+        "on": true,
+        "source": "todoist",
+        "streak": 1,
+        "target": 20,
+        "weeks": [
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -77>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -70>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -63>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -56>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -49>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -42>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -35>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -28>"
+          },
+          {
+            "count": 4,
+            "state": "missed",
+            "target": 20,
+            "week": "<monday -21>"
+          },
+          {
+            "count": 20,
+            "state": "hit",
+            "target": 20,
+            "week": "<monday -14>"
+          },
+          {
+            "count": 18,
+            "state": "paused",
+            "target": 20,
+            "week": "<monday -7>"
+          },
+          {
+            "count": 21,
+            "state": "paused",
+            "target": 20,
+            "week": "<monday>"
+          }
+        ]
+      },
+      "week": "<monday>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-goals PATCH /api/weekly-goals {\"goal\":\"tasks\",\"target\":25}",
+    "status": 200
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "weekly_goal": 25
+              },
+              "type": "update_goals",
+              "uuid": "<id 48>"
+            }
+          ]
+        },
+        "with the token of": "todoist-goals"
+      },
+      {
+        "query": {},
+        "request": "GET tasks/completed/stats",
+        "sent": {},
+        "with the token of": "todoist-goals"
+      }
+    ]
+  },
+  {
+    "body": {
+      "tasks": {
+        "count": 21,
+        "filling": false,
+        "notice": null,
+        "on": false,
+        "source": "todoist",
+        "streak": 1,
+        "target": 20,
+        "weeks": [
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -77>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -70>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -63>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -56>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -49>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -42>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -35>"
+          },
+          {
+            "count": null,
+            "state": "none",
+            "target": 20,
+            "week": "<monday -28>"
+          },
+          {
+            "count": 4,
+            "state": "missed",
+            "target": 20,
+            "week": "<monday -21>"
+          },
+          {
+            "count": 20,
+            "state": "hit",
+            "target": 20,
+            "week": "<monday -14>"
+          },
+          {
+            "count": 18,
+            "state": "paused",
+            "target": 20,
+            "week": "<monday -7>"
+          },
+          {
+            "count": 21,
+            "state": "paused",
+            "target": 20,
+            "week": "<monday>"
+          }
+        ]
+      },
+      "week": "<monday>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-goals PATCH /api/weekly-goals {\"goal\":\"tasks\",\"on\":false}",
+    "status": 200
+  },
+  {
     "Todoist was asked for earlier weeks": []
   },
   {
@@ -13110,7 +13322,7 @@
       "comment": {
         "attachment": null,
         "content": "Saved, and read too late",
-        "id": "<id 48>",
+        "id": "<id 49>",
         "mine": true,
         "postedAt": "<now>"
       }
@@ -13133,9 +13345,9 @@
                 "content": "Saved, and read too late",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 49>",
+              "temp_id": "<id 50>",
               "type": "note_add",
-              "uuid": "<id 50>"
+              "uuid": "<id 51>"
             }
           ]
         },
@@ -13162,7 +13374,7 @@
       "comment": {
         "attachment": null,
         "content": "Saved, and something else read",
-        "id": "<id 51>",
+        "id": "<id 52>",
         "mine": true,
         "postedAt": "<now>"
       }
@@ -13185,9 +13397,9 @@
                 "content": "Saved, and something else read",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 52>",
+              "temp_id": "<id 53>",
               "type": "note_add",
-              "uuid": "<id 53>"
+              "uuid": "<id 54>"
             }
           ]
         },
@@ -13212,7 +13424,7 @@
       "comment": {
         "attachment": null,
         "content": "Saved, and not there yet",
-        "id": "<id 54>",
+        "id": "<id 55>",
         "mine": true,
         "postedAt": "<now>"
       }
@@ -13235,9 +13447,9 @@
                 "content": "Saved, and not there yet",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 55>",
+              "temp_id": "<id 56>",
               "type": "note_add",
-              "uuid": "<id 56>"
+              "uuid": "<id 57>"
             }
           ]
         },
@@ -13261,7 +13473,7 @@
     "body": {
       "attachment": null,
       "content": "Saved for the app, but not read",
-      "id": "<id 57>",
+      "id": "<id 58>",
       "isMine": true,
       "postedAt": "<now>"
     },
@@ -13283,9 +13495,9 @@
                 "content": "Saved for the app, but not read",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 58>",
+              "temp_id": "<id 59>",
               "type": "note_add",
-              "uuid": "<id 59>"
+              "uuid": "<id 60>"
             }
           ]
         },
@@ -13301,7 +13513,7 @@
   },
   {
     "body": {
-      "as before": "<id 57>"
+      "as before": "<id 58>"
     },
     "headers": {
       "content-type": "application/json",
@@ -13338,7 +13550,7 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 60>",
+              "temp_id": "<id 61>",
               "type": "note_add",
               "uuid": "OWN2"
             }
@@ -13376,7 +13588,7 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 60>",
+              "temp_id": "<id 61>",
               "type": "note_add",
               "uuid": "OWN2"
             }
@@ -13422,9 +13634,9 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 61>",
+              "temp_id": "<id 62>",
               "type": "note_add",
-              "uuid": "<id 62>"
+              "uuid": "<id 63>"
             }
           ]
         },
@@ -13463,9 +13675,9 @@
                 "content": "Deleted since",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 61>",
+              "temp_id": "<id 62>",
               "type": "note_add",
-              "uuid": "<id 62>"
+              "uuid": "<id 63>"
             }
           ]
         },
@@ -13512,9 +13724,9 @@
                 "content": "Deleted at once",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 63>",
+              "temp_id": "<id 64>",
               "type": "note_add",
-              "uuid": "<id 64>"
+              "uuid": "<id 65>"
             }
           ]
         },
@@ -13549,7 +13761,7 @@
         {
           "attachment": null,
           "content": "Saved, and read too late",
-          "id": "<id 48>",
+          "id": "<id 49>",
           "mine": true,
           "postedAt": "2026-03-04T10:00:00.000Z"
         }
@@ -13604,7 +13816,7 @@
                 "content": "Not there yet",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 65>",
+              "temp_id": "<id 66>",
               "type": "note_add",
               "uuid": "OWN3"
             }
@@ -13637,7 +13849,7 @@
       "comment": {
         "attachment": null,
         "content": "Not there yet",
-        "id": "<id 66>",
+        "id": "<id 67>",
         "mine": true,
         "postedAt": "2026-03-04T10:00:00.000Z"
       }
@@ -13660,7 +13872,7 @@
                 "content": "Not there yet",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 65>",
+              "temp_id": "<id 66>",
               "type": "note_add",
               "uuid": "OWN3"
             }
@@ -13707,9 +13919,9 @@
                 "content": "Not in the app yet",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 67>",
+              "temp_id": "<id 68>",
               "type": "note_add",
-              "uuid": "<id 68>"
+              "uuid": "<id 69>"
             }
           ]
         },
@@ -13739,7 +13951,7 @@
     "body": {
       "attachment": null,
       "content": "Not in the app yet",
-      "id": "<id 69>",
+      "id": "<id 70>",
       "isMine": true,
       "postedAt": "2026-03-04T10:00:00.000Z"
     },
@@ -13761,9 +13973,9 @@
                 "content": "Not in the app yet",
                 "item_id": "task-3"
               },
-              "temp_id": "<id 67>",
+              "temp_id": "<id 68>",
               "type": "note_add",
-              "uuid": "<id 68>"
+              "uuid": "<id 69>"
             }
           ]
         },
