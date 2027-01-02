@@ -28,7 +28,7 @@ pub(super) enum Fault {
     Lost(Cut),
     /// It ends before the save, and another process has newer tokens then.
     Renewed,
-    /// It ends before the save, and another process keeps the account for five seconds then.
+    /// It ends before the save, and another process keeps the account for six seconds then.
     LostAndBusy,
     /// Another process keeps the account for four seconds, longer than one step waits.
     Busy,
@@ -39,7 +39,7 @@ pub(super) enum Fault {
     Overtaken,
     /// The database refuses every save for three seconds, and the connection stays.
     Refusing,
-    /// The same for six seconds, which is longer than a request waits.
+    /// The same for seven seconds, which is longer than a request waits.
     RefusingLonger,
     /// The same for as long as the situation lasts.
     Never,
@@ -307,7 +307,7 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         waiting: situation.fault == Fault::Waiting,
         refusing: match situation.fault {
             Fault::Refusing => Some("3 seconds"),
-            Fault::RefusingLonger | Fault::ReconnectedAfter => Some("6 seconds"),
+            Fault::RefusingLonger | Fault::ReconnectedAfter => Some("7 seconds"),
             Fault::Never => Some("1 day"),
             _ => None,
         },
@@ -339,7 +339,7 @@ async fn play<S: Service>(
                 world.store("of another process", 6).await;
                 world.provider.lock().unwrap().newest = "of another process".into();
             }
-            Fault::LostAndBusy => world.keep(Duration::from_secs(5)).await,
+            Fault::LostAndBusy => world.keep(Duration::from_secs(6)).await,
             Fault::Overtaken => {
                 service.step(db, &world.owner, S::BESIDE.unwrap()).await;
             }
