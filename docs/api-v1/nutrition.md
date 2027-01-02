@@ -2108,7 +2108,9 @@ The first setup and every later change, all at once or not at all:
   (0 to 500) and `fiberGrams` (0 to 200, or `null` for 14 g in 1,000 kcal). Protein and
   carbs × 4 plus fat × 9 must be within 20% plus 50 kcal of the calories.
 
-**200** with the body of `GET /plan`. Everything is saved, or on an error nothing.
+**200** with the body of `GET /plan`. Everything is saved, or on an error nothing. There is one
+exception: a 500 whose `message` says that the change is saved, when the plan cannot be shown after
+it. Do not ask the person to enter it again.
 
 ### `GET /api/v1/nutrition/expenditure?timeZone=&from=`
 

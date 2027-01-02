@@ -230,6 +230,15 @@ async fn answers_stay_the_same() {
     ask.patch(&coached, 9, json!({"currentWeightKg":80.9}))
         .await;
 
+    // With this weight the check-in cannot be saved (see the fixture). The weight is, and
+    // the answer says so. Sent again, it is not saved twice.
+    let weight = json!({"currentWeightKg":66.6});
+    ask.patch(&holding, 1, weight.clone()).await;
+    ask.patch(&holding, 1, weight).await;
+    let saved = holding.get(Way::Web, "nutrition/profile");
+    let name = "plan-holding GET /api/nutrition/profile".into();
+    ask.answers.add(name, saved).await;
+
     // The new weight changed what is proposed.
     let request = coached.get(Way::Web, &zones.fill(path));
     let plan: Value = request.send().await.unwrap().json().await.unwrap();

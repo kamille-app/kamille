@@ -917,6 +917,79 @@
   {
     "body": {
       "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":66.6} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":66.6} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "goal": {
+        "goalType": "lose",
+        "id": "<id 3>",
+        "ratePctPerWeek": 0.5,
+        "startedOn": "<today -10>",
+        "targetWeightKg": 64.0
+      },
+      "prefill": {
+        "heightCm": 170.0,
+        "weightKg": 66.6,
+        "weightUnit": "kg"
+      },
+      "profile": {
+        "activityLevel": "active",
+        "birthYear": "<this year -35>",
+        "checkinDayOfWeek": "<weekday of today +0>",
+        "heightCm": 170.0,
+        "initialExpenditureKcal": null,
+        "minValidDayKcal": 500,
+        "sex": "female",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "<today -10>",
+        "goalId": "<id 3>",
+        "id": "<id 4>",
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "targets": {
+          "caloriesKcal": 1900,
+          "carbsG": 209.0,
+          "fatG": 66.5,
+          "fiberG": 26.6,
+          "proteinG": 114.0
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding GET /api/nutrition/profile",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
         "code": "not_found",
         "message": "Check-in not found."
       }
@@ -3011,7 +3084,10 @@
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
     },
     "headers": {
       "content-type": "application/json"
@@ -3021,7 +3097,10 @@
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
     },
     "headers": {
       "content-type": "application/json"
@@ -3031,7 +3110,10 @@
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
     },
     "headers": {
       "content-type": "application/json"
