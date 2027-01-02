@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     database::PREPARE,
     public::{account_day, contract, media::screens},
-    watching, web_watching,
+    web_watching,
 };
 use chrono::{Datelike, NaiveDate};
 use uuid::Uuid;
@@ -29,8 +29,8 @@ fn failed() -> Value {
     refused(FAILED)
 }
 /// For a read, or for a change that is one statement with nothing read after it.
-fn lost(e: sqlx::Error) -> Value {
-    match state(&e).as_deref() {
+fn lost(e: impl Into<kamille_platform::database::Error>) -> Value {
+    match e.into().state().as_deref() {
         Some(BUSY) => Repeat::Safe.tool(),
         _ => failed(),
     }
@@ -201,7 +201,7 @@ async fn stats(reader: &PgPool, user: &str, d: &Value) -> Result<Value> {
             .map_err(|e| unread(e, FAILED))?
             .year(),
     };
-    let totals = watching::year_totals(reader, user, year)
+    let totals = kamille_watching::year_totals(reader, user, year)
         .await
         .map_err(lost)?
         .response(year);

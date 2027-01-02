@@ -64,6 +64,7 @@ impl Client {
                 .merge(app_imports::routes())
                 .merge(app_books::routes())
                 .merge(app_watching::routes())
+                .merge(kamille_watching::app_routes())
                 .layer(Extension(reader.clone()))
                 .layer(Extension(Writer(Some(db("km_imports_writer").await))))
                 .layer(Extension(Catalogue::new(db("km_imports_jobs").await)))

@@ -534,7 +534,7 @@ files of the server and who takes something from them.
 | --- | --- | --- | --- |
 | Connections | 1,936 | 1,068 | 1: social |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 5,005 | 2,087 | 8: books, imports, social |
+| Watching | 4,301 | 2,886 | 8: books, imports, social |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
 | Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
 | Health | 2,370 | 2,465 | 1: social, fitness |
