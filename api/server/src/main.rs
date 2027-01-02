@@ -165,6 +165,7 @@ mod pagination {
     };
 }
 
+use kamille_api::start::Start;
 use sqlx::{
     ConnectOptions, PgPool,
     postgres::{PgConnectOptions, PgPoolOptions},
@@ -192,14 +193,6 @@ fn accept_mode(value: Result<String, env::VarError>) -> Result<(), &'static str>
     match value.as_deref() {
         Err(env::VarError::NotPresent) | Ok("public") => Ok(()),
         _ => Err("KAMILLE_API_MODE must be unset or public"),
-    }
-}
-
-fn writer_paused(value: Result<String, env::VarError>) -> Result<bool, &'static str> {
-    match value.as_deref() {
-        Err(env::VarError::NotPresent) | Ok("0") => Ok(false),
-        Ok("1") => Ok(true),
-        _ => Err("KAMILLE_API_WRITER_PAUSED must be 0 or 1"),
     }
 }
 
@@ -252,6 +245,13 @@ async fn main() -> Result<(), &'static str> {
         "This is a rehearsal build. Connected services get nothing from it, their requests go to {}",
         kamille_platform::outside::stand_in()
     );
+    let ignored = kamille_api::start::ignored();
+    if !ignored.is_empty() {
+        tracing::info!(
+            "These settings no longer have any effect and can be removed: {}. A server that can save always runs its jobs.",
+            ignored.join(", ")
+        );
+    }
     accept_mode(env::var("KAMILLE_API_MODE"))?;
     kamille_api::origin::validate()?;
     // Nothing can send mail before this. Keep it ahead of the routes and workers.
@@ -274,6 +274,7 @@ async fn main() -> Result<(), &'static str> {
                 ("default_transaction_read_only", "on"),
             ])
             .disable_statement_logging();
+    let start = kamille_api::start::decide()?;
     if !database::first_login("reader", &options, async |db| database::ready(db).await)
         .await
         .ok_or("database unavailable")?
@@ -285,16 +286,16 @@ async fn main() -> Result<(), &'static str> {
         .acquire_timeout(Duration::from_secs(2))
         .connect_lazy_with(options);
     let identity = kamille_api::identity::public_identity().await?;
-    let writer = if writer_paused(env::var("KAMILLE_API_WRITER_PAUSED"))? {
-        None
-    } else {
-        match env::var("KAMILLE_API_WRITE_DATABASE_URL") {
-            Ok(url) => {
-                let connections = writer_connections(env::var("KAMILLE_API_WRITER_CONNECTIONS"))?;
-                Some(writer_pool(&url, connections).await?)
-            }
-            Err(env::VarError::NotPresent) => None,
-            _ => return Err("invalid writer URL"),
+    let writer = match start {
+        Start::ReadOnly => {
+            tracing::warn!("KAMILLE_API_WRITER_PAUSED is 1, so nothing is saved and no job runs");
+            None
+        }
+        Start::Full { .. } => {
+            let url =
+                env::var("KAMILLE_API_WRITE_DATABASE_URL").map_err(|_| "invalid writer URL")?;
+            let connections = writer_connections(env::var("KAMILLE_API_WRITER_CONNECTIONS"))?;
+            Some(writer_pool(&url, connections).await?)
         }
     };
     if let Some(writer) = &writer {
@@ -306,21 +307,27 @@ async fn main() -> Result<(), &'static str> {
     let listener = TcpListener::bind((host.as_str(), port))
         .await
         .map_err(|_| "cannot bind PORT")?;
-    let jobs = kamille_api::jobs::start(
-        writer
-            .clone()
-            .map(|w| expenditure::plan_reads::WorkerPlans(pool.clone(), w)),
-        kamille_platform::files::FileStore,
-    )
-    .await?;
-    let push = kamille_api::jobs::push::start(writer.is_some()).await?;
-    let pictures =
-        kamille_api::jobs::start_pictures(jobs.is_some(), public::food_picture_work).await?;
-    if let Some(jobs) = &jobs {
-        public::register_workers(jobs, pictures.as_ref(), push.as_ref());
+    let (mut jobs, mut push, mut pictures) = (None, None, None);
+    if let (
+        Start::Full {
+            push: send,
+            pictures: look,
+        },
+        Some(writer),
+    ) = (start, &writer)
+    {
+        let push_login = kamille_api::jobs::push::connect().await?;
+        let plans = expenditure::plan_reads::WorkerPlans(pool.clone(), writer.clone());
+        let store = kamille_platform::files::FileStore;
+        jobs = Some(kamille_api::jobs::start(plans, store).await?);
+        push = Some(kamille_api::jobs::push::start(push_login, send).await?);
+        if look {
+            pictures = Some(kamille_api::jobs::start_pictures(public::food_picture_work).await?);
+        }
     }
-    telemetry::start();
     let router = if let Some(runtime) = &jobs {
+        public::register_workers(runtime, pictures.as_ref(), push.as_ref());
+        telemetry::start();
         router.layer(axum::Extension(runtime.catalogue()))
     } else {
         router

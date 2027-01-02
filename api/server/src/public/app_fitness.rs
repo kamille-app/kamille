@@ -91,9 +91,9 @@ fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
 }
 
-/// The reads of health that can answer 204 where the workers do not run. The days and
-/// the statistics look for `NativeFitness`. The two for check-ins do not: `body_checks.rs`
-/// reads `KAMILLE_RUST_JOBS` itself.
+/// The reads of health that can answer 204 on a server that cannot save. The days and the
+/// statistics look for `NativeFitness`. The two for check-ins do not: `body_checks.rs` looks
+/// for the writer itself.
 fn completes(path: &str) -> bool {
     matches!(
         path,
@@ -114,10 +114,7 @@ async fn complete_read(
     if !completes(route.as_str()) {
         return next.run(req).await;
     }
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        if writer.0.is_none() {
-            return unavailable();
-        }
+    if writer.0.is_some() {
         req.extensions_mut()
             .insert(crate::exercise_reads::NativeFitness);
         return next.run(req).await;

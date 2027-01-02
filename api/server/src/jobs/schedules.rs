@@ -4,38 +4,26 @@ use bullmq::{
     options::RedisConnectionOptions,
     types::{BackoffStrategy, RemoveOnFinish},
 };
-pub use kamille_platform::settings::{pictures_disabled, standalone};
+pub use kamille_platform::settings::pictures_disabled;
 use serde::Deserialize;
 
-pub const MAINTENANCE: &str = "kamille-maintenance";
-// A complete downtime cutover can retain BullMQ keys, job ids and
-// scheduler occurrences, provided the old consumer has already drained.
-pub fn primary() -> &'static str {
-    if standalone() { "kamille" } else { MAINTENANCE }
-}
+/// The queue of every job that has none of its own.
+pub const PRIMARY: &str = "kamille";
+/// Older versions had their jobs here unless `KAMILLE_STANDALONE` was 1. Nothing reads it now.
+const OLD: &str = "kamille-maintenance";
 
-async fn require_idle(conn: &RedisConnectionOptions, name: &str) -> bullmq::Result<()> {
+/// Whether this queue has neither a job nor a schedule.
+async fn idle(conn: &RedisConnectionOptions, name: &str) -> bullmq::Result<bool> {
     let q = connect(name, conn).await?;
     let c = q.get_job_counts().await?;
     let empty = c.waiting + c.active + c.delayed + c.prioritized + c.waiting_children + c.paused
         == 0
         && q.get_job_schedulers(0, 0, true).await?.is_empty();
     q.close().await;
-    if !empty {
-        return Err(bullmq::Error::InvalidConfig(
-            "unattended queue has pending work".into(),
-        ));
-    }
-    Ok(())
+    Ok(empty)
 }
 
-pub const QUEUES: [&str; 5] = [
-    "kamille",
-    "kamille-pictures",
-    "kamille-push",
-    "kamille-media",
-    MAINTENANCE,
-];
+pub const QUEUES: [&str; 4] = [PRIMARY, "kamille-pictures", "kamille-push", "kamille-media"];
 #[derive(Deserialize)]
 struct Definition {
     name: String,
@@ -74,42 +62,39 @@ pub async fn connect(name: &str, conn: &RedisConnectionOptions) -> bullmq::Resul
     Queue::with_options(name, QueueOptions::new().connection(conn.clone())).await
 }
 
-/// Existing scheduled occurrences belong to the current consumer until an
-/// explicit handoff. Never move a scheduler between queues during API startup.
-pub async fn install(conn: &RedisConnectionOptions, media: bool) -> bullmq::Result<()> {
-    let jobs = definitions();
-    let solo = standalone();
-    if solo {
-        require_idle(conn, MAINTENANCE).await?;
-        if std::env::var("KAMILLE_RUST_PUSH").as_deref() == Ok("0") {
-            require_idle(conn, "kamille-push").await?;
-        }
+/// Add the schedules that are missing. One that is there keeps its next occurrence. Before
+/// that, no queue may hold work that nobody would do.
+pub async fn install(conn: &RedisConnectionOptions, media: bool) -> Result<(), &'static str> {
+    let unknown = |_| "could not check the queues in Redis";
+    if !idle(conn, OLD).await.map_err(unknown)? {
+        return Err(
+            "the queue kamille-maintenance of an older version still has jobs or schedules. See docs/rust-jobs.md#the-old-queue",
+        );
     }
+    if std::env::var("KAMILLE_RUST_PUSH").as_deref() != Ok("1")
+        && !idle(conn, "kamille-push").await.map_err(unknown)?
+    {
+        return Err(
+            "the queue kamille-push still has messages, but push is off. See docs/rust-jobs.md#turning-push-off",
+        );
+    }
+    add(conn, media).await.map_err(|error| match error {
+        bullmq::Error::InvalidConfig(_) => "a schedule in Redis differs from this version",
+        _ => "could not add the schedules in Redis",
+    })
+}
+
+async fn add(conn: &RedisConnectionOptions, media: bool) -> bullmq::Result<()> {
+    let jobs = definitions();
     // A BullMQ scheduler advances when a worker takes its occurrence. Leave
     // any prior occurrence intact for re-enable and never install one when off.
-    for name in scheduled_queues(solo, media, !pictures_disabled()) {
+    for name in scheduled_queues(media, !pictures_disabled()) {
         let q = connect(name, conn).await?;
-        if name == primary() {
+        if name == PRIMARY {
             q.set_global_concurrency(1).await?;
         }
-        for def in jobs {
+        for def in jobs.iter().filter(|def| def.queue == name) {
             let Some(s) = &def.schedule else { continue };
-            if !solo && native(&def.name) && name == def.queue {
-                if q.get_job_scheduler(&s.id).await?.is_some() {
-                    return Err(bullmq::Error::InvalidConfig(
-                        "retire legacy maintenance schedules first".into(),
-                    ));
-                }
-                continue;
-            }
-            let target = if native(&def.name) {
-                primary()
-            } else {
-                &def.queue
-            };
-            if name != target {
-                continue;
-            }
             if let Some(old) = q.get_job_scheduler(&s.id).await? {
                 let opts = old.opts.unwrap_or_default();
                 if old.name != def.name
@@ -156,9 +141,8 @@ pub async fn install(conn: &RedisConnectionOptions, media: bool) -> bullmq::Resu
     Ok(())
 }
 
-fn scheduled_queues(solo: bool, media: bool, pictures: bool) -> impl Iterator<Item = &'static str> {
+fn scheduled_queues(media: bool, pictures: bool) -> impl Iterator<Item = &'static str> {
     QUEUES.into_iter().filter(move |name| match *name {
-        MAINTENANCE => !solo,
         "kamille-push" => false,
         "kamille-media" => media,
         "kamille-pictures" => pictures,
@@ -180,11 +164,8 @@ fn picture_opt_out_only_skips_the_dedicated_queue() {
         if media {
             expected.push("kamille-media");
         }
-        assert_eq!(
-            scheduled_queues(true, media, false).collect::<Vec<_>>(),
-            expected
-        );
-        assert!(scheduled_queues(true, media, true).any(|name| name == "kamille-pictures"));
+        assert_eq!(scheduled_queues(media, false).collect::<Vec<_>>(), expected);
+        assert!(scheduled_queues(media, true).any(|name| name == "kamille-pictures"));
     }
 }
 
@@ -274,8 +255,7 @@ fn every_job_queue_and_schedule_is_listed() {
             "kamille",
             "kamille-pictures",
             "kamille-push",
-            "kamille-media",
-            "kamille-maintenance"
+            "kamille-media"
         ]
     );
     let ids: std::collections::BTreeSet<_> = jobs

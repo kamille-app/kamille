@@ -1162,7 +1162,6 @@ async fn every_job_has_a_consumer() {
     let real =
         crate::identity::summary_email("a@example.invalid", "", String::new(), String::new());
     assert_eq!(real.await, Delivery::NotSent);
-    assert!(schedules::standalone());
     only_here("/2", "/km_consumers");
     // The socket of the disposable cluster. No other server has this directory.
     assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
@@ -1183,13 +1182,14 @@ async fn every_job_has_a_consumer() {
         .unwrap();
 
     let runtimes = [
-        start(Some(NoPlans), NoFiles).await.unwrap(),
-        push::start(true).await.unwrap(),
-        start_pictures(true, |_| async { Ok(json!({"pictures":"fixture"})) })
+        start(NoPlans, NoFiles).await.unwrap(),
+        push::start(push::connect().await.unwrap(), true)
             .await
             .unwrap(),
-    ]
-    .map(|runtime| runtime.expect("a worker is off"));
+        start_pictures(|_| async { Ok(json!({"pictures":"fixture"})) })
+            .await
+            .unwrap(),
+    ];
     let mut rehearsal = Rehearsal {
         queues,
         owner,

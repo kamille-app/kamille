@@ -265,7 +265,7 @@ pub(crate) async fn list(
         encode_cursor(LIST, &last.position, &last.id.to_string())
     });
     rows.truncate(limit);
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
+    if writer.0.is_some() {
         let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
         return Ok(Json(json!({"items":items,"nextCursor":next})).into_response());
     }
@@ -290,9 +290,7 @@ pub(crate) async fn detail(
         .map_err(ApiError::mobile)?;
     Ok(match rows.first() {
         None => not_found(MISSING),
-        Some(entry)
-            if entry.needs_bun && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") =>
-        {
+        Some(entry) if entry.needs_bun && writer.0.is_some() => {
             let items = mobile_items(&pool, &writer, &user.id, &rows).await?;
             Json(items.into_iter().next().ok_or(ApiError::Mobile)?).into_response()
         }

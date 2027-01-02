@@ -207,7 +207,6 @@ fn redis() -> String {
 /// Install the schedules so that none runs before tomorrow: only what the test
 /// asks for may change a row.
 async fn postpone() {
-    assert!(schedules::standalone());
     let conn = RedisConnectionOptions::new().url(redis());
     schedules::install(&conn, false).await.unwrap();
     let tomorrow = chrono::Utc::now() + chrono::Days::new(1);
@@ -348,7 +347,7 @@ impl Site {
         postpone().await;
         command
             .env("REDIS_URL", redis())
-            .env("KAMILLE_RUST_PUSH", "0")
+            .env("KAMILLE_RUST_PICTURES", "1")
             .env(
                 "KAMILLE_JOBS_DATABASE_URL",
                 database("jobs", "JOBS_PARITY_DB_PASSWORD"),
@@ -357,19 +356,6 @@ impl Site {
                 "KAMILLE_PUSH_DATABASE_URL",
                 database("push", "PUSH_PARITY_DB_PASSWORD"),
             );
-        for flag in [
-            "STANDALONE",
-            "RUST_JOBS",
-            "RUST_PICTURES",
-            "RUST_BOOK_IMPORTS",
-            "RUST_LETTERBOXD",
-            "RUST_TODOIST",
-            "RUST_HARDCOVER",
-            "RUST_HEVY_EXPORT",
-            "RUST_GITHUB_SYNC",
-        ] {
-            command.env(format!("KAMILLE_{flag}"), "1");
-        }
         let mut site = Self {
             base: format!("http://127.0.0.1:{port}"),
             client: reqwest::Client::builder()

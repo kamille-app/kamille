@@ -123,7 +123,7 @@ is missing, the API stops with a message that names it.
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `EMAIL_DELIVERY` | `.env` | No | Compose: `off`. Without: none. With background jobs the API then stops with `set explicit worker EMAIL_DELIVERY mode`, otherwise email is off | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY` |
+| `EMAIL_DELIVERY` | `.env` | No | Compose: `off`. Without: none, and the API stops with `set explicit worker EMAIL_DELIVERY mode` | `off`, `allowlist` or `live`. Another value stops the API with `invalid EMAIL_DELIVERY` |
 | `EMAIL_FROM` | `.env.integrations` | For email | None | Sender, for example `Kamille <mail@kamille.example.org>` |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN` | `.env.integrations` | For email | None | Your Cloudflare account. With wrong values nothing arrives |
 | `EMAIL_ALLOWLIST` | `.env.integrations` | No | Empty | Addresses and domains that may get email in the `allowlist` mode, separated by commas. Empty means nobody |
@@ -137,7 +137,7 @@ This needs an app of your own and its Apple keys. See
 
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
-| `KAMILLE_RUST_PUSH` | `.env` | No | Compose: `0`. Without: none. With `KAMILLE_STANDALONE=1` the API then stops with `incomplete standalone worker configuration`, otherwise push is off | `1` sends push messages. Then the four values below must be right, or the API stops with `invalid push credentials`. With `0` they must not be set, or it stops too |
+| `KAMILLE_RUST_PUSH` | `.env` | No | Compose: `0`. Without: `0` | `1` sends push messages. Then the four values below must be right, or the API stops with `invalid push credentials`. With `0`, or without this setting, they must not be set, or it stops too |
 | `APNS_TEAM_ID`, `APNS_BUNDLE_ID`, `APNS_KEY_ID`, `APNS_KEY` | `.env.integrations` | For push | None | Your Apple team, app, key ID and private key. Write the key on one line with `\n` for each line break |
 | `APNS_SANDBOX_KEY_ID`, `APNS_SANDBOX_KEY` | `.env.integrations` | No | The key above | A separate key for Apple's sandbox. Set both or neither |
 
@@ -169,7 +169,7 @@ connects.
 | `TMDB_API_KEY` | `.env.integrations` | No | None | Older key, used for everything if the token is missing |
 | `HARDCOVER_CATALOG_TOKEN` | `.env.integrations` | No | None | [Book search](integrations.md#shared-book-search) for people without a Hardcover connection |
 | `USDA_FDC_API_KEY` | `.env.integrations` | No | `DEMO_KEY` | [Food search](integrations.md#food-data) at USDA. The default has low limits. If USDA refuses the key, only the other sources answer |
-| `KAMILLE_RUST_PICTURES` | `.env` | No | Compose: `0`. Without: none. With `KAMILLE_STANDALONE=1` the API then stops with the message on the right, otherwise this is off | `1` looks up [product pictures](rust-jobs.md#pictures-and-catalogue-maintenance). Another value stops the API with `set KAMILLE_RUST_PICTURES to 0 or 1` |
+| `KAMILLE_RUST_PICTURES` | `.env` | No | Compose: `0`. Without: `0` | `1` looks up [product pictures](rust-jobs.md#pictures-and-catalogue-maintenance). Another value stops the API with `set KAMILLE_RUST_PICTURES to 0 or 1` |
 
 ## Catalogue worker
 
@@ -184,10 +184,38 @@ connects.
 | `MAX_UPLOAD_MB` | `.env.integrations` | No | `10` | Largest picture for profiles and other general uploads. It can only lower the limit. An invalid value means 10 |
 | `IMG_MAX_DECODE_PIXELS` | `.env.integrations` | No | `40000000` | Largest picture in pixels. An invalid value means the default. Use it to lower the limit, because another fixed limit on the decoded size stays in place |
 | `KAMILLE_API_WRITER_CONNECTIONS` | `.env.integrations` | No | `5` | Database connections for changes, from 1 to 100. Another value stops the API |
-| `KAMILLE_API_WRITER_PAUSED` | `.env.integrations` | No | `0` | `1` starts an API that cannot save anything. Background jobs must be off for that, so it does not work with Compose. The connector for AI assistants does not work on such a server either: it answers 503 to every call. A value other than `0` or `1` stops the API |
+| `KAMILLE_API_WRITER_PAUSED` | `.env.integrations` | No | `0` | `1` starts an API that [saves nothing](#a-server-that-saves-nothing), whatever else is set. A value other than `0` or `1` stops the API |
 | `DATABASE_PREPARED_STATEMENTS` | `.env.integrations` | No | On | `off`, `0`, `false` or `no` for a connection pooler that cannot keep prepared statements. Anything else leaves them on. Only reading and saving data in the API follows this today, not yet the background jobs and sign-in. So a database behind such a pooler is not supported yet |
 | `TZ` | `.env.integrations` | No | UTC | Time zone for people whose own zone Kamille does not know, for example `Europe/Berlin`. Use a name from the time zone database |
 | `NODE_ENV` | `.env.integrations` | No | None | `production` only turns `PROBLEM_ALERTS_EMAIL` on by default |
+
+### A server that saves nothing
+
+`KAMILLE_API_WRITER_PAUSED=1` is for a time when nothing may change, such as
+before a move. It works with Compose too. Nothing else has to change for it.
+
+- People stay signed in, can sign in, and can read. Every change is refused
+  with status 503. That includes deleting an account.
+- No background job runs: no sync, no email or push message, no clean-up. They
+  go on when the server can save again.
+- Some pages need to save something before they can show it. They answer 503
+  too, for example a weekly check-in that is due, or a list that needs
+  pictures of people. AI assistants get 503 for every call.
+- `GET /readyz` answers 200. It only checks the databases then.
+- **Sign-in has a database login of its own.** Someone can still change their
+  password, end a session or, if registration is open, create an account.
+- **It can still ask other services**, for what someone looks up and for
+  sign-in. It sends nothing else.
+
+| Service | When |
+| --- | --- |
+| USDA FoodData Central, Open Food Facts | Someone searches for a food or opens one that is not saved here |
+| Open-Meteo | Someone searches for a place for the weather |
+| Cloudflare | An email for sign-in, such as a code, if `EMAIL_DELIVERY` is not `off` |
+
+The log says at the start that nothing is saved. Without this setting, an API
+that has no login for changes stops instead, so a forgotten setting cannot
+make such a server.
 
 ## Labels for monitoring
 
@@ -216,15 +244,14 @@ slow in turn, background jobs included, it can take about two minutes.
 | Variable | Where | Required | Default | What it does, and what a wrong value does |
 | --- | --- | --- | --- | --- |
 | `DATABASE_URL`, `KAMILLE_AUTH_DATABASE_URL` | Fixed | Yes | None | Database logins for reading and for accounts. A login with more or fewer rights than expected stops the API |
-| `KAMILLE_API_WRITE_DATABASE_URL` | Fixed | For saving and jobs | None | Database login for changes. Without it people can sign in but save nothing |
-| `KAMILLE_JOBS_DATABASE_URL`, `KAMILLE_PUSH_DATABASE_URL` | Fixed | For jobs | None | Database logins of the workers |
-| `REDIS_URL` | Fixed | For jobs | None | Queues. Must start with `redis://` or `rediss://` |
+| `KAMILLE_API_WRITE_DATABASE_URL` | Fixed | Yes | None | Database login for changes. Without it the API stops, unless `KAMILLE_API_WRITER_PAUSED=1` says that it must not save |
+| `KAMILLE_JOBS_DATABASE_URL`, `KAMILLE_PUSH_DATABASE_URL` | Fixed | Yes | None | Database logins of the background jobs. The second one is needed without push too |
+| `REDIS_URL` | Fixed | Yes | None | Queues. Must start with `redis://` or `rediss://` |
 | `KAMILLE_API_BIND` | Fixed | No | `127.0.0.1`, and `::` in the image | Address to listen on. A wrong one stops the API with `cannot bind PORT` |
 | `PORT` | Fixed | No | `8080` | Port to listen on. Not a number: `invalid PORT` |
 | `KAMILLE_API_MODE` | Fixed | No | None | Left over from older versions. Only `public` is accepted |
-| `KAMILLE_RUST_JOBS`, `KAMILLE_STANDALONE` | Fixed | For jobs | Off | `1` runs the background jobs and the schedule. `KAMILLE_STANDALONE=1` needs all switches in the next row as well, or the API stops with `incomplete standalone worker configuration` |
-| `KAMILLE_RUST_BOOK_IMPORTS`, `KAMILLE_RUST_LETTERBOXD`, `KAMILLE_RUST_TODOIST`, `KAMILLE_RUST_HARDCOVER`, `KAMILLE_RUST_HEVY_EXPORT`, `KAMILLE_RUST_GITHUB_SYNC` | Fixed | For jobs | Off | `1` runs these jobs |
-| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` | Fixed | For files and jobs | None | [File storage](#other-file-storage). With jobs on, the API stops without it. Uploads fail with wrong values |
+| `KAMILLE_STANDALONE`, `KAMILLE_RUST_JOBS`, `KAMILLE_RUST_BOOK_IMPORTS`, `KAMILLE_RUST_LETTERBOXD`, `KAMILLE_RUST_TODOIST`, `KAMILLE_RUST_HARDCOVER`, `KAMILLE_RUST_HEVY_EXPORT`, `KAMILLE_RUST_GITHUB_SYNC` | `.env.integrations` | No | None | Left over from older versions, where they turned on background jobs. They have no effect, and the log names those that are set. See [updating](self-hosting.md#updating-to-jobs-that-always-run) before you remove them |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` | Fixed | Yes | None | [File storage](#other-file-storage). The API stops without it. Uploads fail with wrong values |
 | `KAMILLE_STORAGE_PROXY` | Fixed | No | Off | `1` serves files through the web container. It works only with the storage in `compose.yaml` |
 | `S3_PUBLIC_BASE_URL` | `.env.integrations` | No | None | Public address of the bucket, for book covers and shared pictures. A wrong address shows broken pictures. Leave it unset with Compose, whose bucket is private |
 

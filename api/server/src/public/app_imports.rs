@@ -17,7 +17,7 @@ use axum::{
     routing::{MethodFilter, MethodRouter, get, on},
 };
 use chrono::{DateTime, SecondsFormat, Utc};
-use kamille_platform::{catalogue, files, settings};
+use kamille_platform::{files, settings};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -78,7 +78,7 @@ fn change<const BOOKS: bool, const KEY: bool, const BODY: bool>(
               Extension(user): Extension<User>,
               Path(params): Path<HashMap<String, String>>,
               input: AppInput<KEY, BODY>| async move {
-            let Some(writer) = writer.filter(|_| catalogue::enabled(BOOKS)) else {
+            let Some(writer) = writer else {
                 return unavailable();
             };
             run(&reader, &writer, &user.id, BOOKS, action, &params, input)

@@ -159,16 +159,8 @@ services:
       S3_ACCESS_KEY_ID: kamilleapp
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
       KAMILLE_STORAGE_PROXY: "1"
-      KAMILLE_STANDALONE: "1"
-      KAMILLE_RUST_JOBS: "1"
       KAMILLE_RUST_PICTURES: "${KAMILLE_RUST_PICTURES:-0}"
       KAMILLE_RUST_PUSH: "${KAMILLE_RUST_PUSH:-0}"
-      KAMILLE_RUST_BOOK_IMPORTS: "1"
-      KAMILLE_RUST_LETTERBOXD: "1"
-      KAMILLE_RUST_TODOIST: "1"
-      KAMILLE_RUST_HARDCOVER: "1"
-      KAMILLE_RUST_HEVY_EXPORT: "1"
-      KAMILLE_RUST_GITHUB_SYNC: "1"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/readyz"]
       interval: 5s

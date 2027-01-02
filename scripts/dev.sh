@@ -370,8 +370,6 @@ api_port=$(free_port)
   export REDIS_URL=redis://:$redis_password@127.0.0.1:$redis_port
   export BETTER_AUTH_SECRET=$signing_secret INTEGRATIONS_KMS_KEY=$encryption_key
   export EMAIL_DELIVERY=off KAMILLE_RUST_PUSH=0 KAMILLE_RUST_PICTURES=0
-  export KAMILLE_STANDALONE=1 KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1
-  export KAMILLE_RUST_TODOIST=1 KAMILLE_RUST_HARDCOVER=1 KAMILLE_RUST_HEVY_EXPORT=1 KAMILLE_RUST_GITHUB_SYNC=1
   # The workers need a file storage. Nothing listens here, so uploads fail.
   export S3_ENDPOINT=http://127.0.0.1:1 S3_REGION=local S3_BUCKET=local S3_ACCESS_KEY_ID=none S3_SECRET_ACCESS_KEY=none
   # No proxy listens here, so requests to other machines fail at once.
