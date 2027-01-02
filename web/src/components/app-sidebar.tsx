@@ -5,6 +5,7 @@ import {
   Home,
   Plug,
   Settings,
+  ShieldCheck,
   Activity,
   Dumbbell,
   HeartPulse,
@@ -174,7 +175,10 @@ export function SidebarCollapseButton() {
   );
 }
 
-interface AppSidebarProps extends ComponentProps<typeof Sidebar> {}
+interface AppSidebarProps extends ComponentProps<typeof Sidebar> {
+  /** Adds an Admin link at the end. Only for administrators. */
+  adminUrl?: string;
+}
 
 type DashboardLoaderUser = {
   id: string;
@@ -184,7 +188,7 @@ type DashboardLoaderUser = {
   accountType?: string | null;
 };
 
-export function AppSidebar({ className, ...props }: AppSidebarProps) {
+export function AppSidebar({ adminUrl, className, ...props }: AppSidebarProps) {
   const router = useRouterState();
   const currentPath = router.location.pathname;
   const { user: authUser } = useAuth();
@@ -196,6 +200,20 @@ export function AppSidebar({ className, ...props }: AppSidebarProps) {
   const user = authUser ?? sessionUser ?? null;
   const { isMobile, setOpenMobile, displayState } = useSidebar();
   const showWordmark = isMobile || displayState !== "collapsed";
+
+  const sections = adminUrl
+    ? navSections.map((section) =>
+        section.label === "Account"
+          ? {
+              ...section,
+              items: [
+                ...section.items,
+                { title: "Admin", url: adminUrl, icon: ShieldCheck },
+              ],
+            }
+          : section
+      )
+    : navSections;
 
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -232,7 +250,7 @@ export function AppSidebar({ className, ...props }: AppSidebarProps) {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {navSections.map((section, index) => (
+        {sections.map((section, index) => (
           <SidebarGroup
             className={cn("py-1", index === 0 && "pt-2")}
             key={section.label ?? "main"}

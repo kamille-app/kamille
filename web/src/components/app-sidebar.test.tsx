@@ -106,6 +106,17 @@ describe("AppSidebar logo", () => {
     expect(screen.queryByRole("link", { name: "Admin" })).toBeNull();
   });
 
+  it("ends with Admin when it gets the address of the admin pages", () => {
+    render(
+      <SidebarProvider defaultOpen>
+        <AppSidebar adminUrl="/preview/admin" collapsible="icon" />
+      </SidebarProvider>
+    );
+    const admin = screen.getByRole("link", { name: "Admin" });
+    expect(admin).toHaveAttribute("href", "/preview/admin");
+    expect(screen.getAllByRole("link").at(-1)).toBe(admin);
+  });
+
   it("links Health and keeps it active on My foods", () => {
     renderSidebar(true);
     expect(
