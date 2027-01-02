@@ -265,7 +265,7 @@ pub(in crate::public) async fn find(
     if answers.iter().all(Option::is_some) {
         return Ok(merge(local, answers, false));
     }
-    if photos::limit("food_search", &user.id, 30, 60).is_err() {
+    if limits::limit("food_search", &user.id, 30, 60).is_err() {
         return Ok(merge(local, answers, !had));
     }
     let [usda, off] = &mut answers;
@@ -322,8 +322,8 @@ pub(in crate::public) async fn lookup(
     source: &str,
     key: &str,
 ) -> Result<Value, Response> {
-    photos::limit("lookup_short", user, 30, 600)?;
-    photos::limit("lookup_daily", user, 200, 86400)?;
+    limits::limit("lookup_short", user, 30, 600)?;
+    limits::limit("lookup_daily", user, 200, 86400)?;
     let verified = match source {
         "usda" if (1..=12).contains(&key.len()) && key.bytes().all(|b| b.is_ascii_digit()) => {
             usda_by_code(key).await
@@ -345,7 +345,7 @@ pub(in crate::public) async fn scan_provider(
     user: &str,
     code: &str,
 ) -> Result<Uuid, Response> {
-    photos::limit("food_search", user, 30, 60)?;
+    limits::limit("food_search", user, 30, 60)?;
     let off = off_by_code(code).await;
     let verified = match off {
         Some(Some(f)) => f,

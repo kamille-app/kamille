@@ -42,7 +42,7 @@ async fn list(
         _ => return Err(invalid(false, "scope", "Expected mine or friends")),
     };
     let q = param(&params, "q").unwrap_or_default().replace('\0', "");
-    let recipes = direct::list(&pool, &user.id, friends, super::day::names::cut(&q, 100))
+    let recipes = direct::list(&pool, &user.id, friends, food_names::cut(&q, 100))
         .await
         .map_err(IntoResponse::into_response)?;
     Ok(Json(json!({"recipes":recipes})).into_response())

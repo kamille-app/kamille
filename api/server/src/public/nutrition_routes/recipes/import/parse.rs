@@ -1,7 +1,7 @@
 //! Read structured recipe metadata without executing page scripts or loading
 //! linked data. Values returned to the form are plain, bounded strings.
 use super::{Error, Url, html};
-use crate::public::nutrition_routes::day::names::cut;
+use crate::public::nutrition_routes::food_names::cut;
 use kamille_platform::fetch;
 use regex::Regex;
 use scraper::{ElementRef, Selector};

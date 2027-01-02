@@ -3,8 +3,9 @@
 use super::*;
 use crate::{
     database::PREPARE,
-    nutrition_day::{nutrients, time, web_day},
-    public::nutrition_routes::day,
+    nutrition_day::{time, web_day},
+    nutrition_macros::nutrients,
+    public::nutrition_routes::{day, food_pictures},
 };
 use chrono::NaiveDate;
 use kamille_platform::{files, preferences};
@@ -46,7 +47,9 @@ async fn entries(
     user: &str,
     items: &[Value],
 ) -> Result<Vec<Value>, Response> {
-    let views = day::pictures(reader, user, items).await.map_err(lost)?;
+    let views = food_pictures::pictures(reader, user, items)
+        .await
+        .map_err(lost)?;
     let mut cache = HashMap::new();
     let mut out = Vec::with_capacity(items.len());
     for e in items {

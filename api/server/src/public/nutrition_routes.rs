@@ -4,6 +4,9 @@ mod custom_foods;
 pub(super) mod day;
 pub(super) mod entries;
 mod fluids;
+pub(super) mod food_names;
+pub(super) mod food_pictures;
+pub(super) mod limits;
 pub(super) mod photos;
 pub(super) mod plan;
 pub(super) mod providers;
@@ -116,6 +119,9 @@ fn optional_text<'a>(fields: &'a Fields, name: &str, max: usize) -> Option<&'a s
     (text.encode_utf16().count() <= max).then_some(text)
 }
 
+fn issue(status: StatusCode, code: &str, message: &str) -> Response {
+    (status, Json(json!({"code":code,"error":message}))).into_response()
+}
 fn taken() -> Response {
     ApiError::Web(StatusCode::CONFLICT, "That id is already in use.").into_response()
 }

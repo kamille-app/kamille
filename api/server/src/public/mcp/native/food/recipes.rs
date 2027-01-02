@@ -403,7 +403,7 @@ impl Food<'_> {
             } else {
                 let mut r = if name == "save_recipe_from_link" {
                     let site = site(d["url"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
-                    routes::photos::limit(
+                    routes::limits::limit(
                         "recipe_link_site",
                         &format!("{}:{site}", self.user),
                         5,

@@ -48,7 +48,7 @@ fn term(raw: &str, unit: bool) -> String {
         selected.push(w);
     }
     let s = selected.join(" ");
-    day::names::cut(
+    food_names::cut(
         if s.encode_utf16().count() < 2 {
             plain.trim()
         } else {

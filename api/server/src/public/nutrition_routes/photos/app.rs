@@ -114,7 +114,7 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
         _ => {
             let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('foodName',food_name,'brand',brand) FROM nutrition_log_entries WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL")
               .bind(&user.id).bind(id).persistent(*PREPARE).fetch_optional(&reader).await.map_err(db)?.ok_or_else(||miss(kind))?;
-            Target::Food(day::names::view(&row).key)
+            Target::Food(food_names::view(&row).key)
         }
     };
     let food = if let Target::Food(k) = &target {

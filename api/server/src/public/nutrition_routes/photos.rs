@@ -5,14 +5,10 @@ use super::*;
 use crate::{database::PREPARE, pagination::param, recipe_reads::direct};
 use axum::extract::Query;
 use chrono::{DateTime, SecondsFormat, Utc};
+use food_pictures::{db, ensure, require_product_pictures};
 use kamille_platform::{files, pictures, uploads};
-use sqlx::{PgConnection, Postgres};
-use std::{
-    collections::HashMap,
-    env,
-    sync::{LazyLock, Mutex},
-    time::Instant,
-};
+use sqlx::PgConnection;
+use std::env;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
@@ -24,45 +20,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/nutrition/food-pictures/own", post(attach))
         .route("/api/recipes/{id}/photo-upload", post(reserve))
         .route("/api/recipes/{id}/photo", post(attach).delete(remove))
-}
-type Tx = sqlx::Transaction<'static, Postgres>;
-
-static LIMITS: LazyLock<Mutex<HashMap<String, (usize, Instant)>>> = LazyLock::new(Default::default);
-pub(in crate::public) fn limit(
-    tag: &str,
-    user: &str,
-    max: usize,
-    period: u64,
-) -> Result<(), Response> {
-    let mut window = LIMITS.lock().map_err(|_| unavailable())?;
-    let now = Instant::now();
-    if window.len() > 8192 {
-        window.retain(|_, (_, end)| *end > now);
-    }
-    if window.len() > 8192 {
-        return Err(unavailable());
-    }
-    let end = now + std::time::Duration::from_secs(period);
-    let row = window.entry(format!("{tag}:{user}")).or_insert((0, end));
-    if row.1 <= now {
-        *row = (0, end)
-    }
-    if row.0 >= max {
-        let wait = (row.1 - now).as_secs() + 1;
-        return Err((StatusCode::TOO_MANY_REQUESTS,[("retry-after",wait.to_string())],Json(json!({"error":format!("Too many requests. Try again in {wait} seconds."),"code":"rate_limited"}))).into_response());
-    }
-    row.0 += 1;
-    Ok(())
-}
-
-fn db(e: sqlx::Error) -> Response {
-    if e.as_database_error().and_then(|d| d.code()).as_deref() == Some("K0004") {
-        return missing("Food not found");
-    }
-    safe(ApiError::database(e, "Failed to save photo"))
-}
-fn issue(status: StatusCode, code: &str, message: &str) -> Response {
-    (status, Json(json!({"code":code,"error":message}))).into_response()
 }
 fn upload_missing() -> Response {
     issue(
@@ -222,7 +179,7 @@ impl Target {
                 Ok(Json(json!({"recipe":recipe})).into_response())
             }
             Self::Food(key) => {
-                let picture = day::views(pool, user, &[key])
+                let picture = food_pictures::views(pool, user, &[key])
                     .await
                     .map_err(db)?
                     .remove(key)
@@ -232,64 +189,6 @@ impl Target {
             _ => Err(failed()),
         }
     }
-}
-
-pub(super) async fn ensure(
-    reader: &PgPool,
-    tx: &mut Tx,
-    user: &str,
-    key: &str,
-    code: Option<&str>,
-) -> Result<Option<Uuid>, Response> {
-    let existing = day::views(reader, user, &[key]).await.map_err(db)?;
-    let mut entry = None;
-    let mut name = None;
-    let mut looking = false;
-    if !existing.contains_key(key) {
-        let rows=sqlx::query_as::<_,(Uuid,String,Option<String>,Option<String>)>(
-            "SELECT id,food_name,brand,food_key FROM nutrition_log_entries WHERE user_id=$1 AND deleted_at IS NULL
-            AND (food_key=$2 OR food_key IS NULL) ORDER BY created_at DESC,id DESC LIMIT 500")
-            .bind(user).bind(key).persistent(*PREPARE).fetch_all(reader).await.map_err(db)?;
-        for (id, title, brand, stored) in rows {
-            let n = day::names::view(&json!({"foodName":title,"brand":brand}));
-            if stored.as_deref().unwrap_or(&n.key) == key {
-                entry = Some(id);
-                name = Some(n.name);
-                looking = n.looking && !kamille_platform::settings::pictures_disabled();
-                break;
-            }
-        }
-        if entry.is_none() {
-            return Err(missing("Food not found"));
-        }
-    } else if code.is_none() {
-        return Ok(None);
-    }
-    sqlx::query_scalar::<_, Option<Uuid>>(
-        "SELECT public.kamille_api_picture_choice($1,$2,$3,$4,$5,$6,$7)",
-    )
-    .bind(user)
-    .bind(Uuid::new_v4())
-    .bind(key)
-    .bind(entry)
-    .bind(name)
-    .bind(looking)
-    .bind(code)
-    .persistent(*PREPARE)
-    .fetch_one(&mut **tx)
-    .await
-    .map_err(db)
-}
-
-pub(super) fn require_product_pictures() -> Result<(), Response> {
-    if kamille_platform::settings::pictures_disabled() {
-        return Err(issue(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "pictures_disabled",
-            "Product pictures are turned off. You can still upload your own photo.",
-        ));
-    }
-    Ok(())
 }
 
 async fn choose(
@@ -463,7 +362,7 @@ async fn reserve(
             "This photo is too large. Choose a smaller one.",
         ));
     }
-    limit(target.kind(), &user.id, 30, 3600)?;
+    limits::limit(target.kind(), &user.id, 30, 3600)?;
     let ids = if matches!(target, Target::Meal(_)) {
         meal_ids(&reader, &user.id, &fields).await?
     } else {
@@ -880,7 +779,7 @@ pub(in crate::public) fn app_reservation(
         data["now"] = json!(timestamp(Utc::now()));
         data["uploadId"] = data.as_object_mut().unwrap().remove("id").unwrap();
     }
-    limit(kind, user, 30, 3600)?;
+    limits::limit(kind, user, 30, 3600)?;
     Ok(data)
 }
 

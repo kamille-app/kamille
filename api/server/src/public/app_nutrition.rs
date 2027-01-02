@@ -320,7 +320,7 @@ pub(super) fn food(v: &Value) -> Option<Value> {
     Some(
         json!({"id":id,"name":v["name"],"brand":v["brand"],"source":v["source"],"barcode":v["barcode"],
         "recipeId":(v["source"]=="recipe").then_some(&v["externalId"]),
-        "nutrientsPer100Grams":crate::nutrition_day::nutrients(v),
+        "nutrientsPer100Grams":crate::nutrition_macros::nutrients(v),
         "fluidMlPer100Grams":v["fluidMlPer100g"], "servings":Servings(&v["servings"])}),
     )
 }
@@ -366,7 +366,7 @@ async fn candidates(
     let id = id.and_then(parse_uuid).ok_or_else(missing)?;
     let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('foodName',food_name,'brand',brand) FROM nutrition_log_entries WHERE id=$1 AND user_id=$2 AND deleted_at IS NULL")
         .bind(id).bind(&user.id).persistent(*crate::database::PREPARE).fetch_optional(&reader.0).await.map_err(|e|crate::ApiError::mobile(e).into_response())?.ok_or_else(missing)?;
-    let key = super::nutrition_routes::day::names::view(&row).key;
+    let key = super::nutrition_routes::food_names::view(&row).key;
     let reply = providers::pictures::search(
         reader,
         Extension(writer),

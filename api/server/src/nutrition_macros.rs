@@ -60,6 +60,12 @@ pub(crate) fn per_serving(value: f64, servings: i32) -> f64 {
     (scaled.floor() + f64::from(scaled - scaled.floor() >= 0.5)) / 100.0
 }
 
+/// As the app names them, from those of the website.
+pub(crate) fn nutrients(value: &Value) -> Value {
+    json!({"caloriesKcal":value["caloriesKcal"],"proteinGrams":value["proteinG"],
+           "carbsGrams":value["carbsG"],"fatGrams":value["fatG"],"fiberGrams":value["fiberG"]})
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
