@@ -1179,3 +1179,36 @@ GithubQueued {} returns {"failed":"invalid GitHub sync"}
 Dispatch returns null
   queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"github-sync","once":{"id":"github-sync:me","keepLastIfActive":true,"replace":true}}
   kamille_api_sync_jobs without {"reason":"setup"}
+
+# the queue takes no job after a sync or in the hourly round, and then Redis is full
+Queue takes no job returns null
+GithubQueued {"userId":"me"} returns {"failed":"GitHub sync failed"}
+  {"accept":"application/vnd.github+json","authorization":"Bearer first-access","body":{"query":"query KamilleViewer { viewer { id databaseId login createdAt } rateLimit { remaining resetAt } }","variables":{}},"request":"POST api.github.com/graphql","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"500","id":"<account 2>","last_synced_at":"<now ~+0 min>","provider_slug":"github","settings":{},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_sync_state {"account_id":"<account 2>","created_at":"<now -28800 min>","id":"<new 8>","last_error":"GitHub rate limit reached","last_incremental_sync_at":"<now ~+0 min>","last_status":"rate_limited","mode":"manual","updated_at":"<now ~+0 min>"}
+  integration_sync_runs {"account_id":"<account 2>","change_count":0,"created_at":"<now ~+0 min>","failed_count":0,"finished_at":"<now ~+0 min>","id":"<new 42>","started_at":"<now ~+0 min>","stats":{"inserted":0,"requests":1,"retryAt":"<now ~+5 min>","skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now ~+0 min>"}
+GithubManual returns "failed"
+  {"accept":"application/vnd.github+json","authorization":"Bearer first-access","body":{"query":"KamilleViewer","variables":{}},"request":"POST api.github.com/graphql","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","external_account_id":"500","id":"<account 2>","last_synced_at":"<now ~+0 min>","provider_slug":"github","settings":{},"status":"connected","updated_at":"<now ~+0 min>","user_id":"me"}
+  integration_sync_state {"account_id":"<account 2>","created_at":"<now -28800 min>","id":"<new 8>","last_error":"GitHub rate limit reached","last_incremental_sync_at":"<now ~+0 min>","last_status":"rate_limited","mode":"manual","updated_at":"<now ~+0 min>"}
+  integration_sync_runs {"account_id":"<account 2>","change_count":0,"created_at":"<now ~+0 min>","failed_count":0,"finished_at":"<now ~+0 min>","id":"<new 44>","started_at":"<now ~+0 min>","stats":{"inserted":0,"requests":1,"retryAt":"<now ~+5 min>","skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<now ~+0 min>"}
+  kamille_api_sync_jobs without {"reason":"manual"}
+GithubPoll returns "failed"
+GithubPoll returns "failed"
+Queue takes no job for me returns null
+GithubPoll returns "failed"
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"other"},"delay":"0 ms","keep":[48,200],"name":"github-sync","once":{"id":"github-sync:other"}}
+Queue is full returns null
+GithubPoll returns "failed"
+  {"accept":"application/vnd.github+json","authorization":"Basic github-id:github-secret","body":{"access_token":"other-access"},"request":"DELETE api.github.com/applications/github-id/grant","x-github-api-version":"2022-11-28"}
+  integration_accounts {"created_at":"<now -28800 min>","id":"<account 102>","provider_slug":"github","settings":{},"status":"revoked","updated_at":"<now ~+0 min>","user_id":"other"}
+  integration_credentials without {"access_token":"other-access","id":"<new 4>","kind":"oauth"}
+  integration_sync_state without {"id":"<new 6>"}
+  github_repositories without {"id":"<new 37>","user_id":"other"}
+  github_repositories without {"id":"<new 38>","user_id":"other"}
+  github_activity without {"external_id":"<previous quarter>:open:<previous +5 d>","id":"<new 40>","kind":"commit","user_id":"other"}
+  github_activity without {"external_id":"private:<previous quarter>:private:<previous +6 d>","id":"<new 41>","kind":"commit","user_id":"other"}
+  github_activity without {"external_id":"pull-1","id":"<new 39>","kind":"pr_merged","user_id":"other"}
+Queue works returns null
+GithubPoll returns {"busy":0,"checked":1,"cleaned":0,"queued":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"github-sync","once":{"id":"github-sync:me"}}
