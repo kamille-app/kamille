@@ -57,11 +57,10 @@ pub(crate) async fn direct_week(
     if !issues.is_empty() {
         return Err(invalid(issues));
     }
-    load(pool, owner, date, zone, true)
+    let (today, _, week) = load(pool, owner, date, zone, true)
         .await
-        .map_err(db_error)?
-        .map(|(today, _, week)| (today, week))
-        .ok_or_else(|| ApiError::Mobile.into_response())
+        .map_err(db_error)?;
+    Ok((today, week))
 }
 
 struct Window {
@@ -193,6 +192,7 @@ async fn days(
     zone: &str,
     mobile: bool,
 ) -> Result<Vec<Day>, sqlx::Error> {
+    // A stored amount that is no number counts as nothing, so the rest is shown.
     // Calendar dates are already local. Only timestamp-without-zone UTC
     // clocks need shifting, with padded index bounds across DST changes.
     sqlx::query_as(
@@ -209,8 +209,8 @@ async fn days(
                 AND p.archived_at IS NULL AND p.deleted_at IS NULL
                 AND t.due_date BETWEEN $2::date AND $2::date+6 GROUP BY 1
          ), food AS (
-             SELECT local_date AS day, sum(calories_kcal) AS kcal, sum(protein_g) AS protein,
-                    sum(volume_ml) AS drinks
+             SELECT local_date AS day, sum(nullif(calories_kcal,'NaN')) AS kcal,
+                    sum(nullif(protein_g,'NaN')) AS protein, sum(nullif(volume_ml,'NaN')) AS drinks
                FROM nutrition_log_entries
               WHERE $4 AND user_id=$1 AND deleted_at IS NULL
                 AND local_date BETWEEN $2::date AND $2::date+6 GROUP BY 1
@@ -350,22 +350,10 @@ impl Summary {
     }
 }
 
-fn present(
-    v: &Viewer,
-    w: &Window,
-    rows: Vec<Day>,
-    workouts: Vec<Workout>,
-    mobile: bool,
-) -> Option<Value> {
+fn present(v: &Viewer, w: &Window, rows: Vec<Day>, workouts: Vec<Workout>, mobile: bool) -> Value {
     let mut summary = Summary::default();
     let mut days = Vec::with_capacity(7);
     for day in rows {
-        if !day.calories.is_finite()
-            || !day.protein.is_finite()
-            || (mobile && !day.total.is_finite())
-        {
-            return None;
-        }
         let mut cardio = Vec::new();
         let mut lifting = Vec::new();
         for a in workouts.iter().filter(|a| a.day == day.day) {
@@ -419,7 +407,7 @@ fn present(
     result["today"] = json!(v.today);
     result["summary"] = summary.present(v, mobile);
     result["days"] = Value::Array(days);
-    Some(result)
+    result
 }
 
 pub(crate) async fn load(
@@ -428,7 +416,7 @@ pub(crate) async fn load(
     date: Option<NaiveDate>,
     zone: Option<&str>,
     mobile: bool,
-) -> Result<Option<(NaiveDate, String, Value)>, sqlx::Error> {
+) -> Result<(NaiveDate, String, Value), sqlx::Error> {
     // The answer keeps the spelling of whoever wrote the zone.
     let (wire, zone) = zones::page_zone(pool, owner, zone).await?;
     let mut v = viewer(pool, owner, &zone).await?;
@@ -439,10 +427,9 @@ pub(crate) async fn load(
     let w = window(v.today, date);
     let sessions = workouts(pool, owner, w.start, &zone).await?;
     let rows = days(pool, owner, w.start, &v, &zone, mobile).await?;
-    Ok(present(&v, &w, rows, sessions, mobile).map(|mut body| {
-        body["timeZone"] = json!(wire);
-        (v.today, zone, body)
-    }))
+    let mut body = present(&v, &w, rows, sessions, mobile);
+    body["timeZone"] = json!(wire);
+    Ok((v.today, zone, body))
 }
 
 #[cfg(test)]

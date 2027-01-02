@@ -204,12 +204,6 @@ pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<Valu
             let mut normalized = row.as_object()?.clone();
             normalized.insert("repRange".into(), Value::Null);
             let mut saved = set(&Value::Object(normalized), create)?;
-            if !create
-                && let Some(kg) = row["weightKg"].as_f64()
-                && saved["weightKg"].as_str()?.parse::<f64>().ok()? != kg
-            {
-                return None;
-            }
             let item = saved.as_object_mut()?;
             item.remove("repRangeStart");
             item.remove("repRangeEnd");
@@ -263,6 +257,18 @@ mod tests {
         assert!(workout(Edit, &body, &json!({"id":ID})).is_none());
         body["visibility"] = json!("followers");
         assert!(workout(Log, &body, &json!({})).is_none());
+    }
+    #[test]
+    fn a_new_and_a_changed_workout_round_their_weights() {
+        for op in [Log, Edit] {
+            let set = json!({"kind":"working","weightKg":82.125,"reps":5,"durationSeconds":null,"distanceMeters":null});
+            let body = json!({"id":ID,"title":"Lift","notes":null,"sport":"strength","visibility":"private",
+                "durationSeconds":120,"distanceMeters":null,"averageHeartRateBpm":null,
+                "exercises":[{"exerciseId":ID,"sets":[set]}],"startedAt":"2025-12-01T12:00:00.123Z"});
+            let saved = workout(op, &body, &json!({"id":ID})).unwrap();
+            let stored = &saved["workout"]["exercises"][0]["sets"][0]["weightKg"];
+            assert_eq!(stored, "82.13", "{op:?}");
+        }
     }
     #[test]
     fn a_new_and_a_changed_workout_keep_the_limits_of_the_extras() {

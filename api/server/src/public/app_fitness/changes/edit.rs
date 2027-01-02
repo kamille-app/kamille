@@ -35,8 +35,10 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn prepare(id: Uuid, fields: &Value, before: &Value) -> Option<Value> {
+/// The change, or what of it is refused: what stays as it was is not looked at.
+pub(super) fn prepare(id: Uuid, fields: &Value, before: &Value) -> Result<Value, Value> {
     let mut input = fields.clone();
+    let mut complete = true;
     let mut kept = Vec::new();
     let strength = input["sport"] == "strength";
     let switched = input["sport"] != before["sport"];
@@ -49,31 +51,36 @@ fn prepare(id: Uuid, fields: &Value, before: &Value) -> Option<Value> {
         ("distanceMeters", Value::Null),
         ("exercises", json!([])),
     ] {
-        let raw = fields.get(key)?;
-        let value = if key == "exercises" {
-            amounts(raw)?
-        } else {
-            raw.clone()
+        let sent = fields.get(key);
+        let amounts = sent.filter(|_| key == "exercises").map(amounts);
+        let (Some(raw), None | Some(Some(_))) = (sent, &amounts) else {
+            complete = false;
+            continue;
         };
+        let value = amounts.flatten().unwrap_or_else(|| raw.clone());
         if switched
             && ((strength
                 && matches!(key, "averageHeartRateBpm" | "distanceMeters")
                 && !value.is_null())
-                || (!strength && key == "exercises" && !raw.as_array()?.is_empty()))
+                || (!strength && key == "exercises" && raw != &json!([])))
         {
-            return None;
-        }
-        if same(&value, before.get(key)?) {
+            complete = false;
+        } else if before.get(key).is_some_and(|old| same(&value, old)) {
             kept.push(key);
             input[key] = placeholder;
-        } else if key == "title" || key == "notes" {
-            input[key] = drafts::text(raw)?;
+        } else if let ("title" | "notes", Some(text)) = (key, drafts::text(raw))
+            && (key == "notes" || !text.is_null())
+        {
+            input[key] = text;
         }
     }
-    let data = drafts::workout(Edit, &input, &json!({"id":id}))?;
-    let (_, draft) =
-        crate::workout_log::draft("update", Some(id), data["workout"].to_string().as_bytes())?;
-    Some(json!({"draft":draft,"kept":kept,"extras":data["extras"]}))
+    let change = || {
+        let data = drafts::workout(Edit, &input, &json!({"id":id}))?;
+        let workout = data["workout"].to_string();
+        let (_, draft) = crate::workout_log::draft("update", Some(id), workout.as_bytes())?;
+        Some(json!({"draft":draft,"kept":kept,"extras":data["extras"]}))
+    };
+    complete.then(change).flatten().ok_or(input)
 }
 
 impl Command<'_> {
@@ -131,7 +138,8 @@ impl Command<'_> {
             } else {
                 &refusal::dated(fields, refusal::clock(&mut *tx).await?)?
             };
-            let d = prepare(id, fields, &before).ok_or_else(bad)?;
+            let d = prepare(id, fields, &before)
+                .map_err(|sent| fields::refused(Edit, &sent, "Invalid workout data"))?;
             self.edit_step(&mut tx, id, Some(d), fields).await?
         };
         tx.commit().await.map_err(lost)?;
@@ -145,6 +153,7 @@ impl Command<'_> {
         fields: &Value,
         params: &Value,
     ) -> Result<Response, Response> {
+        let bad = || fields::refused(self.op, fields, "Invalid workout data");
         let path = || {
             params["id"]
                 .as_str()
@@ -215,8 +224,18 @@ impl Command<'_> {
                 "time" => invalid(true, "startedAt", "must be within the last 48 hours"),
                 "not_strength" => invalid(
                     true,
-                    "sport",
+                    "workout",
                     "Only strength workouts can be saved as routines.",
+                ),
+                "too_large" if self.op == Start => problem(
+                    StatusCode::CONFLICT,
+                    "routine_over_limits",
+                    "This routine is too long for a workout. It can have at most 40 exercises, 30 sets in each and 200 in all.",
+                ),
+                "too_large" => invalid(
+                    true,
+                    "exercises",
+                    "Use at most 40 exercises and 30 sets on each.",
                 ),
                 _ => bad(),
             });

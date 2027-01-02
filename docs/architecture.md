@@ -727,8 +727,8 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 | Suite | What it proves | Time |
 | --- | --- | --- |
 | Rust unit tests<br>`cargo test --locked --manifest-path api/Cargo.toml --workspace` | Calculations, parsing, limits, turns, that listed routes exist, and that app routes need a token. No database. | 2 min |
-| HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 3 min |
-| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 3 min |
+| HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 7 min |
+| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 7 min for each half |
 | Account tool<br>`cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | The `kamille` command with a real database | 5 s after the unit tests |
 | Repeated deploys<br>`bash scripts/migrate-deploy-test.sh` | That `kamille-migrate deploy` can run again on an existing database | 30 s |
 | Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 2 to 3 min |
@@ -748,6 +748,14 @@ website, with a stand-in for TMDB. It also compares parsers in Rust with those i
 in the tests named `matches_spa`. The second takes away one right, index or trigger at a time and expects
 `/readyz` to answer 503.
 
+Most of these tests wait: for a limit of five seconds in the database, or for a service that
+does not answer. So both scripts run some beside each other. Every ignored test in
+`tests/public_api.rs` gets a program, a copy of the databases and a number of Redis to itself,
+also a new one. Only the two that the checks of the script look at afterwards stay in the first
+database. A test can't rely on the rows of another one. `TESTS_AT_ONCE` says how many run at the
+same time. It is 4 unless you set it, and 1 is one after the other. A test that takes longer
+than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each one wrote.
+
 ### Run one alone
 
 - **A Rust unit test:** add a part of its name.
@@ -756,8 +764,8 @@ in the tests named `matches_spa`. The second takes away one right, index or trig
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
-  Both build on data that earlier steps left.
+- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today. Most
+  of them have a database to themselves, but the scripts can't pick one yet.
 
 A web test must not compare its own time with the clock: a busy machine is many times slower.
 To keep code from getting slow on long input, compare two sizes with
@@ -931,10 +939,10 @@ code behind them moves. A small server on this machine plays the service:
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
-  `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
-  twice, the second time with `DATABASE_PREPARED_STATEMENTS=off`. Look there that nothing stays
-  prepared. That finds a query that forgets the setting, also one in a helper of `platform`
-  such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
+  `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a
+  copy of the database, and one of them with `DATABASE_PREPARED_STATEMENTS=off`. Look there that
+  nothing stays prepared. That finds a query that forgets the setting, also one in a helper of
+  `platform` such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
 
 **Then break the old code on purpose**, once for each rule that you find while you read it, and
 run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a

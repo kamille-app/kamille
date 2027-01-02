@@ -1,4 +1,7 @@
-use super::{URL, check};
+use super::{
+    URL, check,
+    direct_sharing::{Way, body, sign_in},
+};
 use reqwest::{Client, Method};
 use serde_json::{Value, json};
 
@@ -365,13 +368,139 @@ pub async fn refusals(client: &Client, token: &str) {
         future,
     )
     .await;
+
+    // Any other field, in each kind of body.
+    let words = "must be 1 to 200 characters";
+    let mut sent = workout(stranger, uses(&[kept]));
+    sent["title"] = json!(" ");
+    issue(write(log.clone(), lifts, 20).json(&sent), "title", words).await;
+    let mut sent = workout(new, uses(&[kept, kept]));
+    sent["exercises"][1]["sets"][0]["reps"] = json!(1001);
+    issue(
+        write(Method::PUT, &format!("workouts/{new}"), 21).json(&sent),
+        "exercises.1.sets.0.reps",
+        "must be a whole number from 0 to 1000",
+    )
+    .await;
+    let mut sent = routine(old, &[kept]);
+    sent["exercises"][0]["sets"][0]["repRange"] = json!({"min":9,"max":5});
+    issue(
+        write(Method::PUT, &format!("routines/{old}"), 22).json(&sent),
+        "exercises.0.sets.0.repRange.min",
+        "must be at most max",
+    )
+    .await;
+    let walk = json!({"id":stranger,"title":"Walk","sport":"walk","startedAt":"2025-07-01T12:00:00.000Z",
+        "durationSeconds":900,"visibility":"private","exercises":[]});
+    check(write(log.clone(), lifts, 23).json(&walk), 201).await;
+    issue(
+        write(
+            log.clone(),
+            &format!("workouts/{stranger}/save-as-routine"),
+            24,
+        )
+        .json(&json!({"id":stranger})),
+        "workout",
+        "Only strength workouts can be saved as routines.",
+    )
+    .await;
+    let start = |id: &str| {
+        write(log.clone(), "live-workout", 25)
+            .json(&json!({"id":id,"startedAt":chrono::Utc::now()}))
+    };
+    issue(start("x"), "id", "Expected a new UUID").await;
+    let live: Value = check(start(old), 201).await.json().await.unwrap();
+    let mut live = live["workout"].clone();
+    live["title"] = json!("");
+    let path = format!("live-workout/{old}");
+    issue(write(Method::PUT, &path, 26).json(&live), "title", words).await;
+    live["title"] = json!("Lift");
+    live["endedAt"] = json!("now");
+    issue(
+        write(log.clone(), &format!("{path}/finish"), 27).json(&live),
+        "endedAt",
+        "must be a time such as 2026-12-01T17:30:00.000Z",
+    )
+    .await;
     for (n, path) in [
         (12, format!("workouts/{old}")),
         (13, format!("workouts/{new}")),
         (14, format!("routines/{old}")),
         (15, format!("routines/{new}")),
         (16, format!("exercises/{kept}")),
+        (17, format!("workouts/{stranger}")),
+        (18, path),
     ] {
         check(write(Method::DELETE, &path, n), 204).await;
     }
+}
+
+/// Refusals of a live workout with a code that tells the app what to do.
+pub async fn over_limits(client: &Client, auth: &sqlx::PgPool) {
+    let app = check(sign_in(client, auth, "odd-gmt", Way::App).await, 200).await;
+    let token = app.headers()["set-auth-token"].to_str().unwrap();
+    let send = async |method: Method, path: &str, sent: &Value, status: u16| {
+        let request = client
+            .request(method, format!("{URL}/api/v1/fitness/{path}"))
+            .bearer_auth(token)
+            .header("Idempotency-Key", uuid::Uuid::new_v4().to_string());
+        body(request.json(sent), status).await
+    };
+    let long: uuid::Uuid = sqlx::query_scalar("SELECT sharing_test.long_routine('odd-gmt')")
+        .fetch_one(auth)
+        .await
+        .unwrap();
+    let id = uuid::Uuid::new_v4();
+    let start = json!({"id":id,"startedAt":chrono::Utc::now(),"routineId":long});
+    let refused = send(Method::POST, "live-workout", &start, 409).await;
+    assert_eq!(refused["error"]["code"], "routine_over_limits");
+
+    // Two devices start from the same version. The second adds to the 40 of the first.
+    let exercise = uuid::Uuid::new_v4();
+    let made = json!({"id":exercise,"name":"Long","trackingType":"reps_only","primaryMuscles":[],"secondaryMuscles":[]});
+    send(Method::POST, "exercises", &made, 201).await;
+    let start = json!({"id":id,"startedAt":chrono::Utc::now()});
+    let mut live = send(Method::POST, "live-workout", &start, 201).await["workout"].take();
+    let path = format!("live-workout/{id}");
+    let plan = json!({"weightKg":null,"reps":null,"durationSeconds":null,"distanceMeters":null});
+    let row = || {
+        json!({"key":uuid::Uuid::new_v4(),"exerciseId":exercise,"restSeconds":null,"sets":[
+            {"key":uuid::Uuid::new_v4(),"kind":"working","weightKg":null,"reps":5,"durationSeconds":null,
+             "distanceMeters":null,"completed":true,"completedAt":null,"planned":plan}]})
+    };
+    // Two wrong ways to finish it. The exercise counts only repetitions.
+    let finish = format!("{path}/finish");
+    let mut wrong = live.clone();
+    wrong["exercises"] = json!([row()]);
+    wrong["endedAt"] = json!(chrono::Utc::now());
+    wrong["visibility"] = json!("private");
+    wrong["workoutId"] = Value::Null;
+    let refused = send(Method::POST, &finish, &wrong, 422).await;
+    assert_eq!(refused["error"]["issues"][0]["path"], "workoutId");
+    wrong.as_object_mut().unwrap().remove("workoutId");
+    wrong["exercises"][0]["sets"][0]["reps"] = Value::Null;
+    wrong["exercises"][0]["sets"][0]["durationSeconds"] = json!(45);
+    let refused = send(Method::POST, &finish, &wrong, 422).await;
+    assert_eq!(
+        refused["error"]["issues"],
+        json!([{"path":"exercises","message":"Add at least one set with a value."}])
+    );
+
+    live["exercises"] = (0..40).map(|_| row()).collect();
+    let first = send(Method::PUT, &path, &live, 200).await;
+    live["exercises"] = json!([row()]);
+    let refused = send(Method::PUT, &path, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "workout_over_limits");
+    live["endedAt"] = json!(chrono::Utc::now());
+    live["visibility"] = json!("private");
+    let refused = send(Method::POST, &finish, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "workout_over_limits");
+    // Together they are short enough, so the app is told to save first.
+    live["exercises"] = json!([]);
+    let refused = send(Method::POST, &finish, &live, 409).await;
+    assert_eq!(refused["error"]["code"], "version_conflict");
+    let request = client
+        .get(format!("{URL}/api/v1/fitness/live-workout"))
+        .bearer_auth(token);
+    assert_eq!(body(request, 200).await["workout"], first["workout"]);
 }

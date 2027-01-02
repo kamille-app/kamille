@@ -20552,8 +20552,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "A recipe can't be its own ingredient.",
+            "path": "ingredients"
           }
         ],
         "message": "The request is not valid."
@@ -21988,8 +21988,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "unit"
           }
         ],
         "message": "The request is not valid."
@@ -22049,8 +22049,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22068,8 +22068,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22087,8 +22087,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22106,8 +22106,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22196,8 +22196,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22215,8 +22215,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22234,8 +22234,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
@@ -22253,8 +22253,8 @@
         "code": "invalid_request",
         "issues": [
           {
-            "message": "Invalid nutrition request.",
-            "path": ""
+            "message": "Check the amount and the recipe's weight.",
+            "path": "amount"
           }
         ],
         "message": "The request is not valid."
