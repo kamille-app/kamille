@@ -177,6 +177,10 @@ mod tests {
                 rest.retain(|(other, _)| *other != name);
                 rest.push((name, value));
                 assert_eq!(start(ALL, &rest), FULL, "{name}={value}");
+                // Where the jobs were on another queue.
+                rest.push(("KAMILLE_STANDALONE", "-"));
+                rest.reverse();
+                assert_eq!(start(ALL, &rest), FULL, "{name}={value}");
             }
         }
     }
@@ -193,8 +197,9 @@ mod tests {
         let mut on = IGNORED.map(|name| (name, "1")).to_vec();
         on.extend([("KAMILLE_RUST_PUSH", "1"), ("KAMILLE_RUST_PICTURES", "1")]);
         let wrong = [("KAMILLE_RUST_PUSH", "on"), ("KAMILLE_RUST_PICTURES", "on")];
+        let push = [("KAMILLE_RUST_PUSH", "1")];
         for usable in [ALL, nothing] {
-            for rest in [&[][..], &none, &on, &wrong] {
+            for rest in [&[][..], &none, &on, &push, &wrong] {
                 let set: Vec<_> = [PAUSED].iter().chain(rest).copied().collect();
                 assert_eq!(start(usable, &set), Ok(Start::ReadOnly));
             }
