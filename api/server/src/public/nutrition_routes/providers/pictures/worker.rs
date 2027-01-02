@@ -314,18 +314,26 @@ async fn pixels(bytes: Vec<u8>, mime: &str) -> Download {
 async fn fetch(address: &str) -> Download {
     let value = json!(address);
     let url = image(&value).ok_or(Problem::Invalid)?;
-    let sockets = tokio::net::lookup_host(("images.openfoodfacts.org.", 443))
-        .await
-        .map_err(|_| Problem::Network)?
-        .collect::<Vec<_>>();
-    if sockets.is_empty() || sockets.iter().any(|s| !public(s.ip())) {
-        return Err(Problem::Network);
+    let mut url = url.to_owned();
+    let mut client = Client::builder();
+    if cfg!(feature = "queue-rehearsal") {
+        // A stand-in on this machine has the pictures. It has no certificate.
+        let (_, path) = url.split_once(IMAGE_HOST).unwrap_or_default();
+        url = outside::service("https://images.openfoodfacts.org").to_owned() + path;
+    } else {
+        let sockets = tokio::net::lookup_host(("images.openfoodfacts.org.", 443))
+            .await
+            .map_err(|_| Problem::Network)?
+            .collect::<Vec<_>>();
+        if sockets.is_empty() || sockets.iter().any(|s| !public(s.ip())) {
+            return Err(Problem::Network);
+        }
+        client = client.resolve_to_addrs(IMAGE_HOST, &sockets);
     }
-    let mut response = Client::builder()
-        .https_only(true)
+    let mut response = client
+        .https_only(!cfg!(feature = "queue-rehearsal"))
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
-        .resolve_to_addrs(IMAGE_HOST, &sockets)
         .user_agent("Kamille/1.0 (nutrition tracker)")
         .build()
         .map_err(|_| Problem::Network)?

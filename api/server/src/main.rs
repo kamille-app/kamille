@@ -102,6 +102,8 @@ mod mutations;
 mod nutri_mutations;
 mod nutrition;
 mod nutrition_day;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod nutrition_jobs;
 mod nutrition_photos;
 mod nutrition_profile;
 mod nutrition_stats;
