@@ -711,12 +711,12 @@ fn tools(log: &Log) -> Vec<(String, Value)> {
 }
 
 /// The private log, as the catalog of the server describes it.
-struct Log {
-    names: Vec<String>,
+pub(super) struct Log {
+    pub(super) names: Vec<String>,
     /// The argument that is a number up to seven.
-    kind: String,
+    pub(super) kind: String,
 }
-static LOG: LazyLock<Log> = LazyLock::new(|| {
+pub(super) static LOG: LazyLock<Log> = LazyLock::new(|| {
     let catalog: Value = serde_json::from_str(CATALOG).unwrap();
     let names: Vec<String> = serde_json::from_value(catalog["hidden"].clone()).unwrap();
     assert_eq!(names.len(), 4);
@@ -728,12 +728,12 @@ static LOG: LazyLock<Log> = LazyLock::new(|| {
     Log { names, kind }
 });
 impl Log {
-    fn tool(&self, verb: &str) -> &str {
+    pub(super) fn tool(&self, verb: &str) -> &str {
         let name = self.names.iter().find(|name| name.starts_with(verb));
         name.unwrap()
     }
     /// The stored answers only say that it is the private log.
-    fn hide(&self, text: &str) -> String {
+    pub(super) fn hide(&self, text: &str) -> String {
         let mut text = text.to_owned();
         for name in &self.names {
             let verb = name.split('_').next().unwrap();
