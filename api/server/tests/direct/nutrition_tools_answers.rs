@@ -51,7 +51,7 @@ static STARTED: OnceLock<DateTime<Utc>> = OnceLock::new();
 static TODAY: OnceLock<String> = OnceLock::new();
 
 /// What a tool says, and the data in it.
-fn said(text: &str) -> Value {
+pub(super) fn said(text: &str) -> Value {
     let Some((says, data)) = text.split_once("\nData:\n") else {
         return json!({"says":text});
     };
@@ -471,7 +471,7 @@ fn after() -> Vec<Call> {
     all
 }
 
-fn ask(client: &Client, token: &str, tool: &str, sent: &Value) -> RequestBuilder {
+pub(super) fn ask(client: &Client, token: &str, tool: &str, sent: &Value) -> RequestBuilder {
     client
         .post(format!("{URL}/mcp"))
         .header("accept", "application/json, text/event-stream")
