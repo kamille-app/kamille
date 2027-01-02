@@ -764,8 +764,10 @@ than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each on
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today. Most
-  of them have a database to themselves, but the scripts can't pick one yet.
+- **The stored answers of one area, or one job of the queue rehearsal:**
+  `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`, and
+  `bash scripts/queue-maintenance.sh NAME` for the line `jobs_of NAME`. The other HTTP tests
+  can't run alone yet.
 
 A web test must not compare its own time with the clock: a busy machine is many times slower.
 To keep code from getting slow on long input, compare two sizes with
@@ -783,7 +785,8 @@ the feature whole: status, headers and body. [answers.rs](../api/server/tests/di
 asks and compares. You give it accounts, a list of reads and a list of changes, as in
 [music_answers.rs](../api/server/tests/direct/music_answers.rs). Add your file to the list at
 its top. `api/parity/ci.sh` loads `NAME_answers.sql` by itself and fails if one of the three
-files has no test. Run it on the old code twice and commit the result.
+files has no test. Run it on the old code twice, then with the clock moved
+(`scripts/at-time.sh answers NAME`), and commit the result.
 
 - Use accounts of its own: one with everything, one whose connection ended, one with nothing,
   and a request without a sign-in. Include wrong input, every page of a list, and each
@@ -921,7 +924,8 @@ code behind them moves. A small server on this machine plays the service:
 - **Make it the same in every run.** Open what is encrypted, because each run encrypts anew.
   Write times as the distance to the start, and mark those that come from the clock: they are
   right only to the minute. Write one line for each request and row, and one line for a table
-  that did not change, so that people can read the difference.
+  that did not change, so that people can read the difference. Before you store the text, run
+  the test with the clock moved: `scripts/at-time.sh jobs NAME`.
 - **Commit it before anything moves**, with what the old code does, and never touch the stored
   file during the move. Only then a reviewer can trust that nothing changed.
 - **Give each way to fail a situation of its own**: access that ends before and during a run,

@@ -87,6 +87,13 @@ afterwards. The times are from CI, without building the dependencies.
 - To run one web test, use `(cd web && bun run --bun test src/path/to/file.test.ts)`.
 - To run some Rust tests, add part of their name to the `cargo test` command.
 - The account tool test needs the PostgreSQL 16 programs on your `PATH`.
+- To see whether a stored test depends on the date or the hour, run
+  `scripts/at-time.sh answers NAME` or `scripts/at-time.sh jobs NAME`. It runs that one test
+  with the clocks of the database, the API and the test moved to midnight, the last second of
+  a minute, a Sunday, the days when the clocks change and some others, in about TIME.
+  Add a time such as `'2027-03-28 00:59:50'` to try only that one, in UTC. Your computer's
+  clock stays as it is. The [script](../scripts/at-time.sh) says what it cannot move, such as
+  Redis. CI does not run it.
 - The browser check needs Chromium once:
   `(cd web && bunx playwright-core install chromium)`.
 
