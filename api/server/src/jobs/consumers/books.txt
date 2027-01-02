@@ -588,6 +588,7 @@ A push
   - reading_links <link of book 184 of me>
   - reading_links <link of book 185 of me>
   problems so far {"hardcover-push":1}
+  pushes of me wait for 7 days
 A push
   hardcover-push {"userId":"me"} {} on try 1 returns {"held":true}
   problems so far {"hardcover-push":1}
@@ -608,6 +609,7 @@ The poll
   - reading_links <link of book 187 of me>
   ~ reading_links <link of book 188 of me> {"local_version":3,"remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":4.0,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"synced_at":"<now>"}
   problems so far {"hardcover-push":1}
+  pushes of me wait no more
 A push
   asks KamilleShelfSnapshot {"ids":[1188],"userId":29} Bearer me-access
   asks KamilleUpdateUserBook {"id":1188,"object":{"rating":5.0}} Bearer me-access
@@ -635,6 +637,7 @@ The poll
   - reading_links <link of book 184 of me>
   - reading_links <link of book 185 of me>
   problems so far {"hardcover-poll":1}
+  pushes of me wait for 7 days
 A push
   hardcover-push {"userId":"me"} {} on try 1 returns {"held":true}
   problems so far {"hardcover-poll":1}
@@ -1391,6 +1394,290 @@ The next batch of the catalogue
   media-catalog-warm {} {} on try 1 returns {"covers":"idle","hardcover":"waiting","tmdb":"disabled"}
 The next batch of the catalogue
   media-catalog-warm {} {} on try 1 returns {"covers":"idle","hardcover":"waiting","tmdb":"disabled"}
+# the database goes away during jobs for covers
+A sync that the person asks for, while the database goes away before it hears kamille_worker_covers
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  asks KamilleBooksOnShelf {"bookIds":[181],"limit":2,"userId":29} Bearer me-access
+  asks KamilleInsertUserBook {"object":{"book_id":181,"date_added":"2026-01-01","privacy_setting_id":3,"status_id":3}} Bearer me-access
+  asks KamilleBooksOnShelf {"bookIds":[182],"limit":2,"userId":29} Bearer me-access
+  asks KamilleInsertUserBook {"object":{"book_id":182,"date_added":"2026-01-01","privacy_setting_id":3,"status_id":3}} Bearer me-access
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 waits for 30000 ms
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":3,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":3,"failed":0,"requests":5,"sent":2},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":2,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of book 181 of me> {"kind":"entry","local_id":"<book 181 of me>","local_version":3,"remote_id":"1181","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  + reading_links <link of book 182 of me> {"kind":"entry","local_id":"<book 182 of me>","local_version":3,"remote_id":"1182","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+The hardcover-covers that waits, while the database goes away before it hears kamille_worker_cover_reserve
+  fetches https://assets.hardcover.app/ok-1.jpeg
+  fetches https://assets.hardcover.app/ok-2.jpeg
+  stores users/me/integration/<today>/<file 1>.jpg image/jpeg jpeg
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 2 returns {"copied":1,"failed":1,"remaining":1}
+  hardcover-covers {"afterBookId":null,"deferred":[{"bookId":"<book 181>","failures":1}],"retrying":true,"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"delay":60000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 60000 ms
+  + storage_files <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-9801242d129a56022e94e86565db1013","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 1>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants medium of <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 1>","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg.medium.webp","key":"users/me/integration/<today>/<file 1>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants small of <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg.small.webp","content_type":"image/webp","file_id":"<file 1>","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg.small.webp","key":"users/me/integration/<today>/<file 1>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  ~ books <book 182> {"cover_file_id":"<file 1>","updated_at":"<now>"}
+The hardcover-covers that waits, while the database goes away after it did kamille_worker_cover_save
+  fetches https://assets.hardcover.app/ok-1.jpeg
+  stores users/me/integration/<today>/<file 2>.jpg image/jpeg jpeg
+  hardcover-covers {"afterBookId":null,"deferred":[{"bookId":"<book 181>","failures":1}],"retrying":true,"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"delay":60000,"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":1,"remaining":1}
+  hardcover-covers {"afterBookId":null,"deferred":[{"bookId":"<book 181>","failures":2}],"retrying":true,"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"delay":60000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 60000 ms
+  + storage_files <file 2> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 2>.jpg","content_type":"image/jpeg","deleted_at":"<now>","deleted_reason":"upload_abandoned","extension":"jpg","filename":"cover-5edcadfe507d484d69537ad984e09a33","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 2>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 2>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 2>.jpg","size_bytes":4,"source":"integration","status":"pending","updated_at":"<now>","user_id":"me"}
+  + storage_erasures <erasure 1> {"attempts":0,"file_id":"<file 2>","keys":["users/me/integration/<today>/<file 2>.jpg","users/me/integration/<today>/<file 2>.jpg.small.webp","users/me/integration/<today>/<file 2>.jpg.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+The hardcover-covers that waits
+  fetches https://assets.hardcover.app/ok-1.jpeg
+  stores users/me/integration/<today>/<file 3>.jpg image/jpeg jpeg
+  hardcover-covers {"afterBookId":null,"deferred":[{"bookId":"<book 181>","failures":2}],"retrying":true,"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"delay":60000,"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":1,"failed":0,"remaining":0}
+  + storage_files <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-5edcadfe507d484d69537ad984e09a33","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 3>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants medium of <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 3>","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg.medium.webp","key":"users/me/integration/<today>/<file 3>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants small of <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg.small.webp","content_type":"image/webp","file_id":"<file 3>","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg.small.webp","key":"users/me/integration/<today>/<file 3>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  ~ books <book 181> {"cover_file_id":"<file 3>","updated_at":"<now>"}
+# the database goes away during a page of the catalogue
+A page of the catalogue, while the database goes away before it hears kamille_worker_book_cache Second
+  hardcover-catalog {"books":[{"id":501,"title":"First"},{"id":502,"title":"Second"},{"id":503,"title":"Third"}],"complete":false,"fetchedAt":"2026-02-01T00:00:00Z"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+The hardcover-catalog that waits
+  hardcover-catalog {"books":[{"id":501,"title":"First"},{"id":502,"title":"Second"},{"id":503,"title":"Third"}],"complete":false,"fetchedAt":"2026-02-01T00:00:00Z"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 2 returns {"failed":0,"saved":3,"unchanged":0}
+  + books <book 501> {"authors":[],"hardcover_book_id":501,"title":"First","updated_at":"<now>"}
+  + books <book 502> {"authors":[],"hardcover_book_id":502,"title":"Second","updated_at":"<now>"}
+  + books <book 503> {"authors":[],"hardcover_book_id":503,"title":"Third","updated_at":"<now>"}
+# two accounts, and the database goes away between them
+The poll, and then the database goes away before it hears kamille_worker_shelf scheduled
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":false,"fullAttemptAt":"<now>"},"last_error":"Hardcover sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":0,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":1,"requests":1,"sent":0},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+The hardcover-poll that waits
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer twin-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 2 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  hardcover-covers {"userId":"twin"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  ~ integration_accounts <account of twin> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of twin> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 2> {"account_id":"<account of twin>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of twin> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"twin","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of twin> {"kind":"entry","local_id":"<book 101 of twin>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"twin"}
+# two accounts, of which the first one is done when the database goes away
+The poll, and then the database goes away before it hears kamille_worker_shelf scheduled
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+# two accounts, and the same after the first one is told that nothing is there
+The poll, and then the database goes away before it hears kamille_worker_shelf scheduled
+  asks GetLibraryChanges {"after":"2026-01-20T00:00:00Z","afterId":1,"limit":25,"userId":29} Bearer me-access
+  asks GetLibraryIds {"after":0,"limit":1000,"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1181],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1182],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1183],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1184],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1185],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1186],"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"last_error":"Hardcover sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":0,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":1,"requests":8,"sent":0},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  - reading_links <link of book 181 of me>
+  - reading_links <link of book 182 of me>
+  - reading_links <link of book 183 of me>
+  - reading_links <link of book 184 of me>
+  - reading_links <link of book 185 of me>
+  pushes of me wait for 7 days
+# the database goes away before, at the end of and after the sync of an account
+The poll, while the database goes away before it hears kamille_worker_shelf_targets
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+The hardcover-poll that waits, while the database goes away before it hears kamille_worker_shelf finish
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 2 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+The poll, while the database goes away before it hears kamille_worker_poll_problem
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":false,"fullAttemptAt":"<now>"},"last_error":"Hardcover sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":0,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":1,"requests":1,"sent":0},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ integration_sync_runs <run 1> {"error":"Sync interrupted","finished_at":"<now>","status":"error","updated_at":"<now>"}
+The hardcover-poll that waits
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 2 returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+# the database goes away at the start and at the end of a push
+A push, while the database goes away before it hears kamille_worker_shelf start
+  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: Hardcover push failed
+  problems so far {"hardcover-push":1}
+A push, while the database goes away after it did kamille_worker_shelf finish
+  asks KamilleShelfSnapshot {"ids":[1151],"userId":29} Bearer me-access
+  asks KamilleUpdateUserBook {"id":1151,"object":{"rating":4.0}} Bearer me-access
+  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: Hardcover push failed
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":2,"sent":1},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":1,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  ~ reading_links <link of book 151 of me> {"local_version":3,"remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":4.0,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"synced_at":"<now>"}
+  problems so far {"hardcover-push":2}
+# more imported books than one push sends
+A push
+  asks KamilleBooksOnShelf … 150 times
+  asks KamilleInsertUserBook … 150 times
+  hardcover-push {"userId":"me"} {} on try 1 returns {"changes":150,"failed":0,"requests":300,"sent":150}
+  hardcover-push {"attempt":0,"userId":"me"} {"attempts":1,"de":{"id":"hardcover-push:me","replace":true,"ttl":15000},"delay":15000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 15000 ms
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":150,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":150,"failed":0,"requests":300,"sent":150},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + reading_links … 150 times
+The hardcover-push that waits
+  asks KamilleBooksOnShelf {"bookIds":[451],"limit":2,"userId":29} Bearer me-access
+  asks KamilleInsertUserBook {"object":{"book_id":451,"date_added":"2026-01-01","imported":true,"privacy_setting_id":3,"status_id":3}} Bearer me-access
+  hardcover-push {"attempt":0,"userId":"me"} {"attempts":1,"de":{"id":"hardcover-push:me","replace":true,"ttl":15000},"delay":15000,"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"changes":1,"failed":0,"requests":2,"sent":1}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":2,"sent":1},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":1,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + reading_links <link of book 451 of me> {"kind":"entry","local_id":"<book 451 of me>","local_version":3,"remote_id":"1451","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+# the same when the queue does not take the next push
+A push, and then the queue takes no job
+  asks KamilleBooksOnShelf … 150 times
+  asks KamilleInsertUserBook … 150 times
+  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: Hardcover push failed
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":150,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":150,"failed":0,"requests":300,"sent":150},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + reading_links … 150 times
+  problems so far {"hardcover-push":1}
+A push
+  asks KamilleBooksOnShelf {"bookIds":[451],"limit":2,"userId":29} Bearer me-access
+  asks KamilleInsertUserBook {"object":{"book_id":451,"date_added":"2026-01-01","imported":true,"privacy_setting_id":3,"status_id":3}} Bearer me-access
+  hardcover-push {"userId":"me"} {} on try 1 returns {"changes":1,"failed":0,"requests":2,"sent":1}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":2,"sent":1},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":1,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + reading_links <link of book 451 of me> {"kind":"entry","local_id":"<book 451 of me>","local_version":3,"remote_id":"1451","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  problems so far {"hardcover-push":1}
+# a poll for which the queue takes neither the covers nor the next push
+The poll, and then the queue takes no job
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  asks KamilleBooksOnShelf … 150 times
+  asks KamilleInsertUserBook … 150 times
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":151,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":151,"failed":0,"requests":301,"sent":150},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links … 151 times
+# only the covers, in a poll and by hand, and then a push that cannot wait for a sync
+The poll, and then the queue takes no job
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 101 of me> {"kind":"entry","local_id":"<book 101 of me>","local_version":1,"remote_id":"1101","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+A sync that the person asks for, while the queue takes no job
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1102"},"last_full_sync_at":"<now>","mode":"manual","updated_at":"<now>"}
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":1,"sent":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
+  + reading_entries <book 102 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 102>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links <link of book 102 of me> {"kind":"entry","local_id":"<book 102 of me>","local_version":1,"remote_id":"1102","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
+  ~ reading_links <link of book 101 of me> {"synced_at":"<now>"}
+A push
+  hardcover-push {"userId":"me"} {} on try 1 returns {"deferred":true}
+  hardcover-push {"attempt":1,"userId":"me"} {"attempts":1,"de":{"id":"hardcover-push-wait:me","replace":true,"ttl":30000},"delay":30000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 30000 ms
+The hardcover-push that waits, while the queue takes no job
+  hardcover-push {"attempt":1,"userId":"me"} {"attempts":1,"de":{"id":"hardcover-push-wait:me","replace":true,"ttl":30000},"delay":30000,"removeOnComplete":48,"removeOnFail":200} on try 1 fails: Hardcover push failed
+  problems so far {"hardcover-push":1}
+# covers when the queue does not take the next job
+The covers, and then the queue takes no job
+  fetches https://assets.hardcover.app/ok-1.jpeg
+  stores users/me/integration/<today>/<file 2>.jpg image/jpeg jpeg
+  fetches https://assets.hardcover.app/ok-2.jpeg
+  stores users/me/integration/<today>/<file 3>.jpg image/jpeg jpeg
+  fetches https://assets.hardcover.app/ok-3.jpeg
+  stores users/me/integration/<today>/<file 1>.jpg image/jpeg jpeg
+  fetches https://assets.hardcover.app/ok-4.jpeg
+  stores users/me/integration/<today>/<file 4>.jpg image/jpeg jpeg
+  hardcover-covers {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 waits for 60000 ms
+  + storage_files <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-395b828d4f2565f341cada7a8027a64a","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 1>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files <file 2> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 2>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-5edcadfe507d484d69537ad984e09a33","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 2>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 2>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 2>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-9801242d129a56022e94e86565db1013","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 3>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files <file 4> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 4>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-eb4e37084da2f1355400ecc3ddf23e94","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 4>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 4>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 4>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants medium of <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 1>","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg.medium.webp","key":"users/me/integration/<today>/<file 1>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants medium of <file 2> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 2>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 2>","http_url":"https://files.invalid/users/me/integration/<today>/<file 2>.jpg.medium.webp","key":"users/me/integration/<today>/<file 2>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 2>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants medium of <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 3>","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg.medium.webp","key":"users/me/integration/<today>/<file 3>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants medium of <file 4> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 4>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 4>","http_url":"https://files.invalid/users/me/integration/<today>/<file 4>.jpg.medium.webp","key":"users/me/integration/<today>/<file 4>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 4>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants small of <file 1> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 1>.jpg.small.webp","content_type":"image/webp","file_id":"<file 1>","http_url":"https://files.invalid/users/me/integration/<today>/<file 1>.jpg.small.webp","key":"users/me/integration/<today>/<file 1>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 1>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants small of <file 2> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 2>.jpg.small.webp","content_type":"image/webp","file_id":"<file 2>","http_url":"https://files.invalid/users/me/integration/<today>/<file 2>.jpg.small.webp","key":"users/me/integration/<today>/<file 2>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 2>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants small of <file 3> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 3>.jpg.small.webp","content_type":"image/webp","file_id":"<file 3>","http_url":"https://files.invalid/users/me/integration/<today>/<file 3>.jpg.small.webp","key":"users/me/integration/<today>/<file 3>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 3>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants small of <file 4> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 4>.jpg.small.webp","content_type":"image/webp","file_id":"<file 4>","http_url":"https://files.invalid/users/me/integration/<today>/<file 4>.jpg.small.webp","key":"users/me/integration/<today>/<file 4>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 4>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  ~ books <book 181> {"cover_file_id":"<file 2>","updated_at":"<now>"}
+  ~ books <book 182> {"cover_file_id":"<file 3>","updated_at":"<now>"}
+  ~ books <book 183> {"cover_file_id":"<file 1>","updated_at":"<now>"}
+  ~ books <book 184> {"cover_file_id":"<file 4>","updated_at":"<now>"}
+The hardcover-covers that waits
+  fetches https://assets.hardcover.app/ok-5.jpeg
+  stores users/me/integration/<today>/<file 5>.jpg image/jpeg jpeg
+  hardcover-covers {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 2 returns {"copied":1,"failed":0,"remaining":0}
+  + storage_files <file 5> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 5>.jpg","content_type":"image/jpeg","extension":"jpg","filename":"cover-25940c5f6fecbc68d813b110cfa16a0a","folder":"users/me/integration/<today>/","http_url":"https://files.invalid/users/me/integration/<today>/<file 5>.jpg","is_public":true,"key":"users/me/integration/<today>/<file 5>.jpg","provider":"s3","s3_uri":"s3://test/users/me/integration/<today>/<file 5>.jpg","size_bytes":4,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants medium of <file 5> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 5>.jpg.medium.webp","content_type":"image/webp","file_id":"<file 5>","http_url":"https://files.invalid/users/me/integration/<today>/<file 5>.jpg.medium.webp","key":"users/me/integration/<today>/<file 5>.jpg.medium.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 5>.jpg.medium.webp","size_bytes":22,"updated_at":"<now>","variant":"medium"}
+  + storage_file_variants small of <file 5> {"cdn_url":"https://cdn.invalid/users/me/integration/<today>/<file 5>.jpg.small.webp","content_type":"image/webp","file_id":"<file 5>","http_url":"https://files.invalid/users/me/integration/<today>/<file 5>.jpg.small.webp","key":"users/me/integration/<today>/<file 5>.jpg.small.webp","s3_uri":"s3://test/users/me/integration/<today>/<file 5>.jpg.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  ~ books <book 185> {"cover_file_id":"<file 5>","updated_at":"<now>"}
+# Redis does not say whose pushes wait
+A push, while Redis does not say whose pushes wait
+  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: Hardcover push failed
+  problems so far {"hardcover-push":1}
+The poll, while Redis does not say whose pushes wait
+  asks GetLibraryChanges {"after":"2026-01-20T00:00:00Z","afterId":1,"limit":25,"userId":29} Bearer me-access
+  asks GetLibraryIds {"after":0,"limit":1000,"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1181],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1182],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1183],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1184],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1185],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1186],"userId":29} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  ~ integration_accounts <account of me> {"updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"last_error":"Hardcover sync failed","last_status":"error","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":0,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":1,"requests":8,"sent":0},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  - reading_links <link of book 181 of me>
+  - reading_links <link of book 182 of me>
+  - reading_links <link of book 183 of me>
+  - reading_links <link of book 184 of me>
+  - reading_links <link of book 185 of me>
+  problems so far {"hardcover-poll":1,"hardcover-push":1}
+A push
+  asks KamilleShelfSnapshot {"ids":[1186],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1187],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1188],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1189],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1190],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1191],"userId":29} Bearer me-access
+  hardcover-push {"userId":"me"} {} on try 1 fails: Hardcover push failed
+  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":0,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":0,"failed":1,"requests":6,"sent":0},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":0,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  - reading_links <link of book 186 of me>
+  - reading_links <link of book 187 of me>
+  - reading_links <link of book 188 of me>
+  - reading_links <link of book 189 of me>
+  - reading_links <link of book 190 of me>
+  problems so far {"hardcover-poll":1,"hardcover-push":2}
+  pushes of me wait for 7 days
+The poll, while Redis does not say whose pushes wait
+  asks GetLibraryChanges {"after":"2026-01-20T00:00:00Z","afterId":1,"limit":25,"userId":29} Bearer me-access
+  asks GetLibraryIds {"after":0,"limit":1000,"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1191],"userId":29} Bearer me-access
+  asks KamilleDeleteUserBook {"id":1191} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1192],"userId":29} Bearer me-access
+  asks KamilleDeleteUserBook {"id":1192} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1193],"userId":29} Bearer me-access
+  asks KamilleDeleteUserBook {"id":1193} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1194],"userId":29} Bearer me-access
+  asks KamilleUpdateUserBook {"id":1194,"object":{"rating":4.0}} Bearer me-access
+  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"last_error":null,"last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs <run 3> {"account_id":"<account of me>","change_count":4,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":4,"failed":0,"requests":10,"sent":4},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":4,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  - reading_links <link of book 191 of me>
+  - reading_links <link of book 192 of me>
+  - reading_links <link of book 193 of me>
+  ~ reading_links <link of book 194 of me> {"local_version":3,"remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":4.0,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"synced_at":"<now>"}
+  problems so far {"hardcover-poll":1,"hardcover-push":2}
+A push
+  hardcover-push {"userId":"me"} {} on try 1 returns {"held":true}
+  problems so far {"hardcover-poll":1,"hardcover-push":2}
 # a person connects for the first time
 A new connection
   asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl
