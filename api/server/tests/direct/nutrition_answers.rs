@@ -445,11 +445,30 @@ fn app() -> Vec<Write> {
             8,
             entry("NEW22", "usda:999", "1 cup"),
         ),
+        // Sent again after another change, this one does not come back.
+        send(
+            M::PATCH,
+            "nutrition/entries/ENTRY1",
+            40,
+            json!({"quantity":3}),
+        ),
         send(
             M::PATCH,
             "nutrition/entries/ENTRY1",
             9,
             json!({"quantity":0.5}),
+        ),
+        send(
+            M::PATCH,
+            "nutrition/entries/ENTRY1",
+            40,
+            json!({"quantity":3}),
+        ),
+        send(
+            M::PATCH,
+            "nutrition/entries/ENTRY1",
+            40,
+            json!({"quantity":4}),
         ),
         send(
             M::PATCH,
