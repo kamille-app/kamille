@@ -1,0 +1,218 @@
+/* The drawings use the landing page's colour names, one set for each. */
+.ob-scene {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 8 / 5;
+  background: linear-gradient(180deg, var(--sky), var(--air) 62%, var(--glow));
+}
+.ob-scene svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-ob-scene="welcome"] {
+  --sky: #ddd3f7;
+  --air: #fbe3df;
+  --glow: #ffcf9c;
+  --light: #fffbe6;
+  --far: #d3a0ad;
+  --mid: #ad7894;
+  --water: #f2bdaa;
+  --front: #4a3a63;
+  --bridge: #8a5d82;
+}
+[data-ob-scene="training"] {
+  --sky: #b7daff;
+  --air: #e3f1ff;
+  --glow: #fff1d4;
+  --light: #fffef0;
+  --far: #89b7e9;
+  --mid: #649fd1;
+  --water: #a2d6f2;
+  --front: #193969;
+  --bridge: #336599;
+}
+[data-ob-scene="food"] {
+  --sky: #ffe7b4;
+  --air: #fff1d6;
+  --glow: #ffe2aa;
+  --light: #fffdf0;
+  --mid: #d99a5e;
+  --front: #5d3527;
+  --bridge: #b06f43;
+}
+[data-ob-scene="tasks"] {
+  --sky: #bfe6ee;
+  --air: #e2f5f1;
+  --glow: #f3f8e6;
+  --light: #ffffff;
+  --far: #9ccbd0;
+  --mid: #62a3a6;
+  --front: #133e51;
+  --bridge: #346b7b;
+}
+[data-ob-scene="music"] {
+  --sky: #f6cdd3;
+  --air: #fbe2dc;
+  --glow: #ffd9b8;
+  --light: #fff8e6;
+  --far: #e39aa2;
+  --front: #4b2838;
+  --bridge: #94506a;
+}
+[data-ob-scene="server"] {
+  --sky: #cfe3d6;
+  --air: #e9f2df;
+  --glow: #f7efcf;
+  --light: #fffef0;
+  --front: #2c4a45;
+}
+[data-ob-scene="reading"] {
+  --sky: #3a3168;
+  --air: #59427a;
+  --glow: #b0687a;
+  --light: #ffe7b0;
+  --front: #1d1938;
+  --bridge: #35295a;
+}
+[data-ob-scene="films"] {
+  --sky: #161b3b;
+  --air: #222a54;
+  --glow: #7fb0e6;
+  --light: #e8f3ff;
+  --far: #3a4478;
+  --front: #0c1024;
+}
+[data-ob-scene="films"].ob-scene {
+  background: linear-gradient(180deg, var(--sky), var(--air));
+}
+[data-ob-scene="feed"] {
+  --sky: #0a1230;
+  --air: #1c2c5c;
+  --glow: #ffc98a;
+  --light: #fff4d0;
+  --far: #2c3c70;
+  --mid: #223060;
+  --water: #2d4b80;
+  --front: #0a1026;
+  --bridge: #1a2550;
+}
+[data-ob-scene="feed"].ob-scene {
+  background: linear-gradient(180deg, var(--sky), var(--air) 80%);
+}
+.dark [data-ob-scene="welcome"] {
+  --sky: #221c46;
+  --air: #54396e;
+  --glow: #c3737c;
+  --light: #ffe9c4;
+  --far: #7d5784;
+  --mid: #5d4377;
+  --water: #9a607f;
+  --front: #1c1634;
+  --bridge: #3d2f5e;
+}
+.dark [data-ob-scene="training"] {
+  --sky: #12305c;
+  --air: #2b5f8c;
+  --glow: #a9cfe6;
+  --light: #fffadc;
+  --far: #5d8fbb;
+  --mid: #3f73a2;
+  --water: #4785b4;
+  --front: #102240;
+  --bridge: #224a78;
+}
+.dark [data-ob-scene="food"] {
+  --sky: #3a2a35;
+  --air: #5b3f3c;
+  --glow: #8a5c42;
+  --light: #a87a55;
+  --mid: #7b4c35;
+  --front: #2a1a1d;
+  --bridge: #55332b;
+}
+.dark [data-ob-scene="tasks"] {
+  --sky: #10303f;
+  --air: #1f4f5f;
+  --glow: #7fb7b8;
+  --light: #e9fbf4;
+  --far: #4a8790;
+  --mid: #2f6672;
+  --front: #0b2230;
+  --bridge: #1d4654;
+}
+.dark [data-ob-scene="music"] {
+  --sky: #3c2038;
+  --air: #613449;
+  --glow: #8f4f52;
+  --light: #ffdcb0;
+  --far: #7d4458;
+  --front: #241426;
+  --bridge: #c17f92;
+}
+.dark [data-ob-scene="server"] {
+  --sky: #17332f;
+  --air: #28504a;
+  --glow: #3d6a5c;
+  --light: #e9f7d8;
+  --front: #0f2320;
+}
+
+/* A drawing to pick. */
+.ob-tile {
+  display: block;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  cursor: pointer;
+}
+.ob-tile:hover {
+  background: var(--accent);
+}
+.ob-tile:has(:checked) {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.ob-tile:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+.ob-tick {
+  display: grid;
+  width: 1.375rem;
+  height: 1.375rem;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 999px;
+  color: transparent;
+}
+.ob-tick.is-on,
+.ob-tile :checked ~ * .ob-tick {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+/* An empty page: the drawing beside its sentence, and above it on a phone. */
+.ob-empty {
+  container-type: inline-size;
+  overflow: hidden;
+}
+@container (min-width: 40rem) {
+  .ob-empty-row {
+    display: grid;
+    grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+  }
+}
+
+.ob-start {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ob-start > .ob-scene {
+  flex: 1 1 6.5rem;
+  min-height: 6.5rem;
+  aspect-ratio: auto;
+}

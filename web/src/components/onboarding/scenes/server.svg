@@ -1,0 +1,16 @@
+<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" fill="none">
+<path d="M480 0H250L330 224H480Z" fill="var(--light)" opacity=".2"/>
+<path d="M0 226H480V300H0Z" fill="var(--front)"/>
+<path d="M40 212H440V228H40Z" fill="#c9844e"/><path d="M40 212H440V217H40Z" fill="#eab07b"/><path d="M76 228V262M404 228V262" stroke="#935a35" stroke-width="12" stroke-linecap="round"/>
+<!-- a small computer that does the work at home -->
+<path d="M156 126Q156 116 166 116H298Q308 116 308 126V202Q308 212 298 212H166Q156 212 156 202Z" fill="#fff6e2"/><path d="M156 170H308V202Q308 212 298 212H166Q156 212 156 202Z" fill="#ead6b4"/>
+<path d="M174 134H252M174 147H252" stroke="#cdb58f" stroke-width="5" stroke-linecap="round"/><circle cx="286" cy="140" r="7" fill="#46a37f"/><circle cx="286" cy="140" r="13" fill="#46a37f" opacity=".25"/><path d="M174 190H226" stroke="#a88b62" stroke-width="7" stroke-linecap="round"/><circle cx="266" cy="190" r="5" fill="#a88b62"/><circle cx="286" cy="190" r="5" fill="#a88b62"/>
+<!-- its plug, not in any socket but its own -->
+<path d="M308 196Q350 200 352 168V150Q352 118 384 118" stroke="#14233f" stroke-width="6" stroke-linecap="round"/><path d="M384 92H432V144H384Z" fill="#fff6e2"/><circle cx="408" cy="118" r="15" fill="#ead6b4"/><path d="M392 108H412V128H392Z" fill="#14233f"/>
+<!-- a cat asleep where it is warm -->
+<path d="M176 116Q178 80 220 78Q268 76 274 116Z" fill="#33407f"/><path d="M186 116Q160 112 162 90L160 72L174 82Q184 78 194 84L206 76L206 94Q208 112 186 116Z" fill="#33407f"/><path d="M170 97Q174 101 179 97M187 98Q191 102 196 98" stroke="#a9b6ee" stroke-width="2.6" stroke-linecap="round"/><path d="M272 114Q296 112 292 134Q290 150 278 148" stroke="#33407f" stroke-width="10" stroke-linecap="round"/><path d="M222 86Q244 84 256 98" stroke="#5a6bb8" stroke-width="4" stroke-linecap="round"/>
+<!-- a mug, a plant and a note -->
+<path d="M78 176H114V200Q114 212 102 212H90Q78 212 78 200Z" fill="#ee8252"/><path d="M114 184Q130 182 128 194Q126 202 112 202" stroke="#ee8252" stroke-width="6"/>
+<path d="M56 50L118 46L122 106L60 110Z" fill="#ffd468"/><path d="M68 66L108 63M69 78L100 76M70 90L106 87" stroke="var(--front)" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+<path d="M346 178H384L379 212H351Z" fill="#e4714a"/><path d="M364 178Q338 158 338 130Q362 140 364 178ZM366 178Q368 142 390 152Q392 170 366 178Z" fill="#357c6b"/>
+</svg>

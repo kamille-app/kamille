@@ -24,8 +24,10 @@ import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settin
 import { Route as DashboardSpotifyRouteImport } from './routes/dashboard/spotify'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
+import { Route as PreviewEmptyRouteImport } from './routes/preview/empty'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
 import { Route as PreviewNotificationsRouteImport } from './routes/preview/notifications'
+import { Route as PreviewWelcomeRouteImport } from './routes/preview/welcome'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as DashboardAnalyticsIndexRouteImport } from './routes/dashboard/analytics/index'
 import { Route as DashboardFitnessIndexRouteImport } from './routes/dashboard/fitness/index'
@@ -133,6 +135,11 @@ const PreviewDashboardRoute = PreviewDashboardRouteImport.update({
   path: '/preview/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreviewEmptyRoute = PreviewEmptyRouteImport.update({
+  id: '/preview/empty',
+  path: '/preview/empty',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PreviewMoviesRoute = PreviewMoviesRouteImport.update({
   id: '/preview/movies',
   path: '/preview/movies',
@@ -141,6 +148,11 @@ const PreviewMoviesRoute = PreviewMoviesRouteImport.update({
 const PreviewNotificationsRoute = PreviewNotificationsRouteImport.update({
   id: '/preview/notifications',
   path: '/preview/notifications',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewWelcomeRoute = PreviewWelcomeRouteImport.update({
+  id: '/preview/welcome',
+  path: '/preview/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UUsernameRoute = UUsernameRouteImport.update({
@@ -331,8 +343,10 @@ export interface FileRoutesByFullPath {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/empty': typeof PreviewEmptyRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/welcome': typeof PreviewWelcomeRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -379,8 +393,10 @@ export interface FileRoutesByTo {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/empty': typeof PreviewEmptyRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/welcome': typeof PreviewWelcomeRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -430,8 +446,10 @@ export interface FileRoutesById {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/empty': typeof PreviewEmptyRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
+  '/preview/welcome': typeof PreviewWelcomeRoute
   '/u/$username': typeof UUsernameRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/dashboard/fitness/live': typeof DashboardFitnessLiveRoute
@@ -482,8 +500,10 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/empty'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/welcome'
     | '/u/$username'
     | '/dashboard/'
     | '/dashboard/fitness/live'
@@ -530,8 +550,10 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/empty'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/welcome'
     | '/u/$username'
     | '/dashboard'
     | '/dashboard/fitness/live'
@@ -580,8 +602,10 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/empty'
     | '/preview/movies'
     | '/preview/notifications'
+    | '/preview/welcome'
     | '/u/$username'
     | '/dashboard/'
     | '/dashboard/fitness/live'
@@ -625,8 +649,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   OauthConsentRoute: typeof OauthConsentRoute
   PreviewDashboardRoute: typeof PreviewDashboardRoute
+  PreviewEmptyRoute: typeof PreviewEmptyRoute
   PreviewMoviesRoute: typeof PreviewMoviesRoute
   PreviewNotificationsRoute: typeof PreviewNotificationsRoute
+  PreviewWelcomeRoute: typeof PreviewWelcomeRoute
   UUsernameRoute: typeof UUsernameRoute
   UIdIdRoute: typeof UIdIdRoute
 }
@@ -738,6 +764,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PreviewDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/empty': {
+      id: '/preview/empty'
+      path: '/preview/empty'
+      fullPath: '/preview/empty'
+      preLoaderRoute: typeof PreviewEmptyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/preview/movies': {
       id: '/preview/movies'
       path: '/preview/movies'
@@ -750,6 +783,13 @@ declare module '@tanstack/react-router' {
       path: '/preview/notifications'
       fullPath: '/preview/notifications'
       preLoaderRoute: typeof PreviewNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/welcome': {
+      id: '/preview/welcome'
+      path: '/preview/welcome'
+      fullPath: '/preview/welcome'
+      preLoaderRoute: typeof PreviewWelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$username': {
@@ -1072,8 +1112,10 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   OauthConsentRoute: OauthConsentRoute,
   PreviewDashboardRoute: PreviewDashboardRoute,
+  PreviewEmptyRoute: PreviewEmptyRoute,
   PreviewMoviesRoute: PreviewMoviesRoute,
   PreviewNotificationsRoute: PreviewNotificationsRoute,
+  PreviewWelcomeRoute: PreviewWelcomeRoute,
   UUsernameRoute: UUsernameRoute,
   UIdIdRoute: UIdIdRoute,
 }

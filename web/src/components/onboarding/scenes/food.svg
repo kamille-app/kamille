@@ -1,0 +1,52 @@
+<svg viewBox="0 110 800 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" fill="none">
+<defs>
+  <linearGradient id="ob-db-table" x2="1" y2="0"><stop stop-color="var(--mid)"/><stop offset="1" stop-color="var(--bridge)"/></linearGradient>
+  <linearGradient id="ob-db-bowl" x2="1" y2="1"><stop stop-color="#7a93dc"/><stop offset="1" stop-color="#3c559f"/></linearGradient>
+  <clipPath id="ob-db-screen"><rect x="-54" y="-104" width="108" height="208" rx="10"/></clipPath>
+</defs>
+<path d="M0 60L330 0H620L120 470H0ZM680 0H790L380 470H220Z" fill="var(--light)" opacity=".5"/>
+<path d="M0 452H1440V640H0Z" fill="url(#ob-db-table)"/>
+<path d="M0 452H1440V462H0Z" fill="var(--light)" opacity=".45"/>
+<path d="M0 516Q300 502 700 520T1440 508M0 586Q400 572 820 590T1440 578" stroke="var(--bridge)" stroke-width="3" opacity=".45"/>
+<path d="M60 640L180 470H420L330 640ZM470 640L560 470H640L580 640Z" fill="var(--light)" opacity=".28"/>
+<!-- vase -->
+<path d="M104 330Q84 250 100 176M108 330Q126 238 150 206M104 330Q66 270 52 232" stroke="#357c6b" stroke-width="5" stroke-linecap="round"/>
+<path d="M100 252Q70 246 66 218Q96 220 100 252ZM122 266Q150 262 160 236Q130 238 122 266ZM78 284Q54 292 38 274Q62 262 78 284Z" fill="#4a9683"/>
+<path d="M100 186Q70 178 76 134L90 150L101 126L112 150L126 134Q132 178 100 186Z" fill="#d9455a"/><path d="M100 186Q84 164 101 126Q118 164 100 186Z" fill="#f0717f"/>
+<path d="M156 218Q132 206 142 172L153 185L164 166L171 186L183 176Q184 212 156 218Z" fill="#8f7bd0"/><path d="M156 218Q146 196 164 166Q174 200 156 218Z" fill="#b3a2ea"/>
+<path d="M48 242Q22 236 24 200L37 212L45 192L55 210L68 200Q74 234 48 242Z" fill="#f0a63c"/><path d="M48 242Q34 220 45 192Q60 220 48 242Z" fill="#ffc870"/>
+<path d="M66 474Q54 400 88 368V330H124V368Q158 400 146 474Q106 490 66 474Z" fill="#e4714a"/><path d="M80 464Q74 408 98 376" stroke="#ff9f77" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+<!-- bowl -->
+<path d="M190 560L560 566L700 590L330 606Z" fill="var(--front)" opacity=".22"/>
+<path d="M176 452H476Q472 548 392 578H262Q182 548 176 452Z" fill="url(#ob-db-bowl)"/>
+<path d="M268 578H386V590Q326 598 268 590Z" fill="#33498c"/>
+<path d="M200 486Q212 536 262 560" stroke="#a9bcf0" stroke-width="8" stroke-linecap="round" opacity=".75"/>
+<ellipse cx="326" cy="452" rx="150" ry="38" fill="#93a8e6"/>
+<ellipse cx="326" cy="455" rx="136" ry="31" fill="#fffaf0"/>
+<path d="M210 456Q246 436 286 452Q330 470 384 448Q420 436 452 456Q430 482 326 486Q226 484 210 456Z" fill="#fff0dc"/>
+<g fill="#c98a45"><circle cx="352" cy="462" r="8"/><circle cx="370" cy="470" r="7"/><circle cx="386" cy="458" r="9"/><circle cx="402" cy="467" r="7"/><circle cx="376" cy="450" r="7"/><circle cx="416" cy="455" r="8"/><circle cx="394" cy="446" r="6"/></g>
+<g fill="#b86f30"><circle cx="361" cy="454" r="5"/><circle cx="396" cy="474" r="5"/><circle cx="410" cy="446" r="5"/></g>
+<g fill="#c93450"><circle cx="252" cy="446" r="14"/><circle cx="280" cy="438" r="14"/><circle cx="274" cy="460" r="14"/></g>
+<g fill="#ee6a7e"><circle cx="248" cy="441" r="4"/><circle cx="276" cy="433" r="4"/><circle cx="270" cy="455" r="4"/></g>
+<g fill="#33407f"><circle cx="306" cy="452" r="11"/><circle cx="318" cy="468" r="11"/><circle cx="300" cy="471" r="10"/><circle cx="236" cy="464" r="10"/></g>
+<g fill="#6a78bd"><circle cx="303" cy="448" r="3"/><circle cx="315" cy="464" r="3"/><circle cx="297" cy="467" r="3"/></g>
+<path d="M430 452L548 366" stroke="#fff8ea" stroke-width="10" stroke-linecap="round"/>
+<!-- cup -->
+<g transform="translate(-100 128) scale(1.62)">
+  <ellipse cx="409" cy="272" rx="58" ry="8" fill="#fff4dd"/><ellipse cx="409" cy="275" rx="58" ry="8" fill="var(--front)" opacity=".2"/>
+  <path d="M441 218C476 203 483 250 429 250" stroke="#ffebcb" stroke-width="8"/>
+  <path d="M365 210L441 210C437 258 434 270 401 270Q366 270 365 210Z" fill="#ee8252"/>
+  <ellipse cx="403" cy="210" rx="38" ry="8" fill="#fff2ca"/><ellipse cx="403" cy="212" rx="31" ry="5" fill="#713f2f"/>
+  <path d="M393 191Q401 174 394 162T397 134M414 183Q421 168 415 152" stroke="var(--light)" stroke-width="5" opacity=".88" stroke-linecap="round"/>
+</g>
+<!-- a phone taking the meal photo -->
+<g transform="translate(318 250) rotate(-9)">
+  <rect x="-66" y="-118" width="132" height="236" rx="20" fill="#14233f"/>
+  <g clip-path="url(#ob-db-screen)">
+    <path d="M-54-104H54V104H-54Z" fill="#f2c887"/><path d="M-54-104L20-104L-54 20Z" fill="#fff3cf" opacity=".6"/>
+    <circle cx="0" cy="-10" r="45" fill="#506cbb"/><circle cx="0" cy="-10" r="38" fill="#fffaf0"/>
+    <g fill="#c93450"><circle cx="-18" cy="-20" r="7"/><circle cx="-8" cy="-30" r="7"/><circle cx="-22" cy="-6" r="6"/></g><g fill="#33407f"><circle cx="-4" cy="-10" r="6"/><circle cx="-10" cy="6" r="6"/></g><g fill="#c98a45"><circle cx="14" cy="-14" r="6"/><circle cx="20" cy="-2" r="6"/><circle cx="10" cy="4" r="6"/><circle cx="22" cy="-20" r="4"/></g>
+    <path d="M-54 62H54V104H-54Z" fill="#14233f" opacity=".8"/><circle cy="83" r="13" fill="#fff"/><circle cy="83" r="17" stroke="#fff" stroke-width="2"/>
+  </g>
+</g>
+</svg>
