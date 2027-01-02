@@ -674,8 +674,8 @@ async fn connections_jobs() {
     test.disconnects().await;
     test.meanwhile().await;
     server.abort();
-    // Behind a transaction pooler the next statement may come to another connection. These
-    // two do not follow the setting today.
+    // Behind a transaction pooler the next statement may come to another connection, so none may
+    // be kept there.
     if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
         let kept = sqlx::query_scalar("SELECT statement FROM pg_prepared_statements ORDER BY 1");
         let kept: Vec<String> = kept
@@ -683,11 +683,7 @@ async fn connections_jobs() {
             .fetch_all(&test.worker)
             .await
             .unwrap();
-        let known = [
-            "SELECT public.kamille_worker_library_connect($1,$2)",
-            "SELECT public.kamille_worker_library_ticket()",
-        ];
-        assert_eq!(kept, known);
+        assert_eq!(kept, Vec::<String>::new());
     }
 
     let found = test.lines.join("\n") + "\n";
