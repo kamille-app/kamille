@@ -499,8 +499,9 @@ and words the refusals.
 ### Which features can move at the same time
 
 Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
-when the one before is on `main`, because it asks those features for data.
+each other through `app_connections::sync`, `integrations` and `service_history`. A feature
+waits for those of the wave before that it asks for data, and not for the others. Fitness asks
+only connections and health, so it can move while the rest of wave 1 does.
 
 | Wave | Features | Names in SQL that two of them have |
 | --- | --- | --- |
