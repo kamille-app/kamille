@@ -31,6 +31,14 @@ fn refusals(ask: &Ask) -> Reply {
     }
 }
 
+/// Something for both halves of a night: an import of films and one of books that stopped, and
+/// titles that are old.
+const TWO_HALVES: &str = "SELECT watching_test.title(1001,181), watching_test.title(1002,181), watching_test.title(1003,160), watching_test.has('me',1003);
+    SELECT watching_test.imports(1,'me','matching',40);
+    UPDATE public.watching_import_films SET title_id=watching_test.id('fa',1001);
+    INSERT INTO public.reading_imports(user_id,source,status,rows,progress,created_at,updated_at)
+     VALUES('me','goodreads','running','[]','{}',watching_test.ago(0.1),watching_test.ago(0.1))";
+
 /// The jobs that the clock starts.
 pub(super) const QUEUE: &[Scenario] = &[
     Scenario {
@@ -228,6 +236,29 @@ pub(super) const QUEUE: &[Scenario] = &[
              ('other','goodreads','preview','[]','{}',watching_test.ago(2),watching_test.ago(2)),
              ('other','storygraph','preview','[]','{}',watching_test.ago(0.1),watching_test.ago(0.1))"#,
         steps: &[step(Nightly, ""), step(Nightly, "")],
+        says: plain,
+    },
+    Scenario {
+        // One old title is only in an import that stopped. It goes in the night in which the
+        // import ends, so the imports come first. While their end cannot be saved, that of a
+        // film or that of a book, nothing else happens in the night either.
+        name: "the end of an import cannot be saved",
+        setup: TWO_HALVES,
+        steps: &[
+            step(Nightly, "SELECT watching_test.breaks('watching_imports')"),
+            step(Nightly, "SELECT watching_test.breaks('reading_imports')"),
+            step(Nightly, "SELECT watching_test.breaks(NULL)"),
+        ],
+        says: plain,
+    },
+    Scenario {
+        // The imports have ended all the same, and nobody hears of it twice.
+        name: "the imports end, and the titles cannot be looked through",
+        setup: TWO_HALVES,
+        steps: &[
+            step(Nightly, "SELECT watching_test.breaks('screen_titles')"),
+            step(Nightly, "SELECT watching_test.breaks(NULL)"),
+        ],
         says: plain,
     },
     Scenario {

@@ -23,7 +23,6 @@ mod writer_db;
 mod connection_reads;
 mod integration_directory;
 mod oauth_redirect;
-mod sync_history;
 
 // books
 mod book_connection;
@@ -35,13 +34,12 @@ mod reading;
 
 // watching
 mod film_credits;
-mod media_reads;
-mod mobile_watching;
+mod refreshes;
 mod screen_search;
 mod screen_titles;
+mod title_page;
+mod title_summary;
 mod top_picks;
-mod watch_stats;
-mod watching;
 mod web_watching;
 
 // imports

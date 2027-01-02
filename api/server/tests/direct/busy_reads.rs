@@ -75,12 +75,24 @@ pub async fn run(person: &Person<'_>) {
         (Way::Web, workout.as_str()),
         (Way::Web, "nutrition/day?date=2026-03-04"),
         (Way::Web, recipe.as_str()),
+        (
+            Way::Web,
+            "analytics/areas?area=recovery&from=2026-05-01&to=2026-05-10&tz=UTC",
+        ),
+        (Way::Web, "fitness/summary"),
+        (Way::Web, "health/whoop"),
+        (Way::App, "health/days"),
+        (Way::App, "health/days/2026-03-04"),
+        (Way::App, "health/statistics"),
         (Way::App, PROJECT),
         (Way::App, workout.as_str()),
         (Way::App, "nutrition/days/2026-03-04"),
         (Way::App, "nutrition/recipes"),
     ];
     reads(person, &auth, &tables, &paths).await;
+    // The page of WHOOP reads the account first, and then the service.
+    let service = [(Way::Web, "health/whoop")];
+    reads(person, &auth, &["integration_providers"], &service).await;
     tools(person, &auth, &bearer).await;
     auth.close().await;
 }

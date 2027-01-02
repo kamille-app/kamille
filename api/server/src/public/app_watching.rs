@@ -26,12 +26,6 @@ type Params = HashMap<String, String>;
 pub(super) fn routes() -> Router<PgPool> {
     use MethodFilter as M;
     Router::new()
-        .merge(crate::mobile_watching::routes())
-        .merge(crate::media_reads::routes())
-        .route(
-            "/api/v1/watching/statistics",
-            get(crate::watch_stats::watching),
-        )
         .route(
             "/api/v1/watching/search",
             operation::<false, false>(M::GET, "watching.search"),
@@ -95,7 +89,7 @@ async fn finish_read(
 ) -> Response {
     if let Some(db) = writer.0.as_ref() {
         req.extensions_mut()
-            .insert(crate::web_watching::Direct(db.clone()));
+            .insert(crate::refreshes::Direct(db.clone()));
     }
     let response = next.run(req).await;
     if response.status() == StatusCode::NO_CONTENT {
@@ -178,20 +172,12 @@ mod tests {
     #[tokio::test]
     async fn stored_read_errors_are_final_without_a_worker() {
         let app = offline().await;
-        for (path, field) in [
-            ("titles?isFavorite=false", "isFavorite"),
-            ("stats?year=1899", "year"),
-            ("statistics?interval=hour", "interval"),
-            ("diary?from=2026-02-29", "from"),
-        ] {
-            let (status, body) = send(&app, "GET", path, false).await;
-            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
-            assert_eq!(body["error"]["issues"][0]["path"], field);
-        }
+        let (status, body) = send(&app, "GET", "titles?isFavorite=false", false).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(body["error"]["issues"][0]["path"], "isFavorite");
         for (path, message) in [
             ("titles/bad", "Title not found."),
             ("titles/bad/seasons/01", "Season not found."),
-            ("diary/bad", "Diary entry not found."),
         ] {
             let (status, body) = send(&app, "GET", path, false).await;
             assert_eq!(status, StatusCode::NOT_FOUND, "{path}");

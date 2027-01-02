@@ -433,9 +433,6 @@ SQL functions. The others get the data in the first of these ways that fits:
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
    | Health | The unit for temperatures, for which `temperature_unit_of` is there. It follows the unit for distances if nobody chose one. | [outbound/weather.rs](../api/crates/health/src/outbound/weather.rs) |
-   | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
-   | Nutrition | The goal for drinking, with its limits and its default, for which `fluid_goal_of` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
-   | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
    | Fitness | The rest timer and the units | [mobile.rs](../api/server/src/mobile.rs), [settings.rs](../api/server/src/settings.rs) |
    | Identity | The choice of notifications | [account.rs](../api/server/src/public/account.rs), [preferences.rs](../api/server/src/public/preferences.rs) |
    | Productivity | Nothing. The weekly goals stay in `api/server`, which reads them and the zone and passes both in. | [week/todoist.rs](../api/server/src/public/week/todoist.rs) |
@@ -484,7 +481,7 @@ They are decided:
 
 | What | Where it belongs |
 | --- | --- |
-| The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
+| The sync by hand, in [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
@@ -502,7 +499,7 @@ and words the refusals.
 ### Which features can move at the same time
 
 Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
+each other through `app_connections::sync` and `integrations`. A wave starts
 when the one before is on `main`, because it asks those features for data.
 
 | Wave | Features | Names in SQL that two of them have |
@@ -531,16 +528,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,936 | 1,068 | 1: social |
-| Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 5,005 | 2,087 | 8: books, imports, social |
-| Imports | 3,473 | 1,049 | 6: books, watching, social |
-| Social | 4,095 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
-| Health | 1,776 | 2,406 | none |
-| Fitness | 11,119 | 2,550 | 5: social, nutrition, identity |
-| Nutrition | 14,106 | 5,432 | 4: fitness, productivity, identity |
-| Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
-| Identity | 6,731 | 2,844 | 3: social, fitness, nutrition, productivity |
+| Connections | 1,395 | 976 | 1: social |
+| Books | 4,484 | 3,541 | 8: watching, imports, social |
+| Watching | 4,291 | 2,878 | 8: books, imports, social |
+| Imports | 3,443 | 1,047 | 6: books, watching, social |
+| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Health | 1,776 | 2,408 | none |
+| Fitness | 11,099 | 2,550 | 5: social, nutrition, identity |
+| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
+| Productivity | 13,413 | 5,236 | 2: social, identity |
+| Identity | 6,709 | 2,833 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
@@ -623,8 +620,26 @@ Add `api/migrations/NNNN_what_it_does.sql` with the next number, without `BEGIN`
 `COMMIT`. The migrator refuses a gap or a changed file.
 
 The previous version of the API may still be running while a deploy migrates. Do not
-remove or rename a table or column that it uses. Do that in a later release. See
+remove or rename a table or column that it uses, **or only requires at start**: every column
+in [reader.json](../api/reader.json) and every function in
+[writer_db.rs](../api/server/src/writer_db.rs). See
 [update the database before a deploy](self-hosting.md#update-the-database-before-a-deploy).
+
+A `kamille_api_*` function, or a column, view or table that the reader may see, goes in two
+releases once nothing uses it:
+
+1. **Stop requiring it.** Name it in [retired.json](../api/retired.json): a function, or the
+   columns of a table or view. Take a function out of `writer_db.rs` too. Everything else
+   stays, also its rights, so the database does not change.
+2. **Drop it in a migration**, once every installation that matters runs the first release.
+   In the same change, take it out of `retired.json`, `reader.json`,
+   [writer-grants.ts](../api/writer-grants.ts) and its test.
+
+`bun test ./api/writer-grants.test.ts` fails if the code still names something retired, and
+`api/parity/ci.sh` if a function, view or default in the database still uses it.
+
+[sql-callers.py](../scripts/sql-callers.py) finds the functions. In CI it fails when you take
+away the last call of one and do not do step 1. It does not look at columns, views or tables.
 
 ### An SQL function
 
@@ -655,6 +670,18 @@ the function.
 **Do not remove a function of either kind, or change its arguments or its result.** During a
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
 a new name.
+
+To remove one that nothing calls takes two releases, and `python3 scripts/sql-callers.py`
+says which these are. For a `kamille_api_*` function, see
+[a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
+
+1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
+   list `unchecked` of `exclusive_functions_match_the_startup_check`.
+2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
+   and out of `unchecked`.
+
+**Nothing notices if something still calls a worker function that is on that list.** Run the
+script before you add the name. It must say that nothing calls it.
 
 ### A background job
 

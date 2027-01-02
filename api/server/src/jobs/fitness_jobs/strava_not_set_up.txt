@@ -1,0 +1,23 @@
+# no credentials of the service
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+StravaRequest returns false
+StravaRefresh returns true
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"failed"}
+StravaAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"failed"},"provider":"strava","user_id":"me"}
+StravaAccount returns true
+  ~ integration_accounts {"external_account_id":null,"id":"#a2","status":"revoked","updated_at":"<now>"}
+  - integration_credentials {"id":"#c2"}
+  - integration_sync_state {"id":"#92"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"unlink","outcome":{"activities":1,"files":1,"result":"ok"},"provider":"strava","user_id":"me"}
+  - activities {"id":"#b1"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_erased","id":"#71","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#71","id":"<new 4>","keys":["one-key","one-key.small.webp"],"not_before":"<now +15 min>","reason":"strava_erased","updated_at":"<now>"}
+  - strava_activities {"id":"#61"}
+  - strava_activity_photos {"id":"#81"}
+  - strava_activity_comments {"id":"#91"}
+  - strava_activity_kudos {"id":"#92"}
+  - kamille_api_fitness_effects {"id":"<new 1>"}
+  - notifications {"id":"#12"}
+  - notifications {"id":"#13"}

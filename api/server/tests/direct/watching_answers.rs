@@ -192,7 +192,11 @@ const NUMBERS: &[(Way, &str)] = &[
         "analytics/areas?area=watching&from=2023-12-31T00:00:00Z&to=2024-03-05T23:59:59Z&granularity=month&tz=UTC",
     ),
 ];
-const SHOWN: &[(Way, &str)] = &[(Way::App, "home/media"), (Way::Web, "dashboard/media")];
+const SHOWN: &[(Way, &str)] = &[
+    (Way::App, "home/media"),
+    (Way::Web, "dashboard/media"),
+    (Way::App, "settings"),
+];
 /// Updates of the owner, by what stands in the way of showing them.
 const POSTS: [(&str, &str); 7] = [
     ("watch-log:LOG1", "for friends"),
@@ -278,6 +282,11 @@ fn prepare(body: &mut Value) {
             // Of a dashboard only this is about films and shows.
             let watching = all["watching"].take();
             *all = json!({"watching":watching}).as_object().unwrap().clone();
+        }
+        if let Some(privacy) = all.get_mut("privacy") {
+            // And of the settings only who sees the shelf, and how many titles each may see.
+            let watching = privacy["moviesAndTv"].take();
+            *all = json!({"moviesAndTv":watching}).as_object().unwrap().clone();
         }
         // Every week since the first day, up to today. Only those with a film or an episode
         // stay the same.
@@ -553,6 +562,7 @@ fn app_diary() -> Vec<Write> {
             ),
             edit(35, "diary/LOG9", json!({"seasonNumber":1,"version":4})),
             edit(35, "diary/LOG12", json!({"rating":1})),
+            edit(35, "diary/LOG12", json!({"rating":1,"version":1})),
             remove(36, "diary/LOG6?version=9"),
             remove(36, "diary/LOG6?version=x"),
             remove(36, "diary/LOG6?version=1"),
@@ -886,6 +896,7 @@ async fn answers_stay_the_same() {
     answers.prepare = prepare_picks;
     answers.writes(&web_settings()).await;
     answers.prepare = prepare;
+    reads(&mut answers, &[&web], &[(Way::App, "settings")]).await;
     rows(&mut answers, &setup, &on_the_website).await;
     // What the owner had for friends is private now, or the other way round.
     shown(&mut answers, &[&friend]).await;

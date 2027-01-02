@@ -1522,6 +1522,130 @@
   {
     "body": {
       "checkIn": null,
+      "expenditure": {
+        "caloriesKcal": 1706.0,
+        "confidence": "updating",
+        "loggedDaysLast7": 6,
+        "points": [
+          "{date:<today -24>,expenditureKcal:1700.0,included:true,intakeKcal:1190.0,trendKg:null}",
+          "{date:<today -23>,expenditureKcal:1700.0,included:true,intakeKcal:1180.0,trendKg:null}",
+          "{date:<today -22>,expenditureKcal:1700.0,included:true,intakeKcal:1170.0,trendKg:null}",
+          "{date:<today -21>,expenditureKcal:1700.0,included:true,intakeKcal:1160.0,trendKg:null}",
+          "{date:<today -20>,expenditureKcal:1700.0,included:true,intakeKcal:1150.0,trendKg:null}",
+          "{date:<today -19>,expenditureKcal:1700.0,included:true,intakeKcal:1140.0,trendKg:60.3}",
+          "{date:<today -18>,expenditureKcal:1700.0,included:true,intakeKcal:1130.0,trendKg:60.3}",
+          "{date:<today -17>,expenditureKcal:1700.0,included:true,intakeKcal:1120.0,trendKg:60.3}",
+          "{date:<today -16>,expenditureKcal:1700.0,included:true,intakeKcal:1110.0,trendKg:60.3}",
+          "{date:<today -15>,expenditureKcal:1700.0,included:true,intakeKcal:1100.0,trendKg:60.3}",
+          "{date:<today -14>,expenditureKcal:1700.0,included:true,intakeKcal:1090.0,trendKg:60.3}",
+          "{date:<today -13>,expenditureKcal:1700.0,included:true,intakeKcal:1080.0,trendKg:60.3}",
+          "{date:<today -12>,expenditureKcal:1700.0,included:true,intakeKcal:1070.0,trendKg:59.7}",
+          "{date:<today -11>,expenditureKcal:1700.0,included:true,intakeKcal:1060.0,trendKg:59.7}",
+          "{date:<today -10>,expenditureKcal:1731.0,included:true,intakeKcal:1050.0,trendKg:59.7}",
+          "{date:<today -9>,expenditureKcal:1754.0,included:true,intakeKcal:1040.0,trendKg:59.7}",
+          "{date:<today -8>,expenditureKcal:1770.0,included:true,intakeKcal:1030.0,trendKg:59.7}",
+          "{date:<today -7>,expenditureKcal:1781.0,included:true,intakeKcal:1020.0,trendKg:59.7}",
+          "{date:<today -6>,expenditureKcal:1692.0,included:true,intakeKcal:1010.0,trendKg:59.7}",
+          "{date:<today -5>,expenditureKcal:1676.0,included:false,intakeKcal:null,trendKg:59.24}",
+          "{date:<today -4>,expenditureKcal:1662.0,included:true,intakeKcal:990.0,trendKg:59.24}",
+          "{date:<today -3>,expenditureKcal:1647.0,included:true,intakeKcal:980.0,trendKg:59.24}",
+          "{date:<today -2>,expenditureKcal:1634.0,included:true,intakeKcal:970.0,trendKg:59.24}",
+          "{date:<today -1>,expenditureKcal:1675.0,included:true,intakeKcal:960.0,trendKg:59.03}",
+          "{date:<today +0>,expenditureKcal:1706.0,included:true,intakeKcal:950.0,trendKg:59.03}"
+        ],
+        "staticPriorKcal": 1700.0,
+        "weighInsLast14": 3
+      },
+      "goal": {
+        "goalType": "lose",
+        "id": "<id 6>",
+        "ratePctPerWeek": 0.5,
+        "startedOn": "<today -18>",
+        "targetWeightKg": 59.5
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "reached",
+        "ratePctPerWeek": 0.5,
+        "startWeightKg": 60.3,
+        "startedOn": "<today -18>",
+        "trendOn": "<today -1>",
+        "trendWeightKg": 59.03,
+        "weeklyChangeKg": -0.29515
+      },
+      "history": [],
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [
+        {
+          "endWeightKg": null,
+          "endedOn": "<today -18>",
+          "goalType": "gain",
+          "reached": false,
+          "startWeightKg": null,
+          "startedOn": "<today -60>",
+          "targetWeightKg": 61.0
+        }
+      ],
+      "profile": {
+        "activityLevel": "sedentary",
+        "birthYear": "<this year -29>",
+        "checkinDayOfWeek": "<weekday of today +0>",
+        "heightCm": 164.5,
+        "initialExpenditureKcal": 1700,
+        "minValidDayKcal": 500,
+        "sex": "female",
+        "timelineEndHour": 23,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "<today +0>",
+        "goalId": "<id 6>",
+        "id": "<id 7>",
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "targets": {
+          "caloriesKcal": 1500,
+          "carbsG": 165.0,
+          "fatG": 52.5,
+          "fiberG": 21.0,
+          "proteinG": 90.0
+        }
+      },
+      "referenceWeightKg": 59.03,
+      "weightUnit": "kg",
+      "weights": [
+        {
+          "date": "<today -19>",
+          "trendKg": 60.3,
+          "weightKg": 60.3
+        },
+        {
+          "date": "<today -12>",
+          "trendKg": 59.7,
+          "weightKg": 59.1
+        },
+        {
+          "date": "<today -5>",
+          "trendKg": 59.24,
+          "weightKg": 58.8
+        },
+        {
+          "date": "<today -1>",
+          "trendKg": 59.03,
+          "weightKg": 58.6
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-manual GET /api/nutrition/strategy?today={today}",
+    "status": 200
+  },
+  {
+    "body": {
+      "checkIn": null,
       "goal": {
         "ratePercentPerWeek": 0.0,
         "startedOn": "<today +0>",
@@ -2627,7 +2751,7 @@
       },
       "goal": {
         "goalType": "maintain",
-        "id": "<id 6>",
+        "id": "<id 8>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -2658,8 +2782,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 6>",
-        "id": "<id 7>",
+        "goalId": "<id 8>",
+        "id": "<id 9>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
@@ -2994,7 +3118,7 @@
     "body": {
       "goal": {
         "goalType": "maintain",
-        "id": "<id 6>",
+        "id": "<id 8>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -3017,8 +3141,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 6>",
-        "id": "<id 7>",
+        "goalId": "<id 8>",
+        "id": "<id 9>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
@@ -3050,7 +3174,7 @@
       },
       "goal": {
         "goalType": "lose",
-        "id": "<id 8>",
+        "id": "<id 10>",
         "ratePctPerWeek": 0.5,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -3081,8 +3205,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 8>",
-        "id": "<id 9>",
+        "goalId": "<id 10>",
+        "id": "<id 11>",
         "macroSplit": "balanced",
         "mode": "manual",
         "proteinLevel": "high",
@@ -3417,7 +3541,7 @@
     "body": {
       "goal": {
         "goalType": "lose",
-        "id": "<id 8>",
+        "id": "<id 10>",
         "ratePctPerWeek": 0.5,
         "startedOn": "<today +0>",
         "targetWeightKg": 0.0
@@ -3440,8 +3564,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 8>",
-        "id": "<id 9>",
+        "goalId": "<id 10>",
+        "id": "<id 11>",
         "macroSplit": "balanced",
         "mode": "manual",
         "proteinLevel": "high",
@@ -3583,7 +3707,7 @@
       },
       "goal": {
         "goalType": "maintain",
-        "id": "<id 10>",
+        "id": "<id 12>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -3633,8 +3757,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 10>",
-        "id": "<id 11>",
+        "goalId": "<id 12>",
+        "id": "<id 13>",
         "macroSplit": "balanced",
         "mode": "manual",
         "proteinLevel": "high",
@@ -3671,7 +3795,7 @@
     "body": {
       "goal": {
         "goalType": "maintain",
-        "id": "<id 12>",
+        "id": "<id 14>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -3694,8 +3818,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 12>",
-        "id": "<id 13>",
+        "goalId": "<id 14>",
+        "id": "<id 15>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
