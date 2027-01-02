@@ -2104,8 +2104,15 @@ name = "kamille-connections"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
+ "chrono",
  "kamille-platform",
+ "kamille-shared",
+ "serde_json",
  "sqlx",
+ "tokio",
+ "tower",
+ "uuid",
 ]
 
 [[package]]

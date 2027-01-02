@@ -5,10 +5,10 @@ use super::{
     integrations,
     lane::{self, Missed},
 };
-use crate::{ApiError, User, connection_reads, database::PREPARE, not_found, sync_history};
+use crate::{ApiError, User, connection_reads, database::PREPARE, not_found};
 use axum::{
     Extension, Router,
-    extract::{MatchedPath, Path, Query, State},
+    extract::{Path, State},
     http::{Method, StatusCode},
     response::{IntoResponse, Response},
     routing::{delete, get, post},
@@ -23,7 +23,6 @@ pub(super) mod sync;
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/connections", get(list))
-        .route("/api/v1/connections/syncs", get(list))
         .route("/api/v1/connections/{service}/sync", post(provider))
         .route("/api/v1/connections/{service}", delete(provider))
 }
@@ -55,38 +54,16 @@ async fn details(
 }
 
 async fn list(
-    state: State<PgPool>,
-    user: Extension<User>,
+    State(reader): State<PgPool>,
+    Extension(user): Extension<User>,
     Extension(Writer(writer)): Extension<Writer>,
-    path: MatchedPath,
-    query: Query<Vec<(String, String)>>,
     _: AppInput<false, false>,
 ) -> Result<Response, ApiError> {
-    match path.as_str() {
-        "/api/v1/connections" => {
-            let Some(writer) = writer else {
-                return Ok(unavailable());
-            };
-            let items = details(&state, &writer, &user.id, &[]).await?;
-            Ok(axum::Json(json!({"items":items,"nextCursor":null})).into_response())
-        }
-        "/api/v1/connections/syncs" => {
-            if let Some(field) = sync_history::invalid_mobile_field(&query) {
-                return Ok(super::input::invalid(
-                    true,
-                    field,
-                    "Invalid sync history query",
-                ));
-            }
-            let response = sync_history::history::<true>(state, user, query).await?;
-            Ok(if response.status() == StatusCode::NO_CONTENT {
-                unavailable()
-            } else {
-                response
-            })
-        }
-        _ => Ok(unavailable()),
-    }
+    let Some(writer) = writer else {
+        return Ok(unavailable());
+    };
+    let items = details(&reader, &writer, &user.id, &[]).await?;
+    Ok(axum::Json(json!({"items":items,"nextCursor":null})).into_response())
 }
 
 fn provider_action(service: &str, sync: bool) -> Result<&'static str, &'static str> {
@@ -221,10 +198,6 @@ mod tests {
                 json!({"error":{"code":"not_found","message":message}})
             );
         }
-        // Reject malformed cursors even when no worker or writer is available.
-        let (status, body) = send(&app, "GET", "connections/syncs?cursor=bad").await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
-        assert_eq!(body["error"]["issues"][0]["path"], "cursor");
     }
 
     #[test]
