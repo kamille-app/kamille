@@ -1,5 +1,5 @@
 //! The routes of the app. The pages for books and fitness have addresses of their own.
-use super::history::{Found, page};
+use super::history::page;
 use crate::core::history::{Search, View, wrong_field};
 use axum::{
     Extension, Json, Router,
@@ -9,7 +9,7 @@ use axum::{
     routing::get,
 };
 use kamille_platform::{
-    contract::{Contract, Repeat},
+    contract::Repeat,
     input::{AppInput, invalid},
     reply::{ApiError, not_found},
 };
@@ -37,11 +37,8 @@ async fn all(
     }
     let search = Search::read(&params, View::App);
     let search = search.ok_or(ApiError::Web(StatusCode::BAD_REQUEST, WRONG))?;
-    let found = page(&pool, &user.id, &search, View::App).await;
-    Ok(match found.map_err(ApiError::mobile)? {
-        Found::Page(page) => Json(page).into_response(),
-        Found::Hidden | Found::Unknown => Contract::App.error(StatusCode::SERVICE_UNAVAILABLE),
-    })
+    let page = page(&pool, &user.id, &search, View::App).await;
+    Ok(Json(page.map_err(ApiError::mobile)?).into_response())
 }
 
 /// Only this one says that a repeat is safe while the database is busy.
@@ -84,9 +81,6 @@ async fn one_service(
         return Ok(invalid(true, field, why));
     }
     let search = Search::read(&params, View::OneService).ok_or(ApiError::Mobile)?;
-    let found = page(pool, user, &search, View::OneService).await;
-    match found.map_err(ApiError::mobile)? {
-        Found::Page(page) => Ok(Json(page).into_response()),
-        Found::Hidden | Found::Unknown => Err(ApiError::Mobile),
-    }
+    let page = page(pool, user, &search, View::OneService).await;
+    Ok(Json(page.map_err(ApiError::mobile)?).into_response())
 }

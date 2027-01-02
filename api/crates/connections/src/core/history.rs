@@ -351,14 +351,6 @@ pub(crate) struct Page {
     pub seen: Option<Position>,
     next: Option<Position>,
 }
-/// What to do after some syncs are in the page.
-#[derive(Debug, PartialEq)]
-pub(crate) enum Then {
-    LookFurther,
-    Done,
-    /// This version cannot show one of them.
-    Unknown,
-}
 impl Page {
     pub fn new(search: &Search<'_>, view: View) -> Self {
         Self {
@@ -371,17 +363,18 @@ impl Page {
             next: None,
         }
     }
-    /// Add the syncs after `seen`. The database was asked for one more than the limit.
-    pub fn add(&mut self, runs: &[Run], now: DateTime<Utc>) -> Then {
+    /// Add the syncs after `seen`, and say if the page is finished. The database was asked
+    /// for one more than the limit.
+    pub fn add(&mut self, runs: &[Run], now: DateTime<Utc>) -> bool {
         for run in runs {
             self.seen = Some((run.started, run.id));
             let Some((item, noteworthy)) = run.present(self.view, now) else {
-                return Then::Unknown;
+                continue;
             };
             if self.all || noteworthy {
                 if self.items.len() == self.limit {
                     self.next = self.kept;
-                    return Then::Done;
+                    return true;
                 }
                 self.items.push(item);
                 self.kept = self.seen;
@@ -389,11 +382,11 @@ impl Page {
         }
         if runs.len() <= self.limit {
             self.next = None;
-            return Then::Done;
+            return true;
         }
         // If nobody looks further, the next page goes on here, even if this one is empty.
         self.next = self.seen;
-        Then::LookFurther
+        false
     }
     /// The answer. The website also gets the services that have a history, with the first page.
     pub fn answer(self, services: Option<Vec<(&str, &str)>>) -> Value {
@@ -557,22 +550,24 @@ mod tests {
         // The third one shows that there is another page, which begins after the second.
         let mut page = new();
         let runs = [run(1, true), run(2, true), run(3, true)];
-        assert_eq!(page.add(&runs, now), Then::Done);
+        assert!(page.add(&runs, now));
         assert_eq!(next(page), at(&runs[1]));
         // Quiet ones are skipped. If nobody looks further, it goes on after the last of them.
         let mut page = new();
         let quiet = [run(1, true), run(2, false), run(3, false)];
-        assert_eq!(page.add(&quiet, now), Then::LookFurther);
+        assert!(!page.add(&quiet, now));
         assert_eq!(page.seen, Some((quiet[2].started, quiet[2].id)));
-        assert_eq!(page.add(&[run(4, true)], now), Then::Done);
+        assert!(page.add(&[run(4, true)], now));
         assert_eq!(page.items.len(), 2);
         assert_eq!(next(page), Value::Null);
         let mut page = new();
         page.add(&quiet, now);
         assert_eq!(next(page), at(&quiet[2]));
-        // One that this version cannot show.
+        // One that this version cannot show is left out.
         let mut strange = run(1, true);
         strange.status = "other".into();
-        assert_eq!(new().add(&[strange], now), Then::Unknown);
+        let mut page = new();
+        assert!(page.add(&[strange, run(2, true)], now));
+        assert_eq!(page.items.len(), 1);
     }
 }
