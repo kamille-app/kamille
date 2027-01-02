@@ -7,7 +7,7 @@ use crate::{
     public::nutrition_routes::day,
 };
 use chrono::NaiveDate;
-use kamille_platform::files;
+use kamille_platform::{files, preferences};
 
 pub(super) fn date(text: &str) -> Option<NaiveDate> {
     let date = text.parse::<NaiveDate>().ok()?;
@@ -136,10 +136,9 @@ pub(super) async fn water(reader: &PgPool, user: &str, id: Uuid) -> Reply {
     Ok(Json(water).into_response())
 }
 pub(super) async fn goal(reader: &PgPool, user: &str) -> Reply {
-    let ml=sqlx::query_scalar::<_,f64>("SELECT CASE WHEN jsonb_typeof(goal)='number' AND
-        goal BETWEEN '500'::jsonb AND '8000'::jsonb THEN goal::float8 ELSE 2500 END FROM
-        (SELECT preferences #> '{nutrition,fluidGoalMl}' AS goal FROM public.user_preferences WHERE user_id=$1) p")
-        .bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?.unwrap_or(2500.);
+    let ml = preferences::fluid_goal_of(reader, user)
+        .await
+        .map_err(lost)?;
     Ok(Json(json!({"goalMl":ml})).into_response())
 }
 

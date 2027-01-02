@@ -94,7 +94,7 @@ pub(in crate::public) async fn pictures(
         .filter(|k| !k.is_empty())
         .collect();
     let by_key = views(pool, user, &keys).await?;
-    let enabled = !kamille_api::jobs::schedules::pictures_disabled();
+    let enabled = !kamille_platform::settings::pictures_disabled();
     let mut pictures = HashMap::new();
     for (entry, n) in entries.iter().zip(names) {
         let view = by_key.get(&n.key).cloned().unwrap_or_else(|| {
@@ -141,7 +141,7 @@ pub(super) async fn views(
     "#).bind(user).bind(keys).persistent(*PREPARE).fetch_all(pool).await?;
     Ok(picture_states(
         rows,
-        !kamille_api::jobs::schedules::pictures_disabled(),
+        !kamille_platform::settings::pictures_disabled(),
     ))
 }
 

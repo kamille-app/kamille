@@ -25,6 +25,7 @@ use crate::{
     day_for, mobile_day,
     pagination::{invalid, param},
 };
+use kamille_platform::zones;
 
 #[derive(FromRow)]
 struct Profile {
@@ -34,7 +35,6 @@ struct Profile {
     activity_level: String,
     initial_expenditure_kcal: Option<i32>,
     min_valid_day_kcal: i32,
-    zone: Option<String>,
 }
 
 impl Profile {
@@ -275,9 +275,8 @@ pub(crate) async fn expenditure(
     let failed = |e| ApiError::mobile(e).into_response();
     let profile = sqlx::query_as::<_, Profile>(
         "SELECT p.sex, p.birth_year, coalesce(nullif(p.height_cm,'NaN'::numeric),0)::float8 AS height_cm,
-                p.activity_level, p.initial_expenditure_kcal, p.min_valid_day_kcal,
-                u.preferences ->> 'timezone' AS zone
-           FROM nutrition_profiles p LEFT JOIN user_preferences u ON u.user_id = p.user_id
+                p.activity_level, p.initial_expenditure_kcal, p.min_valid_day_kcal
+           FROM nutrition_profiles p
           WHERE p.user_id = $1",
     )
     .bind(&user.id)
@@ -288,7 +287,8 @@ pub(crate) async fn expenditure(
     let Some(profile) = profile else {
         return Ok(Json(json!({"current": null, "points": []})).into_response());
     };
-    let open_from = match profile.zone.as_deref() {
+    let saved = zones::stored_zone(&pool, &user.id).await.map_err(failed)?;
+    let open_from = match saved.as_deref() {
         Some(saved) if saved == zone => today,
         Some(saved) => day_for(&pool, &user.id, Some(saved)).await?.0,
         None => today.max((Utc::now() - TimeDelta::hours(12)).date_naive()),
@@ -327,7 +327,6 @@ mod tests {
             activity_level: "moderate".into(),
             initial_expenditure_kcal: None,
             min_valid_day_kcal: 500,
-            zone: None,
         }
     }
 

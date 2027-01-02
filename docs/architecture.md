@@ -433,9 +433,6 @@ SQL functions. The others get the data in the first of these ways that fits:
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
    | Health | The unit for temperatures, for which `temperature_unit_of` is there. It follows the unit for distances if nobody chose one. | [outbound/weather.rs](../api/crates/health/src/outbound/weather.rs) |
-   | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
-   | Nutrition | The goal for drinking, with its limits and its default, for which `fluid_goal_of` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
-   | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
    | Fitness | The rest timer and the units | [mobile.rs](../api/server/src/mobile.rs), [settings.rs](../api/server/src/settings.rs) |
    | Identity | The choice of notifications | [account.rs](../api/server/src/public/account.rs), [preferences.rs](../api/server/src/public/preferences.rs) |
    | Productivity | Nothing. The weekly goals stay in `api/server`, which reads them and the zone and passes both in. | [week/todoist.rs](../api/server/src/public/week/todoist.rs) |
@@ -538,9 +535,9 @@ files of the server and who takes something from them.
 | Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
 | Fitness | 11,334 | 2,569 | 5: social, nutrition, identity |
-| Nutrition | 14,106 | 5,429 | 4: fitness, identity |
+| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
 | Productivity | 13,666 | 5,241 | 1: social |
-| Identity | 6,709 | 2,833 | 3: social, fitness, nutrition |
+| Identity | 6,709 | 2,833 | 2: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as

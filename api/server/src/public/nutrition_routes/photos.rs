@@ -255,7 +255,7 @@ pub(super) async fn ensure(
             if stored.as_deref().unwrap_or(&n.key) == key {
                 entry = Some(id);
                 name = Some(n.name);
-                looking = n.looking && !kamille_api::jobs::schedules::pictures_disabled();
+                looking = n.looking && !kamille_platform::settings::pictures_disabled();
                 break;
             }
         }
@@ -282,7 +282,7 @@ pub(super) async fn ensure(
 }
 
 pub(super) fn require_product_pictures() -> Result<(), Response> {
-    if kamille_api::jobs::schedules::pictures_disabled() {
+    if kamille_platform::settings::pictures_disabled() {
         return Err(issue(
             StatusCode::SERVICE_UNAVAILABLE,
             "pictures_disabled",

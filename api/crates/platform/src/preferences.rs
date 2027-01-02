@@ -6,10 +6,10 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Whether the account weighs in pounds. Everybody else uses kilograms.
-pub async fn uses_pounds(pool: &PgPool, user: &str) -> Result<bool, Error> {
+pub async fn uses_pounds(pool: &PgPool, user: &str) -> sqlx::Result<bool> {
     let pounds = "SELECT EXISTS(SELECT FROM public.user_preferences
                                  WHERE user_id = $1 AND fitness_weight_unit = 'lbs')";
-    Ok(scalar(pounds).bind(user).fetch_one(pool).await?)
+    scalar(pounds).bind(user).fetch_one(pool).await
 }
 
 /// The unit for temperatures: the saved one, or what goes with the unit for distances.
