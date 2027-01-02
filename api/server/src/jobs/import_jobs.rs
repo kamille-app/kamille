@@ -6,7 +6,7 @@ mod films;
 mod names;
 mod reading;
 
-use super::{consumers, effects, hardcover, schedules, tmdb};
+use super::{consumers, effects, hardcover, imports, schedules, tmdb};
 use axum::{
     Json, Router,
     body::to_bytes,
@@ -383,7 +383,7 @@ impl Stage {
     async fn work(&self, held: &Held, push: bool) -> Value {
         let (db, queue, job) = (&self.worker, &self.queue, held.job());
         let done = if held.name.starts_with("goodreads-") {
-            hardcover::imports::run(db, queue, &self.push, push, &job).await
+            imports::books(db, queue, &self.push, push, &job).await
         } else {
             tmdb::letterboxd::run(db, queue, &self.push, push, &job).await
         };

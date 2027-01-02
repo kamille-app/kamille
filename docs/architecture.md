@@ -488,7 +488,7 @@ They are decided:
 | The views `kamille_api_calendar_enabled`, for who may connect Google Calendar, and `kamille_api_github_sharing`, for whether a person shares the totals of GitHub | Connections. Social gets the second answer from the server when it moves. |
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [app_connectors.rs](../api/server/src/public/app_connectors.rs) and [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
-| The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
+| The jobs that import a library, in [imports/](../api/server/src/jobs/imports) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. What an import asks Hardcover is in [for_imports.rs](../api/server/src/jobs/hardcover/for_imports.rs), and the server gives it to the job, in [imports.rs](../api/server/src/jobs/imports.rs). |
 | Notifications: the list in [notice_reads.rs](../api/server/src/notice_reads.rs), marking as read in [notifications.rs](../api/server/src/public/notifications.rs), the number of unread ones, and the choice of what to be told in [notice_settings.rs](../api/server/src/notice_settings.rs) | Identity, as the last part of its move. The app's home page still reads the number of unread ones together with the rest. |
 | `GET /api/v1/settings` and `PATCH /api/v1/settings/privacy`, in [mobile_settings.rs](../api/server/src/mobile_settings.rs) | The server, because they show what many features supply. Identity supplies its own part, and one function that checks and saves the change. |
 | Push messages, in [jobs/push.rs](../api/server/src/jobs/push.rs) | The server, with the keys for Apple and the queue. A job of a crate calls `platform::jobs::alert`, and the server passes in the function that adds to the queue. A page that has to know if push is on, such as the list of devices, gets a yes or no from the server. |
@@ -534,9 +534,9 @@ files of the server and who takes something from them.
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
 | Connections | 1,391 | 976 | 1: social |
-| Books | 3,743 | 3,472 | 6: watching, imports, social |
+| Books | 3,964 | 3,484 | 5: watching, imports, social |
 | Watching | 4,318 | 2,910 | 8: books, imports, social |
-| Imports | 3,467 | 1,436 | 5: books, watching, social |
+| Imports | 3,509 | 3,167 | 4: books, watching, social |
 | Social | 4,029 | 540 | 11: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
 | Fitness | 11,042 | 5,007 | 5: social, nutrition, identity |

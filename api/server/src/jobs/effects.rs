@@ -476,50 +476,7 @@ impl Pump {
         Self::new("import dispatch", 1500, move || {
             let db = db.clone();
             let q = q.clone();
-            async move {
-                let next = |lease: Option<Uuid>| {
-                    sqlx::query_scalar::<_, Option<Value>>(
-                        "SELECT public.kamille_worker_import_dispatch($1,$2,$3)",
-                    )
-                    .bind(true)
-                    .bind(true)
-                    .bind(lease)
-                    .fetch_one(&db)
-                };
-                let Some(mut ticket) = next(None).await.map_err(|_| ())? else {
-                    return Ok(false);
-                };
-                let data = ticket["data"].take();
-                let name = ticket["job"].as_str().ok_or(())?;
-                let id = ticket["id"]
-                    .as_str()
-                    .ok_or(())?
-                    .parse::<Uuid>()
-                    .map_err(|_| ())?;
-                let lease = ticket["lease"]
-                    .as_str()
-                    .ok_or(())?
-                    .parse::<Uuid>()
-                    .map_err(|_| ())?;
-                // A lost Redis response leaves the lease to expire. Retrying
-                // uses exactly the same ID, including after a process restart.
-                let job = q
-                    .add(name, data)
-                    .job_id(format!("import-start-{id}"))
-                    .remove_on_complete(RemoveOnFinish::Count(48))
-                    .remove_on_fail(RemoveOnFinish::Count(200));
-                match name {
-                    "goodreads-match" => job.attempts(58).backoff(BackoffStrategy::Fixed(30000)),
-                    "goodreads-import" | "letterboxd-import" | "letterboxd-match" => {
-                        job.attempts(3).backoff(BackoffStrategy::Exponential(30000))
-                    }
-                    _ => return Err(()),
-                }
-                .await
-                .map_err(|_| ())?;
-                next(Some(lease)).await.map_err(|_| ())?;
-                Ok(true)
-            }
+            async move { super::imports::hand_over(&db, &q).await }
         })
     }
 }

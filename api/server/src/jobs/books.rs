@@ -71,7 +71,11 @@ async fn add_push(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
         .map_err(|_| ())?;
     Ok(())
 }
-async fn add_covers(q: &Queue, cursor: Value, delay: Option<Duration>) -> Result<(), ()> {
+pub(super) async fn add_covers(
+    q: &Queue,
+    cursor: Value,
+    delay: Option<Duration>,
+) -> Result<(), ()> {
     let job = q
         .add("hardcover-covers", cursor)
         .attempts(3)
