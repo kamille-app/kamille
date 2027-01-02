@@ -3,7 +3,7 @@ use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use kamille_platform::outside;
 use serde_json::{Value, json};
 use std::time::Duration;
-pub async fn fetch(
+pub async fn forecast(
     lat: i32,
     lon: i32,
     start: NaiveDate,

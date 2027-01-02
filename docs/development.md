@@ -92,13 +92,17 @@ afterwards. The times are from CI, without building the dependencies.
 
 ## What CI runs
 
-[CI](../.github/workflows/ci.yml) runs three jobs at the same time on every pull request.
+[CI](../.github/workflows/ci.yml) runs these jobs at the same time on every pull request. A
+newer commit ends the run of the older one.
 
 | Job | What it covers | Time |
 | --- | --- | --- |
-| Web | Types, unit tests, the build and the browser check | 3.5 min |
-| Rust, HTTP parity and queues | All Rust and database suites above, the dependency notices and `scripts/dev.sh --check` | 10 min |
+| Web | Types, unit tests, the build and the browser check | 6 min |
+| Rust lints and unit tests | Formatting, Clippy, the rules for the crates, the dependency notices, the Rust tests and `scripts/dev.sh --check` | 6 min |
+| HTTP parity | `api/parity/ci.sh --local` | 11 min |
+| Queues, part 1 and part 2 | `scripts/queue-maintenance.sh`, a half each | 10 min |
 | Compose rehearsal | Both images and a complete installation in Docker | 6 min |
+| Check | Green only if every other job succeeded | |
 
 The [release checks](releasing.md#check-a-change-locally) list every command.
 

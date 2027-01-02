@@ -1,5 +1,4 @@
 use axum::{Extension, Json, extract::State, http::header, response::IntoResponse};
-use chrono::NaiveDate;
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
@@ -62,136 +61,6 @@ pub(crate) async fn social(
         [(header::CONTENT_TYPE, "application/json;charset=utf-8")],
         Json(row.unwrap_or_default().response()),
     ))
-}
-
-#[derive(Default, FromRow)]
-pub(crate) struct Weather {
-    pub(crate) name: Option<String>,
-    pub(crate) effective_from: Option<NaiveDate>,
-    pub(crate) temperature_unit: Option<String>,
-    pub(crate) fitness_distance_unit: Option<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct WeatherResponse {
-    pub(crate) location: Option<Location>,
-    pub(crate) temperature_unit: &'static str,
-}
-
-#[derive(Serialize)]
-pub(crate) struct Location {
-    name: String,
-    since: NaiveDate,
-}
-
-impl Weather {
-    pub(crate) fn response(self) -> WeatherResponse {
-        let unit = match self.temperature_unit.as_deref() {
-            Some("c") => "c",
-            Some("f") => "f",
-            _ if self.fitness_distance_unit.as_deref() == Some("mi") => "f",
-            _ => "c",
-        };
-        let location = self
-            .name
-            .zip(self.effective_from)
-            .map(|(name, since)| Location { name, since });
-        WeatherResponse {
-            location,
-            temperature_unit: unit,
-        }
-    }
-}
-
-pub(crate) async fn load_weather(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    axum::extract::Query(params): axum::extract::Query<Vec<(String, String)>>,
-    refreshing: bool,
-) -> Result<axum::response::Response, ApiError> {
-    use crate::{pagination::param, web_date};
-    use axum::http::StatusCode;
-    use serde_json::json;
-    let field = |key: &str| {
-        param(&params, key)
-            .filter(|s| !s.is_empty())
-            .map(web_date)
-            .transpose()
-    };
-    let (start, end) = match (field("start"), field("end")) {
-        (Err(details), _) | (_, Err(details)) => {
-            return Ok((
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error":"Invalid request data","details":details})),
-            )
-                .into_response());
-        }
-        (Ok(Some(start)), Ok(Some(end))) if start <= end => (start, end),
-        _ => {
-            return Ok((
-                StatusCode::BAD_REQUEST,
-                Json(json!({"error":"Pass start and end as YYYY-MM-DD"})),
-            )
-                .into_response());
-        }
-    };
-    let count = (end - start).num_days() + 1;
-    if count > 42 {
-        return Ok((
-            StatusCode::BAD_REQUEST,
-            Json(json!({"error":"Ask for at most 42 days at a time"})),
-        )
-            .into_response());
-    }
-    // Select both the current display name and the dated rows from the
-    // same snapshot. Postgres real -> JSON uses the short decimal form.
-    let (name,unit,distance,days)=sqlx::query_as::<_,(Option<String>,Option<String>,Option<String>,serde_json::Value)>(
-      "SELECT (SELECT name FROM weather_locations WHERE user_id=$1 ORDER BY effective_from DESC LIMIT 1),
-       (SELECT preferences->>'weatherTemperatureUnit' FROM user_preferences WHERE user_id=$1),
-       (SELECT fitness_distance_unit FROM user_preferences WHERE user_id=$1),
-       COALESCE((SELECT jsonb_agg(jsonb_build_object(
-         'date',date,'temperatureMaxC',temperature_max_c,'temperatureMinC',temperature_min_c,
-         'precipitationMm',precipitation_mm,'weatherCode',weather_code,
-         'kind',CASE WHEN final THEN 'observed' ELSE 'forecast' END) ORDER BY date)
-         FROM public.kamille_api_weather_range WHERE user_id=$1 AND date BETWEEN $2 AND $3
-          AND ($4 OR final OR fetched_at > (statement_timestamp() AT TIME ZONE 'UTC') - interval '1 hour')), '[]'::jsonb)"
-    ).bind(&user.id).bind(start).bind(end).bind(true).persistent(*crate::database::PREPARE).fetch_one(&pool).await.map_err(|e|ApiError::database(e,"Failed to load weather"))?;
-    let unit = Weather {
-        temperature_unit: unit,
-        fitness_distance_unit: distance,
-        ..Default::default()
-    }
-    .response()
-    .temperature_unit;
-    let mut result =
-        json!({"location":name.map(|name|json!({"name":name})),"temperatureUnit":unit,"days":days});
-    if refreshing {
-        result["refreshing"] = json!(true);
-    }
-    Ok(Json(result).into_response())
-}
-
-pub(crate) async fn weather(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Json<WeatherResponse>, ApiError> {
-    // The unit and the latest saved place can each exist without the other.
-    let row = sqlx::query_as::<_, Weather>(
-        "SELECT name, effective_from,
-                preferences ->> 'weatherTemperatureUnit' AS temperature_unit,
-                fitness_distance_unit
-         FROM (VALUES ($1::text)) AS owner(user_id)
-         LEFT JOIN user_preferences USING (user_id)
-         LEFT JOIN weather_locations USING (user_id)
-         ORDER BY effective_from DESC LIMIT 1",
-    )
-    .bind(&user.id)
-    .persistent(*crate::database::PREPARE)
-    .fetch_one(&pool)
-    .await
-    .map_err(|e| ApiError::database(e, "Failed to load weather settings"))?;
-    Ok(Json(row.response()))
 }
 
 #[derive(Default, FromRow)]
@@ -318,32 +187,6 @@ mod tests {
             json!(public.response())["settings"],
             json!({
                 "profile_visibility": "public", "bio": null, "location": "  ", "website": null
-            })
-        );
-    }
-
-    #[test]
-    fn weather_uses_saved_unit_then_distance_then_celsius() {
-        assert_eq!(
-            json!(Weather::default().response()),
-            json!({"location": null, "temperatureUnit": "c"})
-        );
-        let miles = Weather {
-            temperature_unit: Some("unknown".into()),
-            fitness_distance_unit: Some("mi".into()),
-            ..Default::default()
-        };
-        assert_eq!(json!(miles.response())["temperatureUnit"], "f");
-        let explicit = Weather {
-            name: Some("London".into()),
-            effective_from: NaiveDate::from_ymd_opt(2026, 3, 9),
-            temperature_unit: Some("c".into()),
-            fitness_distance_unit: Some("mi".into()),
-        };
-        assert_eq!(
-            json!(explicit.response()),
-            json!({
-                "location": {"name": "London", "since": "2026-03-09"}, "temperatureUnit": "c"
             })
         );
     }

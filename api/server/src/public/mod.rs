@@ -46,9 +46,6 @@ pub(crate) mod app_imports;
 mod app_social;
 pub(crate) mod social;
 
-// health
-mod weather;
-
 // fitness
 pub(crate) mod app_fitness;
 mod fitness;
@@ -168,12 +165,6 @@ fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<P
         .route("/api/oauth/consent", axum::routing::post(consent::post))
         // The server itself
         .merge(week::routes().route_layer(middleware::from_fn(reads::<false>)))
-        // health
-        .merge(
-            weather::routes()
-                .route("/api/settings/weather", get(settings::weather))
-                .route_layer(middleware::from_fn(reads::<false>)),
-        )
         // The server itself
         .route(
             "/api/notifications/read",
@@ -234,7 +225,7 @@ fn phone(access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
         .merge(app_fitness::routes().layer(Extension(access.limits.clone())))
         // The server itself
         .merge(app_home::routes())
-        .merge(features::app())
+        .merge(features::app(access))
         // nutrition
         .merge(app_nutrition::routes().route_layer(middleware::from_fn(reads::<true>)))
         // social
@@ -338,17 +329,20 @@ pub fn router(
 /// A GET here can be sent again without harm when the database was busy. Some do
 /// save something, such as empty settings, newer details of a film or a longer
 /// session, but twice is the same as once. Do not put a GET under this that
-/// completes a sign-in or a connection. It also replaces what a handler says itself, so a
+/// completes a sign-in or a connection: its code works once. So give it only to a router
+/// in which every GET can be sent again. It also replaces what a handler says itself, so a
 /// GET that has to say `CheckFirst` must stay outside.
 async fn reads<const APP: bool>(request: Request, next: Next) -> Response {
     let read = request.method().is_safe();
     let reply = next.run(request).await;
     let contract = if APP { Contract::App } else { Contract::Web };
-    if read {
-        contract.repeat(reply, Repeat::Safe)
-    } else {
-        reply
+    if !read {
+        return reply;
     }
+    let reply = contract.repeat(reply, Repeat::Safe);
+    #[cfg(test)]
+    let reply = busy_reads::mark(reply);
+    reply
 }
 
 /// Whether each database login still has the rights and schema it needs.

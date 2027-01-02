@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 /// How long a save is tried again. The jobs share two connections to the database, and
 /// another job can keep each of them for 15 seconds.
-const SAVING: Duration = Duration::from_secs(if cfg!(feature = "queue-rehearsal") {
+pub(super) const SAVING: Duration = Duration::from_secs(if cfg!(feature = "queue-rehearsal") {
     // The stored tests have a save that never works, and should not take a minute longer.
     9
 } else {
@@ -22,7 +22,7 @@ const SAVING: Duration = Duration::from_secs(if cfg!(feature = "queue-rehearsal"
 
 /// The most that one try gets. It waits three seconds for a connection and 15 for an answer. A
 /// connection that is gone without a word would keep it for much longer.
-const TRY: Duration = Duration::from_secs(20);
+pub(super) const TRY: Duration = Duration::from_secs(20);
 
 /// What became of renewed tokens.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
