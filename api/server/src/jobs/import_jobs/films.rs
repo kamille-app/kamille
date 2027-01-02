@@ -144,11 +144,11 @@ pub(super) const SITUATIONS: &[Situation] = &[
                   SELECT ('70000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'#e1','film '||n,n,
                     jsonb_build_object('name','Film '||n,'watchedOnly',false,'liked',false,'logs','[]'::jsonb)||(r->'film'),
                     r->>'is',(r->>'title')::uuid,(r->>'favourite')::int,'done' FROM jsonb_array_elements('[
-                   {\"is\":\"matched\",\"title\":\"#b1\",\"favourite\":2,\"film\":{\"liked\":true,\"shelfRating\":7,\"logs\":[
+                   {\"is\":\"matched\",\"title\":\"#b1\",\"favourite\":4,\"film\":{\"liked\":true,\"shelfRating\":7,\"logs\":[
                      {\"externalId\":\"a\",\"watchedOn\":\"2024-02-29\",\"rating\":6,\"rewatch\":false,\"review\":\"Good\",\"tags\":[\"x\",\"y\"],\"source\":\"diary\"},
                      {\"externalId\":\"b\",\"watchedOn\":null,\"rating\":null,\"rewatch\":true,\"review\":\"\",\"tags\":[],\"source\":\"review\"}]}},
-                   {\"is\":\"matched\",\"title\":\"#b2\",\"favourite\":1,\"film\":{\"watchlist\":true}},
-                   {\"is\":\"review\",\"title\":\"#b3\",\"favourite\":4,\"film\":{\"logs\":[
+                   {\"is\":\"matched\",\"title\":\"#b2\",\"favourite\":2,\"film\":{\"watchlist\":true}},
+                   {\"is\":\"review\",\"title\":\"#b3\",\"favourite\":3,\"film\":{\"logs\":[
                      {\"externalId\":\"c\",\"watchedOn\":\"2024-01-01\",\"rating\":4,\"tags\":[],\"source\":\"diary\"},
                      {\"externalId\":\"d\",\"watchedOn\":\"2024-01-09\",\"rating\":8,\"tags\":[],\"source\":\"diary\"},
                      {\"externalId\":\"e\",\"watchedOn\":\"2024-02-01\",\"rating\":2,\"tags\":[],\"source\":\"review\"}]}},
