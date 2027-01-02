@@ -24,7 +24,6 @@ pub(crate) async fn repair(writer: &PgPool, user: &str) {
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .merge(crate::health_reads::routes())
         .merge(crate::mobile_fitness::routes())
         .merge(crate::training_reads::routes())
         .route("/api/v1/training-week", get(crate::training_week::mobile))

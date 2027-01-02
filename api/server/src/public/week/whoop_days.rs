@@ -57,6 +57,8 @@ async fn whoop_days_everywhere() {
         .merge(fitness::routes())
         .merge(social::routes())
         .merge(app_fitness::routes())
+        .merge(kamille_health::web_routes())
+        .merge(kamille_health::app_routes())
         .layer(Extension(Arc::new(Limits::default())))
         .layer(Extension(Writer(Some(db("km_media_writer").await))))
         .layer(Extension(User {

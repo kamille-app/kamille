@@ -1,0 +1,36 @@
+# What the files of the WHOOP days still do in inbound, after they moved here from api/server.
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/whoop.rs"
+to = "connections"
+uses = 3
+until = "the WHOOP days are sorted"
+reason = "The state of the connection is read in outbound when the WHOOP days are sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/whoop.rs"
+to = "record"
+uses = 3
+until = "the WHOOP days are sorted"
+reason = "The queries move to outbound when the WHOOP days are sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/whoop.rs"
+to = "sqlx"
+uses = 1
+until = "the WHOOP days are sorted"
+reason = "The rows move to outbound when the WHOOP days are sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/whoop.rs"
+to = "connections"
+uses = 3
+until = "the WHOOP days are sorted"
+reason = "The state of the connection is read in outbound when the WHOOP days are sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/whoop.rs"
+to = "record"
+uses = 3
+until = "the WHOOP days are sorted"
+reason = "The queries move to outbound when the WHOOP days are sorted."
