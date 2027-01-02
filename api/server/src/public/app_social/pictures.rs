@@ -29,7 +29,7 @@ pub(super) async fn resolve(
     ids.sort_unstable();
     ids.dedup();
     if !ids.is_empty() {
-        let sources = social::avatars(writer, viewer, &ids, false).await?;
+        let sources = social::avatars(writer, viewer, &ids).await?;
         let mut avatars = HashMap::new();
         for (id, url) in &sources {
             if let Some(signed) = files::avatar(Some(writer), viewer, url).await {
