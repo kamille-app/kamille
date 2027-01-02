@@ -28,8 +28,8 @@ pub struct Person<'a> {
     pub client: &'a Client,
     pub id: &'static str,
     number: u8,
-    cookie: String,
-    token: String,
+    pub cookie: String,
+    pub token: String,
 }
 
 impl<'a> Person<'a> {

@@ -1,5 +1,5 @@
 use super::{
-    database,
+    check, database,
     direct_busy::{call_again, come_back, hold, reads, tool, turns},
     direct_busy_media::keyed,
     direct_connector_handshake::grant,
@@ -135,6 +135,7 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
     ];
     reads(person, &auth, &tables, &paths).await;
     counter(person, &auth, &bearer).await;
+    phone(person, &auth).await;
     answer_lost(person, &auth).await;
     auth.close().await;
 }
@@ -174,6 +175,48 @@ async fn counter(person: &Person<'_>, auth: &PgPool, bearer: &str) {
         let reply = log().await;
         assert!(reply["isError"] != true, "{reply}");
         assert_eq!(count().await, before + 1);
+    }
+}
+
+/// What the phone sends. The same batch can come again, and then it changes nothing.
+async fn phone(person: &Person<'_>, auth: &PgPool) {
+    let app = |method: Method, path: &str, sent: Value| person.send(Way::App, method, path, sent);
+    let connect = || app(Method::PUT, "apple-health", Value::Null);
+    let disconnect = || app(Method::DELETE, "apple-health", Value::Null);
+    let unlink = || {
+        let path = "integrations/apple-health";
+        person.send(Way::Web, Method::DELETE, path, Value::Null)
+    };
+    let connected = body(connect(), 200).await;
+    let sent = json!({"connectionId":connected["connectionId"],"deleted":[],
+        "sources":[{"name":"Phone","bundleId":"test"}],
+        "samples":[{"uuid":Uuid::new_v4(),"kind":"quantity","type":"Steps","source":0,
+            "unit":"count","value":12,"start":"2026-03-04T08:00:00Z"}]});
+    let batch = || app(Method::POST, "apple-health/batches", sent.clone());
+
+    let held = hold(auth, &["apple_health_connections"]).await;
+    let waiting = [
+        connect(),
+        batch(),
+        disconnect(),
+        unlink(),
+        person.get(Way::App, "apple-health"),
+        person.get(Way::Web, "integrations/apple-health"),
+    ];
+    let waiting = waiting.map(|request| tokio::spawn(async { request.send().await.unwrap() }));
+    for reply in waiting {
+        come_back(reply.await.unwrap()).await;
+    }
+    held.rollback().await.unwrap();
+
+    assert_eq!(body(connect(), 200).await, connected, "nothing was saved");
+    for (added, unchanged) in [(1, 0), (0, 1)] {
+        let counts = body(batch(), 200).await;
+        assert_eq!(counts["added"], added, "{counts}");
+        assert_eq!(counts["unchanged"], unchanged, "{counts}");
+    }
+    for (request, status) in [(disconnect(), 204), (disconnect(), 204), (unlink(), 200)] {
+        check(request, status).await;
     }
 }
 
