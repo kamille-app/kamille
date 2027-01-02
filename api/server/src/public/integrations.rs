@@ -11,7 +11,7 @@ use super::{
     input::Input,
     lane::{self, Missed},
 };
-use crate::{ApiError, User, database::PREPARE, github_reads, integration_directory, sync_history};
+use crate::{ApiError, User, database::PREPARE, integration_directory, sync_history};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
 use axum::routing::patch;
@@ -59,7 +59,6 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/integrations/sync-history",
             get(sync_history::history::<false>),
         )
-        .route("/api/integrations/github/activity", get(github_activity))
         .route("/api/integrations/github/available", get(github_available))
         .route("/api/integrations/github/setup", get(setup))
         .route("/api/integrations/settings/{provider}", post(retired))
@@ -124,19 +123,6 @@ async fn github_available(
         .iter()
         .any(|s| s == "github");
     Json(json!({"available":enabled}))
-}
-
-async fn github_activity(
-    state: State<PgPool>,
-    user: Extension<User>,
-    uri: Uri,
-) -> Result<Response, ApiError> {
-    let mut h = HeaderMap::new();
-    h.insert(
-        "x-kamille-github",
-        github_slug().as_deref().unwrap_or("-").parse().unwrap(),
-    );
-    github_reads::read(state, user, uri, h).await
 }
 
 async fn queue(db: &PgPool, id: &str, provider: &str, setup: bool) -> Result<Value, Missed> {

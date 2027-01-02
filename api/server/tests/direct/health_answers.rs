@@ -8,7 +8,7 @@ use super::{super::ORIGIN, Answers, URL, database, signed_address};
 use crate::{
     direct_connector_handshake::grant,
     direct_sharing::{Person, Way},
-    start_behind,
+    start_behind, start_with,
 };
 use axum::{
     Json, Router,
@@ -997,6 +997,8 @@ impl<'a> Run<'a> {
             json!({"action":"undo","requestId":id}),
             json!({"action":"log","requestId":"one"}),
             json!({"action":"other","requestId":id}),
+            json!({"action":"log"}),
+            json!({"action":"log","requestId":id,"more":1}),
         ] {
             self.writes(vec![(Way::Web, Method::POST, "training-week", None, sent)])
                 .await;
@@ -1092,9 +1094,10 @@ impl<'a> Run<'a> {
 
     /// A token on the website, a cookie in the app, and a page from elsewhere. The phone is
     /// connected, and the rows after these requests show that nothing changed.
-    async fn refused_phone(&mut self, person: &Person<'_>) {
+    async fn other_sign_in(&mut self, person: &Person<'_>) {
         let site = "/api/integrations/apple-health";
         let app = "/api/v1/apple-health";
+        let health = "/api/v1/health";
         for (who, method, url) in [
             ("token", Method::GET, site.to_owned()),
             ("token", Method::DELETE, site.to_owned()),
@@ -1103,6 +1106,10 @@ impl<'a> Run<'a> {
             ("cookie", Method::PUT, app.to_owned()),
             ("cookie", Method::DELETE, app.to_owned()),
             ("cookie", Method::POST, format!("{app}/batches")),
+            ("token", Method::GET, "/api/health/whoop".to_owned()),
+            ("cookie", Method::GET, format!("{health}/days")),
+            ("cookie", Method::GET, format!("{health}/days/2025-02-17")),
+            ("cookie", Method::GET, format!("{health}/statistics")),
         ] {
             let name = format!("{who} {method} {url}");
             let request = person.client.request(method, format!("{URL}{url}"));
@@ -1116,6 +1123,20 @@ impl<'a> Run<'a> {
             };
             let request = request.header("origin", origin).json(&json!({}));
             self.answers.add(name, request).await;
+        }
+    }
+
+    /// The WHOOP days and the check-ins in the app, on a server that lacks something.
+    async fn on_server(&mut self, which: &str) {
+        // The next one has photos.
+        let cursor = check_in_cursor("2025-02-02", 9);
+        for path in SERVERS {
+            for person in self.answers.people {
+                let name = format!("{} GET {} {which}", person.id, Answers::url(Way::App, path));
+                let path = path.replace("FULL", "b51");
+                let request = person.get(Way::App, &path.replace("CHECK", &cursor));
+                self.answers.add(name, request).await;
+            }
         }
     }
 
@@ -1239,6 +1260,21 @@ async fn other(State(asked): State<Asked>, request: Request) -> Response {
     .into_response()
 }
 
+/// What everybody also asks a server that can not save, and one without background jobs.
+const SERVERS: &[&str] = &[
+    "health/days?limit=1",
+    "health/days?limit=0",
+    "health/days/2025-02-17",
+    "health/days/2025-2-17",
+    "health/statistics?interval=month&to=2025-03-31",
+    "health/statistics?interval=year",
+    "fitness/body-check-ins?limit=2&cursor=CHECK",
+    "fitness/body-check-ins?limit=0",
+    "fitness/body-check-ins/FULL30000-0000-4000-8000-000000000007",
+    "fitness/body-check-ins/FULL30000-0000-4000-8000-000000000011",
+    "fitness/body-check-ins/one",
+];
+
 /// What needs an answer from outside. After a failure the server waits a minute before it
 /// asks for the same days again.
 const SKY: &[(Way, &str)] = &[
@@ -1308,7 +1344,7 @@ async fn answers_stay_the_same() {
             .replace("FULL", "b51")
             .replace("CHART", chart)
             .replace("DAY", "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTgiXQ")
-            .replace("CHECK", &check_in_cursor())
+            .replace("CHECK", &check_in_cursor("2025-01-20", 6))
     };
     asked.lock().unwrap().clear();
     run.answers.reads(READS, fill).await;
@@ -1405,8 +1441,8 @@ async fn answers_stay_the_same() {
     run.writes(phone()).await;
     // The server counts requests without a sign-in, and a new one starts from zero.
     drop(server);
-    let _server = start().await;
-    run.refused_phone(full[0]).await;
+    let server = start().await;
+    run.other_sign_in(full[0]).await;
     let tables = [
         "apple_health_connections",
         "apple_health_streams",
@@ -1445,6 +1481,27 @@ async fn answers_stay_the_same() {
         let request = request.header("origin", ORIGIN).json(&json!({}));
         run.answers.add(name, request).await;
     }
+
+    drop(server);
+    let paused = start_behind(client, &sign_ins, true, Some(&proxy)).await;
+    run.on_server("without saving").await;
+    let press = json!({"action":"log","requestId":"b5000000-0000-4000-8000-000000000001"});
+    let request = full[0].send(Way::Web, Method::POST, "training-week", press);
+    let name = "health-full POST /api/training-week without saving";
+    run.answers.add(name.into(), request).await;
+    drop(paused);
+    sqlx::query("SELECT social_test.workers_elsewhere()")
+        .execute(auth)
+        .await
+        .unwrap();
+    let off = [
+        "KAMILLE_STANDALONE",
+        "KAMILLE_RUST_JOBS",
+        "KAMILLE_RUST_PICTURES",
+    ];
+    let off = off.map(|name| (name, "0"));
+    let _server = start_with(client, &sign_ins, false, Some(&proxy), &off).await;
+    run.on_server("without jobs").await;
     run.nobody_sees_full();
     run.share();
     assert_eq!(outside(&asked)["body"], json!([]));
@@ -1452,10 +1509,10 @@ async fn answers_stay_the_same() {
     run.answers.compare("health", stored);
 }
 
-/// After the second of three check-ins with one time.
-fn check_in_cursor() -> String {
+/// After this check-in of the first account. The sixth is the second of three with one time.
+fn check_in_cursor(day: &str, n: u8) -> String {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-    let id = "b5130000-0000-4000-8000-000000000006";
-    let after = json!(["body-check-ins", "2025-01-20 12:00:00.000000", id]);
+    let id = format!("b5130000-0000-4000-8000-{n:012}");
+    let after = json!(["body-check-ins", format!("{day} 12:00:00.000000"), id]);
     URL_SAFE_NO_PAD.encode(after.to_string())
 }
