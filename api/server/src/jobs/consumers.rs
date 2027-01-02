@@ -4,6 +4,8 @@
 
 // books
 mod books;
+// watching
+mod watching;
 
 use super::{schedules::JOBS, *};
 use crate::identity::Delivery;
@@ -69,6 +71,8 @@ struct Outside {
     failing: Mutex<Vec<(String, StatusCode, Value)>>,
     /// Answers every request instead, in the test of the jobs of books.
     books: Option<Arc<books::Hardcover>>,
+    /// The same in the test of the jobs of films and shows.
+    films: Option<Arc<watching::Tmdb>>,
 }
 impl Outside {
     /// The next request like this gets an error. The one after it does not.
@@ -116,6 +120,9 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     }
     if let Some(books) = &outside.books {
         return books.answer(&what, &parts.headers, &body).await;
+    }
+    if let Some(films) = &outside.films {
+        return films.answer(&what, &parts.headers, &body).await;
     }
     let failing = {
         let mut failing = outside.failing.lock().unwrap();
