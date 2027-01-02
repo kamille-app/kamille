@@ -1,5 +1,5 @@
-//! Poll imports without reading raw staged data. Bun performs stale-job
-//! maintenance, builds full web previews and renders detailed failures.
+//! Poll imports without reading raw staged data. A 204 leaves the page to public/media/preview.rs
+//! on the website: the full preview, and an import that has to be looked after first.
 use axum::{
     Extension, Json,
     extract::{MatchedPath, Path, Query, State},

@@ -21,17 +21,6 @@ impl Posters {
         ))
     }
 
-    /// Nothing if it was stored more than 30 days ago, or never.
-    pub async fn fresh(pool: &PgPool) -> sqlx::Result<Option<Self>> {
-        let sql = "SELECT secure_base_url, poster_sizes FROM public.tmdb_configuration
-                    WHERE id = 'images' AND fetched_at >= $1::timestamp - interval '30 days'";
-        let stored: Option<Stored> = record(sql)
-            .bind(chrono::Utc::now().naive_utc())
-            .fetch_optional(pool)
-            .await?;
-        Ok(stored.map(|(base, sizes)| Self::new(base, &sizes)))
-    }
-
     fn new(mut base: String, sizes: &[String]) -> Self {
         let size = ["w342", "w185", "original"]
             .into_iter()

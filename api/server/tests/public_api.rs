@@ -878,6 +878,7 @@ async fn without_gateway() {
     check(web("/api/tasks?view=inbox"), 200).await;
     check(change().json(&json!({"fitnessRestSeconds":120})), 503).await;
     check(keyed().json(&body), 503).await;
+    direct_reads::imports_while_read_only(&client, &pool).await;
     assert_eq!(
         check(web(fitness), 200)
             .await

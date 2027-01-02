@@ -360,7 +360,7 @@ pub(super) async fn stored<const BODY: bool>(
         }
         _ => "reschedule-one",
     };
-    let mut reply = sqlx::query_scalar::<_, Value>(
+    let reply = sqlx::query_scalar::<_, Value>(
         "SELECT public.kamille_api_phone_task($1,$2,$3,$4,$5,$6,$7)",
     )
     .bind(&user.id)
@@ -380,7 +380,6 @@ pub(super) async fn stored<const BODY: bool>(
     if reply["replayed"] != true {
         return Ok(None);
     }
-    reply["scheduled"] = json!(true);
     let reply = Json(reply).into_response();
     Ok(Some(
         answer::present(pool, writer, user, action, reply).await,
@@ -415,10 +414,11 @@ pub(super) async fn write<const BODY: bool>(
         data["now"] = json!(local_time.format("%H:%M").to_string());
     }
     let fail = |e| Missed::from(e).app();
+    let code = |e: &sqlx::Error| e.as_database_error()?.code().map(|code| code.into_owned());
     let mut tx = writer.begin().await.map_err(fail)?;
     let mut reply = Value::Null;
     for _ in 0..2 {
-        reply = sqlx::query_scalar::<_, Value>(
+        let result = sqlx::query_scalar::<_, Value>(
             "SELECT public.kamille_api_phone_task($1,$2,$3,$4,$5,$6,$7)",
         )
         .bind(&user.id)
@@ -430,8 +430,14 @@ pub(super) async fn write<const BODY: bool>(
         .bind(&data)
         .persistent(*PREPARE)
         .fetch_one(&mut *tx)
-        .await
-        .map_err(fail)?;
+        .await;
+        reply = match result {
+            Ok(reply) => reply,
+            Err(e) if code(&e).as_deref() == Some("K0011") => {
+                return Err(rejection(&json!({"code":"uncompletable"}), action).await);
+            }
+            Err(e) => return Err(fail(e)),
+        };
         let Some(due) = reply.get("calculate") else {
             break;
         };
@@ -465,6 +471,5 @@ pub(super) async fn write<const BODY: bool>(
         return Err(unavailable());
     }
     tx.commit().await.map_err(fail)?;
-    reply["scheduled"] = json!(true);
     Ok(answer::present(pool, writer, user, action, Json(reply).into_response()).await)
 }

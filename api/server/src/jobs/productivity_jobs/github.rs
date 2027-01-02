@@ -397,8 +397,30 @@ pub(super) const SITUATIONS: &[Situation] = &[
         setup: "",
         jobs: &[(QUEUED, ""), (QUEUED, "")],
         answer: |ask| match account(ask) {
-            Some(Data(data)) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", data)),
+            // Each step waits two seconds: one fails and the next one works.
+            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", 3, "", Box::new(reply))),
             reply => reply,
+        },
+    },
+    Situation {
+        name: "a database that is still busy when the sync records its end",
+        setup: "",
+        jobs: &[(QUEUED, ""), (QUEUED, "")],
+        answer: |ask| match account(ask) {
+            Some(reply) if ask.what() == "KamilleIssues" && ask.job == 0 => Some(Beside("#a2", 6, "", Box::new(reply))),
+            reply => reply,
+        },
+    },
+    Situation {
+        // The end is there, and the sync never hears that. It still asks for the next one.
+        name: "too many requests, and an end that is recorded without an answer",
+        setup: "",
+        jobs: &[(QUEUED, ""), (QUEUED, "")],
+        answer: |ask| if ask.job == 0 {
+            let recorded = "UPDATE integration_sync_runs SET status='ok',finished_at=now(),updated_at=now() WHERE account_id='#a2' AND status='running'";
+            Some(Beside("#a2", 3, recorded, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
+        } else {
+            account(ask)
         },
     },
     Situation {

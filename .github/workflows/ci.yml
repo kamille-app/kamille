@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# A newer commit of a pull request ends the run of the older one. Each commit on main has a
+# group of its own, because its result decides about a deployment: nothing ends or delays it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   web:
     name: Web
@@ -57,26 +63,34 @@ jobs:
           bun --no-env-file scripts/spa/check-site.ts "$image/dist"
       - run: python3 ../scripts/doc-links.py --self-test && python3 ../scripts/doc-links.py
 
+  # The suites below share nothing, so each has a runner of its own.
   rust:
-    name: Rust, HTTP parity and queues
+    name: Rust lints and unit tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - &bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.5.0
-      - name: Install the queue interoperability dependencies
+      - &web
+        name: Install what the scripts use of the web folder
         working-directory: web
         run: bun install --frozen-lockfile
-      - name: Install PostgreSQL 16 and Redis for the disposable fixtures
+      - &services
+        name: Install PostgreSQL 16 and Redis for the disposable fixtures
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16 postgresql-client-16 postgresql-contrib-16 redis-server redis-tools
-      - run: rustup toolchain install stable --profile minimal --no-self-update
-      - run: rustup default stable
+      - &toolchain
+        name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --manifest-path api/Cargo.toml --all --check
       - run: python3 scripts/crate-layers.py --self-test && python3 scripts/crate-layers.py
@@ -98,9 +112,36 @@ jobs:
       - run: bash scripts/at-exit-test.sh
       - name: Start the development script on new and on existing data
         run: bash scripts/dev.sh --self-test && bash scripts/dev.sh --check && bash scripts/dev.sh --check
-      - run: bash api/parity/ci.sh --local
-      - run: bash scripts/queue-maintenance.sh
       - run: bash scripts/migrate-deploy-test.sh
+
+  parity:
+    name: HTTP parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *bun
+      - *web
+      - *services
+      - *toolchain
+      - run: bash api/parity/ci.sh --local
+
+  queues:
+    name: Queues, part ${{ matrix.part }} of 2
+    strategy:
+      # The result of one half says nothing about the other.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *bun
+      - *web
+      - *services
+      - *toolchain
+      - run: bash scripts/queue-maintenance.sh ${{ matrix.part }}
 
   compose:
     name: Compose rehearsal
@@ -111,3 +152,19 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/compose-test.sh
+
+  # One name for all of the above. It also runs after a failure, because a check that was
+  # skipped counts as passed, and it takes nothing but a success: not skipped, not cancelled.
+  check:
+    name: Check
+    if: always()
+    needs: [web, rust, parity, queues, compose]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every other job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$RESULTS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$RESULTS"
