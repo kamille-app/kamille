@@ -94,20 +94,11 @@ export function SiteHeader({ home = false }: { home?: boolean }) {
       <Link
         className={
           home
-            ? "flex items-center gap-1.5 font-bold tracking-[-0.05em] sm:gap-2"
+            ? "font-bold tracking-[-0.05em]"
             : "pl-1 text-xl font-bold tracking-tight sm:pl-0"
         }
         to="/"
       >
-        {home && (
-          <img
-            alt=""
-            className="size-[1.48em]"
-            height={32}
-            width={32}
-            src="/icons/icon.svg"
-          />
-        )}
         Kamille
       </Link>
       <div className="flex items-center justify-end gap-1 md:gap-2 max-sm:[&_button:not([data-app-chrome])]:px-2">

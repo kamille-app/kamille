@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { days } from "@/components/landing/sample-week";
 import { sampleRotationMs } from "@/components/landing/useSampleRotation";
 import { Route } from "@/routes/index";
 
@@ -311,6 +312,104 @@ it("keeps changes local to each sample day, including tasks already done", async
   pick("Thu 14");
   expect(week.getByText("3 of 4")).toBeVisible();
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("links each stop of the tour to a heading and a described drawing", async () => {
+  await renderLandingPage();
+  const nav = within(
+    screen.getByRole("navigation", { name: "Tour of the app" })
+  );
+  const targets = nav
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href")!.slice(1));
+  expect(targets).toEqual([
+    "food",
+    "recipes",
+    "body",
+    "workouts",
+    "tasks",
+    "books",
+    "films",
+    "music",
+    "friends",
+    "assistant",
+  ]);
+  for (const id of targets) {
+    const heading = document.getElementById(id)!;
+    expect(heading.tagName, id).toBe("H3");
+    const stop = screen.getByRole("region", { name: heading.textContent! });
+    expect(within(stop).getByRole("img", { name: /^Sample / })).toBeVisible();
+    // The drawings only look like the app. Nothing in them takes focus.
+    expect(
+      stop.querySelectorAll("a, button, input, [tabindex]"),
+      id
+    ).toHaveLength(0);
+  }
+});
+
+it("keeps the headings in order", async () => {
+  await renderLandingPage();
+  const levels = screen
+    .getAllByRole("heading")
+    .map((heading) => Number(heading.tagName.slice(1)));
+  expect(levels[0]).toBe(1);
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
+  levels.slice(1).forEach((level, i) => {
+    expect(level - levels[i]!).toBeLessThanOrEqual(1);
+  });
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)
+  ).toEqual([
+    "Sophie’s week",
+    "A look around.",
+    "Bring your apps along.",
+    "Yours to run.",
+    "What did your week look like?",
+  ]);
+});
+
+it("repeats the days of the hero in the drawings", async () => {
+  await renderLandingPage();
+  const drawing = (id: string) =>
+    document
+      .getElementById(id)!
+      .closest("section")!
+      .querySelector('[role="img"]')!;
+  const day = (date: number) => days.find((entry) => entry.date === date)!;
+  expect(drawing("food")).toHaveTextContent(
+    `Protein${Number.parseInt(day(14).protein, 10)} /`
+  );
+  for (const date of [15, 16, 17]) {
+    expect(drawing("body")).toHaveTextContent(day(date).recovery);
+    expect(drawing("body")).toHaveTextContent(day(date).sleep);
+  }
+  expect(drawing("assistant")).toHaveTextContent(day(18).task);
+});
+
+it("says the same on every server, and only what is there", async () => {
+  const text = async () => {
+    await renderLandingPage();
+    const words = document.querySelector("main")!.textContent!;
+    cleanup();
+    return words;
+  };
+  const selfHosted = await text();
+  vi.stubGlobal("location", new URL("https://kamille.app"));
+  expect(await text()).toBe(selfHosted);
+  expect(selfHosted).toContain(
+    "Which apps and imports you can use depends on how this server is set up."
+  );
+  expect(selfHosted).not.toMatch(
+    /iPhone|Apple Health|Coach|Calendar|GitHub|kamille\.app/i
+  );
+});
+
+it("links the source code beside the self-hosting facts", async () => {
+  await renderLandingPage();
+  const yours = within(screen.getByRole("region", { name: "Yours to run." }));
+  expect(
+    yours.getByRole("link", { name: "Read the code and setup guide" })
+  ).toHaveAttribute("href", import.meta.env.KAMILLE_SOURCE_URL);
 });
 
 it("opens the hosted auth dialogs from the landing page", async () => {
