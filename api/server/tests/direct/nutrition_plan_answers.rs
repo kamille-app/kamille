@@ -176,8 +176,9 @@ async fn answers_stay_the_same() {
     let holding = Person::sign_in(client, &setup.auth, "plan-holding", 5).await;
     let nowhere = Person::sign_in(client, &setup.auth, "plan-nowhere", 6).await;
     let zero = Person::sign_in(client, &setup.auth, "plan-zero", 7).await;
+    let ties = Person::sign_in(client, &setup.auth, "plan-ties", 8).await;
     let people = [
-        &coached, &manual, &none, &heights, &holding, &nowhere, &zero,
+        &coached, &manual, &none, &heights, &holding, &nowhere, &zero, &ties,
     ];
     let fixture = include_str!("nutrition_plan_answers.sql");
     // No time counts from a newest one here, as all count from today or from the clock.
@@ -373,6 +374,13 @@ async fn answers_stay_the_same() {
         let name = format!("{} GET /api/nutrition/profile", person.id);
         ask.answers.add(name, saved).await;
     }
+    // Two goals and two weights of one moment.
+    let paths = ["nutrition/plan", "nutrition/expenditure?from={today-9}"];
+    ask.get(&ties, &paths).await;
+    let path = "nutrition/strategy?today={today}";
+    let request = ties.get(Way::Web, &zones.fill(path));
+    let name = format!("plan-ties GET /api/{path}");
+    ask.answers.add(name, request).await;
     // The website names no day here, and then it is the one of UTC. So that day must not end
     // before the answer.
     let left = 86_400 - Utc::now().timestamp() % 86_400;

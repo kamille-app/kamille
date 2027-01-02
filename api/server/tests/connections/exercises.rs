@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 #[tokio::test]
 #[ignore = "needs the database of api/parity/ci.sh"]
 async fn the_list_does_not_wait_for_links() {
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     // Another program took the request and never ends it. The two names are one exercise.
     sqlx::raw_sql(
         "INSERT INTO public.activities(id,user_id,source,sport,title,visibility,status,start_time,created_at,updated_at)

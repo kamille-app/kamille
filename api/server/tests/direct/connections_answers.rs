@@ -359,11 +359,13 @@ async fn work(
             let mut told = format!("{person} {service} {operation}");
             let answer = match cipher.zip(nonce) {
                 Some((cipher, nonce)) => {
-                    let packet: Value =
+                    let mut packet: Value =
                         serde_json::from_str(&key.open(&cipher, &nonce).unwrap()).unwrap();
+                    // When the person began to wait, which is never the same.
+                    assert!(packet["asked"].take().is_i64());
                     let data = &packet["data"];
                     let expected = json!({"user":person,"id":id,"provider":service,
-                        "operation":operation,"data":{"code":data["code"],"verifier":data["verifier"]}});
+                        "operation":operation,"asked":null,"data":{"code":data["code"],"verifier":data["verifier"]}});
                     assert_eq!(packet, expected);
                     let (code, verifier) = (data["code"].as_str(), data["verifier"].as_str());
                     told += &format!(", code {}", code.unwrap());

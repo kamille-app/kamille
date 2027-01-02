@@ -308,7 +308,7 @@ async fn detail(
 async fn allow(reader: &PgPool, actor: &str, books: bool) -> Result<(), Response> {
     if books
         && settings::hardcover_catalog().is_none()
-        && catalogue::needs_reconnect(reader, actor)
+        && kamille_platform::connections::needs_reconnect(reader, actor)
             .await
             .map_err(db)?
             != Some(false)

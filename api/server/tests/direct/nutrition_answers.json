@@ -21356,6 +21356,61 @@
       "brand": "Example Mill",
       "date": "2021-03-17",
       "foodId": "f1660000-0000-4000-8000-000000001001",
+      "grams": 255.0,
+      "id": "e1660000-0000-4000-8000-000000000001",
+      "kind": "food",
+      "name": "Quillon oats",
+      "nutrients": {
+        "caloriesKcal": 946.7,
+        "carbsGrams": 94.68,
+        "fatGrams": 23.67,
+        "fiberGrams": 11.84,
+        "proteinGrams": 47.33
+      },
+      "picture": null,
+      "pictureExpected": true,
+      "quantity": 3.0,
+      "servingLabel": "Cup",
+      "time": "08:15",
+      "volumeMl": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 404
+  },
+  {
+    "body": {
+      "brand": "Example Mill",
+      "date": "2021-03-17",
+      "foodId": "f1660000-0000-4000-8000-000000001001",
       "grams": 42.5,
       "id": "e1660000-0000-4000-8000-000000000001",
       "kind": "food",
@@ -21404,6 +21459,101 @@
       "content-type": "application/json"
     },
     "request": "diary-other PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":0.5} (key 9)",
+    "status": 404
+  },
+  {
+    "body": {
+      "brand": "Example Mill",
+      "date": "2021-03-17",
+      "foodId": "f1660000-0000-4000-8000-000000001001",
+      "grams": 42.5,
+      "id": "e1660000-0000-4000-8000-000000000001",
+      "kind": "food",
+      "name": "Quillon oats",
+      "nutrients": {
+        "caloriesKcal": 157.78,
+        "carbsGrams": 15.78,
+        "fatGrams": 3.95,
+        "fiberGrams": 1.97,
+        "proteinGrams": 7.89
+      },
+      "picture": null,
+      "pictureExpected": true,
+      "quantity": 0.5,
+      "servingLabel": "Cup",
+      "time": "08:15",
+      "volumeMl": null
+    },
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
+    },
+    "request": "diary-owner PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":3} (key 0)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "idempotency_key_reused",
+        "message": "This Idempotency-Key belongs to another request."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-owner PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":4} (key 0)",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-friend PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":4} (key 0)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "diary-other PATCH /api/v1/nutrition/entries/e1660000-0000-4000-8000-000000000001 {\"quantity\":4} (key 0)",
     "status": 404
   },
   {

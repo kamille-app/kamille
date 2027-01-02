@@ -244,7 +244,7 @@ impl Saves {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use std::sync::{
         Arc, Mutex,
@@ -259,7 +259,7 @@ mod tests {
 
     /// What the log says while this runs. All of it is on this thread, also the end of the
     /// runtime.
-    fn logged<F: Future<Output = ()>>(run: F) -> String {
+    pub(in crate::jobs) fn logged<F: Future<Output = ()>>(run: F) -> String {
         let (log, writer) = std::io::pipe().unwrap();
         let logs = tracing_subscriber::fmt()
             .with_ansi(false)
