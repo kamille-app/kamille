@@ -44,10 +44,7 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/v1/tasks/filters/{id}",
             get(crate::filter_reads::mobile),
         )
-        .route(
-            "/api/v1/tasks/statistics",
-            get(crate::activity_stats::stats::<false>),
-        )
+        .route("/api/v1/tasks/statistics", get(crate::task_stats::stats))
         .route("/api/v1/tasks/productivity", get(task_routes::karma::get))
         .route("/api/v1/tasks/view-options", get(view_options))
         .merge(writes::routes())
