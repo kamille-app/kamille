@@ -365,12 +365,68 @@ pub async fn refusals(client: &Client, token: &str) {
         future,
     )
     .await;
+
+    // Any other field, in each kind of body.
+    let words = "must be 1 to 200 characters";
+    let mut sent = workout(stranger, uses(&[kept]));
+    sent["title"] = json!(" ");
+    issue(write(log.clone(), lifts, 20).json(&sent), "title", words).await;
+    let mut sent = workout(new, uses(&[kept, kept]));
+    sent["exercises"][1]["sets"][0]["reps"] = json!(1001);
+    issue(
+        write(Method::PUT, &format!("workouts/{new}"), 21).json(&sent),
+        "exercises.1.sets.0.reps",
+        "must be a whole number from 0 to 1000",
+    )
+    .await;
+    let mut sent = routine(old, &[kept]);
+    sent["exercises"][0]["sets"][0]["repRange"] = json!({"min":9,"max":5});
+    issue(
+        write(Method::PUT, &format!("routines/{old}"), 22).json(&sent),
+        "exercises.0.sets.0.repRange.min",
+        "must be at most max",
+    )
+    .await;
+    let walk = json!({"id":stranger,"title":"Walk","sport":"walk","startedAt":"2025-07-01T12:00:00.000Z",
+        "durationSeconds":900,"visibility":"private","exercises":[]});
+    check(write(log.clone(), lifts, 23).json(&walk), 201).await;
+    issue(
+        write(
+            log.clone(),
+            &format!("workouts/{stranger}/save-as-routine"),
+            24,
+        )
+        .json(&json!({"id":stranger})),
+        "workout",
+        "Only strength workouts can be saved as routines.",
+    )
+    .await;
+    let start = |id: &str| {
+        write(log.clone(), "live-workout", 25)
+            .json(&json!({"id":id,"startedAt":chrono::Utc::now()}))
+    };
+    issue(start("x"), "id", "Expected a new UUID").await;
+    let live: Value = check(start(old), 201).await.json().await.unwrap();
+    let mut live = live["workout"].clone();
+    live["title"] = json!("");
+    let path = format!("live-workout/{old}");
+    issue(write(Method::PUT, &path, 26).json(&live), "title", words).await;
+    live["title"] = json!("Lift");
+    live["endedAt"] = json!("now");
+    issue(
+        write(log.clone(), &format!("{path}/finish"), 27).json(&live),
+        "endedAt",
+        "must be a time such as 2026-12-01T17:30:00.000Z",
+    )
+    .await;
     for (n, path) in [
         (12, format!("workouts/{old}")),
         (13, format!("workouts/{new}")),
         (14, format!("routines/{old}")),
         (15, format!("routines/{new}")),
         (16, format!("exercises/{kept}")),
+        (17, format!("workouts/{stranger}")),
+        (18, path),
     ] {
         check(write(Method::DELETE, &path, n), 204).await;
     }

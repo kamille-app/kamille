@@ -20,7 +20,7 @@ fn conflict() -> Response {
         "The workout has changed on another device.",
     )
 }
-fn stamp(raw: &Value) -> Option<Value> {
+pub(super) fn stamp(raw: &Value) -> Option<Value> {
     let s = raw.as_str()?;
     if !s.ends_with('Z') || !s.contains('T') {
         return None;
@@ -55,7 +55,7 @@ fn amounts(raw: &Value) -> Option<Value> {
     Some(stored)
 }
 
-fn doc(v: &Value) -> Option<Value> {
+pub(super) fn doc(v: &Value) -> Option<Value> {
     let rest = match v.get("rest")? {
         Value::Null => Value::Null,
         r => json!({"startedAt":optional(r.get("startedAt")?)?,"endsAt":stamp(&r["endsAt"])?,
@@ -146,6 +146,8 @@ impl Edit<'_> {
         v: &Value,
     ) -> Result<Value, Response> {
         let cmd = if finish { "finish" } else { "save" };
+        let op = if finish { Finish } else { Save };
+        let bad = || fields::refused(op, v, "Invalid workout data");
         let mut document = doc(v).ok_or_else(bad)?;
         let activity = match v.get("workoutId") {
             Some(s) if finish => Some(s.as_str().and_then(parse_uuid).ok_or_else(bad)?),
