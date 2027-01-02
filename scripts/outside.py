@@ -91,7 +91,7 @@ NOT_ASKED = {
         "https://api.hardcover.app": NAMES, "https://github.com/apps/{}/installations/new": OPENED,
     },
     # books
-    "server/src/book_details.rs": {"https://hardcover.app/books/": OPENED},
+    "crates/books/src/inbound/app/shelf.rs": {"https://hardcover.app/books/": OPENED},
     # watching
     "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
     "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},

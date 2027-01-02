@@ -11,10 +11,10 @@ use chrono::Utc;
 use serde_json::json;
 use sqlx::PgPool;
 
-use crate::{ApiError, User};
-use kamille_platform::{connections, contract::Contract, settings};
+use kamille_platform::{connections, contract::Contract, reply::ApiError, settings};
+use kamille_shared::auth::User;
 
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new().route("/api/v1/books/connection", get(connection))
 }
 

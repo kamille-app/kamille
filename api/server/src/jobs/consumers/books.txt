@@ -1558,6 +1558,47 @@ The poll, and then the queue takes no job
   + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":151,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":151,"failed":0,"requests":301,"sent":150},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
   + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
   + reading_links … 151 times
+# a poll that is followed by the covers and then by another push
+The poll
+  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
+  asks KamilleBooksOnShelf … 150 times
+  asks KamilleInsertUserBook … 150 times
+  hardcover-poll {} {} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  hardcover-covers {"userId":"me"} {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"removeOnComplete":48,"removeOnFail":200} on try 1 returns {"copied":0,"failed":0,"remaining":0}
+  hardcover-push {"attempt":0,"userId":"me"} {"attempts":1,"de":{"id":"hardcover-push:me","replace":true,"ttl":15000},"delay":15000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 15000 ms
+  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-10T00:00:00Z|1101"},"last_full_sync_at":"<now>","last_status":"ok","mode":"polling","updated_at":"<now>"}
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":151,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":151,"failed":0,"requests":301,"sent":150},"status":"ok","summary":{"changes":[{"added":1,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + reading_entries <book 101 of me> {"added_at":"2026-01-01T00:00:00","book_id":"<book 101>","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"2026-01-10T00:00:00","user_id":"me","version":1,"visibility":"private"}
+  + reading_links … 151 times
+# a push after which pushes wait, although the queue does not take the next one
+A push, and then the queue takes no job
+  asks KamilleBooksOnShelf … 150 times
+  asks KamilleInsertUserBook … 150 times
+  asks KamilleShelfSnapshot {"ids":[1181],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1182],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1183],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1184],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1185],"userId":29} Bearer me-access
+  asks KamilleShelfSnapshot {"ids":[1186],"userId":29} Bearer me-access
+  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: Hardcover push failed
+  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":150,"error":"Hardcover sync failed","failed_count":1,"finished_at":"<now>","started_at":"<now>","stats":{"changes":150,"failed":1,"requests":306,"sent":150},"status":"error","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"push","updated_at":"<now>"}
+  + reading_links … 150 times
+  - reading_links <link of book 181 of me>
+  - reading_links <link of book 182 of me>
+  - reading_links <link of book 183 of me>
+  - reading_links <link of book 184 of me>
+  - reading_links <link of book 185 of me>
+  - reading_links <link of read 18101 of me>
+  - reading_links <link of read 18201 of me>
+  - reading_links <link of read 18301 of me>
+  - reading_links <link of read 18401 of me>
+  - reading_links <link of read 18501 of me>
+  problems so far {"hardcover-push":1}
+  pushes of me wait for 7 days
+A push
+  hardcover-push {"userId":"me"} {} on try 1 returns {"held":true}
+  problems so far {"hardcover-push":1}
 # only the covers, in a poll and by hand, and then a push that cannot wait for a sync
 The poll, and then the queue takes no job
   asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access

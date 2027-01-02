@@ -1,12 +1,13 @@
 //! The app's reading charts use calendar days stored on the diary,
 //! with the saved time zone needed only when the caller omits the end date.
-use crate::{ApiError, User, stats_period::Ratings, stats_range};
 use axum::{
     Extension, Json,
     extract::{Query, State},
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
+use kamille_platform::{database, input::stats_range, reply::ApiError};
+use kamille_shared::{auth::User, stats_period::Ratings};
 use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use std::collections::BTreeMap;
@@ -20,7 +21,7 @@ struct Reads {
     rated: i64,
 }
 
-pub(crate) async fn books(
+pub(super) async fn books(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -42,7 +43,7 @@ pub(crate) async fn books(
     .bind(&user.id)
     .bind(range.start())
     .bind(range.to)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
@@ -62,7 +63,7 @@ pub(crate) async fn books(
     .bind(range.start())
     .bind(range.to)
     .bind(range.interval)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_all(&pool)
     .await
     .map_err(ApiError::mobile)?;

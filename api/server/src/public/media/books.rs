@@ -29,7 +29,6 @@ use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .merge(crate::reading::routes())
         .route("/api/reading/search", get(catalog_search::search))
         .route("/api/reading/catalog", get(catalog_search::catalog))
         .route_layer(middleware::from_fn(handoff))
@@ -330,7 +329,7 @@ async fn write(
         return Ok(Json(reply).into_response());
     }
     let raw = reply["id"].as_str().ok_or_else(unavailable)?;
-    let detail = crate::reading::entry(State(reader), Extension(user), Path(raw.to_owned()))
+    let detail = kamille_books::entry(State(reader), Extension(user), Path(raw.to_owned()))
         .await
         .map_err(unread)?;
     Ok((
