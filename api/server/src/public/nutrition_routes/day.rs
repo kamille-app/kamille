@@ -7,7 +7,12 @@ use chrono::NaiveDate;
 use std::collections::HashMap;
 
 pub(in crate::public) mod names;
-pub(super) async fn get(
+
+pub(super) fn routes() -> Router<PgPool> {
+    Router::new().route("/api/nutrition/day", get(read).patch(update))
+}
+
+async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -31,7 +36,7 @@ pub(super) async fn get(
     Ok(Json(body))
 }
 
-pub(super) async fn update(
+async fn update(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,

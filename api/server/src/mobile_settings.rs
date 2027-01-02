@@ -17,7 +17,7 @@ use crate::{
     database::PREPARE,
     js_trim,
     mobile::fitness_preferences_of,
-    not_found, notice_settings, nutrition,
+    not_found, notice_settings, recipe_sharing,
     settings::{Fitness, Social},
 };
 
@@ -248,7 +248,7 @@ async fn settings_body(
     let watching = kamille_watching::sharing_of(&pool, &user.id)
         .await
         .map_err(ApiError::mobile)?;
-    let recipes = nutrition::sharing_of(&pool, &user.id)
+    let recipes = recipe_sharing::sharing_of(&pool, &user.id)
         .await
         .map_err(ApiError::mobile)?;
     let fitness = fitness_preferences_of(&pool, &user.id)

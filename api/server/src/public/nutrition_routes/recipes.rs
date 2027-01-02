@@ -8,6 +8,7 @@ use kamille_platform::files;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
+        .route("/api/recipes/sharing", put(sharing))
         .route("/api/recipes/import", post(import::preview))
         .route("/api/recipes/match", post(suggestion::suggest))
         .route("/api/recipes", get(list).post(write))
@@ -328,6 +329,26 @@ async fn remove(
         return Err(failed());
     }
     Ok(Json(json!({"success":true,"erasingFiles":0})).into_response())
+}
+
+async fn sharing(
+    State(reader): State<PgPool>,
+    Extension(pool): Extension<Writer>,
+    Extension(user): Extension<User>,
+    Input { fields, .. }: Input<false>,
+) -> Web {
+    let apply = match fields.get("applyToExisting") {
+        Some(v) => v.as_bool().ok_or_else(bad)?,
+        None => false,
+    };
+    let data = json!({"domain":"recipes","defaultVisibility":fields.get("defaultVisibility"),"applyToExisting":apply});
+    let _ = crate::sharing_mutations::write(writer(pool)?, operation(&user), command(data))
+        .await
+        .map_err(|e| error(e, "Recipe sharing not found"))?;
+    let sharing = crate::recipe_sharing::sharing_of(&reader, &user.id)
+        .await
+        .map_err(|e| safe(ApiError::database(e, "Failed to load recipe sharing")))?;
+    Ok(Json(json!({"sharing":sharing})).into_response())
 }
 
 #[cfg(test)]

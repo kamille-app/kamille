@@ -106,6 +106,7 @@ mod recipe_editor;
 mod recipe_photos;
 mod recipe_preview;
 mod recipe_reads;
+mod recipe_sharing;
 mod remove_mutations;
 mod sharing_mutations;
 mod staged_photo;

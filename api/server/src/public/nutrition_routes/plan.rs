@@ -4,6 +4,18 @@ use crate::{database::PREPARE, nutri_mutations::day, pagination::param};
 use axum::extract::Query;
 use chrono::{NaiveDate, Utc};
 
+pub(super) fn routes() -> Router<PgPool> {
+    Router::new()
+        .route(
+            "/api/nutrition/profile",
+            get(crate::nutrition_profile::profile).put(save),
+        )
+        .route("/api/nutrition/strategy", get(strategy))
+        .route("/api/nutrition/goals", put(save))
+        .route("/api/nutrition/program", put(save))
+        .route("/api/nutrition/check-ins", post(decide))
+}
+
 fn issue(message: &'static str) -> Response {
     ApiError::Web(StatusCode::BAD_REQUEST, message).into_response()
 }
@@ -16,7 +28,7 @@ fn db(e: sqlx::Error) -> Response {
     safe(ApiError::database(e, "Failed to save nutrition plan"))
 }
 
-pub(super) async fn decide(
+async fn decide(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -179,7 +191,7 @@ fn validated(kind: &str, date: NaiveDate, data: Value) -> Result<Value, Response
     Ok(data)
 }
 
-pub(super) async fn strategy(
+async fn strategy(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -215,7 +227,7 @@ pub(super) async fn strategy(
     .into_response())
 }
 
-pub(super) async fn save(
+async fn save(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,
