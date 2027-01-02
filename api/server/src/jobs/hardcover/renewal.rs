@@ -22,7 +22,10 @@ use std::{
     },
     time::Duration,
 };
-use tokio::{sync::watch, time::timeout};
+use tokio::{
+    sync::watch,
+    time::{Instant, timeout, timeout_at},
+};
 use uuid::Uuid;
 
 /// How long the one who has asked for new tokens waits for their save. A person may be waiting
@@ -63,13 +66,66 @@ pub(super) enum End {
     Lost,
 }
 pub(super) type Renewal = watch::Receiver<State>;
-static OPEN: LazyLock<Mutex<HashMap<Name, Renewal>>> = LazyLock::new(Default::default);
+/// The open renewals of this process.
+#[derive(Default)]
+struct Open(Mutex<HashMap<Name, Renewal>>);
+static OPEN: LazyLock<Open> = LazyLock::new(Default::default);
+impl Open {
+    fn get(&self, name: &Name) -> Option<Renewal> {
+        self.0.lock().unwrap().get(name).cloned()
+    }
+    /// Lists a renewal for as long as the result lives. The error is the one that is there
+    /// already, or nothing when none may begin.
+    fn begin(
+        &self,
+        db: &PgPool,
+        name: Name,
+        renewal: &Renewal,
+    ) -> Result<Listed<'_>, Option<Renewal>> {
+        let mut open = self.0.lock().unwrap();
+        let full = open.len() >= MOST || db.is_closed();
+        match open.entry(name.clone()) {
+            Entry::Occupied(other) => return Err(Some(other.get().clone())),
+            Entry::Vacant(_) if full => return Err(None),
+            Entry::Vacant(free) => free.insert(renewal.clone()),
+        };
+        Ok(Listed { open: self, name })
+    }
+    /// See [`finish`].
+    async fn finish(&self, db: &PgPool, until: Instant) {
+        let closed = loop {
+            let mut next = {
+                let open = self.0.lock().unwrap();
+                match open.values().next() {
+                    Some(next) if Instant::now() < until => next.clone(),
+                    // From this call on, the database takes nothing new, and `begin` sees that.
+                    // Nothing can come between, because the list is locked. The log has a line
+                    // for each save that is still open when the program ends.
+                    _ => break db.close(),
+                }
+            };
+            // Its task is over when nobody can tell anything any more.
+            let over = async { while next.changed().await.is_ok() {} };
+            let _ = timeout_at(until, over).await;
+        };
+        let _ = timeout(Duration::from_secs(2), closed).await;
+    }
+}
+/// For the end of the program: waits for the open renewals, until then at most, and closes the
+/// database. After that none can begin, so Hardcover gets no refresh token whose successor
+/// nobody could save.
+pub(in crate::jobs) async fn finish(db: &PgPool, until: Instant) {
+    OPEN.finish(db, until).await;
+}
 
 /// Takes a renewal off the list, also after a panic.
-struct Listed(Name);
-impl Drop for Listed {
+struct Listed<'a> {
+    open: &'a Open,
+    name: Name,
+}
+impl Drop for Listed<'_> {
     fn drop(&mut self) {
-        OPEN.lock().unwrap().remove(&self.0);
+        self.open.0.lock().unwrap().remove(&self.name);
     }
 }
 
@@ -85,8 +141,7 @@ fn name(user: &str, tokens: &Value) -> Result<Name, Error> {
 /// that works needs the lock, so the tokens cannot be replaced between the two. One that gives up
 /// needs no lock and may be gone by now. Then the tokens are lost anyway.
 pub(super) fn open(user: &str, tokens: &Value) -> Result<Option<Renewal>, Error> {
-    let name = name(user, tokens)?;
-    Ok(OPEN.lock().unwrap().get(&name).cloned())
+    Ok(OPEN.get(&name(user, tokens)?))
 }
 /// Asks Hardcover for new tokens, and saves them. This goes on when the one who asks is gone,
 /// for instance because the person has closed the page.
@@ -103,15 +158,10 @@ pub(super) fn start(
     let (app, secret) = settings::credentials("hardcover").ok_or(())?;
     let name = name(user, &tokens)?;
     let (tell, renewal) = watch::channel(State::Asking);
-    let listed = {
-        let mut open = OPEN.lock().unwrap();
-        let full = open.len() >= MOST;
-        match open.entry(name.clone()) {
-            Entry::Occupied(other) => return Ok(other.get().clone()),
-            Entry::Vacant(_) if full => return Err(Error::Busy),
-            Entry::Vacant(free) => free.insert(renewal.clone()),
-        };
-        Listed(name)
+    let listed = match OPEN.begin(db, name, &renewal) {
+        Ok(listed) => listed,
+        Err(Some(other)) => return Ok(other),
+        Err(None) => return Err(Error::Busy),
     };
     let request = client
         .post(outside::service("https://api.hardcover.app/oauth2/token"))
@@ -119,7 +169,7 @@ pub(super) fn start(
         .form(&[("grant_type", "refresh_token"), ("refresh_token", &refresh)]);
     let db = db.clone();
     tokio::spawn(async move {
-        let (user, connection, _) = listed.0.clone();
+        let (user, connection, _) = listed.name.clone();
         // A new token that nobody has any more.
         let mut unused = None;
         let asked = async {
@@ -220,7 +270,7 @@ pub(super) async fn over(mut renewal: Renewal) {
 /// Waits until this process has no open renewal.
 #[cfg(all(test, feature = "queue-rehearsal"))]
 pub(super) async fn none_open() {
-    while !OPEN.lock().unwrap().is_empty() {
+    while !OPEN.0.lock().unwrap().is_empty() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
 }
@@ -228,7 +278,54 @@ pub(super) async fn none_open() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::time::{Instant, sleep};
+    use tokio::time::sleep;
+
+    /// A pool that never connects.
+    fn nowhere() -> PgPool {
+        PgPool::connect_lazy("postgres://nobody@127.0.0.1:1/none").unwrap()
+    }
+    fn named(number: usize) -> Name {
+        ("me".into(), Uuid::nil(), number.to_string())
+    }
+    #[tokio::test]
+    async fn no_renewal_begins_while_too_many_are_open() {
+        let (open, db) = (Open::default(), nowhere());
+        let (_tell, renewal) = watch::channel(State::Asking);
+        let begin = |number| open.begin(&db, named(number), &renewal);
+        let mut all: Vec<_> = (0..MOST).map(|n| begin(n).ok().unwrap()).collect();
+        assert!(matches!(begin(MOST), Err(None)));
+        // Who needs one of these still gets it.
+        assert!(matches!(begin(7), Err(Some(_))));
+        assert!(open.get(&named(7)).is_some());
+        all.pop();
+        let last = begin(MOST);
+        assert!(last.is_ok());
+        assert!(matches!(begin(MOST + 1), Err(None)));
+        drop((all, last));
+        assert!(open.0.lock().unwrap().is_empty());
+    }
+    #[tokio::test(start_paused = true)]
+    async fn the_end_of_the_program_waits_for_renewals() {
+        for (first, second, waited) in [(0, 0, 0), (3, 12, 12), (3, 90, 35)] {
+            let (open, db) = (&*Box::leak(Box::<Open>::default()), nowhere());
+            for (number, seconds) in [first, second].into_iter().enumerate() {
+                let (tell, renewal) = watch::channel(State::Asking);
+                let listed = open.begin(&db, named(number), &renewal).ok().unwrap();
+                tokio::spawn(async move {
+                    // The save is over some time before the task.
+                    sleep(Duration::from_secs(seconds / 2)).await;
+                    tell.send_replace(State::Over(End::Lost));
+                    sleep(Duration::from_secs(seconds - seconds / 2)).await;
+                    drop(listed);
+                });
+            }
+            let begin = Instant::now();
+            open.finish(&db, begin + Duration::from_secs(35)).await;
+            assert_eq!(begin.elapsed().as_secs(), waited);
+            let (_tell, renewal) = watch::channel(State::Asking);
+            assert!(matches!(open.begin(&db, named(2), &renewal), Err(None)));
+        }
+    }
 
     fn given() -> State {
         State::Given(Fresh {

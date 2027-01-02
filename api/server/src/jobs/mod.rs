@@ -815,6 +815,7 @@ impl Runtime {
         (worker, events)
     }
     pub async fn stop(self) {
+        let begin = tokio::time::Instant::now();
         let mut drains = tokio::task::JoinSet::new();
         for pump in self.pumps {
             drains.spawn(pump.stop());
@@ -832,7 +833,8 @@ impl Runtime {
             });
         }
         while drains.join_next().await.is_some() {}
-        let _ = tokio::time::timeout(Duration::from_secs(2), self.db.close()).await;
+        // Compose ends the program after 40 seconds. Closing the database takes two at most.
+        hardcover::renewal::finish(&self.db, begin + Duration::from_secs(35)).await;
     }
 }
 
