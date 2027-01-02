@@ -271,4 +271,16 @@ pub(super) const SITUATIONS: &[Situation] = &[
         ],
         answer: quiet,
     },
+    Situation {
+        name: "another sync is running, and the queue takes no job",
+        setup: BUSY,
+        jobs: &[
+            (Job::Queue("takes no job"), ""),
+            (PUSH, ""),
+            (Job::TodoistQueued(OPEN), ""),
+            (Job::Queue("works"), ""),
+            (PUSH, ""),
+        ],
+        answer: quiet,
+    },
 ];

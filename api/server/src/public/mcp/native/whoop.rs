@@ -98,15 +98,9 @@ fn cycle(c: &Value, detail: bool, miles: bool) -> Value {
 pub(super) async fn run(db: &PgPool, hash: &str, account: &Account, args: Value) -> Value {
     let detail = args["date"].is_string();
     let limit = args["limit"].as_u64().unwrap_or(14) as usize;
-    let data = sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_connector_whoop($1,$2)")
-        .bind(hash)
-        .bind(&args)
-        .persistent(*crate::database::PREPARE)
-        .fetch_one(db)
-        .await;
-    let mut data = match data {
+    let mut data = match kamille_health::ask_whoop(db, hash, &args).await {
         Ok(data) => data,
-        Err(e) if state(&e).as_deref() == Some(BUSY) => return Repeat::Safe.tool(),
+        Err(e) if e.state().as_deref() == Some(BUSY) => return Repeat::Safe.tool(),
         Err(_) => return refused("Check the WHOOP date or date range."),
     };
     if let Some(err) = data["error"].as_str() {

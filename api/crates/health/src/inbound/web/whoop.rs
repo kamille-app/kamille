@@ -1,18 +1,24 @@
 //! The website lists the owner's latest 30 cycles, including repeated local days.
+use crate::core::whoop::listed;
 use axum::{Extension, Json, Router, extract::State, routing::get};
 use chrono::NaiveDateTime;
+use kamille_platform::{
+    connections,
+    contract::Repeat,
+    database::{Error, record},
+    reply::ApiError,
+};
+use kamille_shared::{auth::User, dates::iso};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use crate::{ApiError, User, database::PREPARE, health_reads::listed, iso};
-use kamille_platform::connections;
-
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new().route("/api/health/whoop", get(whoop))
 }
 
-fn database(error: impl Into<kamille_platform::database::Error>) -> ApiError {
-    ApiError::database(error, "Failed to load Whoop")
+/// A repeat is always safe: this only reads.
+fn failure(error: impl Into<Error>) -> ApiError {
+    ApiError::database(error, "Failed to load Whoop").repeat(Repeat::Safe)
 }
 
 async fn whoop(
@@ -20,20 +26,19 @@ async fn whoop(
     Extension(user): Extension<User>,
 ) -> Result<Json<Value>, ApiError> {
     // This view excludes deleted connections.
-    let (status, synced) = sqlx::query_as::<_, (Option<String>, Option<NaiveDateTime>)>(
+    let (status, synced) = record::<(Option<String>, Option<NaiveDateTime>)>(
         "SELECT status, last_synced_at
            FROM public.kamille_api_mobile_whoop WHERE user_id = $1",
     )
     .bind(&user.id)
-    .persistent(*PREPARE)
     .fetch_optional(&pool)
     .await
-    .map_err(database)?
+    .map_err(failure)?
     .unwrap_or_default();
     // The sentence that the app shows beside the days, and never the stored error.
     let connection = connections::connections(&pool, &user.id, &["whoop"])
         .await
-        .map_err(database)?;
+        .map_err(failure)?;
     let error = connection
         .first()
         .map(|whoop| whoop.brief()["error"].take());
@@ -41,7 +46,7 @@ async fn whoop(
     // Only return the nap count and known workout fields. Preserve missing
     // keys vs explicit nulls. As in the app, a nested value counts as none. The
     // payload stays in the database.
-    let cycles = sqlx::query_as::<_, (Value, i64)>(
+    let cycles = record::<(Value, i64)>(
         r#"SELECT jsonb_build_object(
              'id', id, 'localDate', local_date,
              'startTime', to_char(start_time,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -83,10 +88,9 @@ async fn whoop(
            FROM whoop_cycles WHERE user_id = $1 ORDER BY start_time DESC, id LIMIT 30"#,
     )
     .bind(&user.id)
-    .persistent(*PREPARE)
     .fetch_all(&pool)
     .await
-    .map_err(database)?;
+    .map_err(failure)?;
     let odd: i64 = cycles.iter().map(|(_, odd)| odd).sum();
     if odd > 0 {
         tracing::warn!(
