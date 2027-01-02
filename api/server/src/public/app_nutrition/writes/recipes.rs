@@ -221,7 +221,7 @@ pub(super) async fn files(
     }
     if let Some(id) = new_id
         && let Some(key) = result["photoKey"].take().as_str()
-        && photos::copy_recipe(reader, pool, user, id, key)
+        && crate::public::nutrition_routes::recipes::photo::copy(reader, pool, user, id, key)
             .await
             .is_err()
     {
@@ -232,4 +232,19 @@ pub(super) async fn files(
         .ok_or_else(failed)?
         .remove("photoKey");
     Ok(Json(result).into_response())
+}
+
+pub(super) async fn photo<const K: bool, const B: bool>(
+    reader: &PgPool,
+    writer: &Writer,
+    user: &User,
+    action: &str,
+    raw: &str,
+    input: AppInput<K, B>,
+) -> Reply {
+    let (_, receipt) = photos::app::save(reader, writer, user, action, raw, input).await?;
+    let response = crate::recipe_reads::direct::app_recipe(reader, writer, &user.id, raw)
+        .await
+        .into_response();
+    Ok(photos::app::repeated(response, &receipt))
 }

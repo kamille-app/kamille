@@ -1,10 +1,10 @@
 pub(in crate::public) mod import;
 pub(in crate::public) mod ingredient;
+pub(in crate::public) mod photo;
 pub(in crate::public) mod suggestion;
 use super::*;
 use crate::{pagination::param, recipe_reads::direct};
 use axum::extract::Query;
-use kamille_platform::files;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
@@ -18,17 +18,7 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route("/api/recipes/{id}/copy", post(copy))
         .route("/api/recipes/{id}/log", post(write))
-        .route("/api/recipes/{id}/photo", get(image).put(reload))
-        .route("/api/nutrition/food-pictures/own", put(reload))
-}
-
-async fn reload() -> impl IntoResponse {
-    (
-        StatusCode::GONE,
-        Json(
-            json!({"error":"Kamille was updated. Reload the page, then add the photo again.","code":"reload"}),
-        ),
-    )
+        .merge(photo::routes())
 }
 
 async fn list(
@@ -56,26 +46,6 @@ async fn read(
     let id = parse_uuid(&raw).ok_or_else(|| ApiError::not_found("Recipe not found"))?;
     let recipe = direct::read(&pool, &user.id, id).await?;
     Ok(Json(json!({"recipe":recipe})))
-}
-
-async fn image(
-    State(pool): State<PgPool>,
-    Extension(writer): Extension<Writer>,
-    Extension(user): Extension<User>,
-    Path(raw): Path<String>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let id = parse_uuid(&raw).ok_or_else(|| ApiError::not_found("File not found"))?;
-    let (file, owner) = direct::image(&pool, &user.id, id).await?;
-    let variant = param(&params, "variant");
-    let link = files::link(
-        writer.0.as_ref(),
-        Some(&owner),
-        file,
-        variant,
-        owner != user.id,
-    );
-    link.await?.redirect()
 }
 
 /// Why a recipe cannot be logged, and why it cannot be saved, for every client.
@@ -293,9 +263,7 @@ async fn copy(
         // A photo copy is best effort. As in the existing web API, a failure
         // here leaves the already-created recipe intact, without a photo.
         if let Some(key) = reply["photoKey"].as_str()
-            && photos::copy_recipe(&reader, &writer, &user, id, key)
-                .await
-                .is_err()
+            && photo::copy(&reader, &writer, &user, id, key).await.is_err()
         {
             tracing::warn!("Could not copy recipe photo");
         }
@@ -323,7 +291,7 @@ async fn remove(
     )
     .await;
     if response.status() == StatusCode::NO_CONTENT {
-        return photos::delete_recipe(writer(pool)?.0, &user.id, id).await;
+        return photo::delete_recipe(writer(pool)?.0, &user.id, id).await;
     }
     if result(response, MISSING).await?["id"] != id.to_string() {
         return Err(failed());

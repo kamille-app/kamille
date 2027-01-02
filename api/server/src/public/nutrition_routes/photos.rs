@@ -2,7 +2,7 @@
 //! pixels. Commit the original claim and the final registry link together.
 pub(in crate::public) mod app;
 use super::*;
-use crate::{database::PREPARE, pagination::param, recipe_reads::direct};
+use crate::{database::PREPARE, pagination::param};
 use axum::extract::Query;
 use chrono::{DateTime, SecondsFormat, Utc};
 use food_pictures::{db, ensure, require_product_pictures};
@@ -17,9 +17,16 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/nutrition/photos/{id}", delete(remove))
         .route("/api/nutrition/food-pictures", put(choose).delete(remove))
         .route("/api/nutrition/food-pictures/own-upload", post(reserve))
-        .route("/api/nutrition/food-pictures/own", post(attach))
-        .route("/api/recipes/{id}/photo-upload", post(reserve))
-        .route("/api/recipes/{id}/photo", post(attach).delete(remove))
+        .route("/api/nutrition/food-pictures/own", post(attach).put(reload))
+}
+
+pub(super) async fn reload() -> impl IntoResponse {
+    (
+        StatusCode::GONE,
+        Json(
+            json!({"error":"Kamille was updated. Reload the page, then add the photo again.","code":"reload"}),
+        ),
+    )
 }
 fn upload_missing() -> Response {
     issue(
@@ -28,7 +35,7 @@ fn upload_missing() -> Response {
         "Upload not found",
     )
 }
-fn timestamp(now: DateTime<Utc>) -> String {
+pub(super) fn timestamp(now: DateTime<Utc>) -> String {
     now.to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 fn mime(fields: &Fields) -> Result<&'static str, Response> {
@@ -65,7 +72,8 @@ fn storage(now: DateTime<Utc>, mime: &str, size: i32) -> Result<Value, Response>
     )
 }
 
-enum Target {
+/// What a photo is for. Whoever sends one for a recipe shows the recipe itself.
+pub(super) enum Target {
     Meal(Uuid),
     Food(String),
     Recipe(Uuid),
@@ -78,7 +86,7 @@ impl Target {
             Self::Food(_) => "food",
         }
     }
-    fn from(uri: &Uri, fields: &Fields, upload: Uuid) -> Result<Self, Response> {
+    pub(super) fn from(uri: &Uri, fields: &Fields, upload: Uuid) -> Result<Self, Response> {
         if uri.path().starts_with("/api/recipes/") {
             let recipe = uri
                 .path()
@@ -96,7 +104,7 @@ impl Target {
             Ok(Self::Meal(upload))
         }
     }
-    async fn action(
+    pub(super) async fn action(
         &self,
         conn: &mut PgConnection,
         user: &str,
@@ -171,13 +179,6 @@ impl Target {
 
     async fn find(&self, pool: &PgPool, user: &str) -> Web {
         match self {
-            Self::Recipe(id) => {
-                let recipe = direct::read(pool, user, *id).await.map_err(safe)?;
-                if recipe["isOwner"] != true {
-                    return Err(missing("Recipe not found"));
-                }
-                Ok(Json(json!({"recipe":recipe})).into_response())
-            }
             Self::Food(key) => {
                 let picture = food_pictures::views(pool, user, &[key])
                     .await
@@ -245,8 +246,6 @@ async fn remove(
             .transpose()?;
         data["entryId"] = json!(entry);
         Target::Meal(id)
-    } else if uri.path().starts_with("/api/recipes/") {
-        Target::from(&uri, &Fields::new(), Uuid::nil())?
     } else {
         let key = param(&params, "key")
             .filter(|k| !k.is_empty() && k.encode_utf16().count() <= 200)
@@ -338,7 +337,7 @@ async fn meal_ids(reader: &PgPool, user: &str, fields: &Fields) -> Result<Vec<Uu
     Ok(ids)
 }
 
-async fn reserve(
+pub(super) async fn reserve(
     State(reader): State<PgPool>,
     Extension(pool): Extension<Writer>,
     Extension(user): Extension<User>,
@@ -417,7 +416,8 @@ async fn meal(
     Path(raw): Path<String>,
 ) -> Web {
     let id = parse_uuid(&raw).ok_or_else(upload_missing)?;
-    process(reader, pool, user, Target::Meal(id), id).await
+    let done = process(reader, pool, user, Target::Meal(id), id).await?;
+    done.answer()
 }
 async fn attach(
     State(reader): State<PgPool>,
@@ -432,7 +432,25 @@ async fn attach(
         .and_then(parse_uuid)
         .ok_or_else(bad)?;
     let target = Target::from(&uri, &fields, id)?;
-    process(reader, pool, user, target, id).await
+    match process(reader.clone(), pool, user.clone(), target, id).await? {
+        Done::Answer(response) => Ok(response),
+        Done::Saved(target) => target.view(&reader, &user.id).await,
+    }
+}
+
+/// How a photo was attached.
+pub(super) enum Done {
+    Answer(Response),
+    /// It is there now, and what it is for is to be shown.
+    Saved(Target),
+}
+impl Done {
+    fn answer(self) -> Web {
+        match self {
+            Self::Answer(response) => Ok(response),
+            Self::Saved(_) => Err(failed()),
+        }
+    }
 }
 
 fn meal_response(detail: &Value, photo: &Value, replayed: bool) -> Web {
@@ -453,7 +471,13 @@ fn meal_response(detail: &Value, photo: &Value, replayed: bool) -> Web {
     Ok(Json(json!({"photo":photo,"skippedEntryIds":skipped,"replayed":replayed})).into_response())
 }
 
-async fn process(reader: PgPool, pool: Writer, user: User, target: Target, upload: Uuid) -> Web {
+pub(super) async fn process(
+    reader: PgPool,
+    pool: Writer,
+    user: User,
+    target: Target,
+    upload: Uuid,
+) -> Result<Done, Response> {
     process_for(reader, pool, user, target, upload, None).await
 }
 
@@ -464,14 +488,14 @@ async fn process_for(
     target: Target,
     upload: Uuid,
     app: Option<&app::Receipt>,
-) -> Web {
+) -> Result<Done, Response> {
     let State(writer) = writer(pool)?;
     let detail = {
         let mut conn = writer.acquire().await.map_err(db)?;
         registry(&mut conn, &user.id, &target, upload, None, None).await?
     };
     if detail["attached"] == true {
-        return meal_response(&detail, &detail["photo"], true);
+        return meal_response(&detail, &detail["photo"], true).map(Done::Answer);
     }
     let key = detail["key"].as_str().ok_or_else(failed)?;
     if detail["bucket"] != setting("S3_BUCKET")? {
@@ -523,7 +547,7 @@ async fn process_for(
         registry(&mut conn, &user.id, &target, upload, stage, None).await?
     };
     if staged["attached"] == true {
-        return meal_response(&staged, &staged["photo"], true);
+        return meal_response(&staged, &staged["photo"], true).map(Done::Answer);
     }
     let destination = staged["key"].as_str().ok_or_else(failed)?;
     files::put(destination, "image/webp", clean.clone())
@@ -535,7 +559,7 @@ async fn process_for(
         && let Some(receipt) = request.check(&mut tx, &user.id, false).await?
     {
         tx.commit().await.map_err(db)?;
-        return Ok(Json(receipt).into_response());
+        return Ok(Done::Answer(Json(receipt).into_response()));
     }
     if app.is_some()
         && let Target::Food(key) = &target
@@ -552,7 +576,7 @@ async fn process_for(
         .await?;
     if claim["kind"] == "attached" {
         let existing = registry(&mut tx, &user.id, &target, upload, None, None).await?;
-        return meal_response(&existing, &existing["photo"], true);
+        return meal_response(&existing, &existing["photo"], true).map(Done::Answer);
     }
     if claim["kind"] != "claimed" && claim["claimed"] != true {
         return Err(issue(
@@ -587,7 +611,7 @@ async fn process_for(
     let _ = files::remove(key).await;
     uploads::variants(&writer, &user.id, copy, destination, &clean).await;
     if let Some(receipt) = receipt {
-        return Ok(Json(receipt).into_response());
+        return Ok(Done::Answer(Json(receipt).into_response()));
     }
     if meal {
         meal_response(
@@ -595,33 +619,19 @@ async fn process_for(
             &json!({"id":reply["photoId"],"entryIds":reply["entryIds"],"width":width,"height":height}),
             false,
         )
+        .map(Done::Answer)
     } else {
-        target.view(&reader, &user.id).await
+        Ok(Done::Saved(target))
     }
 }
 
-// Reuse reservation, quota, cleanup and final registration. The temporary
-// upload is never made public or signed for the caller.
-pub(in crate::public) async fn copy_recipe(
+pub(super) async fn attach_bytes(
     reader: &PgPool,
     writer: &PgPool,
     user: &User,
-    id: Uuid,
-    key: &str,
-) -> Web {
-    let bytes = files::download(key, 10 * 1024 * 1024)
-        .await
-        .map_err(IntoResponse::into_response)?;
-    attach_recipe(reader, writer, user, id, bytes).await
-}
-pub(in crate::public) async fn attach_recipe(
-    reader: &PgPool,
-    writer: &PgPool,
-    user: &User,
-    id: Uuid,
+    target: Target,
     bytes: Vec<u8>,
-) -> Web {
-    let target = Target::Recipe(id);
+) -> Result<Done, Response> {
     let now = Utc::now();
     let upload = Uuid::new_v4();
     let mut data = storage(now, "image/webp", bytes.len() as i32)?;
@@ -646,33 +656,6 @@ pub(in crate::public) async fn attach_recipe(
         upload,
     )
     .await
-}
-
-pub(super) async fn delete_recipe(writer: PgPool, user: &str, id: Uuid) -> Web {
-    let mut tx = writer.begin().await.map_err(db)?;
-    Target::Recipe(id)
-        .action(
-            &mut tx,
-            user,
-            "delete",
-            json!({"now":timestamp(Utc::now())}),
-        )
-        .await?;
-    let reply = sqlx::query_scalar::<_, Value>(
-        "SELECT public.kamille_api_delete_recipe($1,$2,$3,NULL,NULL)",
-    )
-    .bind(user)
-    .bind(Uuid::new_v4())
-    .bind(id)
-    .persistent(*PREPARE)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(db)?;
-    if reply["id"] != id.to_string() {
-        return Err(failed());
-    }
-    tx.commit().await.map_err(db)?;
-    Ok(Json(json!({"success":true,"erasingFiles":1})).into_response())
 }
 
 pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str) -> Web {

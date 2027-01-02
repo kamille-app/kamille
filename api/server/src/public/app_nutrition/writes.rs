@@ -286,12 +286,13 @@ async fn change<const KEY: bool, const BODY: bool>(
         )
         .await;
     }
+    if action == "nutrition.putRecipePhoto" {
+        let raw = params.get("id").ok_or_else(failed)?;
+        return recipes::photo(&reader, &writer, &user, action, raw, input).await;
+    }
     if matches!(
         action,
-        "nutrition.attachPhotoUpload"
-            | "nutrition.putRecipePhoto"
-            | "nutrition.putFoodPicture"
-            | "nutrition.deleteFoodPicture"
+        "nutrition.attachPhotoUpload" | "nutrition.putFoodPicture" | "nutrition.deleteFoodPicture"
     ) {
         return photos::app::apply(
             reader,

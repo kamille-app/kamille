@@ -481,7 +481,7 @@ impl Food<'_> {
                 .and_then(|x| x.strip_prefix("data:image/webp;base64,"))
             && let Ok(bytes) = STANDARD.decode(encoded)
         {
-            let _ = routes::photos::attach_recipe(
+            let _ = routes::recipes::photo::attach_photo(
                 self.reader,
                 self.db,
                 &User {

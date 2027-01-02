@@ -12,7 +12,9 @@ use crate::{
     nutrition_macros::{Macros, per_serving},
     pagination::{cursor_issue, decode_cursor, encode_cursor, invalid, limit, param},
     parse_uuid,
+    public::Writer,
 };
+use kamille_platform::files;
 
 const RECIPES: &str = "recipes";
 
@@ -257,6 +259,26 @@ fn app_detail(detail: Detail, owner: &str, ingredients: Vec<Value>) -> Value {
     item
 }
 
+/// Where the photo of a recipe is, in full and small.
+pub(crate) async fn recipe_photo(
+    writer: &Writer,
+    viewer: &str,
+    owner: &str,
+    file: Uuid,
+) -> (Option<String>, Option<String>) {
+    let url = |variant| async move {
+        let link = files::link(
+            writer.0.as_ref(),
+            Some(owner),
+            file,
+            variant,
+            owner != viewer,
+        );
+        files::shown(link.await)
+    };
+    tokio::join!(url(None), url(Some("medium")))
+}
+
 // Direct web reads use the authenticated viewer from the session. The owner
 // view enforces mutual friendship and both directions of blocking. Its rows
 // alone never imply that a particular recipe is shared.
@@ -354,7 +376,7 @@ pub(crate) mod direct {
             .fetch_optional(pool).await
     }
     async fn decorate(
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         rows: &mut [(Value, Display)],
     ) -> Result<(), ApiError> {
@@ -382,9 +404,7 @@ pub(crate) mod direct {
             item["isMine"] = json!(d.user_id == viewer);
             item["owner"]["avatarUrl"] = json!(avatars.get(&d.user_id));
             if let Some(file) = d.photo_file_id {
-                let (full, thumb) =
-                    crate::public::app_nutrition::recipe_photo(writer, viewer, &d.user_id, file)
-                        .await;
+                let (full, thumb) = recipe_photo(writer, viewer, &d.user_id, file).await;
                 item["photo"] = json!({"id":file,"url":full,"thumbnailUrl":thumb,"width":d.photo_width,"height":d.photo_height});
             }
         }
@@ -392,7 +412,7 @@ pub(crate) mod direct {
     }
     pub(crate) async fn app_list(
         pool: &PgPool,
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         params: &[(String, String)],
     ) -> Result<Response, ApiError> {
@@ -430,7 +450,7 @@ pub(crate) mod direct {
     }
     pub(crate) async fn app_recipe(
         pool: &PgPool,
-        writer: &crate::public::Writer,
+        writer: &Writer,
         viewer: &str,
         raw: &str,
     ) -> Result<Response, ApiError> {

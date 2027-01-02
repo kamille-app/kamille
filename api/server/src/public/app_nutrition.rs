@@ -14,7 +14,6 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{delete, get, post, put},
 };
-use kamille_platform::files;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -160,24 +159,6 @@ fn paused() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
 }
 
-pub(crate) async fn recipe_photo(
-    writer: &Writer,
-    viewer: &str,
-    owner: &str,
-    file: Uuid,
-) -> (Option<String>, Option<String>) {
-    let url = |variant| async move {
-        let link = files::link(
-            writer.0.as_ref(),
-            Some(owner),
-            file,
-            variant,
-            owner != viewer,
-        );
-        files::shown(link.await)
-    };
-    tokio::join!(url(None), url(Some("medium")))
-}
 fn lookup_error(mut err: Response, scan: bool) -> Response {
     if contract::busy(&err).is_some() {
         return Contract::App.busy(Repeat::Safe);
