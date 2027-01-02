@@ -1,5 +1,7 @@
 SET TIME ZONE 'UTC';
 BEGIN;
+-- The badge counts these. The workers left one when they could not reach GitHub.
+DELETE FROM public.notifications WHERE user_id='probe';
 INSERT INTO public."user"(id,name,email,created_at,updated_at)
  VALUES ('other','Someone','other@example.invalid',now(),now());
 INSERT INTO public.session(id,token,user_id,expires_at,created_at,updated_at)

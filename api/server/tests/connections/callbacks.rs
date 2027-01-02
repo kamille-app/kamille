@@ -155,7 +155,7 @@ async fn first_sync(site: &Site, id: uuid::Uuid, runs: i64) {
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn a_connection_is_made_once() {
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     let mut own = vec!["\"new\"".to_owned()];
     for service in SERVICES {
         let before = site.rows().await;
