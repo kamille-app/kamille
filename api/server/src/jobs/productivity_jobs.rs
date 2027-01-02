@@ -750,7 +750,10 @@ fn compare(file: &str, found: &str, expected: &str, different: &mut Vec<String>)
         std::fs::create_dir_all(folder).unwrap();
         let path = format!("{folder}/productivity_jobs_{file}.txt");
         std::fs::write(&path, found).unwrap();
-        different.push(format!("{path} with src/jobs/productivity_jobs/{file}.txt"));
+        different.push(format!(
+            "{path} with src/jobs/productivity_jobs/{file}.txt:\n{}",
+            kamille_platform::stored::difference(expected, found)
+        ));
     }
 }
 
@@ -822,7 +825,7 @@ async fn todoist_and_github_sync_answers() {
     server.abort();
     assert!(
         different.is_empty(),
-        "The jobs ask or leave something else. Compare {}.",
-        different.join(", and ")
+        "The jobs ask or leave something else. Compare {}",
+        different.join("\nand ")
     );
 }
