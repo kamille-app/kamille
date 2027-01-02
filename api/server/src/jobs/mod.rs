@@ -31,6 +31,9 @@ mod hardcover;
 mod tmdb;
 pub use tmdb::interactive as screen_catalogue;
 
+// imports
+mod expired_imports;
+
 // social
 mod social;
 
@@ -549,7 +552,14 @@ pub async fn launch(
                     // books
                     "hardcover-poll" => hardcover::library::poll(&db, &queue).await,
                     // watching
-                    "tmdb-catalog-refresh" => tmdb::daily::run(&db, &push, send_push).await,
+                    // The imports that ended come first. If that fails, the job has failed, and the
+                    // catalogue waits for the next night.
+                    "tmdb-catalog-refresh" => {
+                        match expired_imports::run(&db, &push, send_push).await {
+                            Ok(()) => tmdb::daily::run(&db).await,
+                            Err(()) => Err(()),
+                        }
+                    }
                     // imports
 
                     // social
