@@ -129,6 +129,45 @@ Wait: null
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
 Search: "Unavailable"
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
+# search: the program stops while the save is open
+Search: 1
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
+Stop: null
+  leaves {"access":"access 0","refresh":"refresh 0","status":"connected","told":0}
+Wait: null
+  leaves {"access":"access 1","refresh":"refresh 1","status":"connected","told":0}
+# search and sync at once: nothing fails
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
+# search and sync at once: the connection ends before the save
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
+# search and sync at once: the database refuses the save
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok"],"status":"connected","told":0}
+Both: {"search":1,"sync":{"changes":0,"failed":0,"requests":1,"sent":0}}
+  asks graphql with Bearer access 1
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","refresh":"refresh 1","runs":["ok","ok"],"status":"connected","told":0}
 # sync: nothing fails
 Sync: {"changes":0,"failed":0,"requests":1,"sent":0}
   asks new tokens with refresh 0

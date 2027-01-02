@@ -68,6 +68,8 @@ pub(super) trait Service: Sized + 'static {
     /// Where the service gives new tokens, and what its other addresses begin with.
     const TOKENS: &'static str;
     const DATA: &'static str;
+    /// Where it ends a token that it is given.
+    const ENDS: Option<&'static str> = None;
     /// Tokens that it has ended.
     const REFUSED: (u16, &'static str);
     /// More of what the person has: names and SQL, for `jsonb_build_object`. `a` is the account.
@@ -263,6 +265,15 @@ async fn token<S: Service>(
     }
     (StatusCode::OK, Json(answer))
 }
+/// Ends a token, whoever has it.
+async fn end(State(world): State<World>, Form(form): Form<HashMap<String, String>>) {
+    let mut provider = world.provider.lock().unwrap();
+    let token = &form["token"];
+    provider.asked.push(format!("for the end of {token}"));
+    if *token == format!("access {}", provider.newest) {
+        provider.newest.clear();
+    }
+}
 async fn data<S: Service>(
     State(world): State<World>,
     request: Request,
@@ -406,10 +417,11 @@ pub(super) async fn compare<S: Service>() {
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let service = S::at(format!("http://{}", listener.local_addr().unwrap()));
-    let app = Router::new()
-        .route(S::TOKENS, axum::routing::post(token::<S>))
-        .fallback(data::<S>)
-        .with_state(world.clone());
+    let mut app = Router::new().route(S::TOKENS, axum::routing::post(token::<S>));
+    if let Some(ends) = S::ENDS {
+        app = app.route(ends, axum::routing::post(end));
+    }
+    let app = app.fallback(data::<S>).with_state(world.clone());
     let server = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     let mut found = String::new();
     for situation in S::SITUATIONS {

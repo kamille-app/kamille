@@ -1,10 +1,13 @@
 //! Each way to renew the tokens of Hardcover, when the database fails. See `kept_tokens.rs`.
 use super::{interactive, library, renewal};
-use crate::jobs::kept_tokens::{Fault, Service, Situation, compare};
-use Step::{Disconnect, Search, Sync, Wait};
+use crate::jobs::{
+    Runtime,
+    kept_tokens::{Fault, Service, Situation, compare},
+};
+use Step::{Both, Disconnect, Search, Stop, Sync, Wait};
 use kamille_platform::{database::line::Cut, outside};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgPool, postgres::PgPoolOptions};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Step {
@@ -12,10 +15,14 @@ pub(super) enum Step {
     Search,
     /// The sync of their library.
     Sync,
+    /// Both at once. Either may get the account first, and the stored text is the same.
+    Both,
     /// The person disconnects Hardcover.
     Disconnect,
     /// As long as a save is open.
     Wait,
+    /// The program stops as it should. What is left then is what it finds when it begins again.
+    Stop,
 }
 const SITUATIONS: &[Situation<Step>] = &[
     Situation {
@@ -84,6 +91,26 @@ const SITUATIONS: &[Situation<Step>] = &[
         steps: &[Search, Disconnect, Search, Wait, Search],
     },
     Situation {
+        name: "search: the program stops while the save is open",
+        fault: Fault::RefusingLonger,
+        steps: &[Search, Stop, Wait],
+    },
+    Situation {
+        name: "search and sync at once: nothing fails",
+        fault: Fault::None,
+        steps: &[Both, Both],
+    },
+    Situation {
+        name: "search and sync at once: the connection ends before the save",
+        fault: Fault::Lost(Cut::Before),
+        steps: &[Both, Both],
+    },
+    Situation {
+        name: "search and sync at once: the database refuses the save",
+        fault: Fault::RefusingLonger,
+        steps: &[Both, Both],
+    },
+    Situation {
         name: "sync: nothing fails",
         fault: Fault::None,
         steps: &[Sync, Sync],
@@ -113,6 +140,7 @@ impl Service for Hardcover {
     const STORED: &'static str = include_str!("tokens.txt");
     const TOKENS: &'static str = "/api.hardcover.app/oauth2/token";
     const DATA: &'static str = "/api.hardcover.app/v1/";
+    const ENDS: Option<&'static str> = Some("/api.hardcover.app/oauth2/revoke");
     const REFUSED: (u16, &'static str) = (400, r#"{"error":"invalid_grant"}"#);
     const LEFT: &'static str =
         "'told',(SELECT count(*) FROM notifications WHERE user_id=a.user_id)";
@@ -133,11 +161,12 @@ impl Service for Hardcover {
     }
     async fn step(&self, db: &PgPool, owner: &PgPool, step: Step) -> Value {
         match step {
-            Search => match interactive::search(db, "me", "A title", "a title", false).await {
-                Ok(books) => json!(books.len()),
-                Err(error) => json!(format!("{error:?}")),
-            },
+            Search => search(db).await,
             Sync => library::rehearsal::once(db, "me").await,
+            Both => {
+                let (search, sync) = tokio::join!(search(db), library::rehearsal::once(db, "me"));
+                json!({"search":search,"sync":sync})
+            }
             Disconnect => {
                 for sql in [
                     "DELETE FROM integration_credentials",
@@ -151,7 +180,25 @@ impl Service for Hardcover {
                 renewal::none_open().await;
                 Value::Null
             }
+            Stop => {
+                // Another pool, because the next situations need this one.
+                let options = (*db.connect_options()).clone();
+                let runtime = Runtime {
+                    workers: vec![],
+                    pumps: vec![],
+                    db: PgPoolOptions::new().connect_lazy_with(options),
+                };
+                runtime.stop().await;
+                Value::Null
+            }
         }
+    }
+}
+
+async fn search(db: &PgPool) -> Value {
+    match interactive::search(db, "me", "A title", "a title", false).await {
+        Ok(books) => json!(books.len()),
+        Err(error) => json!(format!("{error:?}")),
     }
 }
 
