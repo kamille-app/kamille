@@ -385,20 +385,14 @@ pub(crate) mod direct {
         owners.dedup();
         // A server that may not save can not ask for a picture either.
         let urls = match writer.0.as_ref() {
-            Some(writer) => crate::public::social::avatars(writer, viewer, &owners, false)
+            Some(writer) => files::avatars(writer, viewer, &owners, false)
                 .await
-                .map_err(|e| match e {
-                    ApiError::Waited(_) => ApiError::Waited(None),
-                    _ => ApiError::Mobile,
-                })?,
+                .map_err(ApiError::mobile)?,
             None => Default::default(),
         };
         let mut avatars = std::collections::HashMap::new();
         for (owner, url) in urls {
-            avatars.insert(
-                owner,
-                kamille_platform::files::avatar(writer.0.as_ref(), viewer, &url).await,
-            );
+            avatars.insert(owner, files::avatar(writer.0.as_ref(), viewer, &url).await);
         }
         for (item, d) in rows {
             item["isMine"] = json!(d.user_id == viewer);
