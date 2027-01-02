@@ -685,26 +685,33 @@ impl Drop for Redis {
     }
 }
 async fn redis() -> (Redis, RedisConnectionOptions) {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
-    let server = Command::new("redis-server")
-        .args(["--bind", "127.0.0.1", "--save", "", "--appendonly", "no"])
-        .args(["--port", &port.to_string(), "--dir"])
-        .arg(env::temp_dir())
-        .stdout(Stdio::null())
-        .spawn()
-        .expect("redis-server is not installed");
-    let server = Redis(server);
-    for _ in 0..200 {
-        if tokio::net::TcpStream::connect(("127.0.0.1", port))
-            .await
-            .is_ok()
-        {
-            let url = format!("redis://127.0.0.1:{port}");
-            return (server, RedisConnectionOptions::new().url(&url));
+    // Another process can take the port in between, also the same test on another database. The
+    // password tells whose server answers.
+    for _ in 0..5 {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let password = uuid::Uuid::new_v4().simple().to_string();
+        let server = Command::new("redis-server")
+            .args(["--bind", "127.0.0.1", "--save", "", "--appendonly", "no"])
+            .args(["--requirepass", &password])
+            .args(["--port", &port.to_string(), "--dir"])
+            .arg(env::temp_dir())
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("redis-server is not installed");
+        let mut server = Redis(server);
+        let url = format!("redis://:{password}@127.0.0.1:{port}");
+        let client = redis::Client::open(url.as_str()).unwrap();
+        for _ in 0..200 {
+            if client.get_multiplexed_async_connection().await.is_ok() {
+                return (server, RedisConnectionOptions::new().url(&url));
+            }
+            if server.0.try_wait().unwrap().is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
     }
     panic!("Redis does not answer")
 }

@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
 source scripts/at-exit.sh
+source scripts/beside.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -22,6 +23,7 @@ fi
 unset PGHOSTADDR PGSERVICE PGOPTIONS DATABASE_URL REDIS_URL KAMILLE_MIGRATION_DATABASE_URL
 dir=$(mktemp -d /tmp/km-queue.XXXXXXXX)
 cleanup() {
+  beside_stop
   if [[ -f "$dir/db/postmaster.pid" ]]; then
     pg_ctl -D "$dir/db" -m fast -w stop || return 1
   fi
@@ -98,27 +100,37 @@ SQL
 psql -X -v jobs_role=km_test_worker -v push_role=km_test_push -f api/grants/jobs.sql
 bun --no-env-file api/writer-grants.ts | psql -X -v ON_ERROR_STOP=1
 # What the jobs of each feature ask its services and leave in the database. Run a command on
-# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
-# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
-# service".
+# a copy of the database for NAME, and on another copy as behind a pooler that keeps no
+# prepared statements. docs/architecture.md says how to write such a test, under "Jobs that
+# call a service".
 # Usage: jobs_of NAME COMMAND...
+#
+# beside.sh runs some of them at the same time and shows at the end what each one wrote.
 jobs_of() {
- local name=km_$1_jobs prepared mine=1
+ local database prepared mine=1
  [[ $second != *" $1 "* ]] || mine=2
  [[ -z $part || $part == "$mine" ]] || return 0
- createdb -T postgres "$name"
- psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
+ for prepared in on off; do
+  database=km_$1_jobs
+  [[ $prepared == on ]] || database=${database}_off
+  createdb -T postgres "$database"
+  psql -X -v ON_ERROR_STOP=1 -d "$database" <<'SQL'
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  SELECT slug,name,'test','oauth',now(),now()
  FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
   ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
 SQL
- for prepared in on off; do
   DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-   JOBS_OWNER_URL="${migration_url%/*}/$name" \
-   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
+   JOBS_OWNER_URL="${migration_url%/*}/$database" \
+   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$database" \
+   beside "$dir" "$database" "${@:2}"
  done
 }
+# Build before anything runs, so that no test has to share the computer with the compiler.
+if [[ $part != 1 ]]; then
+ cargo test --locked --manifest-path api/Cargo.toml -p kamille-music --features queue-rehearsal --test jobs --no-run
+fi
+cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal --lib --no-run
 # Each feature has its place below its name. The names and the empty lines stay, so that two
 # people can add theirs at the same time.
 
@@ -211,6 +223,7 @@ jobs_of productivity productivity_jobs
 
 # identity
 
+beside_passed "$dir"
 # That was everything of the second part.
 if [[ $part == 2 ]]; then finished; exit 0; fi
 

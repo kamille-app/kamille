@@ -51,6 +51,11 @@ pub async fn run(person: &Person<'_>) {
     ];
     reads(person, &auth, &tables, &paths).await;
 
+    let bearer = grant(person, "read write").await;
+    let recipe = json!({"name":"Read","servings":2,"ingredients":["x"],"onlyMe":true,
+        "clientRequestId":"read recipe"});
+    let recipe = tool(person, &bearer, "save_recipe", recipe).await;
+    assert!(recipe["isError"] != true, "{recipe}");
     // The first step of each of these works.
     let first = async |path: &str| {
         let list = body(person.get(Way::App, path), 200).await;
@@ -75,13 +80,12 @@ pub async fn run(person: &Person<'_>) {
         (Way::App, "nutrition/recipes"),
     ];
     reads(person, &auth, &tables, &paths).await;
-    tools(person, &auth).await;
+    tools(person, &auth, &bearer).await;
     auth.close().await;
 }
 
-async fn tools(person: &Person<'_>, auth: &PgPool) {
-    let bearer = grant(person, "read write").await;
-    let call = async |name: &str, sent: Value| tool(person, &bearer, name, sent).await;
+async fn tools(person: &Person<'_>, auth: &PgPool, bearer: &str) {
+    let call = async |name: &str, sent: Value| tool(person, bearer, name, sent).await;
     let log = || {
         let sent = json!({"recordedOn":"2026-03-07","clientRequestId":"busy check-in",
             "measurements":[{"name":"Weight","kind":"weight","unit":"kg","value":70}]});

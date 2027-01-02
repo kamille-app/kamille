@@ -7,7 +7,55 @@ use reqwest::{Client, Response};
 use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
 use std::time::Duration;
-use tokio::time::{Instant, sleep_until};
+use tokio::time::Instant;
+
+/// Hardcover allows one request a second for each person.
+const PAUSE: Duration = Duration::from_millis(1100);
+
+#[cfg(not(all(test, feature = "queue-rehearsal")))]
+mod clock {
+    use tokio::time::Instant;
+    pub fn now() -> Instant {
+        Instant::now()
+    }
+    pub async fn until(at: Instant) {
+        tokio::time::sleep_until(at).await;
+    }
+}
+/// A test can let the pauses end at once. This clock is then ahead by all of them, so who
+/// reads it still sees each pause in full, and one that is left out is missing.
+#[cfg(all(test, feature = "queue-rehearsal"))]
+pub(in crate::jobs) mod clock {
+    use std::{sync::Mutex, time::Duration};
+    use tokio::time::Instant;
+
+    struct Ahead {
+        skips: bool,
+        by: Duration,
+    }
+    static AHEAD: Mutex<Ahead> = Mutex::new(Ahead {
+        skips: false,
+        by: Duration::ZERO,
+    });
+    pub fn skip_pauses(skips: bool) {
+        AHEAD.lock().unwrap().skips = skips;
+    }
+    pub fn now() -> Instant {
+        Instant::now() + AHEAD.lock().unwrap().by
+    }
+    pub async fn until(at: Instant) {
+        let left = {
+            let mut ahead = AHEAD.lock().unwrap();
+            let left = at.saturating_duration_since(Instant::now() + ahead.by);
+            if ahead.skips {
+                ahead.by += left;
+                return;
+            }
+            left
+        };
+        tokio::time::sleep(left).await;
+    }
+}
 
 pub(super) fn client() -> Option<Client> {
     Client::builder()
@@ -84,7 +132,7 @@ impl<'a> Session<'a> {
             db,
             user,
             client,
-            next: Instant::now(),
+            next: clock::now(),
             credential: None,
             search_shared: None,
             objected: false,
@@ -176,11 +224,11 @@ impl<'a> Session<'a> {
     pub(super) async fn query(&mut self, q: &str, variables: Value) -> Result<Value, Error> {
         let catalog = q.trim_start().starts_with("query ");
         self.objected = false;
-        sleep_until(self.next).await;
+        clock::until(self.next).await;
         let (mut token, mut iv) = self.access(None, false, catalog).await?;
         for attempt in 0..2 {
-            sleep_until(self.next).await;
-            self.next = Instant::now() + Duration::from_millis(1100);
+            clock::until(self.next).await;
+            self.next = clock::now() + PAUSE;
             let r = self
                 .client
                 .post(&self.endpoint)

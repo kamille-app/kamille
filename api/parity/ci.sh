@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
 source scripts/at-exit.sh
+source scripts/beside.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
@@ -18,6 +19,7 @@ runner=
 rust_pid=
 redis_pid=
 cleanup() {
+  beside_stop
   for pid in "$runner" "$rust_pid" "$redis_pid"; do
     if [[ -n $pid ]]; then
       kill "$pid" 2>/dev/null || true
@@ -39,7 +41,7 @@ owner_password=$("${clean[@]}" openssl rand -hex 24)
 printf '%s\n' "$owner_password" >"$scratch/password"
 "${clean[@]}" initdb -U kamille_parity_owner -D "$scratch/data" --no-locale --encoding=UTF8 \
   -A scram-sha-256 --pwfile="$scratch/password"
-start_postgres "$scratch/data" "$scratch/postgres.log" "-k $scratch" "${clean[@]}"
+start_postgres "$scratch/data" "$scratch/postgres.log" "-k $scratch -c max_connections=300" "${clean[@]}"
 "${clean[@]}" PGPASSWORD="$owner_password" createdb -w -h "$scratch" -p "$postgres_port" -U kamille_parity_owner kamille_api_test
 db=127.0.0.1:$postgres_port/kamille_api_test
 owner_url="postgresql://kamille_parity_owner:$owner_password@$db"
@@ -67,7 +69,13 @@ if [[ $fresh != t ]]; then
   exit 1
 fi
 
-cargo build --locked --manifest-path api/Cargo.toml -p kamille-api --bin kamille-migrate
+# Compile once, before the time-sensitive fixtures. Tests in a folder `tests` bring every
+# program of their package, so kamille-migrate comes with them. Execute only artifacts
+# from this build, without leaking caller credentials into a test process or
+# waiting for a second Cargo lock while mock replies are outstanding.
+cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
+  --bin kamille-api --lib --test '*' \
+  --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 "${clean[@]}" KAMILLE_MIGRATION_DATABASE_URL="$owner_url" api/target/debug/kamille-migrate
 # Run the real scheduler and workers on an empty clone, before any provider
 # accounts are seeded. They must never pick up a fixture and call a provider.
@@ -193,12 +201,6 @@ INSERT INTO public.account(id,user_id,account_id,provider_id,password,created_at
 SELECT 'fixture-sole-admin','fixture-sole-admin','fixture-sole-admin','credential',password,now(),now()
 FROM public.account WHERE id='auth-parity';
 SQL
-# Compile once, before the time-sensitive fixtures. Execute only artifacts
-# from this build, without leaking caller credentials into a test process or
-# waiting for a second Cargo lock while mock replies are outstanding.
-cargo test --locked --manifest-path api/Cargo.toml --workspace --features queue-rehearsal \
-  --bin kamille-api --lib --test '*' \
-  --message-format=json-render-diagnostics --no-run >"$scratch/build.jsonl"
 test_binary() {
   "${clean[@]}" bun --no-env-file -e '
     const rows = (await Bun.stdin.text()).trim().split("\n").map(line => JSON.parse(line));
@@ -222,6 +224,9 @@ require_test() {
     { echo "Missing fixture test: $2" >&2; exit 1; }
 }
 require_test "$public_test" without_gateway
+for name in tasks food_and_workouts people media week reads; do
+  require_test "$public_test" "busy_$name"
+done
 require_test "$public_test" direct_reads::every_get_route_answers
 require_test "$public_test" direct_unusual::unusual_data_has_an_answer
 require_test "$identity_test" existing_credentials
@@ -306,7 +311,7 @@ done
 # Redis is private to this invocation. Never use a caller-supplied server.
 redis_password=$("${clean[@]}" openssl rand -hex 24)
 redis_port=$(free_port)
-printf 'requirepass %s\n' "$redis_password" >"$scratch/redis.conf"
+printf 'requirepass %s\ndatabases 64\n' "$redis_password" >"$scratch/redis.conf"
 "${clean[@]}" redis-server "$scratch/redis.conf" --bind 127.0.0.1 --port "$redis_port" \
   --dir "$scratch" --save '' --appendonly no >"$scratch/redis.log" 2>&1 &
 redis_pid=$!
@@ -327,30 +332,63 @@ GRANT SELECT(id,user_id,provider_slug), UPDATE(status) ON public.integration_acc
 GRANT SELECT(account_id,status,started_at), INSERT, UPDATE(status,error,finished_at,updated_at) ON public.integration_sync_runs TO kamille_parity_fixture;
 GRANT SELECT(slug), UPDATE(enabled,deleted_at) ON public.integration_providers TO kamille_parity_fixture;
 SQL
+# The tests over HTTP. Each one that is not listed here has a program, a copy of the databases
+# and a number of Redis of its own, so that it can run beside others. These two stay in the
+# first database: both need the runner, and the checks below look at what they leave.
+first=(without_gateway direct_answers::connections::answers_stay_the_same)
+# The ones that wait the longest come first, and then the others fill the gaps.
+copied=$(ignored_tests "$public_test" | grep -vFx "$(printf '%s\n' "${first[@]}")" | sort)
+copied="$(grep '^busy_' <<<"$copied") $(grep -v '^busy_' <<<"$copied")"
+"${owner[@]}" -q -c 'CREATE DATABASE kamille_parity_fresh TEMPLATE kamille_api_test' \
+  -c 'CREATE DATABASE kamille_parity_fresh_jobs TEMPLATE kamille_parity_jobs'
+mkdir "$scratch/beside"
+ports=
+# Two programs that start at the same time must not find the same port.
+new_port() {
+  port=$(free_port)
+  while [[ " $ports " == *" $port "* ]]; do port=$(free_port); done
+  ports+=" $port"
+}
+http_tests() {
+  local copy=$1
+  shift
+  new_port
+  beside "$scratch/beside" "$1" scripts/ran-tests.sh "${clean[@]}" ${copy:+"PARITY_COPY=$copy"} \
+    AUTH_PARITY_DB_PASSWORD="$auth_password" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" \
+    READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
+    JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
+    PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
+    PARITY_API_PORT="$port" PARITY_API_BINARY="$scratch/kamille-api" \
+    "$public_test" --ignored --test-threads=1 --exact "$@"
+}
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
-# One at a time: each of these tests starts the listener on the same port.
-scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
-  FIXTURE_PARITY_DB_PASSWORD="$fixture_password" \
-  READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
-  JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
-  PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-  PARITY_API_PORT="$(free_port)" PARITY_API_BINARY="$scratch/kamille-api" "$public_test" --ignored --test-threads=1
-touch "$scratch/done"
-wait "$runner"
-runner=
+http_tests '' "${first[@]}"
 # The connected services, with a stand-in for each, in a database without other fixtures.
 connections_url="${owner_url%/*}/kamille_parity_connections"
 for grants in api/grants.ts api/writer-grants.ts; do
   "${clean[@]}" bun --no-env-file "$grants" | "${psql_ci[@]}" -d "$connections_url"
 done
 "${psql_ci[@]}" -d "$connections_url" -f api/grants/auth.sql
-scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
+beside "$scratch/beside" connections scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
   AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
   WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
   PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
   PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$scratch/kamille-api" \
   "$connections_test" --ignored --test-threads=1
+# The tests of the connections use number 3 of Redis.
+copy=10
+for name in $copied; do
+  "${owner[@]}" -q -c "CREATE DATABASE kamille_api_test_$copy TEMPLATE kamille_parity_fresh" \
+    -c "CREATE DATABASE kamille_parity_jobs_$copy TEMPLATE kamille_parity_fresh_jobs"
+  http_tests "$copy" "$name"
+  [[ $name != direct_answers::social::* ]] || social_copy=$copy
+  copy=$((copy + 1))
+done
+beside_passed "$scratch/beside"
+touch "$scratch/done"
+wait "$runner"
+runner=
 # The synthetic consumer has stopped. The unlink should time out locally.
 "${owner[@]}" <<'SQL'
 SET timezone='UTC';
@@ -365,13 +403,23 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMI
   "$library_test" --ignored erasure_survives_disconnect
 "${owner[@]}" -f api/server/tests/direct/erased.sql
 
-"${owner[@]}" <<'SQL'
+# direct/sharing.sql gives the accounts that are deleted in the first database an unused job.
+for name in kamille_api_test $(seq -f 'kamille_api_test_%g' 10 $((copy - 1))); do
+  "${psql_ci[@]}" -q -d "${owner_url%/*}/$name" <<'SQL'
 DO $native$
 BEGIN
-  IF EXISTS (SELECT FROM public.kamille_api_operations) OR EXISTS (SELECT FROM public.kamille_api_task_jobs) THEN
-    RAISE EXCEPTION 'Standalone listener requested a legacy operation';
+  IF EXISTS (SELECT FROM public.kamille_api_operations) OR EXISTS (SELECT FROM public.kamille_api_task_jobs
+    WHERE action<>'unused' OR current_database()='kamille_api_test') THEN
+    RAISE EXCEPTION 'Standalone listener requested a legacy operation in %', current_database();
   END IF;
 END $native$;
+SQL
+done
+# The account that direct/social_answers.rs deletes in the app.
+[[ $("${psql_ci[@]}" -At -d "${owner_url%/*}/kamille_api_test_$social_copy" \
+  -c "SELECT count(*) FROM kamille_auth.erasures WHERE outcome='deleted'") == 1 ]] ||
+  { echo "The account of the social answers was not deleted." >&2; exit 1; }
+"${owner[@]}" <<'SQL'
 DELETE FROM public."user" WHERE id='fixture-sole-admin';
 DO $check$
 BEGIN

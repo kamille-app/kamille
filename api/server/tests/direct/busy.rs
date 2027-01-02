@@ -30,7 +30,8 @@ pub async fn waiting(writer: &PgPool, count: i64, first: &JoinHandle<Response>) 
         && count
             > sqlx::query_scalar::<_, i64>(
                 "SELECT count(*) FROM pg_stat_activity
-                 WHERE application_name='kamille-api-writer' AND wait_event_type='Lock'",
+                 WHERE datname=current_database() AND application_name='kamille-api-writer'
+                   AND wait_event_type='Lock'",
             )
             .fetch_one(writer)
             .await
