@@ -91,7 +91,7 @@
             "lastError": null,
             "lastStatus": "ok",
             "waiting": {
-              "at": "<newest +40 min>",
+              "at": "<newest +1440 min>",
               "what": "Playlists"
             }
           },
@@ -736,7 +736,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +40 min>",
+          "canSyncAt": "<newest +1440 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
@@ -6544,7 +6544,7 @@
             "lastError": null,
             "lastStatus": "ok",
             "waiting": {
-              "at": "<newest +40 min>",
+              "at": "<newest +1440 min>",
               "what": "Playlists"
             }
           },
@@ -7990,7 +7990,7 @@
   {
     "body": {
       "error": {
-        "canSyncAt": "<newest +40 min>",
+        "canSyncAt": "<newest +1440 min>",
         "code": "rate_limited",
         "message": "Spotify asked Kamille to wait. Try again in 24 hours."
       }
@@ -8854,7 +8854,7 @@
             "lastError": null,
             "lastStatus": "ok",
             "waiting": {
-              "at": "<newest +40 min>",
+              "at": "<newest +1440 min>",
               "what": "Playlists"
             }
           },
@@ -9499,7 +9499,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +40 min>",
+          "canSyncAt": "<newest +1440 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
@@ -11740,7 +11740,7 @@
             "lastError": null,
             "lastStatus": "ok",
             "waiting": {
-              "at": "<newest +40 min>",
+              "at": "<newest +1440 min>",
               "what": "Playlists"
             }
           },
@@ -13064,7 +13064,7 @@
             "lastError": null,
             "lastStatus": "ok",
             "waiting": {
-              "at": "<newest +40 min>",
+              "at": "<newest +1440 min>",
               "what": "Playlists"
             }
           },
@@ -13370,7 +13370,7 @@
         },
         {
           "canSync": true,
-          "canSyncAt": "<newest +40 min>",
+          "canSyncAt": "<newest +1440 min>",
           "erasedOnDisconnect": null,
           "error": "Spotify asked Kamille to slow down. Kamille tries again later.",
           "isSyncing": false,
