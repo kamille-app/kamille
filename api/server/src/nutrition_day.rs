@@ -31,6 +31,8 @@ const JS_SPACE: &str = "\t\n\u{b}\u{c}\r \u{a0}\u{1680}\u{2000}\u{2001}\u{2002}\
 async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sqlx::Error> {
     // Stored nutrients have two decimal places and volumes one. Exact sums
     // therefore already include the rounding after each addition in Bun.
+    // One that is no number counts as nothing and is shown as not set, as in
+    // the functions that answer a change.
     sqlx::query_as::<_, Day>(
         r#"WITH cutoff AS (
             SELECT date_trunc('milliseconds', e.recorded_at) AS first_at
@@ -56,11 +58,9 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
              ORDER BY manual DESC, CASE WHEN manual THEN created ELSE recorded END DESC
              FETCH FIRST 1 ROW WITH TIES
         ), weight AS (
-            SELECT min(value)::float8 AS kg, min(value) IS DISTINCT FROM max(value) AS conflict
-              FROM selected
+            SELECT min(value)::float8 AS kg FROM selected
         ), water AS (
             SELECT coalesce(sum(volume_ml),0) AS ml,
-                   count(*) <> count(DISTINCT (logged_hour, logged_minute, created_at)) AS tied,
                    coalesce(jsonb_agg(jsonb_build_object(
                        'id', id, 'loggedHour', logged_hour, 'loggedMinute', logged_minute,
                        'volumeMl', volume_ml
@@ -68,27 +68,26 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
               FROM nutrition_water_logs
              WHERE user_id = $1 AND local_date = $2 AND deleted_at IS NULL
         ), food AS (
-            SELECT coalesce(sum(e.volume_ml),0) AS ml,
-                   count(*) <> count(DISTINCT (e.logged_hour,e.logged_minute,e.sort_order)) AS tied,
-                   coalesce(bool_or(
-                       EXISTS (SELECT 1 FROM nutrition_meal_photo_entries WHERE entry_id = e.id)
-                       OR (e.food_id IS NOT NULL AND f.id IS NULL)
-                       OR 'NaN'::numeric IN (e.serving_quantity, e.gram_weight, e.volume_ml,
-                           e.calories_kcal, e.protein_g, e.carbs_g, e.fat_g, e.fiber_g)
-                   ),false) AS needs_bun,
+            SELECT coalesce(sum(nullif(e.volume_ml, 'NaN')),0) AS ml,
                    jsonb_build_object(
-                       'caloriesKcal', coalesce(sum(e.calories_kcal),0),
-                       'proteinG', coalesce(sum(e.protein_g),0), 'carbsG', coalesce(sum(e.carbs_g),0),
-                       'fatG', coalesce(sum(e.fat_g),0), 'fiberG', coalesce(sum(e.fiber_g),0)
+                       'caloriesKcal', coalesce(sum(nullif(e.calories_kcal, 'NaN')),0),
+                       'proteinG', coalesce(sum(nullif(e.protein_g, 'NaN')),0),
+                       'carbsG', coalesce(sum(nullif(e.carbs_g, 'NaN')),0),
+                       'fatG', coalesce(sum(nullif(e.fat_g, 'NaN')),0),
+                       'fiberG', coalesce(sum(nullif(e.fiber_g, 'NaN')),0)
                    ) AS totals,
                    coalesce(jsonb_agg(jsonb_build_object(
                        'id', e.id, 'localDate', e.local_date, 'loggedHour', e.logged_hour,
                        'loggedMinute', e.logged_minute, 'entryKind', e.entry_kind,
                        'foodId', f.id, 'foodName', e.food_name, 'brand', e.brand,
-                       'servingLabel', e.serving_label, 'servingQuantity', e.serving_quantity,
-                       'gramWeight', e.gram_weight, 'caloriesKcal', e.calories_kcal,
-                       'proteinG', e.protein_g, 'carbsG', e.carbs_g, 'fatG', e.fat_g,
-                       'fiberG', e.fiber_g, 'volumeMl', e.volume_ml
+                       'servingLabel', e.serving_label,
+                       'servingQuantity', coalesce(nullif(e.serving_quantity, 'NaN'), 0),
+                       'gramWeight', nullif(e.gram_weight, 'NaN'), 'volumeMl', nullif(e.volume_ml, 'NaN'),
+                       'caloriesKcal', coalesce(nullif(e.calories_kcal, 'NaN'), 0),
+                       'proteinG', coalesce(nullif(e.protein_g, 'NaN'), 0),
+                       'carbsG', coalesce(nullif(e.carbs_g, 'NaN'), 0),
+                       'fatG', coalesce(nullif(e.fat_g, 'NaN'), 0),
+                       'fiberG', coalesce(nullif(e.fiber_g, 'NaN'), 0)
                    ) ORDER BY e.logged_hour,e.logged_minute,e.sort_order,e.created_at,e.id), '[]') AS logs
               FROM nutrition_log_entries e
               LEFT JOIN nutrition_foods f ON f.id = e.food_id AND (f.user_id IS NULL OR f.user_id = $1)
@@ -104,7 +103,6 @@ async fn read_day(pool: &PgPool, user: &str, date: NaiveDate) -> Result<Day, sql
                water.ml::float8 AS water_ml, food.ml::float8 AS drinks_ml,
                (water.ml + food.ml)::float8 AS total_ml, water.logs AS water,
                food.logs AS entries, food.totals,
-               (w.conflict OR food.tied OR water.tied OR water.ml = 'NaN'::numeric OR food.needs_bun) AS needs_bun,
                CASE WHEN p.user_id IS NOT NULL THEN jsonb_build_object(
                       'sex', p.sex, 'birthYear', p.birth_year,
                       'heightCm', coalesce(nullif(p.height_cm, 'NaN'::numeric), 0),

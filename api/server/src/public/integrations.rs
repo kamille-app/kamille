@@ -14,7 +14,7 @@ use super::{
 use crate::{ApiError, User, database::PREPARE, github_reads, integration_directory, sync_history};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
-use axum::routing::{delete, patch};
+use axum::routing::patch;
 use axum::{
     Extension, Json, Router,
     extract::State,
@@ -67,7 +67,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/integrations/disconnect/{provider}", post(unlink))
         .route("/api/integrations/spotify/disconnect", post(unlink))
         .route("/api/integrations/whoop/disconnect", post(unlink))
-        .route("/api/integrations/apple-health", delete(unlink))
         .route("/api/integrations/hevy/connect", post(hevy))
         .route("/api/integrations/hevy/settings", patch(switch))
         .route("/api/integrations/github/sharing", post(switch));
@@ -334,7 +333,6 @@ async fn unlink(
 ) -> Result<Json<Value>, ApiError> {
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     let slug = match uri.path() {
-        "/api/integrations/apple-health" => "apple-health",
         "/api/integrations/whoop/disconnect" => "whoop",
         "/api/integrations/spotify/disconnect" => "spotify",
         path => {
@@ -347,13 +345,6 @@ async fn unlink(
         }
     };
     let response: Value = match slug {
-        "apple-health" => sqlx::query_scalar("SELECT public.kamille_api_disconnect_health($1,$2)")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .persistent(*PREPARE)
-            .fetch_one(writer)
-            .await
-            .map_err(db)?,
         "hevy" | "spotify" => {
             let service = ConnectedService::from_slug(slug).ok_or_else(missing)?;
             let done = connections::disconnect(writer, &user.id, service).await;

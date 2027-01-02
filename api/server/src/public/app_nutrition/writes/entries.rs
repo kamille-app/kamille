@@ -1,4 +1,4 @@
-use super::*;
+use super::{recipes::Named, *};
 use crate::database::PREPARE;
 use crate::public::nutrition_routes::entries as shared;
 
@@ -72,14 +72,12 @@ async fn proposed(
         Some("food") => {
             let raw = f.get("foodId").and_then(Value::as_str).ok_or_else(bad)?;
             let mut source = Fields::new();
-            if let Some((provider, key)) = raw.split_once(':') {
-                source.insert(
-                    "external".into(),
-                    json!({"source":provider,"externalId":key}),
-                );
-            } else {
-                source.insert("foodId".into(), json!(raw));
-            }
+            match super::recipes::named(raw).ok_or_else(|| crate::not_found(FOOD))? {
+                Named::Own(id) => source.insert("foodId".into(), json!(id)),
+                Named::Outside(name, key) => {
+                    source.insert("external".into(), json!({"source":name,"externalId":key}))
+                }
+            };
             let food = shared::resolve(reader, writer, user, &source)
                 .await
                 .map_err(|e| lookup_error(e, false))?

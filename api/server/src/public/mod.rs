@@ -175,11 +175,6 @@ fn website(pool: &PgPool, access: &Access, identity: &Arc<Identity>) -> Router<P
             "/api/integrations/github/sharing",
             get(crate::connection_reads::github_sharing),
         )
-        // health
-        .route(
-            "/api/integrations/apple-health",
-            get(crate::connection_reads::apple_health),
-        )
         // productivity
         .merge(task_api().route_layer(middleware::from_fn(reads::<false>)))
         // nutrition

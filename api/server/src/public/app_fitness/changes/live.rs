@@ -20,7 +20,7 @@ fn conflict() -> Response {
         "The workout has changed on another device.",
     )
 }
-fn stamp(raw: &Value) -> Option<Value> {
+pub(super) fn stamp(raw: &Value) -> Option<Value> {
     let s = raw.as_str()?;
     if !s.ends_with('Z') || !s.contains('T') {
         return None;
@@ -55,7 +55,7 @@ fn amounts(raw: &Value) -> Option<Value> {
     Some(stored)
 }
 
-fn doc(v: &Value) -> Option<Value> {
+pub(super) fn doc(v: &Value) -> Option<Value> {
     let rest = match v.get("rest")? {
         Value::Null => Value::Null,
         r => json!({"startedAt":optional(r.get("startedAt")?)?,"endsAt":stamp(&r["endsAt"])?,
@@ -135,6 +135,10 @@ impl Edit<'_> {
             Some("not_found" | "missing") => Save.missing(),
             Some("conflict") => conflict(),
             Some("unknown") => invalid(true, "exercises", "Unknown exercise"),
+            // All else was checked before. An amount that its exercise does not track is none.
+            Some("unexecuted") if cmd == "finish" && !stage => {
+                invalid(true, "exercises", "Add at least one set with a value.")
+            }
             _ => bad(),
         })
     }
@@ -146,6 +150,8 @@ impl Edit<'_> {
         v: &Value,
     ) -> Result<Value, Response> {
         let cmd = if finish { "finish" } else { "save" };
+        let op = if finish { Finish } else { Save };
+        let bad = || fields::refused(op, v, "Invalid workout data");
         let mut document = doc(v).ok_or_else(bad)?;
         let activity = match v.get("workoutId") {
             Some(s) if finish => Some(s.as_str().and_then(parse_uuid).ok_or_else(bad)?),
@@ -170,17 +176,17 @@ impl Edit<'_> {
         let draft = json!({"title":title,"notes":notes,"version":version,"clientId":client,"document":document});
         crate::live_editor::valid_draft(&draft).ok_or_else(bad)?;
         if current["version"] != version {
-            if finish {
-                return Err(conflict());
-            }
             let newer = web_document(current["document"].take()).ok_or_else(failed)?;
             let mut combined = merge(newer, &document).ok_or_else(|| {
                 problem(
                     StatusCode::CONFLICT,
-                    "merge_over_limits",
-                    "The merged workout exceeds the workout limits.",
+                    "workout_over_limits",
+                    "This workout was changed on another device too, and both together are too long. A workout can have at most 40 exercises and 200 sets.",
                 )
             })?;
+            if finish {
+                return Err(conflict());
+            }
             combined["version"] = current["version"].clone();
             return self.submit(db, true, "merge", combined).await;
         }

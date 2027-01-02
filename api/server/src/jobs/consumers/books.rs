@@ -4,7 +4,7 @@
 //! any difference.
 mod scenarios;
 use super::*;
-use crate::integration_key::Key;
+use crate::{integration_key::Key, jobs::hardcover::account::clock};
 use chrono::{NaiveDateTime, Timelike, Utc};
 use kamille_platform::stored::difference;
 use regex::{Captures, Regex};
@@ -71,6 +71,13 @@ struct Scenario {
     /// What is answered in another way than that shelf would.
     other: fn(&Ask) -> Option<Reply>,
 }
+
+/// These wait for real between two requests. The second one takes longer than the 30 seconds
+/// for which a worker holds a job, so it has to be held again.
+const REAL: [&str; 2] = [
+    "a first sync, nothing new, and then changes",
+    "more changes than one push sends",
+];
 
 struct Running {
     scenario: &'static Scenario,
@@ -241,10 +248,10 @@ impl Hardcover {
             // One request a second for each person, and a little less on a busy machine. Only
             // a new connection does not wait.
             if !["token", "revoke", "KamilleMe"].contains(&name) {
-                let last = running.last.replace((token.into(), Instant::now()));
-                let soon = last.is_some_and(|(of, at)| {
-                    of == token && at.elapsed() < Duration::from_millis(500)
-                });
+                let now = clock::now();
+                let last = running.last.replace((token.into(), now));
+                let soon = last
+                    .is_some_and(|(of, at)| of == token && now - at < Duration::from_millis(500));
                 assert!(!soon, "{name} came too soon");
             }
             if running.first.is_empty() {
@@ -908,10 +915,18 @@ async fn books_jobs_answer() {
     let mut found = String::new();
     // To look at some of them quickly. With it, the test never passes.
     let only = env::var("BOOKS_ONLY").ok();
-    for scenario in SCENARIOS.iter().filter(|s| {
+    let chosen = SCENARIOS.iter().filter(|s| {
         only.as_ref()
             .is_none_or(|only| s.name.contains(only.as_str()))
-    }) {
+    });
+    assert!(
+        REAL.iter()
+            .all(|real| SCENARIOS.iter().any(|s| s.name == *real))
+    );
+    for scenario in chosen {
+        // In most of them the clock only jumps, which the check in `answer` still sees: 300
+        // pauses would take five minutes.
+        clock::skip_pauses(!REAL.contains(&scenario.name));
         for line in stage.play(scenario).await {
             writeln!(found, "{line}").unwrap();
         }

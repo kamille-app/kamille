@@ -130,7 +130,7 @@ async fn own_foods(
          LEFT JOIN latest e ON e.picker_key =
              CASE WHEN f.source = 'recipe' THEN coalesce(f.external_id, 'null') ELSE f.id::text END
          WHERE f.user_id = $1 AND f.source = $2 AND f.deleted_at IS NULL
-         ORDER BY f.name"
+         ORDER BY f.name,f.id"
     ))
     .bind(user_id)
     .bind(source)

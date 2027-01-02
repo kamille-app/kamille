@@ -9,6 +9,7 @@ use kamille_platform::{
 mod checkins;
 mod drafts;
 mod edit;
+mod fields;
 mod live;
 mod refusal;
 mod services;
@@ -355,7 +356,7 @@ impl Command<'_> {
                 let target = params["id"].as_str().and_then(parse_uuid);
                 Err(self.exercises_refused(fields, target).await)
             }
-            _ => Err(self.op.refused(params)),
+            _ => Err(self.op.refused(fields, params)),
         }
     }
 
@@ -471,7 +472,7 @@ impl Change {
         })
     }
     /// The answer when nothing was changed.
-    fn refused(self, params: &Value) -> Response {
+    fn refused(self, fields: &Value, params: &Value) -> Response {
         if params.get("id").is_some() && params["id"].as_str().and_then(parse_uuid).is_none() {
             return self.missing();
         }
@@ -482,7 +483,7 @@ impl Change {
                 "Hevy routines stay in sync. Duplicate this one to edit it.",
             );
         }
-        invalid(true, "", "Invalid fitness data")
+        fields::refused(self, fields, "Invalid fitness data")
     }
 }
 
