@@ -34,8 +34,11 @@ mod reading;
 
 // watching
 mod film_credits;
+mod refreshes;
 mod screen_search;
 mod screen_titles;
+mod title_page;
+mod title_summary;
 mod top_picks;
 mod web_watching;
 

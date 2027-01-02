@@ -19389,6 +19389,32 @@
   {
     "body": {
       "error": {
+        "code": "not_found",
+        "message": "Diary entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-owner PATCH /api/v1/watching/diary/fd100000-0000-4000-8000-000000000012 {\"rating\":1,\"version\":1} (key 3)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Diary entry not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "watch-friend PATCH /api/v1/watching/diary/fd100000-0000-4000-8000-000000000012 {\"rating\":1,\"version\":1} (key 3)",
+    "status": 404
+  },
+  {
+    "body": {
+      "error": {
         "code": "version_conflict",
         "current": {
           "id": "fd100000-0000-4000-8000-000000000006",

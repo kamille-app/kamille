@@ -1,11 +1,10 @@
 use super::{date, fetch, id, num, path, text};
-use bullmq::Queue;
 use chrono::NaiveDateTime;
 use kamille_platform::settings::{self, Tmdb};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{collections::BTreeMap, time::Duration};
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{Instant, sleep};
 use uuid::Uuid;
 
 pub(super) fn parse_season(raw: &Value, expected: i32) -> Option<Value> {
@@ -215,25 +214,8 @@ pub(in crate::jobs) async fn watchlist(db: &PgPool) -> Result<bool, ()> {
         .map_err(|_| ())
 }
 
-pub(in crate::jobs) async fn run(db: &PgPool, push: &Queue, send: bool) -> Result<Value, ()> {
-    let alerts =
-        sqlx::query_scalar::<_, Value>("SELECT * FROM public.kamille_worker_expired_imports($1)")
-            .bind(send)
-            .fetch_all(db)
-            .await
-            .map_err(|_| ())?;
-    for item in alerts {
-        if !matches!(
-            timeout(
-                Duration::from_secs(2),
-                super::super::push::alert(push, &item)
-            )
-            .await,
-            Ok(Ok(()))
-        ) {
-            tracing::warn!("could not enqueue import notification");
-        }
-    }
+/// The night of the catalogue: it forgets what nobody has any more and renews what is old.
+pub(in crate::jobs) async fn run(db: &PgPool) -> Result<Value, ()> {
     let batch = sqlx::query_scalar::<_, Value>("SELECT public.kamille_worker_screen_sweep()")
         .fetch_one(db)
         .await

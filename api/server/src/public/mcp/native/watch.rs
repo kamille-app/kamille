@@ -2,7 +2,7 @@ use super::*;
 use crate::{
     database::PREPARE,
     public::{account_day, contract, media::screens},
-    web_watching,
+    refreshes, web_watching,
 };
 use chrono::{Datelike, NaiveDate};
 use uuid::Uuid;
@@ -146,7 +146,7 @@ async fn shelf(reader: &PgPool, db: &PgPool, user: &str, d: &Value, detail: bool
         picked,
         (kind, status),
         false,
-        Some(&Extension(web_watching::Direct(db.clone()))),
+        Some(&Extension(refreshes::Direct(db.clone()))),
         Some(limit(d)),
     )
     .await
