@@ -7,6 +7,7 @@ pub mod catalogue;
 pub mod connections;
 pub mod contract;
 pub mod database;
+pub mod effects;
 pub mod fetch;
 pub mod files;
 pub mod input;
