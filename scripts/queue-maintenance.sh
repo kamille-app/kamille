@@ -12,7 +12,7 @@ if [[ $# -gt 1 || ( -n $only && -z $(grep -E "(^| )jobs_of $only " "$0") ) ]]; t
 fi
 # These jobs wait the longest. The first part has the others and the rest of this script, which
 # compiles more. What is not named here is in the first part.
-second=' spotify books watching watching_loop watching_without_key whoop calendar productivity '
+second=' spotify books watching watching_loop watching_without_key whoop calendar hevy strava_sync productivity '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh

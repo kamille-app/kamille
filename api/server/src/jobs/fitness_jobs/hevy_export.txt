@@ -70,8 +70,14 @@ HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
   {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
   ~ hevy_workout_exports {"activity_id":"#b1","attempts":3,"last_error":"Hevy didn't accept the connection. Check the API key.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
   ~ hevy_exercise_links {"exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
-HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
-HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"5000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","last_error":"Hevy didn't answer.","next_attempt_at":"<now +5 s>","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy's custom exercise limit is reached.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+  ~ hevy_exercise_links {"claim_token":null,"claimed_at":null,"create_attempted_at":null,"exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
 
 # the answer of a new workout is lost, and it is there
 HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
@@ -201,7 +207,6 @@ HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
   {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
   ~ hevy_workout_exports {"activity_id":"#b1","claim_token":"<new 1>","claimed_at":"<now>","status":"sending","updated_at":"<now>","user_id":"me"}
   ~ hevy_exercise_links {"claim_token":"<new 2>","claimed_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
-HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
 HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
 
 # the key changes while it is sent
