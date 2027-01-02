@@ -2,8 +2,8 @@
 // Keep the names and the empty lines, so that two moves do not meet in one place.
 
 // The server itself, or several features
-mod activity_stats;
 mod area_reads;
+mod chart_period;
 mod file_reads;
 mod home_media;
 mod mobile;
@@ -64,6 +64,7 @@ mod health_reads;
 mod web_health;
 
 // fitness
+mod activity_stats;
 mod app_fitness;
 mod body_checks;
 mod custom_exercise_write;
@@ -130,6 +131,7 @@ mod task_index;
 mod task_list_mutations;
 mod task_lists;
 mod task_order_mutations;
+mod task_stats;
 mod task_sync;
 mod task_views;
 mod tasks;
