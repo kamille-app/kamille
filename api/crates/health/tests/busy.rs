@@ -54,11 +54,23 @@ async fn a_wrong_place_is_wrong_also_when_the_database_is_busy() {
     assert!(!response.headers().contains_key(header::RETRY_AFTER));
 }
 
+/// A batch has one answer more, which needs a real database: 500 when saving it took too long.
+/// The test of `outbound/phone` and that of the handler show it.
+const PHONE: [&str; 6] = [
+    "GET /api/integrations/apple-health",
+    "DELETE /api/integrations/apple-health",
+    "GET /api/v1/apple-health",
+    "PUT /api/v1/apple-health",
+    "DELETE /api/v1/apple-health",
+    "POST /api/v1/apple-health/batches",
+];
+
 #[tokio::test]
 async fn every_route_says_that_it_can_be_tried_again() {
     let (router, pool) = busy();
     let place = r#"{"name":"Oslo","latitude":59.9,"longitude":10.7}"#;
     let saved = format!(r#"{{"place":{place}}}"#);
+    let batch = r#"{"connectionId":"a1440000-0000-4000-8000-000000000002","samples":[],"deleted":[],"sources":[]}"#;
     let (writer, none) = (Writer(Some(pool)), Writer(None));
     let routes = include_str!("../../../routes.json");
     let routes: Map<String, Value> = serde_json::from_str(routes).unwrap();
@@ -67,6 +79,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
         let body = match route.as_str() {
             "PUT /api/settings/weather" => &saved,
             "PUT /api/v1/settings/weather/place" => place,
+            "POST /api/v1/apple-health/batches" => batch,
             _ => "{}",
         };
         (route.as_str(), body, &writer)
@@ -80,10 +93,10 @@ async fn every_route_says_that_it_can_be_tried_again() {
         // Without a writer, only the days that are stored are read.
         ("GET /api/weather", "{}", &none),
     ];
-    let mut answered = 0;
+    let mut answered = vec![];
     for (route, body, writer) in routes.chain(more) {
-        // The search for a place needs no database. Those of the phone do not say it yet.
-        if route.ends_with("/weather/places") || route.contains("/apple-health") {
+        // The search for a place needs no database.
+        if route.ends_with("/weather/places") {
             continue;
         }
         let (method, path) = route.split_once(' ').unwrap();
@@ -103,8 +116,17 @@ async fn every_route_says_that_it_can_be_tried_again() {
         let body = to_bytes(response.into_body(), 4096).await.unwrap();
         let text = String::from_utf8(body.to_vec()).unwrap();
         assert!(text.contains("Nothing was wrong"), "{route}: {text}");
-        answered += 1;
+        answered.push(route);
     }
-    // Four of the website, two of the app, and the two above.
-    assert!(answered >= 8, "{answered}");
+    // Those of the phone one by one. A new one has to be named here, with a body that it takes.
+    let phone: Vec<_> = answered
+        .iter()
+        .filter(|route| route.contains("/apple-health"))
+        .collect();
+    assert_eq!(phone.len(), PHONE.len(), "{phone:#?}");
+    for route in PHONE {
+        assert!(answered.contains(&route), "{route}");
+    }
+    // Four of the weather on the website, two in the app, and the two above.
+    assert!(answered.len() >= PHONE.len() + 8, "{answered:#?}");
 }

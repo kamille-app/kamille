@@ -32,8 +32,11 @@ cleanup() {
   rm -rf -- "$scratch"
 }
 at_exit cleanup
-if [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
-  echo "Run with --local (full suite) or --direct-only." >&2
+answers=
+if [[ $# == 2 && $1 == --answers && -f api/server/tests/direct/$2_answers.rs ]]; then
+  answers=$2
+elif [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
+  echo "Run with --local (full suite), --direct-only or --answers NAME (only direct/NAME_answers.rs)." >&2
   exit 1
 fi
 [[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
@@ -218,7 +221,9 @@ connections_test=$(test_binary connections)
 library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
-cp api/target/debug/kamille-api "$scratch/kamille-api"
+api=$scratch/kamille-api
+cp api/target/debug/kamille-api "$api"
+[[ -z ${TEST_CLOCK:-} ]] || { cp "$api" "$TEST_CLOCK/real-api"; api=$TEST_CLOCK/api; }
 # An empty libtest filter exits successfully. Fail if feature or test changes
 # would otherwise quietly remove an integration suite from CI.
 require_test() {
@@ -281,6 +286,7 @@ marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null
 rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
 rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
 for folder in api/crates/*/; do
+  [[ -z $answers ]] || break
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
   ignored=$(ignored_tests "$feature_test")
@@ -339,6 +345,7 @@ SQL
 # and a number of Redis of its own, so that it can run beside others. These two stay in the
 # first database: both need the runner, and the checks below look at what they leave.
 first=(without_gateway direct_answers::connections::answers_stay_the_same)
+[[ -z $answers ]] || first=("direct_answers::$answers::answers_stay_the_same")
 # The ones that wait the longest come first, and then the others fill the gaps.
 copied=$(ignored_tests "$public_test" | grep -vFx "$(printf '%s\n' "${first[@]}")" | sort)
 copied="$(grep '^busy_' <<<"$copied") $(grep -v '^busy_' <<<"$copied")"
@@ -354,12 +361,13 @@ http_tests() {
     READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
     JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
     PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-    PARITY_API_PORT="$port" PARITY_API_BINARY="$scratch/kamille-api" \
+    PARITY_API_PORT="$port" PARITY_API_BINARY="$api" ${TEST_CLOCK:+"$TEST_CLOCK/test"} \
     "$public_test" --ignored --test-threads=1 --exact "$@"
 }
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
 http_tests '' "${first[@]}"
+if [[ -n $answers ]]; then beside_passed; finished; exit 0; fi
 # The connected services, with a stand-in for each, in a database without other fixtures.
 connections_url="${owner_url%/*}/kamille_parity_connections"
 for grants in api/grants.ts api/writer-grants.ts; do
