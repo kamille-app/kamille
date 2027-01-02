@@ -32,8 +32,11 @@ cleanup() {
   rm -rf -- "$scratch"
 }
 at_exit cleanup
-if [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
-  echo "Run with --local (full suite) or --direct-only." >&2
+answers=
+if [[ $# == 2 && $1 == --answers && -f api/server/tests/direct/$2_answers.rs ]]; then
+  answers=$2
+elif [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
+  echo "Run with --local (full suite), --direct-only or --answers NAME (only direct/NAME_answers.rs)." >&2
   exit 1
 fi
 [[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
@@ -218,7 +221,9 @@ connections_test=$(test_binary connections)
 library_test=$(test_binary kamille_api)
 parser_test=$(test_binary kamille-api)
 # A concurrent default build can replace the feature-enabled binary during auth tests.
-cp api/target/debug/kamille-api "$scratch/kamille-api"
+api=$scratch/kamille-api
+cp api/target/debug/kamille-api "$api"
+[[ -z ${TEST_CLOCK:-} ]] || { cp "$api" "$TEST_CLOCK/real-api"; api=$TEST_CLOCK/api; }
 # An empty libtest filter exits successfully. Fail if feature or test changes
 # would otherwise quietly remove an integration suite from CI.
 require_test() {
@@ -280,6 +285,7 @@ marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null
 rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
 rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
 for folder in api/crates/*/; do
+  [[ -z $answers ]] || break
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
   ignored=$(ignored_tests "$feature_test")
@@ -338,6 +344,7 @@ SQL
 # and a number of Redis of its own, so that it can run beside others. These two stay in the
 # first database: both need the runner, and the checks below look at what they leave.
 first=(without_gateway direct_answers::connections::answers_stay_the_same)
+[[ -z $answers ]] || first=("direct_answers::$answers::answers_stay_the_same")
 # The ones that wait the longest come first, and then the others fill the gaps.
 copied=$(ignored_tests "$public_test" | grep -vFx "$(printf '%s\n' "${first[@]}")" | sort)
 copied="$(grep '^busy_' <<<"$copied") $(grep -v '^busy_' <<<"$copied")"
@@ -353,12 +360,13 @@ http_tests() {
     READER_PARITY_DB_PASSWORD="$password" WRITER_PARITY_DB_PASSWORD="$writer_password" \
     JOBS_PARITY_DB_PASSWORD="$jobs_password" PUSH_PARITY_DB_PASSWORD="$push_password" \
     PARITY_REDIS_PORT="$redis_port" PARITY_REDIS_PASSWORD="$redis_password" \
-    PARITY_API_PORT="$port" PARITY_API_BINARY="$scratch/kamille-api" \
+    PARITY_API_PORT="$port" PARITY_API_BINARY="$api" ${TEST_CLOCK:+"$TEST_CLOCK/test"} \
     "$public_test" --ignored --test-threads=1 --exact "$@"
 }
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
 http_tests '' "${first[@]}"
+if [[ -n $answers ]]; then beside_passed; finished; exit 0; fi
 # The connected services, with a stand-in for each, in a database without other fixtures.
 connections_url="${owner_url%/*}/kamille_parity_connections"
 for grants in api/grants.ts api/writer-grants.ts; do
@@ -466,17 +474,27 @@ if [[ ${1:-} == --direct-only ]]; then
   exit 0
 fi
 
-# Exercise live readiness on the public router. This pass intentionally runs
-# without workers, keeping the worker heartbeat fresh between fault injections.
+# Exercise live readiness on the public router. The workers run beside it, in a database of
+# their own without any account.
 port=$(free_port)
 base="http://127.0.0.1:$port"
 server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
 }
-"${owner[@]}" -c "INSERT INTO kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()) ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at"
-"${clean[@]}" PORT="$port" DATABASE_URL="$reader_url" \
+workers="127.0.0.1:$postgres_port/kamille_parity_jobs"
+switches=(KAMILLE_RUST_PUSH=0 KAMILLE_RUST_PICTURES=0 KAMILLE_STANDALONE=1)
+for name in JOBS BOOK_IMPORTS LETTERBOXD TODOIST HARDCOVER HEVY_EXPORT GITHUB_SYNC; do
+  switches+=("KAMILLE_RUST_$name=1")
+done
+"${clean[@]}" "${switches[@]}" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
-  KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 \
+  KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 EMAIL_DELIVERY=off \
+  KAMILLE_JOBS_DATABASE_URL="postgresql://kamille_parity_jobs:$jobs_password@$workers" \
+  KAMILLE_PUSH_DATABASE_URL="postgresql://kamille_parity_push:$push_password@$workers" \
+  REDIS_URL="redis://:$redis_password@127.0.0.1:$redis_port/4" \
+  S3_BUCKET=images S3_REGION=auto S3_ENDPOINT=https://storage.example.test S3_ACCESS_KEY_ID=synthetic S3_SECRET_ACCESS_KEY=synthetic \
+  INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+  HTTP_PROXY=http://127.0.0.1:1 HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=127.0.0.1 \
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
 wait_ready "The API" "$rust_pid" "$scratch/rust.log" server_ready
@@ -484,7 +502,6 @@ wait_ready "The API" "$rust_pid" "$scratch/rust.log" server_ready
 # between callers for two seconds. A normal build ignores the query.
 assert_ready() {
   local actual
-  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
   actual=$("${clean[@]}" curl -q -sS --max-time 3 -o /dev/null -w '%{http_code}' "$base/readyz?fresh")
   [[ $actual == "$1" ]] || { echo "Readiness at line ${BASH_LINENO[0]} returned $actual, expected $1" >&2; exit 1; }
 }
@@ -655,7 +672,6 @@ done
 # The shared answer that everyone else reads must follow within a few seconds.
 settles() {
   local actual= deadline=$((SECONDS + 6))
-  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
   while ((SECONDS < deadline)); do
     actual=$("${clean[@]}" curl -q -sS --max-time 4 -o /dev/null -w '%{http_code}' "$base/readyz")
     [[ $actual == "$1" ]] && return 0
@@ -675,9 +691,8 @@ done
 
 # A check that hangs answers 503. PostgreSQL stops its statement too, so that the
 # connection returns to its pool while the lock below is still held.
-for held in 'pg_catalog.pg_extension|kamille-api-writer' 'public.kamille_api_effect_pulse|kamille-api' \
-  'kamille_auth.registration|kamille-auth'; do
-  "${owner[@]}" -q -c 'UPDATE kamille_api_effect_pulse SET seen_at=clock_timestamp() WHERE singleton'
+# The reader's check reads only catalogs that the one of the writer, which comes first, reads too.
+for held in 'pg_catalog.pg_extension|kamille-api-writer' 'kamille_auth.registration|kamille-auth'; do
   # One session holds the lock, asks and counts. A new one could wait for the lock:
   # after autovacuum has been at a system catalog, PostgreSQL opens the catalogs
   # to set up the next connection. Since 16.12 and 17.8 pg_extension is one of them.

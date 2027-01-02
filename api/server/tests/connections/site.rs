@@ -42,9 +42,8 @@ const DATABASE: &str = "kamille_parity_connections";
 pub const KEY: &str = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=";
 const SECRET: &str = "synthetic-connections-only-session-key";
 /// What the program does not write for a person: its own notes about requests.
-const OWN: [&str; 6] = [
+const OWN: [&str; 5] = [
     "app_problems",
-    "kamille_api_effect_pulse",
     "kamille_api_provider_jobs",
     "kamille_api_write_claims",
     "route_performance",
@@ -247,21 +246,21 @@ impl Drop for Site {
 }
 impl Site {
     /// Start the program on a database with the data of data.sql.
-    pub async fn start(workers: bool) -> Self {
-        Self::start_with(workers, None).await
+    pub async fn start() -> Self {
+        Self::start_with(None).await
     }
     /// The same with a storage on this machine, which the program takes only for a site
     /// that is on this machine too. The requests of `app` do not name the site.
-    pub async fn start_with(workers: bool, storage: Option<SocketAddr>) -> Self {
-        Self::start_as(workers, storage, &[]).await
+    pub async fn start_with(storage: Option<SocketAddr>) -> Self {
+        Self::start_as(storage, &[]).await
     }
     /// The same with more settings.
-    pub async fn start_as(
-        workers: bool,
-        storage: Option<SocketAddr>,
-        settings: &[(&str, &str)],
-    ) -> Self {
+    pub async fn start_as(storage: Option<SocketAddr>, settings: &[(&str, &str)]) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
+        sqlx::raw_sql("DROP TRIGGER IF EXISTS hold_syncs ON public.kamille_api_sync_jobs")
+            .execute(&owner)
+            .await
+            .unwrap();
         sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
             .await
@@ -345,32 +344,30 @@ impl Site {
                 .env(format!("{service}_CLIENT_ID"), "synthetic-id")
                 .env(format!("{service}_CLIENT_SECRET"), "synthetic-secret");
         }
-        if workers {
-            postpone().await;
-            command
-                .env("REDIS_URL", redis())
-                .env("KAMILLE_RUST_PUSH", "0")
-                .env(
-                    "KAMILLE_JOBS_DATABASE_URL",
-                    database("jobs", "JOBS_PARITY_DB_PASSWORD"),
-                )
-                .env(
-                    "KAMILLE_PUSH_DATABASE_URL",
-                    database("push", "PUSH_PARITY_DB_PASSWORD"),
-                );
-            for flag in [
-                "STANDALONE",
-                "RUST_JOBS",
-                "RUST_PICTURES",
-                "RUST_BOOK_IMPORTS",
-                "RUST_LETTERBOXD",
-                "RUST_TODOIST",
-                "RUST_HARDCOVER",
-                "RUST_HEVY_EXPORT",
-                "RUST_GITHUB_SYNC",
-            ] {
-                command.env(format!("KAMILLE_{flag}"), "1");
-            }
+        postpone().await;
+        command
+            .env("REDIS_URL", redis())
+            .env("KAMILLE_RUST_PUSH", "0")
+            .env(
+                "KAMILLE_JOBS_DATABASE_URL",
+                database("jobs", "JOBS_PARITY_DB_PASSWORD"),
+            )
+            .env(
+                "KAMILLE_PUSH_DATABASE_URL",
+                database("push", "PUSH_PARITY_DB_PASSWORD"),
+            );
+        for flag in [
+            "STANDALONE",
+            "RUST_JOBS",
+            "RUST_PICTURES",
+            "RUST_BOOK_IMPORTS",
+            "RUST_LETTERBOXD",
+            "RUST_TODOIST",
+            "RUST_HARDCOVER",
+            "RUST_HEVY_EXPORT",
+            "RUST_GITHUB_SYNC",
+        ] {
+            command.env(format!("KAMILLE_{flag}"), "1");
         }
         let mut site = Self {
             base: format!("http://127.0.0.1:{port}"),
@@ -389,13 +386,6 @@ impl Site {
         loop {
             assert!(site.server.try_wait().unwrap().is_none(), "the API ended");
             assert!(Instant::now() < until, "the API does not get ready");
-            if !workers {
-                // Nothing else says that this part of the installation is alive.
-                sqlx::query("INSERT INTO public.kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()) ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at")
-                    .execute(&site.owner)
-                    .await
-                    .unwrap();
-            }
             let ready = site.client.get(format!("{}/readyz", site.base)).send();
             if ready.await.is_ok_and(|r| r.status() == 200) {
                 return site;
@@ -455,6 +445,20 @@ impl Site {
             .join(" UNION ALL ");
         // One statement, so all of it is from one moment.
         sqlx::query_as(&sql).fetch_all(&self.owner).await.unwrap()
+    }
+
+    /// From now on a sync that someone asks for stays where it is. The workers take only one
+    /// whose time has come. The next start ends this.
+    pub async fn hold_syncs(&self) {
+        sqlx::raw_sql(
+            "CREATE OR REPLACE FUNCTION public.hold_syncs() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN NEW.available_at:=now()+interval '1 hour'; RETURN NEW; END $$;
+             CREATE TRIGGER hold_syncs BEFORE INSERT OR UPDATE ON public.kamille_api_sync_jobs
+             FOR EACH ROW EXECUTE FUNCTION public.hold_syncs()",
+        )
+        .execute(&self.owner)
+        .await
+        .unwrap();
     }
 
     pub async fn jobs(&self) -> Vec<(String, String, String, uuid::Uuid)> {

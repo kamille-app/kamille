@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Disposable cluster only. Ignore existing DATABASE_URL, PG* and REDIS_URL.
-# Usage: scripts/queue-maintenance.sh [1 | 2]
+# Usage: scripts/queue-maintenance.sh [1 | 2 | NAME]
 # With a number only that part, so that CI can run both at the same time. Together they are
-# everything.
+# everything. With a name only the jobs_of that name below.
 set -euo pipefail
-part=${1:-}
-[[ $# -le 1 && $part =~ ^[12]?$ ]] || { echo "Usage: $0 [1 | 2]" >&2; exit 2; }
+part=${1:-} only=
+[[ $part =~ ^[12]?$ ]] || only=$part part=
+if [[ $# -gt 1 || ( -n $only && -z $(grep -E "(^| )jobs_of $only " "$0") ) ]]; then
+  echo "Usage: $0 [1 | 2 | NAME], with NAME from a line with jobs_of" >&2
+  exit 2
+fi
 # These jobs wait the longest. The first part has the others and the rest of this script, which
 # compiles more. What is not named here is in the first part.
 second=' spotify books whoop calendar productivity '
@@ -117,7 +121,10 @@ jobs_of() {
  local database prepared port ports mine=1
  [[ $second != *" $1 "* ]] || mine=2
  [[ -z $part || $part == "$mine" ]] || return 0
+ [[ -z $only || $only == "$1" ]] || return 0
  for prepared in on off; do
+  # At another time, for at-time.sh, the first run is enough.
+  [[ $prepared == on || -z ${TEST_CLOCK:-} ]] || continue
   database=km_$1_jobs
   [[ $prepared == on ]] || database=${database}_off
   createdb -T postgres "$database"
@@ -155,6 +162,16 @@ jobs_of spotify spotify_jobs
 # connections
 HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
  jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
+# All services that a person connects, while the database fails.
+first_saves() {
+ local name
+ for name in GITHUB_APP HARDCOVER SPOTIFY STRAVA TODOIST WHOOP; do
+  local -x "${name}_CLIENT_ID=test" "${name}_CLIENT_SECRET=test"
+ done
+ EMAIL_DELIVERY=off GITHUB_APP_SLUG=example \
+  scripts/fixture-test.sh kamille-api a_service_is_connected_although_the_database_fails --features queue-rehearsal --lib
+}
+jobs_of first_saves first_saves
 
 # books
 # The real workers run these jobs, so they need a Redis of their own. Other requests than
@@ -261,7 +278,7 @@ jobs_of productivity productivity_jobs
 
 beside_passed
 # That was everything of the second part.
-if [[ $part == 2 ]]; then finished; exit 0; fi
+if [[ $part == 2 || -n $only ]]; then finished; exit 0; fi
 
 psql -X -v ON_ERROR_STOP=1 -f api/parity/catalog-work.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/letterboxd-work.sql

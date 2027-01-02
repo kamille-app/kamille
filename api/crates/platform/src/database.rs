@@ -1,3 +1,4 @@
+use crate::catalogue;
 use kamille_shared::json::Malformed;
 use sea_orm::{EntityTrait, QueryTrait, Select, sea_query::PostgresQueryBuilder};
 use sea_query_binder::SqlxBinder;
@@ -37,6 +38,15 @@ pub enum Error {
 impl From<sqlx::Error> for Error {
     fn from(error: sqlx::Error) -> Self {
         Self::Database(error)
+    }
+}
+// Here and not beside the type, because that file names nothing that can run a query.
+impl From<sqlx::Error> for catalogue::Error {
+    fn from(error: sqlx::Error) -> Self {
+        match state(&error).as_deref() {
+            Some(BUSY) => Self::Waited,
+            _ => Self::Unavailable,
+        }
     }
 }
 impl From<Malformed> for Error {

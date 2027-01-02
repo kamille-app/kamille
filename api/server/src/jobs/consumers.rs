@@ -309,7 +309,7 @@ impl check_ins::Plans for NoPlans {
     }
 }
 struct NoFiles;
-impl files::Covers for NoFiles {
+impl kamille_platform::cover_store::Covers for NoFiles {
     async fn cover(&self, _: &str) -> Option<(Value, Vec<u8>)> {
         panic!("no book has a cover")
     }

@@ -24480,6 +24480,92 @@
   },
   {
     "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "token GET /api/integrations/apple-health",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "token DELETE /api/integrations/apple-health",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": "Invalid origin."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "elsewhere DELETE /api/integrations/apple-health",
+    "status": 403
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie GET /api/v1/apple-health",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie PUT /api/v1/apple-health",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie DELETE /api/v1/apple-health",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": {
+        "code": "unauthorized",
+        "message": "Sign in again."
+      }
+    },
+    "headers": {
+      "content-type": "application/json",
+      "www-authenticate": "Bearer"
+    },
+    "request": "cookie POST /api/v1/apple-health/batches",
+    "status": 401
+  },
+  {
+    "body": {
       "apple_health_connections": [
         {
           "connected_at": "<newest -2880 min>",

@@ -6,7 +6,7 @@ mod quota;
 mod reports;
 mod sync;
 use chrono::{DateTime, Utc};
-use kamille_platform::files::Covers;
+use kamille_platform::cover_store::Covers;
 fn text(v: &Value) -> Option<&str> {
     v.as_str().filter(|s| !s.is_empty())
 }

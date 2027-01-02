@@ -4,7 +4,7 @@
 //!
 //! The weather and the search for a place come from outside. A server here answers for
 //! them, and what it was asked for is stored too.
-use super::{super::ORIGIN, Answers, Setup, URL, database, signed_address};
+use super::{super::ORIGIN, Answers, URL, database, signed_address};
 use crate::{
     direct_connector_handshake::grant,
     direct_sharing::{Person, Way},
@@ -711,12 +711,12 @@ fn tools(log: &Log) -> Vec<(String, Value)> {
 }
 
 /// The private log, as the catalog of the server describes it.
-struct Log {
-    names: Vec<String>,
+pub(super) struct Log {
+    pub(super) names: Vec<String>,
     /// The argument that is a number up to seven.
-    kind: String,
+    pub(super) kind: String,
 }
-static LOG: LazyLock<Log> = LazyLock::new(|| {
+pub(super) static LOG: LazyLock<Log> = LazyLock::new(|| {
     let catalog: Value = serde_json::from_str(CATALOG).unwrap();
     let names: Vec<String> = serde_json::from_value(catalog["hidden"].clone()).unwrap();
     assert_eq!(names.len(), 4);
@@ -728,12 +728,12 @@ static LOG: LazyLock<Log> = LazyLock::new(|| {
     Log { names, kind }
 });
 impl Log {
-    fn tool(&self, verb: &str) -> &str {
+    pub(super) fn tool(&self, verb: &str) -> &str {
         let name = self.names.iter().find(|name| name.starts_with(verb));
         name.unwrap()
     }
     /// The stored answers only say that it is the private log.
-    fn hide(&self, text: &str) -> String {
+    pub(super) fn hide(&self, text: &str) -> String {
         let mut text = text.to_owned();
         for name in &self.names {
             let verb = name.split('_').next().unwrap();
@@ -1090,6 +1090,35 @@ impl<'a> Run<'a> {
         }
     }
 
+    /// A token on the website, a cookie in the app, and a page from elsewhere. The phone is
+    /// connected, and the rows after these requests show that nothing changed.
+    async fn refused_phone(&mut self, person: &Person<'_>) {
+        let site = "/api/integrations/apple-health";
+        let app = "/api/v1/apple-health";
+        for (who, method, url) in [
+            ("token", Method::GET, site.to_owned()),
+            ("token", Method::DELETE, site.to_owned()),
+            ("elsewhere", Method::DELETE, site.to_owned()),
+            ("cookie", Method::GET, app.to_owned()),
+            ("cookie", Method::PUT, app.to_owned()),
+            ("cookie", Method::DELETE, app.to_owned()),
+            ("cookie", Method::POST, format!("{app}/batches")),
+        ] {
+            let name = format!("{who} {method} {url}");
+            let request = person.client.request(method, format!("{URL}{url}"));
+            let request = match who {
+                "token" => request.bearer_auth(&person.token),
+                _ => request.header("cookie", &person.cookie),
+            };
+            let origin = match who {
+                "elsewhere" => "https://elsewhere.example",
+                _ => ORIGIN,
+            };
+            let request = request.header("origin", origin).json(&json!({}));
+            self.answers.add(name, request).await;
+        }
+    }
+
     /// Accounts with the same answer to one request share it.
     fn share(&mut self) {
         let mut shared: Vec<Value> = vec![];
@@ -1246,16 +1275,11 @@ async fn answers_stay_the_same() {
     }
     BEGAN.set(Utc::now()).unwrap();
     let (proxy, asked) = others().await;
-    let client = super::client();
-    let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let server = start_behind(&client, &auth, false, Some(&proxy)).await;
-    let auth = PgPool::connect(&auth).await.unwrap();
-    let setup = Setup {
-        client,
-        auth,
-        _server: server,
-    };
-    let (client, auth) = (&setup.client, &setup.auth);
+    let client = &super::client();
+    let sign_ins = database("auth", "AUTH_PARITY_DB_PASSWORD");
+    let start = || start_behind(client, &sign_ins, false, Some(&proxy));
+    let server = start().await;
+    let auth = &PgPool::connect(&sign_ins).await.unwrap();
     let mut people = vec![];
     for id in [
         "health-friend",
@@ -1379,6 +1403,10 @@ async fn answers_stay_the_same() {
     run.rows("after the calendars", None, &tables_of_calendars)
         .await;
     run.writes(phone()).await;
+    // The server counts requests without a sign-in, and a new one starts from zero.
+    drop(server);
+    let _server = start().await;
+    run.refused_phone(full[0]).await;
     let tables = [
         "apple_health_connections",
         "apple_health_streams",

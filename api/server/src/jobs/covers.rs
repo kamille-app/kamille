@@ -4,7 +4,7 @@ use bullmq::{
     Queue,
     types::{BackoffStrategy, RemoveOnFinish},
 };
-use kamille_platform::files::Covers;
+use kamille_platform::cover_store::Covers;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
