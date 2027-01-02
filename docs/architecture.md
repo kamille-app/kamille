@@ -1099,6 +1099,22 @@ To change one of the others: look at its time limit first, and make it shorter i
 Give `record` what `close` returns, take the id of the run only from its try, and answer `None`
 when the SQL function knows no such run. Then decide what the job still does after `Perhaps`.
 
+**Save a new connection with `connect`** from the same file. The code that a person brings back
+from a service works once. If the save fails, they have to begin again. `connect` repeats it for
+15 seconds, but not for longer than the person waits. They wait 33 seconds from their request, and
+the request can be 20 seconds old when a worker gets it. So ask `waits_until` as soon as you have
+the request. They also wait when the database does not answer them meanwhile.
+
+- The SQL function has to answer `NULL` or `false` when the request is not open any more. Then a
+  second try after a lost answer changes nothing. That of GitHub answers nothing at all. It is
+  safe too, as it also changes nothing then, but `Perhaps` never comes for it.
+- After `Perhaps` the connection is most likely saved, but what the function answered is lost. For
+  Strava and WHOOP that can be the tokens of an account that was connected before.
+- One loop takes one request at a time, and Hardcover and Todoist share one. So do not repeat for
+  longer than 15 seconds: a request that waits for more than 20 is not taken any more.
+- If every try fails, nobody asks the service to end the new access. The person can remove it there
+  or connect again.
+
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job
 cannot do without is required there. Read the SQL for each field:

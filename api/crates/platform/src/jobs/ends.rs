@@ -1,7 +1,7 @@
-//! Recording that a run of a job is over.
+//! Recording that a run of a job is over, or that a person has connected a service.
 use super::tokens::{Ended, SAVING, TRY};
 use std::time::Duration;
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{Instant, sleep, sleep_until, timeout};
 use uuid::Uuid;
 
 /// What became of the end of a run.
@@ -58,9 +58,68 @@ where
     }
 }
 
+/// How long the first save of a connection is tried again. Others wait for the same loop, and
+/// the database gives a request to a worker only within 20 seconds.
+const CONNECTING: Duration = Duration::from_secs(15);
+
+/// Says in the log that a connection may not be saved, also when the program ends before that.
+struct Unsaved(Option<&'static str>);
+impl Drop for Unsaved {
+    fn drop(&mut self) {
+        if let Some(service) = self.0 {
+            tracing::warn!(service, "a change of a connection may not be saved");
+        }
+    }
+}
+
+/// Saves what a service gave for a person who connects it, and tries again while the database
+/// gives errors. The code of the person works only once, so without this they begin again.
+///
+/// `until` is when the person stops waiting, see
+/// [`waits_until`](crate::connections::waits_until). No other try begins after that, and none goes
+/// on for longer. The first one always gets its time, because the database may still take it.
+///
+/// `attempt` is one try. `None` means that the database knows no such request that is open. So
+/// after `Perhaps` the connection is most likely there, and only its answer got lost. For `Lost`
+/// the log has a line with the service and nothing else, and also when the program ends during
+/// the tries. The person gets no answer then.
+pub async fn connect<T, E, F>(
+    service: &'static str,
+    until: Instant,
+    attempt: impl Fn() -> F,
+) -> Recorded<T>
+where
+    F: Future<Output = Result<Option<T>, E>>,
+{
+    let until = until.min(Instant::now() + CONNECTING);
+    let mut unsaved = Unsaved(Some(service));
+    let mut time = TRY;
+    let mut again = false;
+    loop {
+        if let Ok(Ok(saved)) = timeout(time, attempt()).await {
+            unsaved.0 = None;
+            return match saved {
+                Some(answer) => Recorded::Done(answer),
+                None if again => Recorded::Perhaps,
+                None => Recorded::Over,
+            };
+        }
+        again = true;
+        let next = Instant::now() + Duration::from_secs(1);
+        if next >= until {
+            return Recorded::Lost;
+        }
+        sleep_until(next).await;
+        time = until - next;
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{super::tokens::Saves, *};
+    use super::{
+        super::tokens::{Saves, tests::logged},
+        *,
+    };
     use std::cell::Cell;
 
     const RUN: Uuid = Uuid::from_u128(7);
@@ -95,6 +154,70 @@ mod tests {
         assert_eq!(over, (Recorded::Over, 1, 0));
         let unheard = async |n| if n == 1 { Err(()) } else { Ok(None) };
         assert_eq!(run(unheard).await, (Recorded::Perhaps, 2, 1));
+    }
+
+    /// As `run`, for somebody who connects a service and waits for so many more seconds.
+    async fn connects(
+        waits: u64,
+        attempt: impl AsyncFn(u64) -> Result<Option<u8>, ()>,
+    ) -> (Recorded<u8>, u64, u64) {
+        let (begin, tries) = (Instant::now(), Cell::new(0));
+        let connected = connect("Test", begin + Duration::from_secs(waits), || {
+            tries.set(tries.get() + 1);
+            attempt(tries.get())
+        })
+        .await;
+        (connected, tries.get(), begin.elapsed().as_secs())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_is_saved_while_the_person_waits() {
+        use std::future::pending;
+        let busy = async |n| if n < 4 { Err(()) } else { Ok(Some(7)) };
+        assert_eq!(connects(32, busy).await, (Recorded::Done(7), 4, 3));
+        let unheard = async |n| if n == 1 { Err(()) } else { Ok(None) };
+        assert_eq!(connects(32, unheard).await, (Recorded::Perhaps, 2, 1));
+        assert_eq!(
+            connects(32, async |_| Ok(None)).await,
+            (Recorded::Over, 1, 0)
+        );
+        // Not for longer than 15 seconds, and not when nobody waits any more.
+        let never = async |_| Err(());
+        assert_eq!(connects(32, never).await, (Recorded::Lost, 15, 14));
+        assert_eq!(connects(5, never).await, (Recorded::Lost, 5, 4));
+        assert_eq!(connects(0, never).await, (Recorded::Lost, 1, 0));
+        // The first try gets its time, and a later one only what is left.
+        let silent = async |_| pending().await;
+        assert_eq!(connects(32, silent).await, (Recorded::Lost, 1, 20));
+        let silent = async |n| if n < 3 { Err(()) } else { pending().await };
+        assert_eq!(connects(32, silent).await, (Recorded::Lost, 3, 15));
+    }
+
+    /// The program can end before the first try has an answer, or between two tries.
+    #[test]
+    fn the_log_says_that_a_connection_may_be_lost() {
+        let after = |answers: u64| {
+            logged(async move {
+                let attempt = async |n| if n < answers { Err(()) } else { Ok(Some(7)) };
+                let tries = connects(32, attempt);
+                let _ = timeout(Duration::from_millis(2_500), tries).await;
+            })
+        };
+        assert_eq!(after(3), "");
+        let cut = after(4);
+        let line = "a change of a connection may not be saved service=\"Test\"";
+        assert!(cut.trim_end().ends_with(line), "{cut}");
+        assert_eq!(cut.lines().count(), 1, "{cut}");
+        let silent = logged(async {
+            let silent = connects(32, async |_| std::future::pending().await);
+            let _ = timeout(Duration::from_secs(1), silent).await;
+        });
+        assert!(silent.trim_end().ends_with(line), "{silent}");
+        // It says so once, also when it gives up by itself.
+        let given_up = logged(async {
+            let _ = connects(5, async |_| Err(())).await;
+        });
+        assert_eq!(given_up.matches(line).count(), 1, "{given_up}");
     }
 
     #[cfg(not(feature = "queue-rehearsal"))]

@@ -7,10 +7,10 @@ use crate::{
     origin::app_origin,
     settings,
 };
-use chrono::{Duration, NaiveDateTime, SecondsFormat};
+use chrono::{Duration, NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgExecutor, PgPool};
-use std::time::Instant;
+use tokio::time::Instant;
 use uuid::Uuid;
 
 /// A service, for the functions that change a connection. A feature crate names the ones
@@ -321,6 +321,61 @@ impl From<sqlx::Error> for Undone {
         Self::Database(error.into())
     }
 }
+/// How long a person waits for the answer of a worker.
+const PATIENCE: std::time::Duration = std::time::Duration::from_secs(33);
+/// The longest time between two looks at whether it is there.
+const LOOK: std::time::Duration = std::time::Duration::from_secs(1);
+/// The database gives a worker no request that is older than this.
+const OLDEST: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Until when an answer still reaches the person. Ask as soon as the worker has the request,
+/// with the packet of `job`. It says when the person began to wait. A request that does not say
+/// so counts as the oldest one that a worker can get.
+pub fn waits_until(cipher: Option<&str>, nonce: Option<&str>) -> Instant {
+    let packet = || {
+        let packet = Key::load()?.open(cipher?, nonce?)?;
+        serde_json::from_str::<Value>(&packet).ok()
+    };
+    Instant::now() + waits(packet().and_then(asked), Utc::now().timestamp_millis())
+}
+/// What a worker gets, before it is encrypted. It says when the person began to wait.
+fn packet(user: &str, id: Uuid, service: &str, operation: &str, data: Value) -> Value {
+    json!({"user":user,"id":id,"provider":service,"operation":operation,
+        "asked":Utc::now().timestamp_millis(),"data":data})
+}
+fn asked(packet: Value) -> Option<i64> {
+    packet["asked"].as_i64()
+}
+/// The clocks of two machines may differ, so a request is never younger than now or older than
+/// it can be.
+fn waits(asked: Option<i64>, now: i64) -> std::time::Duration {
+    let age = asked.map(|asked| u64::try_from(now.saturating_sub(asked)).unwrap_or(0));
+    let age = age.map_or(OLDEST, std::time::Duration::from_millis);
+    PATIENCE - LOOK - age.min(OLDEST)
+}
+
+/// Look for the answer of the worker until it is there. A look that fails has not found it yet:
+/// the worker saves the connection as soon as the database is back, and the person should hear of
+/// that. If nobody can look until the end of `PATIENCE`, this is the error of the last look.
+async fn answer<F>(look: impl Fn() -> F) -> Result<Value, Undone>
+where
+    F: Future<Output = sqlx::Result<Value>>,
+{
+    let until = Instant::now() + PATIENCE;
+    let mut delay = std::time::Duration::from_millis(100);
+    loop {
+        tokio::time::sleep(delay).await;
+        delay = (delay * 2).min(LOOK);
+        let seen = look().await;
+        match seen {
+            Ok(result) if result["result"] != "pending" => return Ok(result),
+            _ if Instant::now() <= until => {}
+            Ok(_) => return Err(Undone::Unavailable),
+            Err(error) => return Err(error.into()),
+        }
+    }
+}
+
 /// Let a worker talk to the service, and wait for its answer: `link`, `unlink`, `feed`,
 /// `calendar`, or `drain`, which nobody waits for. `data` is encrypted.
 ///
@@ -336,8 +391,7 @@ pub async fn job(
     let service = service.slug();
     let id = Uuid::new_v4();
     let payload = if let Some(data) = data {
-        let packet =
-            json!({"user":user,"id":id,"provider":service,"operation":operation,"data":data});
+        let packet = packet(user, id, service, operation, data);
         let (cipher, nonce) = Key::load()
             .and_then(|k| k.seal(&packet.to_string()))
             .ok_or(Undone::Unavailable)?;
@@ -355,15 +409,8 @@ pub async fn job(
             .fetch_one(pool)
     };
     let mut result = submit(operation.to_owned(), payload).await?;
-    let until = Instant::now() + std::time::Duration::from_secs(33);
-    let mut delay = 100;
-    while result["result"] == "pending" && operation != "drain" {
-        if Instant::now() > until {
-            return Err(Undone::Unavailable);
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
-        delay = (delay * 2).min(1000);
-        result = submit("result".into(), json!({})).await?;
+    if result["result"] == "pending" && operation != "drain" {
+        result = answer(|| submit("result".into(), json!({}))).await?;
     }
     match result["result"].as_str() {
         Some("busy") => Err(Undone::Busy),
