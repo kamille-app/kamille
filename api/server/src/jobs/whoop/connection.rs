@@ -1,4 +1,9 @@
 use super::*;
+use kamille_platform::{
+    connections::waits_until,
+    database::scalar,
+    jobs::ends::{Recorded, connect},
+};
 
 fn grant(key: &Key, j: &Value) -> Option<String> {
     let raw = key.open(j["cipher"].as_str()?, j["nonce"].as_str()?)?;
@@ -80,12 +85,10 @@ pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
     } else {
         "SELECT public.kamille_worker_whoop_request()"
     };
-    let Some(j) = sqlx::query_scalar::<_, Option<Value>>(sql)
-        .fetch_one(db)
-        .await?
-    else {
+    let Some(j) = scalar::<Option<Value>>(sql).fetch_one(db).await? else {
         return Ok(false);
     };
+    let until = waits_until(text(&j["cipher"]), text(&j["nonce"]));
     let api = configured().ok().flatten();
     if !link {
         if j["grant"].is_null() {
@@ -107,13 +110,19 @@ pub(super) async fn drain(db: &PgPool, link: bool) -> Result<bool> {
         Some(api) if j["operation"] == "link" => exchange(api, &j).await.unwrap_or_default(),
         _ => Value::Null,
     };
-    let extra =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_whoop_link($1,$2)")
+    let extra = connect("WHOOP", until, || {
+        scalar::<Option<Value>>("SELECT public.kamille_worker_whoop_link($1,$2)")
             .bind(id)
-            .bind(data)
+            .bind(&data)
             .fetch_one(db)
-            .await?;
-    if let (Some(api), Some(extra)) = (api, extra) {
+    })
+    .await;
+    if extra == Recorded::Perhaps {
+        // Its answer had the tokens of an account that was there before, if there was one. A
+        // disconnect is finished by the next poll.
+        tracing::warn!("WHOOP may still give access to an account that is not connected here");
+    }
+    if let (Some(api), Recorded::Done(extra)) = (api, extra) {
         if extra["mark"].is_string() {
             let account =
                 serde_json::from_value(extra["account"].clone()).map_err(|_| Error::Failed)?;

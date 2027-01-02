@@ -2,6 +2,7 @@
 //! provider tokens never enter Redis or the public response.
 //! What a service is asked is in hardcover/connection.rs and todoist/connection.rs.
 use crate::integration_key::Key;
+use kamille_platform::{connections::waits_until, database::scalar, jobs::ends::connect};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -37,14 +38,11 @@ where
     E: Future<Output = Option<Value>>,
     R: Future<Output = Option<()>>,
 {
-    let Some(t) =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_library_ticket()")
-            .fetch_one(db)
-            .await
-            .map_err(|_| ())?
-    else {
+    let ticket = scalar::<Option<Value>>("SELECT public.kamille_worker_library_ticket()");
+    let Some(t) = ticket.fetch_one(db).await.map_err(|_| ())? else {
         return Ok(false);
     };
+    let until = waits_until(text(&t["cipher"]), text(&t["nonce"]));
     let provider = text(&t["provider"]).unwrap_or_default().to_owned();
     if t["operation"] == "unlink" {
         if !t["revoke"].is_null() {
@@ -62,12 +60,21 @@ where
             Some(data) => exchange(provider, data).await,
             None => None,
         };
-        sqlx::query("SELECT public.kamille_worker_library_connect($1,$2)")
-            .bind(id)
-            .bind(d.unwrap_or_else(|| json!({})))
-            .execute(db)
-            .await
-            .map_err(|_| ())?;
+        let d = d.unwrap_or_else(|| json!({}));
+        let service = match text(&t["provider"]) {
+            Some("todoist") => "Todoist",
+            _ => "Hardcover",
+        };
+        // Hardcover and Todoist share this loop. `connect` ends before the next person has
+        // waited for too long.
+        connect(service, until, || {
+            let save = scalar::<bool>("SELECT public.kamille_worker_library_connect($1,$2)")
+                .bind(id)
+                .bind(&d)
+                .fetch_one(db);
+            async { save.await.map(|open| open.then_some(())) }
+        })
+        .await;
     }
     Ok(true)
 }

@@ -9,7 +9,8 @@ use axum::{
 use kamille_api::jobs::book_catalogue;
 use kamille_platform::contract::{Contract, Repeat};
 use kamille_platform::{
-    catalogue::{Catalogue, Error, needs_reconnect},
+    catalogue::{Catalogue, Error},
+    connections::needs_reconnect,
     files, settings,
 };
 use kamille_shared::search::{normalize, pattern, short, space};

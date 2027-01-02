@@ -6,6 +6,7 @@
 pub mod catalogue;
 pub mod connections;
 pub mod contract;
+pub mod cover_store;
 pub mod database;
 pub mod fetch;
 pub mod files;

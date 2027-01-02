@@ -30,7 +30,7 @@ pub fn tmdb(query: &str) -> Response {
 #[tokio::test]
 #[ignore = "needs the database of api/parity/ci.sh"]
 async fn a_search_shows_what_tmdb_finds() {
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     sqlx::raw_sql(
         r#"DELETE FROM public.screen_titles WHERE tmdb_id IN (990001,990002,990003);
         INSERT INTO public.tmdb_configuration(id,secure_base_url,poster_sizes,backdrop_sizes,fetched_at)

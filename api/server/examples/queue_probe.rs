@@ -53,7 +53,7 @@ async fn main() -> bullmq::Result<()> {
         .unwrap()
         .parse::<uuid::Uuid>()
         .unwrap();
-    if schedules::standalone() {
+    if std::env::var_os("PROBE_TAKEOVER").is_some() {
         let conn =
             RedisConnectionOptions::new().url(format!("redis://:{password}@127.0.0.1:{port}/1"));
         schedules::install(&conn, true).await?;
@@ -154,7 +154,10 @@ async fn main() -> bullmq::Result<()> {
     Ok(())
 }
 
-use kamille_platform::files::{Copies, Covers, MoveFailure, Store};
+use kamille_platform::{
+    cover_store::Covers,
+    files::{Copies, MoveFailure, Store},
+};
 struct FixtureStore;
 impl Covers for FixtureStore {
     async fn cover(&self, url: &str) -> Option<(serde_json::Value, Vec<u8>)> {
