@@ -217,45 +217,17 @@ async fn recovery(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value
 
 async fn reading(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
-    let (started, current): (i64, i64) = sqlx::query_as(
-        "SELECT (SELECT count(*) FROM reading_sessions s
-                 JOIN reading_entries e ON e.id=s.entry_id AND e.user_id=s.user_id
-                 WHERE s.user_id=$1 AND s.deleted_at IS NULL AND e.deleted_at IS NULL
-                   AND s.started_on BETWEEN $2 AND $3),
-                (SELECT count(*) FROM reading_entries WHERE user_id=$1
-                   AND deleted_at IS NULL AND status='currently_reading')",
-    )
-    .bind(owner)
-    .bind(range.start())
-    .bind(range.to)
-    .persistent(*PREPARE)
-    .fetch_one(pool)
-    .await?;
-    let rows = sqlx::query_as::<_, (NaiveDate, Option<i32>, Option<f64>)>(
-        "SELECT s.finished_on, b.page_count, e.rating::float8
-         FROM reading_sessions s
-         JOIN reading_entries e ON e.id=s.entry_id AND e.user_id=s.user_id
-         JOIN books b ON b.id=e.book_id
-         WHERE s.user_id=$1 AND s.deleted_at IS NULL AND e.deleted_at IS NULL
-           AND s.finished_on BETWEEN $2 AND $3
-         ORDER BY s.finished_on",
-    )
-    .bind(owner)
-    .bind(range.start())
-    .bind(range.to)
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await?;
+    let (begun, finishes) = kamille_books::reading_of(pool, owner, range).await?;
 
     let mut buckets = BTreeMap::<_, (usize, i64)>::new();
-    let finished = rows.len();
+    let finished = finishes.len();
     let mut pages = 0_i64;
     let mut stars = Mean::default();
-    for (date, length, rating) in rows {
-        let length = i64::from(length.unwrap_or_default());
+    for finish in finishes {
+        let length = i64::from(finish.pages.unwrap_or_default());
         pages += length;
-        stars.add(rating);
-        let bucket = buckets.entry(range.align(date)).or_default();
+        stars.add(finish.rating);
+        let bucket = buckets.entry(range.align(finish.on)).or_default();
         bucket.0 += 1;
         bucket.1 += length;
     }
@@ -264,9 +236,9 @@ async fn reading(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value,
         |(books, pages)| json!({"books_finished": books, "pages_finished": pages}),
     );
     Ok(json!({
-        "area": "reading", "hasData": finished > 0 || started > 0, "series": series,
+        "area": "reading", "hasData": finished > 0 || begun.started > 0, "series": series,
         "kpis": {"books_finished": finished, "pages_finished": pages, "avg_rating": stars.value(),
-                 "books_started": started, "reading_now": current}
+                 "books_started": begun.started, "reading_now": begun.reading}
     }))
 }
 

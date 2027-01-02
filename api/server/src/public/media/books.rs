@@ -1,5 +1,5 @@
 use crate::{
-    User, catalog_search,
+    ApiError, User, catalog_search,
     database::PREPARE,
     parse_uuid,
     public::{Contract, Repeat, Writer, account_day, input::Input},
@@ -7,7 +7,7 @@ use crate::{
 use axum::{
     Extension, Json, Router,
     body::HttpBody,
-    extract::{FromRequest, Path, Query, Request, State},
+    extract::{FromRequest, Query, Request, State},
     http::{Method, StatusCode, Uri},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -71,6 +71,11 @@ async fn handoff(
     )
     .await
     .map_err(IntoResponse::into_response)
+}
+
+#[derive(serde::Serialize)]
+struct Detail<T> {
+    entry: T,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -329,16 +334,19 @@ async fn write(
         return Ok(Json(reply).into_response());
     }
     let raw = reply["id"].as_str().ok_or_else(unavailable)?;
-    let detail = kamille_books::entry(State(reader), Extension(user), Path(raw.to_owned()))
+    let gone = || missing("Book not found");
+    let id = parse_uuid(raw).ok_or_else(gone)?;
+    let entry = kamille_books::shelf_entry(&reader, &user.id, id)
         .await
-        .map_err(unread)?;
+        .map_err(|e| unread(ApiError::database(e, "Failed to load book")))?
+        .ok_or_else(gone)?;
     Ok((
         if matches!(action, Start | Add) {
             StatusCode::CREATED
         } else {
             StatusCode::OK
         },
-        detail,
+        Json(Detail { entry }),
     )
         .into_response())
 }

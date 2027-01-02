@@ -2,7 +2,7 @@
 use axum::{
     Extension, Router,
     body::{Body, to_bytes},
-    http::{Request, StatusCode},
+    http::{Request, StatusCode, header},
 };
 use kamille_books::{app_routes, web_routes};
 use kamille_platform::request::{AppSession, Writer};
@@ -27,13 +27,15 @@ fn busy() -> Router {
         .layer(Extension(Writer(None)))
 }
 
-async fn ask(router: &Router, method: &str, path: &str) -> (StatusCode, String) {
+async fn ask(router: &Router, method: &str, path: &str) -> (StatusCode, bool, String) {
     let request = Request::builder().method(method).uri(path);
     let request = request.body(Body::empty()).unwrap();
     let response = router.clone().oneshot(request).await.unwrap();
     let status = response.status();
+    let again = response.headers().get(header::RETRY_AFTER);
+    let again = again.is_some_and(|seconds| seconds == "5");
     let body = to_bytes(response.into_body(), 4096).await.unwrap();
-    (status, String::from_utf8(body.to_vec()).unwrap())
+    (status, again, String::from_utf8(body.to_vec()).unwrap())
 }
 
 /// Every route that is here. The others with these addresses are still in `api/server`.
@@ -49,7 +51,7 @@ const ROUTES: [&str; 8] = [
 ];
 
 #[tokio::test]
-async fn every_route_is_here_and_asks_the_database() {
+async fn every_route_says_that_it_can_be_tried_again() {
     let router = busy();
     let routes = include_str!("../../../routes.json");
     let routes: Map<String, Value> = serde_json::from_str(routes).unwrap();
@@ -62,15 +64,18 @@ async fn every_route_is_here_and_asks_the_database() {
         } else {
             "fd100000-0000-4000-8000-000000000001"
         };
-        let (status, text) = ask(&router, method, &path.replace("{id}", id)).await;
+        let (status, again, text) = ask(&router, method, &path.replace("{id}", id)).await;
         if matches!(
             status,
             StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED
         ) {
             continue;
         }
-        // The server adds to it that the same request can be sent again.
-        assert!(status.is_server_error(), "{route}: {text}");
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{route}: {text}");
+        assert!(
+            again && text.contains("Nothing was wrong"),
+            "{route}: {text}"
+        );
         answered.push(route.as_str());
     }
     answered.sort_unstable();
@@ -86,12 +91,12 @@ async fn wrong_input_is_refused_before_the_database_is_asked() {
         ("/stats?year=1800", "year"),
         ("/statistics?interval=hour", "interval"),
     ] {
-        let (status, text) = ask(&router, "GET", &format!("/api/v1/books{path}")).await;
+        let (status, _, text) = ask(&router, "GET", &format!("/api/v1/books{path}")).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
         let body: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(body["error"]["issues"][0]["path"], field);
     }
-    let (status, text) = ask(&router, "GET", "/api/v1/books/01").await;
+    let (status, _, text) = ask(&router, "GET", "/api/v1/books/01").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert!(text.contains("Book not found."));
 }
