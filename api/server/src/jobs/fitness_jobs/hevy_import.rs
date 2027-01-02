@@ -250,7 +250,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
     Situation {
         name: "measurements that Hevy refuses or that change meanwhile",
         setup: MEASURED,
-        jobs: &[(HevyPoll, ""), (HevyPoll, "")],
+        jobs: &[(HevyPoll, ""), (HevyPoll, ""), (HevyPoll, "")],
         answer: |ask| {
             Some(match (ask.what, ask.job) {
                 ("POST body_measurements", 0) => match ask.body["date"].as_str().unwrap() {
@@ -261,11 +261,11 @@ pub(super) const SITUATIONS: &[Situation] = &[
                         json!({}),
                     ),
                 },
-                ("POST body_measurements", _) => match ask.body["date"].as_str().unwrap() {
-                    "2026-03-01" => Status(409),
-                    "2026-03-04" => Status(409),
-                    _ => Meanwhile(NEW_KEY, json!({})),
+                ("POST body_measurements", 1) => match ask.body["date"].as_str().unwrap() {
+                    "2026-03-01" | "2026-03-04" => Status(409),
+                    _ => Status(400),
                 },
+                ("POST body_measurements", _) => Meanwhile(NEW_KEY, json!({})),
                 ("GET body_measurements/2026-03-01", _) => Data(json!({"date":"2026-03-02"})),
                 ("GET body_measurements/2026-03-04", _) => {
                     Data(json!({"date":"2026-03-04","neck_cm":"36","waist":80.456,"note":"Theirs"}))

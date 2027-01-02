@@ -40,21 +40,10 @@ impl Clock {
         ID.replace_all(&sql, id).into_owned()
     }
     fn given(&self, at: DateTime<Utc>) -> Option<String> {
-        let mut distance = at - self.0;
-        let whole = |distance: TimeDelta| distance.subsec_nanos() == 0;
-        if !whole(distance) && at.timestamp_subsec_nanos() == 0 {
-            // Some are sent and stored in whole seconds.
-            distance += TimeDelta::milliseconds(123);
-            // That of the clock can be so, too.
-            if (0..=5).contains(&distance.num_minutes()) {
-                return None;
-            }
-        }
+        let distance = at - self.0;
         let seconds = distance.num_seconds();
-        if !whole(distance) || seconds % 60 != 0 || seconds.abs() > 400 * 86400 {
-            return None;
-        }
-        Some(format!("<start{}>", apart(seconds)))
+        let whole = distance.subsec_nanos() == 0 && seconds % 60 == 0;
+        (whole && seconds.abs() < 400 * 86400).then(|| format!("<start{}>", apart(seconds)))
     }
     /// When the next sync goes on after the quarter of an hour or the day in which Strava
     /// takes no more requests: with the first poll then, five minutes after an hour.
@@ -148,17 +137,27 @@ impl Names {
         self.moment(at.and_utc())
     }
     fn moment(&self, at: DateTime<Utc>) -> Option<String> {
-        self.clock.given(at).or_else(|| {
-            // Some are cut to whole seconds, or go on to the next one.
-            let second = TimeDelta::seconds(1);
-            self.jobs.iter().rev().find_map(|(from, to)| {
-                let near = DISTANCES.iter().find(|distance| {
-                    let at = at - TimeDelta::seconds(**distance);
-                    (*from - second..=*to + second).contains(&at)
-                })?;
-                Some(format!("<now{}>", apart(*near)))
-            })
+        self.clock.given(at).or_else(|| self.noted(at))
+    }
+    fn noted(&self, at: DateTime<Utc>) -> Option<String> {
+        // Some are cut to whole seconds, or go on to the next one.
+        let second = TimeDelta::seconds(1);
+        self.jobs.iter().rev().find_map(|(from, to)| {
+            let near = DISTANCES.iter().find(|distance| {
+                let at = at - TimeDelta::seconds(**distance);
+                (*from - second..=*to + second).contains(&at)
+            })?;
+            Some(format!("<now{}>", apart(*near)))
         })
+    }
+    /// Strava is asked about the second in which a time is, or the next one.
+    fn second(&self, second: i64) -> Option<String> {
+        let at = DateTime::from_timestamp(second, 0)?;
+        let given = |second: i64| {
+            self.clock
+                .given(at + TimeDelta::milliseconds(second * 1000 + 123))
+        };
+        self.noted(at).or_else(|| given(0)).or_else(|| given(-1))
     }
     fn text(&mut self, text: &str, new: &mut dyn FnMut(&str) -> String) -> String {
         static ID: LazyLock<Regex> = LazyLock::new(|| {
@@ -199,20 +198,9 @@ impl Names {
     fn walk(&mut self, name: &str, value: &mut Value, new: &mut dyn FnMut(&str) -> String) {
         match value {
             Value::String(text) => {
-                // Strava is asked about seconds.
-                let seconds = text
-                    .parse()
-                    .ok()
-                    .filter(|_| matches!(name, "after" | "before"));
+                let seconds = text.parse().ok();
                 let named = match (name, seconds) {
-                    (_, Some(seconds)) => {
-                        let at = DateTime::from_timestamp(seconds, 0);
-                        at.and_then(|at| {
-                            // The second in which it is, or the next one.
-                            let second = TimeDelta::seconds(1);
-                            self.moment(at).or_else(|| self.clock.given(at - second))
-                        })
-                    }
+                    ("after" | "before", Some(seconds)) => self.second(seconds),
                     ("continuesAt", _) => self.clock.goes_on(text),
                     _ => None,
                 };
