@@ -1,4 +1,7 @@
-use super::{URL, check};
+use super::{
+    URL, check,
+    direct_sharing::{Way, body, sign_in},
+};
 use reqwest::{Client, Method};
 use serde_json::{Value, json};
 
@@ -430,4 +433,25 @@ pub async fn refusals(client: &Client, token: &str) {
     ] {
         check(write(Method::DELETE, &path, n), 204).await;
     }
+}
+
+/// Refusals of a live workout with a code that tells the app what to do.
+pub async fn over_limits(client: &Client, auth: &sqlx::PgPool) {
+    let app = check(sign_in(client, auth, "odd-gmt", Way::App).await, 200).await;
+    let token = app.headers()["set-auth-token"].to_str().unwrap();
+    let send = async |method: Method, path: &str, sent: &Value, status: u16| {
+        let request = client
+            .request(method, format!("{URL}/api/v1/fitness/{path}"))
+            .bearer_auth(token)
+            .header("Idempotency-Key", uuid::Uuid::new_v4().to_string());
+        body(request.json(sent), status).await
+    };
+    let long: uuid::Uuid = sqlx::query_scalar("SELECT sharing_test.long_routine('odd-gmt')")
+        .fetch_one(auth)
+        .await
+        .unwrap();
+    let id = uuid::Uuid::new_v4();
+    let start = json!({"id":id,"startedAt":chrono::Utc::now(),"routineId":long});
+    let refused = send(Method::POST, "live-workout", &start, 409).await;
+    assert_eq!(refused["error"]["code"], "routine_over_limits");
 }

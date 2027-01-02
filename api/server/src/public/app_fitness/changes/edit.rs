@@ -227,7 +227,12 @@ impl Command<'_> {
                     "workout",
                     "Only strength workouts can be saved as routines.",
                 ),
-                "too_large" if self.op != Start => invalid(
+                "too_large" if self.op == Start => problem(
+                    StatusCode::CONFLICT,
+                    "routine_over_limits",
+                    "This routine is too long for a workout. It can have at most 40 exercises, 30 sets in each and 200 in all.",
+                ),
+                "too_large" => invalid(
                     true,
                     "exercises",
                     "Use at most 40 exercises and 30 sets on each.",
