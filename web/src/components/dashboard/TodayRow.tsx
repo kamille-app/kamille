@@ -106,7 +106,7 @@ function headingDate(date: string): string {
   });
 }
 
-function TodayWeather({
+export function TodayWeather({
   day,
   unit,
 }: {

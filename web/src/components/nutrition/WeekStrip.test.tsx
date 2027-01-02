@@ -80,6 +80,38 @@ describe("WeekStrip", () => {
     swipe(-90, 5);
     expect(onDateChange).toHaveBeenLastCalledWith("2026-12-24");
   });
+
+  it("opens no day after the last one, by tap or by swipe", () => {
+    const onDateChange = vi.fn();
+    render(
+      <WeekStrip
+        date="2026-12-24"
+        days={[]}
+        lastDate="2026-12-24"
+        onDateChange={onDateChange}
+        today="2026-12-24"
+      />
+    );
+    expect(
+      screen.getByRole("button", { name: "Friday, December 25" })
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Wednesday, December 23" })
+    ).toBeEnabled();
+    const strip = screen.getByRole("list", { name: "Week" });
+    const swipe = (x: number) => {
+      fireEvent.touchStart(strip, {
+        touches: [{ clientX: 200, clientY: 100 }],
+      });
+      fireEvent.touchEnd(strip, {
+        changedTouches: [{ clientX: 200 + x, clientY: 100 }],
+      });
+    };
+    swipe(-90);
+    expect(onDateChange).not.toHaveBeenCalled();
+    swipe(90);
+    expect(onDateChange).toHaveBeenCalledWith("2026-12-17");
+  });
 });
 
 describe("weekStep", () => {

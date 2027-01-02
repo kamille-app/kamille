@@ -24,6 +24,7 @@ import { Route as DashboardSettingsRouteImport } from './routes/dashboard/settin
 import { Route as DashboardSpotifyRouteImport } from './routes/dashboard/spotify'
 import { Route as OauthConsentRouteImport } from './routes/oauth/consent'
 import { Route as PreviewDashboardRouteImport } from './routes/preview/dashboard'
+import { Route as PreviewDayRouteImport } from './routes/preview/day'
 import { Route as PreviewMoviesRouteImport } from './routes/preview/movies'
 import { Route as PreviewNotificationsRouteImport } from './routes/preview/notifications'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
@@ -131,6 +132,11 @@ const OauthConsentRoute = OauthConsentRouteImport.update({
 const PreviewDashboardRoute = PreviewDashboardRouteImport.update({
   id: '/preview/dashboard',
   path: '/preview/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PreviewDayRoute = PreviewDayRouteImport.update({
+  id: '/preview/day',
+  path: '/preview/day',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewMoviesRoute = PreviewMoviesRouteImport.update({
@@ -331,6 +337,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/day': typeof PreviewDayRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -379,6 +386,7 @@ export interface FileRoutesByTo {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/day': typeof PreviewDayRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -430,6 +438,7 @@ export interface FileRoutesById {
   '/dashboard/spotify': typeof DashboardSpotifyRoute
   '/oauth/consent': typeof OauthConsentRoute
   '/preview/dashboard': typeof PreviewDashboardRoute
+  '/preview/day': typeof PreviewDayRoute
   '/preview/movies': typeof PreviewMoviesRoute
   '/preview/notifications': typeof PreviewNotificationsRoute
   '/u/$username': typeof UUsernameRoute
@@ -482,6 +491,7 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/day'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -530,6 +540,7 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/day'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -580,6 +591,7 @@ export interface FileRouteTypes {
     | '/dashboard/spotify'
     | '/oauth/consent'
     | '/preview/dashboard'
+    | '/preview/day'
     | '/preview/movies'
     | '/preview/notifications'
     | '/u/$username'
@@ -625,6 +637,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   OauthConsentRoute: typeof OauthConsentRoute
   PreviewDashboardRoute: typeof PreviewDashboardRoute
+  PreviewDayRoute: typeof PreviewDayRoute
   PreviewMoviesRoute: typeof PreviewMoviesRoute
   PreviewNotificationsRoute: typeof PreviewNotificationsRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -736,6 +749,13 @@ declare module '@tanstack/react-router' {
       path: '/preview/dashboard'
       fullPath: '/preview/dashboard'
       preLoaderRoute: typeof PreviewDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/preview/day': {
+      id: '/preview/day'
+      path: '/preview/day'
+      fullPath: '/preview/day'
+      preLoaderRoute: typeof PreviewDayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview/movies': {
@@ -1072,6 +1092,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   OauthConsentRoute: OauthConsentRoute,
   PreviewDashboardRoute: PreviewDashboardRoute,
+  PreviewDayRoute: PreviewDayRoute,
   PreviewMoviesRoute: PreviewMoviesRoute,
   PreviewNotificationsRoute: PreviewNotificationsRoute,
   UUsernameRoute: UUsernameRoute,
