@@ -117,10 +117,9 @@ pub(crate) async fn for_program(
         .map_err(failed)?;
     // This read uses the reader role. Overlay the uncommitted weigh-in at
     // noon so the provider cutoff also sees the first Kamille measurement.
-    let weights = weight_snapshot(pool, user, weight.map(|w| (day, w)), true)
+    let weights = weight_snapshot(pool, user, weight.map(|w| (day, w)))
         .await
-        .map_err(failed)?
-        .ok_or_else(invalid)?;
+        .map_err(failed)?;
     let reference = trend_series(weights.clone())
         .last_key_value()
         .map_or(70., |(_, kg)| *kg);

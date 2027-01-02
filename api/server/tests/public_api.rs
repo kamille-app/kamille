@@ -43,6 +43,8 @@ mod direct_filters;
 mod direct_fitness;
 #[path = "direct/food_limits.rs"]
 mod direct_food_limits;
+#[path = "direct/food_servers.rs"]
+mod direct_food_servers;
 #[path = "direct/limits.rs"]
 mod direct_limits;
 #[path = "direct/media.rs"]

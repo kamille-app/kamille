@@ -34,7 +34,7 @@ fn mobile_alternate(code: &str) -> Option<String> {
 
 // Personal foods outrank the shared catalog, then the exact scan wins.
 // Only mobile gives the equivalent UPC-A/EAN-13 spelling second priority.
-// Bun breaks ties by unspecified database order. Let it resolve those itself.
+// Foods that still tie are in the order of their ids.
 const MATCHES: &str = "
     WITH best AS (
         SELECT id FROM nutrition_foods
@@ -65,7 +65,7 @@ pub(crate) async fn web(
         "{MATCHES}
          SELECT {FOOD_COLUMNS}
          FROM nutrition_foods f
-         JOIN best ON best.id = f.id AND ((SELECT count(*) FROM best) = 1 OR $5)
+         JOIN best ON best.id = f.id
          LEFT JOIN LATERAL (
              SELECT log.serving_label, log.serving_quantity, log.gram_weight, log.volume_ml
              FROM nutrition_log_entries log
@@ -84,7 +84,6 @@ pub(crate) async fn web(
     .bind(written_forms(&code))
     .bind(&code)
     .bind(None::<&str>)
-    .bind(true)
     .persistent(*crate::database::PREPARE)
     .fetch_optional(&pool)
     .await
@@ -95,9 +94,7 @@ pub(crate) async fn web(
     })
 }
 
-/// With `DIRECT` off, a tie between two foods is a 204,
-/// which an installation without `KAMILLE_RUST_JOBS` answers with a 503.
-pub(crate) async fn mobile<const DIRECT: bool>(
+pub(crate) async fn mobile(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(code): Path<String>,
@@ -116,13 +113,12 @@ pub(crate) async fn mobile<const DIRECT: bool>(
                 f.fiber_g::float8 AS fiber_grams,
                 f.fluid_ml_per_100g::float8 AS fluid_ml_per_100_grams
          FROM nutrition_foods f
-         JOIN best ON best.id = f.id AND ($5 OR (SELECT count(*) FROM best) = 1) ORDER BY f.id LIMIT 1"
+         JOIN best ON best.id = f.id ORDER BY f.id LIMIT 1"
     ))
     .bind(&user.id)
     .bind(written_forms(&code))
     .bind(&code)
     .bind(mobile_alternate(&code))
-    .bind(DIRECT)
     .persistent(*crate::database::PREPARE)
     .fetch_optional(&pool)
     .await

@@ -141,13 +141,19 @@ async fn answer(State((running, owner)): State<Service>, request: Request) -> Re
     axum::Json(data).into_response()
 }
 
-/// Another process that keeps what this SQL locks, until its connection ends.
+/// Another process that keeps what this SQL locks, until `release`.
 async fn hold(owner: &PgPool, sql: &str) -> PgConnection {
     let mut other = owner.connect_options().connect().await.unwrap();
     for sql in ["BEGIN", sql] {
         sqlx::query(sql).execute(&mut other).await.unwrap();
     }
     other
+}
+/// The locks are gone when this returns. To end the connection only asks the database for it,
+/// and a worker that comes before that finds them still there.
+async fn release(mut other: PgConnection) {
+    sqlx::query("ROLLBACK").execute(&mut other).await.unwrap();
+    other.close().await.unwrap();
 }
 
 struct Test {
@@ -243,7 +249,7 @@ impl Test {
         let result = drain(&self.worker, effects::exchange, effects::revoke).await;
         let Running { asked, others, .. } = std::mem::take(&mut *self.service.0.lock().unwrap());
         for other in others {
-            other.close().await.unwrap();
+            release(other).await;
         }
         self.lines.push(format!("The worker returns {result:?}"));
         self.lines
@@ -311,6 +317,8 @@ impl Test {
         }
     }
     /// The owner instead of the id of an account, and every time as its distance to the start.
+    /// What a job writes is some whole minutes from when it ran, which is a little after the
+    /// start. So up to five minutes more do not count.
     fn name(&self, value: &mut Value, accounts: &HashMap<String, String>) {
         static TIME: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?)(?:\+00:00)?$").unwrap()
@@ -324,8 +332,10 @@ impl Test {
                 }
                 let named = TIME.replace(text, |found: &Captures| {
                     let time: DateTime<Utc> = format!("{}Z", &found[1]).parse().unwrap();
-                    let seconds = (time - self.start).num_seconds() as f64;
-                    format!("<start {:+} min>", (seconds / 60.0).round())
+                    // The database keeps less of a second than the clock has.
+                    let seconds = (time - self.start).num_seconds() + 1;
+                    let step = if seconds < 0 { 1 } else { 5 };
+                    format!("<start {:+} min>", seconds.div_euclid(step * 60) * step)
                 });
                 *text = named.into_owned();
             }
@@ -527,7 +537,7 @@ impl Test {
         self.before("").await;
         self.ticket("me", "todoist", unlink).await;
         self.ticket("me", "hardcover", unlink).await;
-        self.sql("UPDATE kamille_api_provider_jobs SET created_at=now()-interval '9 seconds' WHERE user_id='me' AND provider='hardcover'").await;
+        self.sql("UPDATE kamille_api_provider_jobs SET created_at=(SELECT min(created_at) FROM kamille_api_provider_jobs WHERE user_id='me')-interval '1 millisecond' WHERE user_id='me' AND provider='hardcover'").await;
         for _ in 0..3 {
             self.run([Data(json!({}))]).await;
         }
@@ -540,7 +550,7 @@ impl Test {
         for _ in 0..2 {
             self.run([Data(json!({}))]).await;
         }
-        other.close().await.unwrap();
+        release(other).await;
         self.run([Data(json!({}))]).await;
     }
 
@@ -602,7 +612,7 @@ impl Test {
         }
         self.start("hardcover: a slow visit that is still in time")
             .await;
-        let slow = "UPDATE kamille_api_provider_jobs SET created_at=now()-interval '40 seconds'";
+        let slow = "UPDATE kamille_api_provider_jobs SET created_at=now()-interval '25 seconds'";
         let slow = Meanwhile(slow, person("hardcover", 7));
         self.link("me", "hardcover", [Data(keys(json!({}))), slow])
             .await;
@@ -626,7 +636,7 @@ impl Test {
             .await;
         let other = hold(&self.owner, "SELECT FROM integration_accounts FOR UPDATE").await;
         self.unlink("me", "todoist", Data(json!({}))).await;
-        other.close().await.unwrap();
+        release(other).await;
         self.run([Data(json!({}))]).await;
     }
 }

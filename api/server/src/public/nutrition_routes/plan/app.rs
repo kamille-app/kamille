@@ -206,10 +206,10 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
                 || (plan["program"].is_null() && proposed.is_none())
                 || (result["setup"] == true
                     && weight.is_none()
-                    && crate::expenditure::weight_snapshot(reader, user, None, true)
+                    && crate::expenditure::weight_snapshot(reader, user, None)
                         .await
                         .map_err(error)?
-                        .is_none_or(|s| s.is_empty()))
+                        .is_empty())
             {
                 return Err(reject());
             }

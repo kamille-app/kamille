@@ -39,17 +39,13 @@ pub(crate) async fn foods(
     }
     let pattern = format!("%{}%", term.replace(['%', '_'], ""));
     // Take the newest twenty *before* preferring the viewer's own foods.
-    // The 21st row detects a tie at the cutoff.
     let rows=sqlx::query_as::<_,Food>(&format!(
-      "WITH candidates AS (
-         SELECT id,updated_at FROM public.nutrition_foods
+      "WITH selected AS (
+         SELECT id FROM public.nutrition_foods
          WHERE deleted_at IS NULL AND (user_id=$1 OR user_id IS NULL) AND name ILIKE $2
-         ORDER BY updated_at DESC, id LIMIT 21
-       ), selected AS (
-         SELECT id,count(*) OVER(PARTITION BY updated_at)>1 AS tied FROM candidates
          ORDER BY updated_at DESC, id LIMIT 20
        )
-       SELECT {FOOD_COLUMNS}, (s.tied OR (f.source='recipe' AND (f.user_id IS NULL OR coalesce(f.external_id,'')=''))) AS ambiguous
+       SELECT {FOOD_COLUMNS}
        FROM selected s JOIN public.nutrition_foods f ON f.id=s.id
        LEFT JOIN LATERAL (
          SELECT log.serving_label,log.serving_quantity,log.gram_weight,log.volume_ml
