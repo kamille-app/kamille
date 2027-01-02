@@ -1,0 +1,20 @@
+# nobody to ask Hardcover for
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"reading import batch failed"}
+  ~ reading_imports {"id":"#e1","summary":{"tries":1}}
+The job for the last time returns {"gives up":"reading import failed"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"failed","summary":{"cursor":0,"done":0,"failures":[],"total":0},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e2","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"fails":"reading import batch failed"}
+The job for the last time returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 2>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e2","progress":{"cursor":1,"done":1,"failed":1},"rows":null,"status":"done","summary":{"cursor":1,"done":1,"failed":1,"failures":[{"reason":"Couldn't check this book with Hardcover. Import the file again to add it.","rowNumber":1,"title":"One"}]},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e2","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e2","id":"<new 2>","kind":"importFinished","user_id":"me"}
+  ~ push_budgets {"counted_at":"<now>","remaining":18,"user_id":"me"}
