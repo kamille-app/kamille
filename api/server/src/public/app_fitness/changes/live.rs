@@ -357,7 +357,7 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         reader,
         writer,
         user,
-        &receipt,
+        receipt["result"]["id"].as_str().and_then(parse_uuid),
     )
     .await;
     if reply.status() != StatusCode::OK {
