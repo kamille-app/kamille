@@ -57,7 +57,7 @@ impl Job {
             Job::CalendarLink => calendar::connection::drain(db).await.map(Value::from),
             Job::Weather => kamille_health::finalize_weather(db).await.map_err(|_| ()),
             Job::WeatherStore => sky::store(db).await,
-            Job::ErasePhone => super::erase_health(db).await,
+            Job::ErasePhone => kamille_health::erase_phones(db).await.map_err(|_| ()),
         }
     }
     /// The service of a job that connects an account.
@@ -572,8 +572,9 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
         let options = PgPoolOptions::new().max_connections(1);
         let options = options.after_connect(|db, _| {
             Box::pin(async move {
-                let utc = sqlx::query("SET timezone='UTC'").execute(db).await;
-                utc.map(|_| ())
+                // This way it does not stay prepared, and the end of `compare` sees only jobs.
+                let utc = sqlx::query("SET timezone='UTC'").persistent(false);
+                utc.execute(db).await.map(|_| ())
             })
         });
         options.connect(&env::var(name).unwrap()).await.unwrap()
@@ -609,15 +610,14 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
         }
     }
     server.abort();
-    // Behind a transaction pooler the next statement may come to another connection. Only the
-    // job of the weather follows the setting yet. Turn this around as soon as the others do.
+    // Behind a transaction pooler the next statement may come to another connection. The jobs of
+    // the weather and the phone follow the setting. Add the others as soon as they do.
     if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
         let kept = sqlx::raw_sql("SELECT statement FROM pg_prepared_statements");
         let kept = kept.fetch_all(&worker).await.unwrap();
         let kept: Vec<String> = kept.iter().map(|row| row.get(0)).collect();
-        assert!(!kept.is_empty(), "nothing stays prepared any more");
-        let weather: Vec<_> = kept.iter().filter(|sql| sql.contains("weather")).collect();
-        assert!(weather.is_empty(), "these stay prepared: {weather:#?}");
+        let follows = |group: &&Group| ["weather", "phone"].contains(&group.name);
+        assert_eq!(groups.iter().all(follows), kept.is_empty(), "{kept:#?}");
     }
     assert!(
         differ.is_empty(),

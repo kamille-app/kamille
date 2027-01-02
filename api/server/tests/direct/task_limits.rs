@@ -1,6 +1,10 @@
-use super::{LOGIN, ORIGIN, URL, check, database};
+use super::{
+    ORIGIN, URL, check, database,
+    direct_sharing::{Way, sign_in},
+};
 use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, header};
 use serde_json::{Value, json};
+use sqlx::PgPool;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
 
@@ -36,34 +40,28 @@ async fn body(request: RequestBuilder, status: u16) -> Value {
 
 /// What one account may add and how its changes line up, with a fixture account
 /// that is almost full beside the usual one.
-pub async fn run(client: &Client, cookie: &str, token: &str) {
-    let login = || {
-        client
-            .post(format!("{URL}{LOGIN}"))
-            .json(&json!({"email":"auth-room@example.test","password":"Café parity 42"}))
+pub async fn run(client: &Client, auth: &PgPool) {
+    let account = async |id: &str| {
+        let browser = check(sign_in(client, auth, id, Way::Web).await, 200).await;
+        let session = browser
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find(|v| v.contains("HttpOnly; SameSite=Lax; Secure"))
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap();
+        let app = check(sign_in(client, auth, id, Way::App).await, 200).await;
+        Account {
+            client,
+            cookie: session.into(),
+            token: app.headers()["set-auth-token"].to_str().unwrap().into(),
+        }
     };
-    let browser = check(login().header("origin", ORIGIN), 200).await;
-    let session = browser
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|v| v.to_str().ok())
-        .find(|v| v.contains("HttpOnly; SameSite=Lax; Secure"))
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap();
-    let app = check(login(), 200).await;
-    let full = Account {
-        client,
-        cookie: session.into(),
-        token: app.headers()["set-auth-token"].to_str().unwrap().into(),
-    };
-    let usual = Account {
-        client,
-        cookie: cookie.into(),
-        token: token.into(),
-    };
+    let full = account("auth-room").await;
+    let usual = account("auth-parity").await;
     allowance(&full).await;
     selections(&usual).await;
     tokio::join!(lanes(&usual, &full), accepted_sync(&full));

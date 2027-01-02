@@ -1,0 +1,140 @@
+check-in-notify without a queue returns {"checked":10,"failed":6,"notified":0,"refreshed":5}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000001","new_expenditure_kcal":2100.0,"notified_for":"<today -7>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"due"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000002","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"nobody"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000003","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"quiet"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000004","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"unconfirmed"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000005","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"more"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000006","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"early"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000007","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"told"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000008","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"idle"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000009","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"fails"}
+  notifications {"created_at":"<now>","data":{"checkInId":"71700000-0000-4000-8000-000000000001"},"dedupe_key":"check-in:71700000-0000-4000-8000-000000000001","id":"<id>","kind":"checkInReady","read_at":"<now>","user_id":"due"}
+  app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"check-in-notify","service":"worker"}
+check-in-notify returns {"checked":10,"failed":1,"notified":5,"refreshed":5}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000001","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"due"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000002","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"nobody"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000003","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"quiet"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000004","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"unconfirmed"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000005","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"more"}
+  nutrition_check_ins: 4 as before
+  notifications {"created_at":"<now>","data":{"checkInId":"71700000-0000-4000-8000-000000000001"},"dedupe_key":"check-in:71700000-0000-4000-8000-000000000001","id":"<id>","kind":"checkInReady","user_id":"due"}
+  notifications {"created_at":"<now>","data":{"checkInId":"71700000-0000-4000-8000-000000000002"},"dedupe_key":"check-in:71700000-0000-4000-8000-000000000002","id":"<id>","kind":"checkInReady","user_id":"nobody"}
+  notifications {"created_at":"<now>","data":{"checkInId":"71700000-0000-4000-8000-000000000004"},"dedupe_key":"check-in:71700000-0000-4000-8000-000000000004","id":"<id>","kind":"checkInReady","user_id":"unconfirmed"}
+  notifications {"created_at":"<now>","data":{"checkInId":"71700000-0000-4000-8000-000000000005"},"dedupe_key":"check-in:71700000-0000-4000-8000-000000000005","id":"<id>","kind":"checkInReady","user_id":"more"}
+  app_problems {"count":2,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"check-in-notify","service":"worker"}
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000001","userId":"due","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000002","userId":"nobody","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000002-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000002-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000003","userId":"quiet","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000003-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000003-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000004","userId":"unconfirmed","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000004-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000004-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000005","userId":"more","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000005-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000005-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"push","checkInId":"71700000-0000-4000-8000-000000000001","userId":"due","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-push","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-push","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"push","checkInId":"71700000-0000-4000-8000-000000000002","userId":"nobody","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000002-<today +0>-push","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000002-<today +0>-push","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"push","checkInId":"71700000-0000-4000-8000-000000000003","userId":"quiet","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000003-<today +0>-push","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000003-<today +0>-push","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"push","checkInId":"71700000-0000-4000-8000-000000000004","userId":"unconfirmed","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000004-<today +0>-push","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000004-<today +0>-push","removeOnComplete":0,"removeOnFail":200}}
+  the queue {"data":{"channel":"push","checkInId":"71700000-0000-4000-8000-000000000005","userId":"more","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000005-<today +0>-push","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000005-<today +0>-push","removeOnComplete":0,"removeOnFail":200}}
+check-in-notify again returns {"checked":10,"failed":1,"notified":0,"refreshed":0}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems {"count":3,"error_type":"WorkerError","first_seen":"<now>","id":"<id>","kind":"job_failed","last_seen":"<now>","name":"check-in-notify","service":"worker"}
+  the queue: 10 as before
+push returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue {"data":{"at":<now>,"deviceId":"e1700000-0000-4000-8000-000000000001","notificationId":"<id>"},"id":"weekly-71700000-0000-4000-8000-000000000001-<today +0>-e1700000-0000-4000-8000-000000000001","name":"push-alert","options":{"attempts":6,"backoff":{"delay":0,"type":"asked"},"jobId":"weekly-71700000-0000-4000-8000-000000000001-<today +0>-e1700000-0000-4000-8000-000000000001","removeOnComplete":100,"removeOnFail":200}}
+  the push queue {"data":{"at":<now>,"deviceId":"e1700000-0000-4000-8000-000000000002","notificationId":"<id>"},"id":"weekly-71700000-0000-4000-8000-000000000001-<today +0>-e1700000-0000-4000-8000-000000000002","name":"push-alert","options":{"attempts":6,"backoff":{"delay":0,"type":"asked"},"jobId":"weekly-71700000-0000-4000-8000-000000000001-<today +0>-e1700000-0000-4000-8000-000000000002","removeOnComplete":100,"removeOnFail":200}}
+push, tried again returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+push to nobody returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+push for who turned it off returns {"outcome":"dropped"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+push while the server sends none returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+mail returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue {"data":{"channel":"email","checkInId":"71700000-0000-4000-8000-000000000001","sending":true,"userId":"due","week":"<today +0>"},"id":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-email","name":"check-in-alert","options":{"attempts":5,"backoff":{"delay":60000,"type":"exponential"},"delay":10000,"jobId":"check-in-alert-71700000-0000-4000-8000-000000000001-<today +0>-email","removeOnComplete":0,"removeOnFail":200}}
+  the queue: 9 as before
+  the push queue: 2 as before
+mail, tried again returns {"outcome":"interrupted"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+mail for who turned it off returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+mail to an address that is not confirmed returns {"outcome":"done"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+push for a check-in that was decided returns {"outcome":"dropped"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000005","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"kept","updated_at":"<now>","user_id":"more"}
+  nutrition_check_ins: 8 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+mail for one of another week returns {"outcome":"dropped"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000005","new_expenditure_kcal":2100.0,"notified_for":"<today +0>","previous_expenditure_kcal":2000.0,"scheduled_for":"<today -7>","status":"pending","updated_at":"<now>","user_id":"more"}
+  nutrition_check_ins: 8 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+push for one that nobody was told of returns {"outcome":"dropped"}
+  nutrition_check_ins {"adherence_logged_days":5,"adherence_weigh_in_days":2,"created_at":"<now>","id":"71700000-0000-4000-8000-000000000005","new_expenditure_kcal":2100.0,"previous_expenditure_kcal":2000.0,"scheduled_for":"<today +0>","status":"pending","updated_at":"<now>","user_id":"more"}
+  nutrition_check_ins: 8 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+an alert with another id returns {"outcome":"dropped"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+an alert with a field too many returns {"outcome":"dropped"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+an alert by letter returns {"outcome":"dropped"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before
+an alert for somebody else returns {"outcome":"dropped"}
+  nutrition_check_ins: 9 as before
+  notifications: 4 as before
+  app_problems: 1 as before
+  the queue: 10 as before
+  the push queue: 2 as before

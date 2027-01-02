@@ -79,7 +79,7 @@ until when, and so does one for `user_preferences`. The check fails when it is n
 and when one crate waits for two different things. So a new query in a file that has an exception
 usually shows, and the next part of a feature moves only after the last one is
 [sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
-left. The other rules have no exceptions. Music and health need none any more.
+left. The other rules have no exceptions. Music needs none any more.
 
 **What the check does not see**, so that whoever reviews a move reads it by hand:
 
@@ -530,7 +530,7 @@ files of the server and who takes something from them.
 | Watching | 5,029 | 2,087 | 9: books, imports, social, nutrition |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
 | Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
-| Health | 2,918 | 2,527 | 1: social, fitness |
+| Health | 2,370 | 2,465 | 1: social, fitness |
 | Fitness | 10,798 | 2,291 | 5: social, health, nutrition, identity |
 | Nutrition | 14,706 | 5,124 | 5: watching, fitness, productivity, identity |
 | Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
@@ -727,8 +727,8 @@ the tests. See also the [prerequisites](../api/README.md#local-verification) and
 | Suite | What it proves | Time |
 | --- | --- | --- |
 | Rust unit tests<br>`cargo test --locked --manifest-path api/Cargo.toml --workspace` | Calculations, parsing, limits, turns, that listed routes exist, and that app routes need a token. No database. | 2 min |
-| HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 3 min |
-| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 3 min |
+| HTTP tests<br>`bash api/parity/ci.sh --local` | The real program with PostgreSQL, Redis and made-up accounts: every area over HTTP, sign-in, repeated writes, and what each login may do | 7 min |
+| Queue rehearsal<br>`bash scripts/queue-maintenance.sh` | Migrations that fail or run twice, the SQL of the jobs, the sync of connected services against local stand-ins, and the queues | 7 min for each half |
 | Account tool<br>`cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | The `kamille` command with a real database | 5 s after the unit tests |
 | Repeated deploys<br>`bash scripts/migrate-deploy-test.sh` | That `kamille-migrate deploy` can run again on an existing database | 30 s |
 | Web unit tests<br>`(cd web && bun run --bun test:ci)` | Components, dates, forms, and rules about the source | 2 to 3 min |
@@ -748,6 +748,14 @@ website, with a stand-in for TMDB. It also compares parsers in Rust with those i
 in the tests named `matches_spa`. The second takes away one right, index or trigger at a time and expects
 `/readyz` to answer 503.
 
+Most of these tests wait: for a limit of five seconds in the database, or for a service that
+does not answer. So both scripts run some beside each other. Every ignored test in
+`tests/public_api.rs` gets a program, a copy of the databases and a number of Redis to itself,
+also a new one. Only the two that the checks of the script look at afterwards stay in the first
+database. A test can't rely on the rows of another one. `TESTS_AT_ONCE` says how many run at the
+same time. It is 4 unless you set it, and 1 is one after the other. A test that takes longer
+than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each one wrote.
+
 ### Run one alone
 
 - **A Rust unit test:** add a part of its name.
@@ -756,8 +764,8 @@ in the tests named `matches_spa`. The second takes away one right, index or trig
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today.
-  Both build on data that earlier steps left.
+- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today. Most
+  of them have a database to themselves, but the scripts can't pick one yet.
 
 A web test must not compare its own time with the clock: a busy machine is many times slower.
 To keep code from getting slow on long input, compare two sizes with
@@ -931,10 +939,10 @@ code behind them moves. A small server on this machine plays the service:
   [strava/tokens.rs](../api/server/src/jobs/strava/tokens.rs) does.
 - **Run it in the queue rehearsal.** Add it to
   [queue-maintenance.sh](../scripts/queue-maintenance.sh) below the name of the feature, with
-  `jobs_of` and `fixture-test.sh`. `jobs_of` makes a copy of the database and runs the test
-  twice, the second time with `DATABASE_PREPARED_STATEMENTS=off`. Look there that nothing stays
-  prepared. That finds a query that forgets the setting, also one in a helper of `platform`
-  such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
+  `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a
+  copy of the database, and one of them with `DATABASE_PREPARED_STATEMENTS=off`. Look there that
+  nothing stays prepared. That finds a query that forgets the setting, also one in a helper of
+  `platform` such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
 
 **Then break the old code on purpose**, once for each rule that you find while you read it, and
 run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a
@@ -1049,9 +1057,15 @@ Hardcover ends the whole connection when it gets a used refresh token again.
   nobody sends the old one again. It is found only under the person, the connection and the old
   token that the database has at that moment. So a new connection never gets a token of the old
   one. It is never in a log or an error, and it is gone when the save is over.
-- Another process does not see that memory, and a restart loses it. If one of them sends the old
-  token while the database still has it, Hardcover ends the connection, and the person has to
-  connect again. Only a change in SQL can prevent that.
+- If the person disconnects before the save is over, the database no longer takes the new token.
+  The disconnect knew only the old one, so the task asks Hardcover once to end the new one. It
+  does not if the person has connected again, or if the tries ended only with errors.
+- When the program stops, it waits for open renewals until 35 seconds after the signal. Then none
+  can begin any more.
+- Another process does not see that memory. A crash loses it, and so does a stop while the
+  database is away for longer. If the old token is sent while the database still has it, Hardcover
+  ends the connection, and the person has to connect again. Only a change in SQL can prevent that
+  for two processes.
 - Searches of several people can save at the same time, which a job never does. So no renewal
   begins while 500 are open. Then a search that needs one answers 429 and asks the person to try
   again in a minute. Nothing is lost, because the old token was not sent.

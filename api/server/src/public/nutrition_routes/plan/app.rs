@@ -72,6 +72,21 @@ fn app_program(v: &Value) -> Result<Value, Response> {
     }
     program(&f)
 }
+/// The change is saved, and `failure` is what came of reading it again. Sent again with
+/// its key, the change is not made twice.
+fn unseen(failure: Response) -> Response {
+    if contract::busy(&failure).is_some() {
+        return Contract::App.busy(Repeat::Safe);
+    }
+    tracing::warn!("a saved plan could not be read again");
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({"error":{"code":"internal_error",
+            "message":"Your change is saved, but your plan cannot be shown right now."}})),
+    )
+        .into_response()
+}
+
 pub(in crate::public) async fn change<const K: bool, const B: bool>(
     reader: &PgPool,
     pool: &PgPool,
@@ -83,15 +98,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
     let query = url::form_urlencoded::parse(input.query.as_bytes())
         .into_owned()
         .collect::<Vec<_>>();
-    let (date, _) = crate::mobile_day(reader, user, param(&query, "timeZone"))
-        .await
-        .map_err(|r| {
-            if r.status() == StatusCode::NO_CONTENT {
-                reject()
-            } else {
-                r
-            }
-        })?;
+    let (date, _) = crate::mobile_day(reader, user, param(&query, "timeZone")).await?;
     let f = &input.fields;
     let mut tx = pool.begin().await.map_err(error)?;
     let replay;
@@ -144,7 +151,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         Json(
             crate::recipe_reads::direct::app_decision(reader, user, id, false)
                 .await
-                .map_err(IntoResponse::into_response)?,
+                .map_err(|e| unseen(e.into_response()))?,
         )
         .into_response()
     } else {
@@ -222,14 +229,20 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
                 })?;
         }
         tx.commit().await.map_err(error)?;
-        crate::expenditure::plan_reads::read(reader, user, date, None, Some(pool)).await?
+        // Another change can come in between, so look once more, as the website does.
+        let mut shown = StatusCode::NO_CONTENT.into_response();
+        for _ in 0..2 {
+            shown = crate::expenditure::plan_reads::read(reader, user, date, None, Some(pool))
+                .await
+                .unwrap_or_else(|failure| failure);
+            if shown.status() != StatusCode::NO_CONTENT {
+                break;
+            }
+        }
+        shown
     };
     if reply.status() != StatusCode::OK {
-        return Err(if contract::busy(&reply).is_some() {
-            reply
-        } else {
-            failed()
-        });
+        return Err(unseen(reply));
     }
     if replay {
         reply.headers_mut().insert(
@@ -238,4 +251,26 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         );
     }
     Ok(reply)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{body::to_bytes, http::header::RETRY_AFTER};
+
+    /// The database is busy when a saved change is read again, or something else fails then.
+    #[tokio::test]
+    async fn a_saved_change_that_cannot_be_shown_says_so() {
+        // The request has a key, so it can be sent again.
+        let busy = unseen(Contract::App.busy(Repeat::CheckFirst));
+        assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(busy.headers().contains_key(RETRY_AFTER));
+        // Two other changes came in between.
+        let other = unseen(StatusCode::NO_CONTENT.into_response());
+        assert_eq!(other.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        let said = to_bytes(other.into_body(), 1000).await.unwrap();
+        let said: Value = serde_json::from_slice(&said).unwrap();
+        let message = said["error"]["message"].as_str().unwrap();
+        assert!(message.starts_with("Your change is saved"), "{message}");
+    }
 }

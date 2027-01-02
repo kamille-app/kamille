@@ -68,3 +68,7 @@ SELECT ('b1670000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid,owner,t
 INSERT INTO public.fitness_progress_measurements(entry_id,name,kind,value,unit,created_at)
 SELECT ('b1670000-0000-4000-8000-0000000000'||lpad(n::text,2,'0'))::uuid,name,kind,value,CASE kind WHEN 'weight' THEN 'kg' ELSE 'cm' END,now() FROM weighed;
 DROP TABLE clock,weighed;
+-- With one more weight, the check-in of this account cannot be saved, so its plan cannot be
+-- shown either. The jobs run this file more than once.
+ALTER TABLE public.nutrition_check_ins DROP CONSTRAINT IF EXISTS plan_answers,
+ ADD CONSTRAINT plan_answers CHECK (user_id<>'plan-holding' OR adherence_weigh_in_days<3);

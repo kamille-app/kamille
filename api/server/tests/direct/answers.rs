@@ -53,8 +53,12 @@ mod health;
 // nutrition
 #[path = "nutrition_answers.rs"]
 mod nutrition;
+#[path = "nutrition_gaps_answers.rs"]
+mod nutrition_gaps;
 #[path = "nutrition_plan_answers.rs"]
 mod nutrition_plan;
+#[path = "nutrition_tools_answers.rs"]
+mod nutrition_tools;
 #[path = "recipes_answers.rs"]
 mod recipes;
 

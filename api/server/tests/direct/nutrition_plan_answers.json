@@ -58,31 +58,31 @@
   {
     "body": {
       "checkIn": {
-        "adherenceLoggedDays": 0,
-        "adherenceWeighInDays": 2,
         "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 1900.0,
+          "carbsGrams": 209.0,
+          "fatGrams": 66.5,
+          "fiberGrams": 26.6,
+          "proteinGrams": 114.0
+        },
+        "date": "<today +0>",
         "decidedAt": null,
+        "expenditureKcal": 2392.0,
         "id": "<id 1>",
-        "newExpenditureKcal": 2392,
-        "previousExpenditureKcal": 2392,
-        "previousTargets": {
-          "caloriesKcal": 1900,
-          "carbsG": 209.0,
-          "fatG": 66.5,
-          "fiberG": 26.6,
-          "proteinG": 114.0
-        },
+        "keepRecommended": true,
+        "loggedDays": 0,
+        "previousExpenditureKcal": 2392.0,
         "proposedTargets": {
-          "caloriesKcal": 1900,
-          "carbsG": 209.0,
-          "fatG": 66.5,
-          "fiberG": 26.6,
-          "proteinG": 114.0
+          "caloriesKcal": 1900.0,
+          "carbsGrams": 209.0,
+          "fatGrams": 66.5,
+          "fiberGrams": 26.6,
+          "proteinGrams": 114.0
         },
-        "recommendHold": true,
-        "scheduledFor": "<today +0>",
         "status": "pending",
-        "trendWeightKg": 66.55
+        "trendWeightKg": 66.55,
+        "weighInDays": 2
       },
       "goal": {
         "ratePercentPerWeek": 0.5,
@@ -136,16 +136,82 @@
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": {
+        "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
+        "decidedAt": null,
+        "expenditureKcal": 2306.0,
+        "id": "<id 2>",
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2386.0,
+        "proposedTargets": {
+          "caloriesKcal": 1856.0,
+          "carbsGrams": 161.0,
+          "fatGrams": 62.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
+        },
+        "status": "pending",
+        "trendWeightKg": 81.9,
+        "weighInDays": 4
+      },
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today -20>",
+        "targetWeightKg": 76.0,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": "<today +105>",
+        "noEstimate": null,
+        "startWeightKg": 83.0,
+        "startedOn": "<today -20>",
+        "trendWeightKg": 81.9
+      },
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -95>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 183.0,
+        "minimumDayKcal": 600,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "startedOn": "<today -20>",
+        "targets": {
+          "caloriesKcal": 2100,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        }
+      },
+      "suggested": {
+        "heightCm": 183.0,
+        "weightKg": 81.2
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-coached GET /api/v1/nutrition/plan",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
@@ -399,6 +465,121 @@
   {
     "body": {
       "checkIn": {
+        "adherenceLoggedDays": 0,
+        "adherenceWeighInDays": 2,
+        "appliedTargets": null,
+        "decidedAt": null,
+        "id": "<id 1>",
+        "newExpenditureKcal": 2392,
+        "previousExpenditureKcal": 2392,
+        "previousTargets": {
+          "caloriesKcal": 1900,
+          "carbsG": 209.0,
+          "fatG": 66.5,
+          "fiberG": 26.6,
+          "proteinG": 114.0
+        },
+        "proposedTargets": {
+          "caloriesKcal": 1900,
+          "carbsG": 209.0,
+          "fatG": 66.5,
+          "fiberG": 26.6,
+          "proteinG": 114.0
+        },
+        "recommendHold": true,
+        "scheduledFor": "<today +0>",
+        "status": "pending",
+        "trendWeightKg": 66.55
+      },
+      "expenditure": {
+        "caloriesKcal": 2392.0,
+        "confidence": "calibrating",
+        "loggedDaysLast7": 0,
+        "points": [
+          "{date:<today -9>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -8>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -7>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -6>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -5>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -4>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -3>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -2>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.0}",
+          "{date:<today -1>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.55}",
+          "{date:<today +0>,expenditureKcal:2392.0,included:false,intakeKcal:null,trendKg:66.55}"
+        ],
+        "staticPriorKcal": 2392.0,
+        "weighInsLast14": 2
+      },
+      "goal": {
+        "goalType": "lose",
+        "id": "<id 3>",
+        "ratePctPerWeek": 0.5,
+        "startedOn": "<today -10>",
+        "targetWeightKg": 64.0
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "moving_away",
+        "ratePctPerWeek": 0.5,
+        "startWeightKg": 66.0,
+        "startedOn": "<today -10>",
+        "trendOn": "<today -1>",
+        "trendWeightKg": 66.55,
+        "weeklyChangeKg": -0.33275
+      },
+      "history": [],
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "active",
+        "birthYear": "<this year -35>",
+        "checkinDayOfWeek": "<weekday of today +0>",
+        "heightCm": 170.0,
+        "initialExpenditureKcal": null,
+        "minValidDayKcal": 500,
+        "sex": "female",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "<today -10>",
+        "goalId": "<id 3>",
+        "id": "<id 4>",
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "targets": {
+          "caloriesKcal": 1900,
+          "carbsG": 209.0,
+          "fatG": 66.5,
+          "fiberG": 26.6,
+          "proteinG": 114.0
+        }
+      },
+      "referenceWeightKg": 66.55,
+      "weightUnit": "kg",
+      "weights": [
+        {
+          "date": "<today -9>",
+          "trendKg": 66.0,
+          "weightKg": 66.0
+        },
+        {
+          "date": "<today -1>",
+          "trendKg": 66.55,
+          "weightKg": 67.0
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding GET /api/nutrition/strategy?today={today}",
+    "status": 200
+  },
+  {
+    "body": {
+      "checkIn": {
         "adherenceLoggedDays": 6,
         "adherenceWeighInDays": 4,
         "appliedTargets": null,
@@ -461,7 +642,7 @@
       },
       "goal": {
         "goalType": "lose",
-        "id": "<id 3>",
+        "id": "<id 5>",
         "ratePctPerWeek": 0.5,
         "startedOn": "<today -20>",
         "targetWeightKg": 76.0
@@ -526,7 +707,7 @@
       },
       "program": {
         "effectiveFrom": "<today -20>",
-        "goalId": "<id 3>",
+        "goalId": "<id 5>",
         "id": "d1670000-0000-4000-8000-000000000001",
         "macroSplit": "balanced",
         "mode": "coached",
@@ -577,29 +758,234 @@
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": {
+        "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
+        "decidedAt": null,
+        "expenditureKcal": 2306.0,
+        "id": "<id 2>",
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2386.0,
+        "proposedTargets": {
+          "caloriesKcal": 1856.0,
+          "carbsGrams": 161.0,
+          "fatGrams": 62.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
+        },
+        "status": "pending",
+        "trendWeightKg": 81.9,
+        "weighInDays": 4
+      },
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today -20>",
+        "targetWeightKg": 76.0,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": "<today +105>",
+        "noEstimate": null,
+        "startWeightKg": 83.0,
+        "startedOn": "<today -20>",
+        "trendWeightKg": 81.9
+      },
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -95>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 183.0,
+        "minimumDayKcal": 600,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "startedOn": "<today -20>",
+        "targets": {
+          "caloriesKcal": 2100,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        }
+      },
+      "suggested": {
+        "heightCm": 183.0,
+        "weightKg": 81.2
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-coached GET /api/v1/nutrition/plan",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": {
+        "appliedTargets": null,
+        "currentTargets": {
+          "caloriesKcal": 2100.0,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        },
+        "date": "<today +0>",
+        "decidedAt": null,
+        "expenditureKcal": 2327.0,
+        "id": "<id 2>",
+        "keepRecommended": false,
+        "loggedDays": 6,
+        "previousExpenditureKcal": 2386.0,
+        "proposedTargets": {
+          "caloriesKcal": 1877.0,
+          "carbsGrams": 164.0,
+          "fatGrams": 63.0,
+          "fiberGrams": 26.0,
+          "proteinGrams": 164.0
+        },
+        "status": "pending",
+        "trendWeightKg": 81.81,
+        "weighInDays": 5
+      },
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today -20>",
+        "targetWeightKg": 76.0,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": "<today +103>",
+        "noEstimate": null,
+        "startWeightKg": 83.0,
+        "startedOn": "<today -20>",
+        "trendWeightKg": 81.81
+      },
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -95>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 183.0,
+        "minimumDayKcal": 600,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "startedOn": "<today -20>",
+        "targets": {
+          "caloriesKcal": 2100,
+          "carbsGrams": 231.0,
+          "fatGrams": 73.5,
+          "fiberGrams": 29.4,
+          "proteinGrams": 126.0
+        }
+      },
+      "suggested": {
+        "heightCm": 183.0,
+        "weightKg": 80.9
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-coached PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":80.9} (key 9)",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":66.6} (key 1)",
     "status": 500
+  },
+  {
+    "body": {
+      "error": {
+        "code": "internal_error",
+        "message": "Your change is saved, but your plan cannot be shown right now."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":66.6} (key 1)",
+    "status": 500
+  },
+  {
+    "body": {
+      "goal": {
+        "goalType": "lose",
+        "id": "<id 3>",
+        "ratePctPerWeek": 0.5,
+        "startedOn": "<today -10>",
+        "targetWeightKg": 64.0
+      },
+      "prefill": {
+        "heightCm": 170.0,
+        "weightKg": 66.6,
+        "weightUnit": "kg"
+      },
+      "profile": {
+        "activityLevel": "active",
+        "birthYear": "<this year -35>",
+        "checkinDayOfWeek": "<weekday of today +0>",
+        "heightCm": 170.0,
+        "initialExpenditureKcal": null,
+        "minValidDayKcal": 500,
+        "sex": "female",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "<today -10>",
+        "goalId": "<id 3>",
+        "id": "<id 4>",
+        "macroSplit": "balanced",
+        "mode": "coached",
+        "proteinLevel": "high",
+        "targets": {
+          "caloriesKcal": 1900,
+          "carbsG": 209.0,
+          "fatG": 66.5,
+          "fiberG": 26.6,
+          "proteinG": 114.0
+        }
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "plan-holding GET /api/nutrition/profile",
+    "status": 200
   },
   {
     "body": {
@@ -611,7 +997,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-manual POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-manual POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 404
   },
   {
@@ -624,7 +1010,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-none POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-none POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 404
   },
   {
@@ -643,7 +1029,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"maybe\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"maybe\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 1)",
     "status": 422
   },
   {
@@ -662,21 +1048,21 @@
             },
             "date": "<today +0>",
             "decidedAt": null,
-            "expenditureKcal": 2306.0,
+            "expenditureKcal": 2327.0,
             "id": "<id 2>",
             "keepRecommended": false,
             "loggedDays": 6,
             "previousExpenditureKcal": 2386.0,
             "proposedTargets": {
-              "caloriesKcal": 1856.0,
-              "carbsGrams": 161.0,
-              "fatGrams": 62.0,
+              "caloriesKcal": 1877.0,
+              "carbsGrams": 164.0,
+              "fatGrams": 63.0,
               "fiberGrams": 26.0,
               "proteinGrams": 164.0
             },
             "status": "pending",
-            "trendWeightKg": 81.9,
-            "weighInDays": 4
+            "trendWeightKg": 81.81,
+            "weighInDays": 5
           }
         },
         "message": "This check-in changed since you saw it. Look at it again."
@@ -685,7 +1071,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1857,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 2)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1878,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 2)",
     "status": 409
   },
   {
@@ -704,21 +1090,21 @@
             },
             "date": "<today +0>",
             "decidedAt": null,
-            "expenditureKcal": 2306.0,
+            "expenditureKcal": 2327.0,
             "id": "<id 2>",
             "keepRecommended": false,
             "loggedDays": 6,
             "previousExpenditureKcal": 2386.0,
             "proposedTargets": {
-              "caloriesKcal": 1856.0,
-              "carbsGrams": 161.0,
-              "fatGrams": 62.0,
+              "caloriesKcal": 1877.0,
+              "carbsGrams": 164.0,
+              "fatGrams": 63.0,
               "fiberGrams": 26.0,
               "proteinGrams": 164.0
             },
             "status": "pending",
-            "trendWeightKg": 81.9,
-            "weighInDays": 4
+            "trendWeightKg": 81.81,
+            "weighInDays": 5
           }
         },
         "message": "This check-in changed since you saw it. Look at it again."
@@ -727,15 +1113,15 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today-1}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 3)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today-1}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 3)",
     "status": 409
   },
   {
     "body": {
       "appliedTargets": {
-        "caloriesKcal": 1856.0,
-        "carbsGrams": 161.0,
-        "fatGrams": 62.0,
+        "caloriesKcal": 1877.0,
+        "carbsGrams": 164.0,
+        "fatGrams": 63.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -748,34 +1134,34 @@
       },
       "date": "<today +0>",
       "decidedAt": "<now>",
-      "expenditureKcal": 2306.0,
+      "expenditureKcal": 2327.0,
       "id": "<id 2>",
       "keepRecommended": false,
       "loggedDays": 6,
       "previousExpenditureKcal": 2386.0,
       "proposedTargets": {
-        "caloriesKcal": 1856.0,
-        "carbsGrams": 161.0,
-        "fatGrams": 62.0,
+        "caloriesKcal": 1877.0,
+        "carbsGrams": 164.0,
+        "fatGrams": 63.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
       "status": "accepted",
-      "trendWeightKg": 81.9,
-      "weighInDays": 4
+      "trendWeightKg": 81.81,
+      "weighInDays": 5
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 200
   },
   {
     "body": {
       "appliedTargets": {
-        "caloriesKcal": 1856.0,
-        "carbsGrams": 161.0,
-        "fatGrams": 62.0,
+        "caloriesKcal": 1877.0,
+        "carbsGrams": 164.0,
+        "fatGrams": 63.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
@@ -788,27 +1174,27 @@
       },
       "date": "<today +0>",
       "decidedAt": "<now>",
-      "expenditureKcal": 2306.0,
+      "expenditureKcal": 2327.0,
       "id": "<id 2>",
       "keepRecommended": false,
       "loggedDays": 6,
       "previousExpenditureKcal": 2386.0,
       "proposedTargets": {
-        "caloriesKcal": 1856.0,
-        "carbsGrams": 161.0,
-        "fatGrams": 62.0,
+        "caloriesKcal": 1877.0,
+        "carbsGrams": 164.0,
+        "fatGrams": 63.0,
         "fiberGrams": 26.0,
         "proteinGrams": 164.0
       },
       "status": "accepted",
-      "trendWeightKg": 81.9,
-      "weighInDays": 4
+      "trendWeightKg": 81.81,
+      "weighInDays": 5
     },
     "headers": {
       "content-type": "application/json",
       "idempotency-replayed": "true"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 200
   },
   {
@@ -821,7 +1207,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1857,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1878,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 4)",
     "status": 409
   },
   {
@@ -834,7 +1220,7 @@
     "headers": {
       "content-type": "application/json"
     },
-    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1856,\"carbsGrams\":161.0,\"fatGrams\":62.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 5)",
+    "request": "plan-coached POST /api/v1/nutrition/check-ins/due/decision {\"date\":\"{today}\",\"decision\":\"accepted\",\"proposedTargets\":{\"caloriesKcal\":1877,\"carbsGrams\":164.0,\"fatGrams\":63.0,\"fiberGrams\":26.0,\"proteinGrams\":164.0}} (key 5)",
     "status": 404
   },
   {
@@ -872,9 +1258,9 @@
         "proteinLevel": "high",
         "startedOn": "<today +0>",
         "targets": {
-          "caloriesKcal": 1856,
-          "carbsGrams": 161.0,
-          "fatGrams": 62.0,
+          "caloriesKcal": 1877,
+          "carbsGrams": 164.0,
+          "fatGrams": 63.0,
           "fiberGrams": 26.0,
           "proteinGrams": 164.0
         }
@@ -914,9 +1300,9 @@
       "items": [
         {
           "appliedTargets": {
-            "caloriesKcal": 1856.0,
-            "carbsGrams": 161.0,
-            "fatGrams": 62.0,
+            "caloriesKcal": 1877.0,
+            "carbsGrams": 164.0,
+            "fatGrams": 63.0,
             "fiberGrams": 26.0,
             "proteinGrams": 164.0
           },
@@ -929,21 +1315,21 @@
           },
           "date": "<today +0>",
           "decidedAt": "<now>",
-          "expenditureKcal": 2306.0,
+          "expenditureKcal": 2327.0,
           "id": "<id 2>",
           "keepRecommended": false,
           "loggedDays": 6,
           "previousExpenditureKcal": 2386.0,
           "proposedTargets": {
-            "caloriesKcal": 1856.0,
-            "carbsGrams": 161.0,
-            "fatGrams": 62.0,
+            "caloriesKcal": 1877.0,
+            "carbsGrams": 164.0,
+            "fatGrams": 63.0,
             "fiberGrams": 26.0,
             "proteinGrams": 164.0
           },
           "status": "accepted",
-          "trendWeightKg": 81.9,
-          "weighInDays": 4
+          "trendWeightKg": 81.81,
+          "weighInDays": 5
         },
         {
           "appliedTargets": {
@@ -2210,16 +2596,23 @@
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": null,
+      "goalProgress": null,
+      "nextCheckInOn": null,
+      "pastGoals": [],
+      "profile": null,
+      "program": null,
+      "suggested": {
+        "heightCm": 180.0,
+        "weightKg": null
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-heights GET /api/v1/nutrition/plan",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
@@ -2234,7 +2627,7 @@
       },
       "goal": {
         "goalType": "maintain",
-        "id": "<id 4>",
+        "id": "<id 6>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -2265,8 +2658,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 4>",
-        "id": "<id 5>",
+        "goalId": "<id 6>",
+        "id": "<id 7>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
@@ -2601,7 +2994,7 @@
     "body": {
       "goal": {
         "goalType": "maintain",
-        "id": "<id 4>",
+        "id": "<id 6>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -2624,8 +3017,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 4>",
-        "id": "<id 5>",
+        "goalId": "<id 6>",
+        "id": "<id 7>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",
@@ -2646,39 +3039,176 @@
   },
   {
     "body": {
-      "error": "Your plan could not be refreshed. Check your nutrition settings and try again."
+      "checkIn": null,
+      "expenditure": {
+        "caloriesKcal": 1889.0,
+        "confidence": "calibrating",
+        "loggedDaysLast7": 0,
+        "points": [],
+        "staticPriorKcal": 1889.0,
+        "weighInsLast14": 0
+      },
+      "goal": {
+        "goalType": "lose",
+        "id": "<id 8>",
+        "ratePctPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "ratePctPerWeek": 0.5,
+        "startWeightKg": null,
+        "startedOn": "<today +0>",
+        "trendOn": null,
+        "trendWeightKg": null,
+        "weeklyChangeKg": null
+      },
+      "history": [],
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkinDayOfWeek": "<weekday of today +0>",
+        "heightCm": 179.0,
+        "initialExpenditureKcal": null,
+        "minValidDayKcal": 500,
+        "sex": "male",
+        "timelineEndHour": 22,
+        "timelineStartHour": 6
+      },
+      "program": {
+        "effectiveFrom": "<today +0>",
+        "goalId": "<id 8>",
+        "id": "<id 9>",
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsG": 236.5,
+          "fatG": 75.25,
+          "fiberG": 30.1,
+          "proteinG": 129.0
+        }
+      },
+      "referenceWeightKg": 70.0,
+      "weightUnit": "kg",
+      "weights": []
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-zero GET /api/nutrition/strategy?today={today}",
-    "status": 409
+    "status": 200
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "startWeightKg": null,
+        "startedOn": "<today +0>",
+        "trendWeightKg": null
+      },
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 179.0,
+        "minimumDayKcal": 500,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "startedOn": "<today +0>",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsGrams": 236.5,
+          "fatGrams": 75.25,
+          "fiberGrams": 30.1,
+          "proteinGrams": 129.0
+        }
+      },
+      "suggested": {
+        "heightCm": 179.0,
+        "weightKg": null
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-zero GET /api/v1/nutrition/plan",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
-      "error": {
-        "code": "internal_error",
-        "message": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "startWeightKg": null,
+        "startedOn": "<today +0>",
+        "trendWeightKg": null
+      },
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 179.0,
+        "minimumDayKcal": 500,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "startedOn": "<today +0>",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsGrams": 236.5,
+          "fatGrams": 75.25,
+          "fiberGrams": 30.1,
+          "proteinGrams": 129.0
+        }
+      },
+      "suggested": {
+        "heightCm": 179.0,
+        "weightKg": null
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-zero GET /api/v1/nutrition/plan?timeZone={here}",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
@@ -2698,33 +3228,163 @@
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "startWeightKg": 70.5,
+        "startedOn": "<today +0>",
+        "trendWeightKg": 70.5
+      },
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 179.0,
+        "minimumDayKcal": 500,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "startedOn": "<today +0>",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsGrams": 236.5,
+          "fatGrams": 75.25,
+          "fiberGrams": 30.1,
+          "proteinGrams": 129.0
+        }
+      },
+      "suggested": {
+        "heightCm": 179.0,
+        "weightKg": 70.5
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-zero PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":70.5} (key 1)",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "startWeightKg": 70.5,
+        "startedOn": "<today +0>",
+        "trendWeightKg": 70.5
+      },
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 179.0,
+        "minimumDayKcal": 500,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "startedOn": "<today +0>",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsGrams": 236.5,
+          "fatGrams": 75.25,
+          "fiberGrams": 30.1,
+          "proteinGrams": 129.0
+        }
+      },
+      "suggested": {
+        "heightCm": 179.0,
+        "weightKg": 70.5
+      }
     },
     "headers": {
-      "content-type": "application/json"
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
     },
     "request": "plan-zero PATCH /api/v1/nutrition/plan?timeZone={here} {\"currentWeightKg\":70.5} (key 1)",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
-      "error": "Something went wrong. Try again."
+      "checkIn": null,
+      "goal": {
+        "ratePercentPerWeek": 0.5,
+        "startedOn": "<today +0>",
+        "targetWeightKg": null,
+        "type": "lose"
+      },
+      "goalProgress": {
+        "estimatedOn": null,
+        "noEstimate": "no_goal_weight",
+        "startWeightKg": 70.5,
+        "startedOn": "<today +0>",
+        "trendWeightKg": 70.5
+      },
+      "nextCheckInOn": "<today +7>",
+      "pastGoals": [],
+      "profile": {
+        "activityLevel": "light",
+        "birthYear": "<this year -93>",
+        "checkInWeekday": "<weekday of today +0>",
+        "dayEndHour": 22,
+        "dayStartHour": 6,
+        "heightCm": 179.0,
+        "minimumDayKcal": 500,
+        "sex": "male",
+        "startingExpenditureKcal": null
+      },
+      "program": {
+        "macroSplit": "balanced",
+        "mode": "manual",
+        "proteinLevel": "high",
+        "startedOn": "<today +0>",
+        "targets": {
+          "caloriesKcal": 2150,
+          "carbsGrams": 236.5,
+          "fatGrams": 75.25,
+          "fiberGrams": 30.1,
+          "proteinGrams": 129.0
+        }
+      },
+      "suggested": {
+        "heightCm": 179.0,
+        "weightKg": 70.5
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "plan-zero PATCH /api/v1/nutrition/plan {\"currentWeightKg\":70.5} (key 2)",
-    "status": 500
+    "status": 200
   },
   {
     "body": {
@@ -2757,7 +3417,7 @@
     "body": {
       "goal": {
         "goalType": "lose",
-        "id": "<id 6>",
+        "id": "<id 8>",
         "ratePctPerWeek": 0.5,
         "startedOn": "<today +0>",
         "targetWeightKg": 0.0
@@ -2780,8 +3440,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 6>",
-        "id": "<id 7>",
+        "goalId": "<id 8>",
+        "id": "<id 9>",
         "macroSplit": "balanced",
         "mode": "manual",
         "proteinLevel": "high",
@@ -2804,7 +3464,7 @@
     "body": {
       "goal": {
         "goalType": "maintain",
-        "id": "<id 8>",
+        "id": "<id 10>",
         "ratePctPerWeek": 0.0,
         "startedOn": "<today +0>",
         "targetWeightKg": null
@@ -2827,8 +3487,8 @@
       },
       "program": {
         "effectiveFrom": "<today +0>",
-        "goalId": "<id 8>",
-        "id": "<id 9>",
+        "goalId": "<id 10>",
+        "id": "<id 11>",
         "macroSplit": "balanced",
         "mode": "coached",
         "proteinLevel": "high",

@@ -1,9 +1,16 @@
+//! What the phone sends from Apple Health.
+//!
 //! Validate samples independently. Only fixed messages and UUIDs may be
 //! echoed to a client. Never put the submitted values into a log or queue.
-use super::*;
-use crate::public::input::invalid;
-use serde_json::Map;
+use chrono::{DateTime, SecondsFormat, Utc};
+use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
+use uuid::Uuid;
+
+/// A time as JavaScript writes it.
+pub(crate) fn iso(time: DateTime<Utc>) -> String {
+    time.to_rfc3339_opts(SecondsFormat::Millis, true)
+}
 
 type Fields = Map<String, Value>;
 type Problem = (&'static str, &'static str);
@@ -438,13 +445,13 @@ fn issue(i: usize, id: &Value, (path, message): Problem) -> Value {
     };
     json!({"index":i,"uuid":uuid(id).map(|_|id),"path":path,"message":message})
 }
-struct Batch {
-    connection: Uuid,
-    data: Value,
-    rejected: Vec<Value>,
-    trimmed: Vec<Value>,
+pub(crate) struct Batch {
+    pub connection: Uuid,
+    pub data: Value,
+    pub rejected: Vec<Value>,
+    pub trimmed: Vec<Value>,
 }
-fn prepare(fields: &Fields) -> Result<Batch, Problem> {
+pub(crate) fn prepare(fields: &Fields) -> Result<Batch, Problem> {
     let connection = fields
         .get("connectionId")
         .and_then(uuid)
@@ -514,38 +521,6 @@ fn prepare(fields: &Fields) -> Result<Batch, Problem> {
     })
 }
 
-pub(super) async fn batch(
-    Extension(user): Extension<User>,
-    Extension(Writer(writer)): Extension<Writer>,
-    input: AppInput<false, true>,
-) -> Response {
-    let Some(writer) = writer else {
-        return unavailable();
-    };
-    let batch = match prepare(&input.fields) {
-        Ok(b) => b,
-        Err((field, message)) => return invalid(true, field, message),
-    };
-    let result =
-        sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_health_batch($1,$2,$3,$4)")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .bind(batch.connection)
-            .bind(batch.data)
-            .persistent(*PREPARE)
-            .fetch_one(&writer)
-            .await;
-    let Ok(mut counts) = result else {
-        return ApiError::Mobile.into_response();
-    };
-    if counts.get("code").is_some() {
-        return (StatusCode::CONFLICT, axum::Json(json!({"error":counts}))).into_response();
-    }
-    counts["rejected"] = batch.rejected.into();
-    counts["trimmed"] = batch.trimmed.into();
-    axum::Json(counts).into_response()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -553,7 +528,7 @@ mod tests {
     fn documentation_batch_retains_all_four_kinds_and_exact_stream_identity() {
         let doc = std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/api-v1/apple-health.md"
+            "/../../../docs/api-v1/apple-health.md"
         ))
         .unwrap();
         let example = |key: &str| -> Value {

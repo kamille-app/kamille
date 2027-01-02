@@ -13,7 +13,7 @@ pub(super) fn handles(name: &str) -> bool {
 fn invalid() -> Value {
     refused("Check the recipe fields, ingredient IDs and step numbers.")
 }
-fn missing() -> Value {
+pub(super) fn missing() -> Value {
     refused("Recipe not found.")
 }
 fn stale() -> Value {

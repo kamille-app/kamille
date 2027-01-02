@@ -77,6 +77,9 @@ async fn image(
     link.await?.redirect()
 }
 
+/// Why a recipe cannot be logged, and why it cannot be saved, for every client.
+pub(in crate::public) const AMOUNT: &str = "Check the amount and the recipe's weight.";
+pub(in crate::public) const ITSELF: &str = "A recipe can't be its own ingredient.";
 const MISSING: &str = "Recipe not found";
 
 fn text(v: &Value, max: usize) -> Option<&str> {
@@ -184,15 +187,10 @@ async fn write(
     )
     .await;
     if response.status() == StatusCode::NO_CONTENT {
-        return Err(ApiError::Web(
-            StatusCode::BAD_REQUEST,
-            if log {
-                "Check the amount and the recipe's weight."
-            } else {
-                "A recipe can't be its own ingredient."
-            },
-        )
-        .into_response());
+        return Err(
+            ApiError::Web(StatusCode::BAD_REQUEST, if log { AMOUNT } else { ITSELF })
+                .into_response(),
+        );
     }
     let reply = result(response, MISSING).await?;
     let id = reply["id"]

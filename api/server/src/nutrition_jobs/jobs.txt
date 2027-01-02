@@ -1,0 +1,408 @@
+# what was eaten gets its names, and a food with a barcode its picture
+the job returns {"changed":5,"copy":"stored","keyed":7,"lookup":"found"}
+  GET /world.openfoodfacts.org/api/v2/product/17000004.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/juice.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.medium.webp image/webp (256, 128)
+  nutrition_log_entries {"food_key":"quillon juice","food_name":"2x Quillon juice, 330 ml","user_id":"eats"}
+  nutrition_log_entries {"food_key":"quillon juice","food_name":"Quillon juice (0.5 l)","user_id":"eats"}
+  nutrition_log_entries {"food_key":"quillon soup","food_name":"Quillon soup","user_id":"eats"}
+  nutrition_log_entries {"food_key":"lunch at the market","food_name":"Lunch at the market","user_id":"eats"}
+  nutrition_log_entries {"food_key":"removed snack","food_name":"Removed snack","user_id":"eats"}
+  nutrition_log_entries {"food_key":"g","food_name":"120 g","user_id":"eats"}
+  nutrition_log_entries {"food_key":"dish of a friend","food_name":"Dish of a friend","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"dish of a friend","lookup_attempts":0,"lookup_status":"skipped","search_name":"Dish of a friend","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"g","lookup_attempts":0,"lookup_status":"skipped","search_name":"g","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"lunch at the market","lookup_attempts":0,"lookup_status":"pending","search_name":"Lunch at the market","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"barcode":"17000004","choice":"auto","created_at":"<+0 min>","food_key":"quillon juice","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon juice","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon soup","lookup_attempts":0,"lookup_status":"skipped","search_name":"Quillon soup","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000004","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/juice.png","product_name":"Juice","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_read":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000004.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000004.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000004.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000004.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000004.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"none"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Lunch+at+the+market&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_log_entries: 7 as before
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"lunch at the market","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"none","next_lookup_at":"<+86400 min>","search_name":"Lunch at the market","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures: 4 as before
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"api","next_read":"<+0 min>","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate: 1 as before
+  storage_files: 1 as before
+  storage_file_variants: 2 as before
+# a search, of which the nearest product counts
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"idle"}
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"api","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","strikes":0}
+  storage_files: 1 as before
+  storage_file_variants: 2 as before
+# products that do not count, and one with little to say, before a newer picture
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/only-small.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lime","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 3>","search_name":"Quillon lime","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000005","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/only-small.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  nutrition_food_pictures {"attempts":0,"code":"17000006","created_at":"<+0 min>","id":"<id 3>","image_url":"https://images.openfoodfacts.org/newer.png","product_name":"Lime","source":"open_food_facts","status":"pending","updated_at":"<+60 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000005.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000005.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.medium.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000005.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.small.webp","id":"<id 5>","key":"catalog/food-pictures/<month>/<id 1>-17000005.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000005.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/newer.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures: 2 as before
+  nutrition_food_pictures {"attempts":0,"code":"17000006","created_at":"<+0 min>","file_id":"<id 6>","height":400,"id":"<id 3>","image_url":"https://images.openfoodfacts.org/newer.png","product_name":"Lime","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"api","strikes":0}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000006.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp","id":"<id 6>","is_public":true,"key":"catalog/food-pictures/<month>/<id 6>-17000006.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_files: 1 as before
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 6>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.medium.webp","id":"<id 7>","key":"catalog/food-pictures/<month>/<id 6>-17000006.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 6>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.small.webp","id":"<id 8>","key":"catalog/food-pictures/<month>/<id 6>-17000006.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 6>-17000006.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+  storage_file_variants: 2 as before
+# a food and a picture that often failed
+the job returns {"changed":0,"copy":"retry","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/older.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":13,"lookup_status":"failed","next_lookup_at":"<+20 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lime","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 1>","search_name":"Quillon lime","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":8,"code":"17000006","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/older.png","last_error":"Picture copy unavailable","next_attempt_at":"<+256 min>","product_name":"Lime","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+2 min>","strikes":1}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+1 min>","strikes":1}
+# no product is near
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"none"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"none","next_lookup_at":"<+86400 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"waiting"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"none","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate: 1 as before
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# an unknown barcode
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"none"}
+  GET /world.openfoodfacts.org/api/v2/product/17000001.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"barcode":"17000001","choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"none","next_lookup_at":"<+86400 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_read":"<+0 min>","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"none"}
+  GET /world.openfoodfacts.org/api/v2/product/17000001.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures: 1 as before
+  kamille_food_picture_gate: 1 as before
+# too many requests, and then again
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"pending","next_lookup_at":"<+15 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+15 min>","strikes":1}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"waiting"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"pending","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate: 1 as before
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"pending","next_lookup_at":"<+10 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+10 min>","strikes":2}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# a product database in trouble: busy, broken, and no answer that makes sense
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":1,"lookup_status":"failed","next_lookup_at":"<+2 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":1,"host":"api","next_search":"<+0 min>","paused":"<+1 min>","strikes":0}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":2,"lookup_status":"failed","next_lookup_at":"<+2 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":1,"host":"api","next_search":"<+0 min>","paused":"<+2 min>","strikes":1}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":3,"lookup_status":"failed","next_lookup_at":"<+4 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":1,"host":"api","next_search":"<+0 min>","paused":"<+4 min>","strikes":2}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":4,"lookup_status":"failed","next_lookup_at":"<+8 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":1,"host":"api","next_search":"<+0 min>","paused":"<+8 min>","strikes":3}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# a product database that does not answer in time
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"outage"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":1,"lookup_status":"failed","next_lookup_at":"<+5 min>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+2 min>","strikes":1}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# a picture that is gone, and has another address by now
+the job returns {"changed":0,"copy":"refresh","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 1>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":1,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","last_error":"Picture copy unavailable","product_name":"Lemon","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /world.openfoodfacts.org/api/v2/product/17000001.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/again.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 2>","height":400,"id":"<id 1>","image_url":"https://images.openfoodfacts.org/again.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_read":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","id":"<id 2>","is_public":true,"key":"catalog/food-pictures/<month>/<id 2>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"idle"}
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"api","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","strikes":0}
+  storage_files: 1 as before
+  storage_file_variants: 2 as before
+# a picture that is none
+the job returns {"changed":0,"copy":"broken","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 1>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":1,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","last_error":"Invalid product image","next_attempt_at":"<+43200 min>","product_name":"Lemon","source":"open_food_facts","status":"failed","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 2>","height":400,"id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","id":"<id 2>","is_public":true,"key":"catalog/food-pictures/<month>/<id 2>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# a place for pictures that refuses, fails and sends the job elsewhere
+the job returns {"changed":0,"copy":"retry","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 1>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":1,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","last_error":"Picture copy unavailable","next_attempt_at":"<+2 min>","product_name":"Lemon","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+10 min>","strikes":1}
+the job returns {"changed":0,"copy":"retry","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":2,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","last_error":"Picture copy unavailable","next_attempt_at":"<+4 min>","product_name":"Lemon","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+2 min>","strikes":2}
+the job returns {"changed":0,"copy":"broken","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":3,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","last_error":"Invalid product image","next_attempt_at":"<+43200 min>","product_name":"Lemon","source":"open_food_facts","status":"failed","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 2>","height":400,"id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","id":"<id 2>","is_public":true,"key":"catalog/food-pictures/<month>/<id 2>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 2>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 2>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+# a store that takes nothing
+the job returns {"changed":0,"copy":"retry","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":1,"code":"17000001","created_at":"<+0 min>","id":"<id 2>","image_url":"https://images.openfoodfacts.org/first.png","last_error":"Picture copy unavailable","next_attempt_at":"<+2 min>","product_name":"Lemon","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","deleted_at":"<+0 min>","deleted_reason":"upload_abandoned","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"pending","updated_at":"<+0 min>"}
+  storage_erasures {"attempts":0,"bucket":"synthetic","created_at":"<+0 min>","file_id":"<id 1>","id":"<id 3>","keys":["catalog/food-pictures/<month>/<id 1>-17000001.webp","catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp"],"not_before":"<+15 min>","reason":"upload_abandoned","updated_at":"<+0 min>"}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 4>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate: 1 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp","id":"<id 4>","is_public":true,"key":"catalog/food-pictures/<month>/<id 4>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_files: 1 as before
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 4>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.medium.webp","id":"<id 5>","key":"catalog/food-pictures/<month>/<id 4>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 4>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.small.webp","id":"<id 6>","key":"catalog/food-pictures/<month>/<id 4>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 4>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+  storage_erasures: 1 as before
+# a store that takes no small picture
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_erasures {"attempts":0,"bucket":"synthetic","created_at":"<+0 min>","file_id":"<id 4>","id":"<id 5>","keys":["catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp"],"not_before":"<+15 min>","reason":"upload_abandoned","updated_at":"<+0 min>"}
+# a person who wants no picture, during the search
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"overridden"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures {"choice":"none","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"pending","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"idle"}
+  nutrition_user_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"api","strikes":0}
+# a person who wants no picture, while it is fetched
+the job returns {"changed":0,"copy":"overridden","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (10, 5)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (10, 5)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (10, 5)
+  nutrition_user_food_pictures {"choice":"none","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","id":"<id 2>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"pending","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","deleted_at":"<+0 min>","deleted_reason":"upload_abandoned","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":44,"source":"integration","status":"pending","updated_at":"<+0 min>"}
+  storage_erasures {"attempts":0,"bucket":"synthetic","created_at":"<+0 min>","file_id":"<id 1>","id":"<id 3>","keys":["catalog/food-pictures/<month>/<id 1>-17000001.webp","catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp"],"not_before":"<+15 min>","reason":"upload_abandoned","updated_at":"<+0 min>"}
+the job returns {"changed":0,"copy":"idle","keyed":0,"lookup":"idle"}
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"image","strikes":0}
+  storage_files: 1 as before
+  storage_erasures: 1 as before
+# another process that stores the picture first
+the job returns {"changed":0,"copy":"overridden","keyed":0,"lookup":"idle"}
+  GET /images.openfoodfacts.org/first.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lemon","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 1>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","id":"<id 1>","image_url":"https://images.openfoodfacts.org/first.png","product_name":"Lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+# a product that a person picked, known only by its code
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"idle"}
+  GET /world.openfoodfacts.org/api/v2/product/17000001.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/again.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_user_food_pictures {"choice":"picked","created_at":"<+0 min>","food_key":"17000001","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon 17000001","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"picked","created_at":"<+0 min>","food_key":"17000009","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 3>","search_name":"Quillon 17000009","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_food_pictures {"attempts":0,"code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/again.png","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  nutrition_food_pictures {"attempts":0,"code":"17000009","created_at":"<+0 min>","id":"<id 3>","source":"open_food_facts","status":"pending","updated_at":"<-60 min>"}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_read":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 5>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"waiting","keyed":0,"lookup":"idle"}
+  nutrition_user_food_pictures: 2 as before
+  nutrition_food_pictures: 2 as before
+  kamille_food_picture_gate: 2 as before
+  storage_files: 1 as before
+  storage_file_variants: 2 as before
+the job returns {"changed":0,"copy":"broken","keyed":0,"lookup":"idle"}
+  GET /world.openfoodfacts.org/api/v2/product/17000009.json?fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  nutrition_user_food_pictures: 2 as before
+  nutrition_food_pictures {"attempts":1,"code":"17000009","created_at":"<+0 min>","id":"<id 3>","last_error":"Invalid product image","next_attempt_at":"<+43200 min>","source":"open_food_facts","status":"failed","updated_at":"<+0 min>"}
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate {"busy":0,"host":"image","strikes":0}
+  kamille_food_picture_gate: 1 as before
+  storage_files: 1 as before
+  storage_file_variants: 2 as before
+# two accounts: who ate something within the hour comes first
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lemon&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lemon.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp image/webp (256, 128)
+  nutrition_log_entries {"food_key":"quillon lemon","food_name":"Quillon lemon","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<-1440 min>","food_key":"quillon lemon","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 2>","search_name":"Quillon lemon","updated_at":"<+0 min>","user_id":"eats"}
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lime","lookup_attempts":0,"lookup_status":"pending","search_name":"Quillon lime","updated_at":"<+0 min>","user_id":"waits"}
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000001","created_at":"<+0 min>","file_id":"<id 1>","height":400,"id":"<id 2>","image_url":"https://images.openfoodfacts.org/lemon.png","product_name":"Quillon lemon","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  kamille_food_picture_gate {"busy":0,"host":"api","next_search":"<+0 min>","paused":"<+0 min>","strikes":0}
+  kamille_food_picture_gate {"busy":0,"host":"image","paused":"<+0 min>","strikes":0}
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000001.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","id":"<id 1>","is_public":true,"key":"catalog/food-pictures/<month>/<id 1>-17000001.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","id":"<id 3>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 1>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","id":"<id 4>","key":"catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 1>-17000001.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+the job returns {"changed":0,"copy":"stored","keyed":0,"lookup":"found"}
+  GET /world.openfoodfacts.org/cgi/search.pl?search_terms=Quillon+lime&search_simple=1&action=process&json=1&page_size=20&fields=code%2Cproduct_name%2Cproduct_name_en%2Cbrands%2Cimage_front_small_url%2Cimage_front_url by "Kamille/1.0 (nutrition tracker)", wants application/json
+  GET /images.openfoodfacts.org/lime.png by "Kamille/1.0 (nutrition tracker)", wants */*
+  PUT /synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp image/webp (800, 400)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.small.webp image/webp (64, 32)
+  PUT /synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.medium.webp image/webp (256, 128)
+  nutrition_log_entries: 1 as before
+  nutrition_user_food_pictures {"choice":"auto","created_at":"<+0 min>","food_key":"quillon lime","looked_up_at":"<+0 min>","lookup_attempts":0,"lookup_status":"found","picture_id":"<id 6>","search_name":"Quillon lime","updated_at":"<+0 min>","user_id":"waits"}
+  nutrition_user_food_pictures: 1 as before
+  nutrition_food_pictures {"attempts":0,"brand":"Quillon","code":"17000002","created_at":"<+0 min>","file_id":"<id 5>","height":400,"id":"<id 6>","image_url":"https://images.openfoodfacts.org/lime.png","product_name":"Quillon lime","source":"open_food_facts","status":"stored","updated_at":"<+0 min>","width":800}
+  nutrition_food_pictures: 1 as before
+  kamille_food_picture_gate: 2 as before
+  storage_files {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","extension":"webp","filename":"17000002.webp","folder":"catalog/food-pictures/<month>/","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp","id":"<id 5>","is_public":true,"key":"catalog/food-pictures/<month>/<id 5>-17000002.webp","provider":"s3","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp","size_bytes":630,"source":"integration","status":"verified","updated_at":"<+0 min>"}
+  storage_files: 1 as before
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 5>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.medium.webp","id":"<id 7>","key":"catalog/food-pictures/<month>/<id 5>-17000002.webp.medium.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.medium.webp","size_bytes":120,"updated_at":"<+0 min>","variant":"medium"}
+  storage_file_variants {"bucket":"synthetic","content_type":"image/webp","created_at":"<+0 min>","file_id":"<id 5>","http_url":"https://storage.invalid/synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.small.webp","id":"<id 8>","key":"catalog/food-pictures/<month>/<id 5>-17000002.webp.small.webp","region":"test","s3_uri":"s3://synthetic/catalog/food-pictures/<month>/<id 5>-17000002.webp.small.webp","size_bytes":60,"updated_at":"<+0 min>","variant":"small"}
+  storage_file_variants: 2 as before
+# the check-in of each plan
+plan-coached has one for <today +0>
+  {"adherence_logged_days":6,"adherence_weigh_in_days":4,"new_expenditure_kcal":2306.0,"previous_expenditure_kcal":2386.0,"previous_targets":{"caloriesKcal":2100,"carbsG":231.0,"fatG":73.5,"fiberG":29.4,"proteinG":126.0},"program_id":"d1670000-0000-4000-8000-000000000001","proposed_targets":{"caloriesKcal":1856,"carbsG":161.0,"fatG":62.0,"fiberG":26.0,"proteinG":164.0},"scheduled_for":"<today +0>","status":"pending","trend_weight_kg":81.9,"user_id":"plan-coached"}
+plan-holding has one for <today +0>
+  {"adherence_logged_days":0,"adherence_weigh_in_days":2,"new_expenditure_kcal":2392.0,"previous_expenditure_kcal":2392.0,"previous_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"program_id":"d1670000-0000-4000-8000-000000000003","proposed_targets":{"caloriesKcal":1900,"carbsG":209.0,"fatG":66.5,"fiberG":26.6,"proteinG":114.0},"scheduled_for":"<today +0>","status":"pending","trend_weight_kg":66.55,"user_id":"plan-holding"}
+plan-manual has none
+plan-none has none
+plan-heights has none
+plan-nowhere has none
+plan-zero has none
