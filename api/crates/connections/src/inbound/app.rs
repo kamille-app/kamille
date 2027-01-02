@@ -1,21 +1,22 @@
 //! The routes of the app. The pages for books and fitness have addresses of their own.
-use super::history::{self, service_history};
+use super::history::page;
+use crate::core::history::{Search, View, wrong_field};
 use axum::{
-    Extension, Router,
+    Extension, Json, Router,
     extract::{Path, Query, State},
     http::StatusCode,
-    response::Response,
+    response::{IntoResponse, Response},
     routing::get,
 };
 use kamille_platform::{
-    contract::{Contract, Repeat},
+    contract::Repeat,
     input::{AppInput, invalid},
     reply::{ApiError, not_found},
 };
 use kamille_shared::auth::User;
 use sqlx::PgPool;
 
-type Params = Query<Vec<(String, String)>>;
+type Params = Vec<(String, String)>;
 
 pub fn app_routes() -> Router<PgPool> {
     Router::new()
@@ -25,41 +26,61 @@ pub fn app_routes() -> Router<PgPool> {
 }
 
 async fn all(
-    state: State<PgPool>,
-    user: Extension<User>,
-    query: Params,
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+    Query(params): Query<Params>,
     _: AppInput<false, false>,
 ) -> Result<Response, ApiError> {
-    if let Some(field) = history::invalid_mobile_field(&query) {
-        return Ok(invalid(true, field, "Invalid sync history query"));
+    const WRONG: &str = "Invalid sync history query";
+    if let Some(field) = wrong_field(&params) {
+        return Ok(invalid(true, field, WRONG));
     }
-    let response = history::history::<true>(state, user, query).await?;
-    Ok(if response.status() == StatusCode::NO_CONTENT {
-        Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
-    } else {
-        response
-    })
+    let search = Search::read(&params, View::App);
+    let search = search.ok_or(ApiError::Web(StatusCode::BAD_REQUEST, WRONG))?;
+    let page = page(&pool, &user.id, &search, View::App).await;
+    Ok(Json(page.map_err(ApiError::mobile)?).into_response())
 }
 
 /// Only this one says that a repeat is safe while the database is busy.
 async fn books(
-    state: State<PgPool>,
-    user: Extension<User>,
-    query: Params,
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
+    Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
-    service_history(state, user, query, "hardcover")
-        .await
-        .map_err(|e| e.repeat(Repeat::Safe))
+    let page = one_service(&pool, &user.id, params, "hardcover").await;
+    page.map_err(|e| e.repeat(Repeat::Safe))
 }
 
 async fn fitness(
-    state: State<PgPool>,
-    user: Extension<User>,
+    State(pool): State<PgPool>,
+    Extension(user): Extension<User>,
     Path(service): Path<String>,
-    query: Params,
+    Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
     if !matches!(service.as_str(), "hevy" | "strava" | "whoop") {
         return Ok(not_found("There is no such connection."));
     }
-    service_history(state, user, query, &service).await
+    one_service(&pool, &user.id, params, &service).await
+}
+
+/// The service of the address counts, whatever the query says.
+async fn one_service(
+    pool: &PgPool,
+    user: &str,
+    mut params: Params,
+    service: &str,
+) -> Result<Response, ApiError> {
+    params.retain(|(key, _)| key != "service");
+    params.push(("service".into(), service.into()));
+    if let Some(field) = wrong_field(&params) {
+        let why = match field {
+            "limit" => "limit must be from 1 to 100",
+            "cursor" => "cursor must be a nextCursor from this list",
+            _ => "include must be changes or all",
+        };
+        return Ok(invalid(true, field, why));
+    }
+    let search = Search::read(&params, View::OneService).ok_or(ApiError::Mobile)?;
+    let page = page(pool, user, &search, View::OneService).await;
+    Ok(Json(page.map_err(ApiError::mobile)?).into_response())
 }

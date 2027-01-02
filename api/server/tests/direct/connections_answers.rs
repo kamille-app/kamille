@@ -4,7 +4,7 @@
 //! `tests/connections`, which has real workers. Here the test plays them, so that it can
 //! say what comes of each request.
 //!
-//! Google Calendar and Apple Health are not here.
+//! Apple Health is not here, and of Google Calendar only the history.
 use super::{super::ORIGIN, super::start_set_up, Answers, SECRET, Setup, Write};
 use crate::{
     database,
@@ -32,6 +32,7 @@ const ENDED: &str = "connections-ended";
 const OLDER: &str = "connections-older";
 const FRIEND: &str = "connections-friend";
 const STRANGER: &str = "connections-stranger";
+const CALENDAR: &str = "connections-calendar";
 const SERVICES: [&str; 7] = [
     "github",
     "hardcover",
@@ -118,6 +119,26 @@ const SEARCHES: [(Way, &str); 27] = [
     (Way::App, "fitness/connections/strava/syncs?cursor=x"),
     (Way::App, "fitness/connections/spotify/syncs"),
     (Way::App, "books/syncs?include=all&limit=1"),
+];
+/// What the history says about Google Calendar, which the app does not know, and about a
+/// service that nobody knows.
+const CALENDARS: [(Way, &str); 7] = [
+    (Way::Web, "integrations/sync-history"),
+    (
+        Way::Web,
+        "integrations/sync-history?provider=google-calendar",
+    ),
+    (
+        Way::Web,
+        "integrations/sync-history?run=cc680000-0000-4000-8000-000000000001",
+    ),
+    (Way::App, "connections/syncs?include=all"),
+    (Way::App, "connections/syncs?service=google-calendar"),
+    (Way::App, "connections/syncs?include=all&limit=1"),
+    (
+        Way::Web,
+        "integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    ),
 ];
 
 fn cursor(time: NaiveDateTime, id: &str) -> String {
@@ -666,11 +687,12 @@ fn ways_back(service: &str) -> (&'static str, Vec<String>) {
 /// The ids of the fixture. It makes them from the person, the service and a number, which
 /// is 0 for the connection and more for a sync. They stay as they are.
 fn ids() -> &'static str {
-    let ids = (1..=4).flat_map(|person| {
-        (1..=7).flat_map(move |service| {
+    let services = (1..=4).flat_map(|person| (1..=7).map(move |service| (person, service)));
+    let ids = services
+        .chain([(6, 8), (7, 5), (7, 8), (7, 9)])
+        .flat_map(|(person, service)| {
             (0..=24).map(move |n| format!("cc{person}{service}0000-0000-4000-8000-{n:012}"))
-        })
-    });
+        });
     ids.collect::<Vec<_>>().join(" ").leak()
 }
 
@@ -685,6 +707,8 @@ struct Test<'a> {
     older: &'a Person<'a>,
     friend: &'a Person<'a>,
     stranger: &'a Person<'a>,
+    /// Somebody who may use Google Calendar, and the stranger, who may not.
+    calendars: &'a [&'a Person<'a>],
     /// A place in the history between two syncs of Strava that began at one time.
     tie: String,
 }
@@ -764,6 +788,11 @@ impl<'a> Test<'a> {
         }
         let visitors = [self.full, self.failing, self.friend, self.stranger];
         profiles(&mut self.answers, &visitors).await;
+    }
+
+    async fn calendars(&mut self) {
+        self.step("The history of Google Calendar");
+        self.reads(self.calendars, &CALENDARS).await;
     }
 
     async fn switches(&mut self) {
@@ -1141,6 +1170,8 @@ async fn answers_stay_the_same() {
     let older = sign_in(OLDER, 4).await;
     let friend = sign_in(FRIEND, 5).await;
     let stranger = sign_in(STRANGER, 6).await;
+    let calendar = sign_in(CALENDAR, 7).await;
+    let calendars = [&calendar, &stranger];
     let everybody = [&full, &failing, &ended, &older, &friend];
     let some = [&full, &ended, &friend];
     let newest = newest(&full).await;
@@ -1155,6 +1186,7 @@ async fn answers_stay_the_same() {
         older: &older,
         friend: &friend,
         stranger: &stranger,
+        calendars: &calendars,
         tie: cursor(
             (newest - Duration::minutes(5)).naive_utc(),
             "cc150000-0000-4000-8000-000000000002",
@@ -1163,6 +1195,7 @@ async fn answers_stay_the_same() {
     // Each step goes on with what the ones before left.
     test.every_connection().await;
     test.what_others_see().await;
+    test.calendars().await;
     test.switches().await;
     test.syncs().await;
     test.new_connections().await;
