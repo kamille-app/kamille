@@ -1057,9 +1057,15 @@ Hardcover ends the whole connection when it gets a used refresh token again.
   nobody sends the old one again. It is found only under the person, the connection and the old
   token that the database has at that moment. So a new connection never gets a token of the old
   one. It is never in a log or an error, and it is gone when the save is over.
-- Another process does not see that memory, and a restart loses it. If one of them sends the old
-  token while the database still has it, Hardcover ends the connection, and the person has to
-  connect again. Only a change in SQL can prevent that.
+- If the person disconnects before the save is over, the database no longer takes the new token.
+  The disconnect knew only the old one, so the task asks Hardcover once to end the new one. It
+  does not if the person has connected again, or if the tries ended only with errors.
+- When the program stops, it waits for open renewals until 35 seconds after the signal. Then none
+  can begin any more.
+- Another process does not see that memory. A crash loses it, and so does a stop while the
+  database is away for longer. If the old token is sent while the database still has it, Hardcover
+  ends the connection, and the person has to connect again. Only a change in SQL can prevent that
+  for two processes.
 - Searches of several people can save at the same time, which a job never does. So no renewal
   begins while 500 are open. Then a search that needs one answers 429 and asks the person to try
   again in a minute. Nothing is lost, because the old token was not sent.

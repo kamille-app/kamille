@@ -23,7 +23,21 @@ pub enum Cut {
 struct Plan {
     cut: Cut,
     words: &'static [&'static str],
-    done: oneshot::Sender<()>,
+    done: oneshot::Sender<Held>,
+}
+/// A connection that the database has lost. Its client notices that when this is dropped. So
+/// what a test does before comes first, however slow the machine is.
+pub struct Held {
+    _client: oneshot::Sender<()>,
+}
+impl Plan {
+    /// The side of the database is closed by now.
+    async fn tell(self) {
+        let (held, free) = oneshot::channel::<()>();
+        // Nobody may wait for it any more, which drops it at once.
+        let _ = self.done.send(Held { _client: held });
+        let _ = free.await;
+    }
 }
 pub struct Line {
     url: String,
@@ -57,8 +71,9 @@ impl Line {
         &self.url
     }
     /// Cuts the next connection that sends these words in this order, at the last one. The
-    /// receiver hears when that has happened. Other connections stay.
-    pub fn cut(&self, cut: Cut, words: &'static [&'static str]) -> oneshot::Receiver<()> {
+    /// receiver hears when that has happened, and decides when the client may notice it. Other
+    /// connections stay.
+    pub fn cut(&self, cut: Cut, words: &'static [&'static str]) -> oneshot::Receiver<Held> {
         let (done, cut_now) = oneshot::channel();
         let plan = Plan { cut, words, done };
         let before = self.plan.lock().unwrap().replace(plan);
@@ -115,8 +130,8 @@ async fn carry(mut client: TcpStream, database: SocketAddr, plans: Arc<Mutex<Opt
                     }
                 }
                 if let Some(plan) = before {
-                    drop((client, server));
-                    let _ = plan.done.send(());
+                    drop(server);
+                    plan.tell().await;
                     return;
                 }
                 if server.write_all(&asked[..count]).await.is_err() { return }
@@ -129,8 +144,8 @@ async fn carry(mut client: TcpStream, database: SocketAddr, plans: Arc<Mutex<Opt
                 };
                 answer.extend_from_slice(&answered[..count]);
                 if ready(answer) {
-                    drop((client, server));
-                    let _ = lost.unwrap().0.done.send(());
+                    drop(server);
+                    lost.unwrap().0.tell().await;
                     return;
                 }
             }
@@ -141,7 +156,8 @@ async fn carry(mut client: TcpStream, database: SocketAddr, plans: Arc<Mutex<Opt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::sync::mpsc;
+    use std::time::Duration;
+    use tokio::{sync::mpsc, time::timeout};
 
     /// Stands for the database: tells what it hears, and says that it is ready.
     async fn database() -> (String, mpsc::UnboundedReceiver<String>) {
@@ -190,8 +206,13 @@ mod tests {
             assert!(say(&mut client, "sa").await);
             assert!(say(&mut client, "ve").await);
             assert!(say(&mut other, "end").await);
-            assert!(!say(&mut client, "the end").await);
-            done.await.unwrap();
+            client.write_all(b"the end").await.unwrap();
+            let held = done.await.unwrap();
+            // It does not know yet.
+            let wait = Duration::from_millis(50);
+            assert!(timeout(wait, client.read(&mut [0; 99])).await.is_err());
+            drop(held);
+            assert!(!matches!(client.read(&mut [0; 99]).await, Ok(1..)));
             assert!(say(&mut other, "save end").await);
             let mut all = vec![];
             while let Ok(text) = heard.try_recv() {
