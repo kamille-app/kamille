@@ -1,12 +1,13 @@
 //! A profile for the app, and who may see a workout or the posts of a person.
 //! The caller resolves pictures.
-use crate::{ApiError, User, database::PREPARE, health_reads::app_origin, js_trim, not_found};
+use crate::{ApiError, User, database::PREPARE, js_trim, not_found};
 use axum::{
     Extension, Json,
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use kamille_platform::origin::app_origin;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;

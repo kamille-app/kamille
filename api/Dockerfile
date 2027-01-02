@@ -18,7 +18,7 @@ COPY api/crates/platform/Cargo.toml crates/platform/
 COPY api/crates/shared/Cargo.toml crates/shared/
 COPY api/server/Cargo.toml server/
 RUN mkdir -p server/src/bin && for crate in crates/* server; do mkdir -p "$crate/src" && touch "$crate/src/lib.rs" || exit 1; done && echo 'fn main() {}' >server/src/main.rs && cp server/src/main.rs server/src/bin/kamille.rs && cargo build --jobs 4 --release --locked -p kamille-api --lib && rm -rf crates/*/src server/src
-COPY api/reader.json ./
+COPY api/reader.json api/retired.json ./
 COPY api/crates/ crates/
 COPY api/server/src/ server/src/
 COPY api/server/templates/ server/templates/
