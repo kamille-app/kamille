@@ -1,0 +1,825 @@
+/* Sophie’s Tuesday. Every moment sets the same colour names as the hero’s
+   landscape, so a scene follows its hour and the theme. */
+.day-story {
+  position: relative;
+  max-width: 1440px;
+  margin: auto;
+}
+.day-intro {
+  padding: clamp(56px, 8vw, 104px) 20px clamp(24px, 3vw, 36px);
+  text-align: center;
+}
+.day-intro p {
+  max-width: 460px;
+  margin: 18px auto 0;
+  color: var(--muted-foreground);
+  text-wrap: balance;
+}
+
+.day-nav {
+  position: sticky;
+  z-index: 5;
+  top: max(env(safe-area-inset-top), 12px);
+  height: 0;
+  pointer-events: none;
+}
+.day-nav ol {
+  display: flex;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: auto;
+  padding: 4px;
+  border: 1px solid var(--glass-stroke);
+  border-radius: 999px;
+  background: var(--glass-float);
+  box-shadow:
+    0 0 0 1px var(--glass-edge),
+    0 14px 32px -16px #0b234d80;
+  backdrop-filter: blur(20px) saturate(1.5);
+  transform: translateY(14px);
+  pointer-events: auto;
+}
+.day-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  height: 38px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.day-nav a:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+.day-nav a:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.day-nav a[aria-current] {
+  padding-inline: 13px;
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.day-hour {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: var(--foreground);
+  background: linear-gradient(180deg, var(--sky), var(--air) 62%, var(--glow));
+}
+/* No seam where two hours meet on a fraction of a pixel. */
+.day-hour + .day-hour {
+  margin-top: -1px;
+}
+.day-hour:last-of-type {
+  border-radius: 0 0 24px 24px;
+}
+.day-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.day-scene svg {
+  position: absolute;
+  bottom: 0;
+  display: block;
+  width: 100%;
+  height: min(100%, 720px);
+  mask-image: linear-gradient(transparent, #000 var(--fade, 7%));
+}
+/* The glow of the sun and the moon reaches past the top of the drawing. */
+:is([data-hour="run"], [data-hour="feed"]) .day-scene {
+  --fade: 24%;
+}
+.dark [data-hour="breakfast"] .scene-beam {
+  opacity: 0.14;
+}
+/* Its light falls in from the very top. */
+[data-hour="breakfast"] .day-scene svg {
+  height: 100%;
+  mask-image: none;
+}
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 436px);
+  max-width: 1120px;
+  min-height: 680px;
+  margin: auto;
+  padding: 92px clamp(20px, 3vw, 32px) 56px;
+  align-content: center;
+  row-gap: 26px;
+}
+.day-layout > * {
+  grid-column: 2;
+}
+[data-subject="right"] .day-layout {
+  grid-template-columns: minmax(0, 436px) minmax(0, 1fr);
+}
+[data-subject="right"] .day-layout > * {
+  grid-column: 1;
+}
+.day-words time {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day-words h3 {
+  margin-top: 8px;
+  font-size: clamp(30px, 3.5vw, 43px);
+  line-height: 1.14;
+}
+.day-words p {
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.55;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+
+.day-panel {
+  padding: 18px 20px;
+  border-radius: 21px;
+  background-color: color-mix(in oklch, var(--glass-hero) 20%, var(--card));
+  color: var(--card-foreground);
+  box-shadow:
+    0 28px 50px -28px #0b234d73,
+    0 5px 17px -7px #102a5626,
+    inset 0 1px var(--glass-highlight);
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+.day-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  margin-bottom: 14px;
+}
+.day-panel-head span,
+.day-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.day-panel :is(.day-panel-head, .day-source) :is(img, svg) {
+  width: 18px;
+  height: 18px;
+}
+.day-panel h4 {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.day-panel h4 span {
+  color: var(--muted-foreground);
+  font-weight: 400;
+}
+.day-panel small,
+.day-panel dt {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.day-panel dd,
+.day-panel b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.day-also {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.day-rows {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.day-rows.is-first {
+  margin-top: 0;
+  border-top: 0;
+}
+.day-rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.day-rows li + li {
+  border-top: 1px solid var(--border);
+}
+.day-rows li:last-child {
+  padding-bottom: 0;
+}
+.day-rows.is-first li:first-child {
+  padding-top: 0;
+}
+.day-rows li > span:not([aria-hidden], .day-source) {
+  flex: 1;
+  min-width: 0;
+}
+.day-rows strong,
+.day-rows small {
+  display: block;
+}
+.day-rows strong {
+  font-weight: 600;
+}
+.day-rows small svg {
+  display: inline;
+  vertical-align: -1px;
+}
+
+.day-night {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.day-ring {
+  position: relative;
+  width: 128px;
+  flex: none;
+}
+.day-ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.day-ring circle {
+  fill: none;
+  stroke: color-mix(in oklch, var(--foreground) 10%, transparent);
+  stroke-width: 9;
+}
+.day-ring circle + circle {
+  stroke: var(--macro-protein);
+  stroke-linecap: round;
+}
+.day-ring p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.day-ring strong {
+  color: var(--foreground);
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.day-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  flex: 1;
+}
+.day-facts div:first-child {
+  grid-column: 1 / -1;
+}
+.day-facts :is(dt, dd) {
+  white-space: nowrap;
+}
+.day-facts dd {
+  font-size: 16px;
+}
+.day-facts dd.is-large {
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+}
+
+.day-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.day-run svg {
+  width: 132px;
+  flex: none;
+}
+.day-run path {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.day-run circle {
+  fill: var(--card);
+  stroke: var(--primary);
+  stroke-width: 3;
+}
+.day-stats {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.day-stats dd {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+}
+
+.day-photo {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 11px;
+}
+.day-photo.is-empty {
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      #713f2f 0 26%,
+      #fff2ca 27% 36%,
+      transparent 37%
+    ),
+    var(--muted);
+}
+.day-macros {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.day-macros p {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.day-macros p:not(:first-child) {
+  margin-top: 5px;
+}
+.day-macros p span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+.day-macros p span:last-child {
+  color: var(--muted-foreground);
+}
+.day-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.day-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.day-quick-add {
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--input);
+  border-radius: 13px;
+  background: var(--field);
+  font-weight: 500;
+  line-height: 1.6;
+}
+.day-quick-add mark {
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+.day-check {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid var(--muted-foreground);
+  border-radius: 50%;
+}
+.is-done .day-check {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.is-done strong {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+
+.day-recipe p {
+  margin-top: 5px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.day-recipe p svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.day-recipe ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+.day-recipe li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 9%, transparent);
+  font-size: 13px;
+}
+
+.day-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.day-title p {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+.day-cover {
+  width: 58px;
+  flex: none;
+  border-radius: 5px;
+  box-shadow: 0 6px 14px -6px #0009;
+}
+.day-stars {
+  position: relative;
+  display: inline-block;
+  margin-top: 3px;
+  color: color-mix(in oklch, var(--foreground) 24%, transparent);
+  font-size: 18px;
+  line-height: 1.2;
+  letter-spacing: 1px;
+}
+.day-stars span + span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  color: var(--chart-3);
+}
+.day-review {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.day-avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-self: flex-start;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  font-weight: 600;
+}
+.day-avatar.is-friend {
+  color: var(--success);
+  background: color-mix(in oklch, var(--success) 16%, transparent);
+}
+.day-rows .day-stars {
+  font-size: 15px;
+}
+.day-reactions {
+  margin-top: 4px;
+}
+.day-reactions svg + svg,
+.day-reactions svg:nth-of-type(2) {
+  margin-left: 9px;
+}
+.day-private {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--secondary);
+  font-size: 13px;
+}
+
+/* The hours, morning to night. */
+[data-hour="wake"] {
+  --sky: #ddd3f7;
+  --air: #fbe3df;
+  --glow: #ffcf9c;
+  --light: #fffbe6;
+  --far: #d3a0ad;
+  --mid: #ad7894;
+  --water: #f2bdaa;
+  --front: #4a3a63;
+  --bridge: #8a5d82;
+}
+[data-hour="run"] {
+  --sky: #b7daff;
+  --air: #e3f1ff;
+  --glow: #fff1d4;
+  --light: #fffef0;
+  --far: #89b7e9;
+  --mid: #649fd1;
+  --water: #a2d6f2;
+  --front: #193969;
+  --bridge: #336599;
+}
+[data-hour="breakfast"] {
+  --sky: #ffe7b4;
+  --air: #fff1d6;
+  --glow: #ffe2aa;
+  --light: #fffdf0;
+  --far: #f0c98c;
+  --mid: #d99a5e;
+  --front: #5d3527;
+  --bridge: #b06f43;
+}
+[data-hour="work"] {
+  --sky: #bfe6ee;
+  --air: #e2f5f1;
+  --glow: #f3f8e6;
+  --light: #ffffff;
+  --far: #9ccbd0;
+  --mid: #62a3a6;
+  --front: #133e51;
+  --bridge: #346b7b;
+}
+[data-hour="dinner"] {
+  --sky: #ffc894;
+  --air: #ffdcb8;
+  --glow: #ffb67c;
+  --light: #fff0c9;
+  --far: #d98a68;
+  --mid: #b8664f;
+  --front: #4b2838;
+  --bridge: #8d4a4a;
+}
+[data-hour="book"] {
+  --sky: #3a3168;
+  --air: #59427a;
+  --glow: #b0687a;
+  --light: #ffe7b0;
+  --far: #5c4a80;
+  --mid: #463a70;
+  --front: #1d1938;
+  --bridge: #35295a;
+}
+[data-hour="film"] {
+  --sky: #161b3b;
+  --air: #222a54;
+  --glow: #7fb0e6;
+  --light: #e8f3ff;
+  --far: #3a4478;
+  --mid: #2a3160;
+  --front: #0c1024;
+  --bridge: #1c2245;
+}
+.day-hour[data-hour="film"] {
+  background: linear-gradient(180deg, var(--sky), var(--air));
+}
+[data-hour="feed"] {
+  --sky: #0a1230;
+  --air: #1c2c5c;
+  --glow: #ffc98a;
+  --light: #fff4d0;
+  --far: #2c3c70;
+  --mid: #223060;
+  --water: #2d4b80;
+  --front: #0a1026;
+  --bridge: #1a2550;
+}
+.day-hour[data-hour="feed"] {
+  background: linear-gradient(180deg, var(--sky), var(--air) 80%);
+}
+.dark [data-hour="wake"] {
+  --sky: #221c46;
+  --air: #54396e;
+  --glow: #c3737c;
+  --light: #ffe9c4;
+  --far: #7d5784;
+  --mid: #5d4377;
+  --water: #9a607f;
+  --front: #1c1634;
+  --bridge: #3d2f5e;
+}
+.dark [data-hour="run"] {
+  --sky: #12305c;
+  --air: #2b5f8c;
+  --glow: #a9cfe6;
+  --light: #fffadc;
+  --far: #5d8fbb;
+  --mid: #3f73a2;
+  --water: #4785b4;
+  --front: #102240;
+  --bridge: #224a78;
+}
+.dark [data-hour="breakfast"] {
+  --sky: #3a2a35;
+  --air: #5b3f3c;
+  --glow: #8a5c42;
+  --light: #ffdf9f;
+  --far: #8a5c42;
+  --mid: #7b4c35;
+  --front: #2a1a1d;
+  --bridge: #55332b;
+}
+.dark [data-hour="work"] {
+  --sky: #10303f;
+  --air: #1f4f5f;
+  --glow: #7fb7b8;
+  --light: #e9fbf4;
+  --far: #4a8790;
+  --mid: #2f6672;
+  --front: #0b2230;
+  --bridge: #1d4654;
+}
+.dark [data-hour="dinner"] {
+  --sky: #3d2140;
+  --air: #6b3a43;
+  --glow: #c96a48;
+  --light: #ffdca0;
+  --far: #8f4c4c;
+  --mid: #6e3943;
+  --front: #241426;
+  --bridge: #4b2937;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day-scene .scene-steam {
+    animation: day-steam 5s ease-in-out infinite alternate;
+  }
+  .day-scene .scene-lamp {
+    animation: day-lamp 6s ease-in-out infinite alternate;
+  }
+  @supports (animation-timeline: view()) {
+    .day-hour {
+      view-timeline: --day-hour block;
+    }
+    /* The sun and the moon climb while their hour goes by. */
+    .day-scene .scene-sun {
+      animation: day-climb linear both;
+      animation-timeline: --day-hour;
+    }
+  }
+}
+@keyframes day-climb {
+  from {
+    transform: translateY(58px);
+  }
+  to {
+    transform: translateY(-34px);
+  }
+}
+@keyframes day-steam {
+  from {
+    transform: translateY(5px);
+    opacity: 0.45;
+  }
+  to {
+    transform: translateY(-5px);
+    opacity: 0.9;
+  }
+}
+@keyframes day-lamp {
+  from {
+    opacity: 0.82;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The whole drawing fits the width, so its subject stays clear of the text. */
+@media (min-width: 676px) and (max-width: 1259px) {
+  .day-scene svg,
+  [data-hour="breakfast"] .day-scene svg {
+    height: 44.5vw;
+    mask-image: linear-gradient(transparent, #000 var(--fade, 14%));
+  }
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 43%);
+  }
+  [data-subject="right"] .day-layout {
+    grid-template-columns: minmax(0, 43%) minmax(0, 1fr);
+  }
+}
+/* On tablets the words stand in the open sky above the drawing. */
+@media (min-width: 676px) and (max-width: 1023px) {
+  .day-layout {
+    min-height: calc(44.5vw + 320px);
+    column-gap: 24px;
+    align-content: start;
+    align-items: start;
+  }
+  .day-layout > .day-words {
+    grid-area: 1 / 1;
+  }
+  .day-layout > .day-kept {
+    grid-area: 1 / 2;
+  }
+  [data-subject="right"] .day-layout > .day-words {
+    grid-area: 1 / 2;
+  }
+  [data-subject="right"] .day-layout > .day-kept {
+    grid-area: 1 / 1;
+  }
+  .day-night {
+    gap: 14px;
+  }
+  .day-ring {
+    width: 96px;
+  }
+  .day-ring strong,
+  .day-facts dd.is-large {
+    font-size: 22px;
+  }
+  .day-facts {
+    gap: 8px 10px;
+  }
+  .day-facts dd {
+    font-size: 14px;
+  }
+}
+
+/* On phones the scene takes its own row, and its ground carries the card. */
+@media (max-width: 675px) {
+  .day-nav a {
+    min-width: 34px;
+  }
+  .day-nav a[aria-current] {
+    padding-inline: 10px;
+  }
+  .day-nav a[aria-current] svg {
+    display: none;
+  }
+  .day-hour,
+  .day-hour[data-hour] {
+    display: grid;
+    background: linear-gradient(180deg, var(--sky), var(--air) 330px);
+  }
+  .day-layout,
+  [data-subject="right"] .day-layout {
+    display: contents;
+  }
+  .day-layout > *,
+  [data-subject="right"] .day-layout > *,
+  .day-scene {
+    grid-column: 1;
+    min-width: 0;
+  }
+  [data-hour="breakfast"] .day-scene svg {
+    mask-image: linear-gradient(transparent, #000 20%);
+  }
+  .day-words {
+    grid-row: 1;
+    padding: 80px 22px 0;
+    text-align: center;
+  }
+  .day-words h3 {
+    font-size: clamp(28px, 8.4vw, 36px);
+  }
+  .day-words p {
+    max-width: 360px;
+    margin: 12px auto 0;
+    font-size: 15px;
+  }
+  .day-scene {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    height: 300px;
+    margin-top: 8px;
+  }
+  .day-kept {
+    grid-row: 3;
+    padding: 0 14px 34px;
+    background: var(--front);
+  }
+  .day-panel {
+    max-width: 458px;
+    margin: -26px auto 0;
+    padding: 16px;
+  }
+  .day-night {
+    gap: 18px;
+  }
+  .day-ring {
+    width: 112px;
+  }
+  .day-run svg {
+    width: 104px;
+  }
+}

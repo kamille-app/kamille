@@ -183,3 +183,47 @@ export const days: DiaryDay[] = [
     taskDone: false,
   },
 ];
+
+/** Sophie’s Tuesday, hour by hour. The totals add up to `days[0]`. */
+const tuesday = days[0];
+
+export const story = {
+  day: tuesday,
+  night: { restingHr: "52 bpm", hrv: "68 ms" },
+  run: { distance: "5.2 km", time: "28:00", pace: "5:23 /km" },
+  routine: {
+    title: "Upper body",
+    first: "Bench press",
+    sets: "3 × 8",
+    lastTime: "40 kg × 8",
+  },
+  meals: [
+    { hour: "9 AM", name: "Yogurt with berries", kcal: 412, protein: 24 },
+    { hour: "9 AM", name: "Coffee with milk", kcal: 60, protein: 3 },
+    { hour: "1 PM", name: "Chicken rice bowl", kcal: 640, protein: 44 },
+    { hour: "4 PM", name: "Apple and almonds", kcal: 190, protein: 12 },
+    { hour: "7 PM", name: "Red lentil soup", kcal: 420, protein: 22 },
+    { hour: "7 PM", name: "Buttered toast", kcal: 140, protein: 8 },
+  ],
+  targets: { kcal: 2000, protein: 110 },
+  soup: {
+    name: "Red lentil soup",
+    servings: "4 servings",
+    time: "35 min",
+    ingredients: ["Red lentils", "Tomatoes", "Onion", "Cumin"],
+  },
+  tasks: [
+    { name: "Send the April invoice", where: "Work", done: true },
+    {
+      name: "Water the tomatoes",
+      where: "Home",
+      repeats: "every 3 days",
+      done: true,
+    },
+    { name: "Draft the workshop outline", where: "Work", done: false },
+    { name: tuesday.task, where: "Errands", due: "6 PM", done: false },
+  ],
+  book: { title: "Jane Eyre", rating: 5 },
+  film: { title: "Sunrise", year: 1927, rating: 4.5 },
+  friends: { lifter: "Jonas", commenter: "Maya" },
+} as const;

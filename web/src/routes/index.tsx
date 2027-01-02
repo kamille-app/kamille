@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ServiceLogo } from "@/components/integrations/ServiceLogo";
+import {
+  AppsSection,
+  AssistantSection,
+  OwnershipSection,
+} from "@/components/landing/AfterTheDay";
+import { DayStory } from "@/components/landing/DayStory";
 import { SampleWeek } from "@/components/landing/SampleWeek";
 import { AccountActions, SiteFooter } from "@/components/landing/SiteChrome";
 import { DocumentTitle } from "@/components/layout/DocumentTitle";
@@ -11,7 +16,6 @@ import {
 } from "@/lib/auth/dialog-address";
 import { isHostedKamille } from "@/lib/legal";
 import { landingShareMeta } from "@/lib/landing-share";
-import { landingIntegrations } from "@/lib/integrations";
 import "@/components/landing/landing.css";
 
 export const Route = createFileRoute("/")({
@@ -57,31 +61,12 @@ function LandingPage() {
       <DocumentTitle title={LANDING_TITLE} />
       {accountDeleted ? <AccountDeletedNotice /> : null}
       <SampleWeek />
+      <DayStory />
 
       <div className="mx-auto max-w-[988px] space-y-20 px-3 pt-11 sm:px-6 md:space-y-28 md:pt-[78px]">
-        <section
-          className="landing-reveal text-center"
-          aria-labelledby="integrations"
-        >
-          <h2 className="landing-title" id="integrations">
-            Bring your apps along.
-          </h2>
-          <p className="mx-auto mt-5 max-w-lg text-muted-foreground">
-            Keep logging runs, saving songs, and checking off tasks in the apps
-            you already use. Connect them to Kamille to see it all in one place.
-          </p>
-          <ul className="mt-9 grid grid-cols-3 gap-y-7 sm:grid-cols-6">
-            {Object.entries(landingIntegrations).map(([slug, name]) => (
-              <li
-                className="flex flex-col items-center gap-3 text-sm font-medium"
-                key={slug}
-              >
-                <ServiceLogo slug={slug} />
-                {name}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <AppsSection />
+        <AssistantSection />
+        <OwnershipSection />
         <section className="landing-reveal border-t py-16 text-center md:py-24">
           <h2 className="landing-title">What did your week look like?</h2>
           <div className="mt-8 flex items-center justify-center gap-2">
