@@ -533,15 +533,15 @@ files of the server and who takes something from them.
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
 | Connections | 1,395 | 976 | 1: social |
-| Books | 4,484 | 3,541 | 8: watching, imports, social |
+| Books | 4,606 | 3,541 | 8: watching, imports, social |
 | Watching | 4,318 | 2,909 | 8: books, imports, social |
-| Imports | 3,465 | 1,047 | 6: books, watching, social |
-| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Imports | 3,467 | 1,434 | 6: books, watching, social |
+| Social | 4,029 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,328 | 5,425 | 5: social, nutrition, identity |
-| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
-| Productivity | 13,498 | 5,236 | 2: social, identity |
-| Identity | 6,702 | 2,833 | 3: social, fitness, nutrition, productivity |
+| Fitness | 11,042 | 5,007 | 5: social, nutrition, identity |
+| Nutrition | 14,856 | 5,270 | 3: fitness, identity |
+| Productivity | 13,671 | 5,241 | 1: social |
+| Identity | 6,703 | 2,833 | 2: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
