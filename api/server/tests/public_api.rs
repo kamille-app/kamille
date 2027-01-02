@@ -97,13 +97,23 @@ fn port(variable: &str) -> u16 {
     env::var(variable).unwrap().parse().unwrap()
 }
 
+/// Which copy of the databases and which number of Redis a test has to itself. Without one it
+/// has the first ones, which `api/parity/ci.sh` looks at afterwards.
+fn copy() -> Option<u16> {
+    Some(env::var("PARITY_COPY").ok()?.parse().unwrap())
+}
+
 fn database(role: &str, variable: &str) -> String {
     let password = parity_password(variable);
-    let db = if matches!(role, "jobs" | "push") {
+    let mut db = if matches!(role, "jobs" | "push") {
         "kamille_parity_jobs"
     } else {
         "kamille_api_test"
-    };
+    }
+    .to_owned();
+    if let Some(copy) = copy() {
+        db += &format!("_{copy}");
+    }
     let port = port("PARITY_DB_PORT");
     format!("postgresql://kamille_parity_{role}:{password}@127.0.0.1:{port}/{db}")
 }
@@ -134,7 +144,8 @@ fn redis_url() -> String {
         .parse::<u16>()
         .unwrap();
     let password = parity_password("PARITY_REDIS_PASSWORD");
-    format!("redis://:{password}@127.0.0.1:{port}/")
+    let number = copy().unwrap_or(0);
+    format!("redis://:{password}@127.0.0.1:{port}/{number}")
 }
 
 async fn check_worker_metrics() {
@@ -622,14 +633,6 @@ async fn without_gateway() {
     direct_app_fitness::over_limits(&client, &pool).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
-    direct_task_limits::run(&client, cookie, token).await;
-    direct_busy::run(&other).await;
-    direct_busy_people::run(&other, &owner).await;
-    direct_busy_media::run(&other, &owner).await;
-    direct_busy_week::run(&other, &owner).await;
-    direct_busy_reads::run(&other).await;
-    drop(server);
-    let server = start(&client, &auth_url, false).await;
     direct_media::run(&client, cookie, token).await;
     direct_music::run(&client, cookie, token).await;
     let linked_login = check(
@@ -919,6 +922,63 @@ async fn without_gateway() {
         assert_eq!(response.status(), 401);
     }
     panic!("expected signed-out limit");
+}
+
+/// Two accounts, on a program and a database of their own. The groups below wait for the limits
+/// of the database most of the time, so `api/parity/ci.sh` runs them beside each other.
+async fn while_busy(group: impl AsyncFnOnce(&direct_sharing::Person, &direct_sharing::Person)) {
+    let auth_url = database("auth", "AUTH_PARITY_DB_PASSWORD");
+    let client = client();
+    let _server = start(&client, &auth_url, false).await;
+    let pool = sqlx::PgPool::connect(&auth_url).await.unwrap();
+    let [friend, _, person] = direct_sharing::people(&client, &pool).await;
+    sqlx::query("SELECT sharing_test.befriend($1,$2)")
+        .bind(person.id)
+        .bind(friend.id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    group(&person, &friend).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_tasks() {
+    let auth_url = database("auth", "AUTH_PARITY_DB_PASSWORD");
+    let client = client();
+    let _server = start(&client, &auth_url, false).await;
+    let pool = sqlx::PgPool::connect(&auth_url).await.unwrap();
+    direct_task_limits::run(&client, &pool).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_food_and_workouts() {
+    while_busy(async |person, _| direct_busy::run(person).await).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_people() {
+    while_busy(async |person, friend| direct_busy_people::run(person, friend).await).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_media() {
+    while_busy(async |person, friend| direct_busy_media::run(person, friend).await).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_week() {
+    while_busy(async |person, friend| direct_busy_week::run(person, friend).await).await;
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn busy_reads() {
+    while_busy(async |person, _| direct_busy_reads::run(person).await).await;
 }
 
 async fn task_reads(client: &Client, cookie: &str, token: &str) {
