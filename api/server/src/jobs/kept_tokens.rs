@@ -48,7 +48,8 @@ pub(super) enum Fault {
     Never,
     /// As `Refusing`, and the database records no end of a run for six seconds.
     RefusingTheEnd,
-    /// As `Refusing`, and the service does not take the first new token.
+    /// The database refuses the first three tries of the save, and the service does not take the
+    /// first new token.
     Rejected,
     /// As `RefusingLonger`, and the person connects again after the first job.
     ReconnectedAfter,
@@ -108,6 +109,8 @@ struct Provider {
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
     refusing: Option<&'static str>,
+    /// It refuses so many tries instead, however fast they come.
+    refuses_tries: Option<u32>,
     /// It records no end either.
     refuses_ends: bool,
     /// The save takes long, and nobody waits for the job, from the next new tokens on.
@@ -164,6 +167,16 @@ impl World {
         self.before_save(&format!(
             "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '{time}' AS until"
         ), "IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;")
+        .await;
+    }
+    /// The database gives errors for so many tries. A sequence also counts those that fail.
+    async fn refuse_tries(&self, tries: u32) {
+        self.before_save(
+            "CREATE SEQUENCE refused",
+            &format!(
+                "IF nextval('public.refused')<={tries} THEN RAISE EXCEPTION 'not now'; END IF;"
+            ),
+        )
         .await;
     }
     /// The database does not record for a while how a run has ended.
@@ -256,7 +269,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing, closes, reconnects, refuses_ends) = {
+    let (answer, busy, waiting, refusing, tries, closes, reconnects, refuses_ends) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -278,6 +291,7 @@ async fn token<S: Service>(
         };
         let waiting = std::mem::take(&mut provider.waiting);
         let refusing = provider.refusing.take();
+        let tries = provider.refuses_tries.take();
         let closes = std::mem::take(&mut provider.closes);
         let refuses_ends = std::mem::take(&mut provider.refuses_ends);
         let busy = provider.busy.take();
@@ -286,6 +300,7 @@ async fn token<S: Service>(
             busy,
             waiting,
             refusing,
+            tries,
             closes,
             reconnects,
             refuses_ends,
@@ -300,6 +315,9 @@ async fn token<S: Service>(
     }
     if let Some(time) = refusing {
         world.refuse(time).await;
+    }
+    if let Some(tries) = tries {
+        world.refuse_tries(tries).await;
     }
     if refuses_ends {
         world.refuse_ends().await;
@@ -340,7 +358,7 @@ pub(super) fn key() -> Key {
 /// One person, whose tokens are of yesterday.
 async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
     let sql = format!(
-        "DROP TABLE IF EXISTS refusing; DROP FUNCTION IF EXISTS refuse CASCADE;
+        "DROP TABLE IF EXISTS refusing; DROP SEQUENCE IF EXISTS refused; DROP FUNCTION IF EXISTS refuse CASCADE;
          DROP FUNCTION IF EXISTS refuse_end CASCADE;
          DELETE FROM \"user\" WHERE id='me';
          INSERT INTO \"user\"(id,name,email,created_at,updated_at) VALUES('me','Me','me@example.test',now(),now());
@@ -365,9 +383,10 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         waiting: situation.fault == Fault::Waiting,
         reconnects: situation.fault == Fault::Reconnected,
         rejects: (situation.fault == Fault::Rejected).then_some("access 1"),
+        refuses_tries: (situation.fault == Fault::Rejected).then_some(3),
         refuses_ends: situation.fault == Fault::RefusingTheEnd,
         refusing: match situation.fault {
-            Fault::Refusing | Fault::RefusingTheEnd | Fault::Rejected => Some("3 seconds"),
+            Fault::Refusing | Fault::RefusingTheEnd => Some("3 seconds"),
             Fault::RefusingLonger | Fault::ReconnectedAfter => Some("6 seconds"),
             Fault::Never => Some("1 day"),
             _ => None,
