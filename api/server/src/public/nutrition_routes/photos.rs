@@ -787,7 +787,7 @@ pub(in crate::public) async fn open(reader: &PgPool, writer: &Writer, user: &str
         let mut db = writer
             .0
             .as_ref()
-            .ok_or_else(unavailable)?
+            .ok_or_else(|| super::super::Contract::App.error(StatusCode::SERVICE_UNAVAILABLE))?
             .acquire()
             .await
             .map_err(|e| ApiError::mobile(e).into_response())?;

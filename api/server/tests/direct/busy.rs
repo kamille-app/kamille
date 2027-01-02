@@ -190,6 +190,11 @@ pub async fn run(person: &Person<'_>) {
         let sent = json!({"localDate":DAY,"loggedHour":7,"kind":"quick_add","name":"Busy","caloriesKcal":100});
         web("nutrition/entries", sent)
     };
+    let snack = |key: Uuid| {
+        let sent = json!({"id":key,"kind":"quick_add","date":DAY,"time":"07:30","name":"Busy too",
+            "nutrients":{"caloriesKcal":50}});
+        keyed(key, "nutrition/entries", sent)
+    };
     let editor = || web("fitness/live", json!({}));
     let assistant = || {
         let sent = json!({"localDate":DAY,"loggedHour":8,"volumeMl":250,"clientRequestId":"busy"});
@@ -205,7 +210,7 @@ pub async fn run(person: &Person<'_>) {
     let writer = PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
-    let keys: [Uuid; 4] = std::array::from_fn(|_| Uuid::new_v4());
+    let keys: [Uuid; 5] = std::array::from_fn(|_| Uuid::new_v4());
     let mut held = writer.begin().await.unwrap();
     sqlx::query(
         "SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||k)::bigint) FROM unnest($2) k",
@@ -232,7 +237,14 @@ pub async fn run(person: &Person<'_>) {
     waiting(&writer, 1, &tool).await;
     let locked = [water(keys[0]), start(keys[1]), entry(), editor()].map(send);
     waiting(&writer, 5, &tool).await;
-    let full = [water(keys[2]), start(keys[3]), entry(), editor()].map(send);
+    let full = [
+        water(keys[2]),
+        start(keys[3]),
+        snack(keys[4]),
+        entry(),
+        editor(),
+    ]
+    .map(send);
     // What Kamille keeps of Spotify comes over the same connections.
     let music = [
         person.get(Way::App, "music/connection"),
@@ -261,11 +273,12 @@ pub async fn run(person: &Person<'_>) {
     writer.close().await;
     check(water(keys[0]), 201).await;
     check(entry(), 201).await;
+    check(snack(keys[4]), 201).await;
     let reply: Value = assistant().send().await.unwrap().json().await.unwrap();
     assert!(reply["result"]["isError"] != true, "{reply}");
     let day = body(person.get(Way::App, &format!("nutrition/days/{DAY}")), 200).await;
     assert_eq!(day["fluid"]["water"].as_array().unwrap().len(), 2);
-    assert_eq!(day["entries"].as_array().unwrap().len(), 1);
+    assert_eq!(day["entries"].as_array().unwrap().len(), 2);
     let live = body(editor(), 201).await;
     let live = format!("fitness/live/{}", live["workout"]["id"].as_str().unwrap());
     check(

@@ -236,129 +236,68 @@ async fn read(
     query: Query<Vec<(String, String)>>,
     _: AppInput<false, false>,
 ) -> Response {
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        match path.as_str() {
-            "/api/v1/nutrition/photo-uploads" => {
-                return super::nutrition_routes::photos::open(&reader.0, &writer, &user.id)
-                    .await
-                    .unwrap_or_else(|r| r);
-            }
-            "/api/v1/nutrition/entries/{id}/picture-candidates" => {
-                return candidates(
-                    reader,
-                    writer,
-                    user,
-                    params.get("id").map(String::as_str),
-                    query.0,
-                )
+    let segment = |key: &str| params.get(key).cloned().unwrap_or_default();
+    match path.as_str().trim_start_matches("/api/v1/nutrition/") {
+        "photo-uploads" => super::nutrition_routes::photos::open(&reader.0, &writer, &user.id)
+            .await
+            .unwrap_or_else(|r| r),
+        "entries/{id}/picture-candidates" => {
+            let id = params.get("id").map(String::as_str);
+            candidates(reader, writer, user, id, query.0)
                 .await
-                .unwrap_or_else(|r| r);
-            }
-            "/api/v1/nutrition/plan" => {
-                let Some(db) = writer.0 else { return paused() };
-                let today =
-                    match crate::mobile_day(&reader.0, &user.id, param(&query.0, "timeZone")).await
-                    {
-                        Ok((today, _)) => today,
-                        Err(r) => return r,
-                    };
-                return checked(
-                    crate::expenditure::plan_reads::read(
-                        &reader.0,
-                        &user.id,
-                        today,
-                        None,
-                        Some(&db),
-                    )
-                    .await
-                    .into_response(),
-                );
-            }
-            "/api/v1/nutrition/expenditure" => {
-                return checked(
-                    crate::expenditure::expenditure::<true>(reader, user, query)
-                        .await
-                        .into_response(),
-                );
-            }
-
-            "/api/v1/nutrition/recipes" => {
-                return crate::recipe_reads::direct::app_list(
-                    &reader.0, &writer, &user.id, &query.0,
-                )
-                .await
-                .into_response();
-            }
-            "/api/v1/nutrition/recipes/{id}" => {
-                return crate::recipe_reads::direct::app_recipe(
-                    &reader.0,
-                    &writer,
-                    &user.id,
-                    params.get("id").map(String::as_str).unwrap_or_default(),
-                )
-                .await
-                .into_response();
-            }
-            "/api/v1/nutrition/foods/{id}" => {
-                return provider_detail(
-                    reader,
-                    user,
-                    params.get("id").cloned().unwrap_or_default(),
-                )
-                .await;
-            }
-            "/api/v1/nutrition/foods/barcode/{code}" => {
-                let code = params.get("code").cloned().unwrap_or_default();
-                let cached = crate::food_lookup::mobile::<true>(
-                    reader.clone(),
-                    user.clone(),
-                    Path(code.clone()),
-                )
-                .await
-                .into_response();
-                if cached.status() != StatusCode::NO_CONTENT {
-                    return cached;
-                }
-                let Some(db) = writer.0 else { return paused() };
-                return match providers::scan_provider(&db, &user.id, &code).await {
-                    Ok(id) => crate::food_details::detail(reader, user, Path(id.to_string()))
-                        .await
-                        .into_response(),
-                    Err(err) => lookup_error(err, true),
-                };
-            }
-            _ => {}
+                .unwrap_or_else(|r| r)
         }
-    }
-    let segment = |key: &str| Path(params.get(key).cloned().unwrap_or_default());
-    let response = match path.as_str().trim_start_matches("/api/v1/nutrition/") {
-        "foods/{id}" => crate::food_details::detail(reader, user, segment("id"))
+        "plan" => {
+            let zone = param(&query.0, "timeZone");
+            let today = match crate::mobile_day(&reader.0, &user.id, zone).await {
+                Ok((today, _)) => today,
+                Err(r) => return r,
+            };
+            let writer = writer.0.as_ref();
+            let plan =
+                crate::expenditure::plan_reads::read(&reader.0, &user.id, today, None, writer)
+                    .await
+                    .into_response();
+            // Only a check-in that is due has to be saved first.
+            if writer.is_none() && plan.status() == StatusCode::NO_CONTENT {
+                return paused();
+            }
+            checked(plan)
+        }
+        "expenditure" => checked(
+            crate::expenditure::expenditure(reader, user, query)
+                .await
+                .into_response(),
+        ),
+        "recipes" => crate::recipe_reads::direct::app_list(&reader.0, &writer, &user.id, &query.0)
             .await
             .into_response(),
-        "foods/barcode/{code}" => {
-            crate::food_lookup::mobile::<false>(reader, user, segment("code"))
+        "recipes/{id}" => {
+            let id = segment("id");
+            crate::recipe_reads::direct::app_recipe(&reader.0, &writer, &user.id, &id)
                 .await
                 .into_response()
         }
-        "recipes" => crate::recipe_reads::recipes(reader, user, query)
-            .await
-            .into_response(),
-        "recipes/{id}" => crate::recipe_reads::recipe(reader, user, segment("id"))
-            .await
-            .into_response(),
-        "plan" => crate::expenditure::plan_reads::plan(reader, user, query)
-            .await
-            .into_response(),
-        "expenditure" => crate::expenditure::expenditure::<false>(reader, user, query)
-            .await
-            .into_response(),
-        "entries/{id}/picture-candidates" | "photo-uploads" => return paused(),
-        _ => return failed(),
-    };
-    if response.status() == StatusCode::NO_CONTENT {
-        return paused();
+        "foods/{id}" => provider_detail(reader, user, segment("id")).await,
+        "foods/barcode/{code}" => {
+            let code = segment("code");
+            let stored =
+                crate::food_lookup::mobile(reader.clone(), user.clone(), Path(code.clone()))
+                    .await
+                    .into_response();
+            if stored.status() != StatusCode::NO_CONTENT {
+                return stored;
+            }
+            let Some(db) = writer.0 else { return paused() };
+            match providers::scan_provider(&db, &user.id, &code).await {
+                Ok(id) => crate::food_details::detail(reader, user, Path(id.to_string()))
+                    .await
+                    .into_response(),
+                Err(err) => lookup_error(err, true),
+            }
+        }
+        _ => failed(),
     }
-    response
 }
 
 #[derive(serde::Serialize)]

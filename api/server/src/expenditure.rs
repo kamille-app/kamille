@@ -66,11 +66,10 @@ pub(crate) async fn weight_snapshot(
     pool: &PgPool,
     user: &str,
     incoming: Option<(NaiveDate, i32)>,
-    direct: bool,
-) -> Result<Option<Series>, sqlx::Error> {
+) -> Result<Series, sqlx::Error> {
     // A deleted Kamille weight still cuts off later imports. Rank the
-    // remaining weights per UTC day at JS Date precision, keeping ties.
-    let rows = sqlx::query_as::<_, (NaiveDate, f64, bool)>(
+    // remaining weights per UTC day at JS Date precision. The lowest of a tie counts.
+    let rows = sqlx::query_as::<_, (NaiveDate, f64)>(
         r#"WITH signals AS (
                SELECT date_trunc('milliseconds', e.recorded_at) AS recorded,
                       date_trunc('milliseconds', e.created_at) AS created,
@@ -94,7 +93,7 @@ pub(crate) async fn weight_snapshot(
                   AND (first_at IS NULL OR origin IS NULL OR origin NOT IN ('whoop','hevy')
                        OR recorded <= first_at)
            )
-           SELECT day, min(value)::float8, min(value) <> max(value)
+           SELECT day, min(value)::float8
              FROM ranked WHERE priority = 1 GROUP BY day"#,
     )
     .bind(user)
@@ -104,12 +103,7 @@ pub(crate) async fn weight_snapshot(
     .persistent(*PREPARE)
     .fetch_all(pool)
     .await?;
-    // Conflicting corrections with identical timestamps depend on Bun's
-    // unordered scan. Avoid guessing which correction it would pick.
-    Ok(rows
-        .into_iter()
-        .map(|(day, kg, conflict)| (direct || !conflict).then_some((day, kg)))
-        .collect())
+    Ok(rows.into_iter().collect())
 }
 
 async fn intake(
@@ -257,9 +251,7 @@ fn estimate(
     Some(Estimate { current, points })
 }
 
-/// With `DIRECT` off, a day with two different weights is a 204,
-/// which an installation without `KAMILLE_RUST_JOBS` answers with a 503.
-pub(crate) async fn expenditure<const DIRECT: bool>(
+pub(crate) async fn expenditure(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -301,12 +293,9 @@ pub(crate) async fn expenditure<const DIRECT: bool>(
         Some(saved) => day_for(&pool, &user.id, Some(saved)).await?.0,
         None => today.max((Utc::now() - TimeDelta::hours(12)).date_naive()),
     };
-    let Some(weights) = weight_snapshot(&pool, &user.id, None, DIRECT)
+    let weights = weight_snapshot(&pool, &user.id, None)
         .await
-        .map_err(failed)?
-    else {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    };
+        .map_err(failed)?;
     let intake = intake(
         &pool,
         &user.id,
