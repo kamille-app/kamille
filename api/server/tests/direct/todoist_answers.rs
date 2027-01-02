@@ -865,6 +865,9 @@ fn weeks() -> Vec<Vec<Ask>> {
             patch(json!({"goal":"tasks","target":25}), vec![]),
             patch(json!({"goal":"tasks","on":false}), vec![]),
             patch(json!({"paused":true,"week":"MONDAY"}), vec![]),
+            // A new target turns the goal on again.
+            patch(json!({"goal":"tasks","target":25}), vec![]),
+            patch(json!({"goal":"tasks","on":false}), vec![]),
         ],
     ]
 }

@@ -11,7 +11,10 @@ use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{ApiError, User, database::PREPARE, picture_id};
-use kamille_platform::{files, posters::Posters};
+use kamille_platform::{
+    database::{self, Error},
+    files,
+};
 
 pub(crate) async fn dashboard_with_music(
     pool: &PgPool,
@@ -65,9 +68,11 @@ pub(crate) async fn home(
 }
 
 // As in readShelves, a failure on one shelf leaves the other visible.
-fn settle<T: Default>(result: Result<T, sqlx::Error>) -> T {
+fn settle<T: Default>(result: Result<T, impl Into<Error>>) -> T {
     result.unwrap_or_else(|error| {
-        crate::database::log(&error);
+        if let Error::Database(error) = error.into() {
+            database::log(&error);
+        }
         T::default()
     })
 }
@@ -86,7 +91,7 @@ async fn shelves(pool: &PgPool, owner: &str, hardcover: bool, mobile: bool) -> V
         }
         json!({ "reading": reading, "finished": finished })
     });
-    let watching = settle(watching(pool, owner, mobile).await);
+    let watching = settle(kamille_watching::recent(pool, owner, mobile).await);
     json!({ "books": books, "watching": watching })
 }
 
@@ -220,166 +225,4 @@ async fn books(
     .fetch_all(pool)
     .await
     .map(Some)
-}
-
-#[derive(FromRow)]
-struct Film {
-    id: Uuid,
-    entry_id: Uuid,
-    title_id: Uuid,
-    title: String,
-    year: Option<i32>,
-    credits: Option<Value>,
-    poster_path: Option<String>,
-    watched_on: Option<NaiveDate>,
-    rewatch: bool,
-    liked: bool,
-    rating: Option<i16>,
-}
-
-impl Film {
-    fn present(&self, posters: &Posters, mobile: bool) -> Value {
-        let director = names(
-            self.credits
-                .as_ref()
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(|credit| credit.get("name")?.as_str()),
-        );
-        let poster = posters.url(self.poster_path.as_deref());
-        let mut film = json!({
-            "id": self.id, "title": self.title, "year": self.year,
-            "director": (!director.is_empty()).then_some(director),
-            "posterUrl": poster, "watchedOn": self.watched_on,
-            "rating": self.rating.map(|rating| f64::from(rating) / 2.0),
-        });
-        if mobile {
-            film["titleId"] = json!(self.title_id);
-            film["posterId"] = json!(poster.as_deref().map(picture_id));
-            film["isFavorite"] = json!(self.liked);
-            film["isRewatch"] = json!(self.rewatch);
-        } else {
-            film["entryId"] = json!(self.entry_id);
-            film["liked"] = json!(self.liked);
-            film["rewatch"] = json!(self.rewatch);
-        }
-        film
-    }
-}
-
-#[derive(FromRow)]
-struct Show {
-    id: Uuid,
-    title_id: Uuid,
-    title: String,
-    poster_path: Option<String>,
-    season_number: Option<i32>,
-    watched: Option<i64>,
-    aired: Option<i64>,
-}
-
-impl Show {
-    fn present(&self, posters: &Posters, mobile: bool) -> Value {
-        let poster = posters.url(self.poster_path.as_deref());
-        let (caption, percent) = match (self.season_number, self.watched, self.aired) {
-            (Some(season), Some(watched), Some(aired)) if aired > 0 => (
-                Some(format!("Season {season} · Ep {watched} of {aired}")),
-                (watched as f64 / aired as f64 * 100.0).round() as i32,
-            ),
-            _ => (None, 0),
-        };
-        if mobile {
-            json!({"titleId": self.title_id, "title": self.title, "posterUrl": poster,
-                   "posterId": poster.as_deref().map(picture_id), "caption": caption,
-                   "progressPercent": percent})
-        } else {
-            json!({"id": self.id, "title": self.title, "posterUrl": poster,
-                   "caption": caption, "percent": percent})
-        }
-    }
-}
-
-// A missing date counts only after a later regular episode airs or the show ends.
-// Focus on the first season with an unwatched aired episode, or the last aired
-// season if caught up. Until every season is loaded the caption stays empty.
-const SHOWS: &str = r#"
-WITH shows AS (
-    SELECT e.id, e.title_id, e.updated_at, t.title, t.poster_path, t.tv_status, t.detail_fetched_at
-      FROM watch_entries e JOIN screen_titles t ON t.id = e.title_id
-     WHERE e.user_id = $1 AND e.deleted_at IS NULL AND e.kind = 'tv' AND e.status = 'watching'
-     ORDER BY e.updated_at DESC, e.id DESC LIMIT 3
-)
-SELECT s.id, s.title_id, s.title, s.poster_path, focus.season_number, focus.watched, focus.aired
-  FROM shows s
-  LEFT JOIN LATERAL (
-      SELECT season_number, count(*) FILTER (WHERE played) AS watched, count(*) AS aired
-        FROM (
-            SELECT ep.season_number, p.episode_id IS NOT NULL AS played,
-                   coalesce(ep.air_date <= $2,
-                       s.tv_status IN ('Ended', 'Canceled') OR
-                       bool_or(ep.air_date <= $2) OVER (
-                           ORDER BY ep.season_number DESC, ep.episode_number DESC
-                       )) AS aired
-              FROM screen_episodes ep
-              LEFT JOIN watch_episode_plays p ON p.entry_id = s.id AND p.episode_id = ep.id
-                   AND p.user_id = $1 AND p.deleted_at IS NULL
-             WHERE ep.title_id = s.title_id AND ep.season_number <> 0
-               AND s.detail_fetched_at IS NOT NULL
-               AND (SELECT bool_and(episodes_fetched_at IS NOT NULL)
-                      FROM screen_seasons WHERE title_id = s.title_id)
-        ) episodes
-       WHERE aired
-       GROUP BY season_number
-       ORDER BY CASE WHEN NOT bool_and(played) THEN season_number END NULLS LAST,
-                season_number DESC
-       LIMIT 1
-  ) focus ON true
- ORDER BY s.updated_at DESC, s.id DESC"#;
-
-async fn watching(pool: &PgPool, owner: &str, mobile: bool) -> Result<Value, sqlx::Error> {
-    let films = sqlx::query_as::<_, Film>(
-        "SELECT l.id, l.entry_id, t.id AS title_id, t.title, t.year, t.credits, t.poster_path,
-                l.watched_on, l.rewatch, e.liked, l.rating
-           FROM watch_logs l
-           JOIN watch_entries e ON e.id = l.entry_id AND e.user_id = l.user_id
-           JOIN screen_titles t ON t.id = e.title_id
-          WHERE l.user_id = $1 AND l.deleted_at IS NULL AND e.deleted_at IS NULL AND e.kind = 'movie'
-          ORDER BY l.watched_on DESC NULLS LAST, l.logged_at DESC, l.created_at DESC LIMIT 3",
-    )
-    .bind(owner)
-    .persistent(*PREPARE)
-    .fetch_all(pool)
-    .await?;
-    let shows = sqlx::query_as::<_, Show>(SHOWS)
-        .bind(owner)
-        .bind(chrono::Utc::now().date_naive())
-        .persistent(*PREPARE)
-        .fetch_all(pool)
-        .await?;
-    if films.is_empty() && shows.is_empty() {
-        let has_shelf: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM watch_entries WHERE user_id = $1 AND deleted_at IS NULL)",
-        )
-        .bind(owner)
-        .persistent(*PREPARE)
-        .fetch_one(pool)
-        .await?;
-        return Ok(if has_shelf {
-            json!({"films": [], "shows": []})
-        } else {
-            Value::Null
-        });
-    }
-
-    let posters = Posters::load(pool).await?;
-    let films: Vec<_> = films
-        .iter()
-        .map(|film| film.present(&posters, mobile))
-        .collect();
-    let shows: Vec<_> = shows
-        .iter()
-        .map(|show| show.present(&posters, mobile))
-        .collect();
-    Ok(json!({"films": films, "shows": shows}))
 }

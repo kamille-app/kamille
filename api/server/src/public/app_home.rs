@@ -1,11 +1,11 @@
 //! App-only dashboard and provider endpoints. Configuration comes
 //! from this service, never from a header that the client supplied.
-use super::{Contract, Writer, effects::AppInput, integrations};
-use crate::{ApiError, User, github_reads, home_media, mobile_home};
+use super::{Contract, Writer, effects::AppInput};
+use crate::{ApiError, User, home_media, mobile_home};
 use axum::{
     Extension, Router,
     extract::{Query, State},
-    http::{HeaderMap, StatusCode, Uri},
+    http::StatusCode,
     middleware,
     response::{IntoResponse, Response},
     routing::{get, post},
@@ -21,7 +21,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/v1/home/media", get(media))
         .route_layer(middleware::from_fn(super::reads::<true>))
         .route("/api/v1/about", get(crate::about::about))
-        .route("/api/v1/github/activity", get(github))
         .route("/api/v1/music/sync", post(sync))
 }
 
@@ -41,21 +40,6 @@ async fn media(
     _input: Read,
 ) -> Response {
     home_media::home(Extension(writer), state, user)
-        .await
-        .into_response()
-}
-
-async fn github(state: State<PgPool>, user: Extension<User>, uri: Uri, _: Read) -> Response {
-    let mut headers = HeaderMap::new();
-    headers.insert(
-        "x-kamille-github",
-        integrations::github_slug()
-            .as_deref()
-            .unwrap_or("-")
-            .parse()
-            .unwrap(),
-    );
-    github_reads::read(state, user, uri, headers)
         .await
         .into_response()
 }

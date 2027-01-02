@@ -11,7 +11,8 @@ mod todoist_problems;
 mod todoist_push;
 
 use super::{
-    effects, github as github_jobs, library_connection, schedules, todoist as todoist_jobs,
+    effects, github as github_jobs, library_connection, productivity as queue_jobs, schedules,
+    todoist as todoist_jobs,
 };
 use axum::{
     Json, Router,
@@ -575,13 +576,13 @@ impl Stage {
                     ..JobOptions::default()
                 };
                 let job = bullmq::Job::new("todoist-push", data, Some(options));
-                verdict(todoist_jobs::run(db, queue, &job).await)
+                verdict(queue_jobs::todoist_queued(db, queue, &job).await)
             }
-            Job::GithubPoll => word(github_jobs::poll(db, &self.redis).await),
-            Job::GithubManual => word(github_jobs::manual(db, queue).await.map(Value::from)),
+            Job::GithubPoll => word(queue_jobs::github_round(db, &self.redis).await),
+            Job::GithubManual => word(queue_jobs::github_by_hand(db, queue).await.map(Value::from)),
             Job::GithubQueued(data) => {
                 let data = serde_json::from_str(data).unwrap();
-                verdict(github_jobs::run(db, queue, &data).await)
+                verdict(queue_jobs::github_queued(db, queue, &data).await)
             }
             Job::GithubAccount => word(github_jobs::drain(db).await.map(Value::from)),
             Job::TodoistAccount => {

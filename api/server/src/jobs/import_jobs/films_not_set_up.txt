@@ -1,0 +1,23 @@
+# only films that Kamille knows
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["#b1"],"decision":"matched","id":"#71","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 1","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"#b1"}
+  ~ watching_import_films {"candidates":["#b2"],"decision":"matched","id":"#72","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 2","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"#b2"}
+  ~ watching_import_films {"candidates":["#b3"],"decision":"matched","id":"#73","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 3","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"#b3"}
+
+# a film that only TMDB knows
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"failed","summary":{"added":0,"already":0,"error":"TMDB is not configured.","failed":0,"failures":[],"ignoredFiles":1,"notFound":0,"skipped":0,"truncatedReviews":4,"unreadableRows":2,"unusedReviews":3},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+The same try twice returns {"finished":true}

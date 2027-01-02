@@ -131,6 +131,18 @@ pub(crate) struct Stats {
     ratings: Vec<Bucket>,
 }
 
+/// One watch of a day.
+pub struct Watch {
+    pub date: NaiveDate,
+    /// `movie`, `episode`, or `tv` for the log of a whole show or season, which has no minutes of
+    /// its own.
+    pub kind: String,
+    pub minutes: Option<i32>,
+    /// From 1 to 10.
+    pub rating: Option<i16>,
+    pub rewatch: bool,
+}
+
 /// What an account watched in one day, week or month.
 pub(crate) struct Watches {
     pub date: NaiveDate,

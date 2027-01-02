@@ -15,15 +15,19 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{
-    ApiError, User, not_found,
-    pagination::{invalid, is_timestamp, param},
-    picture_id,
-    reading::{Session, load_sessions},
+use crate::inbound::web::shelf::{Session, load_sessions};
+use kamille_platform::{
+    database, files,
+    reply::{ApiError, invalid, not_found},
+    request::Writer,
 };
-use kamille_platform::files;
+use kamille_shared::{
+    auth::User,
+    pagination::{is_timestamp, param},
+    text::picture_id,
+};
 
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/books", get(books))
         .route("/api/v1/books/{id}", get(book))
@@ -195,8 +199,8 @@ fn catalog_id(raw: &str) -> Option<i32> {
         .filter(|&n| n > 0 && n.to_string() == raw)
 }
 
-pub(crate) async fn book(
-    Extension(writer): Extension<crate::public::Writer>,
+pub async fn book(
+    Extension(writer): Extension<Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,
@@ -211,7 +215,7 @@ pub(crate) async fn book(
     .bind(&user.id)
     .bind(files::public_base())
     .bind(id)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_optional(&pool)
     .await
     .map_err(ApiError::mobile)?;
@@ -371,7 +375,7 @@ struct Shelf {
 }
 
 async fn books(
-    Extension(writer): Extension<crate::public::Writer>,
+    Extension(writer): Extension<Writer>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
@@ -387,7 +391,7 @@ async fn books(
         .bind(page.after.as_ref().map(|parts| &parts[2..]))
         .bind(page.sort)
         .bind(page.limit as i64 + 1)
-        .persistent(*crate::database::PREPARE)
+        .persistent(*database::PREPARE)
         .fetch_all(&pool)
         .await
         .map_err(ApiError::mobile)?;

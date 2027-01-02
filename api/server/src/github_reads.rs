@@ -16,6 +16,7 @@ use crate::{ApiError, User, database::PREPARE};
 
 use kamille_platform::{
     connections::{connections, github_slug, valid_slug},
+    input::AppInput,
     zones,
 };
 
@@ -62,7 +63,17 @@ pub(crate) async fn activity(
     read(state, user, uri, h).await
 }
 
-pub(crate) async fn read(
+/// The same for the app, after the checks of every request of the app.
+pub(crate) async fn app(
+    state: State<PgPool>,
+    user: Extension<User>,
+    uri: Uri,
+    _: AppInput<false, false>,
+) -> Result<Response, ApiError> {
+    activity(state, user, uri).await
+}
+
+async fn read(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,

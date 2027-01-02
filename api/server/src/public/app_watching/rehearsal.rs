@@ -67,6 +67,7 @@ async fn app_media_without_worker() {
     let storage = storage().await;
     let app = routes()
         .merge(app_books::routes())
+        .merge(kamille_books::app_routes())
         .merge(
             crate::public::app_fitness::routes().layer(Extension(std::sync::Arc::new(
                 crate::public::Limits::default(),

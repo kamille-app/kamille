@@ -482,7 +482,6 @@ They are decided:
 | What | Where it belongs |
 | --- | --- |
 | The sync by hand, in [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
-| The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
 | What disconnecting Strava erases, `erased_with_strava` in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness. The server passes it to the list of connections. |
@@ -501,8 +500,10 @@ and words the refusals.
 
 ### Which features can move at the same time
 
-Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync` and `integrations`. A feature waits for those of
+Those of one wave, in any order. Connections and books meet at the sync by hand and its
+history: `/api/v1/books/sync` and `/api/v1/books/syncs` belong to connections, which mounts them
+itself. Until the sync has moved, its address stays in
+[app_books.rs](../api/server/src/public/app_books.rs). A feature waits for those of
 the wave before that it asks for data, and not for the others. Fitness asks only connections
 and health, so it can move while the rest of wave 1 does.
 
@@ -532,16 +533,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,395 | 976 | 1: social |
-| Books | 4,484 | 3,541 | 8: watching, imports, social |
-| Watching | 4,318 | 2,909 | 8: books, imports, social |
-| Imports | 3,465 | 1,047 | 6: books, watching, social |
-| Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
+| Connections | 1,391 | 976 | 1: social |
+| Books | 3,743 | 3,472 | 6: watching, imports, social |
+| Watching | 4,318 | 2,910 | 8: books, imports, social |
+| Imports | 3,467 | 1,436 | 5: books, watching, social |
+| Social | 4,029 | 540 | 11: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,328 | 5,425 | 5: social, nutrition, identity |
-| Nutrition | 14,112 | 5,427 | 3: fitness, identity |
-| Productivity | 13,498 | 5,236 | 2: social, identity |
-| Identity | 6,702 | 2,833 | 3: social, fitness, nutrition, productivity |
+| Fitness | 11,042 | 5,007 | 5: social, nutrition, identity |
+| Nutrition | 14,856 | 5,270 | 3: fitness, identity |
+| Productivity | 13,671 | 5,241 | 1: social |
+| Identity | 6,703 | 2,833 | 2: social, fitness, nutrition |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
@@ -801,8 +802,9 @@ than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each on
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **The stored answers of one area, or one job of the queue rehearsal:**
-  `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`, and
+- **The stored answers of one area, the tests with stand-ins for outside services, or one job
+  of the queue rehearsal:** `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`,
+  `bash api/parity/ci.sh --connections NAME` for `tests/connections/NAME.rs`, and
   `bash scripts/queue-maintenance.sh NAME` for the line `jobs_of NAME`. The other HTTP tests
   can't run alone yet.
 

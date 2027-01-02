@@ -34,6 +34,8 @@ pub use tmdb::interactive as screen_catalogue;
 
 // imports
 mod expired_imports;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod import_jobs;
 
 // social
 mod social;
@@ -58,6 +60,7 @@ mod nutrition_jobs;
 
 // productivity
 mod github;
+mod productivity;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod productivity_jobs;
 mod todoist;
@@ -251,7 +254,7 @@ async fn execute(
         // nutrition
         "check-in-notify" => check_ins::run(db, q, plans).await,
         // productivity
-        "github-poll" => github::poll(db, conn).await,
+        "github-poll" => productivity::github_round(db, conn).await,
         _ => Err(()),
     }
 }
@@ -526,8 +529,10 @@ pub async fn launch(
                         Some(check_ins::alert(&db, &push, &mut job, send_push).await)
                     }
                     // productivity
-                    "github-sync" => Some(github::run(&db, &queue, job.data()).await),
-                    "todoist-push" => Some(todoist::run(&db, &queue, &job).await),
+                    "github-sync" => {
+                        Some(productivity::github_queued(&db, &queue, job.data()).await)
+                    }
+                    "todoist-push" => Some(productivity::todoist_queued(&db, &queue, &job).await),
                     // identity
                     _ => None,
                 };
