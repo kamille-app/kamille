@@ -19,7 +19,7 @@ use hardcover::account::clock;
 use kamille_platform::{integration_key::Key, outside, settings, stored};
 use names::{Clock, Names};
 use serde_json::{Map, Value, json};
-use sqlx::{PgPool, postgres::PgPoolOptions};
+use sqlx::{PgPool, Row, postgres::PgPoolOptions};
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     env,
@@ -595,6 +595,13 @@ async fn compare(file: &str, situations: &[Situation], expected: &str) {
     let mut found = lines.join("\n");
     for text in stage.service.documents.lock().unwrap().values() {
         write!(found, "\n{text}").unwrap();
+    }
+    // Behind a transaction pooler the next statement may come to another connection.
+    if env::var("DATABASE_PREPARED_STATEMENTS").as_deref() == Ok("off") {
+        let kept = sqlx::raw_sql("SELECT statement FROM pg_prepared_statements");
+        let kept = kept.fetch_all(&stage.worker).await.unwrap();
+        let kept: Vec<String> = kept.iter().map(|row| row.get(0)).collect();
+        assert!(kept.is_empty(), "these stay prepared: {kept:#?}");
     }
     stage.queue.close().await;
     stage.push.close().await;

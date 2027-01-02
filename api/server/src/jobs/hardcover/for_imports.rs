@@ -1,6 +1,7 @@
 //! What an import of books asks Hardcover. Each call is one turn of a person: it keeps the
 //! pause between its requests, and waits for the new tokens that it got.
 use super::{account::Session, facts, number, text};
+use kamille_platform::database::scalar;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::collections::{BTreeMap, BTreeSet};
@@ -206,7 +207,7 @@ async fn details(
             continue;
         }
         if let Some(record) = facts(book) {
-            sqlx::query_scalar::<_, bool>("SELECT public.kamille_worker_book_cache($1,true,$2)")
+            scalar::<bool>("SELECT public.kamille_worker_book_cache($1,true,$2)")
                 .bind(record)
                 .bind(fetched)
                 .fetch_one(db)

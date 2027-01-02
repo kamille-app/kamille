@@ -1,5 +1,6 @@
 //! Imports that a request has left for the queue. Each has a lease, so that one which did not
 //! get there is taken again later.
+use kamille_platform::database::scalar;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -15,7 +16,7 @@ fn field<'a>(ticket: &'a Value, name: &str) -> Result<&'a str, ()> {
     ticket[name].as_str().ok_or(())
 }
 async fn step(db: &PgPool, lease: Option<Uuid>) -> Result<Option<Value>, ()> {
-    sqlx::query_scalar("SELECT public.kamille_worker_import_dispatch($1,$2,$3)")
+    scalar("SELECT public.kamille_worker_import_dispatch($1,$2,$3)")
         .bind(true)
         .bind(true)
         .bind(lease)

@@ -1,5 +1,6 @@
 //! Goodreads and StoryGraph use the same staged preview and import protocol. This knows neither
 //! the queue nor Hardcover: it gets two functions that ask Hardcover, and says what follows.
+use kamille_platform::database::scalar;
 use kamille_shared::json::integer;
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -97,7 +98,7 @@ async fn matched(
 impl Turn<'_> {
     async fn apply(&self, cursor: i32, data: Value) -> Result<Value, ()> {
         let done: Option<Value> =
-            sqlx::query_scalar("SELECT public.kamille_worker_books_apply($1,$2,$3,$4,$5)")
+            scalar("SELECT public.kamille_worker_books_apply($1,$2,$3,$4,$5)")
                 .bind(self.user)
                 .bind(self.import)
                 .bind(cursor)
@@ -110,15 +111,14 @@ impl Turn<'_> {
         Ok(done.unwrap_or_default())
     }
     async fn save_matches(&self, cursor: i32, pairs: Value) -> Result<Value, ()> {
-        let more: bool =
-            sqlx::query_scalar("SELECT public.kamille_worker_books_match($1,$2,$3,$4)")
-                .bind(self.user)
-                .bind(self.import)
-                .bind(cursor)
-                .bind(pairs)
-                .fetch_one(self.db)
-                .await
-                .map_err(|_| ())?;
+        let more: bool = scalar("SELECT public.kamille_worker_books_match($1,$2,$3,$4)")
+            .bind(self.user)
+            .bind(self.import)
+            .bind(cursor)
+            .bind(pairs)
+            .fetch_one(self.db)
+            .await
+            .map_err(|_| ())?;
         Ok(json!({"more":more}))
     }
 
@@ -131,14 +131,13 @@ impl Turn<'_> {
         keep: impl AsyncFnOnce(Vec<i32>, bool) -> Result<Kept, ()>,
     ) -> Result<Batch, Failure> {
         let again = |()| Failure::Again;
-        let packet: Option<Value> =
-            sqlx::query_scalar("SELECT public.kamille_worker_books_next($1,$2,$3)")
-                .bind(self.user)
-                .bind(self.import)
-                .bind(self.matching)
-                .fetch_one(self.db)
-                .await
-                .map_err(|_| Failure::Again)?;
+        let packet: Option<Value> = scalar("SELECT public.kamille_worker_books_next($1,$2,$3)")
+            .bind(self.user)
+            .bind(self.import)
+            .bind(self.matching)
+            .fetch_one(self.db)
+            .await
+            .map_err(|_| Failure::Again)?;
         let Some(packet) = packet else {
             return Ok(Batch::Skipped);
         };
