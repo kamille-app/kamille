@@ -46,7 +46,6 @@ impl Run<'_> {
     }
 }
 mod extras;
-use bullmq::{Job, Queue, options::DeduplicationOptions, types::RemoveOnFinish};
 use std::time::Duration;
 
 async fn start(db: &PgPool, user: &str, trigger: &str) -> Result<Option<Value>, ()> {
@@ -157,55 +156,38 @@ pub(super) async fn poll(db: &PgPool) -> Result<Value, ()> {
     super::poll_problem(db, "todoist", problems).await?;
     Ok(json!({"checked":checked,"synced":synced,"failed":failed,"busy":busy,"deferred":deferred}))
 }
-pub(super) async fn run(db: &PgPool, q: &Queue, job: &Job) -> bullmq::Result<Value> {
-    let failed = || bullmq::Error::Unrecoverable("Todoist sync failed".into());
-    let d = job.data();
-    let user = text(&d["userId"]).ok_or_else(failed)?;
-    let trigger = match text(&d["trigger"]) {
+/// How a job of the queue ended that did not fail.
+pub(super) enum Pushed {
+    /// The sync is done, or none was needed.
+    Over,
+    /// Another one runs. The data is that of the next try, unless there were enough.
+    Busy(Option<Value>),
+}
+
+/// Sync one person for a job with this data, which waited in the queue for so long.
+pub(super) async fn push(db: &PgPool, data: &Value, waited: Duration) -> Result<Pushed, ()> {
+    let user = text(&data["userId"]).ok_or(())?;
+    let trigger = match text(&data["trigger"]) {
         Some("scheduled") => "scheduled",
         Some("open") => "open",
         _ => "push",
     };
-    if trigger == "open"
-        && (chrono::Utc::now().timestamp_millis() as u64).saturating_sub(job.timestamp()) >= 30000
-    {
-        return Ok(json!({"deferred":false}));
+    if trigger == "open" && waited >= Duration::from_secs(30) {
+        return Ok(Pushed::Over);
     }
-    let Some(grant) = start(db, user, trigger).await.map_err(|_| failed())? else {
-        return Ok(json!({"deferred":false}));
+    let Some(grant) = start(db, user, trigger).await? else {
+        return Ok(Pushed::Over);
     };
     if grant["busy"] == true {
-        let n = d["attempt"].as_u64().unwrap_or(0);
-        if n < 10 && trigger != "open" {
-            let prefix = if trigger == "scheduled" {
-                "todoist-webhook-wait"
-            } else {
-                "todoist-push-wait"
-            };
-            q.add(
-                "todoist-push",
-                json!({"userId":user,"trigger":trigger,"attempt":n+1}),
-            )
-            .attempts(1)
-            .delay(Duration::from_secs(2))
-            .deduplication(DeduplicationOptions {
-                id: format!("{prefix}:{user}"),
-                replace: Some(true),
-                keep_last_if_active: Some(true),
-                ..Default::default()
-            })
-            .remove_on_complete(RemoveOnFinish::Count(48))
-            .remove_on_fail(RemoveOnFinish::Count(200))
-            .await?;
+        if trigger == "open" {
+            return Ok(Pushed::Over);
         }
-        return Ok(json!({"deferred":trigger!="open"}));
+        let n = data["attempt"].as_u64().unwrap_or(0);
+        let again = json!({"userId":user,"trigger":trigger,"attempt":n+1});
+        return Ok(Pushed::Busy((n < 10).then_some(again)));
     }
-    Run::new(db, user, grant)
-        .map_err(|_| failed())?
-        .execute(trigger)
-        .await
-        .map_err(|_| failed())?;
-    Ok(json!({"deferred":false}))
+    Run::new(db, user, grant)?.execute(trigger).await?;
+    Ok(Pushed::Over)
 }
 
 /// One refresh by a sync job, for rehearsals beside requests of the API.

@@ -5,7 +5,7 @@ pub(super) mod todoist;
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod whoop_days;
 
-use super::{Contract, Repeat, Writer, input::Input};
+use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, pagination::param, training_week, weekly_goals};
 use axum::{
     Extension, Json, Router,
@@ -169,9 +169,51 @@ async fn goals(
     }
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     if linked {
-        return todoist::linked(reader, writer, user, params, change).await;
+        return with_todoist(reader, writer, user, params, change).await;
     }
     Ok(Json(local(reader, writer, user, params, change).await?).into_response())
+}
+
+/// The goals of somebody whose tasks are in Todoist. The goal for tasks is the one there.
+async fn with_todoist(
+    reader: &PgPool,
+    writer: &PgPool,
+    user: &User,
+    params: &[(String, String)],
+    mut change: Option<Value>,
+) -> Web {
+    let token = match todoist::save_target(writer, &user.id, &mut change).await {
+        Ok(token) => token,
+        Err(refused) => return Ok(refused),
+    };
+    let mut result = local(reader, writer, user, params, change).await?;
+    let (zone, settings) = sqlx::query_as::<_, (Option<Value>, Option<Value>)>(
+        "SELECT preferences->'timezone',preferences->'weeklyGoals'
+           FROM public.user_preferences WHERE user_id=$1",
+    )
+    .bind(&user.id)
+    .persistent(*PREPARE)
+    .fetch_optional(reader)
+    .await
+    .map_err(|e| ApiError::database(e, "Failed to load weekly goals"))?
+    .unwrap_or_default();
+    let settings = settings.unwrap_or_default();
+    let current = result["week"]
+        .as_str()
+        .and_then(|s| s.parse::<NaiveDate>().ok())
+        .ok_or_else(unavailable)?;
+    let mut goal = todoist::goal(reader, writer, &user.id, token, &settings, current).await?;
+    let mut filling = false;
+    if let Some(stats) = goal.missing {
+        let stored = zone.as_ref().and_then(Value::as_str);
+        let zone = crate::viewer_zone(reader, param(params, "timeZone"), stored)
+            .await
+            .map_err(|e| ApiError::database(e, "Failed to load time zone"))?;
+        filling = todoist::fill(reader.clone(), writer.clone(), user.id.clone(), zone, stats);
+    }
+    goal.answer["filling"] = json!(filling);
+    result["goals"]["tasks"] = goal.answer;
+    Ok(Json(result).into_response())
 }
 
 async fn local(
