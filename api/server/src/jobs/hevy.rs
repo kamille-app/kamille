@@ -13,9 +13,6 @@ use sqlx::PgPool;
 use std::time::Duration;
 use uuid::Uuid;
 
-pub(super) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_HEVY_EXPORT").as_deref() == Ok("1")
-}
 #[derive(Debug)]
 enum Failure {
     Unknown,

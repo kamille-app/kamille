@@ -115,14 +115,3 @@ FROM social u CROSS JOIN social a WHERE u.n<3 AND a.n<4 AND u.n<>a.n;
 INSERT INTO public."user"(id,name,username,email,email_verified,created_at,updated_at)
 SELECT 'social-twin-'||id,'Twin',username,'social-twin-'||id||'@example.test',true,'2026-01-01','2026-01-01'
 FROM (VALUES ('y','kvist'),('x','KVIST'),('v','fjord'),('w','FJORD'),('a','kvia'),('b','kvib'),('c','kvic'),('d','kvid'),('e','kvie'),('f','kvif'),('g','kvig')) t(id,username);
-
--- In place of the workers of another program, which say here that they run. A
--- server that has none of its own is only ready then. This is enough to start it.
-CREATE SCHEMA social_test;
-CREATE FUNCTION social_test.workers_elsewhere() RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$
- INSERT INTO public.kamille_api_effect_pulse(singleton,seen_at) VALUES(true,clock_timestamp()+interval '1 minute')
-  ON CONFLICT(singleton) DO UPDATE SET seen_at=excluded.seen_at
-$$;
-REVOKE ALL ON FUNCTION social_test.workers_elsewhere() FROM PUBLIC;
-GRANT USAGE ON SCHEMA social_test TO kamille_parity_auth;
-GRANT EXECUTE ON FUNCTION social_test.workers_elsewhere() TO kamille_parity_auth;

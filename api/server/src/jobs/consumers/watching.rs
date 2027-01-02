@@ -361,7 +361,6 @@ impl Stage {
 #[tokio::test]
 #[ignore = "isolated database, local Redis and local services only"]
 async fn watching_jobs_answer() {
-    assert!(schedules::standalone());
     let part = env::var("WATCHING_PART").unwrap();
     let (scenarios, database) = match part.as_str() {
         "queue" => (QUEUE, "/km_watching_jobs"),
@@ -408,10 +407,7 @@ async fn watching_jobs_answer() {
     for name in schedules::QUEUES {
         queues.insert(name, schedules::connect(name, &conn).await.unwrap());
     }
-    let runtime = start(Some(NoPlans), NoFiles)
-        .await
-        .unwrap()
-        .expect("the workers are off");
+    let runtime = start(NoPlans, NoFiles).await.unwrap();
     let mut stage = Stage {
         rehearsal: Rehearsal {
             queues,

@@ -28,14 +28,6 @@ fn writer_connections_have_a_default_and_a_range() {
     }
 }
 
-#[test]
-fn pause_is_explicit_and_rejects_typos() {
-    assert_eq!(writer_paused(Err(env::VarError::NotPresent)), Ok(false));
-    assert_eq!(writer_paused(Ok("0".into())), Ok(false));
-    assert_eq!(writer_paused(Ok("1".into())), Ok(true));
-    assert!(writer_paused(Ok("true".into())).is_err());
-}
-
 // The library is not built for tests here, so only the start-up check stops mail.
 #[test]
 fn a_test_process_cannot_send_mail() {

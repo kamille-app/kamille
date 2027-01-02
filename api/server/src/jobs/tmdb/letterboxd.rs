@@ -13,9 +13,6 @@ use std::{collections::HashSet, time::Duration};
 use unicode_normalization::{UnicodeNormalization, char::is_combining_mark};
 use uuid::Uuid;
 
-pub(in crate::jobs) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_LETTERBOXD").as_deref() == Ok("1")
-}
 fn normalize(v: &Value) -> String {
     v.as_str()
         .unwrap_or("")
