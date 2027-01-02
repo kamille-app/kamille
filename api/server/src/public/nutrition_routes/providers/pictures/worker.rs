@@ -21,7 +21,7 @@ async fn assign(db: &PgPool) -> Result<(usize, i32)> {
     let keys = entries
         .iter()
         .map(|(id, entry)| {
-            let view = day::names::view(entry);
+            let view = food_names::view(entry);
             json!({"id":id,"key":view.key,"name":view.name,"looking":view.looking})
         })
         .collect::<Vec<_>>();
@@ -120,7 +120,7 @@ async fn request(
             .get(format!("{}/api/v2/product/{code}.json", off()))
             .query(&[("fields", FIELDS)])
     } else {
-        let term = day::names::cut(term.trim(), 120);
+        let term = food_names::cut(term.trim(), 120);
         if term.encode_utf16().count() < 2 {
             return Ok(None);
         }
