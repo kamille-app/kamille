@@ -159,7 +159,7 @@ fn steady(text: &str) -> String {
     if TIME.is_match(text) {
         let bare = text.trim_end_matches('Z').trim_end_matches("+00:00");
         let at = bare.parse::<NaiveDateTime>().unwrap().and_utc();
-        // Half of a minute is enough for a request, and no fixture has a later time.
+        // No fixture has a time after the test began, so this one is of a request.
         for (minutes, name) in [
             (0, "<now>"),
             (10, "<in 10 min>"),
