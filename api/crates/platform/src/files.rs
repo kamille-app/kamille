@@ -19,6 +19,7 @@ use reqwest::{Method, StatusCode, header};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
+    collections::HashMap,
     env,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
@@ -378,6 +379,67 @@ pub async fn book_cover(writer: Option<&PgPool>, user: &str, item: &mut Value) {
     item["coverUrl"] = json!(loadable(writer, user, id, None).await);
 }
 
+/// Where the profile pictures of these people are, by their ID. One that the viewer may not
+/// see is left out. `avatar` makes an address here into one that an app can load. `notices` is
+/// for the website's list of notices, which shows only whole pictures that are files here.
+pub async fn avatars(
+    writer: &PgPool,
+    viewer: &str,
+    ids: &[String],
+    notices: bool,
+) -> Result<HashMap<String, String>, database::Error> {
+    let mut result = HashMap::new();
+    for batch in ids.chunks(500) {
+        let map = scalar::<Value>("SELECT public.kamille_api_avatars($1,$2,$3)")
+            .bind(viewer)
+            .bind(batch)
+            .bind(notices)
+            .fetch_one(writer)
+            .await?;
+        for (id, url) in map.as_object().into_iter().flatten() {
+            if let Some(s) = url.as_str().filter(|s| safe_image(s, notices)) {
+                result.insert(id.to_owned(), s.to_owned());
+            }
+        }
+    }
+    Ok(result)
+}
+
+fn safe_image(s: &str, notices: bool) -> bool {
+    if let Some(path) = s.strip_prefix("/api/files/") {
+        return path
+            .strip_suffix("/view")
+            .or_else(|| {
+                (!notices)
+                    .then(|| path.strip_suffix("/view?variant=small"))
+                    .flatten()
+            })
+            .and_then(parse_uuid)
+            .is_some();
+    }
+    if notices
+        || s.contains("/users/")
+        || env::var("S3_PUBLIC_BASE_URL").is_ok_and(|base| !base.is_empty() && s.starts_with(&base))
+    {
+        return false;
+    }
+    let Ok(url) = Url::parse(s) else {
+        return false;
+    };
+    let endpoint = env::var("S3_ENDPOINT").ok().and_then(|e| {
+        if e.contains("://") {
+            Url::parse(&e).ok()
+        } else {
+            Url::parse(&format!("https://{e}")).ok()
+        }
+    });
+    matches!(url.scheme(), "https" | "http")
+        && url.host_str().is_some()
+        && url.host_str() != endpoint.as_ref().and_then(Url::host_str)
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
 /// A profile picture, which can also be at another address.
 pub async fn avatar(writer: Option<&PgPool>, user: &str, url: &str) -> Option<String> {
     let Some(rest) = url.strip_prefix("/api/files/") else {
@@ -615,6 +677,24 @@ mod tests {
         assert_ne!(put(50), put(51));
         assert!(Url::parse(&put(50)).unwrap().query_pairs().any(|(k,v)| k=="X-Amz-SignedHeaders" && v=="content-length;content-type;host"));
         assert!(s.get("../other/a", "image/jpeg", 1700000000, 120).is_none());
+    }
+
+    #[test]
+    fn a_picture_is_a_file_here_or_at_a_plain_address() {
+        let file = "/api/files/00000000-0000-4000-8000-000000000001/view";
+        let small = format!("{file}?variant=small");
+        let outside = "https://pictures.example.org/a.png";
+        assert!([file, &small, outside].iter().all(|s| safe_image(s, false)));
+        assert!(safe_image(file, true));
+        assert!(![&small, outside].iter().any(|s| safe_image(s, true)));
+        let refused = [
+            "/api/files/1/view",
+            "/api/other",
+            "data:image/png;base64,AA",
+            "https://sam@pictures.example.org/a.png",
+            "https://pictures.example.org/users/sam/a.png",
+        ];
+        assert!(!refused.iter().any(|s| safe_image(s, false)));
     }
 
     /// Also with a key ID or a region that has characters which a form writes differently. No
