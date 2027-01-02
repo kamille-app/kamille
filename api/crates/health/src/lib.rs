@@ -1,6 +1,6 @@
 //! Recovery and sleep from WHOOP, Apple Health, the calendar and the weather.
 //!
-//! The weather and the phone data are here. The rest is still in `api/server`.
+//! The weather, the phone data and the private log are here. The rest is still in `api/server`.
 mod core;
 mod inbound;
 mod outbound;
