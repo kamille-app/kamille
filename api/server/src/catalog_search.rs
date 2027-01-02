@@ -1,8 +1,5 @@
 //! Books in the stored catalogue, and at Hardcover. screen_search.rs has the films and shows.
-use crate::{
-    ApiError, User, book_connection::HardcoverContext, database::PREPARE, js_trim,
-    pagination::param,
-};
+use crate::{ApiError, User, database::PREPARE, js_trim, pagination::param};
 use axum::{
     Extension, Json,
     extract::{Query, State},
@@ -13,7 +10,7 @@ use kamille_api::jobs::book_catalogue;
 use kamille_platform::contract::{Contract, Repeat};
 use kamille_platform::{
     catalogue::{Catalogue, Error, needs_reconnect},
-    files,
+    files, settings,
 };
 use kamille_shared::search::{normalize, pattern, short, space};
 use serde::Serialize;
@@ -21,8 +18,8 @@ use serde_json::json;
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use std::collections::HashSet;
 
-pub(crate) async fn catalog(Extension(ctx): Extension<HardcoverContext>) -> Response {
-    Json(json!({"available":ctx.catalog})).into_response()
+pub(crate) async fn catalog() -> Response {
+    Json(json!({"available":settings::hardcover_catalog().is_some()})).into_response()
 }
 fn isbn(s: &str) -> bool {
     let v: String = s.chars().filter(|&c| !space(c) && c != '-').collect();
@@ -43,45 +40,10 @@ struct Hit {
     cover_url: Option<String>,
     pages: Option<i32>,
 }
-/// The app always wants Hardcover's own order, which only a request to
-/// Hardcover gives. This answers an account that may not search at all.
-pub(crate) async fn mobile_search(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-    Extension(ctx): Extension<HardcoverContext>,
-    Query(params): Query<Vec<(String, String)>>,
-) -> Result<Response, ApiError> {
-    let fallback = || Ok(StatusCode::NO_CONTENT.into_response());
-    let q = js_trim(param(&params, "q").unwrap_or(""));
-    // The caller words what is wrong with the search, and checks that first.
-    if !(1..=200).contains(&q.encode_utf16().count()) || q.contains('\0') || ctx.catalog {
-        return fallback();
-    }
-    let (code, message) = match needs_reconnect(&pool, &user.id)
-        .await
-        .map_err(ApiError::mobile)?
-    {
-        Some(false) => return fallback(),
-        Some(true) => (
-            "hardcover_reconnect",
-            "Hardcover has to be connected again, on the website.",
-        ),
-        None => (
-            "hardcover_not_connected",
-            "Connect Hardcover to search for books.",
-        ),
-    };
-    Ok((
-        StatusCode::CONFLICT,
-        Json(json!({"error":{"code":code,"message":message}})),
-    )
-        .into_response())
-}
 
 pub(crate) async fn search(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
-    Extension(ctx): Extension<HardcoverContext>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     let fallback = || Ok(StatusCode::NO_CONTENT.into_response());
@@ -90,7 +52,7 @@ pub(crate) async fn search(
     if !(1..=200).contains(&q.encode_utf16().count()) {
         return fallback();
     }
-    if !ctx.catalog {
+    if settings::hardcover_catalog().is_none() {
         let connection = needs_reconnect(&pool, &user.id)
             .await
             .map_err(|e| ApiError::database(e, "Failed to check book access"))?;

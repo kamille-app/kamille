@@ -181,6 +181,9 @@ books_jobs() (
  finished
 )
 jobs_of books books_jobs
+# Renewed tokens have a test of their own, as in health. Its stand-in is part of it.
+jobs_of hardcover_tokens env EMAIL_DELIVERY=off HARDCOVER_CLIENT_ID=id HARDCOVER_CLIENT_SECRET=secret \
+ scripts/fixture-test.sh kamille-api hardcover_keeps_renewed_tokens --features queue-rehearsal --lib
 
 # watching
 

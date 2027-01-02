@@ -57,11 +57,9 @@ impl Direct {
         action: &str,
         data: Value,
     ) -> Result<(), ApiError> {
-        match media_jobs::queue(&self.0, user, action, data).await {
-            Err(media_jobs::Error::Database(e)) => Err(database(e)),
-            // With too many jobs already, this one waits for a later visit.
-            _ => Ok(()),
-        }
+        media_jobs::queue(&self.0, user, action, data)
+            .await
+            .map_err(|e| database(e.0))
     }
 }
 

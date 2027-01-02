@@ -67,3 +67,13 @@ async fn shelf_round_trip() {
     super::super::interactive::rehearse(&db, &url).await;
     service.abort()
 }
+
+/// One sync of the person, without the queue.
+pub(in crate::jobs::hardcover) async fn once(db: &PgPool, user: &str) -> Value {
+    let grant = call(db, user, "start", json!({"trigger":"scheduled"})).await;
+    let Ok(Some(grant)) = grant else {
+        return json!("not started");
+    };
+    let result = Run::new(db, user, grant).unwrap().execute(false).await;
+    result.unwrap_or_else(|()| json!("failed"))
+}
