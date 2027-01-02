@@ -2,8 +2,8 @@ use super::*;
 use crate::{
     js_trim, not_found, parse_uuid,
     public::{input::invalid, media::screens},
+    refreshes::Direct,
     screen_titles::View,
-    web_watching::Direct,
 };
 use kamille_api::jobs::screen_catalogue;
 use kamille_platform::catalogue::Error;

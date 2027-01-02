@@ -1,20 +1,20 @@
+//! Questions to TMDB that a person waits for, on the website, in the app and for an assistant.
+//! All of them share one limit for each account.
 use crate::{
     database::PREPARE,
-    parse_uuid,
     public::{Contract, Repeat},
-    screen_search, web_watching,
+    screen_search,
+    title_summary::SUMMARY,
 };
 use axum::{
     Json,
-    extract::{Path, Query, State},
     http::StatusCode,
     response::{IntoResponse, Response},
 };
 use kamille_api::jobs::screen_catalogue;
 use kamille_platform::{
     catalogue::{Catalogue, Error},
-    media_changes::{database, invalid, message, missing, positive, unavailable},
-    media_jobs,
+    media_changes::{database, message, missing, unavailable},
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -132,7 +132,7 @@ pub(in crate::public) async fn results(
             "SELECT {} FROM jsonb_to_recordset($1) h(kind text,tmdb integer,idx integer)
           JOIN public.screen_titles t ON t.kind=h.kind AND t.tmdb_id=h.tmdb
           WHERE t.blanked_at IS NULL AND t.fetched_at>$2 ORDER BY h.idx",
-            web_watching::SUMMARY
+            SUMMARY
         );
         let keys = hits
             .iter()
@@ -162,103 +162,6 @@ pub(in crate::public) async fn results(
         .take(40)
         .collect();
     Ok((source, results))
-}
-
-async fn search(
-    reader: &PgPool,
-    native: &Catalogue,
-    user: &str,
-    d: &Value,
-) -> Result<Response, Response> {
-    let q = d["query"].as_str().ok_or_else(invalid)?;
-    let kind = d["kind"].as_str();
-    let (source, rows) = results(reader, native, user, q, kind, None).await?;
-    let images = web_watching::Images::for_catalogue(reader)
-        .await
-        .map_err(IntoResponse::into_response)?;
-    let results = rows
-        .into_iter()
-        .map(|r| images.present(r))
-        .collect::<Vec<_>>();
-    Ok(Json(json!({"results":results,"source":source})).into_response())
-}
-
-pub(super) async fn read(
-    reader: &PgPool,
-    writer: &PgPool,
-    native: &Catalogue,
-    user: &str,
-    action: &str,
-    d: &Value,
-) -> Result<Response, Response> {
-    if action == "search-screens" || action == "catalog-title" {
-        if web_watching::Images::load(reader)
-            .await
-            .map_err(IntoResponse::into_response)?
-            .is_none()
-        {
-            media_jobs::queue(writer, user, "refresh-images", json!({})).await?;
-        }
-        if action == "search-screens" {
-            return search(reader, native, user, d).await;
-        }
-    }
-    let raw = d["id"].as_str().ok_or_else(invalid)?;
-    let id = parse_uuid(raw).ok_or_else(invalid)?;
-    if action == "movie-person" {
-        let person = positive(&d["person"]).ok_or_else(invalid)?;
-        // A failed or already leased refresh still serves the verified
-        // cached credits with complete=false.
-        if check(reader, user).await.is_ok() {
-            let _ = screen_catalogue::person(native, id, person).await;
-        }
-        return crate::film_credits::cached_filmography(
-            reader.clone(),
-            raw.into(),
-            person.to_string(),
-            true,
-        )
-        .await
-        .map_err(IntoResponse::into_response);
-    }
-    let (kind, key, known) = sqlx::query_as::<_, (String, i32, bool)>(
-        "SELECT kind,tmdb_id,detail_fetched_at IS NOT NULL FROM public.screen_titles WHERE id=$1",
-    )
-    .bind(id)
-    .persistent(*PREPARE)
-    .fetch_optional(reader)
-    .await
-    .map_err(database)?
-    .ok_or_else(|| missing("Title not found"))?;
-    if action == "movie-credits" {
-        if check(reader, user).await.is_ok() {
-            let _ = screen_catalogue::title(native, "movie", key, Some(id)).await;
-        }
-        return crate::film_credits::credits(
-            State(reader.clone()),
-            Path(raw.into()),
-            Query(vec![]),
-        )
-        .await
-        .map_err(IntoResponse::into_response);
-    }
-    if !known {
-        check(reader, user).await?;
-        screen_catalogue::title(native, &kind, key, Some(id))
-            .await
-            .map_err(error)?;
-    } else {
-        // Cache first on refresh. The selected title may have no follower.
-        let native = native.clone();
-        if check(reader, user).await.is_ok() {
-            tokio::spawn(async move {
-                let _ = screen_catalogue::title(&native, &kind, key, Some(id)).await;
-            });
-        }
-    }
-    crate::top_picks::cached_title(reader.clone(), raw.into(), true)
-        .await
-        .map_err(IntoResponse::into_response)
 }
 
 #[cfg(test)]

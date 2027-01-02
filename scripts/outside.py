@@ -95,7 +95,7 @@ NOT_ASKED = {
     # watching
     "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
     "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
+    "server/src/title_summary.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     # imports
 
     # social

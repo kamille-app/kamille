@@ -66,7 +66,6 @@ pub(super) fn routes() -> Router<PgPool> {
         )
         .route_layer(middleware::from_fn(super::reads::<true>))
         .route("/api/v1/fitness/connections", get(services))
-        .route("/api/v1/fitness/connections/{service}/syncs", get(history))
         .merge(changes::routes())
 }
 
@@ -86,18 +85,6 @@ fn failed() -> Response {
 /// A failed step of a change, which still tells when the database was only busy.
 fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
-}
-
-async fn history(
-    state: State<PgPool>,
-    user: Extension<User>,
-    Path(service): Path<String>,
-    params: axum::extract::Query<Vec<(String, String)>>,
-) -> Result<Response, crate::ApiError> {
-    if !matches!(service.as_str(), "hevy" | "strava" | "whoop") {
-        return Ok(crate::not_found("There is no such connection."));
-    }
-    crate::sync_history::service_history(state, user, params, &service).await
 }
 
 async fn services(
