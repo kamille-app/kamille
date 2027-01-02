@@ -20,6 +20,10 @@ async fn graph(h: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value
         return (StatusCode::UNAUTHORIZED, Json(json!({})));
     }
     assert_eq!(h["authorization"], "Bearer renewed");
+    (StatusCode::OK, Json(answer(&body)))
+}
+/// What GitHub says to each question.
+pub(super) fn answer(body: &Value) -> Value {
     let name = body["query"]
         .as_str()
         .unwrap()
@@ -61,7 +65,7 @@ async fn graph(h: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value
         }
         _ => panic!("unexpected query"),
     };
-    (StatusCode::OK, Json(json!({"data":data})))
+    json!({"data":data})
 }
 
 fn port(key: &str) -> u16 {

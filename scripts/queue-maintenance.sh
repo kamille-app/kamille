@@ -223,6 +223,8 @@ nutrition_jobs() (
 jobs_of nutrition nutrition_jobs
 
 # productivity
+# Only what saves the tokens of GitHub follows the setting yet.
+jobs_of github_tokens env EMAIL_DELIVERY=off scripts/fixture-test.sh kamille-api github_keeps_renewed_tokens --features queue-rehearsal --lib
 # The test starts a Redis of its own, for the jobs that add another one to the queue.
 productivity_jobs() {
  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off \
