@@ -28,9 +28,10 @@ pub(crate) async fn stored_strava(
     ))
 }
 
-/// What disconnecting Strava would erase.
-pub(crate) async fn erased_with_strava(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
-    let (workouts, deleted, photos) = sqlx::query_as::<_, (i64, i64, i64)>(
+/// What disconnecting Strava would erase: the workouts, those of them that are deleted
+/// already, and the photos.
+pub(crate) async fn erased_with_strava(pool: &PgPool, user: &str) -> sqlx::Result<(i64, i64, i64)> {
+    sqlx::query_as(
         "SELECT count(*),
                 count(*) FILTER (WHERE deleted_at IS NOT NULL OR status = 'deleted'),
                 (SELECT count(*) FROM public.strava_activity_photos WHERE user_id = $1)
@@ -40,8 +41,7 @@ pub(crate) async fn erased_with_strava(pool: &PgPool, user: &str) -> Result<Valu
     .bind(user)
     .persistent(*PREPARE)
     .fetch_one(pool)
-    .await?;
-    Ok(json!({"workoutCount":workouts,"deletedWorkoutCount":deleted,"photoCount":photos}))
+    .await
 }
 
 // Each day appears once, in ascending order. The history window applies

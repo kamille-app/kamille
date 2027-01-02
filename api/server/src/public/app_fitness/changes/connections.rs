@@ -1,7 +1,10 @@
 //! Connecting and disconnecting the services of fitness in the app, and a sync by hand. This
 //! goes to the connections when they move.
 use super::*;
-use crate::{connection_reads, not_found, public::app_connections::sync};
+use crate::{
+    not_found,
+    public::{app_connections::sync, features::CONNECTIONS},
+};
 use kamille_platform::connections::{self, ConnectedService};
 
 pub(super) fn routes() -> Router<PgPool> {
@@ -91,10 +94,15 @@ async fn run<const BODY: bool>(asked: &Asked<false, BODY>, connect: bool) -> Res
             "apiKey",
             "Hevy didn't accept that API key. Check it and try again.",
         ),
-        Some("ok") => match connection_reads::connections(&asked.reader, user, &[slug]).await {
-            Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
-            _ => unavailable(),
-        },
+        Some("ok") => {
+            let reader = &asked.reader;
+            let now =
+                kamille_connections::connections(reader, writer, user, &[slug], &CONNECTIONS).await;
+            match now {
+                Ok(mut rows) if rows.len() == 1 => Json(rows.remove(0)).into_response(),
+                _ => unavailable(),
+            }
+        }
         _ => problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "unavailable",

@@ -1,9 +1,28 @@
 //! The routes of the features that have a crate. Every crate is here already, so a
-//! move does not change this file, unless the routes need a layer of their own.
+//! move does not change this file, unless the routes need a layer of their own or ask
+//! another feature for something.
 //! The names keep two such changes apart.
 use super::Access;
 use axum::{Extension, Router};
 use sqlx::PgPool;
+
+/// What connections asks of fitness and of music.
+pub(super) const CONNECTIONS: kamille_connections::Asked = kamille_connections::Asked {
+    erased_with_strava: |reader, user| {
+        Box::pin(async move {
+            let erased = crate::stored_reads::erased_with_strava(&reader, &user).await?;
+            let (workouts, deleted, photos) = erased;
+            Ok(kamille_connections::Erased {
+                workouts,
+                deleted,
+                photos,
+            })
+        })
+    },
+    next_sync_of_spotify: |writer, user| {
+        Box::pin(async move { kamille_music::next_sync(&writer, &user).await })
+    },
+};
 
 /// Behind the sign-in of the website.
 pub(super) fn web() -> Router<PgPool> {
@@ -38,7 +57,7 @@ pub(super) fn app(access: &Access) -> Router<PgPool> {
         // music
         .merge(kamille_music::app_routes())
         // connections
-        .merge(kamille_connections::app_routes())
+        .merge(kamille_connections::app_routes(CONNECTIONS))
         // books
         .merge(kamille_books::app_routes())
         // watching

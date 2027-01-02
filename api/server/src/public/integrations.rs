@@ -7,11 +7,10 @@ use super::{
     Writer,
     app_connections::sync::Wait,
     contract::Repeat,
-    crypto::Key,
     input::Input,
     lane::{self, Missed},
 };
-use crate::{ApiError, User, database::PREPARE, integration_directory};
+use crate::{ApiError, User, database::PREPARE};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
 use axum::routing::patch;
@@ -50,12 +49,6 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/integrations/google-calendar/calendars",
             get(calendar::list).put(calendar::select),
         )
-        .route(
-            "/api/integrations/accounts",
-            get(integration_directory::accounts),
-        )
-        .route("/api/integrations/providers", get(providers))
-        .route("/api/integrations/github/available", get(github_available))
         .route("/api/integrations/github/setup", get(setup))
         .route("/api/integrations/settings/{provider}", post(retired))
         .route("/api/integrations/connect/{provider}", post(retired))
@@ -80,45 +73,6 @@ pub(super) fn routes() -> Router<PgPool> {
         router = router.route(&format!("/api/integrations/{provider}/sync"), post(sync));
     }
     router
-}
-
-pub(super) async fn available(pool: &PgPool, user: &str) -> Vec<String> {
-    if Key::load().is_none() {
-        return Vec::new();
-    }
-    let rows = sqlx::query_scalar::<_, String>(
-        "SELECT slug FROM public.integration_providers WHERE enabled AND deleted_at IS NULL
-         AND (slug <> 'google-calendar' OR EXISTS (SELECT FROM public.kamille_api_calendar_enabled WHERE user_id=$1))
-         ORDER BY slug",
-    ).bind(user).persistent(*PREPARE).fetch_all(pool).await;
-    match rows {
-        Ok(rows) => rows.into_iter().filter(|slug| configured(slug)).collect(),
-        Err(_) => {
-            tracing::warn!("Failed to load available integrations");
-            Vec::new()
-        }
-    }
-}
-
-async fn providers(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Response, ApiError> {
-    integration_directory::directory(pool, user, |slug, enabled| {
-        (enabled && configured(slug)).then_some(true)
-    })
-    .await
-}
-
-async fn github_available(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Json<Value> {
-    let enabled = available(&pool, &user.id)
-        .await
-        .iter()
-        .any(|s| s == "github");
-    Json(json!({"available":enabled}))
 }
 
 async fn queue(db: &PgPool, id: &str, provider: &str, setup: bool) -> Result<Value, Missed> {

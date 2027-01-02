@@ -8,7 +8,7 @@
 use super::{super::ORIGIN, super::start_set_up, Answers, SECRET, Setup, Write};
 use crate::{
     database,
-    direct_busy::hold,
+    direct_busy::{come_back, hold, waiting},
     direct_sharing::{Person, Way},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -795,6 +795,46 @@ impl<'a> Test<'a> {
         self.reads(self.calendars, &CALENDARS).await;
     }
 
+    /// What a disconnect of Strava erases and when Spotify can sync again come from other
+    /// features. Here one of them cannot be read, and everything else can.
+    async fn without_another_feature(&mut self, auth: &PgPool) {
+        self.step("The workouts cannot be read, and then what Kamille keeps of Spotify");
+        let reads = [STATES[1], STATES[5]];
+        let held = hold(auth, &["activities"]).await;
+        self.reads(&self.everybody[..1], &reads).await;
+        held.rollback().await.unwrap();
+        // What Kamille keeps of Spotify comes over the connections for changes. Five
+        // changes wait for these keys and have them all.
+        let writer = PgPool::connect(&database("writer", "WRITER_PARITY_DB_PASSWORD"))
+            .await
+            .unwrap();
+        let keys: [Uuid; 5] = std::array::from_fn(|_| Uuid::new_v4());
+        let mut held = writer.begin().await.unwrap();
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||k)::bigint) FROM unnest($2) k")
+            .bind(FULL)
+            .bind(keys.map(|key| key.to_string()))
+            .execute(&mut *held)
+            .await
+            .unwrap();
+        let changes = keys.map(|key| {
+            let sent = json!({"id":key,"date":"2026-03-04","time":"06:00","volumeMl":250});
+            let request = self
+                .full
+                .send(Way::App, Method::POST, "nutrition/water", sent);
+            let mut request = request.build().unwrap();
+            let key = key.to_string().parse().unwrap();
+            request.headers_mut().insert("idempotency-key", key);
+            let client = self.answers.client.clone();
+            tokio::spawn(async move { client.execute(request).await.unwrap() })
+        });
+        waiting(&writer, 5, &changes[0]).await;
+        self.reads(&self.everybody[..1], &reads).await;
+        for change in changes {
+            come_back(change.await.unwrap()).await;
+        }
+        held.rollback().await.unwrap();
+    }
+
     async fn switches(&mut self) {
         self.step("The switches");
         self.answers.people = self.everybody;
@@ -1196,6 +1236,7 @@ async fn answers_stay_the_same() {
     test.every_connection().await;
     test.what_others_see().await;
     test.calendars().await;
+    test.without_another_feature(&auth).await;
     test.switches().await;
     test.syncs().await;
     test.new_connections().await;
