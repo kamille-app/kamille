@@ -1,7 +1,7 @@
-//! Recording that a run of a job is over.
+//! Recording that a run of a job is over, or that a person has connected a service.
 use super::tokens::{Ended, SAVING, TRY};
 use std::time::Duration;
-use tokio::time::{Instant, sleep, timeout};
+use tokio::time::{Instant, sleep, sleep_until, timeout};
 use uuid::Uuid;
 
 /// What became of the end of a run.
@@ -58,6 +58,49 @@ where
     }
 }
 
+/// How long the first save of a connection is tried again. Others wait for the same loop, and
+/// the database gives a request to a worker only within 20 seconds.
+const CONNECTING: Duration = Duration::from_secs(15);
+
+/// Saves what a service gave for a person who connects it, and tries again while the database
+/// gives errors. The code of the person works only once, so without this they begin again.
+///
+/// `until` is when the person stops waiting, see
+/// [`waits_until`](crate::connections::waits_until). No other try begins after that, and none goes
+/// on for longer. The first one always gets its time, because the database may still take it.
+///
+/// `attempt` is one try. `None` means that the database knows no such request that is open. So
+/// after `Perhaps` the connection is most likely there, and only its answer got lost. For `Lost`
+/// the log has a line with the service and nothing else. The person gets no answer then.
+pub async fn connect<T, E, F>(
+    service: &'static str,
+    until: Instant,
+    attempt: impl Fn() -> F,
+) -> Recorded<T>
+where
+    F: Future<Output = Result<Option<T>, E>>,
+{
+    let until = until.min(Instant::now() + CONNECTING);
+    let mut time = TRY;
+    let mut again = false;
+    loop {
+        match timeout(time, attempt()).await {
+            Ok(Ok(Some(answer))) => return Recorded::Done(answer),
+            Ok(Ok(None)) if again => return Recorded::Perhaps,
+            Ok(Ok(None)) => return Recorded::Over,
+            _ => {}
+        }
+        again = true;
+        let next = Instant::now() + Duration::from_secs(1);
+        if next >= until {
+            tracing::warn!(service, "a change of a connection could not be saved");
+            return Recorded::Lost;
+        }
+        sleep_until(next).await;
+        time = until - next;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{super::tokens::Saves, *};
@@ -95,6 +138,43 @@ mod tests {
         assert_eq!(over, (Recorded::Over, 1, 0));
         let unheard = async |n| if n == 1 { Err(()) } else { Ok(None) };
         assert_eq!(run(unheard).await, (Recorded::Perhaps, 2, 1));
+    }
+
+    /// As `run`, for somebody who connects a service and waits for so many more seconds.
+    async fn connects(
+        waits: u64,
+        attempt: impl AsyncFn(u64) -> Result<Option<u8>, ()>,
+    ) -> (Recorded<u8>, u64, u64) {
+        let (begin, tries) = (Instant::now(), Cell::new(0));
+        let connected = connect("Test", begin + Duration::from_secs(waits), || {
+            tries.set(tries.get() + 1);
+            attempt(tries.get())
+        })
+        .await;
+        (connected, tries.get(), begin.elapsed().as_secs())
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_is_saved_while_the_person_waits() {
+        use std::future::pending;
+        let busy = async |n| if n < 4 { Err(()) } else { Ok(Some(7)) };
+        assert_eq!(connects(32, busy).await, (Recorded::Done(7), 4, 3));
+        let unheard = async |n| if n == 1 { Err(()) } else { Ok(None) };
+        assert_eq!(connects(32, unheard).await, (Recorded::Perhaps, 2, 1));
+        assert_eq!(
+            connects(32, async |_| Ok(None)).await,
+            (Recorded::Over, 1, 0)
+        );
+        // Not for longer than 15 seconds, and not when nobody waits any more.
+        let never = async |_| Err(());
+        assert_eq!(connects(32, never).await, (Recorded::Lost, 15, 14));
+        assert_eq!(connects(5, never).await, (Recorded::Lost, 5, 4));
+        assert_eq!(connects(0, never).await, (Recorded::Lost, 1, 0));
+        // The first try gets its time, and a later one only what is left.
+        let silent = async |_| pending().await;
+        assert_eq!(connects(32, silent).await, (Recorded::Lost, 1, 20));
+        let silent = async |n| if n < 3 { Err(()) } else { pending().await };
+        assert_eq!(connects(32, silent).await, (Recorded::Lost, 3, 15));
     }
 
     #[cfg(not(feature = "queue-rehearsal"))]

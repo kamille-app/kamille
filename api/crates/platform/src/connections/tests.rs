@@ -129,3 +129,20 @@ fn every_service_is_known_by_its_slug() {
     }
     assert_eq!(ConnectedService::from_slug("apple-health"), None);
 }
+
+#[test]
+fn a_worker_knows_how_long_the_person_still_waits() {
+    let now = 1_800_000_000_000;
+    for (asked, seconds) in [
+        (Some(now), 32),
+        (Some(now - 5_000), 27),
+        (Some(now - 20_000), 12),
+        // From an older version, or on another clock.
+        (None, 12),
+        (Some(now - 90_000), 12),
+        (Some(now + 90_000), 32),
+        (Some(i64::MIN), 12),
+    ] {
+        assert_eq!(waits(asked, now).as_secs(), seconds, "{asked:?}");
+    }
+}

@@ -45,7 +45,9 @@ while (Date.now() < deadline) {
       key,
       Buffer.from(grant.cipher, "base64")
     );
-    const packet = JSON.parse(new TextDecoder().decode(message));
+    const { asked, ...packet } = JSON.parse(new TextDecoder().decode(message));
+    // When the person began to wait.
+    assert.ok(Math.abs(Date.now() - asked) < 60_000);
     const code = named ? packet.data.code : "synthetic-key";
     assert.deepEqual(packet, {
       id: grant.id,
