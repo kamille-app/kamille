@@ -343,13 +343,6 @@ copied="$(grep '^busy_' <<<"$copied") $(grep -v '^busy_' <<<"$copied")"
 "${owner[@]}" -q -c 'CREATE DATABASE kamille_parity_fresh TEMPLATE kamille_api_test' \
   -c 'CREATE DATABASE kamille_parity_fresh_jobs TEMPLATE kamille_parity_jobs'
 mkdir "$scratch/beside"
-ports=
-# Two programs that start at the same time must not find the same port.
-new_port() {
-  port=$(free_port)
-  while [[ " $ports " == *" $port "* ]]; do port=$(free_port); done
-  ports+=" $port"
-}
 http_tests() {
   local copy=$1
   shift
@@ -386,7 +379,7 @@ for name in $copied; do
   [[ $name != direct_answers::social::* ]] || social_copy=$copy
   copy=$((copy + 1))
 done
-beside_passed "$scratch/beside"
+beside_passed
 touch "$scratch/done"
 wait "$runner"
 runner=
@@ -404,16 +397,29 @@ scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMI
   "$library_test" --ignored erasure_survives_disconnect
 "${owner[@]}" -f api/server/tests/direct/erased.sql
 
-# direct/sharing.sql gives the accounts that are deleted in the first database an unused job.
+# What no test may leave, in the database of each. direct/sharing.sql gives the accounts that are
+# deleted in the first one an unused job.
 for name in kamille_api_test $(seq -f 'kamille_api_test_%g' 10 $((copy - 1))); do
   "${psql_ci[@]}" -q -d "${owner_url%/*}/$name" <<'SQL'
-DO $native$
+DO $nothing$
 BEGIN
   IF EXISTS (SELECT FROM public.kamille_api_operations) OR EXISTS (SELECT FROM public.kamille_api_task_jobs
     WHERE action<>'unused' OR current_database()='kamille_api_test') THEN
     RAISE EXCEPTION 'Standalone listener requested a legacy operation in %', current_database();
   END IF;
-END $native$;
+  IF EXISTS (SELECT FROM kamille_api_effects WHERE user_id='auth-provider')
+    OR EXISTS (SELECT FROM task_projects WHERE user_id='auth-provider' AND is_inbox)
+    OR EXISTS (SELECT FROM user_preferences WHERE user_id='auth-provider')
+    OR NOT EXISTS (SELECT FROM notifications WHERE user_id='auth-provider' AND kind='syncFailures' AND read_at IS NULL) THEN
+    RAISE EXCEPTION 'A request of someone else changed auth-provider in %', current_database();
+  END IF;
+  IF EXISTS (SELECT FROM kamille_api_notice_pages) THEN
+    RAISE EXCEPTION 'Pages of notifications are left in %', current_database();
+  END IF;
+  IF EXISTS (SELECT FROM task_projects WHERE is_inbox AND deleted_at IS NULL GROUP BY user_id HAVING count(*)>1) THEN
+    RAISE EXCEPTION 'An account has two Inboxes in %', current_database();
+  END IF;
+END $nothing$;
 SQL
 done
 # The account that direct/social_answers.rs deletes in the app.
@@ -432,24 +438,17 @@ BEGIN
      OR (SELECT local_version FROM todoist_links WHERE user_id='auth-linked' AND remote_id='remote-1') IS DISTINCT FROM 1 THEN
     RAISE EXCEPTION 'Linked task edit lost provider effects or overwrote the sync baseline';
   END IF;
-  IF (SELECT count(*) FROM kamille_api_effects WHERE user_id='auth-parity' AND action='badge') <> 1
-    OR EXISTS(SELECT FROM kamille_api_effects WHERE user_id='auth-provider') THEN
+  IF (SELECT count(*) FROM kamille_api_effects WHERE user_id='auth-parity' AND action='badge') <> 1 THEN
     RAISE EXCEPTION 'Direct notification effects were not coalesced by account';
   END IF;
   IF (SELECT count(*) FROM task_projects WHERE user_id='auth-parity' AND is_inbox) <> 1
-     OR EXISTS (SELECT FROM task_projects WHERE user_id='auth-provider' AND is_inbox)
      OR (SELECT count(*) FROM task_sync_log l JOIN task_projects p ON p.id::text=l.key AND p.user_id=l.user_id
           WHERE l.kind='project' AND p.user_id='auth-parity' AND p.is_inbox) <> 1 THEN
     RAISE EXCEPTION 'First-use Inbox creation did not commit exactly one project';
   END IF;
-  IF EXISTS (SELECT 1 FROM user_preferences WHERE user_id='auth-provider') OR
-     NOT EXISTS (SELECT 1 FROM user_preferences WHERE user_id='auth-parity' AND fitness_rest_seconds=91
+  IF NOT EXISTS (SELECT 1 FROM user_preferences WHERE user_id='auth-parity' AND fitness_rest_seconds=91
                  AND preferences #>> '{notifications,summaries,weekly}' = 'false') THEN
-    RAISE EXCEPTION 'Direct write isolation or replay failed';
-  END IF;
-  IF EXISTS (SELECT FROM kamille_api_notice_pages)
-    OR NOT EXISTS (SELECT FROM notifications WHERE user_id='auth-provider' AND kind='syncFailures' AND read_at IS NULL) THEN
-    RAISE EXCEPTION 'Direct notification isolation failed';
+    RAISE EXCEPTION 'A replay changed the preferences';
   END IF;
 END $check$;
 SQL

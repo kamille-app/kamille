@@ -16,8 +16,7 @@ use tokio::time::Instant;
 /// Hardcover allows one request a second for each person.
 const PAUSE: Duration = Duration::from_millis(1100);
 
-#[cfg(not(all(test, feature = "queue-rehearsal")))]
-mod clock {
+mod real {
     use tokio::time::Instant;
     pub fn now() -> Instant {
         Instant::now()
@@ -26,10 +25,14 @@ mod clock {
         tokio::time::sleep_until(at).await;
     }
 }
+#[cfg(not(all(test, feature = "queue-rehearsal")))]
+use real as clock;
 /// A test can let the pauses end at once. This clock is then ahead by all of them, so who
-/// reads it still sees each pause in full, and one that is left out is missing.
+/// reads it still sees each pause in full, and one that is left out is missing. Otherwise it
+/// calls the functions above, which are the ones that every other build has.
 #[cfg(all(test, feature = "queue-rehearsal"))]
 pub(in crate::jobs) mod clock {
+    use super::real;
     use std::{sync::Mutex, time::Duration};
     use tokio::time::Instant;
 
@@ -45,19 +48,19 @@ pub(in crate::jobs) mod clock {
         AHEAD.lock().unwrap().skips = skips;
     }
     pub fn now() -> Instant {
-        Instant::now() + AHEAD.lock().unwrap().by
+        real::now() + AHEAD.lock().unwrap().by
     }
     pub async fn until(at: Instant) {
-        let left = {
+        let by = {
             let mut ahead = AHEAD.lock().unwrap();
-            let left = at.saturating_duration_since(Instant::now() + ahead.by);
             if ahead.skips {
+                let left = at.saturating_duration_since(real::now() + ahead.by);
                 ahead.by += left;
                 return;
             }
-            left
+            ahead.by
         };
-        tokio::time::sleep(left).await;
+        real::until(at - by).await;
     }
 }
 

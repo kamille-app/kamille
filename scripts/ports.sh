@@ -18,6 +18,15 @@ free_port() {
   return 1
 }
 
+# Set port to one that no earlier call in this script has given. Programs that start at the
+# same time would find the same free one.
+new_ports=
+new_port() {
+  port=$(free_port) || return 1
+  while [[ " $new_ports " == *" $port "* ]]; do port=$(free_port) || return 1; done
+  new_ports+=" $port"
+}
+
 # Start the cluster in FOLDER and set postgres_port. If another program takes the
 # port in the meantime, try the next one.
 # Usage: start_postgres FOLDER LOG OPTIONS COMMAND... (what to put before pg_ctl)

@@ -72,6 +72,13 @@ struct Scenario {
     other: fn(&Ask) -> Option<Reply>,
 }
 
+/// These wait for real between two requests. The second one takes longer than the 30 seconds
+/// for which a worker holds a job, so it has to be held again.
+const REAL: [&str; 2] = [
+    "a first sync, nothing new, and then changes",
+    "more changes than one push sends",
+];
+
 struct Running {
     scenario: &'static Scenario,
     step: usize,
@@ -912,10 +919,14 @@ async fn books_jobs_answer() {
         only.as_ref()
             .is_none_or(|only| s.name.contains(only.as_str()))
     });
-    for (i, scenario) in chosen.enumerate() {
-        // The first one waits for real. In the others the clock only jumps, which the check
-        // in `answer` still sees: 300 pauses would take five minutes.
-        clock::skip_pauses(i > 0);
+    assert!(
+        REAL.iter()
+            .all(|real| SCENARIOS.iter().any(|s| s.name == *real))
+    );
+    for scenario in chosen {
+        // In most of them the clock only jumps, which the check in `answer` still sees: 300
+        // pauses would take five minutes.
+        clock::skip_pauses(!REAL.contains(&scenario.name));
         for line in stage.play(scenario).await {
             writeln!(found, "{line}").unwrap();
         }

@@ -1,55 +1,88 @@
 # shellcheck shell=bash
 # To source. Run tests beside each other that mostly wait, for a limit in seconds or for
 # another process. TESTS_AT_ONCE says how many, 1 is one after the other. Needs `set -e`.
-# Usage: beside FOLDER NAME COMMAND... for each, then `beside_passed FOLDER`.
-# Call `beside_stop` first when the script cleans up.
-beside_at_once=${TESTS_AT_ONCE:-4}
-beside_names=
-beside_pids=
+# Usage: beside FOLDER NAME COMMAND... for each, then `beside_passed`.
+# Call `beside_stop` first when the script cleans up. If some still run then, it shows what
+# all have written. One that takes longer than TEST_SECONDS ends the script, before CI
+# ends the job without a word about it.
+beside_at_once=${TESTS_AT_ONCE:-4} beside_seconds=${TEST_SECONDS:-600}
+beside_files=() beside_pids=() beside_began=() beside_shown=0
 [[ $beside_at_once =~ ^[1-9][0-9]?$ ]] || { echo "TESTS_AT_ONCE has to be a number from 1 to 99." >&2; exit 2; }
+[[ $beside_seconds =~ ^[1-9][0-9]*$ ]] || { echo "TEST_SECONDS has to be a number." >&2; exit 2; }
 
 beside() {
-  local folder=$1 name=$2 began running pid
+  local file=$1/$2
   shift 2
+  beside_wait "$beside_at_once"
+  # A command that ended leaves the first file, and one that did all its work the second.
+  (
+    trap ': >"$file.ended"' EXIT
+    began=$SECONDS
+    "$@"
+    echo "$((SECONDS - began))" >"$file.seconds"
+  ) >"$file.out" 2>&1 &
+  beside_pids+=($!) beside_files+=("$file") beside_began+=("$SECONDS")
+}
+
+# Wait until fewer than so many run.
+beside_wait() {
+  local i running
   while :; do
     running=0
-    for pid in $beside_pids; do
-      if kill -0 "$pid" 2>/dev/null; then running=$((running + 1)); fi
+    for ((i = 0; i < ${#beside_pids[@]}; i++)); do
+      beside_runs "$i" || continue
+      running=$((running + 1))
+      if ((SECONDS - beside_began[i] > beside_seconds)); then
+        echo "${beside_files[i]##*/} takes longer than $beside_seconds seconds." >&2
+        return 1
+      fi
     done
-    ((running >= beside_at_once)) || break
+    ((running >= $1)) || return 0
     sleep .2
   done
-  began=$SECONDS
-  # Only a command that came to its end leaves the second file.
-  ("$@"; echo "$((SECONDS - began))" >"$folder/$name.seconds") >"$folder/$name.out" 2>&1 &
-  beside_pids+=" $!"
-  beside_names+=" $name"
+}
+beside_runs() { [[ ! -f ${beside_files[$1]}.ended ]] && kill -0 "${beside_pids[$1]}" 2>/dev/null; }
+
+beside_show() {
+  local file
+  ((beside_shown == 0)) || return 0
+  beside_shown=1
+  for file in ${beside_files[@]+"${beside_files[@]}"}; do
+    echo "== ${file##*/}"
+    cat "$file.out"
+  done
 }
 
 # Wait for all of them, show what each one wrote, and fail if one of them did.
 beside_passed() {
-  local folder=$1 name pid failed=
-  for pid in $beside_pids; do wait "$pid" || true; done
-  for name in $beside_names; do
-    echo "== $name"
-    cat "$folder/$name.out"
-  done
-  for name in $beside_names; do
-    if [[ -f "$folder/$name.seconds" ]]; then
-      echo "== $name took $(<"$folder/$name.seconds") s"
+  local file failed=
+  beside_wait 1
+  beside_show
+  for file in ${beside_files[@]+"${beside_files[@]}"}; do
+    if [[ -f $file.seconds ]]; then
+      echo "== ${file##*/} took $(<"$file.seconds") s"
     else
-      failed+=" $name"
+      failed+=" ${file##*/}"
     fi
   done
-  beside_names= beside_pids=
   [[ -z $failed ]] || { echo "These failed:$failed" >&2; return 1; }
 }
 
 # End those that still run, with everything that they started, the last ones first.
 beside_stop() {
-  local pid
-  for pid in $beside_pids; do beside_end "$pid"; done
-  for pid in $beside_pids; do wait "$pid" 2>/dev/null || true; done
+  local i still=
+  for ((i = 0; i < ${#beside_pids[@]}; i++)); do
+    if beside_runs "$i"; then still+=" ${beside_files[i]##*/}"; fi
+  done
+  # Some have ended although the script did not get to the end of all.
+  ((${#beside_pids[@]} == 0)) || beside_show
+  [[ -z $still ]] || echo "These did not end:$still" >&2
+  for ((i = 0; i < ${#beside_pids[@]}; i++)); do
+    if beside_runs "$i"; then
+      beside_end "${beside_pids[i]}"
+      wait "${beside_pids[i]}" 2>/dev/null || true
+    fi
+  done
 }
 beside_end() {
   local child

@@ -20,8 +20,8 @@ if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
 elif [[ -d /usr/lib/postgresql/16/bin ]]; then
   export PATH="/usr/lib/postgresql/16/bin:$PATH"
 fi
-# What Cargo may know of this environment when a test gets a fresh one. Everything that selects a
-# profile is here, CI too, or Cargo builds the workspace once more.
+# What Cargo may know of this environment when a test gets a fresh one. Without the names that
+# select a profile, CI too, Cargo builds the workspace once more.
 cargo_env=()
 for name in PATH HOME CARGO_HOME RUSTUP_HOME CI CARGO_TARGET_DIR CARGO_INCREMENTAL CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG; do
   [[ -z ${!name+set} ]] || cargo_env+=("$name=${!name}")
@@ -112,8 +112,9 @@ bun --no-env-file api/writer-grants.ts | psql -X -v ON_ERROR_STOP=1
 # Usage: jobs_of NAME COMMAND...
 #
 # beside.sh runs some of them at the same time and shows at the end what each one wrote.
+# JOBS_PORTS has two free ports for each run.
 jobs_of() {
- local database prepared mine=1
+ local database prepared port ports mine=1
  [[ $second != *" $1 "* ]] || mine=2
  [[ -z $part || $part == "$mine" ]] || return 0
  for prepared in on off; do
@@ -126,8 +127,9 @@ INSERT INTO public.integration_providers(slug,display_name,category,auth_type,cr
  FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
   ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
 SQL
+  new_port; ports=$port; new_port; ports+=" $port"
   DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-   JOBS_OWNER_URL="${migration_url%/*}/$database" \
+   JOBS_PORTS=$ports JOBS_OWNER_URL="${migration_url%/*}/$database" \
    JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$database" \
    beside "$dir" "$database" "${@:2}"
  done
@@ -161,8 +163,8 @@ books_jobs() (
  # These jobs do not follow the setting yet, so the second run would be the first one again.
  [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
  password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
- redis_port=$(free_port)
- proxy=http://127.0.0.1:$(free_port)
+ redis_port=${JOBS_PORTS% *}
+ proxy=http://127.0.0.1:${JOBS_PORTS#* }
  mkdir "$dir/books"
  printf 'requirepass %s\n' "$password" > "$dir/books/redis.conf"
  redis-server "$dir/books/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/books" --save '' --appendonly no > "$dir/books/log" 2>&1 &
@@ -197,7 +199,7 @@ jobs_of hardcover_tokens env EMAIL_DELIVERY=off HARDCOVER_CLIENT_ID=id HARDCOVER
 health_jobs() {
  local proxy
  # A request that is for none of the stand-ins ends here.
- proxy=$(free_port)
+ proxy=${JOBS_PORTS% *}
  local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
  WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
   GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
@@ -234,7 +236,7 @@ jobs_of productivity productivity_jobs
 
 # identity
 
-beside_passed "$dir"
+beside_passed
 # That was everything of the second part.
 if [[ $part == 2 ]]; then finished; exit 0; fi
 
