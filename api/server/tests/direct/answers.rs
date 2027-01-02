@@ -47,6 +47,8 @@ mod social;
 // health
 #[path = "health_answers.rs"]
 mod health;
+#[path = "private_log_answers.rs"]
+mod private_log;
 
 // fitness
 
