@@ -8140,7 +8140,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8239,7 +8239,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8338,7 +8338,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8357,7 +8357,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8416,7 +8416,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8549,7 +8549,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Check the amount and the recipe's weight."
           }
         ],
         "isError": true
@@ -8568,7 +8568,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true
@@ -8587,7 +8587,7 @@
       "result": {
         "content": [
           {
-            "says": "Could not process this nutrition request. Check the date and fields."
+            "says": "Recipe not found."
           }
         ],
         "isError": true

@@ -1,5 +1,5 @@
 use super::*;
-use routes::entries;
+use routes::{entries, recipes::AMOUNT};
 use sqlx::{Postgres, Transaction};
 type Tx<'a> = Transaction<'a, Postgres>;
 
@@ -201,6 +201,11 @@ impl Food<'_> {
                         .fetch_one(&mut *tx)
                         .await
                         .map_err(failed)?;
+                match saved["code"].as_str() {
+                    Some("not_found") => return Err(recipes::missing()),
+                    Some("unexecuted") => return Err(refused(AMOUNT)),
+                    _ => {}
+                }
                 meta["entryId"] = json!(id(&saved["id"])?);
             } else if let Some((key, rows, labels)) = prepared {
                 let saved: Value = sqlx::query_scalar(

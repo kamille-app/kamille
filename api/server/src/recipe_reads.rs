@@ -128,6 +128,27 @@ impl CheckIn {
     }
 }
 
+/// A check-in as the website names it, in the words of the app.
+pub(crate) fn app_check_in(row: &Value) -> Option<Value> {
+    let text = |name: &str| row[name].as_str().map(str::to_owned);
+    let count = |name: &str| row[name].as_i64()?.try_into().ok();
+    let row = CheckIn {
+        id: parse_uuid(row["id"].as_str()?)?,
+        date: row["scheduledFor"].as_str()?.parse().ok()?,
+        status: text("status")?,
+        logged_days: count("adherenceLoggedDays")?,
+        weigh_in_days: count("adherenceWeighInDays")?,
+        previous_expenditure_kcal: row["previousExpenditureKcal"].as_f64()?,
+        expenditure_kcal: row["newExpenditureKcal"].as_f64()?,
+        trend_weight_kg: row["trendWeightKg"].as_f64(),
+        previous_targets: row["previousTargets"].clone(),
+        proposed_targets: row["proposedTargets"].clone(),
+        applied_targets: Some(row["appliedTargets"].clone()),
+        decided_at: text("decidedAt"),
+    };
+    Some(row.present())
+}
+
 fn check_in_cursor(raw: &str) -> Option<(NaiveDate, Uuid)> {
     let (day, id) = decode_text_cursor(CHECK_INS, raw)?;
     let date = day.parse::<NaiveDate>().ok()?;

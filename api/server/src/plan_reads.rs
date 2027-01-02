@@ -360,9 +360,10 @@ async fn history(pool: &PgPool, user: &str) -> Result<Vec<Value>, sqlx::Error> {
         .collect())
 }
 
-async fn height(pool: &PgPool, user: &str) -> Result<(Option<f64>, bool), sqlx::Error> {
-    sqlx::query_as(
-        r#"SELECT min(cm)::float8, min(cm) IS DISTINCT FROM max(cm)
+/// The last one. Of two at the same moment it is the smaller one, as in the website's setup.
+async fn height(pool: &PgPool, user: &str) -> Result<Option<f64>, sqlx::Error> {
+    sqlx::query_scalar(
+        r#"SELECT min(cm)::float8
              FROM (SELECT coalesce(nullif(m.value, 'NaN'::numeric), 0) AS cm
                      FROM fitness_progress_entries e
                      JOIN fitness_progress_measurements m ON m.entry_id = e.id
@@ -460,9 +461,10 @@ async fn calculate(
     .await
     .map_err(failed)?;
     let schedule = schedule(&mut snapshot, user).await.map_err(failed)?;
+    // A goal weight of zero is none.
     let goals = sqlx::query_as::<_, Goal>(
         "SELECT id, goal_type AS kind, coalesce(nullif(target_rate_pct_per_week,'NaN'::numeric),0)::float8 AS rate,
-                nullif(target_weight_kg,'NaN'::numeric)::float8 AS target, started_on AS start,
+                CASE WHEN target_weight_kg > 0 THEN nullif(target_weight_kg,'NaN'::numeric) END::float8 AS target, started_on AS start,
                 CASE WHEN NOT is_active THEN coalesce(ended_on, started_on) END AS \"end\",
                 count(*) OVER (PARTITION BY started_on, created_at) > 1 AS tied
            FROM nutrition_goals WHERE user_id = $1 ORDER BY started_on, created_at,id",
@@ -473,10 +475,7 @@ async fn calculate(
     .await
     .map_err(failed)?;
     snapshot.commit().await.map_err(failed)?;
-    if goals
-        .iter()
-        .any(|g| (g.tied && writer.is_none()) || g.target.is_some_and(|kg| kg <= 0.0))
-    {
+    if goals.iter().any(|g| g.tied && writer.is_none()) {
         return Ok(None);
     }
     let active = goals.iter().find(|g| g.end.is_none());
@@ -535,30 +534,39 @@ async fn calculate(
             .await
             .map_err(failed)?;
         let first = weights.first_key_value().map_or(70.0, |(_, &kg)| kg);
+        // A check-in also says what was burned a week ago.
         let Some(result) = estimate(
             profile,
             today,
             open,
-            from.unwrap_or(today),
+            from.unwrap_or(today).min(today - Days::new(7)),
             weights.clone(),
             food,
         ) else {
             return Ok(None);
         };
         if let Some((writer, scheduled)) = pending {
+            // The calculation reads the names of the website, whoever asks.
+            let goal = active.map_or(Value::Null, |g| g.present(false));
             let proposal = super::coaching::Proposal {
                 scheduled,
                 today,
                 estimate: &result,
                 reference: (!trend.is_empty()).then_some(reference),
-                goal: &body["goal"],
+                goal: &goal,
                 program: schedule.program.as_ref().unwrap(),
                 sex: &profile.sex,
             };
-            body["checkIn"] = proposal.refresh(writer, user).await.map_err(failed)?;
-            if body["checkIn"].is_null() {
+            let waiting = proposal.refresh(writer, user).await.map_err(failed)?;
+            if waiting.is_null() {
                 return Ok(None);
             }
+            body["checkIn"] = if mobile {
+                let shown = crate::recipe_reads::app_check_in(&waiting);
+                shown.ok_or_else(|| ApiError::Mobile.into_response())?
+            } else {
+                waiting
+            };
         }
         if refresh_only {
             return Ok(Some(body));
@@ -598,10 +606,7 @@ async fn calculate(
     if mobile {
         let cm = match &setup {
             Some(s) => Some(s.profile.height_cm),
-            None => match height(pool, user).await.map_err(failed)? {
-                (_, true) => return Ok(None),
-                (cm, false) => cm,
-            },
+            None => height(pool, user).await.map_err(failed)?,
         };
         body["program"] = json!(schedule.mobile_program());
         body["suggested"] = json!({
