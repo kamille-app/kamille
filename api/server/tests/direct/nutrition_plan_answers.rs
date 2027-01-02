@@ -203,7 +203,7 @@ async fn answers_stay_the_same() {
     }
 
     // A check-in that is due, where too little was logged for other targets, and then one
-    // with enough. The website and the worker make that one.
+    // with enough.
     ask.get(&holding, &["nutrition/plan"]).await;
     ask.get(
         &coached,
@@ -219,16 +219,29 @@ async fn answers_stay_the_same() {
         ],
     )
     .await;
+    // The website has the same numbers.
     let path = "nutrition/strategy?today={today}";
-    let request = coached.get(Way::Web, &zones.fill(path));
-    let plan: Value = request.send().await.unwrap().json().await.unwrap();
-    let request = coached.get(Way::Web, &zones.fill(path));
-    let name = format!("plan-coached GET /api/{path}");
-    ask.answers.add(name, request).await;
+    for person in [&holding, &coached] {
+        let request = person.get(Way::Web, &zones.fill(path));
+        let name = format!("{} GET /api/{path}", person.id);
+        ask.answers.add(name, request).await;
+    }
     ask.get(&coached, &["nutrition/plan"]).await;
     ask.patch(&coached, 9, json!({"currentWeightKg":80.9}))
         .await;
 
+    // With this weight the check-in cannot be saved (see the fixture). The weight is, and
+    // the answer says so. Sent again, it is not saved twice.
+    let weight = json!({"currentWeightKg":66.6});
+    ask.patch(&holding, 1, weight.clone()).await;
+    ask.patch(&holding, 1, weight).await;
+    let saved = holding.get(Way::Web, "nutrition/profile");
+    let name = "plan-holding GET /api/nutrition/profile".into();
+    ask.answers.add(name, saved).await;
+
+    // The new weight changed what is proposed.
+    let request = coached.get(Way::Web, &zones.fill(path));
+    let plan: Value = request.send().await.unwrap().json().await.unwrap();
     let (check, new) = (&plan["checkIn"], &plan["checkIn"]["proposedTargets"]);
     let path = format!(
         "nutrition/check-ins/{}/decision",

@@ -25017,5 +25017,492 @@
     },
     "request": "tasks-alike GET /api/tasks/completions?limit=2",
     "status": 200
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "checked": false,
+          "childOrder": 61,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Repeat 61",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "2090-01-02",
+            "isRecurring": true,
+            "lang": "en",
+            "string": "2090-01-02",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK61",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT61",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 62,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Repeat 62",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "2090-01-03",
+            "isRecurring": true,
+            "lang": "en",
+            "string": "2090-01-03",
+            "time": null,
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK62",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT61",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 63,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Repeat 63",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "2090-01-04",
+            "isRecurring": true,
+            "lang": "en",
+            "string": "2090-01-04",
+            "time": "09:00",
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK63",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT61",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        },
+        {
+          "checked": false,
+          "childOrder": 64,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Repeat 64",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "2090-01-05",
+            "isRecurring": true,
+            "lang": "en",
+            "string": "2090-01-05",
+            "time": "09:00",
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK64",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT61",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<newest -2600 min>",
+          "version": 1
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat GET /api/tasks?view=inbox",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Kamille can't read the repeat rule \"\" yet"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat POST /api/tasks/TASK61/close",
+    "status": 422
+  },
+  {
+    "body": {
+      "completion": {
+        "canUndo": true,
+        "closed": false,
+        "completedAt": "<now>",
+        "content": "Repeat 62",
+        "due": {
+          "date": "2090-01-03",
+          "string": null,
+          "time": null
+        },
+        "id": "<id 52>",
+        "nextDue": {
+          "date": "2090-01-03",
+          "time": null
+        },
+        "projectId": "PROJECT61",
+        "source": "app",
+        "taskId": "TASK62"
+      },
+      "task": {
+        "checked": false,
+        "childOrder": 62,
+        "commentCount": 0,
+        "completedAt": null,
+        "content": "Repeat 62",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "2090-01-03",
+          "isRecurring": true,
+          "lang": "en",
+          "string": "2090-01-03",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK62",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT61",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat POST /api/tasks/TASK62/close",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Kamille can't read the repeat rule \"\" yet",
+            "path": "due.recurrence"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat POST /api/v1/tasks/TASK63/complete {\"version\":1} (key 1)",
+    "status": 422
+  },
+  {
+    "body": {
+      "completion": {
+        "canUndo": true,
+        "completedAt": "<now>",
+        "due": {
+          "date": "2090-01-05",
+          "time": "09:00"
+        },
+        "id": "<id 53>",
+        "isNextDuePending": true,
+        "nextDue": {
+          "date": "2090-01-05",
+          "time": "09:00"
+        },
+        "projectId": "PROJECT61",
+        "taskId": "TASK64",
+        "title": "Repeat 64"
+      },
+      "task": {
+        "commentCount": 0,
+        "completedAt": null,
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "2090-01-05",
+          "recurrence": "2090-01-05",
+          "time": "09:00",
+          "timeZone": null
+        },
+        "duration": null,
+        "id": "TASK64",
+        "isCompletable": true,
+        "isCompleted": false,
+        "labels": [],
+        "order": 64,
+        "parentId": null,
+        "priority": 4,
+        "projectId": "PROJECT61",
+        "sectionId": null,
+        "subtaskCount": {
+          "completed": 0,
+          "total": 0
+        },
+        "title": "Repeat 64",
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat POST /api/v1/tasks/TASK64/complete {\"version\":1} (key 2)",
+    "status": 200
+  },
+  {
+    "body": {
+      "completion": {
+        "canUndo": true,
+        "closed": true,
+        "completedAt": "<now>",
+        "content": "Repeat 61",
+        "due": {
+          "date": "2090-01-02",
+          "string": null,
+          "time": null
+        },
+        "id": "<id 54>",
+        "nextDue": null,
+        "projectId": "PROJECT61",
+        "source": "app",
+        "taskId": "TASK61"
+      },
+      "task": {
+        "checked": true,
+        "childOrder": 61,
+        "commentCount": 0,
+        "completedAt": "<now>",
+        "content": "Repeat 61",
+        "createdAt": "<newest -2600 min>",
+        "dayOrder": -1,
+        "deadline": null,
+        "description": "",
+        "due": {
+          "date": "2090-01-02",
+          "isRecurring": true,
+          "lang": "en",
+          "string": "2090-01-02",
+          "time": null,
+          "timezone": null
+        },
+        "duration": null,
+        "id": "TASK61",
+        "isCollapsed": false,
+        "isUncompletable": false,
+        "labels": [],
+        "parentTaskId": null,
+        "priority": 1,
+        "projectId": "PROJECT61",
+        "sectionId": null,
+        "subtasks": {
+          "done": 0,
+          "total": 0
+        },
+        "updatedAt": "<now>",
+        "version": 2
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat POST /api/tasks/TASK61/close {\"forever\":true}",
+    "status": 200
+  },
+  {
+    "body": {
+      "tasks": [
+        {
+          "as before": "TASK62"
+        },
+        {
+          "as before": "TASK63"
+        },
+        {
+          "checked": false,
+          "childOrder": 64,
+          "commentCount": 0,
+          "completedAt": null,
+          "content": "Repeat 64",
+          "createdAt": "<newest -2600 min>",
+          "dayOrder": -1,
+          "deadline": null,
+          "description": "",
+          "due": {
+            "date": "2090-01-05",
+            "isRecurring": true,
+            "lang": "en",
+            "string": "2090-01-05",
+            "time": "09:00",
+            "timezone": null
+          },
+          "duration": null,
+          "id": "TASK64",
+          "isCollapsed": false,
+          "isUncompletable": false,
+          "labels": [],
+          "parentTaskId": null,
+          "priority": 1,
+          "projectId": "PROJECT61",
+          "sectionId": null,
+          "subtasks": {
+            "done": 0,
+            "total": 0
+          },
+          "updatedAt": "<now>",
+          "version": 2
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat GET /api/tasks?view=inbox",
+    "status": 200
+  },
+  {
+    "body": {
+      "completions": [
+        {
+          "as before": "<id 54>"
+        },
+        {
+          "canUndo": true,
+          "closed": false,
+          "completedAt": "<now>",
+          "content": "Repeat 64",
+          "due": {
+            "date": "2090-01-05",
+            "string": null,
+            "time": "09:00"
+          },
+          "id": "<id 53>",
+          "nextDue": {
+            "date": "2090-01-05",
+            "time": "09:00"
+          },
+          "projectId": "PROJECT61",
+          "source": "app",
+          "taskId": "TASK64"
+        },
+        {
+          "as before": "<id 52>"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat GET /api/tasks/completions",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "canUndo": true,
+          "completedAt": "<now>",
+          "due": {
+            "date": "2090-01-02",
+            "time": null
+          },
+          "id": "<id 54>",
+          "isNextDuePending": false,
+          "nextDue": null,
+          "projectId": "PROJECT61",
+          "taskId": "TASK61",
+          "title": "Repeat 61"
+        },
+        {
+          "as before": "<id 53>"
+        },
+        {
+          "canUndo": true,
+          "completedAt": "<now>",
+          "due": {
+            "date": "2090-01-03",
+            "time": null
+          },
+          "id": "<id 52>",
+          "isNextDuePending": true,
+          "nextDue": {
+            "date": "2090-01-03",
+            "time": null
+          },
+          "projectId": "PROJECT61",
+          "taskId": "TASK62",
+          "title": "Repeat 62"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tasks-repeat GET /api/v1/tasks/completions",
+    "status": 200
   }
 ]

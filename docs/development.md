@@ -76,8 +76,8 @@ afterwards. The times are from CI, without building the dependencies.
 | Addresses of outside services | `python3 scripts/outside.py` | 1 s |
 | Rust tests without a database | `cargo test --locked --manifest-path api/Cargo.toml --workspace` | 1.5 min |
 | Account tool | `cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --test cli -- --ignored` | 5 s |
-| API with a database | `bash api/parity/ci.sh --local` | 3 min |
-| Queues and background jobs | `bash scripts/queue-maintenance.sh` | 2.5 min |
+| API with a database | `bash api/parity/ci.sh --local` | 5 min |
+| Queues and background jobs | `bash scripts/queue-maintenance.sh` | 5 min |
 | Repeated migrations | `bash scripts/migrate-deploy-test.sh` | 20 s |
 | Web types | `(cd web && bun run --bun typecheck)` | 5 s |
 | Web unit tests | `(cd web && bun run --bun test:ci)` | 2 min |
@@ -98,10 +98,10 @@ newer commit ends the run of the older one.
 | Job | What it covers | Time |
 | --- | --- | --- |
 | Web | Types, unit tests, the build and the browser check | 6 min |
-| Rust lints and unit tests | Formatting, Clippy, the rules for the crates, the dependency notices, the Rust tests and `scripts/dev.sh --check` | 6 min |
-| HTTP parity | `api/parity/ci.sh --local` | 11 min |
-| Queues, part 1 and part 2 | `scripts/queue-maintenance.sh`, a half each | 10 min |
-| Compose rehearsal | Both images and a complete installation in Docker | 6 min |
+| Rust lints and unit tests | Formatting, Clippy, the rules for the crates, the dependency notices, the Rust tests and `scripts/dev.sh --check` | 7 min |
+| HTTP parity | `api/parity/ci.sh --local` | 7 min |
+| Queues, part 1 and part 2 | `scripts/queue-maintenance.sh`, a half each | 7 min |
+| Compose rehearsal | Both images and a complete installation in Docker | 7 min |
 | Check | Green only if every other job succeeded | |
 
 The [release checks](releasing.md#check-a-change-locally) list every command.

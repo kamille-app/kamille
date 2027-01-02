@@ -6,22 +6,30 @@
 set -euo pipefail
 part=${1:-}
 [[ $# -le 1 && $part =~ ^[12]?$ ]] || { echo "Usage: $0 [1 | 2]" >&2; exit 2; }
-# These jobs take as long as all others and the rest of this script. What is not named here
-# is in the first part.
-second=' spotify books whoop calendar '
+# These jobs wait the longest. The first part has the others and the rest of this script, which
+# compiles more. What is not named here is in the first part.
+second=' spotify books whoop calendar productivity '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
 source scripts/at-exit.sh
+source scripts/beside.sh
 umask 077
 if [[ -d /opt/homebrew/opt/postgresql@16/bin ]]; then
   export PATH="/opt/homebrew/opt/postgresql@16/bin:$PATH"
 elif [[ -d /usr/lib/postgresql/16/bin ]]; then
   export PATH="/usr/lib/postgresql/16/bin:$PATH"
 fi
+# What Cargo may know of this environment when a test gets a fresh one. Without the names that
+# select a profile, CI too, Cargo builds the workspace once more.
+cargo_env=()
+for name in PATH HOME CARGO_HOME RUSTUP_HOME CI CARGO_TARGET_DIR CARGO_INCREMENTAL CARGO_PROFILE_DEV_DEBUG CARGO_PROFILE_TEST_DEBUG; do
+  [[ -z ${!name+set} ]] || cargo_env+=("$name=${!name}")
+done
 unset PGHOSTADDR PGSERVICE PGOPTIONS DATABASE_URL REDIS_URL KAMILLE_MIGRATION_DATABASE_URL
 dir=$(mktemp -d /tmp/km-queue.XXXXXXXX)
 cleanup() {
+  beside_stop
   if [[ -f "$dir/db/postmaster.pid" ]]; then
     pg_ctl -D "$dir/db" -m fast -w stop || return 1
   fi
@@ -98,27 +106,41 @@ SQL
 psql -X -v jobs_role=km_test_worker -v push_role=km_test_push -f api/grants/jobs.sql
 bun --no-env-file api/writer-grants.ts | psql -X -v ON_ERROR_STOP=1
 # What the jobs of each feature ask its services and leave in the database. Run a command on
-# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
-# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
-# service".
+# a copy of the database for NAME, and on another copy as behind a pooler that keeps no
+# prepared statements. docs/architecture.md says how to write such a test, under "Jobs that
+# call a service".
 # Usage: jobs_of NAME COMMAND...
+#
+# beside.sh runs some of them at the same time and shows at the end what each one wrote.
+# JOBS_PORTS has two free ports for each run.
 jobs_of() {
- local name=km_$1_jobs prepared mine=1
+ local database prepared port ports mine=1
  [[ $second != *" $1 "* ]] || mine=2
  [[ -z $part || $part == "$mine" ]] || return 0
- createdb -T postgres "$name"
- psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
+ for prepared in on off; do
+  database=km_$1_jobs
+  [[ $prepared == on ]] || database=${database}_off
+  createdb -T postgres "$database"
+  psql -X -v ON_ERROR_STOP=1 -d "$database" <<'SQL'
 INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
  SELECT slug,name,'test','oauth',now(),now()
  FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
   ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
 SQL
- for prepared in on off; do
+  new_port; ports=$port; new_port; ports+=" $port"
   DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-   JOBS_OWNER_URL="${migration_url%/*}/$name" \
-   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
+   JOBS_PORTS=$ports JOBS_OWNER_URL="${migration_url%/*}/$database" \
+   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$database" \
+   beside "$dir" "$database" "${@:2}"
  done
 }
+# Build before anything runs, so that no test has to share the computer with the compiler.
+if [[ $part != 1 ]]; then
+ cargo test --locked --manifest-path api/Cargo.toml -p kamille-music --features queue-rehearsal --test jobs --no-run
+fi
+server_tests=(--lib)
+[[ $part == 2 ]] || server_tests+=(--bin kamille-api)
+cargo test --locked --manifest-path api/Cargo.toml -p kamille-api --features queue-rehearsal "${server_tests[@]}" --no-run
 # Each feature has its place below its name. The names and the empty lines stay, so that two
 # people can add theirs at the same time.
 
@@ -141,8 +163,8 @@ books_jobs() (
  # These jobs do not follow the setting yet, so the second run would be the first one again.
  [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
  password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
- redis_port=$(free_port)
- proxy=http://127.0.0.1:$(free_port)
+ redis_port=${JOBS_PORTS% *}
+ proxy=http://127.0.0.1:${JOBS_PORTS#* }
  mkdir "$dir/books"
  printf 'requirepass %s\n' "$password" > "$dir/books/redis.conf"
  redis-server "$dir/books/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/books" --save '' --appendonly no > "$dir/books/log" 2>&1 &
@@ -177,7 +199,7 @@ jobs_of hardcover_tokens env EMAIL_DELIVERY=off HARDCOVER_CLIENT_ID=id HARDCOVER
 health_jobs() {
  local proxy
  # A request that is for none of the stand-ins ends here.
- proxy=$(free_port)
+ proxy=${JOBS_PORTS% *}
  local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
  WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
   GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
@@ -207,7 +229,7 @@ nutrition_jobs() (
   scripts/fixture-test.sh kamille-api nutrition_jobs --features queue-rehearsal --bin kamille-api
  # The check-in does not follow the setting yet, so a second run would be the same.
  [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
- redis_port=$(free_port) password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=${JOBS_PORTS% *} password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
  mkdir "$dir/nutrition"
  printf 'requirepass %s\n' "$password" > "$dir/nutrition/redis.conf"
  redis-server "$dir/nutrition/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/nutrition" --save '' --appendonly no > "$dir/nutrition/log" 2>&1 &
@@ -237,6 +259,7 @@ jobs_of productivity productivity_jobs
 
 # identity
 
+beside_passed
 # That was everything of the second part.
 if [[ $part == 2 ]]; then finished; exit 0; fi
 
@@ -353,13 +376,13 @@ INSERT INTO public.recipes(id,user_id,name,servings,visibility,created_at,update
  VALUES('19750000-0000-4000-8000-000000000011','web-photos','Soup',2,'private',now(),now());
 SQL
   storage=(S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic)
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" KM_MEDIA_OWNER_PASSWORD="$(cat "$dir/password")" "${storage[@]}" \
     scripts/fixture-test.sh kamille-api web_photos_until_erased --features queue-rehearsal --bin kamille-api
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" "${storage[@]}" \
     KAMILLE_RUST_JOBS=1 KAMILLE_RUST_BOOK_IMPORTS=1 KAMILLE_RUST_LETTERBOXD=1 \
     scripts/fixture-test.sh kamille-api app_media_without_worker --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop-days.sql
-  env -i PATH="$PATH" HOME="$HOME" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
+  env -i "${cargo_env[@]}" KM_MEDIA_PORT="$PGPORT" KM_MEDIA_PASSWORD="$password" \
     scripts/fixture-test.sh kamille-api whoop_days_everywhere --features queue-rehearsal --bin kamille-api
   psql -X -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -393,7 +416,7 @@ SQL
   redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
   wait_ready Redis "$redis" "$dir/redis.log" redis_answers
   test=public::media::imports::rehearsal::imports_from_start_to_finish
-  env -i PATH="$PATH" HOME="$HOME" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
+  env -i "${cargo_env[@]}" KM_IMPORTS_PORT="$PGPORT" KM_IMPORTS_PASSWORD="$password" \
     KM_IMPORTS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/km_imports" \
     KM_IMPORTS_REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
     S3_ENDPOINT=https://storage.invalid S3_ACCESS_KEY_ID=fixture S3_SECRET_ACCESS_KEY=fixture S3_REGION=test S3_BUCKET=synthetic \

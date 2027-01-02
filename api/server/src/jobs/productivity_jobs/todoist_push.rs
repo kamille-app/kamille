@@ -84,6 +84,15 @@ pub(super) const SITUATIONS: &[Situation] = &[
         answer: quiet,
     },
     Situation {
+        // Todoist knows the rule, so the next date comes from there.
+        name: "a repeating task without the text of its rule that was completed",
+        setup: "INSERT INTO task_completions(id,user_id,task_id,content,completed_at,due_date,next_due_date,closed,created_at)
+             VALUES('#13','me','#d3','Water the plants','@now-60m','2050-01-04','2050-01-04',false,'@now-60m');
+            UPDATE tasks SET due_string=NULL,version=2,updated_at='@now-60m' WHERE id='#d3'",
+        jobs: &[(PUSH, ""), (PUSH, "")],
+        answer: quiet,
+    },
+    Situation {
         name: "deleted things, children first",
         setup: "UPDATE tasks SET deleted_at='@now-5m',version=2 WHERE id IN ('#d1','#d2','#d5');
             UPDATE task_sections SET deleted_at='@now-5m',version=2 WHERE id='#c1';

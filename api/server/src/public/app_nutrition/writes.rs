@@ -3,7 +3,10 @@
 mod entries;
 mod recipes;
 use super::*;
-use crate::public::nutrition_routes::photos;
+use crate::public::nutrition_routes::{
+    photos,
+    recipes::{AMOUNT, ITSELF},
+};
 use crate::write_auth::VerifiedWrite;
 use axum::body::{Bytes, to_bytes};
 use axum::http::HeaderValue;
@@ -55,6 +58,14 @@ fn action(path: &str, method: &Method) -> Option<&'static str> {
 
 fn number(v: &Value, min: f64, max: f64) -> Option<f64> {
     v.as_f64().filter(|n| (min..=max).contains(n))
+}
+/// How much of a recipe is logged.
+fn portion(unit: &Value, amount: &Value) -> Option<f64> {
+    match unit.as_str()? {
+        "servings" => Some((number(amount, 0.01, 50.)? * 100.).round() / 100.),
+        "grams" => Some(number(amount, 1., 10_000.)?.round()),
+        _ => None,
+    }
 }
 fn text(v: &Value, max: usize) -> Option<&str> {
     Some(js_trim(v.as_str()?)).filter(|s| s.encode_utf16().count() <= max)
@@ -259,15 +270,8 @@ fn command(action: &str, fields: &Fields) -> Option<Value> {
             }}),
         ),
         "nutrition.postRecipeLog" => {
-            let (unit, amount) = match fields.get("unit")?.as_str()? {
-                "servings" => (
-                    "servings",
-                    (number(fields.get("amount")?, 0.01, 50.)? * 100.).round() / 100.,
-                ),
-                "grams" => ("grams", number(fields.get("amount")?, 1., 10_000.)?.round()),
-                _ => return None,
-            };
-            let mut data = json!({"unit":unit,"amount":amount});
+            let amount = portion(fields.get("unit")?, fields.get("amount")?)?;
+            let mut data = json!({"unit":fields["unit"],"amount":amount});
             timed(&mut data, fields, true)?;
             Some(data)
         }
@@ -482,7 +486,24 @@ async fn change<const KEY: bool, const BODY: bool>(
             )
             .await?
         } else if handoff && native {
-            return Err(photos::app::declined(&reader, &user.id, &input.fields, action).await);
+            return Err(match action {
+                // The amount fits, so grams need a weight that the recipe does not have.
+                "nutrition.postRecipeLog" => invalid(
+                    true,
+                    if input.fields.get("unit").is_some_and(|unit| unit == "grams") {
+                        "unit"
+                    } else {
+                        "amount"
+                    },
+                    AMOUNT,
+                ),
+                "nutrition.putRecipe"
+                    if recipes::in_itself(&reader, &user.id, &params, &input.fields).await? =>
+                {
+                    invalid(true, "ingredients", ITSELF)
+                }
+                _ => photos::app::declined(&reader, &user.id, &input.fields, action).await,
+            });
         } else if handoff {
             return Err(paused());
         } else {
@@ -600,6 +621,14 @@ async fn change<const KEY: bool, const BODY: bool>(
     if native {
         if params.get("id").is_some_and(|id| parse_uuid(id).is_none()) {
             return Err(crate::not_found("Item not found."));
+        }
+        if action == "nutrition.postRecipeLog"
+            && let (Some(unit @ Value::String(_)), Some(sent @ Value::Number(_))) =
+                (input.fields.get("unit"), input.fields.get("amount"))
+            && matches!(unit.as_str(), Some("servings" | "grams"))
+            && portion(unit, sent).is_none()
+        {
+            return Err(invalid(true, "amount", AMOUNT));
         }
         return Err(invalid(true, "", "Invalid nutrition request."));
     }

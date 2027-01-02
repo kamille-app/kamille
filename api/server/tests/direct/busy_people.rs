@@ -31,12 +31,6 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
     let auth = PgPool::connect(&database("auth", "AUTH_PARITY_DB_PASSWORD"))
         .await
         .unwrap();
-    sqlx::query("SELECT sharing_test.befriend($1,$2)")
-        .bind(person.id)
-        .bind(friend.id)
-        .execute(&auth)
-        .await
-        .unwrap();
     let keys: [Uuid; 7] = std::array::from_fn(|_| Uuid::new_v4());
     let post = format!("workout:{}", friend.workout(1));
     let app = |key: usize, method: Method, path: &str, sent: Value| {
