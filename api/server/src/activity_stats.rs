@@ -1,5 +1,4 @@
-//! Task completions and workouts are UTC instants. Apply the inclusive
-//! filters before converting them to the viewer's calendar for the charts.
+//! The app's charts of workouts.
 use std::collections::BTreeMap;
 
 use axum::{
@@ -7,186 +6,41 @@ use axum::{
     extract::{Query, State},
     response::{IntoResponse, Response},
 };
-use chrono::{NaiveDate, NaiveDateTime, Utc};
+use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 
 use crate::{
     ApiError, User,
+    chart_period::{self, Period},
     database::PREPARE,
     iso,
-    pagination::{invalid, param},
-    stats_period::Range,
-    time_filter,
+    pagination::param,
 };
 
-struct Period<'a> {
-    from: NaiveDateTime,
-    to: NaiveDateTime,
-    zone: String,
-    calendar: Range<'a>,
-}
-
-impl Period<'_> {
-    fn dates<T>(&self, buckets: &BTreeMap<NaiveDate, T>) -> Vec<NaiveDate> {
-        // Unlike reading charts, a point older than the 1,400-bucket cap
-        // still starts the chart, even when all retained buckets are zero.
-        Range {
-            from: self
-                .calendar
-                .from
-                .or_else(|| buckets.keys().next().copied()),
-            ..self.calendar
-        }
-        .dates(buckets)
-    }
-}
-
-pub(crate) async fn stats<const FITNESS: bool>(
+pub(crate) async fn stats(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Query(params): Query<Vec<(String, String)>>,
 ) -> Result<Response, ApiError> {
     let mut issues = Vec::new();
     let view = param(&params, "view").unwrap_or("strength");
-    if FITNESS && !matches!(view, "strength" | "cardio") {
+    if !matches!(view, "strength" | "cardio") {
         issues.push(json!({"path":"view","message":"view must be one of strength, cardio"}));
     }
-    let interval = param(&params, "interval").unwrap_or("week");
-    if !matches!(interval, "day" | "week" | "month") {
-        issues
-            .push(json!({"path":"interval","message":"interval must be one of day, week, month"}));
-    }
-    let mut time = |name: &str| {
-        let raw = param(&params, name)?;
-        let at = time_filter(raw);
-        if at.is_none() {
-            issues.push(json!({"path":name,"message":format!("{name} must be a UTC time such as 2026-12-01T00:00:00.000Z")}));
-        }
-        at
-    };
-    let from = time("from");
-    let to = time("to").unwrap_or_else(|| {
-        // JavaScript dates have millisecond precision, including a default end.
-        let now = Utc::now();
-        chrono::DateTime::from_timestamp_millis(now.timestamp_millis())
-            .unwrap()
-            .naive_utc()
-    });
     let exercise = param(&params, "exercise").filter(|s| !s.is_empty());
-    if FITNESS && exercise.is_some_and(|s| s.encode_utf16().count() > 200 || s.contains('\0')) {
-        issues.push(json!({"path":"exercise","message":"exercise must be at most 200 characters"}));
-    }
-
-    let Some((wire, zone)) = crate::mobile_zone(&pool, &user.id, param(&params, "timeZone"))
+    let later = exercise
+        .is_some_and(|s| s.encode_utf16().count() > 200 || s.contains('\0'))
+        .then(|| json!({"path":"exercise","message":"exercise must be at most 200 characters"}));
+    let period = match chart_period::read(&pool, &user, &params, issues, later, false).await? {
+        Ok(period) => period,
+        Err(refused) => return Ok(refused),
+    };
+    let mut body = fitness(&pool, &user.id, &period, view, exercise)
         .await
-        .map_err(ApiError::mobile)?
-    else {
-        issues.push(
-            json!({"path":"timeZone","message":"timeZone must be a name such as Europe/Oslo"}),
-        );
-        return Ok(invalid(issues));
-    };
-    if !issues.is_empty() {
-        return Ok(invalid(issues));
-    }
-    if !FITNESS && from.is_some_and(|f| f > to) {
-        return Ok(invalid(vec![
-            json!({"path":"from","message":"from must not be after to"}),
-        ]));
-    }
-    let start = from.unwrap_or_else(|| {
-        NaiveDate::from_ymd_opt(1900, 1, 1)
-            .unwrap()
-            .and_time(chrono::NaiveTime::MIN)
-    });
-    let (first, last) = sqlx::query_as::<_, (Option<NaiveDate>, NaiveDate)>(
-        "SELECT (($1::timestamp AT TIME ZONE 'UTC') AT TIME ZONE $3)::date,
-                (($2::timestamp AT TIME ZONE 'UTC') AT TIME ZONE $3)::date",
-    )
-    .bind(from)
-    .bind(to)
-    .bind(&zone)
-    .persistent(*PREPARE)
-    .fetch_one(&pool)
-    .await
-    .map_err(ApiError::mobile)?;
-    let period = Period {
-        from: start,
-        to,
-        zone,
-        calendar: Range {
-            from: first,
-            to: last,
-            interval,
-        },
-    };
-    let mut body = if FITNESS {
-        fitness(&pool, &user.id, &period, view, exercise).await
-    } else {
-        tasks(&pool, &user.id, &period).await
-    }
-    .map_err(ApiError::mobile)?;
-    body["from"] = json!(from.map(iso));
-    body["to"] = json!(iso(to));
-    body["interval"] = json!(interval);
-    body["timeZone"] = json!(wire);
+        .map_err(ApiError::mobile)?;
+    period.name(&mut body);
     Ok(Json(body).into_response())
-}
-
-async fn tasks(pool: &PgPool, owner: &str, p: &Period<'_>) -> Result<Value, sqlx::Error> {
-    let rows = sqlx::query_as::<_, (Option<NaiveDate>, Option<String>, i64, i64)>(
-        "WITH completions AS (
-            SELECT ((c.completed_at AT TIME ZONE 'UTC') AT TIME ZONE $4)::date AS day,
-                   CASE WHEN p.is_inbox THEN 'Inbox' ELSE coalesce(p.name,'No project') END AS project,
-                   c.closed
-            FROM task_completions c
-            JOIN tasks t ON t.id=c.task_id AND t.user_id=c.user_id
-            LEFT JOIN task_projects p ON p.id=t.project_id AND p.user_id=t.user_id
-            WHERE c.user_id=$1 AND c.undone_at IS NULL AND c.parent_completion_id IS NULL
-              AND t.deleted_at IS NULL AND c.completed_at BETWEEN $2 AND $3
-        )
-        SELECT day, project, count(*), count(*) FILTER (WHERE NOT closed)
-        FROM completions GROUP BY GROUPING SETS ((day),(project))
-        ORDER BY day, count(*) DESC, project"
-    ).bind(owner).bind(p.from).bind(p.to).bind(&p.zone)
-    .persistent(*PREPARE).fetch_all(pool).await?;
-
-    let mut buckets = BTreeMap::<NaiveDate, i64>::new();
-    let mut projects = Vec::new();
-    let (mut completed, mut recurring, mut active, mut best) = (0, 0, 0, 0);
-    let mut first = p.calendar.from;
-    for (day, project, count, repeating) in rows {
-        if let Some(date) = day {
-            first.get_or_insert(date);
-            completed += count;
-            recurring += repeating;
-            active += 1;
-            best = best.max(count);
-            *buckets.entry(p.calendar.align(date)).or_default() += count;
-        } else if projects.len() < 8 {
-            projects.push(json!({"name":project,"completedCount":count}));
-        }
-    }
-    let span = first.map_or(0, |d| (p.calendar.to - d).num_days() + 1);
-    let average = if span > 0 {
-        (completed as f64 / span as f64 * 10.0).round() / 10.0
-    } else {
-        0.0
-    };
-    let series: Vec<_> = p
-        .dates(&buckets)
-        .into_iter()
-        .map(|date| {
-            let count = buckets.get(&date).copied().unwrap_or_default();
-            json!({"date":date,"completedCount":count})
-        })
-        .collect();
-    Ok(json!({
-        "totals":{"completedCount":completed,"averagePerDay":average,"activeDayCount":active,
-                  "bestDayCount":best,"recurringCount":recurring},
-        "series":series,"topProjects":projects
-    }))
 }
 
 #[derive(FromRow, Default)]
@@ -390,25 +244,5 @@ mod tests {
         let totals = empty.values(true, true);
         assert!(totals["averageDurationSeconds"].is_null());
         assert!(totals["averageMovingSeconds"].is_null());
-    }
-
-    #[test]
-    fn old_workouts_start_a_chart_even_when_they_fall_off_the_end() {
-        let start = time_filter("1900-01-01T00:00:00Z").unwrap();
-        let end = time_filter("2026-03-01T00:00:00Z").unwrap();
-        let period = Period {
-            from: start,
-            to: end,
-            zone: "UTC".into(),
-            calendar: Range {
-                interval: "day",
-                from: None,
-                to: end.date(),
-            },
-        };
-        assert!(period.dates(&BTreeMap::<_, i64>::new()).is_empty());
-        let dates = period.dates(&BTreeMap::from([(start.date(), 1)]));
-        assert_eq!(dates.len(), 1400);
-        assert_eq!(dates.last(), Some(&end.date()));
     }
 }

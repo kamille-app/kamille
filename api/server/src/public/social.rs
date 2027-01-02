@@ -21,6 +21,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{get, post},
 };
+use kamille_platform::files;
 pub(super) use profiles::{address, profile};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -29,7 +30,6 @@ use std::{
     sync::{LazyLock, Mutex},
     time::{Duration, Instant},
 };
-use url::Url;
 use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
@@ -50,65 +50,15 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(writes::routes())
 }
 
-fn safe_image(s: &str, bell: bool) -> bool {
-    if let Some(path) = s.strip_prefix("/api/files/") {
-        return path
-            .strip_suffix("/view")
-            .or_else(|| {
-                (!bell)
-                    .then(|| path.strip_suffix("/view?variant=small"))
-                    .flatten()
-            })
-            .and_then(crate::parse_uuid)
-            .is_some();
-    }
-    if bell
-        || s.contains("/users/")
-        || std::env::var("S3_PUBLIC_BASE_URL")
-            .is_ok_and(|base| !base.is_empty() && s.starts_with(&base))
-    {
-        return false;
-    }
-    let Ok(url) = Url::parse(s) else {
-        return false;
-    };
-    let endpoint = std::env::var("S3_ENDPOINT").ok().and_then(|e| {
-        if e.contains("://") {
-            Url::parse(&e).ok()
-        } else {
-            Url::parse(&format!("https://{e}")).ok()
-        }
-    });
-    matches!(url.scheme(), "https" | "http")
-        && url.host_str().is_some()
-        && url.host_str() != endpoint.as_ref().and_then(Url::host_str)
-        && url.username().is_empty()
-        && url.password().is_none()
-}
-
-pub(crate) async fn avatars(
+/// The profile pictures of these people, as far as the viewer may see them.
+pub(super) async fn avatars(
     writer: &PgPool,
     viewer: &str,
     ids: &[String],
-    notices: bool,
 ) -> Result<HashMap<String, String>, ApiError> {
-    let mut result = HashMap::new();
-    for batch in ids.chunks(500) {
-        let map = sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_avatars($1,$2,$3)")
-            .bind(viewer)
-            .bind(batch)
-            .bind(notices)
-            .persistent(*PREPARE)
-            .fetch_one(writer)
-            .await
-            .map_err(|e| ApiError::database(e, "Failed to load avatars"))?;
-        for (id, url) in map.as_object().into_iter().flatten() {
-            if let Some(s) = url.as_str().filter(|s| safe_image(s, notices)) {
-                result.insert(id.to_owned(), s.to_owned());
-            }
-        }
-    }
-    Ok(result)
+    files::avatars(writer, viewer, ids, false)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to load avatars"))
 }
 
 fn subject(item: &Value) -> Option<&str> {
@@ -154,13 +104,7 @@ async fn pictures(
         .into_iter()
         .collect();
     if !ids.is_empty() {
-        let map = avatars(
-            writer.0.as_ref().ok_or_else(unavailable)?,
-            &user.id,
-            &ids,
-            false,
-        )
-        .await?;
+        let map = avatars(writer.0.as_ref().ok_or_else(unavailable)?, &user.id, &ids).await?;
         for key in keys {
             for item in value
                 .get_mut(key)
