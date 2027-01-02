@@ -89,7 +89,7 @@ impl Service for Provider {
            updated_at=now()-interval '1 hour'"
             .into()
     }
-    fn data(path: &str) -> Option<Value> {
+    fn data(path: &str, _: &str) -> Option<Value> {
         Some(match path {
             "user/measurement/body" => return None,
             "user/access" => Value::Null,
