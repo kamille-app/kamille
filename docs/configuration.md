@@ -202,8 +202,14 @@ before a move. It works with Compose too. Nothing else has to change for it.
   too, for example a weekly check-in that is due, or a list that needs
   pictures of people. AI assistants get 503 for every call.
 - `GET /readyz` answers 200. It only checks the databases then.
-- **Sign-in has a database login of its own.** Someone can still change their
-  password, end a session or, if registration is open, create an account.
+- **Sign-in has a database login of its own, so these still change:**
+  - Someone can change their password, or reset it with a link from an email,
+    and change or confirm their email address.
+  - A new password or email address also ends their other sessions and the
+    access of every AI assistant. They have to connect those again.
+  - Someone can sign out, end their other sessions or, if registration is open,
+    create an account.
+  - The time at which someone was last there is saved.
 - **It can still ask other services**, for what someone looks up and for
   sign-in. It sends nothing else.
 
