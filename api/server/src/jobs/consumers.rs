@@ -292,6 +292,10 @@ pub(super) async fn trap() -> Arc<Mutex<Vec<String>>> {
         while let Ok((mut socket, _)) = listener.accept().await {
             let mut head = [0; 512];
             let n = socket.read(&mut head).await.unwrap_or(0);
+            // Another script looks for a free port in this way. A request says something.
+            if n == 0 {
+                continue;
+            }
             let head = String::from_utf8_lossy(&head[..n]).into_owned();
             log.lock()
                 .unwrap()
