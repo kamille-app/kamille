@@ -1026,6 +1026,25 @@ token at once, so one failed save can cost the person the connection. `save` rep
   start several saves at once, and never hold a transaction or a connection while you wait for
   `save` or `close`.
 
+**A request cannot wait for 66 seconds.** Book searches renew tokens while a person waits, and
+Hardcover ends the whole connection when it gets a used refresh token again.
+[renewal.rs](../api/server/src/jobs/hardcover/renewal.rs) shows how that works:
+
+- The renewal is a task of its own, from the question to the save. It goes on when the person
+  closes the page.
+- The request waits for the save for three seconds at most, and then uses the new token, which
+  works already. A job waits for the save before it ends.
+- Until the save is over, the new token is in memory for everybody in this process who needs it, so
+  nobody sends the old one again. It is found only under the person, the connection and the old
+  token that the database has at that moment. So a new connection never gets a token of the old
+  one. It is never in a log or an error, and it is gone when the save is over.
+- Another process does not see that memory, and a restart loses it. If one of them sends the old
+  token while the database still has it, Hardcover ends the connection, and the person has to
+  connect again. Only a change in SQL can prevent that.
+- Searches of several people can save at the same time, which a job never does. So no renewal
+  begins while 500 are open. Then a search that needs one answers 429 and asks the person to try
+  again in a minute. Nothing is lost, because the old token was not sent.
+
 **Record the end of a run with `record`** from
 [jobs/ends.rs](../api/crates/platform/src/jobs/ends.rs). If a single try fails because the
 database is busy, people see the sync as running, and no other can begin for 15 minutes. `record`

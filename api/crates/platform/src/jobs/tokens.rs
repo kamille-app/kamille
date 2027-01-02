@@ -1,7 +1,9 @@
 //! Saving tokens that a connected service gives only once.
 use crate::database::scalar;
 use serde_json::Value;
-use sqlx::{PgPool, Postgres, Transaction, postgres::PgArguments, query::QueryScalar};
+use sqlx::{
+    Encode, PgPool, Postgres, Transaction, Type, postgres::PgArguments, query::QueryScalar,
+};
 use std::{future::pending, panic::resume_unwind, time::Duration};
 use tokio::{
     sync::mpsc,
@@ -86,22 +88,27 @@ impl Locked {
     }
 }
 
-/// One try to save renewed tokens, for an SQL function that takes the account, the step and its
-/// data. Its step `renew` replaces only the tokens with the `iv` of `old` in the data, and `read`
+/// One try to save renewed tokens, for an SQL function that takes the account or the person, the
+/// step and its data. Its step `renew` replaces only the tokens with the `iv` of `old` in the data, and `read`
 /// gives the `iv` that is there. `NULL` means that the run is over. `held` is what
 /// [`Saves::save`] gives to the try, and `old` and `new` are the `iv` of the two access tokens.
-pub async fn renew(
+pub async fn renew<A>(
     db: PgPool,
     held: Option<Transaction<'static, Postgres>>,
     sql: &'static str,
-    account: Uuid,
+    account: A,
     mut tokens: Value,
     old: String,
     new: String,
-) -> sqlx::Result<Saved> {
+) -> sqlx::Result<Saved>
+where
+    A: for<'q> Encode<'q, Postgres> + Type<Postgres> + Clone + Send + 'static,
+{
     tokens["old"] = Value::from(old.as_str());
     let step = |name: &'static str| {
-        let step = scalar::<Option<Value>>(sql).bind(account).bind(name);
+        let step = scalar::<Option<Value>>(sql)
+            .bind(account.clone())
+            .bind(name);
         step.bind(tokens.clone())
     };
     let mut tx = match held {
