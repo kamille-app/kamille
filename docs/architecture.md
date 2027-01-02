@@ -79,7 +79,7 @@ until when, and so does one for `user_preferences`. The check fails when it is n
 and when one crate waits for two different things. So a new query in a file that has an exception
 usually shows, and the next part of a feature moves only after the last one is
 [sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
-left. The other rules have no exceptions. Music needs none any more.
+left. The other rules have no exceptions. Music and health need none any more.
 
 **What the check does not see**, so that whoever reviews a move reads it by hand:
 
@@ -165,7 +165,8 @@ it is a 500 and is logged.
 - **The route or the assistant tool answers it**, with `Contract::busy` for the web and the app
   and `Repeat::tool` for an assistant, all in
   [contract.rs](../api/crates/platform/src/contract.rs). Never with a bare 500, and never as if
-  the input were wrong.
+  the input were wrong. One answer stays a 500 on purpose: a batch of Apple Health whose statement
+  took too long, because the app then sends less.
 - **The caller says whether a repeat is safe**, because only the caller knows what was saved
   before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
   id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for
@@ -197,14 +198,16 @@ it is a 500 and is logged.
   `clientRequestId`, and would save it twice.
 
 Tasks, food, recipes, workouts, music, books, films and shows with their imports, social pages,
-notifications, the account, uploads, weather, and the dashboard's week with its goals do this, and
-so do the session check and the access check of the assistants. Connections, the calendar, and the
+notifications, the account, uploads, weather, Apple Health, and the dashboard's week with its goals
+do this, and so do the session check and the access check of the assistants. Connections, the calendar, and the
 pages that give an assistant access still answer 500 in most places. They follow, most of them when
 they move to [their own crate](#where-it-is-going). [A
 test](../api/server/src/public/busy_reads.rs) asks every GET behind the sign-in and lists the ones
 that do not say it yet. A crate has one function for it in `inbound`, and a test that asks every
 route without a database, as in [music](../api/crates/music/tests/busy.rs). Take the routes from
-`routes.json`, so that a new one cannot be forgotten.
+`routes.json`, so that a new one cannot be forgotten. While a part that has moved does not say it
+yet, list its routes in that test one by one, by method and path, and expect their 500. Then a new
+route beside them is not left out, and the list has to go when they say it.
 
 ### SQL in the repository
 
@@ -481,7 +484,6 @@ They are decided:
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
 | The list of connections and the cursor of the sync history, `connections`, `Cursor`, `encode` and `decode` in [fitness_connections.rs](../api/server/src/fitness_connections.rs) | Connections. The server passes in what disconnecting Strava erases. |
 | The AI apps and connector tokens of an account: the lists, `ai_apps` and `connector_tokens` in [about.rs](../api/server/src/about.rs), and ending their access, in [removal_mutations.rs](../api/server/src/removal_mutations.rs) | Identity, with the SQL functions `kamille_api_muse_capacity` and `kamille_api_web_removal`. The server mounts these addresses itself until identity moves. |
-| Apple Health: its tables, how much the phone may send, and the job that erases it | Health. The phone sends the data, so it is no `ConnectedService` and connections does not know it. |
 | What the health pages show of workouts, `NativeFitness` in [exercise_reads.rs](../api/server/src/exercise_reads.rs) | Fitness. The server asks it and passes the answer to health. |
 | Who may see a public profile, in [profiles.rs](../api/server/src/public/social/profiles.rs) | The server checks the session and passes the viewer to social. |
 | The jobs that import a library, in [hardcover/imports.rs](../api/server/src/jobs/hardcover/imports.rs) and [tmdb/letterboxd.rs](../api/server/src/jobs/tmdb/letterboxd.rs) | Imports. Books and watching keep the clients for Hardcover and TMDB. |
@@ -764,8 +766,10 @@ than ten minutes (`TEST_SECONDS`) ends the script, which then shows what each on
   `(cd web && bun run --bun test src/lib/http/api.test.ts)`
 - **A flow of the browser suite:** use `-t`, see its [options](smoke.md#options).
 - **The HTTP tests without the second half:** `bash api/parity/ci.sh --direct-only`.
-- **One area of the HTTP tests or one job of the queue rehearsal:** not possible today. Most
-  of them have a database to themselves, but the scripts can't pick one yet.
+- **The stored answers of one area, or one job of the queue rehearsal:**
+  `bash api/parity/ci.sh --answers NAME` for `NAME_answers.rs`, and
+  `bash scripts/queue-maintenance.sh NAME` for the line `jobs_of NAME`. The other HTTP tests
+  can't run alone yet.
 
 A web test must not compare its own time with the clock: a busy machine is many times slower.
 To keep code from getting slow on long input, compare two sizes with
@@ -783,7 +787,8 @@ the feature whole: status, headers and body. [answers.rs](../api/server/tests/di
 asks and compares. You give it accounts, a list of reads and a list of changes, as in
 [music_answers.rs](../api/server/tests/direct/music_answers.rs). Add your file to the list at
 its top. `api/parity/ci.sh` loads `NAME_answers.sql` by itself and fails if one of the three
-files has no test. Run it on the old code twice and commit the result.
+files has no test. Run it on the old code twice, then with the clock moved
+(`scripts/at-time.sh answers NAME`), and commit the result.
 
 - Use accounts of its own: one with everything, one whose connection ended, one with nothing,
   and a request without a sign-in. Include wrong input, every page of a list, and each
@@ -813,7 +818,10 @@ files has no test. Run it on the old code twice and commit the result.
 2. Split the files that hold two features, still inside `api/server`. If they share a helper
    that words the refusals of both, take only what your SQL functions can raise or answer. Read the
    functions to see which that are: errors with a code, and answers such as
-   `{"code":"signed_out"}`.
+   `{"code":"signed_out"}`. If one handler serves several features by the path, read all of it
+   before you take your case out: what it does before and after the `match`, and which layers its
+   router has. Say in the pull request what your case used of that. A few handlers that share no
+   helper can go straight to the crate. The pull request then has a table of where each came from.
 3. Move the files with `git mv`. A file that already fits one layer goes straight there: a client
    of an outside service to `outbound/`, rules to `core/`. Only a file that mixes layers goes to
    `inbound/` for now. That is there already, empty, and
@@ -846,7 +854,7 @@ files has no test. Run it on the old code twice and commit the result.
 | [statements.rs](../api/server/src/jobs/statements.rs) | Take a file off its list when its last query follows the setting. The test reads every crate, so each query of a job is converted to the [helpers](#the-parts-of-a-feature-crate) as it moves. | `cargo test` fails |
 | Tests of `api/server` that list the routes of several features | Move the lines of your routes to a test in the crate | They answer 404 there |
 | [queue-maintenance.sh](../scripts/queue-maintenance.sh) | The package name of each job test that moved | The rehearsal says that the test is missing |
-| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths. Remove its rows in [What belongs where](#what-belongs-where) once they are done. | `doc-links.py` finds dead links only |
+| `lib.rs` of the crate, and every guide that links to a moved file | That it is no longer empty, and the new paths. Remove its rows in [What belongs where](#what-belongs-where) once they are sorted. | `doc-links.py` finds dead links only |
 | Web tests | The paths of the Rust files that they read | The web tests fail, or a search for files finds none |
 
 The crates are already in `api/Cargo.toml`, `api/server/Cargo.toml` and the
@@ -921,7 +929,8 @@ code behind them moves. A small server on this machine plays the service:
 - **Make it the same in every run.** Open what is encrypted, because each run encrypts anew.
   Write times as the distance to the start, and mark those that come from the clock: they are
   right only to the minute. Write one line for each request and row, and one line for a table
-  that did not change, so that people can read the difference.
+  that did not change, so that people can read the difference. Before you store the text, run
+  the test with the clock moved: `scripts/at-time.sh jobs NAME`.
 - **Commit it before anything moves**, with what the old code does, and never touch the stored
   file during the move. Only then a reviewer can trust that nothing changed.
 - **Give each way to fail a situation of its own**: access that ends before and during a run,
@@ -942,7 +951,9 @@ code behind them moves. A small server on this machine plays the service:
   `jobs_of` and `fixture-test.sh`. `jobs_of` runs the test twice, each time on a
   copy of the database, and one of them with `DATABASE_PREPARED_STATEMENTS=off`. Look there that
   nothing stays prepared. That finds a query that forgets the setting, also one in a helper of
-  `platform` such as `prune`. For a feature crate, `api/parity/ci.sh` fails if nothing runs the test.
+  `platform` such as `prune`. Send what the test itself asks on that connection, such as
+  `SET timezone`, with `persistent(false)`. Otherwise the test sees its own statement. For a
+  feature crate, `api/parity/ci.sh` fails if nothing runs the test.
 
 **Then break the old code on purpose**, once for each rule that you find while you read it, and
 run the test each time. Music had 27 such mistakes, and the test missed five. Each showed a
