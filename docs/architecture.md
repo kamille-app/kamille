@@ -638,6 +638,9 @@ releases once nothing uses it:
 `bun test ./api/writer-grants.test.ts` fails if the code still names something retired, and
 `api/parity/ci.sh` if a function, view or default in the database still uses it.
 
+[sql-callers.py](../scripts/sql-callers.py) finds the functions. In CI it fails when you take
+away the last call of one and do not do step 1. It does not look at columns, views or tables.
+
 ### An SQL function
 
 Create it in a migration. Copy the header of a similar one: `SECURITY DEFINER`, a
@@ -668,7 +671,8 @@ the function.
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
 a new name.
 
-To remove one that nothing calls takes two releases. For a `kamille_api_*` function, see
+To remove one that nothing calls takes two releases, and `python3 scripts/sql-callers.py`
+says which these are. For a `kamille_api_*` function, see
 [a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
 
 1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
@@ -676,8 +680,8 @@ To remove one that nothing calls takes two releases. For a `kamille_api_*` funct
 2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
    and out of `unchecked`.
 
-**Nothing notices if something still calls it.** Look for its name in the code and in the
-functions of the database before the first step.
+**Nothing notices if something still calls a worker function that is on that list.** Run the
+script before you add the name. It must say that nothing calls it.
 
 ### A background job
 
