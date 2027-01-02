@@ -1050,7 +1050,8 @@ Hardcover ends the whole connection when it gets a used refresh token again.
   token that the database has at that moment. So a new connection never gets a token of the old
   one. It is never in a log or an error, and it is gone when the save is over.
 - If the person disconnects before the save is over, the database no longer takes the new token.
-  The disconnect knew only the old one, so the task ends the new one at Hardcover itself.
+  The disconnect knew only the old one, so the task asks Hardcover once to end the new one. It
+  does not if the person has connected again, or if the tries ended only with errors.
 - When the program stops, it waits for open renewals until 35 seconds after the signal. Then none
   can begin any more.
 - Another process does not see that memory. A crash loses it, and so does a stop while the

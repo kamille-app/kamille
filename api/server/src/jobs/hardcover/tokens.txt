@@ -126,10 +126,10 @@ Disconnect: null
 Search: "Unavailable"
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
 Wait: null
-  asks for the end of access 1
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
 Search: "Unavailable"
   leaves {"access":null,"refresh":null,"status":"revoked","told":0}
+  asks at some time for the end of access 1
 # search: the program stops while the save is open
 Search: 1
   asks new tokens with refresh 0

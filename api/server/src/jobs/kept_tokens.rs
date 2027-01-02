@@ -53,7 +53,7 @@ pub(super) enum Fault {
     Rejected,
     /// As `RefusingLonger`, and the person connects again after the first job.
     ReconnectedAfter,
-    /// The save takes a second, and the one who waits for the job is gone after half of it.
+    /// The one who waits for the job is gone during the save, which ends only after that.
     Closed,
     /// The stored access token has no `iv`, so no save could find what to replace.
     Nameless,
@@ -105,6 +105,9 @@ struct Provider {
     newest: String,
     renewed: usize,
     asked: Vec<String>,
+    /// The tokens that it was asked to end. A save that is tried again asks for that whenever it
+    /// gets to it, so these belong to no step.
+    ended: Vec<String>,
     /// Keeps the account in the database for so long, from the next new tokens on.
     busy: Option<Duration>,
     /// Another process waits for the account, from the next new tokens on.
@@ -115,7 +118,7 @@ struct Provider {
     refuses_tries: Option<u32>,
     /// It records no end either.
     refuses_ends: bool,
-    /// The save takes long, and nobody waits for the job, from the next new tokens on.
+    /// The save waits until nobody waits for the job any more, from the next new tokens on.
     closes: bool,
     /// The person connects again, at the next new tokens.
     reconnects: bool,
@@ -131,6 +134,8 @@ struct World {
     other: Arc<Mutex<Option<JoinHandle<()>>>>,
     /// The one who waits for the job is gone.
     closed: Arc<Notify>,
+    /// What is left then is known, so the save may go on.
+    seen: Arc<Notify>,
     owner: PgPool,
 }
 impl World {
@@ -195,14 +200,31 @@ impl World {
         .await
         .unwrap();
     }
-    /// A save takes a second, and after half of it the job is dropped.
+    /// The job is dropped as soon as its save waits in the database.
     async fn close(&self) {
-        self.before_save("SELECT", "PERFORM pg_sleep(1);").await;
-        let closed = self.closed.clone();
-        tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(500)).await;
-            closed.notify_one();
+        const LOCK: &str = "pg_advisory_xact_lock(4)";
+        self.before_save("SELECT", &format!("PERFORM {LOCK};"))
+            .await;
+        let world = self.clone();
+        let mut tx = world.owner.begin().await.unwrap();
+        sqlx::query(&format!("SELECT {LOCK}"))
+            .execute(&mut *tx)
+            .await
+            .unwrap();
+        let other = tokio::spawn(async move {
+            let waits = "SELECT EXISTS(SELECT FROM pg_locks WHERE locktype='advisory' AND objid=4 AND NOT granted)";
+            while !sqlx::query_scalar::<_, bool>(waits)
+                .fetch_one(&mut *tx)
+                .await
+                .unwrap()
+            {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            world.closed.notify_one();
+            world.seen.notified().await;
+            tx.rollback().await.unwrap();
         });
+        *self.other.lock().unwrap() = Some(other);
     }
     /// What the database does before it changes the tokens.
     async fn before_save(&self, prepare: &str, act: &str) {
@@ -339,7 +361,7 @@ async fn token<S: Service>(
 async fn end(State(world): State<World>, Form(form): Form<HashMap<String, String>>) {
     let mut provider = world.provider.lock().unwrap();
     let token = &form["token"];
-    provider.asked.push(format!("for the end of {token}"));
+    provider.ended.push(token.clone());
     if *token == format!("access {}", provider.newest) {
         provider.newest.clear();
     }
@@ -466,11 +488,17 @@ async fn play<S: Service>(
         }
         let other = world.other.lock().unwrap().take();
         if let Some(other) = other {
+            if all.fault == Fault::Closed {
+                world.seen.notify_one();
+            }
             other.await.unwrap();
         }
         if let Some(found) = world.provider.lock().unwrap().found.take() {
             told += &format!("  another process finds {found}\n");
         }
+    }
+    for token in std::mem::take(&mut world.provider.lock().unwrap().ended) {
+        told += &format!("  asks at some time for the end of {token}\n");
     }
     told
 }
@@ -493,6 +521,7 @@ pub(super) async fn compare<S: Service>() {
         provider: Arc::default(),
         other: Arc::default(),
         closed: Arc::default(),
+        seen: Arc::default(),
         owner,
     };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
