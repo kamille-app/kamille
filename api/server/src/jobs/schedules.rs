@@ -10,7 +10,7 @@ use serde::Deserialize;
 /// The queue of every job that has none of its own.
 pub const PRIMARY: &str = "kamille";
 /// Older versions had their jobs here unless `KAMILLE_STANDALONE` was 1. Nothing reads it now.
-const OLD: &str = "kamille-maintenance";
+pub const OLD: &str = "kamille-maintenance";
 
 /// Whether this queue has neither a job nor a schedule.
 async fn idle(conn: &RedisConnectionOptions, name: &str) -> bullmq::Result<bool> {

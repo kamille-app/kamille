@@ -728,8 +728,27 @@ impl Rehearsal {
             "muse_activity_requests",
             "muse_measurement_requests",
         ];
+        // A job that ended eight days ago on the queue of an older version.
+        let ended = chrono::Utc::now().timestamp_millis() - 8 * DAY as i64;
+        let mut redis = self.queues[schedules::PRIMARY].connection().connection();
+        let job = format!("bull:{}:left", schedules::OLD);
+        let set = format!("bull:{}:completed", schedules::OLD);
+        redis::pipe()
+            .cmd("HSET")
+            .arg(&job)
+            .arg("name")
+            .arg("github-sync")
+            .arg("finishedOn")
+            .arg(ended)
+            .cmd("ZADD")
+            .arg(&set)
+            .arg(ended)
+            .arg("left")
+            .query_async::<()>(&mut redis)
+            .await
+            .unwrap();
         let mut rows = none(&expired);
-        rows["jobHistory"] = none(&["completed", "failed"]);
+        rows["jobHistory"] = json!({"completed":1,"failed":0});
         let mut old = none(&[
             "deleted",
             "abandonedUploads",

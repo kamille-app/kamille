@@ -116,7 +116,8 @@ async fn history(conn: &RedisConnectionOptions) -> Result<Value, ()> {
         "{}-0",
         chrono::Utc::now().timestamp_millis() - 7 * DAY as i64
     );
-    for name in schedules::QUEUES {
+    // The old queue can still have jobs that ended, with the ids of accounts.
+    for name in schedules::QUEUES.into_iter().chain([schedules::OLD]) {
         let Ok(q) = schedules::connect(name, conn).await else {
             errors = true;
             continue;
