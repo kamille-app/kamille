@@ -1,0 +1,5200 @@
+[
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000011",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "hike",
+                    "startTime": null,
+                    "title": "Without a start",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "20m",
+                    "durationSec": 1200,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000010",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": null,
+                    "title": null,
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "2h 0m",
+                    "durationSec": 7200,
+                    "elevationM": null,
+                    "endTime": "2026-03-02T05:00:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000016",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-03-02T03:00:00.000-05:00",
+                    "title": "Many sets",
+                    "visibility": "private",
+                    "volume": "16662.5 kg",
+                    "volumeKg": 16662.5
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "15m",
+                    "durationSec": 900,
+                    "elevationM": null,
+                    "endTime": "2026-02-26T03:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000015",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-26T03:00:00.000-05:00",
+                    "title": "Hidden",
+                    "visibility": "private",
+                    "volume": "480.0 kg",
+                    "volumeKg": 480
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "1m",
+                    "durationSec": 60,
+                    "elevationM": null,
+                    "endTime": "2026-02-25T03:01:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000014",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-25T03:00:00.000-05:00",
+                    "title": "No sets",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 90,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "25m",
+                    "durationSec": 1500,
+                    "elevationM": null,
+                    "endTime": "2026-02-21T13:25:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000009",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "other",
+                    "startTime": "2026-02-21T13:00:00.000-05:00",
+                    "title": "Yoga",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": "0.9 km",
+                    "distanceM": 900,
+                    "duration": "10m",
+                    "durationSec": 600,
+                    "elevationM": null,
+                    "endTime": "2026-02-19T01:10:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000008",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "walk",
+                    "startTime": "2026-02-19T01:00:00.000-05:00",
+                    "title": "Walk of_100%",
+                    "visibility": "friends",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 350,
+                    "commentsCount": 0,
+                    "distance": "5.0 km",
+                    "distanceM": 5000,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": 30,
+                    "endTime": "2026-02-19T01:30:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000007",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "2026-02-19T01:00:00.000-05:00",
+                    "title": "Full run",
+                    "visibility": "public",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "1h 6m",
+                    "durationSec": 4000,
+                    "elevationM": null,
+                    "endTime": "2026-02-16T06:06:40.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000004",
+                    "likesCount": 0,
+                    "notes": "From Hevy",
+                    "source": "hevy",
+                    "sport": "strength",
+                    "startTime": "2026-02-16T05:00:00.000-05:00",
+                    "title": "Hevy legs",
+                    "visibility": "private",
+                    "volume": "730.0 kg",
+                    "volumeKg": 730
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000003",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T23:30:00.000-05:00",
+                    "title": "Late lift",
+                    "visibility": "public",
+                    "volume": "620.0 kg",
+                    "volumeKg": 620
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "45m",
+                    "durationSec": 2700,
+                    "elevationM": null,
+                    "endTime": "2026-02-09T19:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000002",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T18:30:00.000-05:00",
+                    "title": "Evening push",
+                    "visibility": "private",
+                    "volume": "1286.0 kg",
+                    "volumeKg": 1286
+                  },
+                  {
+                    "caloriesKcal": 310,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "1h 0m",
+                    "durationSec": 3600,
+                    "elevationM": null,
+                    "endTime": "2026-02-02T11:00:00.123-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000001",
+                    "likesCount": 0,
+                    "notes": "Full notes 100%",
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-02T10:00:00.123-05:00",
+                    "title": "Full push",
+                    "visibility": "friends",
+                    "volume": "1345.2 kg",
+                    "volumeKg": 1345.25
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": "6.2 mi",
+                    "distanceM": 10000,
+                    "duration": "1h 0m",
+                    "durationSec": 3600,
+                    "elevationM": null,
+                    "endTime": "2026-02-04T10:00:00.000+01:00",
+                    "id": "a7a10000-0000-4000-8000-000000000102",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "2026-02-04T09:00:00.000+01:00",
+                    "title": "Friend run",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-03T09:30:00.000+01:00",
+                    "id": "a7a10000-0000-4000-8000-000000000101",
+                    "likesCount": 0,
+                    "notes": "Friend notes",
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-03T09:00:00.000+01:00",
+                    "title": "Friend lift",
+                    "visibility": "friends",
+                    "volume": "1267.7 lbs",
+                    "volumeKg": 575
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": []
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-07T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000303",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-07T08:00:00.000Z",
+                    "title": "Sent before the end",
+                    "visibility": "private",
+                    "volume": "250.0 kg",
+                    "volumeKg": 250
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-05T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000301",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "hevy",
+                    "sport": "strength",
+                    "startTime": "2026-02-05T08:00:00.000Z",
+                    "title": "Ended lift",
+                    "visibility": "private",
+                    "volume": "425.0 kg",
+                    "volumeKg": 425
+                  }
+                ]
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000011",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "hike",
+                    "startTime": null,
+                    "title": "Without a start",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "20m",
+                    "durationSec": 1200,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000010",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": null,
+                    "title": null,
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": "6.2 mi",
+                    "distanceM": 10000,
+                    "duration": "1h 0m",
+                    "durationSec": 3600,
+                    "elevationM": null,
+                    "endTime": "2026-02-04T10:00:00.000+01:00",
+                    "id": "a7a10000-0000-4000-8000-000000000102",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "2026-02-04T09:00:00.000+01:00",
+                    "title": "Friend run",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-03T09:30:00.000+01:00",
+                    "id": "a7a10000-0000-4000-8000-000000000101",
+                    "likesCount": 0,
+                    "notes": "Friend notes",
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-03T09:00:00.000+01:00",
+                    "title": "Friend lift",
+                    "visibility": "friends",
+                    "volume": "1267.7 lbs",
+                    "volumeKg": 575
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": []
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-07T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000303",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-07T08:00:00.000Z",
+                    "title": "Sent before the end",
+                    "visibility": "private",
+                    "volume": "250.0 kg",
+                    "volumeKg": 250
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-05T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000301",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "hevy",
+                    "sport": "strength",
+                    "startTime": "2026-02-05T08:00:00.000Z",
+                    "title": "Ended lift",
+                    "visibility": "private",
+                    "volume": "425.0 kg",
+                    "volumeKg": 425
+                  }
+                ]
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"limit\":2}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "20m",
+                    "durationSec": 1200,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000010",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": null,
+                    "title": null,
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "2h 0m",
+                    "durationSec": 7200,
+                    "elevationM": null,
+                    "endTime": "2026-03-02T05:00:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000016",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-03-02T03:00:00.000-05:00",
+                    "title": "Many sets",
+                    "visibility": "private",
+                    "volume": "16662.5 kg",
+                    "volumeKg": 16662.5
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "15m",
+                    "durationSec": 900,
+                    "elevationM": null,
+                    "endTime": "2026-02-26T03:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000015",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-26T03:00:00.000-05:00",
+                    "title": "Hidden",
+                    "visibility": "private",
+                    "volume": "480.0 kg",
+                    "volumeKg": 480
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"limit\":3,\"sport\":\"strength\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-03T09:30:00.000+01:00",
+                    "id": "a7a10000-0000-4000-8000-000000000101",
+                    "likesCount": 0,
+                    "notes": "Friend notes",
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-03T09:00:00.000+01:00",
+                    "title": "Friend lift",
+                    "visibility": "friends",
+                    "volume": "1267.7 lbs",
+                    "volumeKg": 575
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"limit\":3,\"sport\":\"strength\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": []
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"limit\":3,\"sport\":\"strength\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-07T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000303",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-07T08:00:00.000Z",
+                    "title": "Sent before the end",
+                    "visibility": "private",
+                    "volume": "250.0 kg",
+                    "volumeKg": 250
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "30m",
+                    "durationSec": 1800,
+                    "elevationM": null,
+                    "endTime": "2026-02-05T08:30:00.000Z",
+                    "id": "a7a10000-0000-4000-8000-000000000301",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "hevy",
+                    "sport": "strength",
+                    "startTime": "2026-02-05T08:00:00.000Z",
+                    "title": "Ended lift",
+                    "visibility": "private",
+                    "volume": "425.0 kg",
+                    "volumeKg": 425
+                  }
+                ]
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"limit\":3,\"sport\":\"strength\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000003",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T23:30:00.000-05:00",
+                    "title": "Late lift",
+                    "visibility": "public",
+                    "volume": "620.0 kg",
+                    "volumeKg": 620
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "45m",
+                    "durationSec": 2700,
+                    "elevationM": null,
+                    "endTime": "2026-02-09T19:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000002",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T18:30:00.000-05:00",
+                    "title": "Evening push",
+                    "visibility": "private",
+                    "volume": "1286.0 kg",
+                    "volumeKg": 1286
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-02-09\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": []
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-02-09\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-02-09\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-02-09\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000003",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T23:30:00.000-05:00",
+                    "title": "Late lift",
+                    "visibility": "public",
+                    "volume": "620.0 kg",
+                    "volumeKg": 620
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "45m",
+                    "durationSec": 2700,
+                    "elevationM": null,
+                    "endTime": "2026-02-09T19:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000002",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T18:30:00.000-05:00",
+                    "title": "Evening push",
+                    "visibility": "private",
+                    "volume": "1286.0 kg",
+                    "volumeKg": 1286
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-02-09T23:30:00Z\",\"to\":\"2026-02-10T04:30:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": []
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-02-09T23:30:00Z\",\"to\":\"2026-02-10T04:30:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": []
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-02-09T23:30:00Z\",\"to\":\"2026-02-10T04:30:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workouts": []
+              },
+              "told": "Workouts, newest first. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-02-09T23:30:00Z\",\"to\":\"2026-02-10T04:30:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000003",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T23:30:00.000-05:00",
+                    "title": "Late lift",
+                    "visibility": "public",
+                    "volume": "620.0 kg",
+                    "volumeKg": 620
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "45m",
+                    "durationSec": 2700,
+                    "elevationM": null,
+                    "endTime": "2026-02-09T19:15:00.000-05:00",
+                    "id": "a7a10000-0000-4000-8000-000000000002",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "2026-02-09T18:30:00.000-05:00",
+                    "title": "Evening push",
+                    "visibility": "private",
+                    "volume": "1286.0 kg",
+                    "volumeKg": 1286
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-02-09T18:30\",\"to\":\"2026-02-09T23:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": []
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-02-09T18:30\",\"to\":\"2026-02-09T23:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-02-09T18:30\",\"to\":\"2026-02-09T23:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-02-09T18:30\",\"to\":\"2026-02-09T23:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "from must be before to",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "from must be before to",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "The local time does not exist. Check the clock change.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": []
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Could not process the workout. Check the fields, dates and times.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"soon\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Could not process the workout. Check the fields, dates and times.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"soon\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Could not process the workout. Check the fields, dates and times.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"soon\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Could not process the workout. Check the fields, dates and times.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"soon\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"limit\":0}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"limit\":0}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"limit\":0}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"limit\":0}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": 310,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "1h 0m",
+                  "durationSec": 3600,
+                  "elevationM": null,
+                  "endTime": "2026-02-02T11:00:00.123-05:00",
+                  "exercises": [
+                    {
+                      "exercise": "Bench Press",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": 10,
+                          "setNumber": 1,
+                          "weight": "20.0 kg",
+                          "weightKg": 20
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": 8,
+                          "setNumber": 2,
+                          "weight": "60.0 kg",
+                          "weightKg": 60
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": 8,
+                          "setNumber": 3,
+                          "weight": "60.0 kg",
+                          "weightKg": 60
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": "Full: hard",
+                          "reps": 5,
+                          "setNumber": 4,
+                          "weight": "62.5 kg",
+                          "weightKg": 62.55
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Élévation latérale",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Élévation latérale",
+                          "notes": null,
+                          "reps": 12,
+                          "setNumber": 1,
+                          "weight": null,
+                          "weightKg": null
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Élévation latérale",
+                          "notes": null,
+                          "reps": 10,
+                          "setNumber": 2,
+                          "weight": "7.2 kg",
+                          "weightKg": 7.25
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000001",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": "Full notes 100%",
+                  "rpe": 8,
+                  "setCount": 6,
+                  "source": "manual",
+                  "sport": "strength",
+                  "startTime": "2026-02-02T10:00:00.123-05:00",
+                  "title": "Full push",
+                  "visibility": "friends",
+                  "volume": "1345.2 kg",
+                  "volumeKg": 1345.25
+                }
+              },
+              "told": "Workout details."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000001\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "45m",
+                  "durationSec": 2700,
+                  "elevationM": null,
+                  "endTime": "2026-02-09T19:15:00.000-05:00",
+                  "exercises": [
+                    {
+                      "exercise": "Bench Press",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": 5,
+                          "setNumber": 1,
+                          "weight": "65.0 kg",
+                          "weightKg": 65
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": null,
+                          "setNumber": 2,
+                          "weight": "70.0 kg",
+                          "weightKg": 70
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Bench Press",
+                          "notes": null,
+                          "reps": 31,
+                          "setNumber": 3,
+                          "weight": "31.0 kg",
+                          "weightKg": 31
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Plank",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "1m",
+                          "durationSec": 60,
+                          "exercise": "Plank",
+                          "notes": null,
+                          "reps": null,
+                          "setNumber": 1,
+                          "weight": null,
+                          "weightKg": null
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Row",
+                      "sets": [
+                        {
+                          "distance": "1.0 km",
+                          "distanceM": 1000,
+                          "duration": "5m",
+                          "durationSec": 300,
+                          "exercise": "Row",
+                          "notes": null,
+                          "reps": null,
+                          "setNumber": 1,
+                          "weight": null,
+                          "weightKg": null
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "100%_Carry",
+                      "sets": [
+                        {
+                          "distance": "0.0 km",
+                          "distanceM": 40,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "100%_Carry",
+                          "notes": null,
+                          "reps": null,
+                          "setNumber": 1,
+                          "weight": "32.0 kg",
+                          "weightKg": 32
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Pull-up",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Pull-up",
+                          "notes": null,
+                          "reps": 8,
+                          "setNumber": 1,
+                          "weight": null,
+                          "weightKg": null
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000002",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": null,
+                  "rpe": null,
+                  "setCount": 7,
+                  "source": "manual",
+                  "sport": "strength",
+                  "startTime": "2026-02-09T18:30:00.000-05:00",
+                  "title": "Evening push",
+                  "visibility": "private",
+                  "volume": "1286.0 kg",
+                  "volumeKg": 1286
+                }
+              },
+              "told": "Workout details."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000002\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "1h 6m",
+                  "durationSec": 4000,
+                  "elevationM": null,
+                  "endTime": "2026-02-16T06:06:40.000-05:00",
+                  "exercises": [
+                    {
+                      "exercise": "Hevy Squat",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Hevy Squat",
+                          "notes": null,
+                          "reps": 5,
+                          "setNumber": 1,
+                          "weight": "100.0 kg",
+                          "weightKg": 100
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Old Curl",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Old Curl",
+                          "notes": null,
+                          "reps": 10,
+                          "setNumber": 1,
+                          "weight": "15.0 kg",
+                          "weightKg": 15
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "bench press",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "bench press",
+                          "notes": null,
+                          "reps": 1,
+                          "setNumber": 1,
+                          "weight": "80.0 kg",
+                          "weightKg": 80
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000004",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": "From Hevy",
+                  "rpe": null,
+                  "setCount": 3,
+                  "source": "hevy",
+                  "sport": "strength",
+                  "startTime": "2026-02-16T05:00:00.000-05:00",
+                  "title": "Hevy legs",
+                  "visibility": "private",
+                  "volume": "730.0 kg",
+                  "volumeKg": 730
+                }
+              },
+              "told": "Workout details."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000004\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000004\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000004\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000004\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000005\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "20m",
+                  "durationSec": 1200,
+                  "elevationM": null,
+                  "endTime": null,
+                  "exercises": [
+                    {
+                      "exercise": "Pull-up",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Pull-up",
+                          "notes": null,
+                          "reps": 12,
+                          "setNumber": 1,
+                          "weight": null,
+                          "weightKg": null
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000010",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": null,
+                  "rpe": null,
+                  "setCount": 1,
+                  "source": "manual",
+                  "sport": "strength",
+                  "startTime": null,
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                }
+              },
+              "told": "Workout details."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000010\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000012\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000012\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000012\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000012\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000101\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "30m",
+                  "durationSec": 1800,
+                  "elevationM": null,
+                  "endTime": "2026-02-03T09:30:00.000+01:00",
+                  "exercises": [
+                    {
+                      "exercise": "Friend Curl",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Friend Curl",
+                          "notes": null,
+                          "reps": 10,
+                          "setNumber": 1,
+                          "weight": "27.6 lbs",
+                          "weightKg": 12.5
+                        }
+                      ]
+                    },
+                    {
+                      "exercise": "Fit Test Hinge",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Fit Test Hinge",
+                          "notes": null,
+                          "reps": 5,
+                          "setNumber": 1,
+                          "weight": "198.4 lbs",
+                          "weightKg": 90
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000101",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": "Friend notes",
+                  "rpe": null,
+                  "setCount": 2,
+                  "source": "manual",
+                  "sport": "strength",
+                  "startTime": "2026-02-03T09:00:00.000+01:00",
+                  "title": "Friend lift",
+                  "visibility": "friends",
+                  "volume": "1267.7 lbs",
+                  "volumeKg": 575
+                }
+              },
+              "told": "Workout details."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000101\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000101\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000101\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000301\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000301\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000301\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "UTC",
+                "workout": {
+                  "avgHr": null,
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "30m",
+                  "durationSec": 1800,
+                  "elevationM": null,
+                  "endTime": "2026-02-05T08:30:00.000Z",
+                  "exercises": [
+                    {
+                      "exercise": "Ended Press",
+                      "sets": [
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Ended Press",
+                          "notes": null,
+                          "reps": 5,
+                          "setNumber": 1,
+                          "weight": "40.0 kg",
+                          "weightKg": 40
+                        },
+                        {
+                          "distance": null,
+                          "distanceM": null,
+                          "duration": "-",
+                          "durationSec": null,
+                          "exercise": "Ended Press",
+                          "notes": null,
+                          "reps": 5,
+                          "setNumber": 2,
+                          "weight": "45.0 kg",
+                          "weightKg": 45
+                        }
+                      ]
+                    }
+                  ],
+                  "id": "a7a10000-0000-4000-8000-000000000301",
+                  "likesCount": 0,
+                  "maxHr": null,
+                  "notes": null,
+                  "rpe": null,
+                  "setCount": 2,
+                  "source": "hevy",
+                  "sport": "strength",
+                  "startTime": "2026-02-05T08:00:00.000Z",
+                  "title": "Ended lift",
+                  "visibility": "private",
+                  "volume": "425.0 kg",
+                  "volumeKg": 425
+                }
+              },
+              "told": "Workout details. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000301\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full get_workout {\"workoutId\":\"one\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend get_workout {\"workoutId\":\"one\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty get_workout {\"workoutId\":\"one\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended get_workout {\"workoutId\":\"one\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "5.9 km",
+                "distanceM": 5900,
+                "distanceUnit": "km",
+                "duration": "6h 12m",
+                "durationSec": 22360,
+                "elevationM": 30,
+                "from": "2026-02-01T00:00:00.000-05:00",
+                "lastWorkoutAt": "2026-03-02T03:00:00.000-05:00",
+                "timeZone": "America/New_York",
+                "to": "2026-03-31T23:59:59.999-04:00",
+                "volume": "21123.8 kg",
+                "volumeKg": 21123.75,
+                "weightUnit": "kg",
+                "workouts": 10
+              },
+              "told": "10 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"from\":\"2026-02-01\",\"to\":\"2026-03-31\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "6.2 mi",
+                "distanceM": 10000,
+                "distanceUnit": "mi",
+                "duration": "1h 30m",
+                "durationSec": 5400,
+                "elevationM": 0,
+                "from": "2026-02-01T00:00:00.000+01:00",
+                "lastWorkoutAt": "2026-02-04T09:00:00.000+01:00",
+                "timeZone": "Europe/Oslo",
+                "to": "2026-03-31T23:59:59.999+02:00",
+                "volume": "1267.7 lbs",
+                "volumeKg": 575,
+                "weightUnit": "lbs",
+                "workouts": 2
+              },
+              "told": "2 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"from\":\"2026-02-01\",\"to\":\"2026-03-31\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"from\":\"2026-02-01\",\"to\":\"2026-03-31\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"from\":\"2026-02-01\",\"to\":\"2026-03-31\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "5.9 km",
+                "distanceM": 5900,
+                "distanceUnit": "km",
+                "duration": "4h 12m",
+                "durationSec": 15160,
+                "elevationM": 30,
+                "from": "2026-01-30T00:00:00.000-05:00",
+                "lastWorkoutAt": "2026-02-26T03:00:00.000-05:00",
+                "timeZone": "America/New_York",
+                "to": "2026-02-28T23:59:59.999-05:00",
+                "volume": "4461.2 kg",
+                "volumeKg": 4461.25,
+                "weightUnit": "kg",
+                "workouts": 9
+              },
+              "told": "9 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"to\":\"2026-02-28\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "6.2 mi",
+                "distanceM": 10000,
+                "distanceUnit": "mi",
+                "duration": "1h 30m",
+                "durationSec": 5400,
+                "elevationM": 0,
+                "from": "2026-01-30T00:00:00.000+01:00",
+                "lastWorkoutAt": "2026-02-04T09:00:00.000+01:00",
+                "timeZone": "Europe/Oslo",
+                "to": "2026-02-28T23:59:59.999+01:00",
+                "volume": "1267.7 lbs",
+                "volumeKg": 575,
+                "weightUnit": "lbs",
+                "workouts": 2
+              },
+              "told": "2 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"to\":\"2026-02-28\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"to\":\"2026-02-28\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"to\":\"2026-02-28\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "0.0 km",
+                "distanceM": 0,
+                "distanceUnit": "km",
+                "duration": "1h 0m",
+                "durationSec": 3600,
+                "elevationM": 0,
+                "from": "2026-02-02T10:00:00.000-05:00",
+                "lastWorkoutAt": "2026-02-02T10:00:00.123-05:00",
+                "timeZone": "America/New_York",
+                "to": "2026-02-02T11:00:00.000-05:00",
+                "volume": "1345.2 kg",
+                "volumeKg": 1345.25,
+                "weightUnit": "kg",
+                "workouts": 1
+              },
+              "told": "1 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"from\":\"2026-02-02T15:00:00Z\",\"to\":\"2026-02-02T16:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "0.0 mi",
+                "distanceM": 0,
+                "distanceUnit": "mi",
+                "duration": "0m",
+                "durationSec": 0,
+                "elevationM": 0,
+                "from": "2026-02-02T16:00:00.000+01:00",
+                "lastWorkoutAt": null,
+                "timeZone": "Europe/Oslo",
+                "to": "2026-02-02T17:00:00.000+01:00",
+                "volume": "0.0 lbs",
+                "volumeKg": 0,
+                "weightUnit": "lbs",
+                "workouts": 0
+              },
+              "told": "0 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"from\":\"2026-02-02T15:00:00Z\",\"to\":\"2026-02-02T16:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "0.0 km",
+                "distanceM": 0,
+                "distanceUnit": "km",
+                "duration": "0m",
+                "durationSec": 0,
+                "elevationM": 0,
+                "from": "2026-02-02T15:00:00.000Z",
+                "lastWorkoutAt": null,
+                "timeZone": "UTC",
+                "to": "2026-02-02T16:00:00.000Z",
+                "volume": "0.0 kg",
+                "volumeKg": 0,
+                "weightUnit": "kg",
+                "workouts": 0
+              },
+              "told": "0 workouts. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"from\":\"2026-02-02T15:00:00Z\",\"to\":\"2026-02-02T16:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "0.0 km",
+                "distanceM": 0,
+                "distanceUnit": "km",
+                "duration": "0m",
+                "durationSec": 0,
+                "elevationM": 0,
+                "from": "2026-02-02T15:00:00.000Z",
+                "lastWorkoutAt": null,
+                "timeZone": "UTC",
+                "to": "2026-02-02T16:00:00.000Z",
+                "volume": "0.0 kg",
+                "volumeKg": 0,
+                "weightUnit": "kg",
+                "workouts": 0
+              },
+              "told": "0 workouts. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"from\":\"2026-02-02T15:00:00Z\",\"to\":\"2026-02-02T16:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "from must be before to",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "from must be before to",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"from\":\"2026-02-10\",\"to\":\"2026-02-09\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid date.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"from\":\"2026-02-30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "1.5 km",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": null,
+                  "id": "<id 1>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T07:00:00.000-04:00",
+                  "title": " Swim ",
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "America/New_York"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "0.9 mi",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": null,
+                  "id": "<id 2>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T07:00:00.000+01:00",
+                  "title": " Swim ",
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "Europe/Oslo"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "1.5 km",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": null,
+                  "id": "<id 1>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T07:00:00.000-04:00",
+                  "title": " Swim ",
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": true,
+                "timeZone": "America/New_York"
+              },
+              "told": "Previously logged activity."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "0.9 mi",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": null,
+                  "id": "<id 2>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T07:00:00.000+01:00",
+                  "title": " Swim ",
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": true,
+                "timeZone": "Europe/Oslo"
+              },
+              "told": "Previously logged activity."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\" Swim \"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\"Dive\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "This clientRequestId was already used with other fields. To repeat that call, send the same fields again. For another change, use a new clientRequestId.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\"Dive\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\"Dive\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"one\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00\",\"title\":\"Dive\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "1.5 km",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": "2026-03-10T02:30:05.000-04:00",
+                  "id": "<id 3>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T02:00:00.500-04:00",
+                  "title": " Swim ",
+                  "visibility": "friends",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "America/New_York"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"two\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"endTime\":\"2026-03-10T07:30:05+01:00\",\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00:00.5+01:00\",\"title\":\" Swim \",\"visibility\":\"friends\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "0.9 mi",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": "2026-03-10T07:30:05.000+01:00",
+                  "id": "<id 4>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T07:00:00.500+01:00",
+                  "title": " Swim ",
+                  "visibility": "friends",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "Europe/Oslo"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"two\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"endTime\":\"2026-03-10T07:30:05+01:00\",\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00:00.5+01:00\",\"title\":\" Swim \",\"visibility\":\"friends\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "1.5 km",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": "2026-03-10T06:30:05.000Z",
+                  "id": "<id 5>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T06:00:00.500Z",
+                  "title": " Swim ",
+                  "visibility": "friends",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "UTC"
+              },
+              "told": "Activity logged. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"two\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"endTime\":\"2026-03-10T07:30:05+01:00\",\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00:00.5+01:00\",\"title\":\" Swim \",\"visibility\":\"friends\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": 300,
+                  "commentsCount": 0,
+                  "distance": "1.5 km",
+                  "distanceM": 1500,
+                  "duration": "30m",
+                  "durationSec": 1805,
+                  "elevationM": 0,
+                  "endTime": "2026-03-10T06:30:05.000Z",
+                  "id": "<id 6>",
+                  "likesCount": 0,
+                  "notes": "Cold",
+                  "source": "manual",
+                  "sport": "other",
+                  "startTime": "2026-03-10T06:00:00.500Z",
+                  "title": " Swim ",
+                  "visibility": "friends",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "UTC"
+              },
+              "told": "Activity logged. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"avgHr\":120,\"caloriesKcal\":300,\"clientRequestId\":\"two\",\"distanceM\":1500,\"durationSec\":1805,\"elevationGainM\":0,\"endTime\":\"2026-03-10T07:30:05+01:00\",\"maxHr\":150,\"notes\":\"Cold\",\"rpe\":4,\"sport\":\"other\",\"startTime\":\"2026-03-10T07:00:00.5+01:00\",\"title\":\" Swim \",\"visibility\":\"friends\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "The local time does not exist. Check the clock change.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"clientRequestId\":\"three\",\"sport\":\"walk\",\"startTime\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "-",
+                  "durationSec": null,
+                  "elevationM": null,
+                  "endTime": null,
+                  "id": "<id 7>",
+                  "likesCount": 0,
+                  "notes": null,
+                  "source": "manual",
+                  "sport": "walk",
+                  "startTime": "2026-03-08T02:30:00.000+01:00",
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "Europe/Oslo"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"clientRequestId\":\"three\",\"sport\":\"walk\",\"startTime\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"clientRequestId\":\"three\",\"sport\":\"walk\",\"startTime\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"clientRequestId\":\"three\",\"sport\":\"walk\",\"startTime\":\"2026-03-08T02:30\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Send an ISO date and time.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"clientRequestId\":\"four\",\"sport\":\"walk\",\"startTime\":\"yesterday\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Send an ISO date and time.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"clientRequestId\":\"four\",\"sport\":\"walk\",\"startTime\":\"yesterday\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Send an ISO date and time.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"clientRequestId\":\"four\",\"sport\":\"walk\",\"startTime\":\"yesterday\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Send an ISO date and time.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"clientRequestId\":\"four\",\"sport\":\"walk\",\"startTime\":\"yesterday\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"clientRequestId\":\"five\",\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"clientRequestId\":\"five\",\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"clientRequestId\":\"five\",\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"clientRequestId\":\"five\",\"sport\":\"chess\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"sport\":\"walk\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"sport\":\"walk\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"sport\":\"walk\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"sport\":\"walk\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"clientRequestId\":\"six\",\"distanceM\":-1,\"sport\":\"run\",\"startTime\":\"2026-03-11T06:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"clientRequestId\":\"six\",\"distanceM\":-1,\"sport\":\"run\",\"startTime\":\"2026-03-11T06:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"clientRequestId\":\"six\",\"distanceM\":-1,\"sport\":\"run\",\"startTime\":\"2026-03-11T06:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Invalid tool arguments. Check the required fields and value ranges.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"clientRequestId\":\"six\",\"distanceM\":-1,\"sport\":\"run\",\"startTime\":\"2026-03-11T06:00:00Z\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "-",
+                  "durationSec": null,
+                  "elevationM": null,
+                  "endTime": null,
+                  "id": "<id 8>",
+                  "likesCount": 0,
+                  "notes": null,
+                  "source": "manual",
+                  "sport": "run",
+                  "startTime": "<now>",
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "America/New_York"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full log_activity {\"clientRequestId\":\"seven\",\"sport\":\"run\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "-",
+                  "durationSec": null,
+                  "elevationM": null,
+                  "endTime": null,
+                  "id": "<id 9>",
+                  "likesCount": 0,
+                  "notes": null,
+                  "source": "manual",
+                  "sport": "run",
+                  "startTime": "<now>",
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "Europe/Oslo"
+              },
+              "told": "Activity logged."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend log_activity {\"clientRequestId\":\"seven\",\"sport\":\"run\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "-",
+                  "durationSec": null,
+                  "elevationM": null,
+                  "endTime": null,
+                  "id": "<id 10>",
+                  "likesCount": 0,
+                  "notes": null,
+                  "source": "manual",
+                  "sport": "run",
+                  "startTime": "<now>",
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "UTC"
+              },
+              "told": "Activity logged. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty log_activity {\"clientRequestId\":\"seven\",\"sport\":\"run\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "activity": {
+                  "caloriesKcal": null,
+                  "commentsCount": 0,
+                  "distance": null,
+                  "distanceM": null,
+                  "duration": "-",
+                  "durationSec": null,
+                  "elevationM": null,
+                  "endTime": null,
+                  "id": "<id 11>",
+                  "likesCount": 0,
+                  "notes": null,
+                  "source": "manual",
+                  "sport": "run",
+                  "startTime": "<now>",
+                  "title": null,
+                  "visibility": "private",
+                  "volume": null,
+                  "volumeKg": 0
+                },
+                "replayed": false,
+                "timeZone": "UTC"
+              },
+              "told": "Activity logged. No time zone is saved. Times are UTC."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended log_activity {\"clientRequestId\":\"seven\",\"sport\":\"run\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "America/New_York",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "<id 8>",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "<now>",
+                    "title": null,
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 300,
+                    "commentsCount": 0,
+                    "distance": "1.5 km",
+                    "distanceM": 1500,
+                    "duration": "30m",
+                    "durationSec": 1805,
+                    "elevationM": 0,
+                    "endTime": null,
+                    "id": "<id 1>",
+                    "likesCount": 0,
+                    "notes": "Cold",
+                    "source": "manual",
+                    "sport": "other",
+                    "startTime": "2026-03-10T07:00:00.000-04:00",
+                    "title": " Swim ",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 300,
+                    "commentsCount": 0,
+                    "distance": "1.5 km",
+                    "distanceM": 1500,
+                    "duration": "30m",
+                    "durationSec": 1805,
+                    "elevationM": 0,
+                    "endTime": "2026-03-10T02:30:05.000-04:00",
+                    "id": "<id 3>",
+                    "likesCount": 0,
+                    "notes": "Cold",
+                    "source": "manual",
+                    "sport": "other",
+                    "startTime": "2026-03-10T02:00:00.500-04:00",
+                    "title": " Swim ",
+                    "visibility": "friends",
+                    "volume": null,
+                    "volumeKg": 0
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full list_workouts {\"from\":\"2026-03-09\",\"limit\":5}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "Europe/Oslo",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "-",
+                    "durationSec": null,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "<id 9>",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "<now>",
+                    "title": null,
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 300,
+                    "commentsCount": 0,
+                    "distance": "0.9 mi",
+                    "distanceM": 1500,
+                    "duration": "30m",
+                    "durationSec": 1805,
+                    "elevationM": 0,
+                    "endTime": "2026-03-10T07:30:05.000+01:00",
+                    "id": "<id 4>",
+                    "likesCount": 0,
+                    "notes": "Cold",
+                    "source": "manual",
+                    "sport": "other",
+                    "startTime": "2026-03-10T07:00:00.500+01:00",
+                    "title": " Swim ",
+                    "visibility": "friends",
+                    "volume": null,
+                    "volumeKg": 0
+                  },
+                  {
+                    "caloriesKcal": 300,
+                    "commentsCount": 0,
+                    "distance": "0.9 mi",
+                    "distanceM": 1500,
+                    "duration": "30m",
+                    "durationSec": 1805,
+                    "elevationM": 0,
+                    "endTime": null,
+                    "id": "<id 2>",
+                    "likesCount": 0,
+                    "notes": "Cold",
+                    "source": "manual",
+                    "sport": "other",
+                    "startTime": "2026-03-10T07:00:00.000+01:00",
+                    "title": " Swim ",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend list_workouts {\"from\":\"2026-03-09\",\"limit\":5}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty list_workouts {\"from\":\"2026-03-09\",\"limit\":5}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended list_workouts {\"from\":\"2026-03-09\",\"limit\":5}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "3.0 km",
+                "distanceM": 3000,
+                "distanceUnit": "km",
+                "duration": "1h 0m",
+                "durationSec": 3610,
+                "elevationM": 0,
+                "from": "2026-03-09T00:00:00.000-04:00",
+                "lastWorkoutAt": "2026-03-10T07:00:00.000-04:00",
+                "timeZone": "America/New_York",
+                "to": "2026-03-12T23:59:59.999-04:00",
+                "volume": "0.0 kg",
+                "volumeKg": 0,
+                "weightUnit": "kg",
+                "workouts": 2
+              },
+              "told": "2 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full fitness_summary {\"from\":\"2026-03-09\",\"to\":\"2026-03-12\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "1.9 mi",
+                "distanceM": 3000,
+                "distanceUnit": "mi",
+                "duration": "1h 0m",
+                "durationSec": 3610,
+                "elevationM": 0,
+                "from": "2026-03-09T00:00:00.000+01:00",
+                "lastWorkoutAt": "2026-03-10T07:00:00.500+01:00",
+                "timeZone": "Europe/Oslo",
+                "to": "2026-03-12T23:59:59.999+01:00",
+                "volume": "0.0 lbs",
+                "volumeKg": 0,
+                "weightUnit": "lbs",
+                "workouts": 2
+              },
+              "told": "2 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-friend fitness_summary {\"from\":\"2026-03-09\",\"to\":\"2026-03-12\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-empty fitness_summary {\"from\":\"2026-03-09\",\"to\":\"2026-03-12\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "No time zone is saved. Send dates with times and offsets.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-ended fitness_summary {\"from\":\"2026-03-09\",\"to\":\"2026-03-12\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "Workout not found.",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full with a token that reads get_workout {\"workoutId\":\"a7a10000-0000-4000-8000-000000000101\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": -32602,
+        "message": "Tool not found"
+      },
+      "id": 1,
+      "jsonrpc": "2.0"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-full with a token that reads log_activity {\"clientRequestId\":\"reader\",\"sport\":\"run\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "3.0 km",
+                "distanceM": 3000,
+                "distanceUnit": "km",
+                "duration": "1h 0m",
+                "durationSec": 3600,
+                "elevationM": 0,
+                "from": "<now -30 days>",
+                "lastWorkoutAt": "<today> 00:00:00.000",
+                "timeZone": "<zone>",
+                "to": "<now>",
+                "volume": "250.0 kg",
+                "volumeKg": 250,
+                "weightUnit": "kg",
+                "workouts": 3
+              },
+              "told": "3 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-today fitness_summary {}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "1.0 km",
+                "distanceM": 1000,
+                "distanceUnit": "km",
+                "duration": "40m",
+                "durationSec": 2400,
+                "elevationM": 0,
+                "from": "<today -29> 00:00:00.000",
+                "lastWorkoutAt": "<today> 00:00:00.000",
+                "timeZone": "<zone>",
+                "to": "<today> 23:59:59.999",
+                "volume": "250.0 kg",
+                "volumeKg": 250,
+                "weightUnit": "kg",
+                "workouts": 2
+              },
+              "told": "2 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-today fitness_summary until today",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "distance": "0.0 km",
+                "distanceM": 0,
+                "distanceUnit": "km",
+                "duration": "20m",
+                "durationSec": 1200,
+                "elevationM": 0,
+                "from": "<today> 00:00:00.000",
+                "lastWorkoutAt": "<today> 00:00:00.000",
+                "timeZone": "<zone>",
+                "to": "<now>",
+                "volume": "250.0 kg",
+                "volumeKg": 250,
+                "weightUnit": "kg",
+                "workouts": 1
+              },
+              "told": "1 workouts."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-today fitness_summary from today",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": "from must be before to",
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-today fitness_summary from in an hour",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": {
+              "data": {
+                "timeZone": "<zone>",
+                "workouts": [
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": null,
+                    "distanceM": null,
+                    "duration": "20m",
+                    "durationSec": 1200,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000401",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "strength",
+                    "startTime": "<today> 00:00:00.000",
+                    "title": "Today",
+                    "visibility": "private",
+                    "volume": "250.0 kg",
+                    "volumeKg": 250
+                  },
+                  {
+                    "caloriesKcal": null,
+                    "commentsCount": 0,
+                    "distance": "1.0 km",
+                    "distanceM": 1000,
+                    "duration": "20m",
+                    "durationSec": 1200,
+                    "elevationM": null,
+                    "endTime": null,
+                    "id": "a7a10000-0000-4000-8000-000000000402",
+                    "likesCount": 0,
+                    "notes": null,
+                    "source": "manual",
+                    "sport": "run",
+                    "startTime": "<today -29> 00:00:00.000",
+                    "title": "Start of 30 days",
+                    "visibility": "private",
+                    "volume": null,
+                    "volumeKg": 0
+                  }
+                ]
+              },
+              "told": "Workouts, newest first."
+            },
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "fit-today list_workouts of 30 days",
+    "status": 200
+  }
+]

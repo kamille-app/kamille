@@ -416,6 +416,8 @@ SQL functions. The others get the data in the first of these ways that fits:
      `cover_store.rs`, it has no query or request, so that `inbound` may name its types.
    - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films that a
      request leaves for the worker
+   - [effects.rs](../api/crates/platform/src/effects.rs): small work that a request leaves for the
+     worker, such as the number on the app icon or a look at Todoist
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none

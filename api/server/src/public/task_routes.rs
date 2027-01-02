@@ -26,6 +26,7 @@ use axum::{
     routing::{get, patch, post, put},
 };
 use chrono::{DateTime, SecondsFormat};
+use kamille_platform::effects::{self, Effect};
 use serde_json::{Map, Value, json};
 use sqlx::PgPool;
 use std::collections::HashSet;
@@ -205,15 +206,9 @@ pub(super) async fn changes(
         }
         asked.insert(user.id.clone(), Instant::now());
         tokio::spawn(async move {
-            if sqlx::query_scalar::<_, Value>(
-                "SELECT public.kamille_api_enqueue($1,$2,'todoist-open')",
-            )
-            .bind(user.id)
-            .bind(Uuid::new_v4())
-            .persistent(*crate::database::PREPARE)
-            .fetch_one(&writer)
-            .await
-            .is_err()
+            if effects::queue(&writer, &user.id, Effect::TodoistOpened)
+                .await
+                .is_err()
             {
                 tracing::warn!("Todoist page-open sync could not be queued");
             }
