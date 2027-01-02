@@ -163,6 +163,8 @@ impl Run<'_> {
             self.app
                 .client
                 .post(self.app.token.clone())
+                // An answer after the limit loses the new tokens, and the old ones are used up.
+                .timeout(Duration::from_secs(15))
                 .header("Accept", "application/json")
                 .form(&[
                     ("client_id", &self.app.id[..]),
