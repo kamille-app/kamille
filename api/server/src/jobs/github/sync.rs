@@ -14,7 +14,13 @@ use kamille_platform::{
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::time::Duration;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
+    time::Duration,
+};
 use uuid::Uuid;
 
 #[derive(Debug, PartialEq)]
@@ -42,6 +48,8 @@ struct Run<'a> {
     updated: u64,
     skipped: u64,
     saves: &'a mut Saves,
+    /// A save needed more than one try. An earlier one could still reach the database.
+    late: bool,
 }
 const STEP: &str = "SELECT public.kamille_worker_github_step($1,$2,$3,$4)";
 /// One step of a run. `Replaced` when the run is over or the person has connected again.
@@ -64,7 +72,8 @@ async fn step(
 }
 /// One try to save renewed tokens. The SQL function does not compare them with the old ones.
 /// That does no harm: an account has one open run, nothing else renews its tokens, and after an
-/// answer that got lost this writes the same ones again.
+/// answer that got lost this writes the same ones again. A run renews a second time only if no
+/// try of the first save can still come, see `late`.
 async fn renew(
     db: PgPool,
     run: Uuid,
@@ -138,6 +147,11 @@ impl Run<'_> {
         Ok(())
     }
     async fn renew(&mut self) -> Result<()> {
+        // A try that was given up could write the tokens of then over those of now. The database
+        // takes nothing from a run that is over, so the next run can renew them.
+        if self.late {
+            return Err(Error::Failed);
+        }
         let key = &self.app.key;
         let token = key
             .open(
@@ -181,8 +195,14 @@ impl Run<'_> {
           "type":grant["token_type"].as_str().unwrap_or("bearer")});
         let (db, run, credential, tokens) =
             (self.db.clone(), self.run, self.credential, data.clone());
-        let attempt = move |_| renew(db.clone(), run, credential, tokens.clone());
+        let tries = Arc::new(AtomicUsize::new(0));
+        let count = tries.clone();
+        let attempt = move |_| {
+            count.fetch_add(1, Relaxed);
+            renew(db.clone(), run, credential, tokens.clone())
+        };
         let saved = self.saves.save("GitHub", None, attempt).await;
+        self.late = tries.load(Relaxed) > 1;
         if saved.map_err(|_| Error::Failed)? != Saved::Done {
             return Err(Error::Failed);
         }
@@ -683,6 +703,7 @@ pub(super) async fn once(
         updated: 0,
         skipped: 0,
         saves: &mut saves,
+        late: false,
     };
     let result = tokio::time::timeout(time, run.run())
         .await

@@ -1020,7 +1020,9 @@ token at once, so one failed save can cost the person the connection. `save` rep
   Two services are exceptions until a migration changes them, and neither has a step that reads
   again. The SQL function of GitHub checks the run and not the old tokens. That does no harm:
   each account has one open run, nothing else renews its tokens, and a second try writes the same
-  ones again. That of Google Calendar compares the encrypted refresh token and not the `iv`.
+  ones again. Only a try that was given up could still come after a second renewal in the same
+  run. So a run whose save needed another try does not renew again, and fails instead. That of
+  Google Calendar compares the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for

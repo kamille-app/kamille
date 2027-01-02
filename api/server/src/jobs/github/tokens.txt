@@ -150,8 +150,13 @@ Sync: "Failed"
   asks new tokens with refresh 0
   leaves {"access":"access 0","contributions":0,"problem":"Reconnect GitHub","refresh":"refresh 0","runs":["error: GitHub sync failed","error: Reconnect GitHub"],"status":"error"}
 # sync: the save works late, and GitHub does not take the new token
-Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
+Sync: "Failed"
   asks new tokens with refresh 0
+  asks graphql with Bearer access 1
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Later: null
+  leaves {"access":"access 1","contributions":0,"problem":"GitHub sync failed","refresh":"refresh 1","runs":["error: GitHub sync failed"],"status":"connected"}
+Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
   asks graphql with Bearer access 1
   asks new tokens with refresh 1
   asks graphql with Bearer access 2
@@ -161,17 +166,7 @@ Sync: {"complete":true,"inserted":1,"requests":7,"skipped":0,"updated":0}
   asks graphql with Bearer access 2
   asks graphql with Bearer access 2
   asks user/installations with Bearer access 2
-  leaves {"access":"access 2","contributions":1,"refresh":"refresh 2","runs":["ok"],"status":"connected"}
-Later: null
-  leaves {"access":"access 2","contributions":1,"refresh":"refresh 2","runs":["ok"],"status":"connected"}
-Sync: {"complete":true,"inserted":0,"requests":6,"skipped":1,"updated":0}
-  asks user/installations with Bearer access 2
-  asks graphql with Bearer access 2
-  asks graphql with Bearer access 2
-  asks graphql with Bearer access 2
-  asks graphql with Bearer access 2
-  asks user/installations with Bearer access 2
-  leaves {"access":"access 2","contributions":1,"refresh":"refresh 2","runs":["ok","ok"],"status":"connected"}
+  leaves {"access":"access 2","contributions":1,"refresh":"refresh 2","runs":["error: GitHub sync failed","ok"],"status":"connected"}
 # disconnect: interrupted, and the settings of GitHub are gone
 Poll: {"Ok":{"busy":0,"checked":0,"cleaned":1,"queued":0}}
   leaves {"access":null,"contributions":0,"refresh":null,"status":"revoked"}
