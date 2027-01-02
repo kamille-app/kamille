@@ -1,6 +1,8 @@
-use super::{recipes::Named, *};
+use super::*;
 use crate::database::PREPARE;
+use crate::public::app_nutrition::foods::{Named, lookup_error, named};
 use crate::public::nutrition_routes::entries as shared;
+use axum::http::HeaderValue;
 
 fn bad() -> Response {
     invalid(true, "", "Invalid entry.")
@@ -72,7 +74,7 @@ async fn proposed(
         Some("food") => {
             let raw = f.get("foodId").and_then(Value::as_str).ok_or_else(bad)?;
             let mut source = Fields::new();
-            match super::recipes::named(raw).ok_or_else(|| crate::not_found(FOOD))? {
+            match named(raw).ok_or_else(|| crate::not_found(FOOD))? {
                 Named::Own(id) => source.insert("foodId".into(), json!(id)),
                 Named::Outside(name, key) => {
                     source.insert("external".into(), json!({"source":name,"externalId":key}))

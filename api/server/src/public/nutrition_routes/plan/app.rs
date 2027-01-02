@@ -127,7 +127,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         .await
         .map_err(error)?;
         if result["code"] == "unexecuted" {
-            let current = crate::recipe_reads::direct::app_decision(reader, user, id, true)
+            let current = crate::nutrition_check_ins::app_decision(reader, user, id, true)
                 .await
                 .map_err(safe)?;
             return Err((StatusCode::CONFLICT, Json(json!({"error":{"code":"version_conflict","message":"This check-in changed since you saw it. Look at it again.","details":{"current":current}}}))).into_response());
@@ -149,7 +149,7 @@ pub(in crate::public) async fn change<const K: bool, const B: bool>(
         }
         tx.commit().await.map_err(error)?;
         Json(
-            crate::recipe_reads::direct::app_decision(reader, user, id, false)
+            crate::nutrition_check_ins::app_decision(reader, user, id, false)
                 .await
                 .map_err(|e| unseen(e.into_response()))?,
         )

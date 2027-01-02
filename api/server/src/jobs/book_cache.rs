@@ -49,7 +49,8 @@ pub(super) fn facts(row: &Value) -> Option<Value> {
     Some(result)
 }
 
-pub(super) async fn run(db: &PgPool, data: &Value) -> bullmq::Result<Value> {
+/// Fails when the page can be tried again. A book that does not fit is only counted.
+pub(super) async fn run(db: &PgPool, data: &Value) -> Result<Value, ()> {
     let (mut saved, mut unchanged, mut failed) = (0, 0, 0);
     let fetched = data["fetchedAt"]
         .as_str()
@@ -78,11 +79,7 @@ pub(super) async fn run(db: &PgPool, data: &Value) -> bullmq::Result<Value> {
                 {
                     failed += 1
                 }
-                Err(_) => {
-                    return Err(bullmq::Error::ProcessingError(
-                        "catalogue storage unavailable".into(),
-                    ));
-                }
+                Err(_) => return Err(()),
             }
         }
     }

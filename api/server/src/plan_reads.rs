@@ -545,7 +545,7 @@ async fn calculate(
                 return Ok(None);
             }
             body["checkIn"] = if mobile {
-                let shown = crate::recipe_reads::app_check_in(&waiting);
+                let shown = crate::nutrition_check_ins::app_check_in(&waiting);
                 shown.ok_or_else(|| ApiError::Mobile.into_response())?
             } else {
                 waiting
