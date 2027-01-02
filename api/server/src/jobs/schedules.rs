@@ -4,20 +4,12 @@ use bullmq::{
     options::RedisConnectionOptions,
     types::{BackoffStrategy, RemoveOnFinish},
 };
+pub use kamille_platform::settings::{pictures_disabled, standalone};
 use serde::Deserialize;
 
 pub const MAINTENANCE: &str = "kamille-maintenance";
 // A complete downtime cutover can retain BullMQ keys, job ids and
 // scheduler occurrences, provided the old consumer has already drained.
-pub fn standalone() -> bool {
-    std::env::var("KAMILLE_STANDALONE").as_deref() == Ok("1")
-}
-// A split deployment can have a separate picture consumer. Only standalone
-// mode owns both the API's picture capability and the entire worker fleet.
-pub fn pictures_disabled() -> bool {
-    standalone() && std::env::var("KAMILLE_RUST_PICTURES").as_deref() == Ok("0")
-}
-
 pub fn primary() -> &'static str {
     if standalone() { "kamille" } else { MAINTENANCE }
 }
