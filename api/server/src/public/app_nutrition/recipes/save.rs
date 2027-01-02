@@ -2,26 +2,10 @@
 //! Never use nutrition facts, food names or ownership supplied by the app.
 use super::*;
 use crate::database::PREPARE;
+use crate::public::app_nutrition::foods::{Named, lookup_error, named};
 
 fn bad() -> Response {
     invalid(true, "", "Invalid recipe.")
-}
-/// A food as the app names it.
-pub(super) enum Named<'a> {
-    Own(Uuid),
-    /// The name of an outside database, and the number of the food there.
-    Outside(&'a str, &'a str),
-}
-/// Nothing for text that can be no food.
-pub(super) fn named(raw: &str) -> Option<Named<'_>> {
-    if let Some(id) = parse_uuid(raw) {
-        return Some(Named::Own(id));
-    }
-    let (source, key) = raw.split_once(':')?;
-    (matches!(source, "usda" | "open_food_facts")
-        && (1..=64).contains(&key.len())
-        && key.bytes().all(|c| c.is_ascii_digit()))
-    .then_some(Named::Outside(source, key))
 }
 async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result<Value, Response> {
     let missing = || crate::not_found(FOOD);
@@ -45,6 +29,7 @@ async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result
         FROM nutrition_foods WHERE id=$1 AND (user_id IS NULL OR user_id=$2) AND (deleted_at IS NULL OR source='recipe')")
         .bind(id).bind(user).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?.ok_or_else(missing)
 }
+
 pub(super) async fn save<const K: bool, const B: bool>(
     reader: &PgPool,
     writer: &PgPool,

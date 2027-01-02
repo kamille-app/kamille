@@ -210,7 +210,7 @@ pub(in crate::public) async fn find<const APP: bool>(
         let item =
             |i: usize, first: bool| {
                 let f = &food[i];
-                let mut value = crate::public::app_nutrition::food(f)?;
+                let mut value = crate::public::app_nutrition::foods::food(f)?;
                 if first {
                     value = json!({"food":value});
                 }
