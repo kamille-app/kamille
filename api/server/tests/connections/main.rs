@@ -9,6 +9,7 @@ mod books;
 mod callbacks;
 mod exercises;
 mod films;
+mod notes;
 mod site;
 mod uploads;
 use serde_json::{Value, json};
@@ -298,6 +299,34 @@ async fn a_sync_says_when_spotify_wants_a_wait() {
     let (_, _, body) = site.ask("app", "GET /api/v1/music/connection").await;
     assert_eq!(body["canSyncAt"], until);
     assert_eq!(site.outside.take(), [""; 0]);
+}
+
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn workouts_go_to_hevy_as_soon_as_the_person_wants_it() {
+    let site = Site::start().await;
+    let before = site.queued("hevy-export").await;
+    let switch = async |enabled: bool| {
+        let request = site.request("web", "PATCH /api/integrations/hevy/settings");
+        let sent = json!({"sendWorkouts":enabled});
+        let reply = request.json(&sent).send().await.unwrap();
+        assert_eq!(reply.status(), 200);
+        assert_eq!(reply.json::<Value>().await.unwrap(), sent);
+        site.queued("hevy-export").await
+    };
+    assert_eq!(switch(false).await, before);
+    // The website does not wait longer than 0.7 seconds for Redis, and the next sync sends
+    // the workouts then. So a slow machine may need another try.
+    let mut after = before.clone();
+    for _ in 0..20 {
+        after = switch(true).await;
+        if after != before {
+            break;
+        }
+    }
+    after.retain(|job| !before.contains(job));
+    let about: Vec<_> = after.into_iter().map(|(_, data)| data).collect();
+    assert_eq!(about, [json!({"userId":"web"})]);
 }
 
 #[tokio::test]

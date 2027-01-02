@@ -37,6 +37,10 @@ mod connections;
 mod books;
 
 // watching
+#[path = "watching_answers.rs"]
+mod watching;
+#[path = "watching_tools_answers.rs"]
+mod watching_tools;
 
 // imports
 
@@ -51,6 +55,10 @@ mod health;
 mod private_log;
 
 // fitness
+#[path = "fitness_answers.rs"]
+mod fitness;
+#[path = "fitness_tools_answers.rs"]
+mod fitness_tools;
 
 // nutrition
 #[path = "nutrition_answers.rs"]

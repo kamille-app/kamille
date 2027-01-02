@@ -69,7 +69,6 @@ mod body_checks;
 mod custom_exercise_write;
 mod exercise_reads;
 mod fitness;
-mod fitness_connections;
 mod fitness_details;
 mod live_editor;
 mod live_workout;
