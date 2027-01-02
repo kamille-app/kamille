@@ -41,6 +41,8 @@ mod direct_connectors;
 mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
+#[path = "direct/food_limits.rs"]
+mod direct_food_limits;
 #[path = "direct/limits.rs"]
 mod direct_limits;
 #[path = "direct/media.rs"]
@@ -616,6 +618,7 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_fitness::run(&client, cookie, token).await;
     direct_app_fitness::run(&client, cookie, token).await;
+    direct_app_fitness::refusals(&client, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;

@@ -11,7 +11,7 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use chrono::{DateTime, Days, Duration, NaiveDate, NaiveDateTime, NaiveTime, Timelike, Utc};
-use kamille_platform::{integration_key::Key, outside, settings};
+use kamille_platform::{integration_key::Key, outside, settings, stored};
 use regex::{Captures, Regex};
 use serde_json::{Map, Value, json};
 use sqlx::{PgPool, Row, postgres::PgPoolOptions};
@@ -599,8 +599,13 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
         }
         if found != group.stored {
             let file = env::temp_dir().join(format!("health_answers_{}.txt", group.name));
-            std::fs::write(&file, found).unwrap();
-            differ.push(format!("{} with {}.txt", file.display(), group.name));
+            std::fs::write(&file, &found).unwrap();
+            differ.push(format!(
+                "{} with src/jobs/health_answers/{}.txt:\n{}",
+                file.display(),
+                group.name,
+                stored::difference(group.stored, &found)
+            ));
         }
     }
     server.abort();
@@ -616,7 +621,7 @@ async fn compare(groups: &[&Group], not_set_up: &Group) {
     }
     assert!(
         differ.is_empty(),
-        "The jobs ask or leave something else. Compare {} in src/jobs/health_answers.",
-        differ.join(", ")
+        "The jobs ask or leave something else. Compare {}",
+        differ.join("\nand ")
     );
 }
