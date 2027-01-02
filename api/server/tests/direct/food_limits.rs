@@ -225,11 +225,11 @@ async fn new_entries(person: &Person<'_>) {
     for value in [json!(10), Value::Null] {
         refused(with(&eaten, "foodId", value)).await;
     }
-    // Text that can be no food is a 400 and not a 422 like the rest.
-    for value in ["tea", "example:1"] {
+    // Text that can be no food names none, as for the food of a recipe.
+    for value in ["tea", "example:1", "usda:", "usda:tea", "USDA:1"] {
         let sent = with(&eaten, "foodId", json!(value));
-        let reply = body(person.send(Way::App, Method::POST, ENTRIES, sent), 400).await;
-        assert_eq!(reply["error"]["code"], "invalid_request");
+        let reply = body(person.send(Way::App, Method::POST, ENTRIES, sent), 404).await;
+        assert_eq!(reply["error"]["code"], "not_found");
     }
     for field in ["id", "kind", "date", "time", "nutrients"] {
         refused(without(&quick, field)).await;

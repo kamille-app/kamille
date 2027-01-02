@@ -6,26 +6,37 @@ use crate::database::PREPARE;
 fn bad() -> Response {
     invalid(true, "", "Invalid recipe.")
 }
+/// A food as the app names it.
+pub(super) enum Named<'a> {
+    Own(Uuid),
+    /// The name of an outside database, and the number of the food there.
+    Outside(&'a str, &'a str),
+}
+/// Nothing for text that can be no food.
+pub(super) fn named(raw: &str) -> Option<Named<'_>> {
+    if let Some(id) = parse_uuid(raw) {
+        return Some(Named::Own(id));
+    }
+    let (source, key) = raw.split_once(':')?;
+    (matches!(source, "usda" | "open_food_facts")
+        && (1..=64).contains(&key.len())
+        && key.bytes().all(|c| c.is_ascii_digit()))
+    .then_some(Named::Outside(source, key))
+}
 async fn food(reader: &PgPool, writer: &PgPool, user: &str, raw: &str) -> Result<Value, Response> {
     let missing = || crate::not_found(FOOD);
-    let id = if let Some(id) = parse_uuid(raw) {
-        id
-    } else {
-        let (source, key) = raw.split_once(':').ok_or_else(missing)?;
-        if !matches!(source, "usda" | "open_food_facts")
-            || !(1..=64).contains(&key.len())
-            || !key.bytes().all(|c| c.is_ascii_digit())
-        {
-            return Err(missing());
-        }
-        let cached=sqlx::query_scalar::<_,Uuid>("SELECT id FROM nutrition_foods WHERE source=$1 AND external_id=$2 AND user_id IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1")
+    let id = match named(raw).ok_or_else(missing)? {
+        Named::Own(id) => id,
+        Named::Outside(source, key) => {
+            let cached=sqlx::query_scalar::<_,Uuid>("SELECT id FROM nutrition_foods WHERE source=$1 AND external_id=$2 AND user_id IS NULL AND deleted_at IS NULL ORDER BY id LIMIT 1")
             .bind(source).bind(key).persistent(*PREPARE).fetch_optional(reader).await.map_err(lost)?;
-        if let Some(id) = cached {
-            id
-        } else {
-            providers::resolve(writer, user, source, key)
-                .await
-                .map_err(|e| lookup_error(e, false))?
+            if let Some(id) = cached {
+                id
+            } else {
+                providers::resolve(writer, user, source, key)
+                    .await
+                    .map_err(|e| lookup_error(e, false))?
+            }
         }
     };
     sqlx::query_scalar::<_,Value>(
