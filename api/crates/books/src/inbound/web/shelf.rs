@@ -16,10 +16,10 @@ use serde_json::json;
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::{ApiError, User, parse_uuid};
-use kamille_platform::files;
+use kamille_platform::{database, files, reply::ApiError};
+use kamille_shared::{auth::User, ids::parse_uuid};
 
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/reading/entries", get(entries))
         .route("/api/reading/entries/{id}", get(entry))
@@ -90,7 +90,7 @@ struct Shelf {
 }
 
 #[derive(Serialize)]
-pub(crate) struct Detail {
+pub struct Detail {
     entry: Entry,
 }
 
@@ -130,7 +130,7 @@ async fn load(
     .bind(status)
     .bind(id)
     .bind(files::public_base())
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_all(pool)
     .await?;
     let ids: Vec<_> = entries.iter().map(|row| row.id).collect();
@@ -159,7 +159,7 @@ pub(crate) async fn load_sessions(
     )
     .bind(user_id)
     .bind(ids)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_all(pool)
     .await?;
     let mut grouped = HashMap::<Uuid, Vec<Session>>::new();
@@ -199,7 +199,7 @@ async fn entries(
     Ok(Json(Shelf { entries }).into_response())
 }
 
-pub(crate) async fn entry(
+pub async fn entry(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(raw): Path<String>,

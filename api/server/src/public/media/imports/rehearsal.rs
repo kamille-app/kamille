@@ -60,6 +60,8 @@ impl Client {
             super::super::routes()
                 .merge(app_imports::routes())
                 .merge(app_books::routes())
+                .merge(kamille_books::app_routes())
+                .merge(kamille_books::web_routes())
                 .merge(app_watching::routes())
                 .merge(kamille_watching::app_routes())
                 .layer(Extension(reader.clone()))

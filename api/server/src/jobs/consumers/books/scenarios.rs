@@ -13,6 +13,10 @@ const EXPIRED: &str =
 
 /// One more than a sync sends of books that an import added.
 const IMPORTED: &str = r#"SELECT books_test.entry('me',n,'{"import_source":"goodreads"}') FROM generate_series(301,451) n"#;
+/// The same, and then new pages of more books that are not there than one sync believes. What
+/// was read is sent after the books.
+const IMPORTED_AND_GONE: &str = r#"SELECT books_test.entry('me',n,'{"import_source":"goodreads"}') FROM generate_series(301,451) n;
+    SELECT books_test.linked('me',n), books_test.linked_read('me',n,1,'{"progress_pages":20}','{"progressPages":10}',true) FROM generate_series(181,186) n"#;
 /// The first account of a poll is done, and the next one begins.
 const SECOND: Fault = Fault::Database(Cut::Before, &["kamille_worker_shelf(", "scheduled"]);
 /// The database does not hear this any more.
@@ -1154,6 +1158,23 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         setup: IMPORTED,
         steps: &[(Losing(Fault::Queue, &Poll), "")],
         shelf: one,
+        other: plain,
+    },
+    Scenario {
+        name: "a poll that is followed by the covers and then by another push",
+        setup: IMPORTED,
+        steps: &[(Poll, "")],
+        shelf: one,
+        other: plain,
+    },
+    Scenario {
+        name: "a push after which pushes wait, although the queue does not take the next one",
+        setup: IMPORTED_AND_GONE,
+        steps: &[
+            (Losing(Fault::Queue, &Push(r#"{"userId":"me"}"#)), COMPLETE),
+            (Push(r#"{"userId":"me"}"#), ""),
+        ],
+        shelf: no_rows,
         other: plain,
     },
     Scenario {

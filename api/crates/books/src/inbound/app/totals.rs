@@ -8,9 +8,10 @@ use axum::{
 use serde::Serialize;
 use sqlx::{FromRow, PgPool};
 
-use crate::{ApiError, User, stats_year};
+use kamille_platform::{database, input::stats_year, reply::ApiError};
+use kamille_shared::auth::User;
 
-pub fn routes() -> Router<PgPool> {
+pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/v1/books/counts", get(counts))
         .route("/api/v1/books/stats", get(stats))
@@ -40,7 +41,7 @@ async fn counts(
           WHERE user_id = $1 AND deleted_at IS NULL",
     )
     .bind(&user.id)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
@@ -92,7 +93,7 @@ async fn stats(
     )
     .bind(&user.id)
     .bind(year)
-    .persistent(*crate::database::PREPARE)
+    .persistent(*database::PREPARE)
     .fetch_one(&pool)
     .await
     .map_err(ApiError::mobile)?;
