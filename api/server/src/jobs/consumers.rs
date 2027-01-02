@@ -38,6 +38,8 @@ pub(super) async fn summary_email(to: &str, subject: &str, html: String, text: S
     }
 }
 
+const FORECAST: &str = "GET api.open-meteo.com/v1/forecast";
+
 const PHONE: &str = "00000000-0000-4000-8000-000000000010";
 const NOTICE: &str = "00000000-0000-4000-8000-000000000012";
 const ADDRESS: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -248,6 +250,11 @@ fn reply(what: &str, body: &Value) -> Option<Value> {
         "GET www.googleapis.com/calendar/v3/calendars/main/events" => {
             json!({"items":[{"id":"event","summary":"Dentist","start":{"date":"2026-02-01"}}]})
         }
+
+        // For one day.
+        FORECAST if body["start_date"] == body["end_date"] => json!({"utc_offset_seconds":3600,
+            "daily":{"time":[body["start_date"]],"weather_code":[61],"temperature_2m_max":[12.4],
+            "temperature_2m_min":[3.2],"precipitation_sum":[6.8]}}),
 
         "GET api.spotify.com/v1/me" => json!({"id":"listener"}),
         "GET api.spotify.com/v1/me/player/recently-played" => {
@@ -861,19 +868,42 @@ impl Rehearsal {
 
     /// The day of two accounts, from the schedule's poll to the two messages.
     async fn summaries(&mut self) {
-        self.sql("UPDATE public.user_preferences SET preferences=jsonb_set(preferences,'{notifications,summaries,daily}','true') WHERE user_id LIKE 'summary-%'")
+        self.sql("UPDATE public.user_preferences SET preferences=jsonb_set(preferences,'{notifications,summaries,daily}','true') WHERE user_id LIKE 'summary-%';
+            INSERT INTO public.weather_locations(user_id,effective_from,name,latitude_tenths,longitude_tenths,created_at,updated_at) VALUES('summary-2','2026-01-01','Oslo',599,107,now(),now())")
             .await;
         // Nobody knows if the first message arrived.
         self.outside.fail(MAIL, StatusCode::BAD_GATEWAY, json!({}));
         let result = self.run("summary-emails", json!({})).await;
         assert_eq!(result, json!({"checked":2,"sent":1,"skippedEmpty":0}));
         let seen = self.outside.take();
-        assert_eq!(names(&seen), [MAIL; 2]);
-        for (message, n, calories, nutrients, hours, weight) in [
-            (&seen[0].body, 1, "650", [40, 100, 20, 10], "30m", "71.5 kg"),
+        // No forecast is stored for the place of the second account.
+        assert_eq!(names(&seen), [MAIL, FORECAST, MAIL]);
+        let asked = &seen[1].body;
+        assert_eq!(
+            (&asked["latitude"], &asked["longitude"]),
+            (&json!("59.9"), &json!("10.7"))
+        );
+        let day = "(SELECT (now() AT TIME ZONE (preferences->>'timezone'))::date FROM public.user_preferences WHERE user_id='summary-2')";
+        self.holds(&format!(
+            "{day}='{}'",
+            asked["start_date"].as_str().unwrap()
+        ))
+        .await;
+        let rain = "Today\nLight rain · 12° / 3° · 7 mm of rain · Oslo\n\n";
+        for (message, n, weather, calories, nutrients, hours, weight) in [
             (
-                &seen[1].body,
+                &seen[0].body,
+                1,
+                "",
+                "650",
+                [40, 100, 20, 10],
+                "30m",
+                "71.5 kg",
+            ),
+            (
+                &seen[2].body,
                 2,
+                rain,
                 "1,300",
                 [80, 200, 40, 20],
                 "1h 0m",
@@ -890,6 +920,12 @@ impl Rehearsal {
             );
             let text = message["text"].as_str().unwrap();
             assert!(text.contains(&format!("\n\n{day}")), "{text}");
+            assert_eq!(text.contains("\n\nToday\n"), n == 2, "{text}");
+            // What is known of today comes before yesterday.
+            assert!(
+                text.contains(&format!("\n\n{weather}Yesterday · ")),
+                "{text}"
+            );
             let html = message["html"].as_str().unwrap();
             for part in [&format!("Lift {n}"), calories, weight] {
                 assert!(html.contains(part), "{part}");
@@ -899,6 +935,10 @@ impl Rehearsal {
                 assert!(!html.contains(part) && !text.contains(part), "{part}");
             }
         }
+
+        // No later job finds the place.
+        self.sql("DELETE FROM public.weather_locations WHERE user_id='summary-2'")
+            .await;
 
         // The next hour. One message was sent, and the other is never sent again.
         let result = self.run("summary-emails", json!({})).await;

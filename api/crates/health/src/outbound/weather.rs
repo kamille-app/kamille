@@ -1,7 +1,7 @@
 //! The places and the weather in the database.
 use crate::core::{
     forecast::{Forecast, Gap},
-    weather::{Place, Spot},
+    weather::{Home, Place, Spot},
 };
 use chrono::NaiveDate;
 use kamille_platform::{
@@ -197,14 +197,6 @@ fn receipt(value: &Value, status: u16) -> Option<Change> {
     } else {
         Change::Saved
     })
-}
-
-/// A place where somebody lives now.
-pub(crate) struct Home {
-    pub spot: Spot,
-    pub yesterday: NaiveDate,
-    /// The last reading of yesterday is missing and it is time to ask again.
-    pub due: bool,
 }
 
 pub(crate) async fn homes(worker: &PgPool) -> Result<Vec<Home>, Error> {
