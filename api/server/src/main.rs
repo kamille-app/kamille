@@ -67,6 +67,7 @@ mod custom_exercise_write;
 mod exercise_reads;
 mod fitness;
 mod fitness_details;
+mod fitness_receipt;
 mod live_editor;
 mod live_workout;
 mod mobile_fitness;

@@ -1,6 +1,10 @@
 use super::super::fitness::decimal;
 use super::*;
-use crate::js_trim;
+use crate::{
+    app_fitness, custom_exercise_write,
+    fitness_receipt::{Receipt, Refused},
+    js_trim, routine_mutations, workout_delete,
+};
 use kamille_platform::{
     connections::{self, ConnectionSwitch},
     database::Error,
@@ -272,8 +276,7 @@ async fn run<const KEY: bool, const BODY: bool>(
         op,
         key: *key,
         hash,
-        method: input.method.clone(),
-        uri,
+        raw: !uri.path().contains('%'),
     };
     let reply = match op {
         Edit => change.edit(&fields, &params).await,
@@ -281,51 +284,38 @@ async fn run<const KEY: bool, const BODY: bool>(
         _ => change.submit(&fields, &params).await,
     };
     let receipt = match reply {
-        Ok(reply) => match decode(op, reply).await {
-            Ok(v) => v,
-            Err(e) => return e,
-        },
+        Ok(receipt) => receipt,
         Err(e) => return e,
     };
-    if receipt["hevyExport"] == true {
+    if receipt.export {
         // The export record is durable. This nudges the normal worker;
         // failure to schedule a prompt drain cannot undo the change.
-        if let Some(id) = receipt["result"]["id"].as_str().and_then(parse_uuid)
+        if let Some(id) = receipt.id
             && let Ok(mut db) = writer.acquire().await
         {
             let _ = super::super::fitness::effects::job(&mut db, &user.id, Some(id), "hevy").await;
         }
     }
-    let mut response = answer(op, &reader, &writer, &user, &receipt).await;
-    if response.status() == StatusCode::NO_CONTENT && receipt["status"] != 204 {
-        return op.missing();
-    }
+    let status = match receipt.status {
+        200 => StatusCode::OK,
+        201 => StatusCode::CREATED,
+        204 => StatusCode::NO_CONTENT,
+        _ => return failed(),
+    };
+    let mut response = if status == StatusCode::NO_CONTENT {
+        status.into_response()
+    } else {
+        answer(op, &reader, &writer, &user, receipt.id).await
+    };
     if response.status().is_success() {
-        let Some(status) = receipt["status"].as_u64().and_then(|s| match s {
-            200 => Some(StatusCode::OK),
-            201 => Some(StatusCode::CREATED),
-            204 => Some(StatusCode::NO_CONTENT),
-            _ => None,
-        }) else {
-            return failed();
-        };
         *response.status_mut() = status;
-        if receipt["replayed"] == true {
+        if receipt.replayed {
             response
                 .headers_mut()
                 .insert("idempotency-replayed", HeaderValue::from_static("true"));
         }
     }
     response
-}
-
-/// PostgreSQL has confirmed that nothing was changed.
-fn unexecuted(reply: &Response) -> bool {
-    reply.status() == StatusCode::NO_CONTENT
-        && reply
-            .headers()
-            .get("x-kamille-write")
-            .is_some_and(|v| v == "unexecuted")
 }
 
 struct Command<'a> {
@@ -335,127 +325,79 @@ struct Command<'a> {
     op: Change,
     key: Uuid,
     hash: &'a str,
-    method: Method,
-    uri: Uri,
+    /// The path is as it was sent, without an escaped character.
+    raw: bool,
 }
 
 impl Command<'_> {
-    async fn submit(&self, fields: &Value, params: &Value) -> Result<Response, Response> {
+    async fn submit(&self, fields: &Value, params: &Value) -> Result<Receipt, Response> {
         let dated = match self.op {
             Log => Some(refusal::dated(fields, refusal::clock(self.pool).await?)?),
             _ => None,
         };
         let fields = dated.as_ref().unwrap_or(fields);
         match self.execute(fields, params).await {
-            Some(reply) if !unexecuted(&reply) => Ok(reply),
-            Some(_) if matches!(self.op, Log | CreateRoutine | EditRoutine) => {
+            Some(Ok(receipt)) => Ok(receipt),
+            Some(Err(Refused::Unexplained))
+                if matches!(self.op, Log | CreateRoutine | EditRoutine) =>
+            {
                 let target = params["id"].as_str().and_then(parse_uuid);
                 Err(self.exercises_refused(fields, target).await)
             }
-            _ => Err(self.op.refused(fields, params)),
+            None | Some(Err(Refused::Unexplained)) => Err(self.op.refused(fields, params)),
+            Some(Err(reason)) => Err(self.op.because(reason)),
         }
     }
 
-    async fn execute(&self, fields: &Value, params: &Value) -> Option<Response> {
-        let state = State(self.pool.clone());
-        let verified = Extension(VerifiedWrite {
+    /// Nothing for a change that cannot be made. The database was not asked then.
+    async fn execute(&self, fields: &Value, params: &Value) -> Option<Result<Receipt, Refused>> {
+        let write = VerifiedWrite {
             user_id: self.user.id.clone(),
             operation_id: Uuid::new_v4(),
-        });
-        let (method, uri) = (self.method.clone(), self.uri.clone());
-        let (key, hash) = (self.key, self.hash);
-        if params.get("id").is_some() {
-            parse_uuid(params["id"].as_str()?)?;
-            if uri.path().contains('%') {
-                return None;
-            }
-        }
-        let bytes = |data: Value| {
-            json!({"key":key,"hash":hash,"data":data})
-                .to_string()
-                .into()
         };
-        let reply = match self.op {
+        let (pool, key, hash) = (self.pool, self.key, self.hash);
+        let target = match params.get("id") {
+            Some(id) => Some(parse_uuid(id.as_str()?).filter(|_| self.raw)?),
+            None => None,
+        };
+        Some(match self.op {
             RemoveExercise | CreateExercise | EditExercise => {
-                let data = drafts::exercise(self.op, fields)?;
+                use custom_exercise_write::{Action, command, execute};
                 // Let the app schema report detailed field errors when a draft
                 // cannot be validated. No transaction has begun at this point.
-                let body: axum::body::Bytes = bytes(data);
-                let cmd = crate::custom_exercise_write::command(&method, &uri, &body)?;
-                crate::custom_exercise_write::execute(self.pool, verified.0, cmd)
-                    .await
-                    .into_response()
-            }
-            Discard => {
-                crate::workout_delete::write(
-                    state,
-                    verified,
-                    uri,
-                    json!({"key":key,"hash":hash}).to_string().into(),
-                )
-                .await
-            }
-            DeleteRoutine => {
-                crate::routine_mutations::write(
-                    state,
-                    verified,
-                    uri,
-                    json!({"key":key,"hash":hash}).to_string().into(),
-                )
-                .await
-            }
-            CreateRoutine | EditRoutine | Log | Retry => {
-                let data = match self.op {
-                    Log => drafts::workout(self.op, fields, params)?,
-                    Retry => json!({}),
-                    _ => drafts::routine(self.op, fields, params)?,
+                let data = drafts::exercise(self.op, fields)?;
+                let action = match self.op {
+                    CreateExercise => Action::Create(Some(drafts::new_id(fields)?)),
+                    EditExercise => Action::Update(target?),
+                    _ => Action::Delete(target?),
                 };
-                crate::app_fitness::write(state, verified, method, uri, bytes(data)).await
+                let cmd = command(action, data, true)?;
+                let saved = execute(pool, write, cmd, Some((key, hash))).await;
+                saved.and_then(|value| Receipt::read(&value).ok_or(Refused::Failed))
+            }
+            Discard => workout_delete::discard(pool, write, target?, key, hash).await,
+            DeleteRoutine => routine_mutations::remove(pool, write, target?, key, hash).await,
+            CreateRoutine | EditRoutine | Log | Retry => {
+                let change = match self.op {
+                    Log => {
+                        let (workout, extras) = drafts::workout(self.op, fields, params)?;
+                        app_fitness::Change::Log { workout, extras }
+                    }
+                    Retry => app_fitness::Change::Retry(target?),
+                    CreateRoutine => app_fitness::Change::CreateRoutine(drafts::routine(
+                        self.op, fields, params,
+                    )?),
+                    _ => app_fitness::Change::EditRoutine(
+                        target?,
+                        drafts::routine(self.op, fields, params)?,
+                    ),
+                };
+                app_fitness::write(pool, write, change, key, hash).await
             }
             // The rest has functions of its own.
             _ => return None,
-        };
-        Some(reply)
+        })
     }
-}
-
-async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
-    let status = reply.status();
-    let body = to_bytes(reply.into_body(), 4096)
-        .await
-        .map_err(|_| failed())?;
-    let value: Value = serde_json::from_slice(&body).map_err(|_| failed())?;
-    if status == StatusCode::OK && value["replayed"].is_boolean() {
-        return Ok(value);
-    }
-    let code = value["code"].as_str().unwrap_or("");
-    Err(match code {
-        "idempotency_key_reused" => problem(
-            StatusCode::CONFLICT,
-            code,
-            "This Idempotency-Key belongs to another request.",
-        ),
-        "id_taken" => problem(StatusCode::CONFLICT, code, "That id is already in use."),
-        "name_taken" => problem(
-            StatusCode::CONFLICT,
-            code,
-            "You already have an exercise with that name.",
-        ),
-        "hevy_locked" => problem(
-            StatusCode::FORBIDDEN,
-            "forbidden",
-            "Hevy routines stay in sync. Duplicate this one to edit it.",
-        ),
-        "forbidden" => problem(
-            StatusCode::FORBIDDEN,
-            code,
-            "Only the account's own exercises can be changed.",
-        ),
-        "not_found" => op.missing(),
-        "bad_request" => invalid(true, "", "Invalid fitness data"),
-        crate::database::BUSY => Contract::App.busy(Repeat::Safe),
-        _ => failed(),
-    })
 }
 
 impl Change {
@@ -467,35 +409,61 @@ impl Change {
             _ => "Workout not found.",
         })
     }
-    /// The answer when nothing was changed.
+    /// The answer when the database says why it changed nothing.
+    fn because(self, reason: Refused) -> Response {
+        let conflict = |code, message| problem(StatusCode::CONFLICT, code, message);
+        match reason {
+            Refused::KeyReused => conflict(
+                "idempotency_key_reused",
+                "This Idempotency-Key belongs to another request.",
+            ),
+            Refused::IdTaken => conflict("id_taken", "That id is already in use."),
+            Refused::NameTaken => {
+                conflict("name_taken", "You already have an exercise with that name.")
+            }
+            Refused::HevyLocked => hevy_locked(),
+            Refused::ReadOnly => problem(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Only the account's own exercises can be changed.",
+            ),
+            Refused::NotFound => self.missing(),
+            Refused::Invalid => invalid(true, "", "Invalid fitness data"),
+            Refused::Busy => Contract::App.busy(Repeat::Safe),
+            Refused::Unexplained | Refused::Repeated | Refused::Failed => failed(),
+        }
+    }
+    /// The answer when nothing was changed and nobody said why.
     fn refused(self, fields: &Value, params: &Value) -> Response {
         if params.get("id").is_some() && params["id"].as_str().and_then(parse_uuid).is_none() {
             return self.missing();
         }
         if self == DeleteRoutine {
-            return problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                "Hevy routines stay in sync. Duplicate this one to edit it.",
-            );
+            return hevy_locked();
         }
         fields::refused(self, fields, "Invalid fitness data")
     }
 }
 
+fn hevy_locked() -> Response {
+    problem(
+        StatusCode::FORBIDDEN,
+        "forbidden",
+        "Hevy routines stay in sync. Duplicate this one to edit it.",
+    )
+}
+
+/// What was saved, as the app reads it.
 async fn answer(
     op: Change,
     pool: &PgPool,
     writer: &PgPool,
     user: &User,
-    receipt: &Value,
+    id: Option<Uuid>,
 ) -> Response {
-    if receipt["status"] == 204 {
-        return StatusCode::NO_CONTENT.into_response();
-    }
     let state = State(pool.clone());
     let viewer = Extension(user.clone());
-    let Some(id) = receipt["result"]["id"].as_str().and_then(parse_uuid) else {
+    let Some(id) = id else {
         return failed();
     };
     let target = Path(id.to_string());

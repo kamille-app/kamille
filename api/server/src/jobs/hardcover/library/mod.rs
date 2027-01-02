@@ -2,16 +2,11 @@ mod pull;
 mod send;
 mod state;
 use super::{account::Session, facts, number, text};
-use bullmq::{
-    Queue,
-    options::DeduplicationOptions,
-    types::{BackoffStrategy, RemoveOnFinish},
-};
 use kamille_platform::settings;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use state::*;
-use std::{collections::HashSet, time::Duration};
+use std::collections::HashSet;
 
 struct Run<'a> {
     db: &'a PgPool,
@@ -119,31 +114,36 @@ impl<'a> Run<'a> {
         ok.then_some(stats).ok_or(())
     }
 }
-async fn enqueue(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
-    let (prefix, delay) = if attempt == 0 {
-        ("hardcover-push", 15000)
-    } else {
-        ("hardcover-push-wait", 30000)
-    };
-    q.add("hardcover-push", json!({"userId":user,"attempt":attempt}))
-        .attempts(1)
-        .deduplication(DeduplicationOptions {
-            id: format!("{prefix}:{user}"),
-            ttl: Some(delay),
-            replace: Some(true),
-            ..Default::default()
-        })
-        .delay(Duration::from_millis(delay))
-        .remove_on_complete(RemoveOnFinish::Count(48))
-        .remove_on_fail(RemoveOnFinish::Count(200))
-        .await
-        .map_err(|_| ())?;
-    Ok(())
+/// Whether pushes of a person may start.
+#[derive(Clone, Copy)]
+pub(in crate::jobs) enum Pushes {
+    Wait,
+    Go,
 }
-/// While this key is there, no change here starts a sync of this person. Redis keeps it beside
-/// the queue, so every replica sees it. Without it only the protection is lost, never a change.
-fn hold(q: &Queue, user: &str) -> String {
-    format!("{}:hardcover-hold:{user}", q.keys().base())
+/// What the caller does after a sync, in this order.
+pub(in crate::jobs) struct Follow {
+    pub pushes: Option<Pushes>,
+    /// Look for the covers of this person.
+    pub covers: bool,
+    /// Push again, for what did not fit into this one.
+    pub push: bool,
+}
+pub(in crate::jobs) struct Ended {
+    pub result: Result<Value, ()>,
+    pub follow: Follow,
+}
+pub(in crate::jobs) enum Push {
+    /// There is nothing to push to.
+    Skipped,
+    /// Another sync of this person runs.
+    Busy,
+    Ended(Ended),
+}
+pub(in crate::jobs) enum Asked {
+    Nobody,
+    /// The person cannot have a sync now.
+    Nothing,
+    Ended(String, Ended),
 }
 #[derive(PartialEq)]
 enum Reason {
@@ -152,13 +152,8 @@ enum Reason {
     Asked,
     Scheduled,
 }
-async fn sync(
-    db: &PgPool,
-    q: &Queue,
-    user: &str,
-    grant: Value,
-    reason: Reason,
-) -> Result<Value, ()> {
+/// Fails without anything to follow if nothing could begin.
+async fn sync(db: &PgPool, user: &str, grant: Value, reason: Reason) -> Result<Ended, ()> {
     let push = reason == Reason::Push;
     let Ok(mut run) = Run::new(db, user, grant.clone()) else {
         call(db,user,"error",json!({"credential":grant["credential"],"run":grant["run"],"stats":{},"summary":{"v":1,"changes":[]},"count":0,"failed":1,"cursor":grant["cursor"]})).await?;
@@ -167,96 +162,56 @@ async fn sync(
     run.asked = reason == Reason::Asked;
     let result = run.execute(push).await;
     // Every push would take a few more changes for gone, as long as the answers are wrong.
-    let mut redis = q.connection().connection();
-    let noted = if run.too_much_gone() {
-        // A week, for an account that has no scheduled sync any more.
-        redis::cmd("SET")
-            .arg(hold(q, user))
-            .arg(1)
-            .arg("EX")
-            .arg(7 * 86400)
-            .query_async::<()>(&mut redis)
-            .await
+    let pushes = if run.too_much_gone() {
+        Some(Pushes::Wait)
     } else if reason == Reason::Scheduled && result.is_ok() {
-        redis::cmd("DEL")
-            .arg(hold(q, user))
-            .query_async(&mut redis)
-            .await
+        Some(Pushes::Go)
     } else {
-        Ok(())
+        None
     };
-    if noted.is_err() {
-        tracing::warn!("Hardcover push hold unavailable")
-    }
-    if !push
-        && run.changes[0][0] + run.changes[0][1] > 0
-        && q.add("hardcover-covers", json!({"userId":user}))
-            .attempts(3)
-            .backoff(BackoffStrategy::Exponential(30000))
-            .remove_on_complete(RemoveOnFinish::Count(48))
-            .remove_on_fail(RemoveOnFinish::Count(200))
-            .await
-            .is_err()
-    {
-        tracing::warn!("Reading cover dispatch unavailable")
-    }
-    // Without a book that got there, the next push would only try the same ones again.
-    if run.continuation && run.sent[0] > 0 {
-        enqueue(q, user, 0).await?
-    }
-    result
+    let follow = Follow {
+        pushes,
+        covers: !push && run.changes[0][0] + run.changes[0][1] > 0,
+        // Without a book that got there, the next push would only try the same ones again.
+        push: run.continuation && run.sent[0] > 0,
+    };
+    Ok(Ended { result, follow })
 }
-pub(in crate::jobs) async fn push(db: &PgPool, q: &Queue, data: &Value) -> bullmq::Result<Value> {
-    let failed = || bullmq::Error::Unrecoverable("Hardcover push failed".into());
-    let user = text(&data["userId"]).ok_or_else(failed)?;
-    let held: bool = redis::cmd("EXISTS")
-        .arg(hold(q, user))
-        .query_async(&mut q.connection().connection())
-        .await
-        .map_err(|_| failed())?;
-    // The changes wait for the next scheduled sync.
-    if held {
-        return Ok(json!({"held":true}));
-    }
-    let Some(grant) = call(db, user, "start", json!({"trigger":"push"}))
-        .await
-        .map_err(|_| failed())?
-    else {
-        return Ok(json!({"skipped":true}));
+pub(in crate::jobs) async fn push(db: &PgPool, user: &str) -> Result<Push, ()> {
+    let Some(grant) = call(db, user, "start", json!({"trigger":"push"})).await? else {
+        return Ok(Push::Skipped);
     };
     if grant["busy"] == true {
-        let n = data["attempt"].as_u64().unwrap_or(0);
-        if n < 5 {
-            enqueue(q, user, n + 1).await.map_err(|_| failed())?
-        }
-        return Ok(json!({"deferred":true}));
+        return Ok(Push::Busy);
     }
-    sync(db, q, user, grant, Reason::Push)
-        .await
-        .map_err(|_| failed())
+    sync(db, user, grant, Reason::Push).await.map(Push::Ended)
 }
-pub(in crate::jobs) async fn drain(db: &PgPool, q: &Queue) -> Result<bool, ()> {
+/// The next sync that a person asked for.
+pub(in crate::jobs) async fn asked(db: &PgPool) -> Result<Asked, ()> {
     let Some(job) =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_shelf_request()")
             .fetch_one(db)
             .await
             .map_err(|_| ())?
     else {
-        return Ok(false);
+        return Ok(Asked::Nobody);
     };
-    if !job["grant"].is_null() && job["grant"]["busy"] != true {
-        sync(
-            db,
-            q,
-            text(&job["actor"]).ok_or(())?,
-            job["grant"].clone(),
-            Reason::Asked,
-        )
-        .await?;
+    if job["grant"].is_null() || job["grant"]["busy"] == true {
+        return Ok(Asked::Nothing);
     }
-    Ok(true)
+    let user = text(&job["actor"]).ok_or(())?;
+    let ended = sync(db, user, job["grant"].clone(), Reason::Asked).await?;
+    Ok(Asked::Ended(user.into(), ended))
 }
-pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
+/// Sync every account whose turn it is. `follow` runs after each one and before the next, so
+/// that what is done stays done when a later one stops the poll. If it fails, so did the account.
+pub(in crate::jobs) async fn poll<F>(
+    db: &PgPool,
+    follow: impl Fn(String, Follow) -> F + Send,
+) -> Result<Value, ()>
+where
+    F: Future<Output = Result<(), ()>> + Send,
+{
     let (mut checked, mut synced, mut failed, mut busy, mut deferred) = (0, 0, 0, 0, 0);
     let mut problems = vec![];
     if settings::credentials("hardcover").is_some() {
@@ -276,7 +231,11 @@ pub(in crate::jobs) async fn poll(db: &PgPool, q: &Queue) -> Result<Value, ()> {
                 continue;
             }
             let key = text(&grant["run"]).ok_or(())?.parse().map_err(|_| ())?;
-            if sync(db, q, &user, grant, Reason::Scheduled).await.is_ok() {
+            let done = match sync(db, &user, grant, Reason::Scheduled).await {
+                Ok(ended) => follow(user, ended.follow).await.is_ok() && ended.result.is_ok(),
+                Err(()) => false,
+            };
+            if done {
                 synced += 1
             } else {
                 failed += 1;

@@ -1,9 +1,5 @@
 //! A cursor walks a reader's books in stable order. Unavailable sources
 //! wait until the scan finishes so they cannot starve later books.
-use bullmq::{
-    Queue,
-    types::{BackoffStrategy, RemoveOnFinish},
-};
 use kamille_platform::cover_store::Covers;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -120,16 +116,21 @@ pub(super) async fn catalog(db: &PgPool, store: &impl Covers, daily: i32) -> Res
     })
 }
 
-pub(super) async fn run(
-    db: &PgPool,
-    queue: &Queue,
-    store: &impl Covers,
-    data: &Value,
-) -> bullmq::Result<Value> {
-    let invalid = || bullmq::Error::Unrecoverable("invalid cover cursor".into());
-    let mut cursor: Cursor = serde_json::from_value(data.clone()).map_err(|_| invalid())?;
+pub(super) struct Scan {
+    pub result: Value,
+    /// Where the next job goes on, and after how long.
+    pub next: Option<(Value, Duration)>,
+}
+pub(super) enum Failure {
+    /// The cursor is not one, and never will be.
+    Cursor,
+    /// It can be tried again.
+    Again,
+}
+pub(super) async fn run(db: &PgPool, store: &impl Covers, data: &Value) -> Result<Scan, Failure> {
+    let mut cursor: Cursor = serde_json::from_value(data.clone()).map_err(|_| Failure::Cursor)?;
     if cursor.user_id.is_empty() || cursor.user_id.len() > 160 || cursor.user_id.contains('\0') {
-        return Err(invalid());
+        return Err(Failure::Cursor);
     }
     cursor
         .deferred
@@ -139,7 +140,6 @@ pub(super) async fn run(
         .iter()
         .map(|d| d.book_id)
         .collect::<Vec<_>>();
-    let failed_job = || bullmq::Error::ProcessingError("cover scan unavailable".into());
     let Some(batch) =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_covers($1,$2,$3,$4)")
             .bind(&cursor.user_id)
@@ -148,11 +148,14 @@ pub(super) async fn run(
             .bind(cursor.retrying)
             .fetch_one(db)
             .await
-            .map_err(|_| failed_job())?
+            .map_err(|_| Failure::Again)?
     else {
-        return Ok(json!({"skipped":"account_deleted"}));
+        return Ok(Scan {
+            result: json!({"skipped":"account_deleted"}),
+            next: None,
+        });
     };
-    let books: Vec<Book> = serde_json::from_value(batch).map_err(|_| failed_job())?;
+    let books: Vec<Book> = serde_json::from_value(batch).map_err(|_| Failure::Again)?;
     let current = if cursor.retrying {
         cursor
             .deferred
@@ -194,19 +197,11 @@ pub(super) async fn run(
         cursor.after_book_id = None;
         cursor.deferred.len()
     };
-    if remaining > 0 {
-        let delay = if cursor.retrying { 60 } else { 0 };
-        queue
-            .add("hardcover-covers", json!(cursor))
-            .delay(Duration::from_secs(delay))
-            .attempts(3)
-            .backoff(BackoffStrategy::Exponential(30000))
-            .remove_on_complete(RemoveOnFinish::Count(48))
-            .remove_on_fail(RemoveOnFinish::Count(200))
-            .await
-            .map_err(|_| failed_job())?;
-    }
-    Ok(json!({"copied":copied,"failed":failed,"remaining":remaining}))
+    let delay = Duration::from_secs(if cursor.retrying { 60 } else { 0 });
+    Ok(Scan {
+        result: json!({"copied":copied,"failed":failed,"remaining":remaining}),
+        next: (remaining > 0).then(|| (json!(cursor), delay)),
+    })
 }
 
 pub(super) async fn for_shelf(db: &PgPool, store: &impl Covers, user: &str, id: Uuid, url: String) {
