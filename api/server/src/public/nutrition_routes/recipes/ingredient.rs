@@ -329,7 +329,7 @@ pub(in crate::public) fn parse(line: &str, matched: Value) -> Option<Value> {
     }
     let name = if rest.is_empty() { text.as_str() } else { rest };
     Some(
-        json!({"text":text,"name":super::super::day::names::cut(name,300),"amount":amount_value.map(decimal),"amountMax":upper.map(decimal),
+        json!({"text":text,"name":super::super::food_names::cut(name,300),"amount":amount_value.map(decimal),"amountMax":upper.map(decimal),
         "unit":u,"writtenGrams":grams,"match":matched}),
     )
 }

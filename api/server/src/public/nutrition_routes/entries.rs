@@ -11,7 +11,12 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/nutrition/entries", post(add::<false>))
         .route("/api/nutrition/entries/batch", post(add::<true>))
         .route("/api/nutrition/entries/copy", post(copy))
-        .route("/api/nutrition/entries/{id}", patch(edit))
+        .route(
+            "/api/nutrition/entries/{id}",
+            patch(edit).delete(change_entry),
+        )
+        .route("/api/nutrition/entries/{id}/restore", post(change_entry))
+        .route("/api/nutrition/entries/remove", post(remove_entries))
 }
 
 fn v4(v: &Value) -> Option<Uuid> {
@@ -574,6 +579,48 @@ async fn edit(
     }
     tx.commit().await.map_err(failure)?;
     Ok(Json(json!({"entry":saved["entry"]})).into_response())
+}
+
+async fn change_entry(
+    Extension(pool): Extension<Writer>,
+    Extension(user): Extension<User>,
+    method: Method,
+    uri: Uri,
+    Path(id): Path<String>,
+) -> Web {
+    const MISSING: &str = "Entry not found";
+    parse_uuid(&id).ok_or_else(|| missing(MISSING))?;
+    let restore = method == Method::POST;
+    let Json(value) = crate::entry_mutations::write(
+        writer(pool)?,
+        operation(&user),
+        method,
+        uri,
+        command(json!({})),
+    )
+    .await
+    .map_err(|e| error(e, MISSING))?;
+    Ok(Json(if restore {
+        json!({"entry":value})
+    } else {
+        value
+    })
+    .into_response())
+}
+
+async fn remove_entries(
+    Extension(pool): Extension<Writer>,
+    Extension(user): Extension<User>,
+    Input { fields, .. }: Input<false>,
+) -> Web {
+    let reply = crate::remove_mutations::write(
+        writer(pool)?,
+        operation(&user),
+        command(json!({"ids":fields.get("ids")})),
+    )
+    .await
+    .map_err(|e| error(e, "Entry not found"))?;
+    Ok(reply.into_response())
 }
 
 #[cfg(test)]

@@ -2108,6 +2108,7 @@ dependencies = [
  "chrono",
  "kamille-platform",
  "kamille-shared",
+ "serde",
  "serde_json",
  "sqlx",
  "tokio",

@@ -48,7 +48,7 @@ fn term(raw: &str, unit: bool) -> String {
         selected.push(w);
     }
     let s = selected.join(" ");
-    day::names::cut(
+    food_names::cut(
         if s.encode_utf16().count() < 2 {
             plain.trim()
         } else {
@@ -210,7 +210,7 @@ pub(in crate::public) async fn find<const APP: bool>(
         let item =
             |i: usize, first: bool| {
                 let f = &food[i];
-                let mut value = crate::public::app_nutrition::food(f)?;
+                let mut value = crate::public::app_nutrition::foods::food(f)?;
                 if first {
                     value = json!({"food":value});
                 }
