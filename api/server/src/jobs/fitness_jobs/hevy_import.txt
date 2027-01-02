@@ -1,0 +1,612 @@
+# everything, then nothing new, then changes
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"2","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastRoutineId":"empty","lastRoutineUpdatedAt":null,"lastWorkoutId":"3","lastWorkoutUpdatedAt":"<start -4 d>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":8,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":2,"pagesFetched":2,"pushed":0,"skipped":1,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":2,"updated":0},"routines":{"failed":0,"inserted":2,"pagesFetched":2,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":8,"pagesFetched":9,"skipped":1,"updated":0},"workouts":{"failed":0,"inserted":4,"pagesFetched":2,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"added":4,"kind":"workout"},{"added":2,"kind":"routine"},{"added":2,"kind":"measurement"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + exercises {"aliases":[],"canonical_exercise_id":"831c6645-18d7-5712-a18e-2d47a95318cc","created_at":"<now>","equipment":"barbell","external_id":"bench","id":"<new 2>","name":"Bench Press (Barbell)","primary_muscles":["chest"],"secondary_muscles":["triceps","shoulders"],"source":"hevy","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","equipment":"resistance_band","external_id":"band","id":"<new 3>","name":"Row (Resistance Band)","primary_muscles":["upper_back"],"secondary_muscles":["lats","other"],"source":"hevy","tracking_type":"reps_only","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","equipment":"suspension","external_id":"trx","id":"<new 4>","name":"Press (TRX)","primary_muscles":["quadriceps"],"secondary_muscles":[],"source":"hevy","tracking_type":"short_distance_weight","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"mine","id":"<new 5>","name":"My lift","primary_muscles":["upper_back"],"secondary_muscles":["traps"],"source":"hevy","tracking_type":"bodyweight_assisted_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"odd","id":"<new 6>","name":"Odd (Thing)","primary_muscles":["other"],"secondary_muscles":[],"source":"hevy","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"old","id":"<new 7>","name":"Old","primary_muscles":["neck"],"secondary_muscles":[],"source":"hevy","tracking_type":"duration","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"run","id":"<new 8>","name":"Running","primary_muscles":["cardio"],"secondary_muscles":[],"source":"hevy","tracking_type":"distance_duration","updated_at":"<now>","user_id":"me"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start +1 d>","external_id":"future","id":"<new 9>","likes_count":0,"provider_data":{"hevyId":"future","raw":{"end_time":"<start +1 d>","exercises":[],"id":"future","start_time":"<start +1 d>","title":"Later","updated_at":null},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start +1 d>","status":"active","title":"Later","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -4 d>","external_id":"3","id":"<new 10>","likes_count":0,"provider_data":{"hevyId":"3","raw":{"end_time":"<start -4 d>","exercises":[],"id":3,"start_time":"<start -4 d>","title":null,"updated_at":"<start -4 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -4 d>","status":"active","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":3600,"end_time":"<start -23 h>","external_id":"one","id":"<new 11>","likes_count":0,"notes":"Good","provider_data":{"hevyId":"one","raw":{"description":"Good","end_time":"<start -23 h>","exercises":[{"exercise_template_id":"bench","index":0,"notes":"Slow","sets":[{"index":0,"reps":10,"type":"warmup","weight_kg":20.126},{"index":1,"reps":8,"type":" Normal ","weight_kg":60},{"index":2,"reps":3,"type":"failure","weight_kg":60},{"index":3,"reps":1,"type":"unknown","weight_kg":60}],"superset_id":0,"title":"Bench Press (Barbell)"},{"exercise_template_id":"mine","index":1,"notes":"","sets":[{"reps":12,"type":"dropset"}],"title":"My lift"},{"index":2,"sets":[{"duration_seconds":30,"type":"normal"}],"title":"Never seen"}],"id":"one","is_private":true,"routine_id":"routine","start_time":"<start -1 d>","title":"Morning","updated_at":"<start -20 h>"},"routineId":"routine"},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -1 d>","status":"active","title":"Morning","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":3600,"end_time":"<start -71 h>","external_id":"two","id":"<new 12>","likes_count":0,"provider_data":{"hevyId":"two","raw":{"end_time":"<start -71 h>","exercises":[{"exercise_template_id":"run","sets":[{"distance_meters":5000,"duration_seconds":1500,"type":"normal"}],"title":"Running"},{"exercise_template_id":"gone","sets":[{"reps":5,"type":"normal"}],"title":"Pull-Up"}],"id":"two","start_time":"<start -3 d>","title":"Run","updated_at":"<start -3 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -3 d>","status":"active","title":"Run","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activity_sets {"activity_id":"<new 11>","duration_sec":30,"exercise_name":"Never seen","id":"<new 13>","order_index":5,"set_type":"normal"}
+  + activity_sets {"activity_id":"<new 11>","exercise_name":"Bench Press (Barbell)","id":"<new 14>","notes":"Slow","order_index":0,"reps":10,"set_type":"warmup","weight_kg":20.13}
+  + activity_sets {"activity_id":"<new 11>","exercise_name":"Bench Press (Barbell)","id":"<new 15>","notes":"Slow","order_index":1,"reps":8,"set_type":"normal","weight_kg":60.0}
+  + activity_sets {"activity_id":"<new 11>","exercise_name":"Bench Press (Barbell)","id":"<new 16>","notes":"Slow","order_index":2,"reps":3,"set_type":"failure","weight_kg":60.0}
+  + activity_sets {"activity_id":"<new 11>","exercise_name":"Bench Press (Barbell)","id":"<new 17>","notes":"Slow","order_index":3,"reps":1,"weight_kg":60.0}
+  + activity_sets {"activity_id":"<new 11>","exercise_name":"My lift","id":"<new 18>","order_index":4,"reps":12,"set_type":"dropset"}
+  + activity_sets {"activity_id":"<new 12>","distance_m":5000,"duration_sec":1500,"exercise_name":"Running","id":"<new 19>","order_index":0,"set_type":"normal"}
+  + activity_sets {"activity_id":"<new 12>","exercise_name":"Pull-Up","id":"<new 20>","order_index":1,"reps":5,"set_type":"normal"}
+  + fitness_routine_folders {"created_at":"<now>","external_id":"5","id":"<new 21>","provider_slug":"hevy","sort_index":1,"title":"Mine","updated_at":"<now>","user_id":"me"}
+  + fitness_routine_folders {"created_at":"<now>","external_id":"6","id":"<new 22>","provider_slug":"hevy","sort_index":2,"updated_at":"<now>","user_id":"me"}
+  + fitness_routines {"created_at":"<now>","external_id":"empty","id":"<new 23>","provider_data":{"hevyId":"empty","raw":{"exercises":[],"folder_id":"text","id":"empty","title":" "}},"provider_slug":"hevy","updated_at":"<now>","user_id":"me"}
+  + fitness_routines {"created_at":"<now>","external_id":"routine","folder_external_id":"5","id":"<new 24>","name":"Push","notes":"Twice a week","provider_data":{"hevyId":"routine","raw":{"exercises":[{"exercise_template_id":"bench","index":0,"notes":"Slow","rest_seconds":90.4,"sets":[{"index":0,"rep_range":{"end":12,"start":8},"reps":null,"type":"warmup","weight_kg":40},{"custom_metric":2,"index":1,"reps":6,"type":"normal","weight_kg":60.5}],"superset_id":1,"title":"Bench Press (Barbell)"},{"index":1,"sets":[{"distance_meters":100,"duration_seconds":45,"type":"normal"}],"title":" "},{"index":2,"sets":[],"title":"Plank"}],"folder_id":5,"id":"routine","notes":"Twice a week","title":"Push","updated_at":"<start -2 d>"}},"provider_slug":"hevy","updated_at":"<now>","user_id":"me"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"duration_sec":45,"exercise_name":"Exercise","id":"<new 25>","order_index":1,"routine_id":"<new 24>","updated_at":"<now>"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"exercise_name":"Bench Press (Barbell)","exercise_template_id":"bench","id":"<new 26>","notes":"Slow","order_index":0,"rest_seconds":90,"routine_id":"<new 24>","superset_id":1,"target_reps":8,"target_weight_kg":40.0,"updated_at":"<now>"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"exercise_name":"Plank","id":"<new 27>","order_index":2,"routine_id":"<new 24>","updated_at":"<now>"}
+  + fitness_routine_sets {"created_at":"<now>","custom_metric":2.0,"id":"<new 28>","item_id":"<new 26>","order_index":1,"reps":6,"set_type":"normal","updated_at":"<now>","weight_kg":60.5}
+  + fitness_routine_sets {"created_at":"<now>","distance_m":100,"duration_sec":45,"id":"<new 29>","item_id":"<new 25>","order_index":0,"set_type":"normal","updated_at":"<now>"}
+  + fitness_routine_sets {"created_at":"<now>","id":"<new 30>","item_id":"<new 26>","order_index":0,"rep_range_end":12,"rep_range_start":8,"set_type":"warmup","updated_at":"<now>","weight_kg":40.0}
+  + fitness_progress_entries {"created_at":"<now>","external_id":"2026-03-01","id":"<new 31>","origin":"hevy","provider_data":{"snapshot":{"date":"2026-03-01","waist":76.0},"syncedAt":"<now>"},"provider_slug":"hevy","recorded_at":"2026-03-01T12:00:00","updated_at":"<now>","user_id":"me"}
+  + fitness_progress_entries {"created_at":"<now>","external_id":"2026-03-02","id":"<new 32>","origin":"hevy","provider_data":{"snapshot":{"abdomen":80.0,"chest_cm":100.0,"date":"2026-03-02","fat_percent":20.0,"hips":90.0,"lean_mass_kg":50.0,"left_bicep_cm":30.0,"left_calf":35.0,"left_forearm_cm":25.0,"left_thigh":50.0,"neck_cm":36.0,"right_bicep_cm":30.0,"right_calf":35.0,"right_forearm_cm":26.0,"shoulder_cm":110.0,"waist":75.0,"weight_kg":70.46},"syncedAt":"<now>"},"provider_slug":"hevy","recorded_at":"2026-03-02T12:00:00","updated_at":"<now>","user_id":"me"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 31>","id":"<new 33>","kind":"length","name":"Waist","unit":"cm","value":76.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 34>","kind":"custom","name":"Body fat","unit":"%","value":20.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 35>","kind":"length","name":"Abdomen","unit":"cm","value":80.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 36>","kind":"length","name":"Biceps","unit":"cm","value":30.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 37>","kind":"length","name":"Calves","unit":"cm","value":35.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 38>","kind":"length","name":"Chest","unit":"cm","value":100.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 39>","kind":"length","name":"Hips","unit":"cm","value":90.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 40>","kind":"length","name":"Left forearm","unit":"cm","value":25.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 41>","kind":"length","name":"Left thigh","unit":"cm","value":50.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 42>","kind":"length","name":"Neck","unit":"cm","value":36.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 43>","kind":"length","name":"Right forearm","unit":"cm","value":26.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 44>","kind":"length","name":"Shoulders","unit":"cm","value":110.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 45>","kind":"length","name":"Waist","unit":"cm","value":75.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 46>","kind":"weight","name":"Lean mass","unit":"kg","value":50.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 47>","kind":"weight","name":"Weight","unit":"kg","value":70.46}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 48>","status":"waiting","user_id":"me"}
+ExerciseLinks returns true
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:exercise","id":"259b62e2-8707-570b-8c8f-0b0429bcac04","name":"Exercise","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:never seen","id":"1234e9e6-4b12-566a-9f48-0e4b35f841cf","name":"Never seen","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  ~ activity_sets {"exercise_id":"1234e9e6-4b12-566a-9f48-0e4b35f841cf","id":"<new 13>"}
+  ~ activity_sets {"exercise_id":"<new 2>","id":"<new 14>"}
+  ~ activity_sets {"exercise_id":"<new 2>","id":"<new 15>"}
+  ~ activity_sets {"exercise_id":"<new 2>","id":"<new 16>"}
+  ~ activity_sets {"exercise_id":"<new 2>","id":"<new 17>"}
+  ~ activity_sets {"exercise_id":"<new 5>","id":"<new 18>"}
+  ~ activity_sets {"exercise_id":"<new 8>","id":"<new 19>"}
+  ~ activity_sets {"exercise_id":"ce99b218-0bc5-5291-92ce-320ae63763fc","id":"<new 20>"}
+  ~ fitness_routine_items {"exercise_id":"259b62e2-8707-570b-8c8f-0b0429bcac04","id":"<new 25>"}
+  ~ fitness_routine_items {"exercise_id":"<new 2>","id":"<new 26>"}
+  ~ fitness_routine_items {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"<new 27>"}
+  ~ kamille_api_fitness_effects {"id":"<new 48>","status":"done"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastRoutineId":"empty","lastRoutineUpdatedAt":null,"lastWorkoutId":"future","lastWorkoutUpdatedAt":null,"routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 49>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":3,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":2,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":2,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":6,"skipped":7,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":2,"updated":0}},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_routine_folders {"id":"<new 21>","updated_at":"<now>"}
+  ~ fitness_routine_folders {"id":"<new 22>","updated_at":"<now>"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 50>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"2","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastRoutineId":"empty","lastRoutineUpdatedAt":null,"lastWorkoutId":"3","lastWorkoutUpdatedAt":"<start -4 d>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":4,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 51>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":2,"updated":1},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":1,"updated":1},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":9,"skipped":5,"updated":4},"workouts":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":2,"updated":2}},"status":"ok","summary":{"changes":[{"kind":"workout","updated":2},{"kind":"routine","updated":1},{"kind":"measurement","updated":1}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ exercises {"deleted_at":"<now>","id":"<new 7>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 2>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 3>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 4>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 5>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 6>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 8>","name":"Running fast","updated_at":"<now>"}
+  ~ activities {"id":"<new 11>","provider_data":{"hevyId":"one","raw":{"description":"Good","end_time":"<start -23 h>","exercises":[{"exercise_template_id":"bench","index":0,"notes":"Slow","sets":[{"index":0,"reps":10,"type":"warmup","weight_kg":20.126},{"index":1,"reps":8,"type":" Normal ","weight_kg":60},{"index":2,"reps":3,"type":"failure","weight_kg":60},{"index":3,"reps":1,"type":"unknown","weight_kg":60}],"superset_id":0,"title":"Bench Press (Barbell)"},{"exercise_template_id":"mine","index":1,"notes":"","sets":[{"reps":12,"type":"dropset"}],"title":"My lift"},{"index":2,"sets":[{"duration_seconds":30,"type":"normal"}],"title":"Never seen"}],"id":"one","is_private":true,"routine_id":"routine","start_time":"<start -1 d>","title":"Morning again","updated_at":"<start -20 h>"},"routineId":"routine"},"title":"Morning again","updated_at":"<now>"}
+  ~ activities {"id":"<new 12>","provider_data":{"hevyId":"two","raw":{"end_time":"<start -71 h>","exercises":[{"exercise_template_id":"run","sets":[{"distance_meters":5000,"duration_seconds":1500,"type":"normal"}],"title":"Running"},{"exercise_template_id":"gone","sets":[{"reps":6,"type":"normal"}],"title":"Pull-Up"}],"id":"two","start_time":"<start -3 d>","title":"Run","updated_at":"<start -3 d>"},"routineId":null},"updated_at":"<now>"}
+  - activity_sets {"id":"<new 19>"}
+  - activity_sets {"id":"<new 20>"}
+  + activity_sets {"activity_id":"<new 12>","distance_m":5000,"duration_sec":1500,"exercise_name":"Running","id":"<new 52>","order_index":0,"set_type":"normal"}
+  + activity_sets {"activity_id":"<new 12>","exercise_name":"Pull-Up","id":"<new 53>","order_index":1,"reps":6,"set_type":"normal"}
+  ~ fitness_routine_folders {"deleted_at":"<now>","id":"<new 22>","updated_at":"<now>"}
+  ~ fitness_routine_folders {"id":"<new 21>","title":"Ours","updated_at":"<now>"}
+  ~ fitness_routines {"id":"<new 24>","name":"Push 2","provider_data":{"hevyId":"routine","raw":{"exercises":[{"exercise_template_id":"bench","index":0,"notes":"Slow","rest_seconds":90.4,"sets":[{"index":0,"rep_range":{"end":12,"start":8},"reps":null,"type":"warmup","weight_kg":40},{"custom_metric":2,"index":1,"reps":6,"type":"normal","weight_kg":60.5}],"superset_id":1,"title":"Bench Press (Barbell)"},{"index":1,"sets":[{"distance_meters":100,"duration_seconds":45,"type":"normal"}],"title":" "},{"index":2,"sets":[],"title":"Plank"}],"folder_id":5,"id":"routine","notes":"Twice a week","title":"Push 2","updated_at":"<start -2 d>"}},"updated_at":"<now>"}
+  - fitness_routine_items {"id":"<new 25>"}
+  - fitness_routine_items {"id":"<new 26>"}
+  - fitness_routine_items {"id":"<new 27>"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"duration_sec":45,"exercise_name":"Exercise","id":"<new 54>","order_index":1,"routine_id":"<new 24>","updated_at":"<now>"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"exercise_name":"Bench Press (Barbell)","exercise_template_id":"bench","id":"<new 55>","notes":"Slow","order_index":0,"rest_seconds":90,"routine_id":"<new 24>","superset_id":1,"target_reps":8,"target_weight_kg":40.0,"updated_at":"<now>"}
+  + fitness_routine_items {"created_at":"<now>","day_index":0,"exercise_name":"Plank","id":"<new 56>","order_index":2,"routine_id":"<new 24>","updated_at":"<now>"}
+  - fitness_routine_sets {"id":"<new 28>"}
+  - fitness_routine_sets {"id":"<new 29>"}
+  - fitness_routine_sets {"id":"<new 30>"}
+  + fitness_routine_sets {"created_at":"<now>","custom_metric":2.0,"id":"<new 57>","item_id":"<new 55>","order_index":1,"reps":6,"set_type":"normal","updated_at":"<now>","weight_kg":60.5}
+  + fitness_routine_sets {"created_at":"<now>","distance_m":100,"duration_sec":45,"id":"<new 58>","item_id":"<new 54>","order_index":0,"set_type":"normal","updated_at":"<now>"}
+  + fitness_routine_sets {"created_at":"<now>","id":"<new 59>","item_id":"<new 55>","order_index":0,"rep_range_end":12,"rep_range_start":8,"set_type":"warmup","updated_at":"<now>","weight_kg":40.0}
+  ~ fitness_progress_entries {"id":"<new 32>","provider_data":{"snapshot":{"abdomen":80.0,"chest_cm":101.0,"date":"2026-03-02","fat_percent":20.0,"hips":90.0,"lean_mass_kg":50.0,"left_bicep_cm":30.0,"left_calf":35.0,"left_forearm_cm":25.0,"left_thigh":50.0,"neck_cm":36.0,"right_bicep_cm":30.0,"right_calf":35.0,"right_forearm_cm":26.0,"shoulder_cm":110.0,"waist":75.0,"weight_kg":70.46},"syncedAt":"<now>"},"updated_at":"<now>"}
+  - fitness_progress_measurements {"id":"<new 34>"}
+  - fitness_progress_measurements {"id":"<new 35>"}
+  - fitness_progress_measurements {"id":"<new 36>"}
+  - fitness_progress_measurements {"id":"<new 37>"}
+  - fitness_progress_measurements {"id":"<new 38>"}
+  - fitness_progress_measurements {"id":"<new 39>"}
+  - fitness_progress_measurements {"id":"<new 40>"}
+  - fitness_progress_measurements {"id":"<new 41>"}
+  - fitness_progress_measurements {"id":"<new 42>"}
+  - fitness_progress_measurements {"id":"<new 43>"}
+  - fitness_progress_measurements {"id":"<new 44>"}
+  - fitness_progress_measurements {"id":"<new 45>"}
+  - fitness_progress_measurements {"id":"<new 46>"}
+  - fitness_progress_measurements {"id":"<new 47>"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 60>","kind":"custom","name":"Body fat","unit":"%","value":20.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 61>","kind":"length","name":"Abdomen","unit":"cm","value":80.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 62>","kind":"length","name":"Biceps","unit":"cm","value":30.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 63>","kind":"length","name":"Calves","unit":"cm","value":35.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 64>","kind":"length","name":"Chest","unit":"cm","value":101.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 65>","kind":"length","name":"Hips","unit":"cm","value":90.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 66>","kind":"length","name":"Left forearm","unit":"cm","value":25.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 67>","kind":"length","name":"Left thigh","unit":"cm","value":50.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 68>","kind":"length","name":"Neck","unit":"cm","value":36.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 69>","kind":"length","name":"Right forearm","unit":"cm","value":26.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 70>","kind":"length","name":"Shoulders","unit":"cm","value":110.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 71>","kind":"length","name":"Waist","unit":"cm","value":75.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 72>","kind":"weight","name":"Lean mass","unit":"kg","value":50.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 32>","id":"<new 73>","kind":"weight","name":"Weight","unit":"kg","value":70.46}
+ExerciseLinks returns true
+  ~ activity_sets {"exercise_id":"<new 8>","id":"<new 52>"}
+  ~ activity_sets {"exercise_id":"ce99b218-0bc5-5291-92ce-320ae63763fc","id":"<new 53>"}
+  ~ fitness_routine_items {"exercise_id":"259b62e2-8707-570b-8c8f-0b0429bcac04","id":"<new 54>"}
+  ~ fitness_routine_items {"exercise_id":"<new 2>","id":"<new 55>"}
+  ~ fitness_routine_items {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"<new 56>"}
+  ~ kamille_api_fitness_effects {"id":"<new 50>","status":"done"}
+HevyRequest returns true
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"2","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastRoutineId":"empty","lastRoutineUpdatedAt":null,"lastWorkoutId":"future","lastWorkoutUpdatedAt":null,"routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 74>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":3,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":2,"pushed":0,"skipped":2,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":8,"skipped":7,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":2,"updated":0}},"status":"ok","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a1"}
+  ~ exercises {"id":"<new 2>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 3>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 4>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 5>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 6>","updated_at":"<now>"}
+  ~ exercises {"id":"<new 8>","updated_at":"<now>"}
+  ~ fitness_routine_folders {"id":"<new 21>","updated_at":"<now>"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 75>","status":"waiting","user_id":"me"}
+HevyRequest returns false
+
+# each part fails in its own way
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":true,"lastWorkoutId":"right","lastWorkoutUpdatedAt":"<start -1 d>","workouts":{"failed":[{"id":"without-end","triedAt":"<now>","tries":1},{"id":"without-exercises","triedAt":"<now>","tries":1}],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_error":"Hevy sync partially failed","last_incremental_sync_at":"<now>","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":1,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":4,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":2,"skipped":0,"updated":0},"workouts":{"failed":2,"inserted":1,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[{"added":1,"failed":2,"kind":"workout"},{"kind":"routine_folder","unavailable":1},{"kind":"exercise","unavailable":1}],"incomplete":["routine","measurement"],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -1 d>","external_id":"right","id":"<new 2>","likes_count":0,"provider_data":{"hevyId":"right","raw":{"end_time":"<start -1 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"right","start_time":"<start -1 d>","title":"Lift","updated_at":"<start -1 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -1 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activity_sets {"activity_id":"<new 2>","exercise_name":"Squat (Barbell)","id":"<new 3>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 4>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":true,"lastRoutineId":"right","lastRoutineUpdatedAt":null,"lastWorkoutId":"right","lastWorkoutUpdatedAt":"<start -1 d>","routinesDetail":"sets-v1","workouts":{"failed":[{"id":"without-end","triedAt":"<now>","tries":2},{"id":"without-exercises","triedAt":"<now>","tries":2}],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":1,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":6,"finished_at":"<now>","id":"<new 5>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0},"routines":{"failed":1,"inserted":1,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":3,"skipped":1,"updated":0},"workouts":{"failed":2,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0}},"status":"error","summary":{"changes":[{"failed":2,"kind":"workout"},{"added":1,"failed":1,"kind":"routine"}],"incomplete":["measurement","routine_folder","exercise"],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + fitness_routine_folders {"created_at":"<now>","external_id":"6","id":"<new 6>","provider_slug":"hevy","title":"New","updated_at":"<now>","user_id":"me"}
+  + fitness_routines {"created_at":"<now>","external_id":"right","id":"<new 7>","name":"Right","provider_data":{"hevyId":"right","raw":{"exercises":[],"id":"right","title":"Right"}},"provider_slug":"hevy","updated_at":"<now>","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastRoutineId":"right","lastRoutineUpdatedAt":null,"lastWorkoutId":"without-exercises","lastWorkoutUpdatedAt":"<start -3 d>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#91","last_error":null,"last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":2,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 8>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":2,"pagesFetched":5,"skipped":1,"updated":0},"workouts":{"failed":0,"inserted":2,"pagesFetched":1,"pushed":0,"skipped":1,"updated":0}},"status":"ok","summary":{"changes":[{"added":2,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -2 d>","external_id":"without-end","id":"<new 9>","likes_count":0,"provider_data":{"hevyId":"without-end","raw":{"end_time":"<start -2 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"without-end","start_time":"<start -2 d>","title":"Lift","updated_at":"<start -2 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -2 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -3 d>","external_id":"without-exercises","id":"<new 10>","likes_count":0,"provider_data":{"hevyId":"without-exercises","raw":{"end_time":"<start -3 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"without-exercises","start_time":"<start -3 d>","title":"Lift","updated_at":"<start -3 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -3 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activity_sets {"activity_id":"<new 9>","exercise_name":"Squat (Barbell)","id":"<new 11>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  + activity_sets {"activity_id":"<new 10>","exercise_name":"Squat (Barbell)","id":"<new 12>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  ~ fitness_routine_folders {"deleted_at":"<now>","id":"#b1","updated_at":"<now>"}
+  ~ fitness_routine_folders {"deleted_at":"<now>","id":"<new 6>","updated_at":"<now>"}
+
+# no workouts
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"hevy"},"dedupe_key":"sync:hevy","id":"<new 2>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 3>","kind":"job_failed","last_seen":"<now>","name":"hevy-poll","service":"worker"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 4>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync partially failed","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":1,"finished_at":"<now>","id":"<new 5>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":3,"skipped":0,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[],"incomplete":["routine"],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 6>","status":"waiting","user_id":"me"}
+HevyRequest returns true
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync failed","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 7>","started_at":"<now>","stats":{},"status":"error","trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a1"}
+  ~ notifications {"created_at":"<now>","id":"<new 2>","read_at":null}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 8>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 9>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 10>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+HevyRequest returns true
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 11>","started_at":"<now>","stats":{},"status":"error","trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a1"}
+
+# no answer in time
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"hevy"},"dedupe_key":"sync:hevy","id":"<new 2>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 3>","kind":"job_failed","last_seen":"<now>","name":"hevy-poll","service":"worker"}
+
+# the connection changes during the sync
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  - integration_credentials {"id":"#c1"}
+  + integration_credentials {"access_token":"first","account_id":"#a1","created_at":"<start -20 d>","id":"<new 1>","kind":"api_key","updated_at":"<start -1 d>"}
+  + integration_sync_runs {"account_id":"#a1","created_at":"<now>","error":"Connection changed","finished_at":"<now>","id":"<new 2>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  ~ integration_accounts {"id":"#a1","status":"revoked"}
+  + integration_sync_runs {"account_id":"#a1","created_at":"<now>","id":"<new 3>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+
+# a sync that still runs, one that stopped, and who has no connection
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+HevyRequest returns true
+  - kamille_api_sync_jobs {"account_id":"#a1"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<start -2 h>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -2 d>","wholeAt":"<start -2 h>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Sync interrupted","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":0,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":4,"skipped":0,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 2>","status":"waiting","user_id":"me"}
+HevyRequest returns false
+HevyRequest returns false
+HevyRequest returns false
+HevyRequest returns false
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"hevy"},"dedupe_key":"sync:hevy","id":"<new 4>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 5>","kind":"job_failed","last_seen":"<now>","name":"hevy-poll","service":"worker"}
+HevyPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+
+# two people, of whom the first one's key is refused
+HevyPoll returns {"busy":0,"checked":2,"deferred":0,"failed":1,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"other"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"other"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"other"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"other"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"other"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"other"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a101","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastWorkoutId":"theirs","lastWorkoutUpdatedAt":"<start -1 d>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":"<start -1 d>","wholeAt":"<now>"}},"id":"#9101","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#91","last_error":"Hevy sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync failed","failed_count":1,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{},"status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a101","change_count":1,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":5,"skipped":0,"updated":0},"workouts":{"failed":0,"inserted":1,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"added":1,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -1 d>","external_id":"theirs","id":"<new 3>","likes_count":0,"provider_data":{"hevyId":"theirs","raw":{"end_time":"<start -1 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"theirs","start_time":"<start -1 d>","title":"Lift","updated_at":"<start -1 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -1 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"other","visibility":"followers"}
+  + activity_sets {"activity_id":"<new 3>","exercise_name":"Squat (Barbell)","id":"<new 4>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 5>","status":"waiting","user_id":"other"}
+  + notifications {"created_at":"<now>","data":{"provider":"hevy"},"dedupe_key":"sync:hevy","id":"<new 6>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 7>","kind":"job_failed","last_seen":"<now>","name":"hevy-poll","service":"worker"}
+
+# more than a hundred workouts that make no sense
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"3","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"4","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"5","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"6","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"7","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"8","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"9","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"10","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"11","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"walkAgainAt":"<now +1 d>"}},"id":"#91","last_error":"Hevy sync partially failed","last_incremental_sync_at":"<now>","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":110,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":15,"skipped":0,"updated":0},"workouts":{"failed":110,"inserted":0,"pagesFetched":11,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[{"failed":110,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 2>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"walkAgainAt":"<now +1 d>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":10,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":0,"updated":0},"workouts":{"failed":10,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[{"failed":10,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# a workout that failed ten times waits for a day, and one that failed less goes on
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"3","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"4","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastWorkoutId":"ten","lastWorkoutUpdatedAt":"<start -5 d>","routinesDetail":"sets-v1","workouts":{"failed":[{"id":"one","triedAt":"<now>","tries":10},{"id":"ten","triedAt":"<start -3 h>","tries":10}],"through":"<start -2 d>","wholeAt":"<start -2 h>"}},"id":"#91","last_error":"Hevy sync partially failed","last_incremental_sync_at":"<now>","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":2,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":2,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":2,"pagesFetched":8,"skipped":1,"updated":0},"workouts":{"failed":2,"inserted":2,"pagesFetched":4,"pushed":0,"skipped":1,"updated":0}},"status":"error","summary":{"changes":[{"added":2,"failed":2,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -3 d>","external_id":"old","id":"<new 2>","likes_count":0,"provider_data":{"hevyId":"old","raw":{"end_time":"<start -3 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"old","start_time":"<start -3 d>","title":"Lift","updated_at":"<start -3 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -3 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":0,"end_time":"<start -5 d>","external_id":"ten","id":"<new 3>","likes_count":0,"provider_data":{"hevyId":"ten","raw":{"end_time":"<start -5 d>","exercises":[{"exercise_template_id":"squat","sets":[{"reps":5,"type":"normal","weight_kg":80}],"title":"Squat (Barbell)"}],"id":"ten","start_time":"<start -5 d>","title":"Lift","updated_at":"<start -5 d>"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"<start -5 d>","status":"active","title":"Lift","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activity_sets {"activity_id":"<new 2>","exercise_name":"Squat (Barbell)","id":"<new 4>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  + activity_sets {"activity_id":"<new 3>","exercise_name":"Squat (Barbell)","id":"<new 5>","order_index":0,"reps":5,"set_type":"normal","weight_kg":80.0}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 6>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"2","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"3","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastWorkoutId":"ten","lastWorkoutUpdatedAt":"<start -5 d>","routinesDetail":"sets-v1","workouts":{"failed":[{"id":"one","triedAt":"<now>","tries":1}],"through":"<start -2 d>","wholeAt":"<start -2 h>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":1,"finished_at":"<now>","id":"<new 7>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":7,"skipped":2,"updated":0},"workouts":{"failed":1,"inserted":0,"pagesFetched":3,"pushed":0,"skipped":2,"updated":0}},"status":"error","summary":{"changes":[{"failed":1,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# workouts that Kamille sent there itself
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastWorkoutId":"sent","lastWorkoutUpdatedAt":null,"routinesDetail":"sets-v1","workouts":{"failed":[],"through":"2026-02-02T10:00:00Z","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":1,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":5,"skipped":2,"updated":0},"workouts":{"failed":0,"inserted":1,"pagesFetched":1,"pushed":0,"skipped":2,"updated":0}},"status":"ok","summary":{"changes":[{"added":1,"kind":"workout"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"deleted_at":"<now>","id":"#b4","status":"deleted","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":3600,"end_time":"2026-02-02T11:00:00","external_id":"before","id":"<new 2>","likes_count":0,"provider_data":{"hevyId":"before","raw":{"created_at":"2026-02-02T11:49:00Z","end_time":"2026-02-02T11:00:00Z","exercises":[],"id":"before","start_time":"2026-02-02T10:00:00Z","title":"Other title"},"routineId":null},"provider_slug":"hevy","source":"integration","sport":"strength","start_time":"2026-02-02T10:00:00","status":"active","title":"Other title","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  ~ hevy_workout_exports {"activity_id":"#b1","import_passed_at":"<now>","updated_at":"<now>","user_id":"me"}
+  ~ hevy_workout_exports {"activity_id":"#b2","hevy_workout_id":"lost","import_passed_at":"<now>","updated_at":"<now>","user_id":"me"}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 3>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","lastWorkoutId":"sent","lastWorkoutUpdatedAt":null,"routinesDetail":"sets-v1","workouts":{"failed":[],"through":"2026-02-02T10:00:00Z","wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 4>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":3,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":3,"updated":0}},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# measurements in both places
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"chest_cm":101.0,"waist":79.0},"request":"PUT api.hevyapp.com/v1/body_measurements/2026-03-02","token":"first"}
+  {"body":{"date":"2026-03-04","weight_kg":70.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"request":"GET api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"neck_cm":36.0,"weight_kg":70.0},"request":"PUT api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"date":"2026-03-05","neck_cm":37.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":10,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":1,"pagesFetched":1,"pushed":4,"skipped":1,"updated":5},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":5,"skipped":1,"updated":5},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"added":1,"kind":"measurement","sent":4,"updated":5}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_progress_entries {"external_id":"2026-03-01","id":"#e1","provider_data":{"snapshot":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"syncedAt":"<now>"},"provider_slug":"hevy","updated_at":"<now>"}
+  ~ fitness_progress_entries {"external_id":"2026-03-04","id":"#e4","provider_data":{"snapshot":{"date":"2026-03-04","neck_cm":36.0,"weight_kg":70.0},"syncedAt":"<now>"},"provider_slug":"hevy","updated_at":"<now>"}
+  ~ fitness_progress_entries {"external_id":"2026-03-05","id":"#e6","provider_data":{"snapshot":{"date":"2026-03-05","neck_cm":37.0},"syncedAt":"<now>"},"provider_slug":"hevy","updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e2","provider_data":{"snapshot":{"chest_cm":101.0,"date":"2026-03-02","waist":79.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e3","provider_data":{"snapshot":{"chest_cm":102.0,"date":"2026-03-03","waist":79.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  + fitness_progress_entries {"created_at":"<now>","external_id":"2026-03-09","id":"<new 2>","origin":"hevy","provider_data":{"snapshot":{"date":"2026-03-09","waist":79.0},"syncedAt":"<now>"},"provider_slug":"hevy","recorded_at":"2026-03-09T12:00:00","updated_at":"<now>","user_id":"me"}
+  - fitness_progress_measurements {"id":"#f1"}
+  - fitness_progress_measurements {"id":"#f10"}
+  - fitness_progress_measurements {"id":"#f11"}
+  - fitness_progress_measurements {"id":"#f13"}
+  - fitness_progress_measurements {"id":"#f2"}
+  - fitness_progress_measurements {"id":"#f3"}
+  - fitness_progress_measurements {"id":"#f5"}
+  - fitness_progress_measurements {"id":"#f6"}
+  - fitness_progress_measurements {"id":"#f8"}
+  - fitness_progress_measurements {"id":"#f9"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 3>","kind":"custom","name":"Body fat","unit":"%","value":20.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 4>","kind":"length","name":"Left bicep","unit":"cm","value":30.25}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 5>","kind":"length","name":"Right bicep","unit":"cm","value":31.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 6>","kind":"length","name":"Chest","unit":"cm","value":101.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 7>","kind":"length","name":"Waist","unit":"cm","value":79.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 8>","kind":"length","name":"Chest","unit":"cm","value":102.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 9>","kind":"length","name":"Waist","unit":"cm","value":79.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 10>","kind":"length","name":"Neck","unit":"cm","value":36.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 11>","kind":"weight","name":"Weight","unit":"kg","value":70.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e6","id":"<new 12>","kind":"length","name":"Neck","unit":"cm","value":37.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 2>","id":"<new 13>","kind":"length","name":"Waist","unit":"cm","value":79.0}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 14>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-05","neck_cm":37.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":4,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 15>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":1,"pagesFetched":1,"pushed":2,"skipped":4,"updated":1},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":1,"pagesFetched":5,"skipped":4,"updated":1},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"added":1,"kind":"measurement","sent":2,"updated":1}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e1","provider_data":{"snapshot":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e2","provider_data":{"snapshot":{"chest_cm":101.0,"date":"2026-03-02","hips":91.0,"waist":79.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e6","provider_data":{"snapshot":{"date":"2026-03-05","neck_cm":37.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  + fitness_progress_entries {"created_at":"<now>","external_id":"2026-03-10","id":"<new 16>","origin":"hevy","provider_data":{"snapshot":{"date":"2026-03-10","waist":79.0},"syncedAt":"<now>"},"provider_slug":"hevy","recorded_at":"2026-03-10T12:00:00","updated_at":"<now>","user_id":"me"}
+  - fitness_progress_measurements {"id":"<new 3>"}
+  - fitness_progress_measurements {"id":"<new 4>"}
+  - fitness_progress_measurements {"id":"<new 5>"}
+  - fitness_progress_measurements {"id":"<new 6>"}
+  - fitness_progress_measurements {"id":"<new 7>"}
+  - fitness_progress_measurements {"id":"<new 12>"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 17>","kind":"custom","name":"Body fat","unit":"%","value":20.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 18>","kind":"length","name":"Left bicep","unit":"cm","value":30.25}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 19>","kind":"length","name":"Right bicep","unit":"cm","value":31.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 20>","kind":"length","name":"Chest","unit":"cm","value":101.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 21>","kind":"length","name":"Hips","unit":"cm","value":91.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 22>","kind":"length","name":"Waist","unit":"cm","value":79.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e6","id":"<new 23>","kind":"length","name":"Neck","unit":"cm","value":37.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"<new 16>","id":"<new 24>","kind":"length","name":"Waist","unit":"cm","value":79.0}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"neck_cm":36.0,"weight_kg":69.5},"request":"PUT api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"date":"2026-03-05","neck_cm":37.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":3,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 25>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":3,"skipped":5,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":5,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"kind":"measurement","sent":3}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e1","provider_data":{"snapshot":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e4","provider_data":{"snapshot":{"date":"2026-03-04","neck_cm":36.0,"weight_kg":69.5},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e6","provider_data":{"snapshot":{"date":"2026-03-05","neck_cm":37.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  - fitness_progress_measurements {"id":"<new 10>"}
+  - fitness_progress_measurements {"id":"<new 11>"}
+  - fitness_progress_measurements {"id":"<new 17>"}
+  - fitness_progress_measurements {"id":"<new 18>"}
+  - fitness_progress_measurements {"id":"<new 19>"}
+  - fitness_progress_measurements {"id":"<new 23>"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 26>","kind":"custom","name":"Body fat","unit":"%","value":20.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 27>","kind":"length","name":"Left bicep","unit":"cm","value":30.25}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 28>","kind":"length","name":"Right bicep","unit":"cm","value":31.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 29>","kind":"length","name":"Neck","unit":"cm","value":36.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 30>","kind":"weight","name":"Weight","unit":"kg","value":69.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e6","id":"<new 31>","kind":"length","name":"Neck","unit":"cm","value":37.0}
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"neck_cm":36.0,"weight_kg":69.5},"request":"PUT api.hevyapp.com/v1/body_measurements/2026-03-04","token":"first"}
+  {"body":{"date":"2026-03-05","neck_cm":37.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":3,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 32>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":3,"skipped":5,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":5,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"ok","summary":{"changes":[{"kind":"measurement","sent":3}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e1","provider_data":{"snapshot":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e4","provider_data":{"snapshot":{"date":"2026-03-04","neck_cm":36.0,"weight_kg":69.5},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e6","provider_data":{"snapshot":{"date":"2026-03-05","neck_cm":37.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  - fitness_progress_measurements {"id":"<new 26>"}
+  - fitness_progress_measurements {"id":"<new 27>"}
+  - fitness_progress_measurements {"id":"<new 28>"}
+  - fitness_progress_measurements {"id":"<new 29>"}
+  - fitness_progress_measurements {"id":"<new 30>"}
+  - fitness_progress_measurements {"id":"<new 31>"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 33>","kind":"custom","name":"Body fat","unit":"%","value":20.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 34>","kind":"length","name":"Left bicep","unit":"cm","value":30.25}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e1","id":"<new 35>","kind":"length","name":"Right bicep","unit":"cm","value":31.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 36>","kind":"length","name":"Neck","unit":"cm","value":36.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e4","id":"<new 37>","kind":"weight","name":"Weight","unit":"kg","value":69.5}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e6","id":"<new 38>","kind":"length","name":"Neck","unit":"cm","value":37.0}
+
+# measurements that Hevy refuses or that change meanwhile
+HevyPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"chest_cm":101.0,"date":"2026-03-02","waist":80.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"chest_cm":101.0,"date":"2026-03-03","hips":90.0,"waist":80.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-04","weight_kg":70.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routine_folders","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ integration_accounts {"id":"#a1","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"exerciseTemplatesFailed":false,"exerciseTemplatesSyncedAt":"<now>","routinesDetail":"sets-v1","workouts":{"failed":[],"through":null,"wholeAt":"<now>"}},"id":"#91","last_error":"Hevy sync partially failed","last_incremental_sync_at":"<now>","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a1","change_count":2,"created_at":"<now>","error":"Hevy sync partially failed","failed_count":3,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"exerciseTemplates":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"measurements":{"failed":3,"inserted":0,"pagesFetched":1,"pushed":2,"skipped":1,"updated":0},"routineFolders":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"routines":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0},"total":{"duration_ms":"<some>","inserted":0,"pagesFetched":5,"skipped":1,"updated":0},"workouts":{"failed":0,"inserted":0,"pagesFetched":1,"pushed":0,"skipped":0,"updated":0}},"status":"error","summary":{"changes":[{"failed":3,"kind":"measurement","sent":2}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e2","provider_data":{"snapshot":{"chest_cm":101.0,"date":"2026-03-02","waist":80.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e3","provider_data":{"snapshot":{"chest_cm":101.0,"date":"2026-03-03","hips":90.0,"waist":80.0},"syncedAt":"<now>"},"updated_at":"<now>"}
+  ~ fitness_progress_entries {"id":"#e6","updated_at":"<now>"}
+  - fitness_progress_measurements {"id":"#f10"}
+  - fitness_progress_measurements {"id":"#f5"}
+  - fitness_progress_measurements {"id":"#f6"}
+  - fitness_progress_measurements {"id":"#f8"}
+  - fitness_progress_measurements {"id":"#f9"}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 2>","kind":"length","name":"Chest","unit":"cm","value":101.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e2","id":"<new 3>","kind":"length","name":"Waist","unit":"cm","value":80.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 4>","kind":"length","name":"Chest","unit":"cm","value":101.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 5>","kind":"length","name":"Hips","unit":"cm","value":90.0}
+  + fitness_progress_measurements {"created_at":"<now>","entry_id":"#e3","id":"<new 6>","kind":"length","name":"Waist","unit":"cm","value":80.0}
+  + kamille_api_fitness_effects {"action":"link","created_at":"<now>","expires_at":"<now +15 min>","id":"<new 7>","status":"waiting","user_id":"me"}
+HevyPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/routines","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"body":{"date":"2026-03-01","fat_percent":20.5,"left_bicep_cm":30.25,"right_bicep_cm":31.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  {"request":"GET api.hevyapp.com/v1/body_measurements/2026-03-01","token":"first"}
+  {"body":{"chest_cm":101.0,"date":"2026-03-02","waist":80.0},"request":"POST api.hevyapp.com/v1/body_measurements","token":"first"}
+  - integration_credentials {"id":"#c1"}
+  + integration_credentials {"access_token":"first","account_id":"#a1","created_at":"<start -20 d>","id":"<new 8>","kind":"api_key","updated_at":"<start -1 d>"}
+  + integration_sync_runs {"account_id":"#a1","created_at":"<now>","error":"Connection changed","finished_at":"<now>","id":"<new 9>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}

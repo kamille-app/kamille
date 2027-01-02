@@ -1,0 +1,370 @@
+# everything that belongs to a workout
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/large"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 1>.png","type":"image/png"}
+  {"picture":"https://pictures.example.test/two"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 2>.png","type":"image/png"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","title":"Long run","updated_at":"<now>","visibility":"public"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-1.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png","id":"<new 1>","is_public":false,"key":"users/me/integration/<day>/<new 1>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-two-2.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 2>.png","id":"<new 2>","is_public":false,"key":"users/me/integration/<day>/<new 2>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 2>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 1>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png.small.webp","id":"<new 4>","key":"users/me/integration/<day>/<new 1>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 2>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 2>.png.small.webp","id":"<new 5>","key":"users/me/integration/<day>/<new 2>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 2>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 6>","id":"<new 7>","keys":["users/me/integration/<day>/<new 1>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 8>","id":"<new 9>","keys":["users/me/integration/<day>/<new 2>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"<new 10>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>","user_id":"me","visibility":"everyone"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 1>","id":"<new 11>","is_primary":true,"order_index":0,"provider_activity_id":"19","src_url":"https://pictures.example.test/large","updated_at":"<now>","user_id":"me"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 2>","id":"<new 12>","is_primary":false,"order_index":1,"provider_activity_id":"19","src_url":"https://pictures.example.test/two","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 13>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 14>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"4","created_at":"<now>","id":"<new 15>","provider_activity_id":"19","raw_json":{"firstname":"Known","id":4},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:0:44136fa355b3678a","created_at":"<now>","id":"<new 16>","provider_activity_id":"19","raw_json":{},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:2:723c37b83e0a63ec","created_at":"<now>","id":"<new 17>","provider_activity_id":"19","raw_json":{"resource_state":2},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:Ann:B.:aa12a66cc50c01be","created_at":"<now>","id":"<new 18>","provider_activity_id":"19","raw_json":{"firstname":"Ann","lastname":" B. "},"updated_at":"<now>","user_id":"me"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 19>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# parts are missing, and come with the next sync
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/gone"}
+  {"picture":"https://pictures.example.test/gif"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 1>.png","type":"image/png"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":1}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","title":"Long run","updated_at":"<now>","visibility":"public"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-moving.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png","id":"<new 1>","is_public":false,"key":"users/me/integration/<day>/<new 1>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 1>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png.small.webp","id":"<new 3>","key":"users/me/integration/<day>/<new 1>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 4>","id":"<new 5>","keys":["users/me/integration/<day>/<new 1>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"<new 6>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>","user_id":"me","visibility":"everyone"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 1>","id":"<new 7>","is_primary":false,"order_index":3,"provider_activity_id":"19","src_url":"https://pictures.example.test/gif","updated_at":"<now>","user_id":"me"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/large"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 8>.png","type":"image/png"}
+  {"picture":"https://pictures.example.test/two"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 9>.png","type":"image/png"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 10>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"id":"#b1","updated_at":"<now>"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-1.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 8>.png","id":"<new 8>","is_public":false,"key":"users/me/integration/<day>/<new 8>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 8>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-two-2.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 9>.png","id":"<new 9>","is_public":false,"key":"users/me/integration/<day>/<new 9>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 9>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 8>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 8>.png.small.webp","id":"<new 11>","key":"users/me/integration/<day>/<new 8>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 8>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 9>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 9>.png.small.webp","id":"<new 12>","key":"users/me/integration/<day>/<new 9>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 9>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 13>","id":"<new 14>","keys":["users/me/integration/<day>/<new 8>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 15>","id":"<new 16>","keys":["users/me/integration/<day>/<new 9>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  ~ strava_activities {"detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"id":"<new 6>","updated_at":"<now>"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 8>","id":"<new 17>","is_primary":true,"order_index":0,"provider_activity_id":"19","src_url":"https://pictures.example.test/large","updated_at":"<now>","user_id":"me"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 9>","id":"<new 18>","is_primary":false,"order_index":1,"provider_activity_id":"19","src_url":"https://pictures.example.test/two","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 19>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 20>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"4","created_at":"<now>","id":"<new 21>","provider_activity_id":"19","raw_json":{"firstname":"Known","id":4},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:0:44136fa355b3678a","created_at":"<now>","id":"<new 22>","provider_activity_id":"19","raw_json":{},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:2:723c37b83e0a63ec","created_at":"<now>","id":"<new 23>","provider_activity_id":"19","raw_json":{"resource_state":2},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:Ann:B.:aa12a66cc50c01be","created_at":"<now>","id":"<new 24>","provider_activity_id":"19","raw_json":{"firstname":"Ann","lastname":" B. "},"updated_at":"<now>","user_id":"me"}
+
+# no details at all, until nobody asks any more
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":1}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":2}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":3}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":4}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 4>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":5}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 5>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":6}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 6>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<start -8 d>","tries":8}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 7>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# three in a row without an answer end the details of this sync
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"1":{"triedAt":"<now>","tries":1},"2":{"triedAt":"<now>","tries":1},"3":{"triedAt":"<now>","tries":1},"4":{"triedAt":"<now>","tries":1},"5":{"triedAt":"<now>","tries":1}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":5,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":5,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":5,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"3":{"triedAt":"<now>","tries":2}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":1,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b2","max_hr":171,"provider_data":{"sportType":"Run","stravaId":2,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b4","max_hr":171,"provider_data":{"sportType":"Run","stravaId":4,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b5","max_hr":171,"provider_data":{"sportType":"Run","stravaId":5,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":1,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"1","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":1,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"#b2","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":2,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 4>","moving_time_sec":3000,"provider_activity_id":"2","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":2,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"#b4","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":4,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 5>","moving_time_sec":3000,"provider_activity_id":"4","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":4,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"#b5","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":5,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 6>","moving_time_sec":3000,"provider_activity_id":"5","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":5,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+
+# too many requests in the middle of a workout
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","last_error":"Strava sync failed","last_status":"rate_limited","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","title":"Long run","updated_at":"<now>","visibility":"public"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>","user_id":"me","visibility":"everyone"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/large"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 4>.png","type":"image/png"}
+  {"picture":"https://pictures.example.test/two"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 5>.png","type":"image/png"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 6>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"id":"#b1","updated_at":"<now>"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-1.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 4>.png","id":"<new 4>","is_public":false,"key":"users/me/integration/<day>/<new 4>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 4>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-two-2.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 5>.png","id":"<new 5>","is_public":false,"key":"users/me/integration/<day>/<new 5>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 5>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 4>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 4>.png.small.webp","id":"<new 7>","key":"users/me/integration/<day>/<new 4>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 4>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 5>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 5>.png.small.webp","id":"<new 8>","key":"users/me/integration/<day>/<new 5>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 5>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 9>","id":"<new 10>","keys":["users/me/integration/<day>/<new 4>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 11>","id":"<new 12>","keys":["users/me/integration/<day>/<new 5>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  ~ strava_activities {"id":"<new 3>","updated_at":"<now>"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 4>","id":"<new 13>","is_primary":true,"order_index":0,"provider_activity_id":"19","src_url":"https://pictures.example.test/large","updated_at":"<now>","user_id":"me"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 5>","id":"<new 14>","is_primary":false,"order_index":1,"provider_activity_id":"19","src_url":"https://pictures.example.test/two","updated_at":"<now>","user_id":"me"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 15>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"id":"#b1","updated_at":"<now>"}
+  ~ strava_activities {"id":"<new 3>","updated_at":"<now>"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 16>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 17>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+
+# a workout that is deleted while it is read
+StravaPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"running","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"deleted_at":"<now>","distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","status":"deleted","title":"Long run","updated_at":"<now>","visibility":"public"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"<new 2>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>","user_id":"me","visibility":"everyone"}
+
+# one workout anew
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/two"}
+  {"bytes":[1,2,3],"stored":"users/me/integration/<day>/<new 1>.png","type":"image/png"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<start -2 h>"},"id":"#92","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","title":"Long run","updated_at":"<now>","visibility":"public"}
+  ~ storage_files {"deleted_at":"<now>","deleted_reason":"strava_photo_replaced","id":"#72","updated_at":"<now>"}
+  + storage_files {"bucket":"test","content_type":"image/png","created_at":"<now>","extension":"png","filename":"strava-19-two-2.jpg","folder":"users/me/integration/<day>/","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png","id":"<new 1>","is_public":false,"key":"users/me/integration/<day>/<new 1>.png","provider":"s3","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png","size_bytes":3,"source":"integration","status":"verified","updated_at":"<now>","user_id":"me"}
+  + storage_file_variants {"bucket":"test","content_type":"image/webp","created_at":"<now>","file_id":"<new 1>","http_url":"https://pictures.example.test/users/me/integration/<day>/<new 1>.png.small.webp","id":"<new 2>","key":"users/me/integration/<day>/<new 1>.png.small.webp","region":"here","s3_uri":"s3://test/users/me/integration/<day>/<new 1>.png.small.webp","size_bytes":11,"updated_at":"<now>","variant":"small"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"#72","id":"<new 3>","keys":["gone-key"],"not_before":"<now +15 min>","reason":"strava_photo_replaced","updated_at":"<now>"}
+  + storage_erasures {"attempts":0,"bucket":"test","created_at":"<now>","file_id":"<new 4>","id":"<new 5>","keys":["users/me/integration/<day>/<new 1>.png.medium.webp"],"not_before":"<now +15 min>","reason":"upload_abandoned","updated_at":"<now>"}
+  ~ strava_activities {"detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"#61","moving_time_sec":3000,"start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>"}
+  - strava_activity_photos {"id":"#82"}
+  + strava_activity_photos {"created_at":"<now>","file_id":"<new 1>","id":"<new 6>","is_primary":false,"order_index":1,"provider_activity_id":"19","src_url":"https://pictures.example.test/two","updated_at":"<now>","user_id":"me"}
+  - strava_activity_comments {"id":"#91"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 7>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 8>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+  - strava_activity_kudos {"id":"#92"}
+  + strava_activity_kudos {"athlete_id":"4","created_at":"<now>","id":"<new 9>","provider_activity_id":"19","raw_json":{"firstname":"Known","id":4},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:0:44136fa355b3678a","created_at":"<now>","id":"<new 10>","provider_activity_id":"19","raw_json":{},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:2:723c37b83e0a63ec","created_at":"<now>","id":"<new 11>","provider_activity_id":"19","raw_json":{"resource_state":2},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:Ann:B.:aa12a66cc50c01be","created_at":"<now>","id":"<new 12>","provider_activity_id":"19","raw_json":{"firstname":"Ann","lastname":" B. "},"updated_at":"<now>","user_id":"me"}
+  ~ kamille_api_fitness_effects {"id":"<new 13>","photos_failed":0,"photos_imported":1,"status":"done"}
+StravaRefresh returns false
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  ~ activities {"calories_kcal":null,"id":"#b1","provider_data":{"sportType":"Run","stravaId":19,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"route_polyline":null,"updated_at":"<now>","visibility":"followers"}
+  ~ strava_activities {"detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":19,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"trainer":true,"type":"Run"},"has_photos":false,"id":"#61","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":19,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","visibility":"followers_only"}
+  - strava_activity_comments {"id":"<new 7>"}
+  - strava_activity_comments {"id":"<new 8>"}
+  - strava_activity_kudos {"id":"<new 9>"}
+  - strava_activity_kudos {"id":"<new 10>"}
+  - strava_activity_kudos {"id":"<new 11>"}
+  - strava_activity_kudos {"id":"<new 12>"}
+  ~ kamille_api_fitness_effects {"id":"<new 14>","photos_failed":0,"photos_imported":0,"status":"done"}
+
+# one workout anew, of which parts are missing
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ activities {"avg_hr":140,"calories_kcal":501,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":false,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"route_polyline":"line","title":"Long run","updated_at":"<now>","visibility":"public"}
+  ~ strava_activities {"detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2]}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":true,"id":"#61","moving_time_sec":3000,"start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"updated_at":"<now>"}
+  ~ kamille_api_fitness_effects {"id":"<new 1>","photos_failed":2,"photos_imported":0,"status":"done"}
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"picture":"https://pictures.example.test/gone"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ activities {"id":"#b1","updated_at":"<now>"}
+  ~ strava_activities {"id":"#61","updated_at":"<now>"}
+  - strava_activity_comments {"id":"#91"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 2>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 3>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+  - strava_activity_kudos {"id":"#92"}
+  + strava_activity_kudos {"athlete_id":"4","created_at":"<now>","id":"<new 4>","provider_activity_id":"19","raw_json":{"firstname":"Known","id":4},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:0:44136fa355b3678a","created_at":"<now>","id":"<new 5>","provider_activity_id":"19","raw_json":{},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:2:723c37b83e0a63ec","created_at":"<now>","id":"<new 6>","provider_activity_id":"19","raw_json":{"resource_state":2},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:Ann:B.:aa12a66cc50c01be","created_at":"<now>","id":"<new 7>","provider_activity_id":"19","raw_json":{"firstname":"Ann","lastname":" B. "},"updated_at":"<now>","user_id":"me"}
+  ~ kamille_api_fitness_effects {"id":"<new 8>","photos_failed":1,"photos_imported":0,"status":"done"}
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"query":{"key_by_type":"true","keys":"altitude,distance"},"request":"GET www.strava.com/api/v3/activities/19/streams","token":"Bearer first"}
+  {"query":{"size":"2048"},"request":"GET www.strava.com/api/v3/activities/19/photos","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/comments","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19/kudos","token":"Bearer first"}
+  ~ activities {"id":"#b1","updated_at":"<now>"}
+  ~ strava_activities {"detail_json":{"average_heartrate":140.4,"calories":500.5,"comment_count":2,"distance":5000,"elapsed_time":3600,"id":19,"kudos_count":4,"map":{"polyline":"long","summary_polyline":"line"},"max_heartrate":170.5,"moving_time":3000,"name":"Long run","photo_count":0,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"streams":{"altitude":{"data":[1,2,3],"type":"altitude"}},"total_photo_count":2,"trainer":false,"type":"Run","visibility":"everyone"},"id":"#61","updated_at":"<now>"}
+  - strava_activity_comments {"id":"<new 2>"}
+  - strava_activity_comments {"id":"<new 3>"}
+  + strava_activity_comments {"author_id":"4","comment_id":"5","created_at":"2026-01-02T10:00:00","id":"<new 9>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"activity_id":19,"athlete":{"id":4},"created_at":"2026-01-02T10:00:00Z","id":5,"text":"New"},"text":"New","updated_at":"<now>","user_id":"me"}
+  + strava_activity_comments {"comment_id":"6","id":"<new 10>","inserted_at":"<now>","provider_activity_id":"19","raw_json":{"id":6,"text":"Without a person"},"text":"Without a person","updated_at":"<now>","user_id":"me"}
+  - strava_activity_kudos {"id":"<new 4>"}
+  - strava_activity_kudos {"id":"<new 5>"}
+  - strava_activity_kudos {"id":"<new 6>"}
+  - strava_activity_kudos {"id":"<new 7>"}
+  + strava_activity_kudos {"athlete_id":"4","created_at":"<now>","id":"<new 11>","provider_activity_id":"19","raw_json":{"firstname":"Known","id":4},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:0:44136fa355b3678a","created_at":"<now>","id":"<new 12>","provider_activity_id":"19","raw_json":{},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:2:723c37b83e0a63ec","created_at":"<now>","id":"<new 13>","provider_activity_id":"19","raw_json":{"resource_state":2},"updated_at":"<now>","user_id":"me"}
+  + strava_activity_kudos {"athlete_id":"synthetic:Ann:B.:aa12a66cc50c01be","created_at":"<now>","id":"<new 14>","provider_activity_id":"19","raw_json":{"firstname":"Ann","lastname":" B. "},"updated_at":"<now>","user_id":"me"}
+  ~ kamille_api_fitness_effects {"id":"<new 15>","photos_failed":2,"photos_imported":0,"status":"done"}
+
+# one workout anew, without an answer
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_sync_state {"cursor":{"details":{"19":{"triedAt":"<now>","tries":0}}},"id":"#92","updated_at":"<now>"}
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"failed"}
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  ~ kamille_api_fitness_effects {"id":"<new 2>","status":"failed"}
+StravaRefresh returns true
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer second"}
+  ~ integration_credentials {"access_token":"second","expires_at":"<now +6 h>","id":"#c2","raw":{"expires_in":21600,"scope":null},"refresh_token":"second-refresh","token_type":"Bearer","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{}},"id":"#92","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":19,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"title":"Long run","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":19,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":19,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  ~ kamille_api_fitness_effects {"id":"<new 4>","photos_failed":0,"photos_imported":0,"status":"done"}
+
+# one workout anew that is not there, or not any more
+StravaRefresh returns true
+  - kamille_api_fitness_effects {"id":"#31"}
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"failed"}
+StravaRefresh returns false
+StravaRefresh returns true
+  ~ kamille_api_fitness_effects {"id":"<new 2>","status":"failed"}
+StravaRefresh returns true
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"first","account_id":"#a2","created_at":"<start -20 d>","expires_at":"<start +1 d>","id":"#c5","kind":"oauth","refresh_token":"first-refresh","updated_at":"<start -1 d>"}
+  ~ kamille_api_fitness_effects {"id":"<new 3>","status":"failed"}
+
+# who may see a workout
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b1","max_hr":171,"provider_data":{"sportType":"Run","stravaId":1,"trainer":true,"type":"Run","visibility":"only_me"},"provider_visibility_source":{"strava":"only_me"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>","visibility":"private"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b2","max_hr":171,"provider_data":{"sportType":"Run","stravaId":2,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b3","max_hr":171,"provider_data":{"private":true,"sportType":"Run","stravaId":3,"trainer":true,"type":"Run","visibility":"only_me"},"provider_visibility_source":{"strava":"only_me"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>","visibility":"private"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b4","max_hr":171,"provider_data":{"sportType":"Run","stravaId":4,"trainer":true,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  ~ activities {"avg_hr":140,"distance_m":5000,"duration_sec":3600,"end_time":"<start -23 h>","id":"#b5","max_hr":171,"provider_data":{"sportType":"Run","stravaId":5,"trainer":true,"type":"Run","visibility":"everyone"},"provider_visibility_source":{"strava":"everyone"},"start_time":"<start -1 d>","title":"Long run","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":1,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"only_me"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 2>","moving_time_sec":3000,"provider_activity_id":"1","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":1,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"only_me"},"updated_at":"<now>","user_id":"me","visibility":"only_me"}
+  + strava_activities {"activity_id":"#b2","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":2,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"followers_only"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"2","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":2,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"followers_only"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"#b3","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":3,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","private":true,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 4>","moving_time_sec":3000,"provider_activity_id":"3","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":3,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","private":true,"sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"only_me"}
+  + strava_activities {"activity_id":"#b4","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":4,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":""},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 5>","moving_time_sec":3000,"provider_activity_id":"4","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":4,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":""},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"#b5","created_at":"<now>","detail_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":5,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"everyone"},"distance_m":5000,"elapsed_time_sec":3600,"has_photos":false,"id":"<new 6>","moving_time_sec":3000,"provider_activity_id":"5","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"average_heartrate":140.4,"calories":0,"distance":5000,"elapsed_time":3600,"id":5,"max_heartrate":170.5,"moving_time":3000,"name":"Long run","sport_type":"Run","start_date":"<start -1 d>","start_latlng":[1.5,2.5],"trainer":true,"type":"Run","visibility":"everyone"},"updated_at":"<now>","user_id":"me","visibility":"everyone"}

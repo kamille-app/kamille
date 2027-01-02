@@ -265,6 +265,28 @@ strava_jobs() {
  [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
 }
 jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_renewed_tokens --features queue-rehearsal --lib
+# What they ask and leave. Hevy adds a job to the queue that REDIS_URL names. The second run is
+# one without the settings of Strava.
+fitness_jobs() (
+ [[ $1 == strava || $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || export STRAVA_CLIENT_ID=id STRAVA_CLIENT_SECRET=secret
+ redis_port=${JOBS_PORTS% *} password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ folder=$dir/$1_$DATABASE_PREPARED_STATEMENTS
+ mkdir "$folder"
+ printf 'requirepass %s\n' "$password" > "$folder/redis.conf"
+ redis-server "$folder/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$folder" --save '' --appendonly no > "$folder/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$folder/log" redis_answers
+ EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:${JOBS_PORTS#* } \
+  REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" \
+  scripts/fixture-test.sh kamille-api "$1_asks_and_leaves_the_same" --features queue-rehearsal --lib
+ finished
+)
+jobs_of hevy fitness_jobs hevy
+jobs_of strava_sync fitness_jobs strava
 
 # nutrition
 # The pictures need a store, and the check-in a Redis. No mail is sent.
