@@ -271,7 +271,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
         name: "other kinds of sport",
         setup: workout!("DELETE FROM activity_sets; UPDATE activities SET sport='run',distance_m=5000;
             INSERT INTO exercises(id,user_id,source,external_id,name,tracking_type,created_at,updated_at) VALUES
-             ('#d3','me','hevy','a-run','Running','duration','@-9d','@-9d'),('#d4','me','hevy','b-run','Running','distance_duration','@-9d','@-9d'),
+             ('#d3','me','hevy','z-run','Running','duration','@-9d','@-9d'),('#d4','me','hevy','b-run','Running','distance_duration','@-9d','@-9d'),
              ('#d5','me','hevy','ride','cycling','distance_duration','@-9d','@-9d'),('#d6','me','hevy','walk','Walking','duration','@-9d','@-9d');"),
         jobs: &[
             (FIRST, ""),
