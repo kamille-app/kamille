@@ -251,3 +251,11 @@ Dispatch returns null
   kamille_api_effects without {"action":"todoist-open","user_id":"me"}
 Dispatch returns null
   kamille_api_effects without {"action":"todoist-push","user_id":"other"}
+
+# another sync is running, and the queue takes no job
+Queue takes no job returns null
+TodoistQueued {"userId":"me"} returns {"failed":"with the error of the queue"}
+TodoistQueued {"userId":"me","trigger":"open"} returns {"deferred":false}
+Queue works returns null
+TodoistQueued {"userId":"me"} returns {"deferred":true}
+  queued {"attempts":1,"backoff":null,"data":{"attempt":1,"trigger":"push","userId":"me"},"delay":"2000 ms","keep":[48,200],"name":"todoist-push","once":{"id":"todoist-push-wait:me","keepLastIfActive":true,"replace":true}}

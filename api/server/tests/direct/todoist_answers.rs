@@ -287,8 +287,8 @@ fn stats(person: &str) -> Value {
             "max_weekly_streak":{"count":4,"start":"2026-01-05","end":"2026-02-01"}}})
 }
 
-/// The stand-in, and a server that asks it.
-async fn start() -> (Setup, Arc<Todoist>) {
+/// The stand-in, and a server that asks it. A paused one changes nothing.
+async fn start(paused: bool) -> (Setup, Arc<Todoist>) {
     let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
     let client = client();
     let todoist = Arc::new(Todoist {
@@ -306,7 +306,7 @@ async fn start() -> (Setup, Arc<Todoist>) {
         .fallback(answer)
         .with_state(todoist.clone());
     tokio::spawn(async { axum::serve(listener, router).await.unwrap() });
-    let server = start_behind(&client, &auth, false, Some(&proxy)).await;
+    let server = start_behind(&client, &auth, paused, Some(&proxy)).await;
     let setup = Setup {
         client,
         auth: todoist.auth.clone(),
@@ -902,7 +902,7 @@ async fn newest(person: &Person<'_>, day: &Day) -> DateTime<Utc> {
 #[tokio::test]
 #[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
 async fn answers_stay_the_same() {
-    let (mut setup, mut todoist) = start().await;
+    let (mut setup, mut todoist) = start(false).await;
     let (client, auth) = (setup.client.clone(), setup.auth.clone());
     let linked = Person::sign_in(&client, &auth, "todoist-linked", 1).await;
     let other = Person::sign_in(&client, &auth, "todoist-other", 2).await;
@@ -920,7 +920,7 @@ async fn answers_stay_the_same() {
     left(&mut answers, &auth, &linked).await;
 
     drop(setup);
-    (setup, todoist) = start().await;
+    (setup, todoist) = start(false).await;
     on(&todoist);
     ask(&mut answers, &todoist, &[&linked], changes()).await;
     // This server has no credentials of its own for Todoist, so it does not offer a sync.
@@ -941,7 +941,7 @@ async fn answers_stay_the_same() {
 
     for (number, asks) in weeks().into_iter().enumerate() {
         drop(setup);
-        (setup, todoist) = start().await;
+        (setup, todoist) = start(false).await;
         on(&todoist);
         // The first time the earlier weeks cannot be read.
         todoist.earlier.lock().unwrap().1 = if number == 0 { 500 } else { 200 };
@@ -952,6 +952,10 @@ async fn answers_stay_the_same() {
     let known = (1..6).map(|n| (format!("new-{n}"), String::new()));
     todoist.notes.lock().unwrap().extend(known);
     ask(&mut answers, &todoist, &[&linked], unread()).await;
+    drop(setup);
+    (setup, _) = start(true).await;
+    note(&mut answers, "The server", json!("changes nothing"));
+    hooks(&mut answers, &auth).await;
     drop(setup);
     answers.compare("todoist", include_str!("todoist_answers.json"));
 }
