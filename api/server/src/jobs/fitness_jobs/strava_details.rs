@@ -41,10 +41,10 @@ pub(super) const SITUATIONS: &[Situation] = &[
     Situation {
         name: "parts are missing, and come with the next sync",
         setup: LISTED,
-        jobs: &[(StravaPoll, ""), (StravaPoll, "")],
+        jobs: &[(StravaPoll, ""), (StravaPoll, ""), (StravaPoll, "")],
         answer: |ask| {
             Some(match (ask.what, ask.job) {
-                ("GET activities/19/streams", 0) => Status(500),
+                ("GET activities/19/streams", 0 | 1) => Status(500),
                 ("GET activities/19/photos", 0) => Data(json!([
                     {"unique_id":"gone","urls":{"2048":"https://pictures.example.test/gone"}},
                     {"unique_id":"a/b","urls":{"2048":"https://pictures.example.test/b"}},

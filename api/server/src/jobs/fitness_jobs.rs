@@ -533,9 +533,8 @@ impl Stage {
                     std::mem::take(&mut running.unexpected),
                 )
             };
-            assert_eq!(unexpected, Vec::<String>::new(), "{}", situation.name);
             let outside = std::mem::take(&mut *self.outside.lock().unwrap());
-            assert_eq!(outside, Vec::<String>::new(), "{}", situation.name);
+            let unexpected = [unexpected, outside].concat();
             names.done(&asked);
             names.replace(&mut result);
             let job = match job {
@@ -557,6 +556,12 @@ impl Stage {
                 });
                 same = 1;
             }
+            // Never in a stored file. This way the rest of the situations still runs.
+            lines.extend(
+                unexpected
+                    .iter()
+                    .map(|ask| format!("  NO ANSWER FOR {ask}")),
+            );
             let mut waiting = vec![];
             for job in self.queue.get_jobs(&[], 0, -1, true).await.unwrap() {
                 let options = job.opts();
