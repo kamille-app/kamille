@@ -79,7 +79,7 @@ until when, and so does one for `user_preferences`. The check fails when it is n
 and when one crate waits for two different things. So a new query in a file that has an exception
 usually shows, and the next part of a feature moves only after the last one is
 [sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
-left. The other rules have no exceptions. Music needs none any more.
+left. The other rules have no exceptions. Music and health need none any more.
 
 **What the check does not see**, so that whoever reviews a move reads it by hand:
 
@@ -203,7 +203,8 @@ pages that give an assistant access still answer 500 in most places. They follow
 they move to [their own crate](#where-it-is-going). [A
 test](../api/server/src/public/busy_reads.rs) asks every GET behind the sign-in and lists the ones
 that do not say it yet. A crate has one function for it in `inbound`, and a test that asks every
-route without a database, as in [music](../api/crates/music/tests/busy.rs).
+route without a database, as in [music](../api/crates/music/tests/busy.rs). Take the routes from
+`routes.json`, so that a new one cannot be forgotten.
 
 ### SQL in the repository
 
@@ -412,12 +413,14 @@ SQL functions. The others get the data in the first of these ways that fits:
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none
-   yet, add it to `platform` in a pull request before the move. A query that reads the table together
-   with other data, by a join or a subselect, may move as it is, with an exception in
-   `layers.toml` that has `uses` and `until`. The second step splits the query and removes the
-   exception. No such exception stays after that. Splitting means one more query, and that is
-   fine. If the answer has to fit to other rows of the same moment, let the function take the
-   transaction.
+   yet, add it to `platform` in a pull request before the move. A small one that only your feature
+   needs, such as `temperature_unit_of`, may come in the pull request that removes the exception,
+   with a test of its rule. A query that reads the table together with other data, by a join or a
+   subselect, may move as it is, with an exception in `layers.toml` that has `uses` and `until`.
+   The second step splits the query and removes the exception. No such exception stays after that.
+   Splitting means one more query, and that is fine. Say in the pull request what can
+   disagree if something changes between the two reads, and why that does no harm. If the answer
+   has to fit to other rows of the same moment, let the function take the transaction.
 
    | Feature | What it needs | Where it needs it |
    | --- | --- | --- |
@@ -545,8 +548,9 @@ too.
 ### How the move goes
 
 - **It stays one program to deploy.** `api/server` puts the features together.
-- **Traits only in front of outside services**, so that a test can replace them.
-  Code that uses the database calls it directly.
+- **Traits only in front of outside services**, so that a test can replace them. Code that uses the
+  database calls it directly. A service that is asked one thing without a sign-in, such as the
+  weather, needs no trait: a stand-in on this machine answers for it.
 - **SQL functions stay, called with SQLx.**
 - **A move does not need SeaORM.** SQL written by hand can move as it is. Only the call
   changes, to `record`, `scalar` or `command`. Move a read to SeaORM when it gets simpler, as
@@ -554,9 +558,11 @@ too.
   compiler checks its columns, and SQLx runs it.
 - **Shared code moves first**, to `platform` or `shared`. Otherwise the first feature
   crates would depend on each other.
-- **A move changes no behavior.** Routes, answers and settings stay the same. There is one
-  exception: a query of a job that ignored `DATABASE_PREPARED_STATEMENTS` follows it after the
-  move. List these queries in the pull request.
+- **A move changes no behavior.** Routes, answers and settings stay the same. There are two
+  exceptions, and the pull request lists each case of them. A query of a job that ignored
+  `DATABASE_PREPARED_STATEMENTS` follows it after the move. Input that was checked inside a
+  transaction is checked before it, so a wrong request is refused as wrong also while the
+  database is busy.
 
 These pull requests are the first steps:
 
@@ -785,6 +791,9 @@ files has no test. Run it on the old code twice and commit the result.
 - If two runs still differ after that, the code promises no order there. Sort that list in
   the test.
 - Jobs need a test of their own, see [Jobs that call a service](#jobs-that-call-a-service).
+- Look for what the server asks of your feature outside its routes and jobs, such as the forecast
+  in the daily email. Neither the stored answers nor the test of your jobs reach that, so give it a
+  situation of its own before you move it.
 
 **2. Move the files**, and change nothing else in them than what the move needs. In this order:
 
@@ -1018,9 +1027,11 @@ token at once, so one failed save can cost the person the connection. `save` rep
   tokens and only its answer got lost, another process has newer ones, or the database does not
   take them any more. The log has a line for the last one, because the tokens are lost then.
   Two services are exceptions until a migration changes them, and neither has a step that reads
-  again. The SQL function of GitHub checks the run and not the old tokens. It has at most one
-  open run for each account, and nothing else renews its tokens. That of Google Calendar compares
-  the encrypted refresh token and not the `iv`.
+  again. The SQL function of GitHub checks the run and not the old tokens. That does no harm:
+  each account has one open run, nothing else renews its tokens, and a second try writes the same
+  ones again. Only a try that was given up could still come after a second renewal in the same
+  run. So a run whose save needed another try does not renew again, and fails instead. That of
+  Google Calendar compares the encrypted refresh token and not the `iv`.
 - **Need no second connection.** All jobs share two. A run that waits for its save does nothing
   else, and a job that renews the tokens of several accounts takes one after the other. Never
   start several saves at once, and never hold a transaction or a connection while you wait for
@@ -1053,11 +1064,17 @@ Hardcover ends the whole connection when it gets a used refresh token again.
 **Record the end of a run with `record`** from
 [jobs/ends.rs](../api/crates/platform/src/jobs/ends.rs). If a single try fails because the
 database is busy, people see the sync as running, and no other can begin for 15 minutes. `record`
-repeats it like a save of tokens, for 66 seconds at most, and comes after `close`. So a job with
-both needs more than two minutes between its time limit and the end of its lease. The sync of
+repeats it like a save of tokens, for 66 seconds at most. It takes the `Ended` of the `Saves` and
+gives the id of the run to each try, so no job can record its end while a save is open. A job that
+renews no tokens has `Saves::none`. A job with both needs 2:12 between its time limit and the end
+of its lease, and nothing else of that kind may come there. The sync of
 [GitHub](../api/server/src/jobs/github/sync.rs) uses it, and the others still try once. A try
 can find the run over because an earlier one has recorded it. `Perhaps` says so, and then the
 job does what comes after the end.
+
+To change one of the others: look at its time limit first, and make it shorter if 2:12 do not fit.
+Give `record` what `close` returns, take the id of the run only from its try, and answer `None`
+when the SQL function knows no such run. Then decide what the job still does after `Perhaps`.
 
 **The answer comes after the change is saved.** If a claim or the start of a run does not fit
 its type, the job is gone or the run stays open, and nobody does the work. So only what the job

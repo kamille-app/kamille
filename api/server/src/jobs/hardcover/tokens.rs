@@ -154,7 +154,7 @@ impl Service for Hardcover {
         String::new()
     }
     /// An answer for each query: one book, and a library without any.
-    fn data(path: &str) -> Option<Value> {
+    fn data(path: &str, _: &str) -> Option<Value> {
         let found = json!([{"document":{"id":"987","title":"A title","author_names":["Writer"]}}]);
         (path == "graphql")
             .then(|| json!({"data":{"search":{"results":{"hits":found}},"user_books":[]}}))

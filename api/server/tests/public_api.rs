@@ -41,6 +41,8 @@ mod direct_connectors;
 mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
+#[path = "direct/food_limits.rs"]
+mod direct_food_limits;
 #[path = "direct/limits.rs"]
 mod direct_limits;
 #[path = "direct/media.rs"]
@@ -878,6 +880,12 @@ async fn without_gateway() {
     check(web("/api/tasks?view=inbox"), 200).await;
     check(change().json(&json!({"fitnessRestSeconds":120})), 503).await;
     check(keyed().json(&body), 503).await;
+    let tool = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"whoami"}});
+    let refused = check(post("/mcp").bearer_auth("example").json(&tool), 503).await;
+    assert_eq!(
+        refused.json::<Value>().await.unwrap(),
+        json!({"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"Temporarily unavailable."}})
+    );
     direct_reads::imports_while_read_only(&client, &pool).await;
     assert_eq!(
         check(web(fitness), 200)
