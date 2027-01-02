@@ -99,7 +99,8 @@ pub async fn save_default_visibility(
     visibility: &str,
     existing: bool,
 ) -> sqlx::Result<Value> {
-    // No key: the website sends none, and the app does not use this.
+    // No key: the website sends none, and the app does not use this. So nothing marks a
+    // request as a repeat, and each call is an operation of its own.
     scalar("SELECT public.kamille_api_write_sharing($1,$2,$3,$4,$5,NULL,NULL)")
         .bind(user)
         .bind(Uuid::new_v4())
