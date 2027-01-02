@@ -416,6 +416,8 @@ SQL functions. The others get the data in the first of these ways that fits:
      `cover_store.rs`, it has no query or request, so that `inbound` may name its types.
    - [media_jobs.rs](../api/crates/platform/src/media_jobs.rs): jobs about books and films that a
      request leaves for the worker
+   - [effects.rs](../api/crates/platform/src/effects.rs): small work that a request leaves for the
+     worker, such as the number on the app icon or a look at Todoist
 
    **No feature crate names `user_preferences`** once it is sorted. Each gets what it needs from a
    function in `preferences.rs`, or in `zones.rs` for the time zone and the day. If there is none
@@ -432,7 +434,7 @@ SQL functions. The others get the data in the first of these ways that fits:
    | --- | --- | --- |
    | Health | The unit for temperatures, for which `temperature_unit_of` is there. It follows the unit for distances if nobody chose one. | [outbound/weather.rs](../api/crates/health/src/outbound/weather.rs) |
    | Nutrition | Pounds or kilograms, for which `uses_pounds` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [nutrition_profile.rs](../api/server/src/nutrition_profile.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
-   | Nutrition | The goal for drinking, with its limits and its default | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
+   | Nutrition | The goal for drinking, with its limits and its default, for which `fluid_goal_of` is there | [water.rs](../api/server/src/water.rs), [nutrition_day.rs](../api/server/src/nutrition_day.rs), [diary.rs](../api/server/src/public/app_nutrition/diary.rs) |
    | Nutrition | The time zone | [expenditure.rs](../api/server/src/expenditure.rs), [plan_reads.rs](../api/server/src/plan_reads.rs) |
    | Fitness | The rest timer and the units | [mobile.rs](../api/server/src/mobile.rs), [settings.rs](../api/server/src/settings.rs) |
    | Identity | The choice of notifications | [account.rs](../api/server/src/public/account.rs), [preferences.rs](../api/server/src/public/preferences.rs) |
@@ -531,12 +533,12 @@ files of the server and who takes something from them.
 | --- | --- | --- | --- |
 | Connections | 1,936 | 1,068 | 1: social |
 | Books | 4,217 | 2,227 | 8: watching, imports, social |
-| Watching | 5,029 | 2,087 | 9: books, imports, social, nutrition |
+| Watching | 5,005 | 2,087 | 8: books, imports, social |
 | Imports | 3,473 | 1,049 | 6: books, watching, social |
 | Social | 4,094 | 540 | 12: connections, books, watching, imports, health, fitness, productivity, identity |
 | Health | 2,370 | 2,465 | 1: social, fitness |
 | Fitness | 10,798 | 2,291 | 5: social, health, nutrition, identity |
-| Nutrition | 14,706 | 5,124 | 5: watching, fitness, productivity, identity |
+| Nutrition | 14,106 | 5,432 | 4: fitness, productivity, identity |
 | Productivity | 13,262 | 2,318 | 2: social, nutrition, identity |
 | Identity | 6,731 | 2,844 | 3: social, fitness, nutrition, productivity |
 

@@ -245,6 +245,7 @@ require_test "$connections_test" books::hardcover_finds_and_adds_books
 require_test "$connections_test" callbacks::a_connection_is_made_once
 require_test "$connections_test" uploads::a_picture_from_the_phone_is_shown
 require_test "$connections_test" films::a_search_shows_what_tmdb_finds
+require_test "$connections_test" films::tmdb_is_asked_for_what_is_not_here
 require_test "$connections_test" exercises::the_list_does_not_wait_for_links
 require_test "$library_test" identity::erasure::tests::erasure_survives_disconnect
 require_test "$library_test" identity::email::integration::inbox_proofs_and_recovery

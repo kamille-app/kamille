@@ -24,7 +24,7 @@ use kamille_platform::{
         bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
         trimmed, unavailable, unread, version_conflict, visibility,
     },
-    settings,
+    preferences, settings,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -528,15 +528,13 @@ impl UserShelf {
             return Err(invalid());
         }
         checked(
-            sqlx::query_scalar(
-                "SELECT public.kamille_api_write_sharing($1,$2,'watching',$3,$4,NULL,NULL)",
+            preferences::save_default_visibility(
+                self.pool(),
+                &self.user,
+                preferences::Shared::Watching,
+                d["defaultVisibility"].as_str().ok_or_else(invalid)?,
+                d["applyToShelf"] == true,
             )
-            .bind(&self.user)
-            .bind(Uuid::new_v4())
-            .bind(d["defaultVisibility"].as_str())
-            .bind(d["applyToShelf"] == true)
-            .persistent(*PREPARE)
-            .fetch_one(self.pool())
             .await
             .map_err(db)?,
         )?;

@@ -15,7 +15,7 @@ use crate::{
     pagination::{invalid, param},
 };
 
-use kamille_platform::{contract::Repeat, zones};
+use kamille_platform::{contract::Repeat, preferences, zones};
 
 type Params = Vec<(String, String)>;
 
@@ -95,15 +95,14 @@ struct Viewer {
     configured: bool,
     target_kcal: Option<i32>,
     target_protein: Option<f64>,
+    /// What to drink in a day. It is read on its own.
+    #[sqlx(skip)]
     goal_ml: f64,
 }
 
 async fn viewer(pool: &PgPool, owner: &str, zone: &str) -> Result<Viewer, sqlx::Error> {
     sqlx::query_as(
-        "WITH prefs AS (
-            SELECT preferences #> '{nutrition,fluidGoalMl}' AS goal
-              FROM user_preferences WHERE user_id=$1
-        ), connected AS (
+        "WITH connected AS (
             SELECT provider_slug FROM public.kamille_api_training_connections WHERE user_id=$1
         )
         SELECT (now() AT TIME ZONE $2)::date AS today,
@@ -111,10 +110,8 @@ async fn viewer(pool: &PgPool, owner: &str, zone: &str) -> Result<Viewer, sqlx::
                EXISTS(SELECT FROM connected WHERE provider_slug='hevy') AS hevy,
                EXISTS(SELECT FROM connected WHERE provider_slug='whoop') AS whoop,
                EXISTS(SELECT FROM nutrition_profiles WHERE user_id=$1) AS configured,
-               p.target_calories_kcal AS target_kcal, p.target_protein_g::float8 AS target_protein,
-               CASE WHEN jsonb_typeof(goal)='number' AND goal BETWEEN '500'::jsonb AND '8000'::jsonb
-                    THEN goal::float8 ELSE 2500 END AS goal_ml
-          FROM (SELECT) one LEFT JOIN prefs ON true
+               p.target_calories_kcal AS target_kcal, p.target_protein_g::float8 AS target_protein
+          FROM (SELECT) one
           LEFT JOIN nutrition_programs p ON p.user_id=$1 AND p.is_active
          LIMIT 1",
     )
@@ -420,6 +417,7 @@ pub(crate) async fn load(
     // The answer keeps the spelling of whoever wrote the zone.
     let (wire, zone) = zones::page_zone(pool, owner, zone).await?;
     let mut v = viewer(pool, owner, &zone).await?;
+    v.goal_ml = preferences::fluid_goal_of(pool, owner).await?;
     if !v.configured {
         v.target_kcal = None;
         v.target_protein = None;

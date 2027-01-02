@@ -119,7 +119,8 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     if route.starts_with("GET api.themoviedb.org/") {
         let query = parts.uri.query().unwrap_or_default();
         outside.sent.lock().unwrap().push(format!("{sent}?{query}"));
-        return super::films::tmdb(query);
+        let path = parts.uri.path().split_once("/3/").unwrap().1;
+        return super::films::tmdb(path, query);
     }
     outside.sent.lock().unwrap().push(sent);
     if form.get("grant_type").map(String::as_str) != Some("refresh_token")
@@ -394,7 +395,7 @@ impl Site {
         }
     }
 
-    /// `app` has the token of the phone app, `web` and `new` the cookie of the website.
+    /// `app` has the token of the phone app, `web`, `new` and `stays` the cookie of the website.
     pub fn request(&self, who: &str, route: &str) -> reqwest::RequestBuilder {
         let (method, path) = route.split_once(' ').unwrap();
         let request = self
@@ -406,7 +407,7 @@ impl Site {
             format!("{token}.{}", STANDARD.encode(mac.finalize().into_bytes()))
         };
         match who {
-            "web" | "new" => request.header("origin", origin::DEFAULT).header(
+            "web" | "new" | "stays" => request.header("origin", origin::DEFAULT).header(
                 "cookie",
                 format!("__Secure-better-auth.session_token={}", sign(who)),
             ),

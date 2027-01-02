@@ -1,7 +1,10 @@
 use super::{Repeat, Writer, input::Input};
 use crate::{ApiError, User, database::PREPARE, parse_uuid};
 use axum::{Extension, Json, http::StatusCode};
-use kamille_platform::files;
+use kamille_platform::{
+    effects::{self, Effect},
+    files,
+};
 use serde_json::{Value, json};
 use uuid::Uuid;
 fn invalid() -> ApiError {
@@ -69,11 +72,7 @@ pub(crate) async fn mark(
     .fetch_one(&mut *tx)
     .await
     .map_err(failed)?;
-    sqlx::query("SELECT public.kamille_api_enqueue($1,$2,'badge')")
-        .bind(&user.id)
-        .bind(Uuid::new_v4())
-        .persistent(*PREPARE)
-        .execute(&mut *tx)
+    effects::queue(&mut *tx, &user.id, Effect::Badge)
         .await
         .map_err(failed)?;
     tx.commit().await.map_err(failed)?;
