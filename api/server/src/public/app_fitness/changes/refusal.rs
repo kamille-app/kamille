@@ -42,50 +42,45 @@ pub(super) fn dated(fields: &Value, now: DateTime<Utc>) -> Result<Value, Respons
     Ok(fields)
 }
 
-impl Command<'_> {
-    /// For a draft that has the right form and a start in the past: the database
-    /// then refuses only an exercise that cannot be picked, or a workout in which
-    /// no set has an amount that its exercise tracks. One that was removed can
-    /// stay where `target` has it.
-    pub(super) async fn exercises_refused(&self, fields: &Value, target: Option<Uuid>) -> Response {
-        let ids: Vec<Option<Uuid>> = fields["exercises"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|e| parse_uuid(e["exerciseId"].as_str()?))
-            .collect();
-        let known: Vec<Uuid> = match sqlx::query_scalar(
-            "SELECT e.id FROM exercises e
-             WHERE e.id = ANY($1) AND (e.user_id = $2 OR (e.user_id IS NULL AND e.source = 'catalog'))
-               AND (e.deleted_at IS NULL
-                 OR EXISTS (SELECT FROM activity_sets s WHERE s.activity_id = $3 AND s.exercise_id = e.id)
-                 OR EXISTS (SELECT FROM fitness_routine_items i WHERE i.routine_id = $3 AND i.exercise_id = e.id))",
-        )
-        .bind(&ids)
-        .bind(&self.user.id)
-        .bind(target)
-        .persistent(*PREPARE)
-        .fetch_all(self.reader)
-        .await
-        {
-            Ok(known) => known,
-            Err(e) => return lost(e),
-        };
-        let refused = ids
-            .iter()
-            .position(|id| id.is_none_or(|id| !known.contains(&id)));
-        match refused {
-            Some(n) => invalid(
-                true,
-                &format!("exercises.{n}.exerciseId"),
-                "Choose an available exercise.",
-            ),
-            None if matches!(self.op, Log | Edit) => {
-                invalid(true, "exercises", "Add at least one set with a value.")
-            }
-            None => self.op.refused(fields, &Value::Null),
-        }
-    }
+/// The first exercise of a body that cannot be picked. One that was removed can stay where
+/// `target` has it. For a draft that has the right form and a start in the past, the database
+/// refuses only this, or a workout in which no set has an amount that its exercise tracks.
+pub(super) async fn unavailable_exercise<const BODY: bool>(
+    asked: &Asked<true, BODY>,
+    fields: &Value,
+    target: Option<Uuid>,
+) -> Option<Response> {
+    let ids: Vec<Option<Uuid>> = fields["exercises"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|e| parse_uuid(e["exerciseId"].as_str()?))
+        .collect();
+    let known: Vec<Uuid> = match sqlx::query_scalar(
+        "SELECT e.id FROM exercises e
+         WHERE e.id = ANY($1) AND (e.user_id = $2 OR (e.user_id IS NULL AND e.source = 'catalog'))
+           AND (e.deleted_at IS NULL
+             OR EXISTS (SELECT FROM activity_sets s WHERE s.activity_id = $3 AND s.exercise_id = e.id)
+             OR EXISTS (SELECT FROM fitness_routine_items i WHERE i.routine_id = $3 AND i.exercise_id = e.id))",
+    )
+    .bind(&ids)
+    .bind(&asked.user.id)
+    .bind(target)
+    .persistent(*PREPARE)
+    .fetch_all(&asked.reader)
+    .await
+    {
+        Ok(known) => known,
+        Err(e) => return Some(lost(e)),
+    };
+    let refused = ids
+        .iter()
+        .position(|id| id.is_none_or(|id| !known.contains(&id)))?;
+    Some(invalid(
+        true,
+        &format!("exercises.{refused}.exerciseId"),
+        "Choose an available exercise.",
+    ))
 }
 
 #[cfg(test)]

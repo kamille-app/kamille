@@ -2,18 +2,17 @@
 //! move does not change this file, unless the routes need a layer of their own or ask
 //! another feature for something.
 //! The names keep two such changes apart.
-use super::Access;
-use axum::{Extension, Router};
-use kamille_connections::{Asked, Erased};
+use super::{Access, reads};
+use axum::{Extension, Router, middleware};
 use sqlx::PgPool;
 
 /// What connections asks of fitness and of music.
-pub(super) const CONNECTIONS: Asked = Asked {
+pub(super) const CONNECTIONS: kamille_connections::Asked = kamille_connections::Asked {
     erased_with_strava: |reader, user| {
         Box::pin(async move {
             let erased = crate::stored_reads::erased_with_strava(&reader, &user).await?;
             let (workouts, deleted, photos) = erased;
-            Ok(Erased {
+            Ok(kamille_connections::Erased {
                 workouts,
                 deleted,
                 photos,
@@ -33,7 +32,7 @@ pub(super) fn web() -> Router<PgPool> {
         // connections
         .merge(kamille_connections::web_routes())
         // books
-        .merge(kamille_books::web_routes())
+        .merge(kamille_books::web_routes().route_layer(middleware::from_fn(reads::<false>)))
         // watching
         .merge(kamille_watching::web_routes())
         // imports
@@ -60,7 +59,7 @@ pub(super) fn app(access: &Access) -> Router<PgPool> {
         // connections
         .merge(kamille_connections::app_routes(CONNECTIONS))
         // books
-        .merge(kamille_books::app_routes())
+        .merge(kamille_books::app_routes().route_layer(middleware::from_fn(reads::<true>)))
         // watching
         .merge(kamille_watching::app_routes())
         // imports

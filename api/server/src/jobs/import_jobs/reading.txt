@@ -1,0 +1,469 @@
+# every way to find a book, and every way in which one is imported
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1","g2","g5","g6","g7","g8","g9","none"],"limit":32,"platformId":2}}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040","9780000000059","9780000000122","9780000000124"],"limit":20}}
+  {"ask":"KamilleIsbn10","token":"Bearer first","with":{"isbns":["0000000050","0000000060"],"limit":8}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":17,"unmatched":0},"rows":[{"addedOn":"2024-01-02","author":"Someone","customShelf":null,"finishedOn":"2024-02-29","hardcoverBookId":101,"invalidReason":null,"kind":"new","owned":true,"privateNotes":"Lent out","rating":4.5,"review":" Good. ","reviewHasSpoilers":true,"rowNumber":1,"status":"read","title":"Row 1"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":2,"status":"currently_reading","title":"Row 2"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"already","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":3,"status":"want_to_read","title":"Row 3"},{"addedOn":null,"author":"Someone","customShelf":"Favourites","finishedOn":null,"hardcoverBookId":104,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":4,"status":"want_to_read","title":"Row 4"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":105,"invalidReason":null,"kind":"already","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":5,"status":"read","title":"Row 5"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":"2023-05-06","hardcoverBookId":106,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":6,"status":"read","title":"Row 6"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":107,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":7,"status":"read","title":"Row 7"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":108,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":8,"status":"read","title":"Row 8"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":109,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":9,"status":"read","title":"Row 9"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":110,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":7,"review":null,"reviewHasSpoilers":null,"rowNumber":10,"status":"read","title":"Row 10"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":null,"kind":"unmatched","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":11,"status":"read","title":"Row 11"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":120,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":12,"status":"currently_reading","title":"Row 12"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":121,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":13,"status":null,"title":"Row 13"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":null,"kind":"unmatched","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":14,"status":null,"title":"Row 14"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":null,"kind":"unmatched","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":15,"status":null,"title":"Row 15"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":"No title","kind":"invalid","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":16,"status":null,"title":"Row 16"},{"addedOn":null,"author":"Someone","customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":null,"kind":"unmatched","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":17,"status":"read","title":"Nothing to go by"}],"updated_at":"<now>"}
+The same try twice returns {"skipped":true}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[101,103,104,106,107,108,109,110],"limit":8}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[206,207],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 17>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books {"audio_seconds":36000,"authors":["Ann Writer","Cy Writer"],"cover_source_url":"https://covers.example.test/lamp","created_at":"<now>","default_edition_id":9001,"details_fetched_at":"<now>","first_publication_year":1999,"hardcover_book_id":101,"hardcover_slug":"the-lamp","id":"<new 1>","isbn_10":"0000000019","isbn_13":"9780000000019","page_count":310,"series_name":"Lights","series_position":"2.5","subtitle":"A Story","title":"The Lamp","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 2>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 3>","title":"Book 104","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":110,"id":"<new 4>","title":"Book 110","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":206,"id":"<new 5>","title":"Book 206","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":2,"cursor":17,"done":17,"failed":4,"imported":6,"invalid":1,"total":17,"unmatched":4},"rows":null,"status":"done","summary":{"already":2,"cursor":17,"done":17,"failed":4,"failures":[{"reason":"Hardcover did not return this book","rowNumber":7,"title":"Row 7"},{"reason":"Hardcover did not return this book","rowNumber":8,"title":"Row 8"},{"reason":"Hardcover did not return this book","rowNumber":9,"title":"Row 9"},{"reason":"Could not save this book","rowNumber":10,"title":"Row 10"}],"imported":6,"invalid":1,"total":17,"unmatched":4},"updated_at":"<now>"}
+  + reading_entries {"added_at":"2024-01-02T00:00:00","book_id":"<new 1>","created_at":"<now>","id":"<new 6>","import_source":"goodreads","owned":true,"private_notes":"Lent out","rating":4.5,"review":"Good.","review_has_spoilers":true,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"#b1","created_at":"<now>","id":"<new 7>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"currently_reading","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"#b2","created_at":"<now>","id":"<new 8>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 2>","created_at":"<now>","id":"<new 9>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"currently_reading","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 3>","created_at":"<now>","id":"<new 10>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 5>","created_at":"<now>","id":"<new 11>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","edition_id":55,"entry_id":"<new 7>","id":"<new 12>","updated_at":"<now>","user_id":"me","version":1}
+  + reading_sessions {"created_at":"<now>","edition_id":9001,"entry_id":"<new 6>","finish_precision":1,"finished_on":"2024-02-29","id":"<new 13>","updated_at":"<now>","user_id":"me","version":1}
+  + reading_sessions {"created_at":"<now>","entry_id":"<new 9>","id":"<new 14>","updated_at":"<now>","user_id":"me","version":1}
+  + reading_sessions {"created_at":"<now>","entry_id":"<new 11>","finish_precision":1,"finished_on":"2023-05-06","id":"<new 15>","updated_at":"<now>","user_id":"me","version":1}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 16>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 17>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+The same try twice returns {"skipped":true}
+
+# an export of StoryGraph
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  {"ask":"KamilleIsbn10","token":"Bearer first","with":{"isbns":["0000000050"],"limit":4}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":3,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":3.5,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"startedOn":"2024-01-01","status":"paused","title":"One"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":104,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":2,"status":"did_not_finish","title":"Two"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":"2024-02-09","hardcoverBookId":110,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":3,"startedOn":"2024-02-01","status":"read","title":"Three"}],"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104,110],"limit":3}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 10>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 2>","title":"Book 104","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":110,"id":"<new 3>","title":"Book 110","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":3,"done":3,"failed":0,"imported":3,"invalid":0,"total":3,"unmatched":0},"rows":null,"status":"done","summary":{"already":0,"cursor":3,"done":3,"failed":0,"failures":[],"imported":3,"invalid":0,"total":3,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 4>","import_source":"storygraph","owned":false,"rating":3.5,"review_has_spoilers":false,"status":"paused","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 2>","created_at":"<now>","id":"<new 5>","import_source":"storygraph","owned":false,"review_has_spoilers":false,"status":"did_not_finish","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 3>","created_at":"<now>","id":"<new 6>","import_source":"storygraph","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_sessions {"created_at":"<now>","entry_id":"<new 4>","id":"<new 7>","started_on":"2024-01-01","updated_at":"<now>","user_id":"me","version":1}
+  + reading_sessions {"created_at":"<now>","entry_id":"<new 6>","finish_precision":1,"finished_on":"2024-02-09","id":"<new 8>","started_on":"2024-02-01","updated_at":"<now>","user_id":"me","version":1}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 9>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"storygraph"},"dedupe_key":"import:storygraph:#e1","id":"<new 10>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# more rows than one job takes
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"continued":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1001","48 more","g1050"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1051","48 more","g1100"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1101","48 more","g1150"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1151","48 more","g1200"],"limit":200,"platformId":2}}
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"1100 ms","keep":[48,200],"name":"goodreads-match"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":200,"done":200,"failed":0,"imported":0,"invalid":0,"total":401,"unmatched":0},"summary":{"matches":[[1,1001],"198 more",[200,1200]],"tries":0},"updated_at":"<now>"}
+The next job returns {"continued":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1201","48 more","g1250"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1251","48 more","g1300"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1301","48 more","g1350"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1351","48 more","g1400"],"limit":200,"platformId":2}}
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"1100 ms","keep":[48,200],"name":"goodreads-match"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":400,"done":400,"failed":0,"imported":0,"invalid":0,"total":401,"unmatched":0},"summary":{"matches":[[1,1001],"398 more",[400,1400]],"tries":0},"updated_at":"<now>"}
+The same try twice returns {"finished":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1401"],"limit":4,"platformId":2}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":401,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":1001,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":"read","title":"Row 1"},"399 more",{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":1401,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":401,"status":"read","title":"Row 401"}],"summary":null,"updated_at":"<now>"}
+The next job returns {"skipped":true}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"continued":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1001,"48 more",1050],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1051,"48 more",1100],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1101,"48 more",1150],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1151,"48 more",1200],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1201,"48 more",1250],"limit":50}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"goodreads-import"}
+  + books 1 of 250 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1001,"id":"<new 1>","title":"Book 1001","updated_at":"<now>"}
+  + books 250 of 250 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1250,"id":"<new 2>","title":"Book 1250","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":250,"done":250,"failed":0,"imported":250,"invalid":0,"total":401,"unmatched":0},"summary":{"already":0,"cursor":250,"done":250,"failed":0,"failures":[],"imported":250,"invalid":0,"total":401,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries 1 of 250 {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 3>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries 250 of 250 {"added_at":"<now>","book_id":"<new 4>","created_at":"<now>","id":"<new 5>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1251,"48 more",1300],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1301,"48 more",1350],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1351,"48 more",1400],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1401],"limit":1}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 12>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books 1 of 151 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1251,"id":"<new 6>","title":"Book 1251","updated_at":"<now>"}
+  + books 151 of 151 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1401,"id":"<new 7>","title":"Book 1401","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":401,"done":401,"failed":0,"imported":401,"invalid":0,"total":401,"unmatched":0},"rows":null,"status":"done","summary":{"already":0,"cursor":401,"done":401,"failed":0,"failures":[],"imported":401,"invalid":0,"total":401,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries 1 of 151 {"added_at":"<now>","book_id":"<new 6>","created_at":"<now>","id":"<new 8>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries 151 of 151 {"added_at":"<now>","book_id":"<new 9>","created_at":"<now>","id":"<new 10>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 11>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 12>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover has more answers than it may give at once
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1","g2","g3"],"limit":12,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1","g2"],"limit":8,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1"],"limit":4,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g2"],"limit":4,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g3"],"limit":4,"platformId":2}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":3,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":701,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":null,"title":"One"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":701,"invalidReason":null,"kind":"already","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":2,"status":null,"title":"Two"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":701,"invalidReason":null,"kind":"already","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":3,"status":null,"title":"Three"}],"updated_at":"<now>"}
+
+# Hardcover does not know Goodreads, and has nothing for any book
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000019"],"limit":4}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":1,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":null,"invalidReason":null,"kind":"unmatched","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":"read","title":"One"}],"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":1,"done":1,"failed":0,"imported":0,"invalid":0,"total":1,"unmatched":1},"rows":null,"status":"done","summary":{"already":0,"cursor":1,"done":1,"failed":0,"failures":[],"imported":0,"invalid":0,"total":1,"unmatched":1},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# an export without a row
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":0,"unmatched":0},"rows":[],"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"done","summary":{"already":0,"cursor":0,"done":0,"failed":0,"failures":[],"imported":0,"invalid":0,"total":0,"unmatched":0},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover fails once while books are found, and once while they are imported
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":1}}
+The same job again returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":2,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":"read","title":"One"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":104,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":2,"status":"want_to_read","title":"Two"}],"summary":null,"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+The same job again returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 6>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 2>","title":"Book 104","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":2,"done":2,"failed":0,"imported":2,"invalid":0,"total":2,"unmatched":0},"rows":null,"status":"done","summary":{"already":0,"cursor":2,"done":2,"failed":0,"failures":[],"imported":2,"invalid":0,"total":2,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 3>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 2>","created_at":"<now>","id":"<new 4>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 5>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 6>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover fails three times while books are found
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":1}}
+The same job again returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":2}}
+The same job again returns {"gives up":"reading import failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"failed","summary":{"cursor":0,"done":0,"failures":[],"total":0},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# no other try comes after the first one that fails while books are found
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The job for the last time returns {"gives up":"reading import failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"failed","summary":{"cursor":0,"done":0,"failures":[],"total":0},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover tells about the books in parts, and never about two of them
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[106,"48 more",550],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[551,552],"limit":2}}
+  + books 1 of 48 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":503,"id":"<new 1>","title":"Book 503","updated_at":"<now>"}
+  + books 48 of 48 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":550,"id":"<new 2>","title":"Book 550","updated_at":"<now>"}
+The same job again returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[106,107,551,552],"limit":4}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[206,207],"limit":2}}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":551,"id":"<new 3>","title":"Book 551","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":552,"id":"<new 4>","title":"Book 552","updated_at":"<now>"}
+The job for the last time returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[106,107],"limit":2}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[206,207],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 9>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":52,"done":52,"failed":2,"imported":50,"total":2},"rows":null,"status":"done","summary":{"cursor":52,"done":52,"failed":2,"failures":[{"reason":"Couldn't check this book with Hardcover. Import the file again to add it.","rowNumber":1,"title":"Row 1"},{"reason":"Couldn't check this book with Hardcover. Import the file again to add it.","rowNumber":2,"title":"Row 2"}],"imported":50,"total":2},"updated_at":"<now>"}
+  + reading_entries 1 of 50 {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 5>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries 50 of 50 {"added_at":"<now>","book_id":"<new 6>","created_at":"<now>","id":"<new 7>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 8>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 9>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover does not tell about the second part, and no other try comes
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The job for the last time returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[106,"48 more",550],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[551,552],"limit":2}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[206,207],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 7>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books 1 of 49 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":206,"id":"<new 1>","title":"Book 206","updated_at":"<now>"}
+  + books 49 of 49 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":550,"id":"<new 2>","title":"Book 550","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":52,"done":52,"failed":3,"imported":49,"total":2},"rows":null,"status":"done","summary":{"cursor":52,"done":52,"failed":3,"failures":[{"reason":"Hardcover did not return this book","rowNumber":2,"title":"Row 2"},{"reason":"Couldn't check this book with Hardcover. Import the file again to add it.","rowNumber":51,"title":"Row 51"},{"reason":"Couldn't check this book with Hardcover. Import the file again to add it.","rowNumber":52,"title":"Row 52"}],"imported":49,"total":2},"updated_at":"<now>"}
+  + reading_entries 1 of 49 {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 3>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries 49 of 49 {"added_at":"<now>","book_id":"<new 4>","created_at":"<now>","id":"<new 5>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 6>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 7>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# a hundred reasons are enough
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[600],"limit":1}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":101,"done":101,"failed":101,"total":2},"rows":null,"status":"done","summary":{"cursor":101,"done":101,"failed":101,"failures":[{"reason":"Hardcover did not return this book","rowNumber":1,"title":"Row 1"},"98 more",{"reason":"Hardcover did not return this book","rowNumber":100,"title":"Row 100"}],"total":2},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the database refuses what was found
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":1}}
+The same job again returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+The same job again returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":2,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":"read","title":"One"},{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":104,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":2,"status":"want_to_read","title":"Two"}],"summary":null,"updated_at":"<now>"}
+
+# the database refuses what is imported
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 2>","title":"Book 104","updated_at":"<now>"}
+The job for the last time returns {"gives up":"reading import failed"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 3>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"failed","summary":{"cursor":0,"done":0,"failures":[],"total":2},"updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 3>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the import goes away while Hardcover is asked
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  - reading_imports {"id":"#e1"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 2>","title":"Book 104","updated_at":"<now>"}
+  - reading_imports {"id":"#e1"}
+The same job again returns {"skipped":true}
+
+# another job did the same while Hardcover is asked
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":2,"done":0,"total":0}}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e2","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103],"limit":1}}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e2","progress":{"cursor":2}}
+
+# it fails after another job did the same
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The job for the last time returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  ~ reading_imports {"id":"#e1","rows":null,"status":"done"}
+
+# a book comes onto the shelf while Hardcover is asked
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 4>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 1>","title":"Book 104","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<start -1 min>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"#b1","title":"Book 103","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":1,"cursor":2,"done":2,"imported":1,"total":2},"rows":null,"status":"done","summary":{"already":1,"cursor":2,"done":2,"failures":[],"imported":1,"total":2},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 2>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<start -1 min>","book_id":"#b1","created_at":"<start -1 min>","id":"#91","owned":false,"review_has_spoilers":false,"status":"currently_reading","updated_at":"<start -1 min>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 3>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 4>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# without an account the catalogue is asked with the key of Kamille
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"KamilleIsbn13","token":"Bearer catalogue","with":{"isbns":["9780000000033"],"limit":4}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":1,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":103,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":null,"title":"One"}],"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer catalogue","with":{"ids":[103],"limit":1}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 3>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":1,"done":1,"failed":0,"imported":1,"invalid":0,"total":1,"unmatched":0},"rows":null,"status":"done","summary":{"already":0,"cursor":1,"done":1,"failed":0,"failures":[],"imported":1,"invalid":0,"total":1,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 2>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 3>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# Hardcover does not take the key of the person any more
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":1}}
+The same job again returns {"fails":"reading import batch failed"}
+  {"ask":"KamilleIsbn13","token":"Bearer first","with":{"isbns":["9780000000033","9780000000040"],"limit":8}}
+  ~ reading_imports {"id":"#e1","summary":{"tries":2}}
+
+# the phone is not told, and then not even the person
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job with push off returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[103,104],"limit":2}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":103,"id":"<new 1>","title":"Book 103","updated_at":"<now>"}
+  + books {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":104,"id":"<new 2>","title":"Book 104","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":2,"done":2,"imported":2,"total":2},"rows":null,"status":"done","summary":{"cursor":2,"done":2,"failures":[],"imported":2,"total":2},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 3>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 2>","created_at":"<now>","id":"<new 4>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 5>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 6>","kind":"importFinished","user_id":"me"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f3","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f3"}
+The next job returns {"finished":true}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hardcover-covers"}
+  ~ reading_imports {"id":"#e1","progress":{"cursor":1,"done":1,"imported":1},"rows":null,"status":"done","summary":{"cursor":1,"done":1,"failures":[],"imported":1},"updated_at":"<now>"}
+  + reading_entries {"added_at":"<now>","book_id":"<new 1>","created_at":"<now>","id":"<new 7>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"want_to_read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 8>","payload":{},"user_id":"me"}
+
+# the queue takes no job
+What waits goes to the queue while the queue takes no job returns "nothing waits"
+  ~ kamille_import_dispatch {"available_at":"<now +45 s>","id":"#f1","lease":"<new 1>"}
+What waits goes to the queue returns "nothing waits"
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":58,"backoff":{"delay":30000,"type":"fixed"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"goodreads-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job while the queue takes no job returns {"fails":"reading import batch failed"}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1001","48 more","g1050"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1051","48 more","g1100"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1101","48 more","g1150"],"limit":200,"platformId":2}}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1151","48 more","g1200"],"limit":200,"platformId":2}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":200,"done":200,"failed":0,"imported":0,"invalid":0,"total":201,"unmatched":0},"summary":{"matches":[[1,1001],"198 more",[200,1200]],"tries":0},"updated_at":"<now>"}
+The same job again returns {"finished":true}
+  {"ask":"KamillePlatforms","token":"Bearer first"}
+  {"ask":"KamilleGoodreadsMappings","token":"Bearer first","with":{"ids":["g1201"],"limit":4,"platformId":2}}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":0,"done":0,"failed":0,"imported":0,"invalid":0,"total":201,"unmatched":0},"rows":[{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":1001,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":1,"status":"read","title":"Row 1"},"199 more",{"addedOn":null,"author":null,"customShelf":null,"finishedOn":null,"hardcoverBookId":1201,"invalidReason":null,"kind":"new","owned":null,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":null,"rowNumber":201,"status":"read","title":"Row 201"}],"summary":null,"updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"goodreads-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job while the queue takes no job returns {"finished":true}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1001,"48 more",1050],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1051,"48 more",1100],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1101,"48 more",1150],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1151,"48 more",1200],"limit":50}}
+  {"ask":"KamilleBooksByIds","token":"Bearer first","with":{"ids":[1201],"limit":1}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 8>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  + books 1 of 201 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1001,"id":"<new 2>","title":"Book 1001","updated_at":"<now>"}
+  + books 201 of 201 {"authors":[],"created_at":"<now>","details_fetched_at":"<now>","hardcover_book_id":1201,"id":"<new 3>","title":"Book 1201","updated_at":"<now>"}
+  ~ reading_imports {"id":"#e1","progress":{"already":0,"cursor":201,"done":201,"failed":0,"imported":201,"invalid":0,"total":201,"unmatched":0},"rows":null,"status":"done","summary":{"already":0,"cursor":201,"done":201,"failed":0,"failures":[],"imported":201,"invalid":0,"total":201,"unmatched":0},"updated_at":"<now>"}
+  + reading_entries 1 of 201 {"added_at":"<now>","book_id":"<new 2>","created_at":"<now>","id":"<new 4>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + reading_entries 201 of 201 {"added_at":"<now>","book_id":"<new 5>","created_at":"<now>","id":"<new 6>","import_source":"goodreads","owned":false,"review_has_spoilers":false,"status":"read","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + kamille_api_media_jobs {"action":"hardcover-push","available_at":"<now>","id":"<new 7>","payload":{},"user_id":"me"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"goodreads"},"dedupe_key":"import:goodreads:#e1","id":"<new 8>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# jobs that fit no import
+goodreads-match {} returns {"gives up":"invalid reading import"}
+goodreads-match {"userId":"me"} returns {"gives up":"invalid reading import"}
+goodreads-import {"userId":"me","importId":"one"} returns {"gives up":"invalid reading import"}
+goodreads-import {"userId":"me","importId":"#e9"} returns {"skipped":true}
+goodreads-import {"userId":"other","importId":"#e1"} returns {"skipped":true}
+goodreads-match {"userId":"me","importId":"#e1"} returns {"skipped":true}
+
+query KamilleBooksByIds($ids: [Int!]!, $limit: Int!) { books(where: { id: { _in: $ids } }, limit: $limit) { id title subtitle slug pages audio_seconds release_year cached_image canonical_id default_physical_edition_id default_cover_edition_id default_ebook_edition_id default_audio_edition_id default_physical_edition { id isbn_10 isbn_13 pages audio_seconds image { url } } default_cover_edition { id image { url } } featured_book_series { position details series { name } } contributions(order_by: { id: asc }, limit: 30) { contribution author { name } } book_mappings(limit: 40) { platform_id external_id platform { name } } } }
+query KamilleGoodreadsMappings( $platformId: Int! $ids: [String!]! $limit: Int! ) { book_mappings( where: { platform_id: { _eq: $platformId }, external_id: { _in: $ids } } order_by: { id: asc } limit: $limit ) { external_id book_id edition_id book { id canonical_id } } }
+query KamilleIsbn10($isbns: [String!]!, $limit: Int!) { editions( where: { isbn_10: { _in: $isbns } } order_by: { id: asc } limit: $limit ) { isbn_10 book_id book { id canonical_id } } }
+query KamilleIsbn13($isbns: [String!]!, $limit: Int!) { editions( where: { isbn_13: { _in: $isbns } } order_by: { id: asc } limit: $limit ) { isbn_13 book_id book { id canonical_id } } }
+query KamillePlatforms { platforms(limit: 100) { id name } }

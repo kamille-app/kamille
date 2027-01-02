@@ -32,11 +32,14 @@ cleanup() {
   rm -rf -- "$scratch"
 }
 at_exit cleanup
-answers=
+answers= connections=
 if [[ $# == 2 && $1 == --answers && -f api/server/tests/direct/$2_answers.rs ]]; then
   answers=$2
+elif [[ $# == 2 && $1 == --connections && -f api/server/tests/connections/$2.rs ]]; then
+  connections=$2
 elif [[ $# != 1 || ( $1 != --direct-only && $1 != --local ) ]]; then
-  echo "Run with --local (full suite), --direct-only or --answers NAME (only direct/NAME_answers.rs)." >&2
+  echo "Run with --local (full suite), --direct-only, --answers NAME (only direct/NAME_answers.rs)" \
+    "or --connections NAME (only connections/NAME.rs)." >&2
   exit 1
 fi
 [[ $(initdb --version) == *" 16."* ]] || { echo "Use PostgreSQL 16." >&2; exit 1; }
@@ -242,6 +245,7 @@ require_test "$public_test" direct_unusual::unusual_data_has_an_answer
 require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
+require_test "$connections_test" a_busy_database_after_a_sync_or_refresh_asks_for_no_other
 require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$connections_test" workouts_go_to_hevy_as_soon_as_the_person_wants_it
 require_test "$connections_test" books::hardcover_finds_and_adds_books
@@ -290,7 +294,7 @@ marked() { { grep -rE '^[[:space:]]*#\[ignore' "$1" --include='*.rs' 2>/dev/null
 rehearsal=$(awk '/^[[:space:]]*#/ { next } sub(/\\$/, "") { printf "%s", $0; next } { print }' scripts/queue-maintenance.sh)
 rehearsed() { grep -qE "^[^#]*scripts/fixture-test\.sh kamille-$1( |\$)" <<<"$rehearsal"; }
 for folder in api/crates/*/; do
-  [[ -z $answers ]] || break
+  [[ -z $answers$connections ]] || break
   crate=$(basename "$folder")
   feature_test=$(test_binary "kamille_$crate")
   ignored=$(ignored_tests "$feature_test")
@@ -370,7 +374,7 @@ http_tests() {
 }
 "${clean[@]}" FIXTURE_PARITY_DB_PASSWORD="$fixture_password" bun --no-env-file api/parity/direct-runner.ts "$scratch/done" &
 runner=$!
-http_tests '' "${first[@]}"
+[[ -n $connections ]] || http_tests '' "${first[@]}"
 if [[ -n $answers ]]; then beside_passed; finished; exit 0; fi
 # The connected services, with a stand-in for each, in a database without other fixtures.
 connections_url="${owner_url%/*}/kamille_parity_connections"
@@ -382,8 +386,10 @@ beside "$scratch/beside" connections scripts/ran-tests.sh "${clean[@]}" CONNECTI
   AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
   WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
   PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
-  PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$scratch/kamille-api" \
-  "$connections_test" --ignored --test-threads=1
+  PARITY_REDIS_PASSWORD="$redis_password" PARITY_API_BINARY="$api" \
+  ${TEST_CLOCK:+"$TEST_CLOCK/test"} "$connections_test" --ignored --test-threads=1 \
+  ${connections:+"$connections::"}
+if [[ -n $connections ]]; then beside_passed; finished; exit 0; fi
 # The tests of the connections use number 3 of Redis.
 copy=10
 for name in $copied; do

@@ -1,5 +1,5 @@
 //! The shelf and the diary in numbers, in the database.
-use crate::core::statistics::{Totals, Watches};
+use crate::core::statistics::{Totals, Watch, Watches};
 use chrono::NaiveDate;
 use kamille_platform::database::{Error, record, scalar};
 use kamille_shared::stats_period::Range;
@@ -137,4 +137,42 @@ pub(crate) async fn watches(
         rated,
     };
     Ok(periods.into_iter().map(watches).collect())
+}
+
+/// Every film, log of a show and episode of these days, in no order.
+pub(crate) async fn each(
+    pool: &PgPool,
+    user: &str,
+    from: NaiveDate,
+    to: NaiveDate,
+) -> Result<Vec<Watch>, Error> {
+    let watches = record::<(NaiveDate, String, Option<i32>, Option<i16>, bool)>(
+        "SELECT l.watched_on, e.kind, t.runtime_minutes, l.rating, l.rewatch
+         FROM watch_logs l
+         JOIN watch_entries e ON e.id=l.entry_id AND e.user_id=l.user_id
+         JOIN screen_titles t ON t.id=e.title_id
+         WHERE l.user_id=$1 AND l.deleted_at IS NULL AND e.deleted_at IS NULL
+           AND l.watched_on BETWEEN $2 AND $3
+         UNION ALL
+         SELECT p.watched_on, 'episode', ep.runtime_minutes, NULL, false
+         FROM watch_episode_plays p
+         JOIN watch_entries e ON e.id=p.entry_id AND e.user_id=p.user_id
+         JOIN screen_episodes ep ON ep.id=p.episode_id
+         WHERE p.user_id=$1 AND p.deleted_at IS NULL AND e.deleted_at IS NULL
+           AND p.watched_on BETWEEN $2 AND $3",
+    );
+    let watches = watches
+        .bind(user)
+        .bind(from)
+        .bind(to)
+        .fetch_all(pool)
+        .await?;
+    let watch = |(date, kind, minutes, rating, rewatch)| Watch {
+        date,
+        kind,
+        minutes,
+        rating,
+        rewatch,
+    };
+    Ok(watches.into_iter().map(watch).collect())
 }

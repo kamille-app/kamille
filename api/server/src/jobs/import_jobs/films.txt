@@ -1,0 +1,484 @@
+# every way to find a film
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"One","year":"2001"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2001","include_adult":"false","language":"en-US","page":"1","query":"One"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Café & Me","year":"2003"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2003","include_adult":"false","language":"en-US","page":"1","query":"Café & Me"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Many","year":"2004"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2004","include_adult":"false","language":"en-US","page":"1","query":"Many"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Only a Show","year":"2005"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2005","include_adult":"false","language":"en-US","page":"1","query":"Only a Show"}}
+  {"ask":"search/multi","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"No Year"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Kept","year":"2007"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2007","include_adult":"false","language":"en-US","page":"1","query":"Kept"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Renewed","year":"2008"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2008","include_adult":"false","language":"en-US","page":"1","query":"Renewed"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Same Name","year":"1993"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"1993","include_adult":"false","language":"en-US","page":"1","query":"Same Name"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Nothing","year":"2009"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2009","include_adult":"false","language":"en-US","page":"1","query":"Nothing"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Both","year":"2010"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2010","include_adult":"false","language":"en-US","page":"1","query":"Both"}}
+  ~ screen_titles {"fetched_at":"<now>","id":"#b6","original_title":"Renewed Now","release_date":"2008-01-01","title":"Renewed Now","updated_at":"<now>","year":2008}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 1>","kind":"movie","original_language":"de","original_title":"Eins","overview":"About one.","poster_path":"/one.jpg","release_date":"2001-02-03","title":"One","tmdb_id":101,"updated_at":"<now>","year":2001}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 2>","kind":"movie","original_title":"Cafe and me!","release_date":"2003-01-01","title":"Cafe and me!","tmdb_id":110,"updated_at":"<now>","year":2003}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 3>","kind":"movie","original_title":"Many","release_date":"2004-01-01","title":"Many","tmdb_id":120,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 4>","kind":"movie","original_title":"Many","release_date":"2004-01-01","title":"Many","tmdb_id":121,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 5>","kind":"movie","original_title":"One More","release_date":"2001-05-06","title":"One More","tmdb_id":103,"updated_at":"<now>","year":2001}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 6>","kind":"movie","original_title":"One","release_date":"2002-02-03","title":"One","tmdb_id":102,"updated_at":"<now>","year":2002}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 7>","kind":"movie","original_title":"Too Many","release_date":"2004-01-01","title":"Too Many","tmdb_id":122,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 8>","kind":"movie","original_title":"Too Many","release_date":"2004-01-01","title":"Too Many","tmdb_id":123,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 9>","kind":"movie","original_title":"Too Many","release_date":"2004-01-01","title":"Too Many","tmdb_id":124,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 10>","kind":"movie","original_title":"Too Many","release_date":"2004-01-01","title":"Too Many","tmdb_id":125,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 11>","kind":"movie","original_title":"Too Many","release_date":"2004-01-01","title":"Too Many","tmdb_id":126,"updated_at":"<now>","year":2004}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 12>","kind":"movie","title":"No Year","tmdb_id":140,"updated_at":"<now>"}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 13>","kind":"tv","original_title":"Only a Show","release_date":"2005-01-01","title":"Only a Show","tmdb_id":130,"updated_at":"<now>","year":2005}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 14>","kind":"tv","release_date":"2006-01-01","title":"No Year","tmdb_id":141,"updated_at":"<now>","year":2006}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":11,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["#b1"],"decision":"matched","id":"#71","match_state":"done","payload":{"liked":false,"logs":[{"externalId":"new"},{"externalId":"diary-1"}],"name":"Another Title","searchFailed":false,"watchedOnly":true,"year":1900},"title_id":"#b1"}
+  ~ watching_import_films {"candidates":["#b11"],"decision":"matched","id":"#713","match_state":"done","payload":{"liked":false,"logs":[],"name":"Both","searchFailed":false,"watchedOnly":true,"year":2010},"title_id":"#b11"}
+  ~ watching_import_films {"candidates":["#b2"],"decision":"matched","id":"#72","match_state":"done","payload":{"liked":false,"logs":[],"name":"on the shelf","searchFailed":false,"watchedOnly":true,"year":1991},"title_id":"#b2"}
+  ~ watching_import_films {"candidates":["#b3"],"decision":"matched","id":"#73","match_state":"done","payload":{"liked":false,"logs":[],"name":"In The Catalogue","searchFailed":false,"watchedOnly":true,"year":1992},"title_id":"#b3"}
+  ~ watching_import_films {"candidates":["#b4"],"decision":"matched","id":"#79","match_state":"done","payload":{"liked":false,"logs":[],"name":"Kept","searchFailed":false,"watchedOnly":true,"year":2007},"title_id":"#b4"}
+  ~ watching_import_films {"candidates":["#b6"],"decision":"review","id":"#710","match_state":"done","payload":{"liked":false,"logs":[],"name":"Renewed","searchFailed":false,"watchedOnly":true,"year":2008}}
+  ~ watching_import_films {"candidates":["#b9","#b10"],"decision":"review","id":"#711","match_state":"done","payload":{"liked":false,"logs":[],"name":"Same Name","searchFailed":false,"watchedOnly":true,"year":1993}}
+  ~ watching_import_films {"candidates":["<new 1>"],"decision":"matched","id":"#74","match_state":"done","payload":{"liked":false,"logs":[],"name":" One ","searchFailed":false,"watchedOnly":true,"year":2001},"title_id":"<new 1>"}
+  ~ watching_import_films {"candidates":["<new 2>"],"decision":"matched","id":"#75","match_state":"done","payload":{"liked":false,"logs":[],"name":"Café & Me","searchFailed":false,"watchedOnly":true,"year":2003},"title_id":"<new 2>"}
+  ~ watching_import_films {"candidates":["<new 3>","<new 4>","<new 7>","<new 8>","<new 9>"],"decision":"review","id":"#76","match_state":"done","payload":{"liked":false,"logs":[],"name":"Many","searchFailed":false,"watchedOnly":true,"year":2004}}
+  ~ watching_import_films {"candidates":["<new 12>"],"decision":"review","id":"#78","match_state":"done","payload":{"liked":false,"logs":[],"name":"No Year","searchFailed":false,"watchedOnly":true}}
+  ~ watching_import_films {"candidates":["<new 13>"],"decision":"review","id":"#77","match_state":"done","payload":{"liked":false,"logs":[],"name":"Only a Show","searchFailed":false,"watchedOnly":true,"year":2005}}
+  ~ watching_import_films {"decision":"not_found","id":"#712","match_state":"done","payload":{"liked":false,"logs":[],"name":"Nothing","searchFailed":false,"watchedOnly":true,"year":2009}}
+  ~ watching_import_films {"decision":"not_found","id":"#714","match_state":"done","payload":{"liked":false,"logs":[],"name":"  ","searchFailed":false,"watchedOnly":true,"year":2009}}
+The same try twice returns {"finished":true}
+
+# every way in which a film is imported
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 12>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":5,"already":4,"failed":3,"failures":[{"name":"Film 14","reason":"That title is no longer in the catalog"},{"name":"Film 15","reason":"Could not import this film"},{"name":"Film 16","reason":"Could not import this film"}],"ignoredFiles":0,"notFound":3,"skipped":2,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#710"}
+  - watching_import_films {"id":"#711"}
+  - watching_import_films {"id":"#712"}
+  - watching_import_films {"id":"#713"}
+  - watching_import_films {"id":"#714"}
+  - watching_import_films {"id":"#715"}
+  - watching_import_films {"id":"#716"}
+  - watching_import_films {"id":"#717"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+  - watching_import_films {"id":"#74"}
+  - watching_import_films {"id":"#75"}
+  - watching_import_films {"id":"#76"}
+  - watching_import_films {"id":"#77"}
+  - watching_import_films {"id":"#78"}
+  - watching_import_films {"id":"#79"}
+  ~ watch_entries {"favourite_position":4,"id":"#97","rating":3,"status":"watched","updated_at":"<now>","version":3}
+  + watch_entries {"created_at":"<now>","favourite_position":1,"id":"<new 1>","import_source":"letterboxd","kind":"movie","liked":true,"rating":7,"status":"watched","title_id":"#b1","updated_at":"<now>","user_id":"me","version":3,"visibility":"followers"}
+  + watch_entries {"created_at":"<now>","favourite_position":2,"id":"<new 2>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"#b2","updated_at":"<now>","user_id":"me","version":2,"visibility":"followers"}
+  + watch_entries {"created_at":"<now>","favourite_position":3,"id":"<new 3>","import_source":"letterboxd","kind":"movie","liked":false,"rating":8,"status":"watched","title_id":"#b3","updated_at":"<now>","user_id":"me","version":3,"visibility":"followers"}
+  + watch_entries {"created_at":"<now>","id":"<new 4>","import_source":"letterboxd","kind":"tv","liked":false,"status":"finished","title_id":"#b5","updated_at":"<now>","user_id":"me","version":1,"visibility":"followers"}
+  + watch_entries {"created_at":"<now>","id":"<new 5>","import_source":"letterboxd","kind":"tv","liked":false,"status":"watchlist","title_id":"#b6","updated_at":"<now>","user_id":"me","version":1,"visibility":"followers"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 1>","external_id":"a","id":"<new 6>","import_source":"letterboxd","logged_at":"<now>","rating":6,"review":"Good","rewatch":false,"tags":["x","y"],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-02-29"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 1>","external_id":"b","id":"<new 7>","import_source":"letterboxd","logged_at":"<now>","rewatch":true,"tags":[],"updated_at":"<now>","user_id":"me","version":1}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 3>","external_id":"c","id":"<new 8>","import_source":"letterboxd","logged_at":"<now>","rating":4,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 3>","external_id":"d","id":"<new 9>","import_source":"letterboxd","logged_at":"<now>","rating":8,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-09"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 3>","external_id":"e","id":"<new 10>","import_source":"letterboxd","logged_at":"<now>","rating":2,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-02-01"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 4>","external_id":"f","id":"<new 11>","import_source":"letterboxd","log_target":"show","logged_at":"<now>","rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 12>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+The same try twice returns {"finished":true}
+
+# more films than one job takes, and more in the diary
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"continued":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 2","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 2"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 3","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 3"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 4","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 4"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 5","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 5"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 6","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 6"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 7","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 7"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 8","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 8"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 9","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 9"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 10","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 10"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 11","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 11"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 12","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 12"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 13","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 13"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 14","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 14"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 15","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 15"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 16","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 16"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 17","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 17"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 18","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 18"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 19","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 19"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 20","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 20"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 21","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 21"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 22","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 22"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 23","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 23"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 24","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 24"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 25","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 25"}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"1 ms","keep":[48,200],"name":"letterboxd-match"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","tmdb_searches":25,"updated_at":"<now>"}
+  ~ watching_import_films 1 of 25 {"decision":"not_found","id":"#71","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 1","searchFailed":false,"watchedOnly":false,"year":2000}}
+  ~ watching_import_films 25 of 25 {"decision":"not_found","id":"#79","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 9","searchFailed":false,"watchedOnly":false,"year":2000}}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 26","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 26"}}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":26,"updated_at":"<now>"}
+  ~ watching_import_films {"decision":"not_found","id":"#726","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 26","searchFailed":false,"watchedOnly":false,"year":2000}}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"continued":true}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"1 ms","keep":[48,200],"name":"letterboxd-import"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","updated_at":"<now>"}
+  ~ watching_import_films {"id":"#71","prior_captured":true,"result":"added"}
+  + watch_entries {"created_at":"<now>","id":"<new 1>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watched","title_id":"#b1","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + watch_logs 1 of 250 {"created_at":"<now>","entry_id":"<new 1>","external_id":"1-001","id":"<new 2>","import_source":"letterboxd","logged_at":"<now>","rating":5,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+  + watch_logs 250 of 250 {"created_at":"<now>","entry_id":"<new 1>","external_id":"1-250","id":"<new 3>","import_source":"letterboxd","logged_at":"<now>","rating":5,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 7>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":2,"already":0,"failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  ~ watch_entries {"id":"<new 1>","rating":5,"updated_at":"<now>","version":2}
+  + watch_entries {"created_at":"<now>","id":"<new 4>","import_source":"letterboxd","kind":"movie","liked":false,"rating":5,"status":"watched","title_id":"#b2","updated_at":"<now>","user_id":"me","version":2,"visibility":"private"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 1>","external_id":"1-251","id":"<new 5>","import_source":"letterboxd","logged_at":"<now>","rating":5,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+  + watch_logs {"created_at":"<now>","entry_id":"<new 4>","external_id":"2-001","id":"<new 6>","import_source":"letterboxd","logged_at":"<now>","rating":5,"rewatch":false,"tags":[],"updated_at":"<now>","user_id":"me","version":1,"watched_on":"2024-01-01"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 7>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# TMDB fails now and then
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Good","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Good"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Falters","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Falters"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Falters","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Falters"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Good Too","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Good Too"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Good Again","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Good Again"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Fails","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Fails"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Fails","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Fails"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Known","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Known"}}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 1>","kind":"movie","original_title":"Falters","release_date":"2000-01-01","title":"Falters","tmdb_id":721,"updated_at":"<now>","year":2000}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 2>","kind":"movie","original_title":"Good Again","release_date":"2000-01-01","title":"Good Again","tmdb_id":905,"updated_at":"<now>","year":2000}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 3>","kind":"movie","original_title":"Good Too","release_date":"2000-01-01","title":"Good Too","tmdb_id":731,"updated_at":"<now>","year":2000}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 4>","kind":"movie","original_title":"Good","release_date":"2000-01-01","title":"Good","tmdb_id":393,"updated_at":"<now>","year":2000}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_failures":3,"tmdb_searches":6,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["#b1"],"decision":"review","id":"#76","match_state":"done","payload":{"logs":[],"name":"Known","searchFailed":false,"year":2000}}
+  ~ watching_import_films {"candidates":["<new 1>"],"decision":"matched","id":"#72","match_state":"done","payload":{"logs":[],"name":"Falters","searchFailed":false,"year":2000},"title_id":"<new 1>"}
+  ~ watching_import_films {"candidates":["<new 2>"],"decision":"matched","id":"#74","match_state":"done","payload":{"logs":[],"name":"Good Again","searchFailed":false,"year":2000},"title_id":"<new 2>"}
+  ~ watching_import_films {"candidates":["<new 3>"],"decision":"matched","id":"#73","match_state":"done","payload":{"logs":[],"name":"Good Too","searchFailed":false,"year":2000},"title_id":"<new 3>"}
+  ~ watching_import_films {"candidates":["<new 4>"],"decision":"matched","id":"#71","match_state":"done","payload":{"logs":[],"name":"Good","searchFailed":false,"year":2000},"title_id":"<new 4>"}
+  ~ watching_import_films {"decision":"not_found","id":"#75","match_state":"done","payload":{"logs":[],"name":"Fails","searchFailed":true,"year":2000}}
+
+# TMDB fails for most films
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 2","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 2"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 3","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 3"}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"failed","summary":{"added":0,"already":0,"error":"TMDB could not be reached. Try the import again.","failed":0,"failures":[],"ignoredFiles":1,"notFound":0,"skipped":0,"truncatedReviews":4,"unreadableRows":2,"unusedReviews":3},"tmdb_failures":3,"tmdb_searches":3,"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+The same try twice returns {"finished":true}
+
+# another process has some films
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"continued":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 3","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 3"}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"until <start +6 min>","keep":[48,200],"name":"letterboxd-match"}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 1>","kind":"movie","original_title":"Film 3","release_date":"2000-01-01","title":"Film 3","tmdb_id":475,"updated_at":"<now>","year":2000}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","tmdb_searches":1,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["<new 1>"],"decision":"matched","id":"#73","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 3","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"<new 1>"}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 2","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 2"}}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 2>","kind":"movie","original_title":"Film 1","release_date":"2000-01-01","title":"Film 1","tmdb_id":473,"updated_at":"<now>","year":2000}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 3>","kind":"movie","original_title":"Film 2","release_date":"2000-01-01","title":"Film 2","tmdb_id":474,"updated_at":"<now>","year":2000}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":3,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["<new 2>"],"claimed_at":null,"decision":"matched","id":"#71","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 1","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"<new 2>"}
+  ~ watching_import_films {"candidates":["<new 3>"],"claimed_at":null,"decision":"matched","id":"#72","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 2","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"<new 3>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"continued":true}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"until <start +7 min>","keep":[48,200],"name":"letterboxd-import"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","updated_at":"<now>"}
+  ~ watching_import_films {"id":"#71","import_state":"done","prior_captured":true,"result":"added"}
+  ~ watching_import_films {"id":"#72","import_state":"done","prior_captured":true,"result":"added"}
+  + watch_entries {"created_at":"<now>","id":"<new 4>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"<new 2>","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + watch_entries {"created_at":"<now>","id":"<new 5>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"<new 3>","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 7>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":3,"already":0,"failed":0,"failures":[],"ignoredFiles":1,"notFound":0,"skipped":0,"truncatedReviews":4,"unreadableRows":2,"unusedReviews":3},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+  + watch_entries {"created_at":"<now>","id":"<new 6>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"<new 1>","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 7>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the import goes away while TMDB is asked
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  - watching_imports {"id":"#e1"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+The same job again returns {"finished":true}
+
+# another process takes a film while TMDB is asked
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"continued":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 2","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 2"}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"1 ms","keep":[48,200],"name":"letterboxd-match"}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 1>","kind":"movie","original_title":"Film 1","release_date":"2000-01-01","title":"Film 1","tmdb_id":473,"updated_at":"<now>","year":2000}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","tmdb_searches":1,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["<new 1>"],"decision":"matched","id":"#71","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 1","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"<new 1>"}
+  ~ watching_import_films {"claimed_at":"<start -1 min>","id":"#72"}
+The next job returns {"continued":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 3","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 3"}}
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"until <start +9 min>","keep":[48,200],"name":"letterboxd-match"}
+  + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 2>","kind":"movie","original_title":"Film 3","release_date":"2000-01-01","title":"Film 3","tmdb_id":475,"updated_at":"<now>","year":2000}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","tmdb_searches":2,"updated_at":"<now>"}
+  ~ watching_import_films {"candidates":["<new 2>"],"decision":"matched","id":"#73","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 3","searchFailed":false,"watchedOnly":false,"watchlist":true,"year":2000},"title_id":"<new 2>"}
+
+# an import that was confirmed twice
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":2,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f3","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f3"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 3>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":2,"already":0,"failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  + watch_entries {"created_at":"<now>","id":"<new 1>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watched","title_id":"#b1","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + watch_entries {"created_at":"<now>","id":"<new 2>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"#b2","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 3>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the person has chosen favourites of their own
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"finished":true}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 2>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":1,"already":1,"failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  + watch_entries {"created_at":"<now>","id":"<new 1>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watched","title_id":"#b1","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 2>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the database refuses what was found
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job returns {"fails":"Letterboxd batch failed"}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  ~ watching_import_films {"claimed_at":"<now>","id":"#71"}
+The job for the last time returns {"fails":"Letterboxd batch failed"}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","status":"failed","summary":{"added":0,"already":0,"error":"Could not match this export.","failed":0,"failures":[],"ignoredFiles":1,"notFound":0,"skipped":0,"truncatedReviews":4,"unreadableRows":2,"unusedReviews":3},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  - watching_import_films {"id":"#73"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the database refuses what is imported
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job returns {"fails":"Letterboxd batch failed"}
+The job for the last time returns {"fails":"Letterboxd batch failed"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","status":"failed","summary":{"added":0,"already":0,"error":"Could not import this export.","failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# the database refuses also that it failed
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The job for the last time returns {"fails":"Letterboxd batch failed"}
+
+# the phone is not told, and then not even the person
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The next job with push off returns {"finished":true}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"done","summary":{"added":2,"already":0,"failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  - watching_import_films {"id":"#71"}
+  - watching_import_films {"id":"#72"}
+  + watch_entries {"created_at":"<now>","id":"<new 1>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watched","title_id":"#b1","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + watch_entries {"created_at":"<now>","id":"<new 2>","import_source":"letterboxd","kind":"movie","liked":false,"status":"watchlist","title_id":"#b2","updated_at":"<now>","user_id":"me","version":1,"visibility":"private"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"succeeded","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 3>","kind":"importFinished","user_id":"me"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e2","userId":"me"},"delay":"0 ms","id":"import-start-#f3","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f3"}
+The next job returns {"finished":true}
+  ~ watching_imports {"id":"#e2","progressed_at":"<now>","status":"preview","updated_at":"<now>"}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e2","userId":"me"},"delay":"0 ms","id":"import-start-#f4","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f4"}
+The next job returns {"finished":true}
+  ~ watching_imports {"id":"#e2","status":"done","summary":{"added":0,"already":0,"failed":0,"failures":[],"ignoredFiles":0,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+
+# the queue takes no job
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f1","keep":[48,200],"name":"letterboxd-match"}
+  - kamille_import_dispatch {"id":"#f1"}
+The next job while the queue takes no job returns {"fails":"Letterboxd batch failed"}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 1","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 1"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 2","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 2"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 3","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 3"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 4","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 4"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 5","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 5"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 6","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 6"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 7","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 7"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 8","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 8"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 9","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 9"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 10","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 10"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 11","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 11"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 12","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 12"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 13","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 13"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 14","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 14"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 15","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 15"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 16","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 16"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 17","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 17"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 18","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 18"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 19","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 19"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 20","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 20"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 21","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 21"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 22","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 22"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 23","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 23"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 24","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 24"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 25","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 25"}}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","tmdb_searches":25,"updated_at":"<now>"}
+  ~ watching_import_films 1 of 25 {"decision":"not_found","id":"#71","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 1","searchFailed":false,"watchedOnly":true,"year":2000}}
+  ~ watching_import_films 25 of 25 {"decision":"not_found","id":"#79","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 9","searchFailed":false,"watchedOnly":true,"year":2000}}
+The same job again returns {"finished":true}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Film 26","year":"2000"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2000","include_adult":"false","language":"en-US","page":"1","query":"Film 26"}}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":26,"updated_at":"<now>"}
+  ~ watching_import_films {"decision":"not_found","id":"#726","match_state":"done","payload":{"liked":false,"logs":[],"name":"Film 26","searchFailed":false,"watchedOnly":true,"year":2000}}
+What waits goes to the queue returns "nothing waits"
+  queued {"attempts":3,"backoff":{"delay":30000,"type":"exponential"},"data":{"generation":1,"importId":"#e1","userId":"me"},"delay":"0 ms","id":"import-start-#f2","keep":[48,200],"name":"letterboxd-import"}
+  - kamille_import_dispatch {"id":"#f2"}
+The job for the last time while the queue takes no job returns {"fails":"Letterboxd batch failed"}
+  queued {"attempts":6,"backoff":{"delay":0,"type":"asked"},"data":{"at":"<now>","deviceId":"#d1","notificationId":"<new 1>"},"delay":"0 ms","keep":[100,200],"name":"push-alert"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"failed","summary":{"added":0,"already":0,"error":"Could not import this export.","failed":0,"failures":[],"ignoredFiles":1,"notFound":25,"skipped":0,"truncatedReviews":4,"unreadableRows":2,"unusedReviews":3},"updated_at":"<now>"}
+  - watching_import_films 1 of 26 {"id":"#71"}
+  - watching_import_films 26 of 26 {"id":"#79"}
+  + notifications {"created_at":"<now>","data":{"importId":"#e1","outcome":"failed","source":"letterboxd"},"dedupe_key":"import:letterboxd:#e1","id":"<new 1>","kind":"importFinished","user_id":"me"}
+  + push_budgets {"counted_at":"<now>","remaining":19,"user_id":"me"}
+
+# jobs that fit no import
+letterboxd-match {} returns {"gives up":"invalid Letterboxd job"}
+letterboxd-match {"userId":"","importId":"#e1"} returns {"gives up":"invalid Letterboxd job"}
+letterboxd-match {"userId":"me","importId":"one"} returns {"gives up":"invalid Letterboxd job"}
+letterboxd-import {"userId":"me","importId":"#e1"} returns {"gives up":"invalid Letterboxd job"}
+letterboxd-import {"userId":"me","importId":"#e9","generation":1} returns {"finished":true}
+letterboxd-import {"userId":"other","importId":"#e1","generation":1} returns {"finished":true}
+letterboxd-match {"userId":"me","importId":"#e1"} returns {"finished":true}

@@ -363,6 +363,7 @@ fn exercises_in_the_app() -> Vec<Change> {
             20,
             Value::Null,
         ),
+        app(Method::DELETE, "fitness/exercises/one", 21, Value::Null),
     ]
 }
 
@@ -527,6 +528,23 @@ fn workouts_in_the_app() -> Vec<Change> {
             "fitness/workouts/OWN22",
             74,
             with(whole.clone(), json!({"sport":"walk","exercises":[]})),
+        ),
+        // This exercise has a duration and no weight, and the other one is nobody's.
+        put(
+            "fitness/workouts/OWN21",
+            98,
+            with(
+                whole.clone(),
+                json!({"exercises":[{"exerciseId":"OWN2","sets":[with(set(json!(1)), json!({"reps":null}))]}]}),
+            ),
+        ),
+        put(
+            "fitness/workouts/OWN21",
+            99,
+            with(
+                whole.clone(),
+                json!({"exercises":[{"exerciseId":"EXERCISE699","sets":[set(json!(1))]}]}),
+            ),
         ),
         // The first was sent to Hevy, 4 is from there and an admin hid 15.
         put("fitness/workouts/WORKOUT1", 75, bench.clone()),

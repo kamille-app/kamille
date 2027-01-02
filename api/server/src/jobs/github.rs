@@ -3,12 +3,7 @@
 mod connection;
 mod pages;
 mod sync;
-use super::schedules;
 use crate::integration_key::Key;
-use bullmq::{
-    options::{DeduplicationOptions, RedisConnectionOptions},
-    types::{BackoffStrategy, RemoveOnFinish},
-};
 pub(super) use connection::drain;
 use kamille_platform::{connections::valid_slug, outside, settings};
 use serde_json::{Value, json};
@@ -112,7 +107,17 @@ impl App {
     }
 }
 
-pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<Value, ()> {
+/// What one round has found.
+pub(super) struct Round {
+    /// Who gets a sync now. Without the settings of GitHub there is no such list.
+    pub due: Option<Vec<String>>,
+    /// How many have one that runs.
+    pub busy: usize,
+    pub cleaned: i32,
+    pub failed: usize,
+}
+
+pub(super) async fn round(db: &PgPool) -> Result<Round, ()> {
     let app = App::configured()?;
     let targets: Vec<(Uuid, String, String)> =
         sqlx::query_as("SELECT * FROM public.kamille_worker_github_targets()")
@@ -122,87 +127,61 @@ pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<V
     let (left, targets): (Vec<_>, Vec<_>) = targets
         .into_iter()
         .partition(|(_, _, phase)| phase == "cleanup");
-    let (mut queued, mut busy, mut cleaned, mut failures) = (0, 0, 0, 0);
+    let mut round = Round {
+        due: None,
+        busy: 0,
+        cleaned: 0,
+        failed: 0,
+    };
     // Somebody who has disconnected must not wait for the settings. Without the ID, the secret or
     // the slug of the app, GitHub is not asked, and the keys and the counts go anyway.
     for (account, _, _) in left {
         match App::cleanup(app.as_ref(), db, account, None).await {
-            Ok(changed) => cleaned += i32::from(changed),
-            Err(()) => failures += 1,
+            Ok(changed) => round.cleaned += i32::from(changed),
+            Err(()) => round.failed += 1,
         }
     }
-    if app.is_none() {
-        let counts = json!({"checked":0,"queued":0,"busy":0,"cleaned":cleaned});
-        return if failures > 0 { Err(()) } else { Ok(counts) };
-    }
-    let q = schedules::connect(schedules::PRIMARY, conn)
-        .await
-        .map_err(|_| ())?;
-    for (_, actor, phase) in targets {
-        match phase.as_str() {
-            "busy" => busy += 1,
-            "sync" => {
-                let result = submit(&q, &actor, None).await;
-                if result.is_ok() {
-                    queued += 1;
-                } else {
-                    failures += 1;
-                }
+    if app.is_some() {
+        let mut due = vec![];
+        for (_, user, phase) in targets {
+            match phase.as_str() {
+                "busy" => round.busy += 1,
+                "sync" => due.push(user),
+                _ => round.failed += 1,
             }
-            _ => failures += 1,
         }
+        round.due = Some(due);
     }
-    q.close().await;
-    if failures > 0 {
-        return Err(());
-    }
-    Ok(json!({"checked":queued+busy,"queued":queued,"busy":busy,"cleaned":cleaned}))
+    Ok(round)
 }
 
-async fn submit(q: &bullmq::Queue, actor: &str, continuation: Option<u64>) -> Result<(), ()> {
-    let follow = continuation.map(|_| true);
-    q.add("github-sync", json!({"userId":actor}))
-        .attempts(1)
-        .delay(Duration::from_millis(continuation.unwrap_or_default()))
-        .backoff(BackoffStrategy::Exponential(30000))
-        .remove_on_complete(RemoveOnFinish::Count(48))
-        .remove_on_fail(RemoveOnFinish::Count(200))
-        .deduplication(DeduplicationOptions {
-            id: format!("github-sync:{actor}"),
-            replace: follow,
-            keep_last_if_active: follow,
-            ..Default::default()
-        })
-        .await
-        .map(|_| ())
-        .map_err(|_| ())
+/// How a sync ended that did not fail.
+pub(super) enum Synced {
+    NotConfigured,
+    /// Nobody asked for one, or this person's account cannot have one now.
+    Nobody,
+    /// What it did, and the next one if there is more to read.
+    Done(Value, Option<Next>),
 }
-pub(super) async fn run(db: &PgPool, q: &bullmq::Queue, data: &Value) -> bullmq::Result<Value> {
-    let Some(actor) = data["userId"]
-        .as_str()
-        .filter(|s| !s.is_empty() && s.len() <= 512)
-    else {
-        return Err(bullmq::Error::Unrecoverable("invalid GitHub sync".into()));
-    };
-    let failed = || bullmq::Error::Unrecoverable("GitHub sync failed".into());
-    let Some(app) = App::configured().map_err(|_| failed())? else {
-        return Ok(json!({"skipped":"not_configured"}));
-    };
-    match sync::execute(db, q, Some(actor), &app).await {
-        Ok(None) => Ok(json!({"skipped":"unavailable"})),
-        Ok(Some(result)) => Ok(result),
-        Err(_) => Err(failed()),
-    }
+
+/// The sync that goes on where one has stopped.
+#[derive(Debug)]
+pub(super) struct Next {
+    pub user: String,
+    pub later: Duration,
 }
-pub(super) async fn manual(db: &PgPool, q: &bullmq::Queue) -> Result<bool, ()> {
+
+/// One sync, for this person or for the next one who asked for it.
+pub(super) async fn sync(db: &PgPool, user: Option<&str>) -> Result<Synced, ()> {
     let Some(app) = App::configured()? else {
-        return Ok(false);
+        return Ok(Synced::NotConfigured);
     };
-    sync::execute(db, q, None, &app)
-        .await
-        .map(|r| r.is_some())
-        .map_err(|_| ())
+    let done = sync::once(db, user, &app, sync::RUN).await;
+    Ok(done
+        .map_err(|_| ())?
+        .map_or(Synced::Nobody, |(stats, next)| Synced::Done(stats, next)))
 }
+
 #[cfg(all(test, feature = "queue-rehearsal"))]
 mod rehearsal;
 #[cfg(all(test, feature = "queue-rehearsal"))]

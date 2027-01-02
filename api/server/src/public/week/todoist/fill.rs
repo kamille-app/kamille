@@ -1,7 +1,8 @@
 use super::*;
 use kamille_platform::outside;
 
-pub(super) fn start(
+/// Read the older weeks from Todoist in the background. `false` if that has failed lately.
+pub(in crate::public::week) fn start(
     reader: PgPool,
     writer: PgPool,
     user: String,

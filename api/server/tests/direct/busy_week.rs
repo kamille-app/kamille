@@ -134,10 +134,43 @@ pub async fn run(person: &Person<'_>, friend: &Person<'_>) {
         "whoop_cycles",
     ];
     reads(person, &auth, &tables, &paths).await;
+    one_shelf(person, &auth).await;
     counter(person, &auth, &bearer).await;
     phone(person, &auth).await;
     answer_lost(person, &auth).await;
     auth.close().await;
+}
+
+/// When only the films and shows cannot be read, the books are there all the same. And the other
+/// way round.
+async fn one_shelf(person: &Person<'_>, auth: &PgPool) {
+    let media = async || {
+        let (web, app) = tokio::join!(
+            body(person.get(Way::Web, "dashboard/media"), 200),
+            body(person.get(Way::App, "home/media"), 200),
+        );
+        [web, app]
+    };
+    let film = json!({"titleId":"20170000-0000-4000-b000-000000000003","watchedOn":"2026-03-01"});
+    body(
+        person.send(Way::Web, Method::POST, "watching/logs", film),
+        201,
+    )
+    .await;
+    let all = media().await;
+    for (table, hidden, shown) in [
+        ("watch_logs", "watching", "books"),
+        ("reading_entries", "books", "watching"),
+    ] {
+        let held = hold(auth, &[table]).await;
+        let some = media().await;
+        held.rollback().await.unwrap();
+        for (all, some) in all.iter().zip(some) {
+            assert!(!all[hidden].is_null() && !all[shown].is_null(), "{all}");
+            assert!(some[hidden].is_null(), "{some}");
+            assert_eq!(some[shown], all[shown]);
+        }
+    }
 }
 
 async fn owned(person: &Person<'_>, auth: &PgPool) -> Value {
