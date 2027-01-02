@@ -3,8 +3,9 @@
 use super::catalogue::{api_error, unavailable};
 use super::*;
 use crate::{
+    ApiError,
     database::PREPARE,
-    media_reads, not_found, parse_uuid,
+    not_found, parse_uuid,
     public::{input, media::screens},
     screen_titles::View,
     web_watching::Direct,
@@ -339,12 +340,11 @@ impl Command<'_> {
 }
 async fn current(reader: &PgPool, user: &User, id: Uuid, log: bool) -> Result<Response, Response> {
     let res = if log {
-        media_reads::entry(
-            State(reader.clone()),
-            Extension(user.clone()),
-            Path(id.to_string()),
-        )
-        .await
+        match kamille_watching::diary_entry(reader, &user.id, id).await {
+            Ok(Some(entry)) => Ok(Json(entry).into_response()),
+            Ok(None) => Ok(not_found("Diary entry not found.")),
+            Err(error) => Err(ApiError::mobile(error)),
+        }
     } else {
         screen_titles::single(reader, &user.id, &id.to_string(), View::Detail, true).await
     }
