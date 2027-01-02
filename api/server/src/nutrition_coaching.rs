@@ -102,10 +102,9 @@ pub(crate) async fn for_program(
             .to_string(),
         initial_expenditure_kcal: profile["initialExpenditureKcal"].as_i64().map(|n| n as i32),
         min_valid_day_kcal: profile["minValidDayKcal"].as_i64().ok_or_else(invalid)? as i32,
-        zone,
     };
     let fallback = day.max((Utc::now() - TimeDelta::hours(12)).date_naive());
-    let open = match p.zone.as_deref() {
+    let open = match zone.as_deref() {
         Some(zone) => match day_for(pool, user, Some(zone)).await {
             Ok((d, _)) => d,
             Err(_) => return Err(invalid()),

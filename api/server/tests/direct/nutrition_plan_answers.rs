@@ -298,6 +298,11 @@ async fn answers_stay_the_same() {
         ],
     )
     .await;
+    // So on the website too, where today's food already counts.
+    let path = "nutrition/strategy?today={today}";
+    let request = manual.get(Way::Web, &zones.fill(path));
+    let name = format!("plan-manual GET /api/{path}");
+    ask.answers.add(name, request).await;
     // When each of these goals would be reached, or why no day is foreseen.
     let goal = |kind: &str, rate: f64, target: Value| json!({"goal":{"type":kind,"ratePercentPerWeek":rate,"targetWeightKg":target}});
     for (key, sent) in [

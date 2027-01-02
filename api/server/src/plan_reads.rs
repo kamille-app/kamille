@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::{JS_SPACE, Profile, Series, estimate, intake, trend_series};
 use crate::{ApiError, database::PREPARE, day_for};
+use kamille_platform::{preferences, zones};
 
 fn handoff() -> Response {
     StatusCode::NO_CONTENT.into_response()
@@ -61,7 +62,6 @@ impl Setup {
 
 #[derive(FromRow)]
 struct Schedule {
-    unit: String,
     program: Option<Value>,
     wait_start: Option<NaiveDate>,
     last_scheduled: Option<NaiveDate>,
@@ -111,8 +111,7 @@ async fn schedule(pool: &mut sqlx::PgConnection, user: &str) -> Result<Schedule,
               WHERE user_id = $1 AND status <> 'pending'
               ORDER BY scheduled_for DESC FETCH FIRST 1 ROW WITH TIES
          )
-         SELECT CASE WHEN u.fitness_weight_unit = 'lbs' THEN 'lbs' ELSE 'kg' END AS unit,
-                CASE WHEN r.id IS NOT NULL THEN jsonb_build_object(
+         SELECT CASE WHEN r.id IS NOT NULL THEN jsonb_build_object(
                     'id', r.id, 'goalId', r.goal_id, 'mode', r.mode,
                     'proteinLevel', r.protein_level, 'macroSplit', r.macro_split,
                     'effectiveFrom', r.effective_from, 'targets', jsonb_build_object(
@@ -128,7 +127,6 @@ async fn schedule(pool: &mut sqlx::PgConnection, user: &str) -> Result<Schedule,
                 EXISTS (SELECT 1 FROM nutrition_check_ins WHERE user_id = $1 AND status = 'pending') AS pending
            FROM (SELECT max(scheduled_for) AS scheduled_for, max(decided_at) AS decided_at
                    FROM decisions) d
-           LEFT JOIN user_preferences u ON u.user_id = $1
            LEFT JOIN nutrition_programs r ON r.user_id = $1 AND r.is_active
             AND EXISTS (SELECT 1 FROM nutrition_goals g WHERE g.id = r.goal_id AND g.user_id = $1)",
     )
@@ -439,8 +437,8 @@ async fn calculate(
         "SELECT p.sex, p.birth_year, coalesce(nullif(p.height_cm,'NaN'::numeric),0)::float8 AS height_cm,
                 p.activity_level, p.initial_expenditure_kcal, p.min_valid_day_kcal,
                 p.checkin_day_of_week AS weekday, p.timeline_start_hour AS start_hour,
-                p.timeline_end_hour AS end_hour, u.preferences ->> 'timezone' AS zone
-           FROM nutrition_profiles p LEFT JOIN user_preferences u ON u.user_id = p.user_id
+                p.timeline_end_hour AS end_hour
+           FROM nutrition_profiles p
           WHERE p.user_id = $1",
     )
     .bind(user)
@@ -504,10 +502,12 @@ async fn calculate(
         && (!mobile || (coached && active.is_some()))
     {
         let profile = &setup.profile;
-        let open = match profile.zone.as_deref() {
-            _ if refresh_only => today,
-            Some(zone) => day_for(pool, user, Some(zone)).await?.0,
-            None => today.max((Utc::now() - TimeDelta::hours(12)).date_naive()),
+        let open = if refresh_only {
+            today
+        } else if let Some(zone) = zones::stored_zone(pool, user).await.map_err(failed)? {
+            day_for(pool, user, Some(&zone)).await?.0
+        } else {
+            today.max((Utc::now() - TimeDelta::hours(12)).date_naive())
         };
         let food = intake(pool, user, today, open, profile.min_valid_day_kcal)
             .await
@@ -593,7 +593,8 @@ async fn calculate(
         });
     } else {
         body["program"] = schedule.program.unwrap_or(Value::Null);
-        body["weightUnit"] = json!(schedule.unit);
+        let pounds = preferences::uses_pounds(pool, user).await.map_err(failed)?;
+        body["weightUnit"] = json!(if pounds { "lbs" } else { "kg" });
     }
     let runs = runs(goals, &trend);
     if let Some(goal) = runs.iter().find(|g| g.end.is_none()) {
@@ -617,7 +618,6 @@ mod tests {
     fn wait_can_end_after_the_scheduled_weekday() {
         let monday = NaiveDate::from_ymd_opt(2026, 1, 5).unwrap();
         let mut timing = Schedule {
-            unit: "kg".into(),
             program: None,
             wait_start: Some(monday + Days::new(2)),
             last_scheduled: None,

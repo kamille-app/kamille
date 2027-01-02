@@ -45,6 +45,8 @@ mod whoop;
 
 // fitness
 mod exercise_link;
+#[cfg(all(test, feature = "queue-rehearsal"))]
+mod fitness_jobs;
 mod hevy;
 mod strava;
 
