@@ -6,18 +6,13 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool, Postgres, QueryBuilder};
 use uuid::Uuid;
 
-use crate::{
-    ApiError, User,
-    database::PREPARE,
-    fitness_connections::{Cursor, decode, encode},
-    pagination::param,
-    parse_uuid,
-};
+use crate::{ApiError, User, database::PREPARE, pagination::param, parse_uuid};
 
 const CALENDAR: &str = "google-calendar";
 
@@ -105,6 +100,36 @@ fn filters(params: &[(String, String)], mobile: bool) -> Option<Filters<'_>> {
         limit: limit.min(50),
         cursor,
     })
+}
+
+type Cursor = (NaiveDateTime, Uuid);
+const TIME: &str = "%Y-%m-%dT%H:%M:%S%.6f";
+
+fn encode((time, id): Cursor) -> String {
+    URL_SAFE_NO_PAD.encode(format!("{}|{id}", time.format(TIME)))
+}
+
+fn decode(raw: &str) -> Option<Cursor> {
+    // 26 timestamp bytes, one separator and 36 UUID bytes. Buffer.from
+    // also ignores one dangling base64 digit after the last complete group.
+    if !(84..=85).contains(&raw.len())
+        || !raw
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    {
+        return None;
+    }
+    let bytes = URL_SAFE_NO_PAD.decode(&raw[..84]).ok()?;
+    let (time, id) = std::str::from_utf8(&bytes).ok()?.split_once('|')?;
+    let date = NaiveDateTime::parse_from_str(time, TIME).ok()?;
+    if time != date.format(TIME).to_string()
+        || time.starts_with("0000")
+        || time.contains(":60.")
+        || id.len() != 36
+    {
+        return None;
+    }
+    Some((date, Uuid::parse_str(id).ok()?))
 }
 
 #[derive(FromRow)]
@@ -493,6 +518,14 @@ async fn page<const MOBILE: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn history_cursor_preserves_microseconds_and_normalizes_uuid_case() {
+        let raw = "2026-03-22T14:00:02.123456|AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA";
+        let pair = decode(&URL_SAFE_NO_PAD.encode(raw)).unwrap();
+        assert_eq!(encode(pair), URL_SAFE_NO_PAD.encode(raw.replace('A', "a")));
+        assert!(decode("wrong").is_none());
+    }
 
     #[test]
     fn validation_defers_to_the_correct_client() {

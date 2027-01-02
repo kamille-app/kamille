@@ -1,0 +1,644 @@
+## queue
+# the catalogue has nothing to do
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"idle"}
+# no turn of the catalogue before its time or beyond the amount of a day
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"waiting"}
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"waiting"}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"ok","turn":1}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+# the catalogue renews what is old
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"ok","turn":1}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+  - title 1001, actor 9003 by movie
+The next turn of the catalogue
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ title 1004 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1004","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1004, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1004, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"turn":3}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":4,"turn":4}
+  ~ title 1003 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1003","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1003, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1003, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks tv/2001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":5,"turn":5}
+  ~ title 2001 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2001","top_cast":[],"updated_at":"<now>","year":2016}
+  ~ title 2001, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  + title 2001, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"idle"}
+  ~ seed movie 1002 {"processed_at":"<now>"}
+  ~ seed movie 1003 {"processed_at":"<now>"}
+# the catalogue completes what is not
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"ok","turn":1}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"turn":3}
+  ~ title 1003 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1003","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1003, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1003, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks tv/2001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":4,"turn":4}
+  ~ title 2001 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2001","top_cast":[],"updated_at":"<now>","year":2016}
+  + title 2001, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  + title 2001, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"idle"}
+# the catalogue finds what many want
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"ok","turn":1}
+  ~ seed movie 0100 {"processed_at":"<now>"}
+  ~ seed movie 1001 {"processed_at":"<now>"}
+  ~ seed movie 1002 {"processed_at":"<now>"}
+  ~ seed movie 9999999999 {"processed_at":"<now>"}
+  + title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ seed movie 1003 {"processed_at":"<now>"}
+  + title 1003 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1003","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1003, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1003, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks tv/2002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"turn":3}
+  ~ seed tv 2002 {"processed_at":"<now>"}
+  + title 2002 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2002","top_cast":[],"tv_status":"Ended","updated_at":"<now>","year":2016}
+  + title 2002, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  + title 2002, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+The next turn of the catalogue
+  asks tv/2001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":4,"turn":4}
+  ~ seed tv 2001 {"processed_at":"<now>"}
+  + title 2001 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2001","top_cast":[],"tv_status":"Ended","updated_at":"<now>","year":2016}
+  + title 2001, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  + title 2001, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"idle"}
+# the turns of the catalogue
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":7}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1012 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"turn":8}
+  ~ title 1012 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1012","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1012, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1012, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":4,"turn":9}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1021 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":16}
+  ~ seed movie 1021 {"processed_at":"<now>"}
+  + title 1021 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1021","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1021, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1021, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks movie/1013 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":24}
+  ~ title 1013 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1013","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1013, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1013, director 9001 by movie {"fetched_at":"<now>","position":0}
+The next turn of the catalogue
+  asks tv/2021 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":32}
+  ~ seed tv 2021 {"processed_at":"<now>"}
+  + title 2021 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2021","top_cast":[],"tv_status":"Ended","updated_at":"<now>","year":2016}
+  + title 2021, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  + title 2021, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+The next turn of the catalogue
+  asks movie/1022 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  ~ person 9001 {"fetched_at":"<now>"}
+  ~ person 9002 {"fetched_at":"<now>"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":112}
+  ~ seed movie 1022 {"processed_at":"<now>"}
+  + title 1022 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1022","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1022, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1022, director 9001 by movie {"fetched_at":"<now>","position":0}
+# a new film fails three times
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":2}
+  ~ seed movie 1001 {"priority":-1}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":14}
+  ~ seed movie 1001 {"priority":-2}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":14}
+  ~ seed movie 1001 {"priority":-3,"processed_at":"<now>"}
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"status":"ok","turn":15}
+  ~ seed movie 1002 {"processed_at":"<now>"}
+  + title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+# the catalogue gets no title
+The next turn of the catalogue
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":2}
+  ~ seed movie 1003 {"priority":-1}
+The next turn of the catalogue
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":2}
+  ~ seed movie 1004 {"priority":-1}
+The next turn of the catalogue
+  asks movie/1005 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ seed movie 1005 {"processed_at":"<now>"}
+The next turn of the catalogue
+  asks movie/1006 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ seed movie 1006 {"processed_at":"<now>"}
+The next turn of the catalogue
+  asks movie/1007 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ seed movie 1007 {"processed_at":"<now>"}
+The next turn of the catalogue
+  asks movie/1008 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":2}
+  ~ seed movie 1008 {"priority":-1}
+The next turn of the catalogue
+  asks movie/1009 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"paused","turn":2}
+  ~ seed movie 1009 {"priority":-1}
+# an old title is gone, or cannot be renewed
+The next turn of the catalogue
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ person 9004 {"filmography_at":null}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"paused","turn":1}
+  ~ title 1004 {"blanked_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  - title 1004, actor 9004 by movie
+The next turn of the catalogue
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"turn":2}
+  ~ title 1003 {"refresh_attempted_at":"<now>"}
+The next turn of the catalogue
+  asks movie/1005 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ person 9003 {"filmography_at":null}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"status":"ok","turn":3}
+  ~ title 1005 {"blanked_at":"<now>","detail_fetched_at":"<now>","fetched_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  - title 1005, actor 9003 by movie
+# TMDB wants a pause from the catalogue
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  + progress tmdb {"day":"<today>","next_at":"<now +360 min>","spent":1,"status":"paused","turn":1}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +120 min>","spent":2,"turn":2}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +30 d>","spent":3,"turn":3}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +30 min>","spent":4,"turn":4}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":5,"turn":5}
+  ~ seed movie 1001 {"priority":-1}
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"paused"}
+  ~ progress tmdb {"next_at":"<now +360 min>","spent":6,"turn":6}
+  ~ title 1002 {"blanked_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+# another worker has the turn
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"waiting"}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"ok","turn":1}
+  ~ seed movie 1001 {"processed_at":"<now>"}
+  + title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+# an answer for the catalogue comes too late
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  + progress tmdb {"day":"<today>","next_at":"<now +20 min>","spent":1,"status":"started","turn":2}
+The next turn of the catalogue
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":2,"status":"ok","turn":3}
+  ~ title 1001 {"fetched_at":"<now>","title":"Newer"}
+The next turn of the catalogue
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":0}
+  ~ progress tmdb {"next_at":"<now +20 min>","spent":3,"turn":4}
+  - title 1002
+# a night without anything
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+# imports that stopped or that nobody confirmed
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  + alerts left for me {"remaining":18}
+  ~ book import of me from goodreads {"rows":null,"status":"failed","summary":{"already":0,"cursor":0,"done":0,"failed":0,"failures":[],"imported":2,"invalid":0,"total":9,"unmatched":0},"updated_at":"<now>"}
+  ~ import 1 of me {"status":"failed","summary":{"added":0,"already":0,"error":"That import stopped. Upload the zip again.","failed":0,"failures":[],"ignoredFiles":2,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  ~ import 2 of quiet {"status":"failed","summary":{"added":0,"already":0,"error":"That import stopped. Upload the zip again.","failed":0,"failures":[],"ignoredFiles":2,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  ~ import 3 of other {"status":"failed","summary":{"added":3,"error":"Its own","ignoredFiles":2,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  + notice for me, import:letterboxd:fe000000-0000-4000-8000-000000000001 {"kind":"importFinished","outcome":"failed"}
+  + notice for me, of books {"kind":"importFinished","outcome":"failed"}
+  + notice for other, import:letterboxd:fe000000-0000-4000-8000-000000000003 {"kind":"importFinished","outcome":"failed"}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  - book import of other from goodreads
+  - film of import 1
+  - film of import 2
+  - film of import 3
+  - film of import 5
+  - film of import 7
+  - import 5 of slow
+  - import 7 of me
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  ~ settings images {"fetched_at":"<now>"}
+# old titles that nobody has
+The work of a night
+  asks tv/2002/season/1 {"language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":1,"failed":0,"pruned":1,"refreshed":1}
+  ~ person 9001 {"filmography_at":null}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  ~ title 2001, season 1 {"episodes_fetched_at":null}
+  ~ title 2002, season 1 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 1","tmdb_id":71}
+  ~ title 2002, season 1, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  ~ title 2002, season 1, episode 02 {"fetched_at":"<now>","name":null,"runtime_minutes":null,"tmdb_id":702}
+  - person 9002
+  - request old
+  - seed movie 1001
+  - title 1001
+  - title 1001, actor 9001 by movie
+  - title 1002, actor 9002 by movie
+  - title 2001, season 1, episode 01
+  - title 2001, season 1, episode 02
+  - title 2001, season 1, episode 03
+  - title 2002, season 1, episode 03
+# the titles on a shelf that are old
+The work of a night
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1005 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1006 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2001/season/1 {"language":"en-US"} Bearer films
+  asks tv/2001/season/2 {"language":"en-US"} Bearer films
+  asks tv/2001/season/3 {"language":"en-US"} Bearer films
+  asks tv/2002/season/1 {"language":"en-US"} Bearer films
+  asks tv/2003/season/1 {"language":"en-US"} Bearer films
+  asks tv/2004/season/0 {"language":"en-US"} Bearer films
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":3,"deleted":0,"failed":4,"pruned":0,"refreshed":3}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ person 9004 {"filmography_at":null}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+  ~ title 1003 {"refresh_attempted_at":"<now>"}
+  ~ title 1004 {"blanked_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  ~ title 1005 {"blanked_at":"<now>","detail_fetched_at":"<now>","fetched_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  ~ title 1006 {"refresh_attempted_at":"<now>"}
+  ~ title 2001 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2001","top_cast":[],"updated_at":"<now>","year":2016}
+  ~ title 2001, season 1 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 1","tmdb_id":71}
+  ~ title 2001, season 1, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  ~ title 2001, season 1, episode 02 {"fetched_at":"<now>","name":null,"runtime_minutes":null,"tmdb_id":702}
+  ~ title 2001, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+  ~ title 2001, season 3 {"name":null}
+  ~ title 2001, season 3, episode 01 {"name":null,"runtime_minutes":null}
+  ~ title 2001, season 3, episode 02 {"name":null,"runtime_minutes":null}
+  ~ title 2001, season 3, episode 03 {"name":null,"runtime_minutes":null}
+  ~ title 2004, season 0 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 0","tmdb_id":70}
+  + title 2004, season 0, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2004, season 0, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  - title 1001, actor 9003 by movie
+  - title 1005, actor 9004 by movie
+  - title 2001, season 1, episode 03
+The work of a night
+  asks tv/2002/season/1 {"language":"en-US"} Bearer films
+  asks tv/2003/season/1 {"language":"en-US"} Bearer films
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1006 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2001/season/2 {"language":"en-US"} Bearer films
+  asks tv/2001/season/3 {"language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":2,"deleted":0,"failed":4,"pruned":0,"refreshed":0}
+  ~ settings images {"fetched_at":"<now>"}
+  ~ title 1003 {"refresh_attempted_at":"<now>"}
+  ~ title 1004 {"blanked_at":"<now>","refresh_attempted_at":"<now>","updated_at":"<now>"}
+  ~ title 1006 {"refresh_attempted_at":"<now>"}
+# TMDB wants a pause in the night
+The work of a night
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":1,"pruned":0,"refreshed":0}
+  ~ title 1001 {"refresh_attempted_at":"<now>"}
+The work of a night
+  asks tv/2001/season/1 {"language":"en-US"} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":1,"pruned":0,"refreshed":0}
+# the titles change while TMDB answers
+The work of a night
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2001/season/1 {"language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  ~ title 1002 {"fetched_at":"<now>","title":"Newer"}
+  ~ title 2001, season 1 {"fetched_at":"<now>","name":"Newer"}
+# the settings of TMDB for pictures
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  + settings images {"backdrop_sizes":["w1"],"fetched_at":"<now>","poster_sizes":["w5"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+  ~ settings images {"fetched_at":"<now +15 min>","secure_base_url":"newer"}
+The work of a night
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
+## loop
+# the sizes of pictures
+The loop
+  - job 1
+The loop
+  asks configuration {} Bearer films
+  ~ settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"]}
+  - job 1
+The loop
+  asks configuration {} Bearer films
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  - job 1
+# the shows of a shelf
+The loop
+  asks tv/2001/season/0 {"language":"en-US"} Bearer films
+  asks tv/2001/season/2 {"language":"en-US"} Bearer films
+  asks tv/2002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2002/season/2 {"language":"en-US"} Bearer films
+  asks tv/2003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2004/season/1 {"language":"en-US"} Bearer films
+  asks tv/2004/season/2 {"language":"en-US"} Bearer films
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+  ~ title 2001, season 0 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 0","tmdb_id":70}
+  + title 2001, season 0, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2001, season 0, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  ~ title 2001, season 2 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 2","tmdb_id":72}
+  + title 2001, season 2, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2001, season 2, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  ~ title 2002 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2002","top_cast":[],"updated_at":"<now>","year":2016}
+  ~ title 2002, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  ~ title 2002, season 2 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 2","tmdb_id":72}
+  ~ title 2002, season 2, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  ~ title 2002, season 2, episode 02 {"fetched_at":"<now>","name":null,"runtime_minutes":null,"tmdb_id":702}
+  ~ title 2003 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2003","top_cast":[],"tv_status":"Ended","updated_at":"<now>","year":2016}
+  ~ title 2003, season 1 {"fetched_at":"<now>","name":"One","tmdb_id":1}
+  ~ title 2003, season 2 {"fetched_at":"<now>","name":"Two","tmdb_id":2}
+  ~ title 2004 {"credits":[],"detail_fetched_at":"<now>","episode_count":4,"fetched_at":"<now>","genres":[],"poster_path":null,"production_countries":[],"refresh_attempted_at":"<now>","release_date":"2016-06-07","season_count":2,"title":"Show 2004","top_cast":[],"updated_at":"<now>","year":2016}
+  + title 2004, season 1 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 1","tmdb_id":71}
+  + title 2004, season 1, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2004, season 1, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  + title 2004, season 2 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 2","tmdb_id":72}
+  + title 2004, season 2, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2004, season 2, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  - job 1
+  - title 2002, season 2, episode 03
+The loop
+  - job 1
+# the oldest job comes first, and one may be empty
+The loop
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+  - job 1
+  - job 2
+  - job 3
+  - job 4
+# TMDB has no answer for the loop
+The loop
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1005 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1004 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1006 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks tv/2001/season/1 {"language":"en-US"} Bearer films
+  asks tv/2001/season/2 {"language":"en-US"} Bearer films
+  asks tv/2001/season/3 {"language":"en-US"} Bearer films
+  asks tv/2002/season/1 {"language":"en-US"} Bearer films
+  asks tv/2003/season/1 {"language":"en-US"} Bearer films
+  ~ title 1003 {"refresh_attempted_at":"<now>"}
+  ~ title 1004 {"blanked_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  ~ title 1005 {"blanked_at":"<now>","detail_fetched_at":"<now>","fetched_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  ~ title 1006 {"refresh_attempted_at":"<now>"}
+  ~ title 2001, season 1 {"air_date":"2016-06-07","episode_count":2,"episodes_fetched_at":"<now>","fetched_at":"<now>","name":"Season 1","tmdb_id":71}
+  + title 2001, season 1, episode 01 {"air_date":"2016-06-07","fetched_at":"<now>","name":"Pilot","runtime_minutes":40,"tmdb_id":701}
+  + title 2001, season 1, episode 02 {"fetched_at":"<now>","tmdb_id":702}
+  ~ title 2001, season 3 {"name":null}
+  - job 1
+# TMDB wants a pause from the loop
+The loop
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  ~ job 1 {"kept until":"<now +2 min>"}
+  ~ title 1001 {"refresh_attempted_at":"<now>"}
+The loop
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks movie/1002 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+  ~ title 1002 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1002","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1002, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1002, director 9001 by movie {"fetched_at":"<now>","position":0}
+  - job 1
+# TMDB does not say its settings
+The loop
+  asks configuration {} Bearer films
+  ~ job 1 {"kept until":"<now +2 min>"}
+# another worker has the job
+The loop
+The loop
+# the loop loses its job
+The loop
+  asks movie/1001 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  ~ job 1 {"kept until":"<now +2 min>"}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  ~ title 1001 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1001","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1001, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1001, director 9001 by movie {"fetched_at":"<now>","position":0}
+## without a key
+# nothing is asked without a key
+The next turn of the catalogue
+  returns {"covers":"disabled","hardcover":"disabled","tmdb":"disabled"}
+The work of a night
+  returns {"blanked":1,"deleted":1,"failed":0,"pruned":0,"refreshed":0}
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  + alerts left for me {"remaining":19}
+  ~ import 1 of me {"status":"failed","summary":{"added":0,"already":0,"error":"That import stopped. Upload the zip again.","failed":0,"failures":[],"ignoredFiles":2,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  + notice for me, import:letterboxd:fe000000-0000-4000-8000-000000000001 {"kind":"importFinished","outcome":"failed"}
+  ~ title 1001 {"refresh_attempted_at":"<now>"}
+  ~ title 1002 {"blanked_at":"<now>","movie_credits_at":null,"poster_path":null,"refresh_attempted_at":"<now>","updated_at":"<now>","year":null}
+  ~ title 1003 {"refresh_attempted_at":"<now>"}
+  ~ title 2001 {"refresh_attempted_at":"<now>"}
+  - film of import 1
+  - title 1004
+The loop
+  ~ title 1001 {"refresh_attempted_at":"<now>"}
+  ~ title 1002 {"blanked_at":"<now>","refresh_attempted_at":"<now>","updated_at":"<now>"}
+  ~ title 2001 {"refresh_attempted_at":"<now>"}
+  - job 1
+  - job 2

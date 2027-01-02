@@ -4,6 +4,8 @@
 
 // books
 mod books;
+// watching
+mod watching;
 
 use super::{schedules::JOBS, *};
 use crate::identity::Delivery;
@@ -69,6 +71,8 @@ struct Outside {
     failing: Mutex<Vec<(String, StatusCode, Value)>>,
     /// Answers every request instead, in the test of the jobs of books.
     books: Option<Arc<books::Hardcover>>,
+    /// The same in the test of the jobs of films and shows.
+    films: Option<Arc<watching::Tmdb>>,
 }
 impl Outside {
     /// The next request like this gets an error. The one after it does not.
@@ -116,6 +120,9 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     }
     if let Some(books) = &outside.books {
         return books.answer(&what, &parts.headers, &body).await;
+    }
+    if let Some(films) = &outside.films {
+        return films.answer(&what, &parts.headers, &body).await;
     }
     let failing = {
         let mut failing = outside.failing.lock().unwrap();
@@ -285,6 +292,10 @@ pub(super) async fn trap() -> Arc<Mutex<Vec<String>>> {
         while let Ok((mut socket, _)) = listener.accept().await {
             let mut head = [0; 512];
             let n = socket.read(&mut head).await.unwrap_or(0);
+            // Another script looks for a free port in this way. A request says something.
+            if n == 0 {
+                continue;
+            }
             let head = String::from_utf8_lossy(&head[..n]).into_owned();
             log.lock()
                 .unwrap()
