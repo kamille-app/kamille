@@ -239,14 +239,16 @@ async fn nutrition_jobs() {
         assert_ne!(kept.get::<i64, _>(0), 0, "nothing stays prepared any more");
     }
     let found = seen.lines.join("\n") + "\n";
-    if found != include_str!("nutrition_jobs/check-ins.txt") {
+    let stored = include_str!("nutrition_jobs/check-ins.txt");
+    if found != stored {
         let file = format!(
             "{}/check-ins.txt",
             env!("CARGO_MANIFEST_DIR").replace("/server", "/target")
         );
-        std::fs::write(&file, found).unwrap();
+        std::fs::write(&file, &found).unwrap();
         panic!(
-            "The check-ins leave something else. Compare {file} with jobs/nutrition_jobs/check-ins.txt."
+            "The check-ins leave something else. Compare {file} with jobs/nutrition_jobs/check-ins.txt.\n{}",
+            kamille_platform::stored::difference(stored, &found)
         );
     }
 }
