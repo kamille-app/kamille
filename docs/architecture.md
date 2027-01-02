@@ -79,7 +79,8 @@ until when, and so does one for `user_preferences`. The check fails when it is n
 and when one crate waits for two different things. So a new query in a file that has an exception
 usually shows, and the next part of a feature moves only after the last one is
 [sorted](#how-to-move-a-feature). When all is well, the check prints how many exceptions are
-left. The other rules have no exceptions. Music and health need none any more.
+left. The other rules have no exceptions. Music needs none any more, and health has some until the
+WHOOP days are sorted.
 
 **What the check does not see**, so that whoever reviews a move reads it by hand:
 
