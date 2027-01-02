@@ -1,0 +1,430 @@
+# everything, then what is new, then also what came late
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"before":"<now>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"2","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":5,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":5,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"added":5,"kind":"activity"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -23 h>","external_id":"1","id":"<new 2>","likes_count":0,"provider_data":{"manual":true,"sportType":"Run","stravaId":1,"type":"Run","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"run","start_time":"<start -1 d>","status":"active","title":"Run 1","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -239 h>","external_id":"2","id":"<new 3>","likes_count":0,"provider_data":{"manual":true,"sportType":"EBikeRide","stravaId":2,"type":"EBikeRide","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"ride","start_time":"<start -10 d>","status":"active","title":"Run 2","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -743 h>","external_id":"4","id":"<new 4>","likes_count":0,"provider_data":{"manual":true,"sportType":"Walk","stravaId":4,"type":"Walk","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"walk","start_time":"<start -31 d>","status":"active","title":"Run 4","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -767 h>","external_id":"5","id":"<new 5>","likes_count":0,"provider_data":{"manual":true,"sportType":"Swim","stravaId":5,"type":"Swim","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"other","start_time":"<start -32 d>","status":"active","title":"Run 5","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -719 h>","external_id":"3","id":"<new 6>","likes_count":0,"provider_data":{"commute":false,"manual":true,"private":true,"sportType":"Hike","stravaId":3,"type":"Hike","visibility":"only_me"},"provider_slug":"strava","provider_visibility_source":{"strava":"only_me"},"route_polyline":"line","source":"integration","sport":"hike","start_time":"<start -30 d>","status":"active","title":"Run 3","updated_at":"<now>","user_id":"me","visibility":"private"}
+  + strava_activities {"activity_id":"<new 2>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":1,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 1","sport_type":"Run","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 7>","moving_time_sec":3000,"provider_activity_id":"1","sport_type":"Run","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":1,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 1","sport_type":"Run","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"<new 3>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":2,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 2","sport_type":"EBikeRide","start_date":"<start -10 d>","total_elevation_gain":12.4,"type":"EBikeRide"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 8>","moving_time_sec":3000,"provider_activity_id":"2","sport_type":"EBikeRide","start_date":"<start -10 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":2,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 2","sport_type":"EBikeRide","start_date":"<start -10 d>","total_elevation_gain":12.4,"type":"EBikeRide"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"<new 4>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":4,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 4","sport_type":"Walk","start_date":"<start -31 d>","total_elevation_gain":12.4,"type":"Walk"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 9>","moving_time_sec":3000,"provider_activity_id":"4","sport_type":"Walk","start_date":"<start -31 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":4,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 4","sport_type":"Walk","start_date":"<start -31 d>","total_elevation_gain":12.4,"type":"Walk"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"<new 5>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":5,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 5","sport_type":"Swim","start_date":"<start -32 d>","total_elevation_gain":12.4,"type":"Swim"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 10>","moving_time_sec":3000,"provider_activity_id":"5","sport_type":"Swim","start_date":"<start -32 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":5,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 5","sport_type":"Swim","start_date":"<start -32 d>","total_elevation_gain":12.4,"type":"Swim"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+  + strava_activities {"activity_id":"<new 6>","created_at":"<now>","detail_json":{"commute":false,"distance":null,"elapsed_time":3600,"id":3,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 3","private":true,"sport_type":"Hike","start_date":"<start -30 d>","total_elevation_gain":12.4,"type":"Hike"},"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 11>","moving_time_sec":3000,"provider_activity_id":"3","sport_type":"Hike","start_date":"<start -30 d>","summary_json":{"commute":false,"distance":null,"elapsed_time":3600,"id":3,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 3","private":true,"sport_type":"Hike","start_date":"<start -30 d>","total_elevation_gain":12.4,"type":"Hike"},"updated_at":"<now>","user_id":"me","visibility":"only_me"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/6","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":2,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 12>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":1,"skipped":0,"updated":1},"status":"ok","summary":{"changes":[{"added":1,"kind":"activity","updated":1}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"distance_m":5000,"id":"<new 2>","provider_data":{"sportType":"Run","stravaId":1,"type":"Run","visibility":"followers_only"},"title":"Renamed","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -1 h>","external_id":"6","id":"<new 13>","likes_count":0,"provider_data":{"manual":true,"sportType":"VirtualRun","stravaId":6,"type":"VirtualRun","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"run","start_time":"<start -2 h>","status":"active","title":"Run 6","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + strava_activities {"activity_id":"<new 13>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":6,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 6","sport_type":"VirtualRun","start_date":"<start -2 h>","total_elevation_gain":12.4,"type":"VirtualRun"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 14>","moving_time_sec":3000,"provider_activity_id":"6","sport_type":"VirtualRun","start_date":"<start -2 h>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":6,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 6","sport_type":"VirtualRun","start_date":"<start -2 h>","total_elevation_gain":12.4,"type":"VirtualRun"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -60 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"after":"<now -60 d>","page":"2","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"after":"<now -60 d>","page":"3","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/7","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":2,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 15>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":1,"skipped":0,"updated":1},"status":"ok","summary":{"changes":[{"added":1,"kind":"activity","updated":1}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"id":"<new 13>","provider_data":{"sportType":"VirtualRun","stravaId":6,"type":"VirtualRun","visibility":"followers_only"},"updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -959 h>","external_id":"7","id":"<new 16>","likes_count":0,"provider_data":{"manual":true,"sportType":"Run","stravaId":7,"type":"Run","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"route_polyline":"line","source":"integration","sport":"run","start_time":"<start -40 d>","status":"active","title":"Run 7","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + strava_activities {"activity_id":"<new 16>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":7,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 7","sport_type":"Run","start_date":"<start -40 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 17>","moving_time_sec":3000,"provider_activity_id":"7","sport_type":"Run","start_date":"<start -40 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":7,"manual":true,"map":{"summary_polyline":"line"},"moving_time":3000,"name":"Run 7","sport_type":"Run","start_date":"<start -40 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+StravaRequest returns true
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 18>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+StravaRequest returns false
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"before":"<now>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"2","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 19>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":5,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# workouts that are there already, in some way
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/15","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":3,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":1,"skipped":2,"updated":2},"status":"ok","summary":{"changes":[{"added":1,"kind":"activity","updated":2}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"id":"#b3","provider_data":{"sportType":"TrailRun","stravaId":13,"type":"Run","visibility":"everyone"},"route_polyline":"line","title":"Run 13","updated_at":"<now>"}
+  ~ activities {"distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"id":"#b4","provider_data":{"private":true,"sportType":"TrailRun","stravaId":14,"type":"Run"},"route_polyline":"line","title":"Run 14","updated_at":"<now>","visibility":"private"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -23 h>","external_id":"15","id":"<new 2>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":15,"type":"Run","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"source":"integration","sport":"run","start_time":"<start -1 d>","status":"active","title":"Run 15","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + strava_activities {"activity_id":"<new 2>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":15,"map":null,"moving_time":3000,"name":"Run 15","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"15","sport_type":"TrailRun","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":15,"map":null,"moving_time":3000,"name":"Run 15","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+
+# half of the requests are used
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"isCatchingUp":true,"lateAt":"<start -2 h>","older":{"before":"<start -9 d>","page":3},"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":10},"short":{"limit":200,"used":100}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"id":"#b1","provider_data":{"sportType":"TrailRun","stravaId":19,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"title":"Run 19","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 2>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"TrailRun","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<start -9 d>","page":"2","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":1},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# most of the requests of the day are used
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the day>","details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":1600},"short":{"limit":200,"used":10}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":1},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"id":"#b1","provider_data":{"sportType":"TrailRun","stravaId":19,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"title":"Run 19","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 3>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"TrailRun","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+
+# an older run waits while half of the requests are used
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -1442 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"isCatchingUp":true,"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":10},"short":{"limit":200,"used":100}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# too many requests for the list and then for the details
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"lateAt":"<start -2 h>","older":null,"through":"<start -2 h>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","last_error":"Strava sync failed","last_status":"rate_limited","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the day>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2000},"short":{"limit":200,"used":20}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaRequest returns true
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"19":{"triedAt":"<now>","tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","error":"Strava sync failed","failed_count":0,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"error","summary":{"changes":[],"v":1},"trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_error":null,"last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 4>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  ~ activities {"distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"id":"#b1","provider_data":{"sportType":"TrailRun","stravaId":19,"type":"Run","visibility":"followers_only"},"provider_visibility_source":{"strava":"followers_only"},"title":"Run 19","updated_at":"<now>"}
+  + strava_activities {"activity_id":"#b1","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 5>","moving_time_sec":3000,"provider_activity_id":"19","sport_type":"TrailRun","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":19,"map":null,"moving_time":3000,"name":"Run 19","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+
+# two people, and too many requests already with the first one
+StravaPoll returns {"busy":0,"checked":2,"deferred":1,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"lateAt":"<start -2 h>","older":null,"through":"<start -2 h>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#9102","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"lateAt":"<start -2 h>","older":null,"through":"<start -2 h>","usage":{"at":"<now>","day":{"limit":2000,"used":20},"short":{"limit":200,"used":200}}},"id":"#92","last_error":"Strava sync failed","last_status":"rate_limited","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+
+# two people with old workouts share the requests
+StravaPoll returns {"busy":0,"checked":2,"deferred":0,"failed":0,"synced":2}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/6","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/7","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/8","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/9","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/10","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/11","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/12","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/13","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/14","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/15","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/16","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/17","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/18","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/20","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/21","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/22","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/23","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/24","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/25","token":"Bearer first"}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/6","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/7","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/8","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/9","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/10","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/11","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/12","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/13","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/14","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/15","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/16","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/17","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/18","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/19","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/20","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/21","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/22","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/23","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/24","token":"Bearer other"}
+  {"request":"GET www.strava.com/api/v3/activities/25","token":"Bearer other"}
+  ~ integration_accounts {"id":"#a102","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"1":{"triedAt":"<now>","tries":1},"10":{"triedAt":"<now>","tries":1},"11":{"triedAt":"<now>","tries":1},"12":{"triedAt":"<now>","tries":1},"13":{"triedAt":"<now>","tries":1},"14":{"triedAt":"<now>","tries":1},"15":{"triedAt":"<now>","tries":1},"16":{"triedAt":"<now>","tries":1},"17":{"triedAt":"<now>","tries":1},"18":{"triedAt":"<now>","tries":1},"19":{"triedAt":"<now>","tries":1},"2":{"triedAt":"<now>","tries":1},"20":{"triedAt":"<now>","tries":1},"21":{"triedAt":"<now>","tries":1},"22":{"triedAt":"<now>","tries":1},"23":{"triedAt":"<now>","tries":1},"24":{"triedAt":"<now>","tries":1},"25":{"triedAt":"<now>","tries":1},"3":{"triedAt":"<now>","tries":1},"4":{"triedAt":"<now>","tries":1},"5":{"triedAt":"<now>","tries":1},"6":{"triedAt":"<now>","tries":1},"7":{"triedAt":"<now>","tries":1},"8":{"triedAt":"<now>","tries":1},"9":{"triedAt":"<now>","tries":1}},"isCatchingUp":true,"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#9102","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"1":{"triedAt":"<now>","tries":1},"10":{"triedAt":"<now>","tries":1},"11":{"triedAt":"<now>","tries":1},"12":{"triedAt":"<now>","tries":1},"13":{"triedAt":"<now>","tries":1},"14":{"triedAt":"<now>","tries":1},"15":{"triedAt":"<now>","tries":1},"16":{"triedAt":"<now>","tries":1},"17":{"triedAt":"<now>","tries":1},"18":{"triedAt":"<now>","tries":1},"19":{"triedAt":"<now>","tries":1},"2":{"triedAt":"<now>","tries":1},"20":{"triedAt":"<now>","tries":1},"21":{"triedAt":"<now>","tries":1},"22":{"triedAt":"<now>","tries":1},"23":{"triedAt":"<now>","tries":1},"24":{"triedAt":"<now>","tries":1},"25":{"triedAt":"<now>","tries":1},"3":{"triedAt":"<now>","tries":1},"4":{"triedAt":"<now>","tries":1},"5":{"triedAt":"<now>","tries":1},"6":{"triedAt":"<now>","tries":1},"7":{"triedAt":"<now>","tries":1},"8":{"triedAt":"<now>","tries":1},"9":{"triedAt":"<now>","tries":1}},"isCatchingUp":true,"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a102","change_count":0,"created_at":"<now>","failed_count":25,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":25,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":25,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":25,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":25,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"failed":25,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+
+# more old workouts than one sync reads
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"before":"<now>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"2","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"3","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"4","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"5","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"6","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"7","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"8","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"9","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"10","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/6","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/7","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/8","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/9","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/10","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{"1":{"triedAt":"<now>","tries":1},"10":{"triedAt":"<now>","tries":1},"2":{"triedAt":"<now>","tries":1},"3":{"triedAt":"<now>","tries":1},"4":{"triedAt":"<now>","tries":1},"5":{"triedAt":"<now>","tries":1},"6":{"triedAt":"<now>","tries":1},"7":{"triedAt":"<now>","tries":1},"8":{"triedAt":"<now>","tries":1},"9":{"triedAt":"<now>","tries":1}},"isCatchingUp":true,"lateAt":"<now>","older":{"before":"<now>","page":11},"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":10,"created_at":"<now>","failed_count":10,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":10,"inserted":10,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"added":10,"kind":"activity"},{"failed":10,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2423 h>","external_id":"1","id":"<new 2>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":1,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -101 d>","status":"active","title":"Run 1","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2447 h>","external_id":"2","id":"<new 3>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":2,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -102 d>","status":"active","title":"Run 2","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2471 h>","external_id":"3","id":"<new 4>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":3,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -103 d>","status":"active","title":"Run 3","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2495 h>","external_id":"4","id":"<new 5>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":4,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -104 d>","status":"active","title":"Run 4","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2519 h>","external_id":"5","id":"<new 6>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":5,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -105 d>","status":"active","title":"Run 5","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2543 h>","external_id":"6","id":"<new 7>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":6,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -106 d>","status":"active","title":"Run 6","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2567 h>","external_id":"7","id":"<new 8>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":7,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -107 d>","status":"active","title":"Run 7","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2591 h>","external_id":"8","id":"<new 9>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":8,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -108 d>","status":"active","title":"Run 8","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2615 h>","external_id":"9","id":"<new 10>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":9,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -109 d>","status":"active","title":"Run 9","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2639 h>","external_id":"10","id":"<new 11>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":10,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -110 d>","status":"active","title":"Run 10","updated_at":"<now>","user_id":"me","visibility":"followers"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"10","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"11","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"12","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"query":{"before":"<now>","page":"13","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/2","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/3","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/4","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/5","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/6","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/7","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/8","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/9","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/10","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/11","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/12","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"1":{"triedAt":"<now>","tries":2},"10":{"triedAt":"<now>","tries":2},"11":{"triedAt":"<now>","tries":1},"12":{"triedAt":"<now>","tries":1},"2":{"triedAt":"<now>","tries":2},"3":{"triedAt":"<now>","tries":2},"4":{"triedAt":"<now>","tries":2},"5":{"triedAt":"<now>","tries":2},"6":{"triedAt":"<now>","tries":2},"7":{"triedAt":"<now>","tries":2},"8":{"triedAt":"<now>","tries":2},"9":{"triedAt":"<now>","tries":2}},"lateAt":"<now>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":2,"created_at":"<now>","failed_count":12,"finished_at":"<now>","id":"<new 12>","started_at":"<now>","stats":{"detailsFailed":12,"inserted":2,"skipped":1,"updated":0},"status":"ok","summary":{"changes":[{"added":2,"kind":"activity"},{"failed":12,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2663 h>","external_id":"11","id":"<new 13>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":11,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -111 d>","status":"active","title":"Run 11","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -2687 h>","external_id":"12","id":"<new 14>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":12,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -112 d>","status":"active","title":"Run 12","updated_at":"<now>","user_id":"me","visibility":"followers"}
+
+# access that ended before the sync, and again during it
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer second"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_credentials {"access_token":"second","expires_at":"<now +2 h>","id":"#c2","raw":{"expires_in":7200,"scope":null},"refresh_token":"second-refresh","token_type":"bearer","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer second"}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"second-refresh"},"request":"POST www.strava.com/oauth/token"}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer third"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_credentials {"access_token":"third","expires_at":"<now +6 h>","id":"#c2","raw":{"expires_in":21600,"scope":null},"refresh_token":"third-refresh","token_type":"Bearer","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 2>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer third"}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"third-refresh"},"request":"POST www.strava.com/oauth/token"}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer fourth"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_credentials {"access_token":"fourth","expires_at":"<now +6 h>","id":"#c2","refresh_token":"fourth-refresh","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 3>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"sync:strava","id":"<new 4>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 5>","kind":"job_failed","last_seen":"<now>","name":"strava-poll","service":"worker"}
+
+# access that Strava does not renew
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"sync:strava","id":"<new 2>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 3>","kind":"job_failed","last_seen":"<now>","name":"strava-poll","service":"worker"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 4>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 5>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":null,"updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"continuesAt":"<after the quarter of an hour>","details":{},"lateAt":"<start -2 h>","older":null,"through":"<start -2 h>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_status":"rate_limited","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 6>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 7>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  ~ notifications {"created_at":"<now>","id":"<new 2>","read_at":null}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 8>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 9>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"body":{"client_id":"id","client_secret":"secret","grant_type":"refresh_token","refresh_token":"first-refresh"},"request":"POST www.strava.com/oauth/token"}
+  ~ integration_accounts {"id":"#a2","last_error":"Reconnect Strava","status":"error","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Reconnect Strava","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Reconnect Strava","finished_at":"<now>","id":"<new 10>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"reconnect:strava","id":"<new 11>","kind":"reconnectNeeded","user_id":"me"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}
+
+# lists that make no sense
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"sync:strava","id":"<new 2>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 3>","kind":"job_failed","last_seen":"<now>","name":"strava-poll","service":"worker"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 4>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_error":null,"last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"1":{"triedAt":"<now>","tries":1}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_error":null,"last_incremental_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":1,"created_at":"<now>","failed_count":1,"finished_at":"<now>","id":"<new 5>","started_at":"<now>","stats":{"detailsFailed":1,"inserted":1,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"activity"},{"failed":1,"kind":"activity_details"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -23 h>","external_id":"1","id":"<new 6>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":1,"type":"Run"},"provider_slug":"strava","route_polyline":"line","source":"integration","sport":"run","start_time":"<start -1 d>","status":"active","title":"Run 1","updated_at":"<now>","user_id":"me","visibility":"followers"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 7>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  ~ notifications {"created_at":"<now>","id":"<new 2>","read_at":null}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 8>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaRequest returns true
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 9>","started_at":"<now>","status":"error","trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+  ~ notifications {"created_at":"<now>","id":"<new 2>"}
+StravaRequest returns true
+  {"query":{"after":"<now -7 d>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 10>","started_at":"<now>","status":"error","trigger":"manual","updated_at":"<now>"}
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+
+# no answer in time
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"sync:strava","id":"<new 2>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 3>","kind":"job_failed","last_seen":"<now>","name":"strava-poll","service":"worker"}
+
+# the connection changes during the sync
+StravaPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  - integration_credentials {"id":"#c2"}
+  + integration_credentials {"access_token":"first","account_id":"#a2","created_at":"<start -20 d>","expires_at":"<start +1 d>","id":"#c5","kind":"oauth","refresh_token":"first-refresh","updated_at":"<start -1 d>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava was disconnected during the sync","finished_at":"<now>","id":"<new 1>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","status":"revoked"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","id":"<new 2>","started_at":"<now>","status":"running","trigger":"scheduled","updated_at":"<now>"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  {"request":"GET www.strava.com/api/v3/activities/1","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{"7":{"tries":0}},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":1,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 3>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":1,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[{"added":1,"kind":"activity"}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+  + activities {"comments_count":0,"created_at":"<now>","distance_m":10000,"duration_sec":3600,"elevation_gain_m":12,"end_time":"<start -23 h>","external_id":"1","id":"<new 4>","likes_count":0,"provider_data":{"sportType":"TrailRun","stravaId":1,"type":"Run","visibility":"followers_only"},"provider_slug":"strava","provider_visibility_source":{"strava":"followers_only"},"source":"integration","sport":"run","start_time":"<start -1 d>","status":"active","title":"Run 1","updated_at":"<now>","user_id":"me","visibility":"followers"}
+  + strava_activities {"activity_id":"<new 4>","created_at":"<now>","detail_json":{"distance":9999.5,"elapsed_time":3600,"id":1,"map":null,"moving_time":3000,"name":"Run 1","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"distance_m":10000,"elapsed_time_sec":3600,"elev_gain_m":12,"has_photos":false,"id":"<new 5>","moving_time_sec":3000,"provider_activity_id":"1","sport_type":"TrailRun","start_date":"<start -1 d>","summary_json":{"distance":9999.5,"elapsed_time":3600,"id":1,"map":null,"moving_time":3000,"name":"Run 1","sport_type":"TrailRun","start_date":"<start -1 d>","total_elevation_gain":12.4,"type":"Run"},"updated_at":"<now>","user_id":"me","visibility":"followers_only"}
+
+# a sync that still runs, one that stopped, and who has no connection
+StravaPoll returns {"busy":1,"checked":1,"deferred":0,"failed":0,"synced":0}
+StravaRequest returns true
+  - kamille_api_sync_jobs {"account_id":"#a2"}
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
+  {"query":{"after":"<start -170 h>","page":"1","per_page":"100"},"request":"GET www.strava.com/api/v3/athlete/activities","token":"Bearer first"}
+  ~ integration_accounts {"id":"#a2","last_synced_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":{"details":{},"lateAt":"<start -2 h>","older":null,"through":"<now>","usage":{"at":"<now>","day":{"limit":2000,"used":2},"short":{"limit":200,"used":1}}},"id":"#92","last_incremental_sync_at":"<now>","updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Sync interrupted","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","change_count":0,"created_at":"<now>","failed_count":0,"finished_at":"<now>","id":"<new 1>","started_at":"<now>","stats":{"detailsFailed":0,"inserted":0,"skipped":0,"updated":0},"status":"ok","summary":{"changes":[],"v":1},"trigger":"scheduled","updated_at":"<now>"}
+StravaRequest returns false
+StravaRequest returns false
+StravaRequest returns false
+StravaRequest returns false
+StravaPoll returns {"busy":0,"checked":1,"deferred":0,"failed":1,"synced":0}
+  ~ integration_accounts {"id":"#a2","last_error":"Strava sync failed","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#92","last_error":"Strava sync failed","last_status":"error","updated_at":"<now>"}
+  + integration_sync_runs {"account_id":"#a2","created_at":"<now>","error":"Strava sync failed","finished_at":"<now>","id":"<new 2>","started_at":"<now>","status":"error","trigger":"scheduled","updated_at":"<now>"}
+  + notifications {"created_at":"<now>","data":{"provider":"strava"},"dedupe_key":"sync:strava","id":"<new 3>","kind":"syncFailures","user_id":"me"}
+  + app_problems {"count":1,"error_type":"WorkerError","first_seen":"<now>","id":"<new 4>","kind":"job_failed","last_seen":"<now>","name":"strava-poll","service":"worker"}
+StravaPoll returns {"busy":0,"checked":0,"deferred":0,"failed":0,"synced":0}

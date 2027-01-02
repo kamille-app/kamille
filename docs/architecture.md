@@ -481,7 +481,7 @@ They are decided:
 
 | What | Where it belongs |
 | --- | --- |
-| The history of syncs and the sync by hand, in [sync_history.rs](../api/server/src/sync_history.rs) and [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
+| The sync by hand, in [sync.rs](../api/server/src/public/app_connections/sync.rs) | Connections. It also mounts those addresses, for books and fitness too. |
 | The state of the connection to Hardcover, [book_connection.rs](../api/server/src/book_connection.rs) | Books |
 | The workouts from Strava in [stored_reads.rs](../api/server/src/stored_reads.rs) | Fitness |
 | Connecting Hardcover and Todoist, in [library_connection.rs](../api/server/src/jobs/library_connection.rs) | Connections takes the next ticket. Books asks Hardcover, in [hardcover/connection.rs](../api/server/src/jobs/hardcover/connection.rs), and productivity asks Todoist, in [todoist/connection.rs](../api/server/src/jobs/todoist/connection.rs). The server joins them in [effects.rs](../api/server/src/jobs/effects.rs). |
@@ -499,7 +499,7 @@ and words the refusals.
 ### Which features can move at the same time
 
 Those of one wave, with one exception: **connections moves before books**, because they use
-each other through `app_connections::sync`, `integrations` and `service_history`. A wave starts
+each other through `app_connections::sync` and `integrations`. A wave starts
 when the one before is on `main`, because it asks those features for data.
 
 | Wave | Features | Names in SQL that two of them have |
@@ -528,16 +528,16 @@ files of the server and who takes something from them.
 
 | Feature | Lines | Lines of tests | Names in SQL that another feature has too |
 | --- | --- | --- | --- |
-| Connections | 1,939 | 1,075 | 1: social |
-| Books | 4,490 | 3,546 | 8: watching, imports, social |
-| Watching | 4,291 | 2,878 | 8: books, imports, social |
-| Imports | 3,443 | 1,047 | 6: books, watching, social |
+| Connections | 1,395 | 976 | 1: social |
+| Books | 4,484 | 3,541 | 8: watching, imports, social |
+| Watching | 4,318 | 2,909 | 8: books, imports, social |
+| Imports | 3,465 | 1,047 | 6: books, watching, social |
 | Social | 4,086 | 540 | 12: connections, books, watching, imports, fitness, productivity, identity |
 | Health | 1,776 | 2,408 | none |
-| Fitness | 11,341 | 2,569 | 5: social, nutrition, identity |
+| Fitness | 11,328 | 5,425 | 5: social, nutrition, identity |
 | Nutrition | 14,112 | 5,427 | 3: fitness, identity |
 | Productivity | 13,498 | 5,236 | 2: social, identity |
-| Identity | 6,709 | 2,833 | 3: social, fitness, nutrition, productivity |
+| Identity | 6,702 | 2,833 | 3: social, fitness, nutrition, productivity |
 
 It counts only `api/server`, so the lines go down with every move. For comparison, music had
 about 5,300. A module counts for the feature in the comment above its `mod` line, such as
@@ -638,6 +638,9 @@ releases once nothing uses it:
 `bun test ./api/writer-grants.test.ts` fails if the code still names something retired, and
 `api/parity/ci.sh` if a function, view or default in the database still uses it.
 
+[sql-callers.py](../scripts/sql-callers.py) finds the functions. In CI it fails when you take
+away the last call of one and do not do step 1. It does not look at columns, views or tables.
+
 ### An SQL function
 
 Create it in a migration. Copy the header of a similar one: `SECURITY DEFINER`, a
@@ -668,7 +671,8 @@ the function.
 deploy the previous version still calls it, and checks at startup that it exists. Add one with
 a new name.
 
-To remove one that nothing calls takes two releases. For a `kamille_api_*` function, see
+To remove one that nothing calls takes two releases, and `python3 scripts/sql-callers.py`
+says which these are. For a `kamille_api_*` function, see
 [a migration](#a-migration). A `kamille_worker_*` function does not go into `retired.json`:
 
 1. Take its line out of `connect_database`. Keep its grant in `jobs.sql`, and name it in the
@@ -676,8 +680,8 @@ To remove one that nothing calls takes two releases. For a `kamille_api_*` funct
 2. In a later release, drop it in a migration. In the same change, take it out of `jobs.sql`
    and out of `unchecked`.
 
-**Nothing notices if something still calls it.** Look for its name in the code and in the
-functions of the database before the first step.
+**Nothing notices if something still calls a worker function that is on that list.** Run the
+script before you add the name. It must say that nothing calls it.
 
 ### A background job
 

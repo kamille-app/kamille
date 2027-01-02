@@ -22,9 +22,10 @@ let mail = 0;
 let links = 0;
 const deadline = Date.now() + 600_000;
 while (Date.now() < deadline) {
-  const [{ delivery, grant }] = await sql`
+  const [{ delivery, grant, now }] = await sql`
     SELECT public.kamille_worker_summary_request(NULL,NULL) AS delivery,
-           public.kamille_worker_hevy_claim_link() AS grant`;
+           public.kamille_worker_hevy_claim_link() AS grant,
+           extract(epoch FROM clock_timestamp())::float8*1000 AS now`;
   if (delivery) {
     assert.equal(++mail, 1);
     assert.equal(delivery.user, "auth-parity");
@@ -46,8 +47,9 @@ while (Date.now() < deadline) {
       Buffer.from(grant.cipher, "base64")
     );
     const { asked, ...packet } = JSON.parse(new TextDecoder().decode(message));
-    // When the person began to wait.
-    assert.ok(Math.abs(Date.now() - asked) < 60_000);
+    // When the person began to wait. scripts/at-time.sh moves the clock of the API and of the
+    // database, but not the one of this program.
+    assert.ok(Math.abs(now - asked) < 60_000);
     const code = named ? packet.data.code : "synthetic-key";
     assert.deepEqual(packet, {
       id: grant.id,

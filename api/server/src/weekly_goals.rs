@@ -1,6 +1,6 @@
 //! Personal weekly goals. Todoist can refresh Karma and backfill its history,
 //! so Bun owns that entire read whenever the account is linked.
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use axum::{
     Extension, Json,
@@ -19,7 +19,7 @@ use crate::{
     pagination::{page_value, param},
     time_filter, viewer_zone,
 };
-use kamille_platform::zones;
+use kamille_platform::{database::Error, zones};
 
 type Params = Vec<(String, String)>;
 type Counts = BTreeMap<NaiveDate, i64>;
@@ -185,6 +185,22 @@ fn boundary(raw: Option<&str>, end: bool) -> Result<Option<NaiveDateTime>, ()> {
     })
 }
 
+/// Put the recovery and the strain of its day in place of the day of each workout.
+async fn add_whoop(pool: &PgPool, owner: &str, items: &mut Value) -> Result<(), Error> {
+    let day = |item: &Value| item["whoop"].as_str()?.parse::<NaiveDate>().ok();
+    let items = items.as_array_mut().ok_or(Error::Unusable)?;
+    let days: Vec<_> = items.iter().filter_map(day).collect();
+    let badges = match days.is_empty() {
+        true => HashMap::new(),
+        false => kamille_health::whoop_badges(pool, owner, &days).await?,
+    };
+    for item in items {
+        let badge = day(item).and_then(|day| badges.get(&day));
+        item["whoop"] = json!(badge);
+    }
+    Ok(())
+}
+
 pub(crate) async fn summary(
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
@@ -229,7 +245,7 @@ pub(crate) async fn summary(
         .map_err(failed)?;
     // postgres.js leaves int8 counts and numeric volume as strings. Count
     // the filtered rows even on an empty page, then enrich just that page.
-    let (total, sync, _, items) = sqlx::query_as::<_, (i64, Value, bool, Value)>(
+    let (total, sync, mut items) = sqlx::query_as::<_, (i64, Value, Value)>(
         r#"WITH filtered AS NOT MATERIALIZED (
             SELECT id, user_id, provider_slug, source, sport, title, notes, start_time, end_time,
                    duration_sec, distance_m, elevation_gain_m, calories_kcal, avg_hr, max_hr,
@@ -248,7 +264,6 @@ pub(crate) async fn summary(
         SELECT (SELECT count(*) FROM filtered),
                COALESCE((SELECT jsonb_object_agg(provider_slug,to_char(last_synced_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
                            FROM public.kamille_api_fitness_sync WHERE user_id=$1),'{}'::jsonb),
-               COALESCE(bool_or(m.has_provider_data OR w.tied),false),
                COALESCE(jsonb_agg(jsonb_build_object(
                   'id',a.id,'userId',a.user_id,'providerSlug',a.provider_slug,'externalId',m.external_id,
                   'source',a.source,'sport',a.sport,'title',a.title,'notes',a.notes,
@@ -260,27 +275,23 @@ pub(crate) async fn summary(
                   'providerData','{}'::jsonb,'likesCount',m.likes_count,'commentsCount',m.comments_count,
                   'createdAt',to_char(a.created_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
                   'updatedAt',to_char(m.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
-                  'volume',s.volume,'setCount',s.n,'whoop',w.badge
+                  'volume',s.volume,'setCount',s.n,
+                  'whoop',((a.start_time AT TIME ZONE 'UTC') AT TIME ZONE $9)::date
                ) ORDER BY a.start_time DESC NULLS FIRST,a.created_at DESC,a.id DESC),'[]'::jsonb)
           FROM page a
           JOIN public.kamille_api_workout_summary m ON m.id=a.id AND m.user_id=a.user_id
           CROSS JOIN LATERAL (
               SELECT count(*)::text AS n, coalesce(sum(weight_kg*reps),0)::text AS volume
                 FROM activity_sets WHERE activity_id=a.id AND set_type IS DISTINCT FROM 'warmup'
-          ) s
-          LEFT JOIN LATERAL (
-              SELECT CASE WHEN recovery_score IS NOT NULL OR nullif(strain,'NaN'::numeric) IS NOT NULL
-                          THEN jsonb_build_object('recoveryScore',recovery_score,'strain',nullif(strain,'NaN'::numeric)) END AS badge,
-                     count(*) OVER (PARTITION BY date_trunc('milliseconds',start_time)) > 1 AS tied
-                FROM whoop_cycles
-               WHERE user_id=$1 AND local_date=((a.start_time AT TIME ZONE 'UTC') AT TIME ZONE $9)::date
-               ORDER BY recovery_score IS NULL AND nullif(strain,'NaN'::numeric) IS NULL,start_time DESC,id LIMIT 1
-          ) w ON true"#
+          ) s"#
     )
     .bind(&user.id).bind(from).bind(to).bind(source).bind(sport)
     .bind((!q.is_empty()).then(||format!("%{q}%")))
     .bind(limit).bind((page-1)*limit).bind(zone)
     .persistent(*PREPARE).fetch_one(&pool).await.map_err(failed)?;
+    add_whoop(&pool, &user.id, &mut items)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to get fitness summary"))?;
     let pages = (total + limit - 1) / limit;
     Ok(Json(json!({"items":items,"lastSyncedAt":sync,"pagination":{
         "page":page,"limit":limit,"totalCount":total.to_string(),"totalPages":pages,"hasMore":page<pages
