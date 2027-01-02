@@ -183,14 +183,19 @@ pub async fn run(client: &Client, cookie: &str, token: &str) {
         200,
     )
     .await;
-    check(
-        put(
-            "watching/sharing",
-            json!({"defaultVisibility":"private","applyToShelf":true}),
-        ),
-        200,
-    )
-    .await;
+    // Who sees a new entry, and those that are there only when it is asked for.
+    for (who, existing, [public, followers, private]) in [
+        ("followers", json!(true), [0, 1, 0]),
+        ("public", json!(false), [0, 1, 0]),
+        ("private", json!(true), [0, 0, 1]),
+    ] {
+        let sent = json!({"defaultVisibility":who,"applyToShelf":existing});
+        let saved = check(put("watching/sharing", sent), 200).await;
+        let saved: Value = saved.json().await.unwrap();
+        let counts = json!({"public":public,"followers":followers,"private":private});
+        let expected = json!({"sharing":{"defaultVisibility":who,"counts":counts}});
+        assert_eq!(saved, expected);
+    }
     check(post(&format!("{path}/logs"), json!({"target":"show"})), 400).await;
     let added:Value=check(post("watching/logs",json!({"titleId":title,"externalId":"fixture-1","importSource":"letterboxd","watchedOn":"2025-07-01","review":" A review ","tags":["test"]})),201).await.json().await.unwrap();
     assert_eq!(added["log"]["entryId"], film);
