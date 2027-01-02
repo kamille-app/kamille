@@ -4860,24 +4860,6 @@
       "jobs": null,
       "logs": [
         {
-          "created_at": "<now>",
-          "deleted_at": null,
-          "entry_id": "<id 1>",
-          "external_id": null,
-          "id": "<id 7>",
-          "import_source": null,
-          "log_target": null,
-          "logged_at": "<now>",
-          "rating": null,
-          "review": null,
-          "rewatch": false,
-          "season_number": null,
-          "tags": [],
-          "updated_at": "<now>",
-          "version": 1,
-          "watched_on": "<today where the owner lives>"
-        },
-        {
           "created_at": "<newest -2999 min>",
           "deleted_at": null,
           "entry_id": "fe600000-0000-4000-8000-000000000001",
@@ -4954,6 +4936,24 @@
           "watched_on": null
         },
         {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "<id 1>",
+          "external_id": null,
+          "id": "<id 7>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": "<today where the owner lives>"
+        },
+        {
           "created_at": "<newest -2995 min>",
           "deleted_at": null,
           "entry_id": "fe600000-0000-4000-8000-000000000010",
@@ -5010,20 +5010,6 @@
       ],
       "plays": [
         [
-          "<id 3>",
-          "fc000000-0000-4000-8000-000000002711",
-          "2024-05-03",
-          1,
-          false
-        ],
-        [
-          "<id 3>",
-          "fc000000-0000-4000-8000-000000002712",
-          "2024-05-03",
-          1,
-          false
-        ],
-        [
           "fe600000-0000-4000-8000-000000000021",
           "fc000000-0000-4000-8000-000000002111",
           "2024-02-11",
@@ -5078,6 +5064,20 @@
           "2024-05-02",
           2,
           true
+        ],
+        [
+          "<id 3>",
+          "fc000000-0000-4000-8000-000000002711",
+          "2024-05-03",
+          1,
+          false
+        ],
+        [
+          "<id 3>",
+          "fc000000-0000-4000-8000-000000002712",
+          "2024-05-03",
+          1,
+          false
         ]
       ],
       "receipts": null,
@@ -5270,24 +5270,6 @@
       "jobs": null,
       "logs": [
         {
-          "created_at": "<now>",
-          "deleted_at": null,
-          "entry_id": "<id 9>",
-          "external_id": null,
-          "id": "<id 10>",
-          "import_source": null,
-          "log_target": null,
-          "logged_at": "<now>",
-          "rating": null,
-          "review": null,
-          "rewatch": false,
-          "season_number": null,
-          "tags": [],
-          "updated_at": "<now>",
-          "version": 1,
-          "watched_on": null
-        },
-        {
           "created_at": "<newest -2999 min>",
           "deleted_at": null,
           "entry_id": "fe700000-0000-4000-8000-000000000001",
@@ -5324,6 +5306,24 @@
           "updated_at": "<now>",
           "version": 1,
           "watched_on": "2024-05-01"
+        },
+        {
+          "created_at": "<now>",
+          "deleted_at": null,
+          "entry_id": "<id 9>",
+          "external_id": null,
+          "id": "<id 10>",
+          "import_source": null,
+          "log_target": null,
+          "logged_at": "<now>",
+          "rating": null,
+          "review": null,
+          "rewatch": false,
+          "season_number": null,
+          "tags": [],
+          "updated_at": "<now>",
+          "version": 1,
+          "watched_on": null
         }
       ],
       "plays": [

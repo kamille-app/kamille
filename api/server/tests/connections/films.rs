@@ -313,7 +313,7 @@ async fn tmdb_is_asked_for_what_is_not_here() {
     while (Utc::now().hour(), Utc::now().minute()) >= (23, 57) {
         tokio::time::sleep(Duration::from_secs(1)).await;
     }
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     sqlx::raw_sql(include_str!("films.sql"))
         .execute(&site.owner)
         .await
@@ -324,7 +324,7 @@ async fn tmdb_is_asked_for_what_is_not_here() {
     assert_eq!(*site.lost.lock().unwrap(), 0);
     drop(site);
     // Each server counts for itself, so this one has not counted anything yet.
-    let site = Site::start(true).await;
+    let site = Site::start().await;
     limits(&site, &mut notes).await;
     assert_eq!(*site.lost.lock().unwrap(), 0);
     Notes::compare("films", &notes.text, include_str!("films.txt"));
