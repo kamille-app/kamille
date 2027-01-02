@@ -1,18 +1,15 @@
 //! What the website and the app show and keep when they have to ask Hardcover: a search and
 //! a book that is not here yet. Each answer, each request to Hardcover and each row that
 //! comes from it is in `books.txt`.
-use crate::site::{KEY, Site};
+use crate::{notes::Notes, site::Site};
 use axum::{
     Json,
     http::{StatusCode, header},
     response::{IntoResponse, Response},
 };
-use chrono::{NaiveDateTime, Timelike, Utc};
-use kamille_api::integration_key::Key;
-use regex::{Captures, Regex};
-use serde_json::{Map, Value, json};
-use std::{collections::HashMap, fmt::Write};
-use uuid::Uuid;
+use chrono::{Timelike, Utc};
+use serde_json::{Value, json};
+use std::fmt::Write;
 
 const BOOKS: &str = include_str!("books.sql");
 const CATALOGUE: &str = "synthetic-catalogue-token";
@@ -137,175 +134,22 @@ fn books(id: i64) -> Response {
     Json(json!({"data":{"books":rows}})).into_response()
 }
 
-/// What a new visit changes gets a name.
-struct Notes {
-    text: String,
-    ids: HashMap<Uuid, usize>,
-    id: Regex,
-    time: Regex,
-    rows: HashMap<(String, String), Value>,
-}
-impl Notes {
-    async fn new(site: &Site) -> Self {
-        let mut notes = Self {
-            text: String::new(),
-            ids: HashMap::new(),
-            id: Regex::new("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}").unwrap(),
-            time: Regex::new(r"\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(\.\d+)?Z?").unwrap(),
-            rows: HashMap::new(),
-        };
-        notes.changes(site).await;
-        notes.text.clear();
-        notes.ids.clear();
-        notes
-    }
-    fn name(&mut self, text: &str) -> String {
-        let now = Utc::now().naive_utc();
-        let text = self.time.replace_all(text, |found: &Captures| {
-            let plain = found[0].trim_end_matches('Z').replace(' ', "T");
-            let hours = (plain.parse::<NaiveDateTime>().unwrap() - now).num_minutes() as f64 / 60.0;
-            match hours.round() {
-                0.0 => "<now>".into(),
-                near if near.abs() < 24.0 => format!("<now {near:+} h>"),
-                _ => found[0].to_owned(),
-            }
-        });
-        let text = text.replace(&now.date().to_string(), "<today>");
-        let text = self.id.replace_all(&text, |found: &Captures| {
-            // Those of both files say what they are.
-            if found[0][1..].starts_with("0000000-") || found[0][2..].starts_with("000000-") {
-                return found[0].to_owned();
-            }
-            let next = self.ids.len() + 1;
-            format!(
-                "<id {}>",
-                self.ids.entry(found[0].parse().unwrap()).or_insert(next)
-            )
-        });
-        text.into_owned()
-    }
-    /// The rows that are new or other than before.
-    async fn changes(&mut self, site: &Site) {
-        let key = Key::parse(KEY).unwrap();
-        let mut rows = site.rows().await;
-        rows.retain(|(table, _)| {
-            [
-                "books",
-                "reading_entries",
-                "reading_sessions",
-                "integration_accounts",
-                "integration_credentials",
-                "notifications",
-                "storage_files",
-                "storage_erasures",
-            ]
-            .contains(&table.as_str())
-        });
-        rows.sort_by_key(|(table, row)| {
-            (
-                table.clone(),
-                row["hardcover_book_id"].as_i64(),
-                row["user_id"].to_string(),
-            )
-        });
-        let mut all = HashMap::new();
-        for (table, mut row) in rows {
-            let id = format!("{} {}", row["id"], row["activity_id"]);
-            for kind in ["access_token", "refresh_token"] {
-                if let (Some(text), Some(iv)) = (
-                    row[format!("{kind}_enc")].as_str(),
-                    row[format!("{kind}_iv")].as_str(),
-                ) {
-                    let open = json!(key.open(text, iv).unwrap());
-                    let fields = row.as_object_mut().unwrap();
-                    fields.remove(&format!("{kind}_iv"));
-                    fields.insert(format!("{kind}_enc"), open);
-                }
-            }
-            let line = match self.rows.get(&(table.clone(), id.clone())) {
-                Some(old) if *old == row => None,
-                Some(old) => {
-                    let changed: Map<_, _> = row
-                        .as_object()
-                        .unwrap()
-                        .iter()
-                        .filter(|(name, value)| old[*name] != **value)
-                        .map(|(name, value)| (name.clone(), value.clone()))
-                        .collect();
-                    Some(format!("  ~ {table} {id} {}", Value::Object(changed)))
-                }
-                None => {
-                    let mut set = row.clone();
-                    set.as_object_mut()
-                        .unwrap()
-                        .retain(|_, value| !value.is_null());
-                    Some(format!("  + {table} {set}"))
-                }
-            };
-            if let Some(line) = line {
-                let line = self.name(&line);
-                writeln!(self.text, "{line}").unwrap();
-            }
-            all.insert((table, id), row);
-        }
-        let mut lost: Vec<_> = self
-            .rows
-            .keys()
-            .filter(|key| !all.contains_key(*key))
-            .collect();
-        lost.sort();
-        for (table, id) in lost {
-            writeln!(self.text, "  - {table} {id}").unwrap();
-        }
-        self.rows = all;
-    }
-    async fn ask(&mut self, site: &Site, who: &str, route: &str, body: Value) -> u16 {
-        let mut request = site.request(who, route);
-        if !body.is_null() {
-            request = request.json(&body);
-        }
-        // The same request has the same key.
-        let key = Uuid::new_v5(
-            &Uuid::NAMESPACE_URL,
-            format!("{who} {route} {body}").as_bytes(),
-        );
-        if who == "app" {
-            request = request.header("idempotency-key", key.to_string());
-        }
-        let reply = request.send().await.unwrap();
-        let (status, headers) = (reply.status().as_u16(), reply.headers().clone());
-        let answer = reply.text().await.unwrap();
-        let sent = if body.is_null() {
-            String::new()
-        } else {
-            format!(" {body}")
-        };
-        writeln!(self.text, "{who}: {route}{sent}").unwrap();
-        for request in site.outside.take() {
-            writeln!(self.text, "  asked {request}").unwrap();
-        }
-        let answer = match serde_json::from_str::<Value>(&answer) {
-            Ok(value) => value.to_string(),
-            Err(_) => format!("{answer:?}"),
-        };
-        let mut line = format!("  {status} {answer}");
-        for name in ["retry-after", "idempotency-replayed"] {
-            if let Some(value) = headers.get(name) {
-                write!(line, " {name}: {}", value.to_str().unwrap()).unwrap();
-            }
-        }
-        let line = self.name(&line);
-        writeln!(self.text, "{line}").unwrap();
-        self.changes(site).await;
-        status
-    }
-    async fn search(&mut self, site: &Site, who: &str, query: &str) -> u16 {
-        let route = match who {
-            "app" => format!("GET /api/v1/books/search?q={query}"),
-            _ => format!("GET /api/reading/search?q={query}"),
-        };
-        self.ask(site, who, &route, Value::Null).await
-    }
+const TABLES: &[&str] = &[
+    "books",
+    "reading_entries",
+    "reading_sessions",
+    "integration_accounts",
+    "integration_credentials",
+    "notifications",
+    "storage_files",
+    "storage_erasures",
+];
+async fn search(notes: &mut Notes, site: &Site, who: &str, query: &str) -> u16 {
+    let route = match who {
+        "app" => format!("GET /api/v1/books/search?q={query}"),
+        _ => format!("GET /api/reading/search?q={query}"),
+    };
+    notes.ask(site, who, &route, Value::Null).await
 }
 
 #[tokio::test]
@@ -324,7 +168,7 @@ async fn hardcover_finds_and_adds_books() {
         let site = Site::start_as(None, &settings).await;
         site.outside.books.set(hardcover).unwrap();
         sqlx::raw_sql(BOOKS).execute(&site.owner).await.unwrap();
-        let mut notes = Notes::new(&site).await;
+        let mut notes = Notes::new(&site, TABLES, false).await;
         if token.is_some() {
             shared(&site, &mut notes).await;
         } else {
@@ -334,15 +178,7 @@ async fn hardcover_finds_and_adds_books() {
         let kind = if token.is_some() { "with" } else { "without" };
         writeln!(found, "--- {kind} a token for everybody\n{}", notes.text).unwrap();
     }
-    let stored = include_str!("books.txt");
-    if found != stored {
-        let file = concat!(env!("CARGO_TARGET_TMPDIR"), "/connections-books.txt");
-        std::fs::write(file, &found).unwrap();
-        panic!(
-            "Hardcover is used differently. Compare {file} with books.txt.\n{}",
-            kamille_platform::stored::difference(stored, &found)
-        );
-    }
+    Notes::compare("books", &found, include_str!("books.txt"));
 }
 
 /// Everybody searches and adds with the keys of their own connection.
@@ -367,7 +203,7 @@ async fn own(site: &Site, notes: &mut Notes) {
             "000091003x",
             "%20",
         ] {
-            notes.search(site, who, query).await;
+            search(notes, site, who, query).await;
         }
     }
     notes
@@ -381,7 +217,7 @@ async fn own(site: &Site, notes: &mut Notes) {
     notes
         .ask(site, "web", "GET /api/reading/catalog", Value::Null)
         .await;
-    notes.search(site, "new", "heron").await;
+    search(notes, site, "new", "heron").await;
 
     for (id, sent) in [
         (920_001, json!({"status":"currently_reading"})),
@@ -439,12 +275,12 @@ async fn own(site: &Site, notes: &mut Notes) {
     }
 
     // New keys for each, then the connection of each is lost.
-    notes.search(site, "web", "stale%202").await;
-    notes.search(site, "web", "revoked").await;
-    notes.search(site, "web", "heron").await;
-    notes.search(site, "app", "stale%203").await;
-    notes.search(site, "app", "revoked").await;
-    notes.search(site, "app", "heron").await;
+    search(notes, site, "web", "stale%202").await;
+    search(notes, site, "web", "revoked").await;
+    search(notes, site, "web", "heron").await;
+    search(notes, site, "app", "stale%203").await;
+    search(notes, site, "app", "revoked").await;
+    search(notes, site, "app", "heron").await;
 }
 
 /// Accounts without a working connection use the token of the installation.
@@ -472,7 +308,7 @@ async fn shared(site: &Site, notes: &mut Notes) {
         ("new", "revoked"),
         ("app", "refused"),
     ] {
-        notes.search(site, who, query).await;
+        search(notes, site, who, query).await;
     }
     notes
         .ask(
@@ -495,9 +331,7 @@ async fn shared(site: &Site, notes: &mut Notes) {
     for (at, who) in ["new", "app"].into_iter().enumerate() {
         loop {
             let length = notes.text.len();
-            let status = notes
-                .search(site, who, &format!("more%20{who}%20{}", counts[at]))
-                .await;
+            let status = search(notes, site, who, &format!("more%20{who}%20{}", counts[at])).await;
             if status == 429 {
                 break;
             }
@@ -507,5 +341,5 @@ async fn shared(site: &Site, notes: &mut Notes) {
         }
     }
     writeln!(notes.text, "{counts:?} more searches before that").unwrap();
-    notes.search(site, "new", "dozen").await;
+    search(notes, site, "new", "dozen").await;
 }

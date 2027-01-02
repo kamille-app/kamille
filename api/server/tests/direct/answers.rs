@@ -37,6 +37,10 @@ mod connections;
 mod books;
 
 // watching
+#[path = "watching_answers.rs"]
+mod watching;
+#[path = "watching_tools_answers.rs"]
+mod watching_tools;
 
 // imports
 
