@@ -1,5 +1,5 @@
 //! Every answer of the task routes, whole, for an account with many lists, a friend of
-//! it with a few tasks, and one that never opened the tasks. None has Todoist here.
+//! it with a few tasks, one whose rows are alike, and one that never opened the tasks. None has Todoist here.
 use super::{
     Answers, Setup,
     productivity::{Day, Step, prepare, send},
@@ -720,6 +720,37 @@ fn firsts() -> [(&'static str, Step); 9] {
     ]
 }
 
+/// An account with rows that only their ids tell apart, which the lists put in the order of
+/// the ids. Nobody wrote a text for the due dates, and the tasks can be completed anyway.
+fn alike() -> Vec<Step> {
+    let get = |way, path| (way, Method::GET, path, None, Value::Null);
+    let close = |path, sent| (Way::Web, Method::POST, path, None, sent);
+    let complete = json!({"version":1});
+    vec![
+        get(Way::Web, "tasks/view-options"),
+        get(Way::App, "tasks/view-options"),
+        get(Way::Web, "tasks/filters"),
+        get(Way::Web, "tasks?view=today&today=TODAY"),
+        get(Way::Web, "tasks?view=upcoming&today=TODAY"),
+        get(Way::Web, "tasks?view=inbox&completed=true"),
+        get(Way::Web, "tasks/completions"),
+        get(Way::App, "tasks/overview"),
+        get(Way::App, "tasks/today"),
+        get(Way::App, "tasks/upcoming?from=TODAY"),
+        close("tasks/TASK51/close", Value::Null),
+        close("tasks/TASK52/close", json!({"forever":true})),
+        close("tasks/TASK51/reopen", Value::Null),
+        (
+            Way::App,
+            Method::POST,
+            "tasks/TASK53/complete",
+            Some(1),
+            complete,
+        ),
+        get(Way::Web, "tasks/completions?limit=2"),
+    ]
+}
+
 /// What there is after the changes.
 const AFTER: [(Way, &str); 5] = [
     (Way::App, "tasks/overview"),
@@ -804,5 +835,7 @@ async fn answers_stay_the_same() {
         }
         sync(&mut answers, &people[..2], &mut cursors).await;
     }
+    let person = Person::sign_in(&client, &setup.auth, "tasks-alike", 20).await;
+    send(&mut answers, &[&person], &day, alike()).await;
     answers.compare("tasks", include_str!("tasks_answers.json"));
 }

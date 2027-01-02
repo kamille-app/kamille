@@ -88,21 +88,6 @@ pub(super) async fn present(
     if body["status"] != expected.as_u16() || body.get("result").is_none() {
         return failed();
     }
-    if !replayed
-        && body["scheduled"] != true
-        && action != "tasks.reorderDay"
-        && sqlx::query_scalar::<_, Value>("SELECT public.kamille_api_enqueue($1,$2,'todoist-push')")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .persistent(*PREPARE)
-            .fetch_one(writer)
-            .await
-            .is_err()
-    {
-        // The change and its receipt are committed. The next scheduled sync
-        // also discovers outstanding pushes through the task versions.
-        tracing::warn!("Could not schedule Todoist push after a mobile task change");
-    }
     let mut response = if expected == StatusCode::NO_CONTENT {
         expected.into_response()
     } else {

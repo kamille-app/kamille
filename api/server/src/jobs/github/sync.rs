@@ -5,6 +5,7 @@ use super::{
     pages::{Page, Time, bounds, fingerprint, quarter, start, time},
 };
 use chrono::{Months, TimeDelta, Utc};
+use kamille_platform::jobs::ends::{Recorded, record};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::time::Duration;
@@ -650,7 +651,23 @@ pub(super) async fn execute(
         Err(Error::Replaced) => return Ok(Some(json!({"skipped":"replaced"}))),
         Err(_) => ("failed", None),
     };
-    let answer=run.step(state,json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated})).await?;
+    let data =
+        json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated});
+    let end = record("github", || async {
+        match run.step(state, data.clone()).await {
+            Ok(answer) => Ok(Some(answer)),
+            Err(Error::Replaced) => Ok(None),
+            Err(error) => Err(error),
+        }
+    })
+    .await;
+    let answer = match end {
+        Recorded::Done(answer) => answer,
+        // What follows the end is still to do. Whom to write to is lost with the answer.
+        Recorded::Perhaps => Value::Null,
+        Recorded::Over => return Err(Error::Replaced),
+        Recorded::Lost => return Err(Error::Failed),
+    };
     if let Some(to) = answer["to"].as_str() {
         let _ = crate::identity::notification_email(
             to,
