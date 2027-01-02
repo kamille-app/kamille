@@ -102,12 +102,9 @@ const OTHERS: &[(&str, &[&str])] = &[
         &["/api/oauth/consent"],
     ),
     (
-        "They need the jobs or a real sign-in. The tests in tests/direct/busy*.rs ask them",
+        "They need the catalogue or a real sign-in. The tests in tests/direct/busy*.rs ask them",
         &[
             "/api/account/delete",
-            "/api/v1/feed",
-            "/api/v1/posts/workout:c5040000-0000-4000-8000-000000000002",
-            "/api/v1/profiles/reads_friend/posts",
             "/api/v1/settings/account-deletion",
             "/api/v1/watching/search",
             "/api/watching/search",

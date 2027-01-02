@@ -6,10 +6,7 @@ use super::*;
 use crate::public::{AppSession, app_books, app_imports, app_watching};
 use axum::body::{Body, to_bytes};
 use kamille_api::jobs::{self, check_ins::Plans};
-use kamille_platform::{
-    catalogue::{Catalogue, enabled},
-    files::FIXTURE,
-};
+use kamille_platform::{catalogue::Catalogue, files::FIXTURE};
 use sqlx::postgres::PgConnectOptions;
 use std::{io::Write, time::Duration};
 use tower::ServiceExt;
@@ -185,7 +182,7 @@ fn has(value: &Value, wanted: Value) {
 #[ignore = "scripts/queue-maintenance.sh provisions the database, the roles and Redis"]
 async fn imports_from_start_to_finish() {
     app_watching::rehearsal::storage().await;
-    assert!(FIXTURE.get().is_some() && enabled(true) && enabled(false));
+    assert!(FIXTURE.get().is_some());
     let worker = jobs::launch(
         &setting("KM_IMPORTS_WORKER_URL"),
         &setting("KM_IMPORTS_REDIS_URL"),

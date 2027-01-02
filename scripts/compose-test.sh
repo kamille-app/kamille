@@ -71,6 +71,15 @@ stack run --rm -T --no-deps migrate migrate-deploy | grep '^Catalog added or upd
 ready
 python3 -I scripts/compose-http.py login <"$scratch/pass"
 cli registrations open | grep '^open '
+# A server that must not save: people sign in and read, and every change is refused.
+cp "$install/.env.integrations" "$scratch/writable"
+echo 'KAMILLE_API_WRITER_PAUSED=1' >>"$install/.env.integrations"
+stack up -d api
+ready
+python3 -I scripts/compose-http.py paused <"$scratch/pass"
+mv "$scratch/writable" "$install/.env.integrations"
+stack up -d api
+ready
 # Behind HTTPS, the API records the address that the web container saw. Once
 # the TLS proxy is listed, it records the address that this proxy added.
 site=https://journal.example.org

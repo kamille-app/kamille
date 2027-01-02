@@ -2,11 +2,7 @@ use super::*;
 use crate::{js_trim, not_found, parse_uuid, public::input};
 use axum::{Json, body::to_bytes, extract::State, http::HeaderValue};
 use kamille_api::jobs::book_catalogue;
-use kamille_platform::{
-    catalogue::{self, Error},
-    files::FileStore,
-    media_jobs, settings,
-};
+use kamille_platform::{catalogue::Error, files::FileStore, media_jobs, settings};
 use serde_json::{Map, Value};
 use uuid::Uuid;
 
@@ -411,7 +407,7 @@ pub(super) async fn search(
             )
         });
     }
-    let Some(Extension(native)) = native.filter(|_| catalogue::enabled(true)) else {
+    let Some(Extension(native)) = native else {
         return Ok(unavailable());
     };
     let hits=match book_catalogue::search(&native, &user.id,q,&kamille_shared::search::normalize(q),shared).await{

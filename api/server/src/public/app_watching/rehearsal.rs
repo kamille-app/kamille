@@ -65,9 +65,6 @@ async fn send(
 #[ignore = "scripts/queue-maintenance.sh provisions disposable, restricted roles"]
 async fn app_media_without_worker() {
     let storage = storage().await;
-    assert!(
-        kamille_platform::catalogue::enabled(true) && kamille_platform::catalogue::enabled(false)
-    );
     let app = routes()
         .merge(app_books::routes())
         .merge(

@@ -47,7 +47,7 @@ async fn postpone(conn: &RedisConnectionOptions) -> bullmq::Result<()> {
     Ok(())
 }
 #[tokio::main]
-async fn main() -> bullmq::Result<()> {
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let port: u16 = std::env::var("PROBE_PORT").unwrap().parse().unwrap();
     let password = std::env::var("PROBE_PASSWORD")
         .unwrap()
@@ -57,7 +57,7 @@ async fn main() -> bullmq::Result<()> {
         let conn =
             RedisConnectionOptions::new().url(format!("redis://:{password}@127.0.0.1:{port}/1"));
         schedules::install(&conn, true).await?;
-        return schedules::install(&conn, true).await;
+        return Ok(schedules::install(&conn, true).await?);
     }
     let conn = RedisConnectionOptions::new().url(format!("redis://:{password}@127.0.0.1:{port}/0"));
     schedules::install(&conn, true).await?;

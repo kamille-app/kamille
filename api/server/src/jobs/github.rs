@@ -135,16 +135,9 @@ pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<V
         let counts = json!({"checked":0,"queued":0,"busy":0,"cleaned":cleaned});
         return if failures > 0 { Err(()) } else { Ok(counts) };
     }
-    let q = schedules::connect(
-        if enabled() {
-            schedules::primary()
-        } else {
-            "kamille"
-        },
-        conn,
-    )
-    .await
-    .map_err(|_| ())?;
+    let q = schedules::connect(schedules::PRIMARY, conn)
+        .await
+        .map_err(|_| ())?;
     for (_, actor, phase) in targets {
         match phase.as_str() {
             "busy" => busy += 1,
@@ -166,9 +159,6 @@ pub(super) async fn poll(db: &PgPool, conn: &RedisConnectionOptions) -> Result<V
     Ok(json!({"checked":queued+busy,"queued":queued,"busy":busy,"cleaned":cleaned}))
 }
 
-pub(super) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_GITHUB_SYNC").as_deref() == Ok("1")
-}
 async fn submit(q: &bullmq::Queue, actor: &str, continuation: Option<u64>) -> Result<(), ()> {
     let follow = continuation.map(|_| true);
     q.add("github-sync", json!({"userId":actor}))

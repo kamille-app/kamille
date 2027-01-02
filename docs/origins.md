@@ -100,7 +100,7 @@ when you move to another storage host.
 
 Leave `EMAIL_DELIVERY=off` for local use. It disables all external email,
 including messages to addresses in `EMAIL_ALLOWLIST`. Omitting the mode never
-enables delivery. The standalone workers require the mode to be set.
+enables delivery. An API that can save requires the mode to be set.
 
 - `EMAIL_DELIVERY=allowlist` permits only recipients named in the comma-separated
   `EMAIL_ALLOWLIST`. Entries can be individual addresses or domains such as

@@ -10,7 +10,7 @@ use axum::{
     response::{IntoResponse, Response},
     routing::{MethodFilter, MethodRouter, get, on},
 };
-use kamille_platform::catalogue::{self, Catalogue};
+use kamille_platform::catalogue::Catalogue;
 use serde_json::json;
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -85,7 +85,7 @@ fn change<const KEY: bool, const BODY: bool>(
                 use super::app_connections::sync;
                 return sync::run(reader, writer, user, "hardcover", sync::Surface::Books).await;
             }
-            if catalogue::enabled(true) && shelf::handles(action) {
+            if shelf::handles(action) {
                 let Some(Extension(native)) = native else {
                     return unavailable();
                 };

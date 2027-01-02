@@ -386,16 +386,12 @@ async fn switch(
         });
     }
     if kind == ConnectionSwitch::Hevy && enabled {
-        if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-            let redis = std::env::var("REDIS_URL").map_err(|_| unavailable())?;
-            if kamille_api::jobs::effects::hevy_drain(&user.id, &redis)
-                .await
-                .is_err()
-            {
-                tracing::warn!("Hevy export deferred to the next scheduled sync");
-            }
-        } else {
-            connections::job(writer, &user.id, ConnectedService::Hevy, "drain", None).await?;
+        let redis = std::env::var("REDIS_URL").map_err(|_| unavailable())?;
+        if kamille_api::jobs::effects::hevy_drain(&user.id, &redis)
+            .await
+            .is_err()
+        {
+            tracing::warn!("Hevy export deferred to the next scheduled sync");
         }
     }
     Ok(Json(if kind == ConnectionSwitch::Hevy {

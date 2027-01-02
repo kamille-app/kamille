@@ -6,7 +6,7 @@ use crate::{
     web_watching::Direct,
 };
 use kamille_api::jobs::screen_catalogue;
-use kamille_platform::catalogue::{self, Error};
+use kamille_platform::catalogue::Error;
 use uuid::Uuid;
 pub(super) fn unavailable() -> Response {
     Contract::App.error(StatusCode::SERVICE_UNAVAILABLE)
@@ -103,7 +103,7 @@ async fn read(
     direct: Option<Extension<Direct>>,
 ) -> Result<Response, crate::ApiError> {
     let res = screen_titles::single(pool, user, raw, view, false).await?;
-    if res.status() != StatusCode::NO_CONTENT || !catalogue::enabled(false) {
+    if res.status() != StatusCode::NO_CONTENT {
         return Ok(res);
     }
     let (Some(Extension(c)), Some(Extension(writer)), Some(id)) = (native, direct, parse_uuid(raw))

@@ -8,7 +8,7 @@ use super::{super::ORIGIN, Answers, URL, database, signed_address};
 use crate::{
     direct_connector_handshake::grant,
     direct_sharing::{Person, Way},
-    start_behind, start_with,
+    start_behind,
 };
 use axum::{
     Json, Router,
@@ -1126,13 +1126,17 @@ impl<'a> Run<'a> {
         }
     }
 
-    /// The WHOOP days and the check-ins in the app, on a server that lacks something.
-    async fn on_server(&mut self, which: &str) {
+    /// The WHOOP days and the check-ins in the app, on a server that can not save.
+    async fn without_saving(&mut self) {
         // The next one has photos.
         let cursor = check_in_cursor("2025-02-02", 9);
         for path in SERVERS {
             for person in self.answers.people {
-                let name = format!("{} GET {} {which}", person.id, Answers::url(Way::App, path));
+                let name = format!(
+                    "{} GET {} without saving",
+                    person.id,
+                    Answers::url(Way::App, path)
+                );
                 let path = path.replace("FULL", "b51");
                 let request = person.get(Way::App, &path.replace("CHECK", &cursor));
                 self.answers.add(name, request).await;
@@ -1260,7 +1264,7 @@ async fn other(State(asked): State<Asked>, request: Request) -> Response {
     .into_response()
 }
 
-/// What everybody also asks a server that can not save, and one without background jobs.
+/// What everybody also asks a server that can not save.
 const SERVERS: &[&str] = &[
     "health/days?limit=1",
     "health/days?limit=0",
@@ -1483,25 +1487,12 @@ async fn answers_stay_the_same() {
     }
 
     drop(server);
-    let paused = start_behind(client, &sign_ins, true, Some(&proxy)).await;
-    run.on_server("without saving").await;
+    let _paused = start_behind(client, &sign_ins, true, Some(&proxy)).await;
+    run.without_saving().await;
     let press = json!({"action":"log","requestId":"b5000000-0000-4000-8000-000000000001"});
     let request = full[0].send(Way::Web, Method::POST, "training-week", press);
     let name = "health-full POST /api/training-week without saving";
     run.answers.add(name.into(), request).await;
-    drop(paused);
-    sqlx::query("SELECT social_test.workers_elsewhere()")
-        .execute(auth)
-        .await
-        .unwrap();
-    let off = [
-        "KAMILLE_STANDALONE",
-        "KAMILLE_RUST_JOBS",
-        "KAMILLE_RUST_PICTURES",
-    ];
-    let off = off.map(|name| (name, "0"));
-    let _server = start_with(client, &sign_ins, false, Some(&proxy), &off).await;
-    run.on_server("without jobs").await;
     run.nobody_sees_full();
     run.share();
     assert_eq!(outside(&asked)["body"], json!([]));
