@@ -35,13 +35,9 @@ mod reading;
 
 // watching
 mod film_credits;
-mod media_reads;
-mod mobile_watching;
 mod screen_search;
 mod screen_titles;
 mod top_picks;
-mod watch_stats;
-mod watching;
 mod web_watching;
 
 // imports
