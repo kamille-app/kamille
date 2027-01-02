@@ -4918,12 +4918,53 @@
         "content": [
           {
             "text": [
-              "Kamille is busy right now, and this may already be saved. Try again in a moment. If the call had a clientRequestId, send the same one with the same fields, so that it is not saved twice."
+              "Task completed.",
+              "Data:",
+              "⟦content <number>⟧",
+              {
+                "completion": {
+                  "closed": true,
+                  "completedAt": "<now> in <zone>",
+                  "id": "<id 16>",
+                  "nextDue": null
+                },
+                "task": {
+                  "checked": true,
+                  "commentCount": 0,
+                  "completedAt": "<now> in <zone>",
+                  "content": "Wash the car",
+                  "deadline": null,
+                  "description": "",
+                  "due": {
+                    "date": "<today>",
+                    "isRecurring": false,
+                    "repeat": null,
+                    "time": null
+                  },
+                  "duration": null,
+                  "id": "TASK208",
+                  "labels": [],
+                  "overdue": false,
+                  "parentTaskId": null,
+                  "priority": "p4",
+                  "project": {
+                    "id": "PROJECT201",
+                    "isInbox": true,
+                    "name": "Inbox"
+                  },
+                  "section": null,
+                  "subtasks": {
+                    "done": 0,
+                    "total": 0
+                  },
+                  "version": 2
+                }
+              },
+              "⟦/content <number>⟧"
             ],
             "type": "text"
           }
-        ],
-        "isError": true
+        ]
       }
     },
     "headers": {
@@ -5167,7 +5208,7 @@
                 "completion": {
                   "closed": false,
                   "completedAt": "<now>",
-                  "id": "<id 16>",
+                  "id": "<id 17>",
                   "nextDue": {
                     "date": "2090-01-03",
                     "time": null
@@ -5540,7 +5581,7 @@
         "content": [
           {
             "text": [
-              "6 tasks, 0 more not shown.",
+              "5 tasks, 0 more not shown.",
               "Data:",
               "⟦content <number>⟧",
               {
@@ -5548,9 +5589,6 @@
                 "tasks": [
                   {
                     "as before": "TASK206"
-                  },
-                  {
-                    "as before": "TASK208"
                   },
                   {
                     "as before": "<id 1>"
@@ -5566,7 +5604,7 @@
                   }
                 ],
                 "today": "<today>",
-                "total": 6
+                "total": 5
               },
               "⟦/content <number>⟧"
             ],

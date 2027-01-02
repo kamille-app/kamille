@@ -5957,13 +5957,13 @@
           "photos": [
             {
               "id": "b5150000-0000-4000-8000-000000000002",
-              "thumbnailUrl": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=ce8e009362ffef1156a34eae5a7492bd521cc94ffc5b8d43b023358add3e3699",
-              "url": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=ce8e009362ffef1156a34eae5a7492bd521cc94ffc5b8d43b023358add3e3699"
+              "thumbnailUrl": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+              "url": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
             },
             {
               "id": "b5150000-0000-4000-8000-000000000001",
-              "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=1a8b022a704cf6c9c8d47377644ee420d45c0bd0128419c8a64fd40b4a0ee3ca",
-              "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=7b33a1772d7db9fc12b3681e2554640eaf68454504e83c41efe01125a2700383"
+              "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+              "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
             }
           ],
           "source": "manual"
@@ -6346,13 +6346,13 @@
       "photos": [
         {
           "id": "b5150000-0000-4000-8000-000000000002",
-          "thumbnailUrl": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=ce8e009362ffef1156a34eae5a7492bd521cc94ffc5b8d43b023358add3e3699",
-          "url": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=ce8e009362ffef1156a34eae5a7492bd521cc94ffc5b8d43b023358add3e3699"
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-full/2.jpg?response-content-type=image%2Fpng&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
         },
         {
           "id": "b5150000-0000-4000-8000-000000000001",
-          "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=1a8b022a704cf6c9c8d47377644ee420d45c0bd0128419c8a64fd40b4a0ee3ca",
-          "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=7b33a1772d7db9fc12b3681e2554640eaf68454504e83c41efe01125a2700383"
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
         }
       ],
       "source": "manual"
@@ -20767,8 +20767,8 @@
       "photos": [
         {
           "id": "<id 50>",
-          "thumbnailUrl": "https://storage.example.test/images/health/health-friend/7.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=a172b2d026168f401910490133e2088aca35bd1df5d5a73e0992bad6d2bef8f1",
-          "url": "https://storage.example.test/images/health/health-friend/7.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=a172b2d026168f401910490133e2088aca35bd1df5d5a73e0992bad6d2bef8f1"
+          "thumbnailUrl": "https://storage.example.test/images/health/health-friend/7.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-friend/7.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
         }
       ],
       "source": "manual"
@@ -20826,8 +20826,8 @@
       "photos": [
         {
           "id": "<id 51>",
-          "thumbnailUrl": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=4a9733c519ac01b9089fefb3a711322a260ce9364f70b9ab371bfd12eb43270b",
-          "url": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=4a9733c519ac01b9089fefb3a711322a260ce9364f70b9ab371bfd12eb43270b"
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-full/8.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
         }
       ],
       "source": "manual"
@@ -21255,8 +21255,8 @@
       "photos": [
         {
           "id": "b5150000-0000-4000-8000-000000000001",
-          "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=1a8b022a704cf6c9c8d47377644ee420d45c0bd0128419c8a64fd40b4a0ee3ca",
-          "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=7b33a1772d7db9fc12b3681e2554640eaf68454504e83c41efe01125a2700383"
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
         }
       ],
       "source": "manual"
@@ -21372,7 +21372,7 @@
       },
       "id": "<id 58>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-friend/progress/2027/01/01/<id 59>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-friend/progress/<today>/<id 59>-app-progress-photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -21388,7 +21388,7 @@
       },
       "id": "<id 60>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-stranger/progress/2027/01/01/<id 61>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-stranger/progress/<today>/<id 61>-app-progress-photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -21404,7 +21404,7 @@
       },
       "id": "<id 62>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-empty/progress/2027/01/01/<id 63>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-empty/progress/<today>/<id 63>-app-progress-photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -21420,7 +21420,7 @@
       },
       "id": "<id 64>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-ended/progress/2027/01/01/<id 65>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-ended/progress/<today>/<id 65>-app-progress-photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -21436,7 +21436,7 @@
       },
       "id": "<id 66>",
       "putExpiresAt": "<now +10 min>",
-      "putUrl": "https://storage.example.test/images/users/health-full/progress/2027/01/01/<id 67>-app-progress-photo.jpg?<signed>",
+      "putUrl": "https://storage.example.test/images/users/health-full/progress/<today>/<id 67>-app-progress-photo.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=600&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=<signed>",
       "useBefore": "<now +60 min>"
     },
     "headers": {
@@ -21804,7 +21804,7 @@
           "created_at": "<now>",
           "entry_id": "<id 2>",
           "id": "<id 79>",
-          "request_hash": "f55e15d14a7c9d8d83da58194267656768f96218a3eec1f1e46efe89ffe115cc"
+          "request_hash": "<hash with today>"
         }
       ],
       "storage_erasures": [
@@ -22118,7 +22118,7 @@
           "created_at": "<now>",
           "entry_id": "<id 12>",
           "id": "<id 96>",
-          "request_hash": "81a5a4fc1cf2ee55be42479f74bd6791f99ef07a16f12988779875ffe13366e4"
+          "request_hash": "<hash with today>"
         }
       ],
       "storage_erasures": []
@@ -22641,7 +22641,7 @@
           "created_at": "<now>",
           "entry_id": "<id 18>",
           "id": "<id 109>",
-          "request_hash": "f55e15d14a7c9d8d83da58194267656768f96218a3eec1f1e46efe89ffe115cc"
+          "request_hash": "<hash with today>"
         }
       ],
       "storage_erasures": [
