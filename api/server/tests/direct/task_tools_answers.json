@@ -5648,5 +5648,221 @@
     },
     "request": "tools-full with a token that reads complete_task {\"taskId\":\"TASK206\",\"version\":1}",
     "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "Check the task fields, dates and repeat rule."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tools-repeat complete_task {\"taskId\":\"TASK241\",\"today\":\"2090-01-02\",\"version\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "Completed this occurrence. The task repeats. No time zone is saved. Today is the UTC day, <today>.",
+              "Data:",
+              "⟦content <number>⟧",
+              {
+                "completion": {
+                  "closed": false,
+                  "completedAt": "<now>",
+                  "id": "<id 18>",
+                  "nextDue": {
+                    "date": "2090-01-02",
+                    "time": null
+                  }
+                },
+                "task": {
+                  "checked": false,
+                  "commentCount": 0,
+                  "completedAt": null,
+                  "content": "Repeat 242",
+                  "deadline": null,
+                  "description": "",
+                  "due": {
+                    "date": "2090-01-02",
+                    "isRecurring": true,
+                    "repeat": "2090-01-02",
+                    "time": null
+                  },
+                  "duration": null,
+                  "id": "TASK242",
+                  "labels": [],
+                  "overdue": false,
+                  "parentTaskId": null,
+                  "priority": "p4",
+                  "project": {
+                    "id": "PROJECT241",
+                    "isInbox": true,
+                    "name": "Inbox"
+                  },
+                  "section": null,
+                  "subtasks": {
+                    "done": 0,
+                    "total": 0
+                  },
+                  "version": 2
+                }
+              },
+              "⟦/content <number>⟧"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tools-repeat complete_task {\"taskId\":\"TASK242\",\"today\":\"2090-01-02\",\"version\":1}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "2 tasks, 0 more not shown. No time zone is saved. Today is the UTC day, <today>.",
+              "Data:",
+              "⟦content <number>⟧",
+              {
+                "more": 0,
+                "tasks": [
+                  {
+                    "checked": false,
+                    "commentCount": 0,
+                    "completedAt": null,
+                    "content": "Repeat 241",
+                    "deadline": null,
+                    "description": "",
+                    "due": {
+                      "date": "2090-01-02",
+                      "isRecurring": true,
+                      "repeat": "2090-01-02",
+                      "time": null
+                    },
+                    "duration": null,
+                    "id": "TASK241",
+                    "labels": [],
+                    "overdue": false,
+                    "parentTaskId": null,
+                    "priority": "p4",
+                    "project": {
+                      "id": "PROJECT241",
+                      "isInbox": true,
+                      "name": "Inbox"
+                    },
+                    "section": null,
+                    "subtasks": {
+                      "done": 0,
+                      "total": 0
+                    },
+                    "version": 1
+                  },
+                  {
+                    "as before": "TASK242"
+                  }
+                ],
+                "today": "<today>",
+                "total": 2
+              },
+              "⟦/content <number>⟧"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tools-repeat list_tasks {\"view\":\"inbox\"}",
+    "status": 200
+  },
+  {
+    "body": {
+      "id": 1,
+      "jsonrpc": "2.0",
+      "result": {
+        "content": [
+          {
+            "text": [
+              "Task completed. No time zone is saved. Today is the UTC day, <today>.",
+              "Data:",
+              "⟦content <number>⟧",
+              {
+                "completion": {
+                  "closed": true,
+                  "completedAt": "<now>",
+                  "id": "<id 19>",
+                  "nextDue": null
+                },
+                "task": {
+                  "checked": true,
+                  "commentCount": 0,
+                  "completedAt": "<now>",
+                  "content": "Repeat 241",
+                  "deadline": null,
+                  "description": "",
+                  "due": {
+                    "date": "2090-01-02",
+                    "isRecurring": true,
+                    "repeat": "2090-01-02",
+                    "time": null
+                  },
+                  "duration": null,
+                  "id": "TASK241",
+                  "labels": [],
+                  "overdue": false,
+                  "parentTaskId": null,
+                  "priority": "p4",
+                  "project": {
+                    "id": "PROJECT241",
+                    "isInbox": true,
+                    "name": "Inbox"
+                  },
+                  "section": null,
+                  "subtasks": {
+                    "done": 0,
+                    "total": 0
+                  },
+                  "version": 2
+                }
+              },
+              "⟦/content <number>⟧"
+            ],
+            "type": "text"
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "tools-repeat complete_task {\"forever\":true,\"taskId\":\"TASK241\",\"version\":1}",
+    "status": 200
   }
 ]

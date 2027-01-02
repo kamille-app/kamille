@@ -252,6 +252,5 @@ pub(super) async fn write<const BODY: bool>(
         }
         return Ok(response);
     }
-    answer["scheduled"] = json!(true);
     Ok(answer::present(reader, writer, user, action, Json(answer).into_response()).await)
 }

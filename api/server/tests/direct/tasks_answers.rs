@@ -1,5 +1,5 @@
 //! Every answer of the task routes, whole, for an account with many lists, a friend of
-//! it with a few tasks, one whose rows are alike, and one that never opened the tasks. None has Todoist here.
+//! it with a few tasks, one whose rows are alike, one with repeating tasks, and one that never opened the tasks. None has Todoist here.
 use super::{
     Answers, Setup,
     productivity::{Day, Step, prepare, send},
@@ -751,6 +751,32 @@ fn alike() -> Vec<Step> {
     ]
 }
 
+/// Repeating tasks without the text that has their rule.
+fn repeating() -> Vec<Step> {
+    let web = |path, sent| (Way::Web, Method::POST, path, None, sent);
+    let app = |path, key| {
+        (
+            Way::App,
+            Method::POST,
+            path,
+            Some(key),
+            json!({"version":1}),
+        )
+    };
+    let get = |way, path| (way, Method::GET, path, None, Value::Null);
+    vec![
+        get(Way::Web, "tasks?view=inbox"),
+        web("tasks/TASK61/close", Value::Null),
+        web("tasks/TASK62/close", Value::Null),
+        app("tasks/TASK63/complete", 1),
+        app("tasks/TASK64/complete", 2),
+        web("tasks/TASK61/close", json!({"forever":true})),
+        get(Way::Web, "tasks?view=inbox"),
+        get(Way::Web, "tasks/completions"),
+        get(Way::App, "tasks/completions"),
+    ]
+}
+
 /// What there is after the changes.
 const AFTER: [(Way, &str); 5] = [
     (Way::App, "tasks/overview"),
@@ -837,5 +863,7 @@ async fn answers_stay_the_same() {
     }
     let person = Person::sign_in(&client, &setup.auth, "tasks-alike", 20).await;
     send(&mut answers, &[&person], &day, alike()).await;
+    let person = Person::sign_in(&client, &setup.auth, "tasks-repeat", 21).await;
+    send(&mut answers, &[&person], &day, repeating()).await;
     answers.compare("tasks", include_str!("tasks_answers.json"));
 }

@@ -252,6 +252,7 @@ impl Thread<'_> {
         action: &str,
         content: &str,
         command: Uuid,
+        keyed: bool,
     ) -> Result<Value, Error> {
         // Half a second less than the whole change gets, so that the answer knows what was saved.
         let end = Instant::now() + Duration::from_secs(7);
@@ -277,15 +278,24 @@ impl Thread<'_> {
                         c.get(url.clone()).timeout(Duration::from_secs(2))
                     })
                     .await?;
+                if reply["is_deleted"] == true {
+                    return Err(Error::Gone);
+                }
                 shown(&reply, remote, scope)
             };
             // Todoist has the comment now, and a repeat could add another one. So nothing that
             // fails from here on may ask for that. The next read brings Todoist's own version.
-            return Ok(match timeout_at(end, read).await {
-                Ok(Ok(note)) => note,
-                _ => json!({"id":remote,"task":scope["task"],"deleted":false,"content":content,
+            return match timeout_at(end, read).await {
+                Ok(Ok(note)) => Ok(note),
+                // Todoist confirms a key that it knows once more, also when the comment was
+                // deleted since. Only a comment without a key has surely just been made. With
+                // one, a repeat adds no other comment, so it is safe to say that it is not there.
+                Ok(Err(Error::Gone)) if keyed => Err(Error::Gone),
+                _ => Ok(
+                    json!({"id":remote,"task":scope["task"],"deleted":false,"content":content,
                     "author":scope["uid"],"at":Utc::now(),"attachment":null}),
-            });
+                ),
+            };
         }
         let remote = scope["remote"].as_str().ok_or(Error::Unreachable)?;
         let url = endpoint(remote)?;
@@ -309,6 +319,7 @@ impl Thread<'_> {
     ) -> Result<Response, Response> {
         let app = self.receipt.is_some();
         let delete = action == "delete";
+        let keyed = app || client_id.is_some() || action != "add";
         let mut scope = self.query(action, json!({}), app).await?;
         if scope["replayed"] != true {
             if action == "edit" && scope["content"] == content {
@@ -321,7 +332,7 @@ impl Thread<'_> {
                     .unwrap_or_else(Uuid::new_v4);
                 let result = timeout(
                     Duration::from_millis(7500),
-                    self.change(&scope, action, content, command),
+                    self.change(&scope, action, content, command, keyed),
                 )
                 .await
                 .unwrap_or(Err(Error::Unreachable));
@@ -345,7 +356,6 @@ impl Thread<'_> {
             }
             // Todoist has the comment now. Without a key a repeat would add
             // another one, so do not ask for that.
-            let keyed = app || client_id.is_some() || action != "add";
             scope = self.query(action, scope, app).await.map_err(|answer| {
                 match answer.headers().get(header::RETRY_AFTER) {
                     Some(_) if !keyed => unavailable(),

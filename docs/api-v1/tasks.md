@@ -2041,7 +2041,9 @@ retry with the same key does not post twice. One whose request was never answere
 should be sent again within 14 days, not 30: after that Todoist may no longer know
 the key.
 
-- 404 `not_found`
+- 404 `not_found`: the task is gone, or Todoist does not show the comment that was sent. It was
+  deleted there since, or it was made just now. Send it once more with the same key. If the answer
+  is the same, drop it
 - 409 `todoist_not_connected`, `todoist_reconnect` or `todoist_not_synced`
 - 502 `todoist_unavailable`
 
