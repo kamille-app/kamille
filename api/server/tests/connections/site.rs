@@ -257,10 +257,13 @@ impl Site {
     /// The same with more settings.
     pub async fn start_as(storage: Option<SocketAddr>, settings: &[(&str, &str)]) -> Self {
         let owner = PgPool::connect(owner_url().as_str()).await.unwrap();
-        sqlx::raw_sql("DROP TRIGGER IF EXISTS hold_syncs ON public.kamille_api_sync_jobs")
-            .execute(&owner)
-            .await
-            .unwrap();
+        sqlx::raw_sql(
+            "DROP TRIGGER IF EXISTS hold_syncs ON public.kamille_api_sync_jobs;
+             DROP TRIGGER IF EXISTS hold_refreshes ON public.kamille_api_fitness_effects",
+        )
+        .execute(&owner)
+        .await
+        .unwrap();
         sqlx::raw_sql(r#"TRUNCATE public."user",public.books,public.storage_files,public.storage_erasures,public.apple_health_samples,public.apple_health_connections,public.app_problems,public.verification CASCADE"#)
             .execute(&owner)
             .await
@@ -455,6 +458,20 @@ impl Site {
              BEGIN NEW.available_at:=now()+interval '1 hour'; RETURN NEW; END $$;
              CREATE TRIGGER hold_syncs BEFORE INSERT OR UPDATE ON public.kamille_api_sync_jobs
              FOR EACH ROW EXECUTE FUNCTION public.hold_syncs()",
+        )
+        .execute(&self.owner)
+        .await
+        .unwrap();
+    }
+
+    /// From now on a refresh of a workout that someone asks for looks as if another program
+    /// took it and did not end it. The next start ends this.
+    pub async fn hold_refreshes(&self) {
+        sqlx::raw_sql(
+            "CREATE OR REPLACE FUNCTION public.hold_refreshes() RETURNS trigger LANGUAGE plpgsql AS $$
+             BEGIN NEW.status:='running'; NEW.lease:=gen_random_uuid(); NEW.lease_until:=now()+interval '1 hour'; RETURN NEW; END $$;
+             CREATE TRIGGER hold_refreshes BEFORE INSERT ON public.kamille_api_fitness_effects
+             FOR EACH ROW EXECUTE FUNCTION public.hold_refreshes()",
         )
         .execute(&self.owner)
         .await

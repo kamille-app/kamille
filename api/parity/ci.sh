@@ -242,6 +242,7 @@ require_test "$public_test" direct_unusual::unusual_data_has_an_answer
 require_test "$identity_test" existing_credentials
 require_test "$connections_test" a_sync_is_one_job
 require_test "$connections_test" a_sync_says_when_spotify_wants_a_wait
+require_test "$connections_test" a_busy_database_after_a_sync_or_refresh_asks_for_no_other
 require_test "$connections_test" a_disconnect_removes_what_is_promised
 require_test "$connections_test" workouts_go_to_hevy_as_soon_as_the_person_wants_it
 require_test "$connections_test" books::hardcover_finds_and_adds_books
