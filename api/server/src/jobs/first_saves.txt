@@ -92,11 +92,11 @@ gets {"result":"ok"}
   asks GET /api.github.com/user/installations with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
 # github: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /github.com/login/oauth/access_token
   asks POST /api.github.com/graphql with Bearer new access
   asks GET /api.github.com/user/installations with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
 # github: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /github.com/login/oauth/access_token
@@ -104,11 +104,11 @@ gets {"result":"ok"}
   asks GET /api.github.com/user/installations with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
 # github: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /github.com/login/oauth/access_token
   asks POST /api.github.com/graphql with Bearer new access
   asks GET /api.github.com/user/installations with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"github","status":"connected","sync":"setup"}
 # hardcover: nothing fails
 gets {"result":"ok"}
   asks POST /api.hardcover.app/oauth2/token

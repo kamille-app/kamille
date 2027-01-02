@@ -1,6 +1,11 @@
 //! GitHub App user authorization. The API has already validated browser state.
 //! Only the one-time encrypted callback packet may supply a code.
 use super::{App, Key, PgPool, Uuid, Value, json};
+use kamille_platform::{
+    connections::waits_until,
+    database::{command, scalar},
+    jobs::ends::connect,
+};
 
 fn code(key: &Key, claim: &Value) -> Option<String> {
     let raw = key.open(claim["cipher"].as_str()?, claim["nonce"].as_str()?)?;
@@ -111,12 +116,8 @@ impl App {
 }
 
 pub(in crate::jobs) async fn drain(db: &PgPool) -> Result<bool, ()> {
-    let Some(claim) =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_github_claim_link()")
-            .fetch_one(db)
-            .await
-            .map_err(|_| ())?
-    else {
+    let claim = scalar::<Option<Value>>("SELECT public.kamille_worker_github_claim_link()");
+    let Some(claim) = claim.fetch_one(db).await.map_err(|_| ())? else {
         return Ok(false);
     };
     let app = App::configured().ok().flatten();
@@ -133,18 +134,22 @@ async fn complete(db: &PgPool, claim: &Value, app: Option<&App>) -> Result<(), (
         }
         return Ok(());
     }
+    let until = waits_until(claim["cipher"].as_str(), claim["nonce"].as_str());
     let (result, payload) = match app {
         Some(app) => app.exchange(claim).await,
         None => Err(()),
     }
     .unwrap_or_else(|_| ("failed", json!({})));
-    sqlx::query("SELECT public.kamille_worker_github_link($1,$2,$3)")
-        .bind(ticket)
-        .bind(result)
-        .bind(payload)
-        .execute(db)
-        .await
-        .map_err(|_| ())?;
+    connect("GitHub", until, || {
+        let save = command("SELECT public.kamille_worker_github_link($1,$2,$3)")
+            .bind(ticket)
+            .bind(result)
+            .bind(&payload)
+            .execute(db);
+        // It does not say whether the request was still open. Nothing depends on that.
+        async { save.await.map(Some) }
+    })
+    .await;
     Ok(())
 }
 
