@@ -33,7 +33,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/weekly-goals", get(read).patch(change))
         .route("/api/fitness/summary", get(weekly_goals::summary))
         .route("/api/dashboard/media", get(media))
-        .merge(crate::web_health::routes())
 }
 
 // As with the books and watching shelves, failure on one shelf must leave

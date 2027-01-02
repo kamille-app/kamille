@@ -8,14 +8,13 @@ use axum::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use chrono::{DateTime, SecondsFormat};
+use kamille_platform::origin::app_origin;
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
 use crate::{
-    ApiError, User,
-    health_reads::app_origin,
-    js_trim,
+    ApiError, User, js_trim,
     pagination::{invalid, param},
     query_number,
 };
