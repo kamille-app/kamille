@@ -2336,7 +2336,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -2579,7 +2579,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -2890,7 +2890,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 300,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -3016,7 +3016,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -3063,7 +3063,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -3210,7 +3210,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 300,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -3718,7 +3718,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 80,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -3772,7 +3772,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 300,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -4383,7 +4383,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -4638,7 +4638,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -4929,7 +4929,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -5317,7 +5317,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -5785,7 +5785,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -5832,7 +5832,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -6023,7 +6023,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": 80,
           "currentSeconds": null,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -6071,7 +6071,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -8387,7 +8387,7 @@
           {
             "authors": "Bo Birch, Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000002",
-            "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+            "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "currentPage": null,
             "id": "880002",
             "pageCount": null,
@@ -8397,7 +8397,7 @@
           {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "currentPage": 80,
             "id": "880001",
             "pageCount": 320,
@@ -8442,7 +8442,7 @@
           {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "currentPage": 300,
             "id": "880001",
             "pageCount": 320,
@@ -8465,7 +8465,7 @@
           {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "finishedOn": "2024-03-08",
             "finishedOnPrecision": "day",
             "id": "880001",
@@ -9658,7 +9658,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -9736,7 +9736,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -10250,7 +10250,7 @@
       "content": {
         "authors": "Ada Ashby",
         "coverId": "bf000000-0000-4000-8000-000000000001",
-        "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+        "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
         "event": "started",
         "rating": null,
         "review": null,
@@ -10691,7 +10691,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -10769,7 +10769,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -11331,7 +11331,7 @@
       "content": {
         "authors": "Ada Ashby",
         "coverId": "bf000000-0000-4000-8000-000000000001",
-        "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+        "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
         "event": "started",
         "rating": null,
         "review": null,
@@ -11648,7 +11648,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "finished",
             "rating": 3.5,
             "review": "A review of the stranger",
@@ -11700,7 +11700,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -12593,7 +12593,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 80,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -12647,7 +12647,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 300,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -12714,7 +12714,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 80,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -12768,7 +12768,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 300,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13319,7 +13319,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 100,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13373,7 +13373,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 100,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13440,7 +13440,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 107,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13494,7 +13494,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": 107,
       "currentSeconds": null,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13561,7 +13561,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": null,
       "currentSeconds": 1200,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13615,7 +13615,7 @@
         "Ada Ashby"
       ],
       "coverId": "bf000000-0000-4000-8000-000000000001",
-      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+      "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
       "currentPage": null,
       "currentSeconds": 1200,
       "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13685,7 +13685,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 1200,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -13745,7 +13745,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 1200,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -16698,7 +16698,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000002",
-          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=43084e05ef04bf5ae4759fcb0fcd470f9ec1e44f24180c517a320b68d08cf4fd",
+          "coverUrl": "https://storage.example.test/images/books/cover-2.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 900,
           "hardcoverUrl": "https://hardcover.app/books/birch%20garden%2F2",
@@ -21062,7 +21062,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 1200,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -21231,7 +21231,7 @@
             "Ada Ashby"
           ],
           "coverId": "bf000000-0000-4000-8000-000000000001",
-          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+          "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
           "currentPage": null,
           "currentSeconds": 1200,
           "hardcoverUrl": "https://hardcover.app/books/ash-garden",
@@ -21640,7 +21640,7 @@
           {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "currentPage": null,
             "id": "880001",
             "pageCount": 320,
@@ -21914,7 +21914,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
@@ -21966,7 +21966,7 @@
           "content": {
             "authors": "Ada Ashby",
             "coverId": "bf000000-0000-4000-8000-000000000001",
-            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=synthetic%2F20270101%2Fauto%2Fs3%2Faws4_request&X-Amz-Date=20270101T000000Z&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=89383400d20e336a01951340f6be4164c2a8b9a4b012e27fab45af6d6bb1288d",
+            "coverUrl": "https://storage.example.test/images/books/cover-1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
             "event": "started",
             "rating": null,
             "review": null,
