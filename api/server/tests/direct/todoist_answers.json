@@ -13776,5 +13776,74 @@
         "with the token of": "todoist-linked"
       }
     ]
+  },
+  {
+    "The server": "changes nothing"
+  },
+  {
+    "body": {
+      "error": "Invalid signature"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with a wrong signature",
+    "status": 401
+  },
+  {
+    "body": {
+      "error": "Temporarily unavailable."
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with a known person",
+    "status": 503
+  },
+  {
+    "body": {
+      "status": "received"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with an unknown person",
+    "status": 200
+  },
+  {
+    "body": {
+      "status": "received"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with a former person",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Invalid payload"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with no name",
+    "status": 400
+  },
+  {
+    "body": {
+      "error": "Invalid payload"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "Todoist POST /api/integrations/todoist/webhook with no JSON",
+    "status": 400
+  },
+  {
+    "The worker gets for todoist-other": []
+  },
+  {
+    "The worker gets for todoist-ended": []
   }
 ]

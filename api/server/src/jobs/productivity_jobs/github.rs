@@ -492,4 +492,29 @@ pub(super) const SITUATIONS: &[Situation] = &[
         jobs: &[(Job::Dispatch, "")],
         answer: |_| None,
     },
+    Situation {
+        name: "the queue takes no job after a sync or in the hourly round, and then Redis is full",
+        setup: "UPDATE integration_accounts SET status='connected' WHERE id='#a102'",
+        jobs: &[
+            (Job::Queue("takes no job"), ""),
+            (QUEUED, ""),
+            (Job::GithubManual, ASKED),
+            (Job::GithubPoll, ""),
+            (Job::GithubPoll, "INSERT INTO integration_sync_runs(account_id,started_at,status,trigger,created_at,updated_at)
+                VALUES('#a2','@now-5m','running','manual','@now-5m','@now-5m')"),
+            (Job::Queue("takes no job for me"), "UPDATE integration_sync_runs SET started_at='@now-20m' WHERE status='running'"),
+            (Job::GithubPoll, ""),
+            (Job::Queue("takes no job for other"), ""),
+            (Job::GithubPoll, ""),
+            (Job::Queue("is full"), ""),
+            (Job::GithubPoll, "UPDATE integration_accounts SET status='revoked',updated_at='@now-6m' WHERE id='#a102'"),
+            (Job::Queue("works"), ""),
+            (Job::GithubPoll, ""),
+        ],
+        answer: |ask| Some(if ask.place.ends_with("/grant") {
+            Status(204)
+        } else {
+            Wait(429, vec![("retry-after", "300".into())])
+        }),
+    },
 ];
