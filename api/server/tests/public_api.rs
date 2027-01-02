@@ -619,6 +619,7 @@ async fn without_gateway() {
     direct_fitness::run(&client, cookie, token).await;
     direct_app_fitness::run(&client, cookie, token).await;
     direct_app_fitness::refusals(&client, token).await;
+    direct_app_fitness::over_limits(&client, &pool).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
