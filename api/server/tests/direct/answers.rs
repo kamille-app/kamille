@@ -290,8 +290,11 @@ impl<'a> Answers<'a> {
         let found = format!("{}\n", serde_json::to_string_pretty(&self.found).unwrap());
         if found != stored {
             let file = format!("{}/{name}_answers.json", env!("CARGO_TARGET_TMPDIR"));
-            std::fs::write(&file, found).unwrap();
-            panic!("{name} answers differently. Compare {file} with {name}_answers.json.");
+            std::fs::write(&file, &found).unwrap();
+            panic!(
+                "{name} answers differently. Compare {file} with {name}_answers.json.\n{}",
+                kamille_platform::stored::difference(stored, &found)
+            );
         }
     }
 }
