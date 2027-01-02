@@ -60,6 +60,7 @@ mod app_tasks;
 mod lane;
 mod task_reads;
 mod task_routes;
+mod todoist_webhook;
 pub(crate) use task_routes::{comments::display as display_comment, history as task_history};
 
 // identity
@@ -233,6 +234,7 @@ fn phone(access: &Access, identity: &Arc<Identity>) -> Router<PgPool> {
         // social
         .merge(app_social::routes())
         // productivity
+        .route("/api/v1/github/activity", get(crate::github_reads::app))
         .merge(app_tasks::routes().route_layer(middleware::from_fn(reads::<true>)))
         // watching
         .merge(app_watching::routes().route_layer(middleware::from_fn(reads::<true>)))
@@ -294,6 +296,8 @@ pub fn router(
     let router = web
         .merge(views)
         .merge(external::routes().layer(Extension(access.limits.clone())))
+        // productivity
+        .merge(todoist_webhook::routes())
         .merge(mobile)
         .merge(mcp::routes().layer(Extension(pool.clone())))
         .merge(oauth::routes().layer(Extension(access.limits.clone())))
