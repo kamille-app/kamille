@@ -35,17 +35,6 @@ impl From<()> for Error {
     }
 }
 
-/// Whether the worker here takes the jobs for books, or for films and shows.
-pub fn enabled(books: bool) -> bool {
-    let on = |name| std::env::var(name).as_deref() == Ok("1");
-    on("KAMILLE_RUST_JOBS")
-        && on(if books {
-            "KAMILLE_RUST_BOOK_IMPORTS"
-        } else {
-            "KAMILLE_RUST_LETTERBOXD"
-        })
-}
-
 /// How many seconds to leave a provider of the catalogue alone after it refused a request
 /// with this status and `Retry-After`.
 pub fn cooldown(status: u16, retry: Option<&str>) -> i32 {

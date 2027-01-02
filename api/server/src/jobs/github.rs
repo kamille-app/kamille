@@ -155,10 +155,6 @@ pub(super) async fn round(db: &PgPool) -> Result<Round, ()> {
     Ok(round)
 }
 
-pub(super) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_GITHUB_SYNC").as_deref() == Ok("1")
-}
-
 /// How a sync ended that did not fail.
 pub(super) enum Synced {
     NotConfigured,

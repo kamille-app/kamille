@@ -20,12 +20,9 @@ pub(super) async fn github_round(db: &PgPool, conn: &RedisConnectionOptions) -> 
     let round = github::round(db).await?;
     let (mut queued, mut failed) = (0, round.failed);
     if let Some(due) = round.due {
-        let name = if github::enabled() {
-            schedules::primary()
-        } else {
-            "kamille"
-        };
-        let q = schedules::connect(name, conn).await.map_err(|_| ())?;
+        let q = schedules::connect(schedules::PRIMARY, conn)
+            .await
+            .map_err(|_| ())?;
         for user in due {
             match github_sync(&q, &user, None).await {
                 Ok(()) => queued += 1,

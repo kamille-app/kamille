@@ -48,9 +48,6 @@ impl Run<'_> {
 mod extras;
 use std::time::Duration;
 
-pub(super) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_TODOIST").as_deref() == Ok("1")
-}
 async fn start(db: &PgPool, user: &str, trigger: &str) -> Result<Option<Value>, ()> {
     sqlx::query_scalar("SELECT public.kamille_worker_todoist($1,'start',$2)")
         .bind(user)

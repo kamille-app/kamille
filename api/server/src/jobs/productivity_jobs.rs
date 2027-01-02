@@ -598,7 +598,7 @@ impl Stage {
             }
             Job::Dispatch => {
                 let (db, queue) = (db.clone(), self.queue.clone());
-                let pump = effects::Pump::dispatch(db, queue.clone(), queue);
+                let pump = effects::Pump::dispatch(db, queue);
                 // Each batch empties what is due, so the first look that finds nothing ends it.
                 let due = "SELECT (SELECT count(*) FROM kamille_api_effects WHERE action LIKE 'todoist%')
                     +(SELECT count(*) FROM kamille_api_sync_jobs WHERE reason='setup' AND attempts=0)";
@@ -863,7 +863,7 @@ async fn todoist_and_github_sync_answers() {
     let worker = connect("JOBS_WORKER_URL").await;
     let (_redis, redis) = redis().await;
     let queue = Arc::new(
-        schedules::connect(schedules::primary(), &redis)
+        schedules::connect(schedules::PRIMARY, &redis)
             .await
             .unwrap(),
     );
