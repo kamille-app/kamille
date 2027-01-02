@@ -25,7 +25,8 @@ export const comparisonColor = "var(--chart-3)";
 
 type ComparisonRow = {
   x: string;
-  y: number;
+  /** Null leaves a gap in the line. */
+  y: number | null;
 };
 
 type ComparisonSeries = {
