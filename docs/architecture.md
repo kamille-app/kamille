@@ -165,7 +165,8 @@ it is a 500 and is logged.
 - **The route or the assistant tool answers it**, with `Contract::busy` for the web and the app
   and `Repeat::tool` for an assistant, all in
   [contract.rs](../api/crates/platform/src/contract.rs). Never with a bare 500, and never as if
-  the input were wrong.
+  the input were wrong. One answer stays a 500 on purpose: a batch of Apple Health whose statement
+  took too long, because the app then sends less.
 - **The caller says whether a repeat is safe**, because only the caller knows what was saved
   before. `Repeat::Safe` is for when nothing was saved yet, or when the request has a key or an
   id that makes it happen once. The answer then has `Retry-After`. `Repeat::CheckFirst` is for

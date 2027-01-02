@@ -62,8 +62,9 @@ async fn change(writer: &PgPool, user: &str, sql: &str, done: &str) -> Result<()
 }
 
 /// Store a batch, all of it or nothing. The answer counts what it changed, or has the code
-/// of a refusal. There is none if the database ended the statement because it took too long:
-/// that is the size of the batch, and waiting does not help.
+/// of a refusal. There is none if the database ended the statement because it took too long.
+/// Most likely that is the size of the batch, and then waiting does not help. A batch that
+/// waited almost as long as it may for another one, and then had no time left, ends here too.
 pub(crate) async fn store(
     writer: &PgPool,
     user: &str,

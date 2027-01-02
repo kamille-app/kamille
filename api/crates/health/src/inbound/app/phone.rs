@@ -95,9 +95,8 @@ async fn batch(
     counts["trimmed"] = batch.trimmed.into();
     Ok(Json(counts).into_response())
 }
-/// A batch that took too long is a 500, and the only answer here that is not about a busy
-/// database although it waited. After the third one the app sends the batch in halves. A 503
-/// would make it send the same one again for ever.
+/// A batch that took too long is a 500, on purpose: most likely it is too large. After the
+/// third one the app sends it in halves. A 503 would make it send the same one again for ever.
 fn counted(stored: Result<Option<Value>, Error>) -> Result<Value, ApiError> {
     stored.map_err(failure)?.ok_or(ApiError::Mobile)
 }

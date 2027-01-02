@@ -14,7 +14,8 @@ async fn only_a_statement_that_took_too_long_is_about_the_size() {
         format!("postgres://kamille_parity_reader:{password}@127.0.0.1:{port}/kamille_api_test");
     let options = PgPoolOptions::new()
         .max_connections(1)
-        .acquire_timeout(Duration::from_millis(200));
+        // Opening the connection counts too, and a busy computer needs a while for it.
+        .acquire_timeout(Duration::from_secs(2));
     let pool = options.connect(&url).await.unwrap();
     let ask = async |sql: &str| unless_too_long(scalar(sql).fetch_one(&pool).await);
 
