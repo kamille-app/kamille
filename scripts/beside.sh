@@ -16,10 +16,14 @@ beside() {
   beside_wait "$beside_at_once"
   # A command that ended leaves the first file, and one that did all its work the second.
   (
-    trap ': >"$file.ended"' EXIT
-    began=$SECONDS
-    "$@"
-    echo "$((SECONDS - began))" >"$file.seconds"
+    set +e
+    (
+      set -e
+      began=$SECONDS
+      "$@"
+      echo "$((SECONDS - began))" >"$file.seconds"
+    )
+    : >"$file.ended"
   ) >"$file.out" 2>&1 &
   beside_pids+=($!) beside_files+=("$file") beside_began+=("$SECONDS")
 }
