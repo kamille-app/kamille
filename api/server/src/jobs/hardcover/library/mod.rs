@@ -119,9 +119,6 @@ impl<'a> Run<'a> {
         ok.then_some(stats).ok_or(())
     }
 }
-pub(in crate::jobs) fn enabled() -> bool {
-    std::env::var("KAMILLE_RUST_HARDCOVER").as_deref() == Ok("1")
-}
 async fn enqueue(q: &Queue, user: &str, attempt: u64) -> Result<(), ()> {
     let (prefix, delay) = if attempt == 0 {
         ("hardcover-push", 15000)
@@ -204,7 +201,7 @@ async fn sync(
         tracing::warn!("Reading cover dispatch unavailable")
     }
     // Without a book that got there, the next push would only try the same ones again.
-    if run.continuation && run.sent[0] > 0 && enabled() {
+    if run.continuation && run.sent[0] > 0 {
         enqueue(q, user, 0).await?
     }
     result

@@ -39,15 +39,11 @@ and mobile push in [background jobs](rust-jobs.md#notifications-summaries-and-ap
 2. **Keep the encryption key.** `INTEGRATIONS_KMS_KEY` encrypts people's
    tokens and Hevy keys. `scripts/configure.sh` writes it to `.env`. It is the
    standard base64 form of 32 random bytes. Back it up. With another key,
-   stored connections cannot be read and people have to connect again. What
-   happens without a valid key depends on the set-up.
-   - **With Compose, the API does not start.** If the key is missing or empty,
-     `docker compose up` stops with an error that names it. If it is not 32
-     bytes in base64, the API exits with `missing integration encryption key`,
-     and Docker keeps restarting it.
-   - **Without Compose, it depends on the background jobs.** With
-     `KAMILLE_RUST_JOBS=1` the API exits with the same message. Without the
-     jobs it starts, but all eight connections are hidden, Hevy included.
+   stored connections cannot be read and people have to connect again.
+   **Without a valid key, the API does not start.** If the key is missing or
+   empty, `docker compose up` stops with an error that names it. If it is not
+   32 bytes in base64, the API exits with `missing integration encryption key`,
+   and Docker keeps restarting it.
 3. **Put provider settings in `.env.integrations`** next to `compose.yaml`, one
    `NAME=value` per line, without spaces around the value. Only the API reads
    this file. Compose does not pass these names on from `.env`. Start from the
@@ -475,7 +471,7 @@ these services.
 | --- | --- |
 | The API does not start and its log says `missing integration encryption key` | `INTEGRATIONS_KMS_KEY` is not 32 bytes in base64 |
 | The API does not start and its log names `SPOTIFY_RETENTION_DAYS` | It is not a whole number from 1 to 183 |
-| Every service is missing, also Hevy | An API without background jobs has no valid `INTEGRATIONS_KMS_KEY` |
+| Every service is missing, also Hevy | An API that [saves nothing](configuration.md#a-server-that-saves-nothing) has no valid `INTEGRATIONS_KMS_KEY` |
 | One service is missing | One of its variables is empty, misspelled or in `.env` instead of `.env.integrations`, or the API was not recreated |
 | The provider reports a wrong redirect address | The registered callback differs from `KAMILLE_PUBLIC_ORIGIN`, for example in the host, the port or `http` |
 | "Couldn't connect" after approving | The client secret is wrong, the 10 minutes passed, or the browser came back under another host name |

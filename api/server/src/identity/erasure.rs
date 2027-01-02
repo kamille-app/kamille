@@ -156,6 +156,11 @@ impl Identity {
         confirmation: &str,
         password: &str,
     ) -> Result<ErasureOutcome, CheckError> {
+        // The login of sign-in can save on every server. So this is the only thing that keeps
+        // the account on one that must not.
+        if kamille_platform::settings::read_only() {
+            return Err(CheckError::Unavailable);
+        }
         let s = session
             .filter(|s| s.user_id == uid && s.session_id == sid)
             .ok_or(CheckError::Unauthorized)?;
@@ -225,63 +230,36 @@ impl Identity {
                 return Ok(ErasureOutcome::Running);
             }
         }
-        let native = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-        let mut verified = false;
-        if native {
-            let claim: String = sqlx::query_scalar("SELECT kamille_auth.erase_account($1,'claim')")
-                .bind(id)
+        let claim: String = sqlx::query_scalar("SELECT kamille_auth.erase_account($1,'claim')")
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+        match claim.as_str() {
+            "last_admin" => return Ok(ErasureOutcome::LastAdmin),
+            "stale" => return Ok(ErasureOutcome::Expired),
+            "claimed" => {}
+            _ => return Err(CheckError::Unavailable),
+        }
+        let verified =
+            sqlx::query_scalar(r#"SELECT email_verified FROM public."user" WHERE id=$1"#)
+                .bind(uid)
                 .fetch_one(&mut *tx)
                 .await?;
-            match claim.as_str() {
-                "last_admin" => return Ok(ErasureOutcome::LastAdmin),
-                "stale" => return Ok(ErasureOutcome::Expired),
-                "claimed" => {}
-                _ => return Err(CheckError::Unavailable),
-            }
-            verified =
-                sqlx::query_scalar(r#"SELECT email_verified FROM public."user" WHERE id=$1"#)
-                    .bind(uid)
-                    .fetch_one(&mut *tx)
-                    .await?;
-        }
         match tx.commit().await.map_err(CheckError::from) {
             Ok(()) => {}
             Err(CheckError::Busy) => return Err(CheckError::Busy),
             // The connection was lost, perhaps after it was saved.
             Err(_) => return Ok(unclear()),
         }
-        if native {
-            // Keep the claim alive if the phone loses its HTTP connection.
-            let auth = self.clone();
-            let uid = uid.to_owned();
-            let ended =
-                tokio::spawn(async move { auth.complete_claim(id, &uid, &email, verified).await });
-            return Ok(match ended.await {
-                Ok(Ok(outcome)) => outcome,
-                _ => unclear(),
-            });
-        }
-        // No retries of the deletion after an ambiguous provider response.
-        let start = Instant::now();
-        while start.elapsed() < Duration::from_secs(30) {
-            tokio::time::sleep(Duration::from_millis(250)).await;
-            let state = sqlx::query_scalar::<_, Option<String>>(
-                "SELECT outcome FROM kamille_auth.erasures WHERE id=$1",
-            )
-            .bind(id)
-            .fetch_one(&self.pool)
-            .await;
-            let Ok(state) = state else { break };
-            match state.as_deref() {
-                None => continue,
-                Some("deleted") => return Ok(ErasureOutcome::Deleted),
-                Some("failed") => return Ok(ErasureOutcome::Failed),
-                Some("last_admin") => return Ok(ErasureOutcome::LastAdmin),
-                Some("stale") => return Ok(ErasureOutcome::Expired),
-                _ => break,
-            }
-        }
-        Ok(unclear())
+        // Keep the claim alive if the phone loses its HTTP connection.
+        let auth = self.clone();
+        let uid = uid.to_owned();
+        let ended =
+            tokio::spawn(async move { auth.complete_claim(id, &uid, &email, verified).await });
+        Ok(match ended.await {
+            Ok(Ok(outcome)) => outcome,
+            _ => unclear(),
+        })
     }
     async fn complete_claim(
         &self,
@@ -432,9 +410,6 @@ mod tests {
     #[tokio::test]
     #[ignore = "requires api/parity/ci.sh disposable database"]
     async fn erasure_survives_disconnect() {
-        if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
-            return;
-        }
         let password = std::env::var("AUTH_PARITY_DB_PASSWORD").unwrap();
         let port = std::env::var("PARITY_DB_PORT").unwrap();
         assert!(password.len() == 48 && password.bytes().all(|b| b.is_ascii_hexdigit()));

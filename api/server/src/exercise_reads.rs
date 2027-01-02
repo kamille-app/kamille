@@ -19,10 +19,6 @@ use crate::{
     public::Writer,
 };
 
-/// The app's reads of health get this only where the workers run. Fitness does not use it.
-#[derive(Clone)]
-pub(crate) struct NativeFitness;
-
 /// Ask for the exercises that have no link yet, as the website does. A server that
 /// cannot save shows them without one.
 pub(crate) async fn link(pool: &PgPool, writer: &Writer, user: &str) -> Result<(), ApiError> {

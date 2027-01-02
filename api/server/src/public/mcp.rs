@@ -235,10 +235,8 @@ async fn handle(
     let Some(hash) = digest(req.headers()) else {
         return unauthorized(false);
     };
-    // A token is checked with the writer, because its use is noted. The tools run in this
-    // process, next to the workers.
-    let works = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
-    let Some(writer) = writer.filter(|_| works) else {
+    // A token is checked with the writer, because its use is noted.
+    let Some(writer) = writer else {
         return unavailable(req).await;
     };
     if let Some(wait) = limits.lock().unwrap().before(ip, &hash, Instant::now()) {

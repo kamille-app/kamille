@@ -171,6 +171,7 @@ done
 "${owner[@]}" -f api/server/tests/direct/filters.sql
 "${owner[@]}" -f api/server/tests/direct/food_limits.sql
 "${owner[@]}" -f api/server/tests/direct/food_servers.sql
+"${owner[@]}" -f api/server/tests/direct/paused.sql
 "${owner[@]}" -f api/server/tests/direct/unusual.sql
 "${owner[@]}" -v hash="$auth_hash" -f api/server/tests/direct/reads.sql
 "${owner[@]}" <<'SQL'
@@ -375,7 +376,7 @@ for grants in api/grants.ts api/writer-grants.ts; do
   "${clean[@]}" bun --no-env-file "$grants" | "${psql_ci[@]}" -d "$connections_url"
 done
 "${psql_ci[@]}" -d "$connections_url" -f api/grants/auth.sql
-beside "$scratch/beside" connections scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" KAMILLE_STANDALONE=1 \
+beside "$scratch/beside" connections scripts/ran-tests.sh "${clean[@]}" CONNECTIONS_OWNER_URL="$connections_url" \
   AUTH_PARITY_DB_PASSWORD="$auth_password" READER_PARITY_DB_PASSWORD="$password" \
   WRITER_PARITY_DB_PASSWORD="$writer_password" JOBS_PARITY_DB_PASSWORD="$jobs_password" \
   PUSH_PARITY_DB_PASSWORD="$push_password" PARITY_REDIS_PORT="$redis_port" \
@@ -404,7 +405,7 @@ INSERT INTO public.session(id,user_id,token,expires_at,created_at,updated_at)
 INSERT INTO public.integration_accounts(id,user_id,provider_slug,status,created_at,updated_at)
  VALUES(gen_random_uuid(),'closing-account','todoist','connected',now(),now());
 SQL
-scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" KAMILLE_RUST_JOBS=1 \
+scripts/ran-tests.sh "${clean[@]}" AUTH_PARITY_DB_PASSWORD="$auth_password" \
   "$library_test" --ignored erasure_survives_disconnect
 "${owner[@]}" -f api/server/tests/direct/erased.sql
 
@@ -484,11 +485,17 @@ server_ready() {
   [[ $("${clean[@]}" curl -q -s --max-time 1 -o /dev/null -w '%{http_code}' "$base/readyz") == 200 ]]
 }
 workers="127.0.0.1:$postgres_port/kamille_parity_jobs"
-switches=(KAMILLE_RUST_PUSH=0 KAMILLE_RUST_PICTURES=0 KAMILLE_STANDALONE=1)
+# This one has all settings of a complete installation of an older version, with push and
+# pictures on. The eight in `old` do nothing any more.
+old=(KAMILLE_STANDALONE)
 for name in JOBS BOOK_IMPORTS LETTERBOXD TODOIST HARDCOVER HEVY_EXPORT GITHUB_SYNC; do
-  switches+=("KAMILLE_RUST_$name=1")
+  old+=("KAMILLE_RUST_$name")
 done
-"${clean[@]}" "${switches[@]}" PORT="$port" DATABASE_URL="$reader_url" \
+push_key=$("${clean[@]}" openssl genpkey -algorithm EC \
+  -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve)
+"${clean[@]}" "${old[@]/%/=1}" KAMILLE_RUST_PUSH=1 KAMILLE_RUST_PICTURES=1 \
+  APNS_TEAM_ID=ABCDE12345 APNS_KEY_ID=ABCDE12345 APNS_BUNDLE_ID=app.test \
+  APNS_KEY="$push_key" PORT="$port" DATABASE_URL="$reader_url" \
   BETTER_AUTH_SECRET="$auth_secret" KAMILLE_AUTH_DATABASE_URL="postgresql://kamille_parity_auth:$auth_password@$db" \
   KAMILLE_API_WRITE_DATABASE_URL="$writer_url" KAMILLE_API_BIND=127.0.0.1 EMAIL_DELIVERY=off \
   KAMILLE_JOBS_DATABASE_URL="postgresql://kamille_parity_jobs:$jobs_password@$workers" \
@@ -500,6 +507,13 @@ done
   "$scratch/kamille-api" >"$scratch/rust.log" 2>&1 &
 rust_pid=$!
 wait_ready "The API" "$rust_pid" "$scratch/rust.log" server_ready
+# It runs every worker, and says once which settings do nothing.
+plain=$(sed $'s/\033\\[[0-9;]*m//g' "$scratch/rust.log")
+[[ $plain == *'background workers registered checks=27 push=true pictures=true'* ]] ||
+  { echo "Some workers of a complete installation do not run: $plain" >&2; exit 1; }
+for name in "${old[@]}"; do
+  [[ $(grep -cw "$name" <<<"$plain") == 1 ]] || { echo "The log does not name $name once." >&2; exit 1; }
+done
 # Ask this rehearsal build for a new check, since /readyz shares its answer
 # between callers for two seconds. A normal build ignores the query.
 assert_ready() {

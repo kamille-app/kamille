@@ -567,41 +567,11 @@ async fn answers_stay_the_same() {
     // The sign-ins are in the database, so they outlast the server.
     drop(setup._server);
     let sign_ins = database("auth", "AUTH_PARITY_DB_PASSWORD");
-    let read_only = start_with(client, &sign_ins, true, None, &[]).await;
+    let _read_only = start_with(client, &sign_ins, true, None, &[]).await;
     run.stage = "read-only";
     run.pictures = false;
     run.pages_of(&cleo, ANNA).await;
     run.own_pages(&cleo).await;
-    drop(read_only);
-
-    let settings = [
-        "KAMILLE_STANDALONE",
-        "KAMILLE_RUST_JOBS",
-        "KAMILLE_RUST_PICTURES",
-    ]
-    .map(|worker| (worker, "0"));
-    sqlx::query("SELECT social_test.workers_elsewhere()")
-        .execute(&setup.auth)
-        .await
-        .unwrap();
-    let _without_workers = start_with(client, &sign_ins, false, None, &settings).await;
-    run.stage = "without workers";
-    run.pictures = true;
-    for path in ["profiles/zwick_anna", "friends", "people?q=zwick"] {
-        run.get(&cleo, Way::App, path).await;
-    }
-    for (post, mine) in [
-        (format!("workout:{}", ANNA.walk()), ANNA.id('d', CLEO.n)),
-        (ANNA.book(), ANNA.id('e', CLEO.n)),
-    ] {
-        let path = format!("posts/{post}/comments");
-        let one = format!("{path}/{mine}");
-        run.send(&cleo, Way::App, Method::DELETE, &one, none.clone())
-            .await;
-        // It is still there.
-        run.get(&cleo, Way::App, &path).await;
-    }
-
     // Before the comparison, which ends the test at any other difference too.
     let leaks = std::mem::take(&mut run.leaks);
     eprintln!("Shown to people who may not see it: {leaks:#?}");
