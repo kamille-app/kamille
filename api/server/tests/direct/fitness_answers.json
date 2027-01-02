@@ -17980,6 +17980,19 @@
   },
   {
     "body": {
+      "error": {
+        "code": "not_found",
+        "message": "Exercise not found."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended DELETE /api/v1/fitness/exercises/one (key 21)",
+    "status": 404
+  },
+  {
+    "body": {
       "activities": [],
       "effects": null,
       "exercises": [
@@ -21945,6 +21958,44 @@
     },
     "request": "ended PUT /api/v1/fitness/workouts/OWN22 {\"averageHeartRateBpm\":null,\"distanceMeters\":null,\"durationSeconds\":1000,\"exercises\":[],\"notes\":null,\"sport\":\"walk\",\"startedAt\":\"2026-02-27T12:00:00.000Z\",\"title\":\"Longer lift\",\"visibility\":\"private\"} (key 74)",
     "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Add at least one set with a value.",
+            "path": "exercises"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended PUT /api/v1/fitness/workouts/OWN21 {\"averageHeartRateBpm\":null,\"distanceMeters\":null,\"durationSeconds\":1000,\"exercises\":[{\"exerciseId\":\"OWN2\",\"sets\":[{\"distanceMeters\":null,\"durationSeconds\":null,\"kind\":\"working\",\"reps\":null,\"weightKg\":1}]}],\"notes\":null,\"sport\":\"strength\",\"startedAt\":\"2026-02-27T12:00:00.000Z\",\"title\":\"Longer lift\",\"visibility\":\"private\"} (key 98)",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Choose an available exercise.",
+            "path": "exercises.0.exerciseId"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full,friend,empty,ended PUT /api/v1/fitness/workouts/OWN21 {\"averageHeartRateBpm\":null,\"distanceMeters\":null,\"durationSeconds\":1000,\"exercises\":[{\"exerciseId\":\"EXERCISE699\",\"sets\":[{\"distanceMeters\":null,\"durationSeconds\":null,\"kind\":\"working\",\"reps\":5,\"weightKg\":1}]}],\"notes\":null,\"sport\":\"strength\",\"startedAt\":\"2026-02-27T12:00:00.000Z\",\"title\":\"Longer lift\",\"visibility\":\"private\"} (key 99)",
+    "status": 422
   },
   {
     "body": {
