@@ -1,12 +1,12 @@
-use super::screens;
+use super::{screen_reads, screens};
 use crate::{
     ApiError, User,
     database::PREPARE,
     pagination::param,
     parse_uuid,
     public::{Repeat, Writer, account_day, input::Input},
-    screen_search, top_picks,
-    web_watching::{self, Direct},
+    refreshes::Direct,
+    screen_search, title_page, web_watching,
 };
 use axum::{
     Extension, Json, Router,
@@ -34,7 +34,7 @@ pub(super) fn routes() -> Router<PgPool> {
     Router::new()
         .merge(web_watching::routes())
         .merge(crate::film_credits::routes())
-        .route("/api/watching/titles/{id}", get(top_picks::title))
+        .route("/api/watching/titles/{id}", get(title_page::title))
         .route("/api/watching/search", get(screen_search::screens))
         .route_layer(middleware::from_fn(handoff))
         .route("/api/watching/entries", post(write))
@@ -106,7 +106,7 @@ async fn handoff(
     let (action, payload) = query(&uri)?;
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
     let native = catalogue.ok_or_else(unavailable)?;
-    screens::read(&reader, writer, &native, &user.id, action, &payload).await
+    screen_reads::read(&reader, writer, &native, &user.id, action, &payload).await
 }
 
 fn db(e: sqlx::Error) -> Response {

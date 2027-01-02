@@ -520,9 +520,6 @@ pub(crate) async fn list(
         let Some(mut item) =
             item.or_else(|| n.item(origin.as_deref(), subjects.get(n.id.to_string())))
         else {
-            if subjects.is_null() {
-                return Ok(StatusCode::NO_CONTENT.into_response());
-            }
             if n.read_at.is_none() {
                 omitted.push(n.id);
             }

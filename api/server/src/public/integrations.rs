@@ -11,7 +11,7 @@ use super::{
     input::Input,
     lane::{self, Missed},
 };
-use crate::{ApiError, User, database::PREPARE, integration_directory, sync_history};
+use crate::{ApiError, User, database::PREPARE, integration_directory};
 use axum::body::to_bytes;
 use axum::extract::{Path, Request};
 use axum::routing::patch;
@@ -55,10 +55,6 @@ pub(super) fn routes() -> Router<PgPool> {
             get(integration_directory::accounts),
         )
         .route("/api/integrations/providers", get(providers))
-        .route(
-            "/api/integrations/sync-history",
-            get(sync_history::history::<false>),
-        )
         .route("/api/integrations/github/available", get(github_available))
         .route("/api/integrations/github/setup", get(setup))
         .route("/api/integrations/settings/{provider}", post(retired))

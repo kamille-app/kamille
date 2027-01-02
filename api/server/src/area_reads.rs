@@ -11,13 +11,13 @@ use axum::{
 };
 use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::{Value, json};
-use sqlx::{FromRow, PgPool};
+use sqlx::PgPool;
 
 use crate::{
     ApiError, User, database::PREPARE, pagination::param, stats_period::Range,
     web_analytics::instant,
 };
-use kamille_platform::zones;
+use kamille_platform::{database::Error, zones};
 
 pub fn routes() -> Router<PgPool> {
     Router::new().route("/api/analytics/areas", get(areas))
@@ -41,11 +41,11 @@ async fn areas(
     if !matches!(interval, "day" | "week" | "month") || !matches!(fill, "range" | "data") {
         return Ok(StatusCode::NO_CONTENT.into_response());
     }
-    let failed = |e| ApiError::database(e, "Failed to load analytics");
+    let failed = |e: Error| ApiError::database(e, "Failed to load analytics");
     let owner = &user.id;
     let (zone, start, end) = zones::days_of(&pool, owner, from, to, get("tz"))
         .await
-        .map_err(failed)?;
+        .map_err(|e| failed(e.into()))?;
     let chart = Chart {
         range: Range {
             interval,
@@ -130,7 +130,7 @@ struct Food {
     protein: Mean,
 }
 
-async fn nutrition(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, sqlx::Error> {
+async fn nutrition(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
     let rows = sqlx::query_as::<_, (NaiveDate, f64, f64, f64, f64)>(
         "SELECT e.local_date, sum(e.calories_kcal)::float8, sum(e.protein_g)::float8,
@@ -183,27 +183,10 @@ struct Health {
     steps: Mean,
 }
 
-#[derive(FromRow)]
-struct Cycle {
-    local_date: NaiveDate,
-    recovery_score: Option<i32>,
-    hrv_rmssd: Option<f64>,
-    resting_hr: Option<i32>,
-    strain: Option<f64>,
-    step_count: Option<i32>,
-    asleep_ms: Option<i64>,
-}
-
-async fn recovery(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, sqlx::Error> {
+async fn recovery(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
     // Each recorded cycle contributes, even if the integration is disconnected.
-    let rows = sqlx::query_as::<_, Cycle>(
-        "SELECT local_date, recovery_score, hrv_rmssd::float8, resting_hr, strain::float8, step_count,
-                nullif(coalesce(light_milli,0)::bigint + coalesce(slow_wave_milli,0)
-                     + coalesce(rem_milli,0), 0) AS asleep_ms
-           FROM whoop_cycles WHERE user_id=$1 AND local_date BETWEEN $2 AND $3
-          ORDER BY local_date",
-    ).bind(owner).bind(range.start()).bind(range.to).persistent(*PREPARE).fetch_all(pool).await?;
+    let rows = kamille_health::whoop_recoveries(pool, owner, range.start(), range.to).await?;
     let mut buckets = BTreeMap::<_, Health>::new();
     let mut total = Health::default();
     for row in rows {
@@ -232,7 +215,7 @@ async fn recovery(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value
     }))
 }
 
-async fn reading(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, sqlx::Error> {
+async fn reading(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
     let (started, current): (i64, i64) = sqlx::query_as(
         "SELECT (SELECT count(*) FROM reading_sessions s
@@ -294,7 +277,7 @@ struct Watches {
     hours: f64,
 }
 
-async fn watching(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, sqlx::Error> {
+async fn watching(pool: &PgPool, owner: &str, chart: &Chart<'_>) -> Result<Value, Error> {
     let range = &chart.range;
     let rows = sqlx::query_as::<_, (NaiveDate, String, Option<i32>, Option<i16>, bool)>(
         "SELECT l.watched_on, e.kind, t.runtime_minutes, l.rating, l.rewatch
@@ -361,7 +344,7 @@ async fn tasks(
     from: NaiveDateTime,
     to: NaiveDateTime,
     zone: &str,
-) -> Result<Value, sqlx::Error> {
+) -> Result<Value, Error> {
     let rows = sqlx::query_as::<_, (Option<NaiveDate>, Option<String>, i64, i64)>(
         "WITH completions AS (
             SELECT ((c.completed_at AT TIME ZONE 'UTC') AT TIME ZONE $4)::date AS day,

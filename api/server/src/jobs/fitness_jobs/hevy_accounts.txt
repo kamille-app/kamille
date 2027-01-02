@@ -1,0 +1,89 @@
+# connect for the first time
+HevyAccount returns true
+  {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"key"}
+  + integration_accounts {"created_at":"<now>","id":"<new 1>","provider_slug":"hevy","settings":{},"status":"connected","updated_at":"<now>","user_id":"me"}
+  + integration_credentials {"access_token":"key","account_id":"<new 1>","created_at":"<now>","id":"<new 2>","kind":"api_key","updated_at":"<now>"}
+  + integration_sync_state {"account_id":"<new 1>","created_at":"<now>","id":"<new 3>","mode":"manual","updated_at":"<now>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 4>","operation":"link","outcome":{"result":"ok"},"provider":"hevy","user_id":"me"}
+HevyAccount returns false
+
+# connect again during a sync
+HevyAccount returns true
+  {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"key"}
+  ~ integration_accounts {"deleted_at":null,"id":"#a1","last_error":null,"status":"connected","updated_at":"<now>"}
+  ~ integration_credentials {"access_token":"key","id":"#c1","updated_at":"<now>"}
+  ~ integration_sync_state {"cursor":null,"id":"#91","updated_at":"<now>"}
+  ~ integration_sync_runs {"error":"Connection changed","finished_at":"<now>","id":"#11","status":"error","updated_at":"<now>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"link","outcome":{"result":"ok"},"provider":"hevy","user_id":"me"}
+  - notifications {"id":"#12"}
+
+# keys that do not work
+HevyAccount returns true
+  {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"refused"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"link","outcome":{"result":"invalid"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"forbidden"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 2>","operation":"link","outcome":{"result":"invalid"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"busy"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 3>","operation":"link","outcome":{"result":"unavailable"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  2 times {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"down"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 4>","operation":"link","outcome":{"result":"unavailable"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  2 times {"query":{"page":"1","pageSize":"1"},"request":"GET api.hevyapp.com/v1/workouts","token":"down-at-first"}
+  ~ integration_accounts {"id":"#a1","updated_at":"<now>"}
+  ~ integration_credentials {"access_token":"down-at-first","id":"#c1","updated_at":"<now>"}
+  ~ integration_sync_state {"id":"#91","updated_at":"<now>"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 5>","operation":"link","outcome":{"result":"ok"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 6>","operation":"link","outcome":{"result":"failed"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 7>","operation":"link","outcome":{"result":"failed"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 8>","operation":"link","outcome":{"result":"failed"},"provider":"hevy","user_id":"me"}
+HevyAccount returns true
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 9>","operation":"link","outcome":{"result":"failed"},"provider":"hevy","user_id":"me"}
+HevyAccount returns false
+  + kamille_api_provider_jobs {"cipher":"<sealed>","claimed":false,"created_at":"<now -30 s>","id":"<new 10>","nonce":"<sealed>","operation":"link","provider":"hevy","user_id":"me"}
+
+# the person wants their workouts sent
+HevyAccount returns true
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<now>","id":"<new 1>","operation":"drain","outcome":{"result":"ok"},"provider":"hevy","user_id":"me"}
+
+# what an exercise is linked to
+ExerciseLinks returns false
+ExerciseLinks returns true
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:exercise","id":"259b62e2-8707-570b-8c8f-0b0429bcac04","name":"Exercise","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:new one","id":"f25cd9bd-98c7-511a-a3a0-3bbaf2ee3478","name":"new ONE","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:theirs","id":"527a5f03-5d11-5df2-85fa-c629707578e5","name":"Theirs","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:without","id":"244e2cdd-19cc-58fd-baa3-fa7f455dc40e","name":"Without","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  ~ activity_sets {"exercise_id":"#d1","id":"#21"}
+  ~ activity_sets {"exercise_id":"#d2","id":"#22"}
+  ~ activity_sets {"exercise_id":"#d2","id":"#24"}
+  ~ activity_sets {"exercise_id":"#d3","id":"#25"}
+  ~ activity_sets {"exercise_id":"#d5","id":"#26"}
+  ~ activity_sets {"exercise_id":"244e2cdd-19cc-58fd-baa3-fa7f455dc40e","id":"#23"}
+  ~ activity_sets {"exercise_id":"259b62e2-8707-570b-8c8f-0b0429bcac04","id":"#212"}
+  ~ activity_sets {"exercise_id":"527a5f03-5d11-5df2-85fa-c629707578e5","id":"#27"}
+  ~ activity_sets {"exercise_id":"ce99b218-0bc5-5291-92ce-320ae63763fc","id":"#28"}
+  ~ activity_sets {"exercise_id":"ce99b218-0bc5-5291-92ce-320ae63763fc","id":"#29"}
+  ~ activity_sets {"exercise_id":"f25cd9bd-98c7-511a-a3a0-3bbaf2ee3478","id":"#210"}
+  ~ activity_sets {"exercise_id":"f25cd9bd-98c7-511a-a3a0-3bbaf2ee3478","id":"#211"}
+  ~ fitness_routine_items {"exercise_id":"#d1","id":"#51"}
+  ~ fitness_routine_items {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"#52"}
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"done"}
+ExerciseLinks returns false
+ExerciseLinks returns true
+  ~ kamille_api_fitness_effects {"id":"<new 2>","status":"done"}
+
+# nothing is linked before all exercises of Hevy are there
+ExerciseLinks returns true
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"done"}
+ExerciseLinks returns true
+  ~ kamille_api_fitness_effects {"id":"<new 2>","status":"done"}
+ExerciseLinks returns false
+ExerciseLinks returns true
+  ~ activity_sets {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"#21"}
+  ~ kamille_api_fitness_effects {"id":"<new 3>","status":"done"}

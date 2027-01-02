@@ -1,0 +1,224 @@
+# a new workout, an edit, and one while it is sent
+HevyExport {"userId":"me"} returns {"queued":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":null,"end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":false,"start_time":"2026-01-02T10:00:00.000Z","title":"Evening"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":2,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":null,"end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":false,"start_time":"2026-01-02T10:00:00.000Z","title":"Evening"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","revision":4,"sent_revision":3,"updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":null,"end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":false,"start_time":"2026-01-02T10:00:00.000Z","title":"Evening"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":4,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me"} returns {"queued":0}
+
+# which exercises it has at Hevy
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":"Deep\nSlow","sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5},{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":3,"type":"failure","weight_kg":90.0},{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":3,"type":"warmup","weight_kg":90.0},{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":3,"type":"dropset","weight_kg":90.0}],"superset_id":null},{"exercise_template_id":"b-plank","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":60,"reps":null,"type":"normal","weight_kg":null},{"custom_metric":null,"distance_meters":null,"duration_seconds":60,"reps":null,"type":"normal","weight_kg":10.0}],"superset_id":null},{"exercise_template_id":"remembered","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":8,"type":"normal","weight_kg":null}],"superset_id":null},{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":8,"type":"normal","weight_kg":null}],"superset_id":null},{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":8,"type":"normal","weight_kg":null}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"An exercise on this workout is no longer available.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+
+# an exercise that is on the second page of Hevy's own
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"2","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"9","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"created_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+
+# an exercise that Kamille adds there
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"added","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"create_attempted_at":"<now>","created_at":"<now>","exercise_id":"#d2","hevy_template_id":"added","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":null,"end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"added","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":false,"start_time":"2026-01-02T10:00:00.000Z","title":"Evening"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":2,"status":"sent","updated_at":"<now>","user_id":"me"}
+
+# an exercise whose answer is lost
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"added","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"create_attempted_at":"<now>","created_at":"<now>","exercise_id":"#d2","hevy_template_id":"added","updated_at":"<now>","user_id":"me"}
+
+# an exercise that Hevy does not take
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"30000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy refused this workout.","next_attempt_at":"<now +30 s>","updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"created_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"120000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":2,"last_error":"Hevy didn't answer.","next_attempt_at":"<now +2 min>","updated_at":"<now>","user_id":"me"}
+  ~ hevy_exercise_links {"create_attempted_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":3,"last_error":"Hevy didn't accept the connection. Check the API key.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+  ~ hevy_exercise_links {"exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"5000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","last_error":"Hevy didn't answer.","next_attempt_at":"<now +5 s>","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  {"body":{"exercise":{"equipment_category":"other","exercise_type":"weight_reps","muscle_group":"chest","other_muscles":["lats"],"title":"My  lift"}},"request":"POST api.hevyapp.com/v1/exercise_templates","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy's custom exercise limit is reached.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+  ~ hevy_exercise_links {"claim_token":null,"claimed_at":null,"create_attempted_at":null,"exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+
+# the answer of a new workout is lost, and it is there
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  {"query":{"page":"2","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"z","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+
+# the answer of a new workout is lost, and it is found with the next try
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  {"query":{"page":"1","pageSize":"10"},"request":"GET api.hevyapp.com/v1/workouts","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"30000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy didn't answer.","next_attempt_at":"<now +30 s>","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":0,"hevy_workout_id":"late","last_error":null,"sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+
+# a workout that was edited since its answer was lost
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"10","since":"<start -70 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"3600000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":5,"next_attempt_at":"<now +1 h>","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"10","since":"<start -70 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"PUT api.hevyapp.com/v1/workouts/before","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":0,"hevy_workout_id":"before","last_error":null,"sent_revision":2,"status":"sent","updated_at":"<now>","user_id":"me"}
+
+# a workout that Hevy refuses
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"30000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy didn't accept the connection. Check the API key.","next_attempt_at":"<now +30 s>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"120000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":2,"last_error":"Hevy refused this workout.","next_attempt_at":"<now +2 min>","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":3,"last_error":"Hevy didn't accept the connection. Check the API key.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","last_error":null,"next_attempt_at":"<now>","post_attempted_at":"<now>","posted_revision":2,"revision":3,"updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"30000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy didn't answer.","next_attempt_at":"<now +30 s>","post_attempted_at":"<now>","posted_revision":3,"updated_at":"<now>","user_id":"me"}
+
+# no answer for the seventeenth time
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"21600000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":16,"last_error":"Hevy didn't answer.","next_attempt_at":"<now +6 h>","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"10","since":"<now -10 min>"},"request":"GET api.hevyapp.com/v1/workouts/events","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":17,"permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+
+# a workout that is no longer at Hevy, and one with a name that is none
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"squat","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":null,"reps":5,"type":"normal","weight_kg":80.5}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"PUT api.hevyapp.com/v1/workouts/removed","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_missing_at":"<now>","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b2"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b2","attempts":1,"last_error":"Invalid Hevy workout identifier.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+
+# other kinds of sport
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"b-run","notes":null,"sets":[{"custom_metric":null,"distance_meters":5000,"duration_seconds":3600,"reps":null,"type":"normal","weight_kg":null}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"POST api.hevyapp.com/v1/workouts","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","hevy_workout_id":"sent","post_attempted_at":"<now>","posted_end":"2026-01-02T11:00:00","posted_revision":1,"posted_start":"2026-01-02T10:00:00","posted_title":"Morning","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"z-run","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":3600,"reps":null,"type":"normal","weight_kg":null}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":2,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"body":{"workout":{"description":"Good","end_time":"2026-01-02T11:00:00.000Z","exercises":[{"exercise_template_id":"ride","notes":null,"sets":[{"custom_metric":null,"distance_meters":null,"duration_seconds":3600,"reps":null,"type":"normal","weight_kg":null}],"superset_id":null}],"is_private":true,"start_time":"2026-01-02T10:00:00.000Z","title":"Morning"}},"request":"PUT api.hevyapp.com/v1/workouts/sent","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":3,"status":"sent","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy has no matching exercise for this activity.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":2,"permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":3,"permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":4,"last_error":"This workout has no exercises to send.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":5,"last_error":"This workout has no start or end time.","permanent":true,"status":"failed","updated_at":"<now>","user_id":"me"}
+
+# what is not sent
+HevyExport {} returns {"skipped":true}
+HevyExport {"userId":"","activityId":""} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"none"} returns {"failed":"Hevy export failed"}
+HevyExport {"userId":"me","activityId":"#b9"} returns {"skipped":true}
+HevyExport {"userId":"other","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"other"} returns {"queued":0}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me"} returns {"queued":0}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me"} returns {"queued":0}
+HevyExport {"userId":"me"} returns {"queued":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+  ~ hevy_workout_exports {"activity_id":"#b1","claimed_at":null,"status":"pending","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"30000 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","attempts":1,"last_error":"Hevy didn't answer.","next_attempt_at":"<now +30 s>","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+  ~ hevy_workout_exports {"activity_id":"#b1","last_error":null,"permanent":true,"status":"cancelled","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+  ~ hevy_workout_exports {"activity_id":"#b1","sent_revision":1,"status":"sent","updated_at":"<now>","user_id":"me"}
+
+# what changes while it is sent
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ hevy_workout_exports {"activity_id":"#b1","next_attempt_at":"<now>","revision":2,"updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"created_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  ~ hevy_workout_exports {"activity_id":"#b1","claim_token":"<new 1>","claimed_at":"<now>","status":"sending","updated_at":"<now>","user_id":"me"}
+  ~ hevy_exercise_links {"claim_token":"<new 2>","claimed_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+HevyExport {"userId":"me","activityId":"#b1"} returns {"skipped":true}
+
+# the key changes while it is sent
+HevyExport {"userId":"me","activityId":"#b1"} returns {"attempted":1}
+  {"query":{"page":"1","pageSize":"100"},"request":"GET api.hevyapp.com/v1/exercise_templates","token":"first"}
+  ~ integration_credentials {"access_token":"unreadable","id":"#c1"}
+  ~ hevy_workout_exports {"activity_id":"#b1","updated_at":"<now>","user_id":"me"}
+  + hevy_exercise_links {"claim_token":"<new 1>","claimed_at":"<now>","created_at":"<now>","exercise_id":"#d2","updated_at":"<now>","user_id":"me"}
+
+# saved workouts come to the queue
+Dispatch returns "all are in the queue"
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b1","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  queued {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"data":{"activityId":"#b3","userId":"me"},"delay":"0 ms","keep":[48,200],"name":"hevy-export","once":null}
+  ~ kamille_api_fitness_effects {"id":"#31","status":"done"}
+  ~ kamille_api_fitness_effects {"id":"#33","lease_until":null,"status":"done"}

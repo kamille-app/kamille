@@ -17,7 +17,7 @@ use crate::{
     database::PREPARE,
     pagination::param,
     parse_uuid,
-    web_watching::{Images, SUMMARY},
+    title_summary::{Images, SUMMARY},
 };
 
 pub fn routes() -> Router<PgPool> {

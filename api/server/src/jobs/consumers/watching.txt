@@ -378,6 +378,57 @@ The work of a night
   asks configuration {} Bearer films
   returns {"blanked":0,"deleted":0,"failed":0,"pruned":0,"refreshed":0}
   ~ settings images {"fetched_at":"<now>"}
+# the end of an import cannot be saved
+The work of a night
+  fails: maintenance could not finish
+  problem tmdb-catalog-refresh: 1
+The work of a night
+  fails: maintenance could not finish
+  problem tmdb-catalog-refresh: 2
+The work of a night
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":2,"failed":0,"pruned":0,"refreshed":1}
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  + alerts left for me {"remaining":18}
+  ~ book import of me from goodreads {"rows":null,"status":"failed","summary":{"already":0,"cursor":0,"done":0,"failed":0,"failures":[],"imported":0,"invalid":0,"total":0,"unmatched":0},"updated_at":"<now>"}
+  ~ import 1 of me {"status":"failed","summary":{"added":0,"already":0,"error":"That import stopped. Upload the zip again.","failed":0,"failures":[],"ignoredFiles":2,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  + notice for me, import:letterboxd:fe000000-0000-4000-8000-000000000001 {"kind":"importFinished","outcome":"failed"}
+  + notice for me, of books {"kind":"importFinished","outcome":"failed"}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  ~ title 1003 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1003","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1003, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1003, director 9001 by movie {"fetched_at":"<now>","position":0}
+  - film of import 1
+  - title 1001
+  - title 1002
+# the imports end, and the titles cannot be looked through
+The work of a night
+  fails: maintenance could not finish
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  adds push-alert {"at":"<now>","deviceId":"ff000000-0000-4000-8000-000000000001","notificationId":"<the one for me>"} Some(6)
+  + alerts left for me {"remaining":18}
+  ~ book import of me from goodreads {"rows":null,"status":"failed","summary":{"already":0,"cursor":0,"done":0,"failed":0,"failures":[],"imported":0,"invalid":0,"total":0,"unmatched":0},"updated_at":"<now>"}
+  ~ import 1 of me {"status":"failed","summary":{"added":0,"already":0,"error":"That import stopped. Upload the zip again.","failed":0,"failures":[],"ignoredFiles":2,"notFound":0,"skipped":0,"truncatedReviews":0,"unreadableRows":0,"unusedReviews":0},"updated_at":"<now>"}
+  + notice for me, import:letterboxd:fe000000-0000-4000-8000-000000000001 {"kind":"importFinished","outcome":"failed"}
+  + notice for me, of books {"kind":"importFinished","outcome":"failed"}
+  problem tmdb-catalog-refresh: 1
+  - film of import 1
+The work of a night
+  asks movie/1003 {"append_to_response":"credits,external_ids","language":"en-US"} Bearer films
+  asks configuration {} Bearer films
+  returns {"blanked":0,"deleted":2,"failed":0,"pruned":0,"refreshed":1}
+  + person 9001 {"fetched_at":"<now>","name":"Dora Director"}
+  + person 9002 {"fetched_at":"<now>","name":"Ann Actor"}
+  + settings images {"backdrop_sizes":["w1280"],"fetched_at":"<now>","poster_sizes":["w342","w500"],"secure_base_url":"https://image.tmdb.org/t/p/"}
+  ~ title 1003 {"credits":[{"id":9001,"name":"Dora Director"}],"detail_fetched_at":"<now>","fetched_at":"<now>","genres":[],"movie_credits_at":"<now>","poster_path":"/film.jpg","production_countries":[],"refresh_attempted_at":"<now>","release_date":"2014-04-05","runtime_minutes":104,"title":"Film 1003","top_cast":[{"character":"Kim","name":"Ann Actor"}],"updated_at":"<now>","year":2014}
+  + title 1003, actor 9002 by movie {"character":"Kim","fetched_at":"<now>","position":0}
+  + title 1003, director 9001 by movie {"fetched_at":"<now>","position":0}
+  - title 1001
+  - title 1002
 # old titles that nobody has
 The work of a night
   asks tv/2002/season/1 {"language":"en-US"} Bearer films
