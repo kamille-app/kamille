@@ -27,7 +27,7 @@ pub(crate) const OPEN_AND_DATED: &str = "
     AND p.deleted_at IS NULL AND p.archived_at IS NULL";
 
 pub(crate) const IN_DAY_ORDER: &str =
-    "t.due_time ASC NULLS LAST, t.priority DESC, t.day_order, t.child_order";
+    "t.due_time ASC NULLS LAST, t.priority DESC, t.day_order, t.child_order, t.id";
 
 async fn due(
     pool: &PgPool,

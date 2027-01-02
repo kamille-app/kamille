@@ -596,6 +596,38 @@ fn changes() -> Vec<Ask> {
     ]
 }
 
+/// Comments that Todoist confirms and then does not show.
+fn unread() -> Vec<Ask> {
+    use Next::{Body, Never, Status, Usual};
+    let post = |key: Option<u32>, text, next| {
+        let way = if key.is_some() { Way::App } else { Way::Web };
+        let sent = json!({ "content": text });
+        let path = "tasks/TASK103/comments";
+        ((way, Method::POST, path, key, sent), next)
+    };
+    vec![
+        post(None, "Saved, and read too late", vec![Usual, Never]),
+        post(
+            None,
+            "Saved, and something else read",
+            vec![Usual, Body(json!({"id":"another"}))],
+        ),
+        post(None, "Saved, and not there yet", vec![Usual, Status(404)]),
+        post(
+            Some(31),
+            "Saved for the app, but not read",
+            vec![Usual, Status(500)],
+        ),
+        post(Some(31), "Saved for the app, but not read", vec![]),
+        // Todoist's own version of one of these, and none of the others
+        (
+            get(Way::Web, "tasks/TASK103/comments").0,
+            vec![Body(json!({"results":[
+            {"id":"new-6","task_id":"task-3","posted_uid":"person-1","content":"Saved, and read too late","posted_at":"2026-03-04T10:00:00Z"}]}))],
+        ),
+    ]
+}
+
 /// A change of each kind, which the worker then has to send to Todoist.
 fn pushes() -> Vec<Ask> {
     let web = |method: Method, path, sent| ((Way::Web, method, path, None, sent), vec![]);
@@ -878,6 +910,10 @@ async fn answers_stay_the_same() {
         ask(&mut answers, &todoist, &[&goals], asks).await;
         earlier(&mut answers, &todoist, &goals).await;
     }
+    // The first five are those from before.
+    let known = (1..6).map(|n| (format!("new-{n}"), String::new()));
+    todoist.notes.lock().unwrap().extend(known);
+    ask(&mut answers, &todoist, &[&linked], unread()).await;
     drop(setup);
     answers.compare("todoist", include_str!("todoist_answers.json"));
 }

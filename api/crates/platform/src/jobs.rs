@@ -6,6 +6,7 @@ use std::{env, time::Duration};
 use tokio::time::timeout;
 use uuid::Uuid;
 
+pub mod ends;
 pub mod tokens;
 
 /// Delete old rows by one of the rules in `kamille_worker_prune`, in at most
