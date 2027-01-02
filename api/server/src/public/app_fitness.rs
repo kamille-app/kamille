@@ -6,7 +6,7 @@ use axum::{
     Extension, Json, Router,
     body::to_bytes,
     extract::{Path, State},
-    http::{HeaderValue, Method, StatusCode, Uri},
+    http::{HeaderValue, StatusCode, Uri},
     middleware,
     response::{IntoResponse, Response},
     routing::{delete, get, patch, post, put},
