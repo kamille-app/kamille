@@ -149,7 +149,7 @@ async fn change(
         }
     }
     let avatar = if creating {
-        avatars(pool, &user.id, std::slice::from_ref(&user.id), false)
+        avatars(pool, &user.id, std::slice::from_ref(&user.id))
             .await
             .map_err(IntoResponse::into_response)?
             .remove(&user.id)
