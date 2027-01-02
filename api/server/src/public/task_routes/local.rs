@@ -5,7 +5,7 @@ use crate::public::app_tasks::quick::repeat;
 use crate::{
     database::PREPARE,
     js_trim, parse_uuid,
-    task_order_mutations::{Task, valid_snapshot},
+    task_order_mutations::{Due, Task, valid_snapshot},
     write_auth::VerifiedWrite,
 };
 use axum::{
@@ -305,6 +305,13 @@ pub(super) fn refused(code: &str) -> Response {
     (StatusCode::BAD_REQUEST, Json(json!({"error":message}))).into_response()
 }
 
+/// The text of the due date that a completion has to have. A task that only has the day shows
+/// that as its text, and a completion of it has none.
+fn due_text(due: &Due, stored: &Value) -> Option<String> {
+    let unwritten = stored.is_null() && due.string == due.date;
+    (!unwritten).then(|| due.string.clone())
+}
+
 fn confirmed(body: &Value, action: &str, id: Option<Uuid>, created: bool) -> bool {
     if action == "delete" {
         return body == &json!({"deleted":true});
@@ -343,12 +350,12 @@ fn confirmed(body: &Value, action: &str, id: Option<Uuid>, created: bool) -> boo
                 .as_str()
                 .is_some_and(|s| chrono::DateTime::parse_from_rfc3339(s).is_ok())
             && c == &json!({"id":cid,"taskId":task.id,"projectId":task.project_id,"content":body["task"]["content"],
-            "completedAt":c["completedAt"],"due":{"date":prior["date"],"time":prior["time"],"string":due.string},
+            "completedAt":c["completedAt"],"due":{"date":prior["date"],"time":prior["time"],"string":due_text(due, &prior["string"])},
             "nextDue":{"date":due.date,"time":due.time},"closed":false,"source":"app","canUndo":true});
     }
     let due = task
         .due
-        .map(|d| json!({"date":d.date,"time":d.time,"string":d.string}));
+        .map(|d| json!({"date":d.date,"time":d.time,"string":due_text(&d, &c["due"]["string"])}));
     c == &json!({"id":cid,"taskId":task.id,"projectId":task.project_id,"content":body["task"]["content"],
         "completedAt":body["task"]["completedAt"],"due":due,"nextDue":null,"closed":true,"source":"app","canUndo":true})
 }

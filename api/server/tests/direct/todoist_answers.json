@@ -9404,14 +9404,19 @@
   },
   {
     "body": {
-      "code": "todoist_failed",
-      "error": "Todoist didn't save the comment. Try again."
+      "comment": {
+        "attachment": null,
+        "content": "Saved, but not read",
+        "id": "<id 17>",
+        "mine": true,
+        "postedAt": "<now>"
+      }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "todoist-linked POST /api/tasks/TASK101/comments {\"content\":\"Saved, but not read\"}",
-    "status": 502
+    "status": 201
   },
   {
     "Todoist was asked": [
@@ -9425,9 +9430,9 @@
                 "content": "Saved, but not read",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 17>",
+              "temp_id": "<id 18>",
               "type": "note_add",
-              "uuid": "<id 18>"
+              "uuid": "<id 19>"
             }
           ]
         },
@@ -9469,9 +9474,9 @@
                 "content": "Too slow",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 19>",
+              "temp_id": "<id 20>",
               "type": "note_add",
-              "uuid": "<id 20>"
+              "uuid": "<id 21>"
             }
           ]
         },
@@ -9483,7 +9488,7 @@
     "body": {
       "attachment": null,
       "content": "From the app",
-      "id": "<id 21>",
+      "id": "<id 22>",
       "isMine": true,
       "postedAt": "2026-03-04T10:00:00.000Z"
     },
@@ -9505,9 +9510,9 @@
                 "content": "From the app",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 22>",
+              "temp_id": "<id 23>",
               "type": "note_add",
-              "uuid": "<id 23>"
+              "uuid": "<id 24>"
             }
           ]
         },
@@ -9523,7 +9528,7 @@
   },
   {
     "body": {
-      "as before": "<id 21>"
+      "as before": "<id 22>"
     },
     "headers": {
       "content-type": "application/json",
@@ -9575,9 +9580,9 @@
                 "content": "Refused",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 24>",
+              "temp_id": "<id 25>",
               "type": "note_add",
-              "uuid": "<id 25>"
+              "uuid": "<id 26>"
             }
           ]
         },
@@ -9589,7 +9594,7 @@
     "body": {
       "attachment": null,
       "content": "Refused",
-      "id": "<id 26>",
+      "id": "<id 27>",
       "isMine": true,
       "postedAt": "2026-03-04T10:00:00.000Z"
     },
@@ -9611,9 +9616,9 @@
                 "content": "Refused",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 24>",
+              "temp_id": "<id 25>",
               "type": "note_add",
-              "uuid": "<id 25>"
+              "uuid": "<id 26>"
             }
           ]
         },
@@ -9657,9 +9662,9 @@
                 "content": "Signed out",
                 "item_id": "task-1"
               },
-              "temp_id": "<id 27>",
+              "temp_id": "<id 28>",
               "type": "note_add",
-              "uuid": "<id 28>"
+              "uuid": "<id 29>"
             }
           ]
         },
@@ -10214,7 +10219,7 @@
                 "weekly_goal": 30
               },
               "type": "update_goals",
-              "uuid": "<id 29>"
+              "uuid": "<id 30>"
             }
           ]
         },
@@ -10275,7 +10280,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 30>"
+              "uuid": "<id 31>"
             }
           ]
         },
@@ -10311,7 +10316,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 31>"
+              "uuid": "<id 32>"
             }
           ]
         },
@@ -10346,7 +10351,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 32>"
+              "uuid": "<id 33>"
             }
           ]
         },
@@ -10526,7 +10531,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 33>"
+              "uuid": "<id 34>"
             }
           ]
         },
@@ -10669,7 +10674,7 @@
                 "weekly_goal": 30
               },
               "type": "update_goals",
-              "uuid": "<id 34>"
+              "uuid": "<id 35>"
             }
           ]
         },
@@ -10862,7 +10867,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 35>"
+              "uuid": "<id 36>"
             }
           ]
         },
@@ -10900,7 +10905,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 36>"
+              "uuid": "<id 37>"
             }
           ]
         },
@@ -10938,7 +10943,7 @@
                 "daily_goal": 7
               },
               "type": "update_goals",
-              "uuid": "<id 37>"
+              "uuid": "<id 38>"
             }
           ]
         },
@@ -10982,15 +10987,22 @@
         {
           "author": "person-1",
           "content": "From the app",
-          "id": "<id 21>",
+          "id": "<id 22>",
           "remote": "new-4",
           "task": "task-1"
         },
         {
           "author": "person-1",
           "content": "Refused",
-          "id": "<id 26>",
+          "id": "<id 27>",
           "remote": "new-5",
+          "task": "task-1"
+        },
+        {
+          "author": "person-1",
+          "content": "Saved, but not read",
+          "id": "<id 17>",
+          "remote": "new-3",
           "task": "task-1"
         }
       ],
@@ -11083,7 +11095,7 @@
         "description": "",
         "due": null,
         "duration": null,
-        "id": "<id 38>",
+        "id": "<id 39>",
         "isCollapsed": false,
         "isUncompletable": false,
         "labels": [],
@@ -11202,7 +11214,7 @@
         {
           "checked": false,
           "childOrder": 2,
-          "commentCount": 6,
+          "commentCount": 7,
           "completedAt": null,
           "content": "Plant the bulbs",
           "createdAt": "<newest +0 min>",
@@ -11315,7 +11327,7 @@
     "body": {
       "label": {
         "color": "charcoal",
-        "id": "<id 39>",
+        "id": "<id 40>",
         "isFavorite": false,
         "itemOrder": 0,
         "name": "for-todoist",
@@ -11412,7 +11424,7 @@
         "canUndo": true,
         "completedAt": "<now>",
         "due": null,
-        "id": "<id 40>",
+        "id": "<id 41>",
         "isNextDuePending": false,
         "nextDue": null,
         "projectId": "PROJECT101",
@@ -11492,7 +11504,7 @@
           "version": 3
         },
         {
-          "commentCount": 6,
+          "commentCount": 7,
           "completedAt": null,
           "createdAt": "<newest +0 min>",
           "dayOrder": 2,
@@ -11611,8 +11623,9 @@
           "<id 1>",
           "<id 2>",
           "<id 5>",
-          "<id 21>",
-          "<id 26>"
+          "<id 17>",
+          "<id 22>",
+          "<id 27>"
         ],
         "filterIds": [],
         "labelIds": [],
@@ -11627,7 +11640,7 @@
       "labels": [
         {
           "color": "charcoal",
-          "id": "<id 39>",
+          "id": "<id 40>",
           "isFavorite": false,
           "name": "for-todoist",
           "order": 0,
@@ -11708,7 +11721,7 @@
           "description": "",
           "due": null,
           "duration": null,
-          "id": "<id 38>",
+          "id": "<id 39>",
           "isCompletable": true,
           "isCompleted": false,
           "labels": [],
@@ -11814,7 +11827,7 @@
         "createdAt": "<now>",
         "defaultOrder": 0,
         "description": "",
-        "id": "<id 41>",
+        "id": "<id 42>",
         "isArchived": false,
         "isCollapsed": false,
         "isFavorite": false,
@@ -12461,7 +12474,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 42>"
+              "uuid": "<id 43>"
             }
           ]
         },
@@ -12497,7 +12510,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 43>"
+              "uuid": "<id 44>"
             }
           ]
         },
@@ -12532,7 +12545,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 44>"
+              "uuid": "<id 45>"
             }
           ]
         },
@@ -12671,7 +12684,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 45>"
+              "uuid": "<id 46>"
             }
           ]
         },
@@ -12790,7 +12803,7 @@
                 "weekly_goal": 25
               },
               "type": "update_goals",
-              "uuid": "<id 46>"
+              "uuid": "<id 47>"
             }
           ]
         },
@@ -13085,5 +13098,264 @@
     },
     "request": "todoist-goals GET /api/weekly-goals",
     "status": 200
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "nothing"
+    ]
+  },
+  {
+    "body": {
+      "comment": {
+        "attachment": null,
+        "content": "Saved, and read too late",
+        "id": "<id 48>",
+        "mine": true,
+        "postedAt": "<now>"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and read too late\"}",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and read too late",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 49>",
+              "type": "note_add",
+              "uuid": "<id 50>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-6",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      {
+        "id": "another"
+      }
+    ]
+  },
+  {
+    "body": {
+      "comment": {
+        "attachment": null,
+        "content": "Saved, and something else read",
+        "id": "<id 51>",
+        "mine": true,
+        "postedAt": "<now>"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and something else read\"}",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and something else read",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 52>",
+              "type": "note_add",
+              "uuid": "<id 53>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-7",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 404"
+    ]
+  },
+  {
+    "body": {
+      "comment": {
+        "attachment": null,
+        "content": "Saved, and not there yet",
+        "id": "<id 54>",
+        "mine": true,
+        "postedAt": "<now>"
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/tasks/TASK103/comments {\"content\":\"Saved, and not there yet\"}",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved, and not there yet",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 55>",
+              "type": "note_add",
+              "uuid": "<id 56>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-8",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "Todoist answers": [
+      "as it should",
+      "status 500"
+    ]
+  },
+  {
+    "body": {
+      "attachment": null,
+      "content": "Saved for the app, but not read",
+      "id": "<id 57>",
+      "isMine": true,
+      "postedAt": "<now>"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Saved for the app, but not read\"} (key 31)",
+    "status": 201
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {},
+        "request": "POST sync",
+        "sent": {
+          "commands": [
+            {
+              "args": {
+                "content": "Saved for the app, but not read",
+                "item_id": "task-3"
+              },
+              "temp_id": "<id 58>",
+              "type": "note_add",
+              "uuid": "<id 59>"
+            }
+          ]
+        },
+        "with the token of": "todoist-linked"
+      },
+      {
+        "query": {},
+        "request": "GET comments/new-9",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
+  },
+  {
+    "body": {
+      "as before": "<id 57>"
+    },
+    "headers": {
+      "content-type": "application/json",
+      "idempotency-replayed": "true"
+    },
+    "request": "todoist-linked POST /api/v1/tasks/TASK103/comments {\"content\":\"Saved for the app, but not read\"} (key 31)",
+    "status": 201
+  },
+  {
+    "Todoist answers": [
+      {
+        "results": [
+          {
+            "content": "Saved, and read too late",
+            "id": "new-6",
+            "posted_at": "2026-03-04T10:00:00Z",
+            "posted_uid": "person-1",
+            "task_id": "task-3"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "body": {
+      "comments": [
+        {
+          "attachment": null,
+          "content": "Saved, and read too late",
+          "id": "<id 48>",
+          "mine": true,
+          "postedAt": "2026-03-04T10:00:00.000Z"
+        }
+      ],
+      "notice": null,
+      "todoist": "ready"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "todoist-linked GET /api/tasks/TASK103/comments",
+    "status": 200
+  },
+  {
+    "Todoist was asked": [
+      {
+        "query": {
+          "limit": "200",
+          "task_id": "task-3"
+        },
+        "request": "GET comments",
+        "sent": {},
+        "with the token of": "todoist-linked"
+      }
+    ]
   }
 ]

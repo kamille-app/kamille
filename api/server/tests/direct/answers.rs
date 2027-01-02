@@ -301,6 +301,44 @@ impl<'a> Answers<'a> {
     }
 }
 
+/// A signed address without what depends on the time that it was signed at. An address for a
+/// whole day changes at midnight too. The path and the other fields stay, such as how long it
+/// is valid. Any other text stays as it is.
+pub fn signed_address(text: &str) -> String {
+    let Some((path, query)) = text
+        .split_once('?')
+        .filter(|(_, query)| query.contains("X-Amz-Signature="))
+    else {
+        return text.to_owned();
+    };
+    let fields = query.split('&').map(|field| match field.split_once('=') {
+        Some((name @ ("X-Amz-Credential" | "X-Amz-Date" | "X-Amz-Signature"), _)) => {
+            format!("{name}=<signed>")
+        }
+        _ => field.to_owned(),
+    });
+    format!("{path}?{}", fields.collect::<Vec<_>>().join("&"))
+}
+
+#[test]
+fn a_signed_address_is_the_same_on_every_day() {
+    let signed = |day: &str, seconds: u32, signature: &str| {
+        signed_address(&format!(
+            "https://files.test/a.jpg?response-content-type=image%2Fjpeg&X-Amz-Credential=key%2F{day}%2Fauto&X-Amz-Date={day}T000000Z&X-Amz-Expires={seconds}&X-Amz-Signature={signature}"
+        ))
+    };
+    let first = signed("20270101", 60, "ab12");
+    assert_eq!(
+        first,
+        "https://files.test/a.jpg?response-content-type=image%2Fjpeg&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=60&X-Amz-Signature=<signed>"
+    );
+    assert_eq!(first, signed("20270102", 60, "cd34"));
+    assert_ne!(first, signed("20270101", 61, "ab12"));
+    for other in ["What is X-Amz-Signature=1", "/api/files/1?size=small"] {
+        assert_eq!(signed_address(other), other);
+    }
+}
+
 #[test]
 fn what_differs_from_run_to_run_gets_a_name() {
     let (kept, one, two) = (
