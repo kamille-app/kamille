@@ -1,0 +1,15 @@
+# What the file of the history still does in inbound, after it moved here from api/server.
+
+[[allow]]
+from = "api/crates/connections/src/inbound/history.rs"
+to = "PREPARE"
+uses = 4
+until = "the history is sorted"
+reason = "The queries move to outbound, and the helpers there follow the setting."
+
+[[allow]]
+from = "api/crates/connections/src/inbound/history.rs"
+to = "sqlx"
+uses = 4
+until = "the history is sorted"
+reason = "The queries and their rows move to outbound."

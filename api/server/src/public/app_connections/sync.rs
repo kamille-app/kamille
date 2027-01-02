@@ -13,7 +13,7 @@ pub(in crate::public) enum Surface {
 }
 
 fn refusal(surface: Surface, slug: &str, status: &str, delay: Option<u64>) -> Response {
-    let Some(name) = sync_history::name(slug) else {
+    let Some(name) = kamille_connections::name(slug) else {
         return not_found("There is no such connection.");
     };
     let music = surface == Surface::Music;
@@ -206,9 +206,9 @@ async fn request(
             .unwrap()
             .remove("erasedOnDisconnect");
     }
-    let problems = sync_history::describe(
+    let problems = kamille_connections::describe(
         &finished["summary"],
-        sync_history::name(slug).unwrap_or_default(),
+        kamille_connections::name(slug).unwrap_or_default(),
     )
     .and_then(|(_, problem)| problem);
     Ok(

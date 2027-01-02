@@ -78,7 +78,7 @@ const WEB: [&str; 62] = [
 ];
 
 /// What the app reads.
-const APP: [&str; 59] = [
+const APP: [&str; 60] = [
     "tasks/today",
     "tasks/today?timeZone=Europe/Nowhere",
     "tasks/upcoming",
@@ -134,6 +134,7 @@ const APP: [&str; 59] = [
     "tasks/statistics?from=2026-02-14T00:00:00.000Z&to=2026-03-08T00:00:00.000Z&timeZone=UTC",
     "tasks/statistics?to=2026-03-31T00:00:00.000Z&timeZone=UTC&interval=month",
     "tasks/statistics?interval=year&from=x",
+    "tasks/statistics?from=2026-03-05T00:00:00.000Z&to=2026-03-01T00:00:00.000Z&timeZone=UTC",
     "tasks/productivity",
     "tasks/view-options",
     "tasks/quick-add?text=Stretch%20every%20day%20at%207am%20%23nowhere%20@new&ignore=recurrence:every%20day%20at%207am",

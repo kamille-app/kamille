@@ -566,6 +566,7 @@ fn app_diary() -> Vec<Write> {
             ),
             edit(35, "diary/LOG9", json!({"seasonNumber":1,"version":4})),
             edit(35, "diary/LOG12", json!({"rating":1})),
+            edit(35, "diary/LOG12", json!({"rating":1,"version":1})),
             remove(36, "diary/LOG6?version=9"),
             remove(36, "diary/LOG6?version=x"),
             remove(36, "diary/LOG6?version=1"),

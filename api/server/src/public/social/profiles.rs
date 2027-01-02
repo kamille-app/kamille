@@ -108,7 +108,6 @@ pub(in crate::public) async fn profile(
             writer,
             viewer.unwrap_or(""),
             std::slice::from_ref(&r.user_id),
-            false,
         )
         .await?
         .remove(&r.user_id)

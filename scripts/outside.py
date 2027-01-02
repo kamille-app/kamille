@@ -62,7 +62,7 @@ GIVEN_LATER = "a constant, given to the function in configured()"
 # file: {address: reason}. By feature, so that two moves do not meet: keep the names.
 NOT_ASKED = {
     # The server itself, platform, or several features
-    "crates/platform/src/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN},
+    "crates/platform/src/files.rs": {"http://storage:9000": OWN, "http://storage:9000/": OWN, "https://{e}": NAMES},
     "crates/platform/src/origin.rs": {
         "https://kamille.app": OWN, "http://127.0.0.1:58081": OWN,
         "http://localhost:8080": OWN, "http://127.0.0.1:8080": OWN,
@@ -95,11 +95,10 @@ NOT_ASKED = {
     # watching
     "server/src/jobs/tmdb/daily.rs": {"https://image.tmdb.org/t/p": NAMES, "https://image.tmdb.org/t/p/": PICTURES},
     "server/src/screen_titles.rs": {"https://image.tmdb.org/t/p/": PICTURES},
-    "server/src/web_watching.rs": {"https://image.tmdb.org/t/p/": PICTURES},
+    "server/src/title_summary.rs": {"https://image.tmdb.org/t/p/": PICTURES},
     # imports
 
     # social
-    "server/src/public/social.rs": {"https://{e}": "a link in a profile"},
     "server/src/public/social/spotify.rs": {
         "https://open.spotify.com/{kind}/{id}": OPENED, "https://open.spotify.com/collection/tracks": OPENED,
     },
