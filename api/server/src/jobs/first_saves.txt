@@ -54,20 +54,20 @@ gets {"result":"ok"}
   asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token
   asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token
   asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token
   asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: another account before
 gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token
@@ -75,10 +75,11 @@ gets {"result":"ok"}
   asks DELETE /api.prod.whoop.com/developer/v2/user/access with Bearer old access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: another account before, and the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token
   asks GET /api.prod.whoop.com/developer/v2/user/profile/basic with Bearer new access
-  leaves {"access":"old access","account":"9","refresh":"old refresh","service":"whoop","status":"connected"}
+  asks DELETE /api.prod.whoop.com/developer/v2/user/access with Bearer old access
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"whoop","status":"connected"}
 # whoop: another account before, and only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /api.prod.whoop.com/oauth/oauth2/token

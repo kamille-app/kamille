@@ -55,7 +55,6 @@ const NOT_YET: &[&str] = &[
     "server/src/jobs/tmdb/letterboxd.rs",
     "server/src/jobs/todoist/mod.rs",
     "server/src/jobs/todoist/pull.rs",
-    "server/src/jobs/whoop/connection.rs",
     "server/src/jobs/whoop/mod.rs",
     "server/src/public/nutrition_routes/providers/pictures/worker.rs",
 ];
