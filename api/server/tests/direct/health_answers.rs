@@ -77,6 +77,10 @@ const READS: &[(Way, &str)] = &[
     ),
     (
         Way::Web,
+        "fitness/workouts/FULL70000-0000-4000-8000-000000000004",
+    ),
+    (
+        Way::Web,
         "fitness/workouts/FULL70000-0000-4000-8000-000000000003",
     ),
     (Way::Web, "feed"),
@@ -125,6 +129,10 @@ const READS: &[(Way, &str)] = &[
     (
         Way::App,
         "fitness/workouts/FULL70000-0000-4000-8000-000000000001",
+    ),
+    (
+        Way::App,
+        "fitness/workouts/FULL70000-0000-4000-8000-000000000004",
     ),
     (
         Way::App,

@@ -84,6 +84,9 @@ pub fn prepare(body: &mut Value) {
 /// The time in which the workouts of the fixture are.
 const ALL: &str = "from=2026-02-01T00:00:00.000Z&to=2026-03-31T23:59:59.999Z";
 
+/// The same time, with its end first.
+const BACK: &str = "from=2026-03-31T23:59:59.999Z&to=2026-02-01T00:00:00.000Z";
+
 /// What everybody asks for. `ALL` is the time of all workouts.
 const READS: &[(Way, &str)] = &[
     (Way::Web, "analytics/fitness/overview?ALL"),
@@ -95,6 +98,11 @@ const READS: &[(Way, &str)] = &[
     ),
     (Way::Web, "analytics/fitness/overview?from=2026-02-02"),
     (Way::Web, "analytics/fitness/overview?ALL&view=other"),
+    // The end is before the start.
+    (Way::Web, "analytics/fitness/overview?BACK"),
+    (Way::Web, "analytics/fitness/timeseries?BACK&fill=data"),
+    (Way::Web, "analytics/fitness/timeseries?BACK"),
+    (Way::Web, "analytics/fitness/tops?BACK"),
     (
         Way::Web,
         "analytics/fitness/timeseries?ALL&granularity=week",
@@ -236,6 +244,7 @@ const READS: &[(Way, &str)] = &[
         "fitness/workouts?limit=0&cursor=x&from=soon&to=2026-02-01&sport=chess&source=other&q=LONGLONG",
     ),
     (Way::App, "fitness/statistics?ALL"),
+    (Way::App, "fitness/statistics?BACK"),
     (
         Way::App,
         "fitness/statistics?ALL&view=cardio&timeZone=Asia/Tokyo",
@@ -428,6 +437,8 @@ fn routines_in_the_app() -> Vec<Change> {
         copy("fitness/routines/ROUTINE2/duplicate", 53, "OWN11"),
         copy("fitness/routines/ROUTINE4/duplicate", 54, "OWN16"),
         copy("fitness/routines/ROUTINE1/duplicate", 55, "one"),
+        // One exercise has more sets than the app can have.
+        copy("fitness/routines/ROUTINE302/duplicate", 61, "OWN16"),
         remove("fitness/routines/OWN13", 56),
         remove("fitness/routines/OWN13", 56),
         remove("fitness/routines/OWN13", 57),
@@ -568,6 +579,7 @@ fn workouts_in_the_app() -> Vec<Change> {
         id("fitness/workouts/WORKOUT3/save-as-routine", 82, "OWN26"),
         id("fitness/workouts/OWN22/save-as-routine", 83, "OWN27"),
         id("fitness/workouts/WORKOUT12/save-as-routine", 84, "OWN27"),
+        id("fitness/workouts/WORKOUT16/save-as-routine", 88, "OWN27"),
         again("fitness/workouts/WORKOUT2/retry-hevy-export", 85),
         again("fitness/workouts/WORKOUT2/retry-hevy-export", 85),
         again("fitness/workouts/WORKOUT7/retry-hevy-export", 86),
@@ -816,7 +828,7 @@ struct Run<'a> {
 impl Run<'_> {
     /// The address, with the ids of the fixture or of this person.
     fn path(number: usize, path: &str) -> String {
-        let text = fill(number, &path.replace("ALL", ALL));
+        let text = fill(number, &path.replace("ALL", ALL).replace("BACK", BACK));
         text.replace("LONG", &"x".repeat(121))
     }
 
