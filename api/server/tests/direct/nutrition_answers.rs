@@ -63,6 +63,8 @@ fn prepare(body: &mut Value) {
             }
             for (name, value) in fields {
                 match value {
+                    // The day it is now stands in every week.
+                    Value::String(day) if name == "today" => *day = "<today>".into(),
                     Value::Array(days) if matches!(name.as_str(), "points" | "weights") => {
                         days.iter_mut().for_each(line);
                     }
@@ -80,7 +82,7 @@ fn line(day: &mut Value) {
 }
 
 /// The reads of the website, then those of the app.
-const READS: [(Way, &str); 77] = [
+const READS: [(Way, &str); 79] = [
     (Way::Web, "nutrition/day?date=2021-03-17"),
     (Way::Web, "nutrition/day?date=2021-03-16"),
     (Way::Web, "nutrition/day?date=2021-03-10"),
@@ -167,10 +169,13 @@ const READS: [(Way, &str); 77] = [
         Way::App,
         "nutrition/statistics?interval=day&from=2021-03-08&to=2021-03-10",
     ),
+    // The goal for drinking is in both.
+    (Way::App, "settings"),
+    (Way::App, "training-week?date=2021-03-17"),
 ];
 
 /// What the changes of the website change, and then those of the app.
-const AFTER: [(Way, &str); 17] = [
+const AFTER: [(Way, &str); 19] = [
     (Way::Web, "nutrition/day?date=2021-03-16"),
     (Way::Web, "nutrition/day?date=2021-03-17"),
     (Way::Web, "nutrition/day?date=2021-03-18"),
@@ -188,6 +193,8 @@ const AFTER: [(Way, &str); 17] = [
     (Way::App, "nutrition/custom-foods"),
     (Way::App, "nutrition/foods/recent"),
     (Way::Web, "nutrition/foods/barcode/40123462"),
+    (Way::App, "settings"),
+    (Way::App, "training-week?date=2021-03-17"),
 ];
 
 fn web() -> Vec<Write> {

@@ -29,7 +29,7 @@ pub(super) fn routes() -> Router<PgPool> {
         .merge(crate::web_analytics::routes())
         .merge(crate::area_reads::routes())
         .route_layer(axum::middleware::from_fn(validate_chart))
-        .route("/api/training-week", get(week).post(counter))
+        .route("/api/training-week", get(week))
         .route("/api/weekly-goals", get(read).patch(change))
         .route("/api/fitness/summary", get(weekly_goals::summary))
         .route("/api/dashboard/media", get(media))
@@ -99,15 +99,10 @@ async fn week(
         .as_str()
         .and_then(|v| v.parse::<NaiveDate>().ok())
         .ok_or_else(unavailable)?;
-    let counters =
-        sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_api_week_counters($1,$2,$3)")
-            .bind(&user.id)
-            .bind(start)
-            .bind(zone)
-            .persistent(*PREPARE)
-            .fetch_one(writer.0.as_ref().ok_or_else(unavailable)?)
-            .await
-            .map_err(|e| ApiError::database(e, "Failed to load dashboard counters"))?;
+    let writer = writer.0.as_ref().ok_or_else(unavailable)?;
+    let counters = kamille_health::private_counts(writer, &user.id, start, &zone)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to load dashboard counters"))?;
     if let Some(counts) = counters {
         let today = today.to_string();
         for day in result["days"].as_array_mut().ok_or_else(unavailable)? {
@@ -120,47 +115,6 @@ async fn week(
         }
     }
     Ok(Json(result).into_response())
-}
-
-async fn counter(
-    Extension(writer): Extension<Writer>,
-    Extension(user): Extension<User>,
-    input: Input<false>,
-) -> Web {
-    let data = input.fields;
-    if data.len() != 2 {
-        return Err(invalid());
-    }
-    let action = data
-        .get("action")
-        .and_then(Value::as_str)
-        .filter(|s| matches!(*s, "log" | "undo"))
-        .ok_or_else(invalid)?;
-    let id = data
-        .get("requestId")
-        .and_then(Value::as_str)
-        .filter(|s| crate::parse_uuid(s).is_some())
-        .ok_or_else(invalid)?;
-    let reply: Value =
-        sqlx::query_scalar("SELECT public.kamille_api_write_dashboard_counter($1,$2,$3,$4)")
-            .bind(&user.id)
-            .bind(Uuid::new_v4())
-            .bind(action)
-            .bind(id)
-            .persistent(*PREPARE)
-            .fetch_one(writer.0.as_ref().ok_or_else(unavailable)?)
-            .await
-            // One statement, and the ID from the page logs an entry only once.
-            .map_err(|e| {
-                ApiError::database(e, "Failed to save dashboard counter").repeat(Repeat::Safe)
-            })?;
-    Ok(match reply["code"].as_str() {
-        Some("not_found") => StatusCode::NOT_FOUND,
-        Some("conflict") => StatusCode::CONFLICT,
-        _ if reply["success"] == true => StatusCode::NO_CONTENT,
-        _ => return Err(unavailable()),
-    }
-    .into_response())
 }
 
 async fn read(

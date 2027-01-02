@@ -231,9 +231,7 @@ async fn settings_body(
         "SELECT s.profile_visibility,
                 CASE WHEN jsonb_typeof(p.preferences -> 'notifications') = 'object'
                      THEN (p.preferences -> 'notifications') - 'summaryTrouble' END AS notifications,
-                CASE WHEN jsonb_typeof(p.preferences #> '{nutrition,fluidGoalMl}') = 'number'
-                      AND p.preferences #> '{nutrition,fluidGoalMl}' BETWEEN '500'::jsonb AND '8000'::jsonb
-                     THEN p.preferences #> '{nutrition,fluidGoalMl}' END AS fluid_goal,
+                p.preferences #> '{nutrition,fluidGoalMl}' AS fluid_goal,
                 m.user_id IS NOT NULL AS spotify, m.shares_playlists, m.liked_enabled,
                 g.share_totals AS github_totals
            FROM (VALUES ($1::text)) AS owner(user_id)
@@ -268,7 +266,7 @@ async fn settings_body(
         "notifications": notifications(saved.notifications),
         "weather": {"place": place},
         "fitness": fitness,
-        "nutrition": {"fluidGoalMl": saved.fluid_goal.unwrap_or_else(|| json!(2500))},
+        "nutrition": {"fluidGoalMl": preferences::fluid_goal(saved.fluid_goal)},
         "connections": connections.iter().map(Connection::brief).collect::<Vec<_>>(),
         "storage": storage(files),
     }))

@@ -71,6 +71,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
     let place = r#"{"name":"Oslo","latitude":59.9,"longitude":10.7}"#;
     let saved = format!(r#"{{"place":{place}}}"#);
     let batch = r#"{"connectionId":"a1440000-0000-4000-8000-000000000002","samples":[],"deleted":[],"sources":[]}"#;
+    let press = r#"{"action":"log","requestId":"a1440000-0000-4000-8000-000000000003"}"#;
     let (writer, none) = (Writer(Some(pool)), Writer(None));
     let routes = include_str!("../../../routes.json");
     let routes: Map<String, Value> = serde_json::from_str(routes).unwrap();
@@ -80,6 +81,7 @@ async fn every_route_says_that_it_can_be_tried_again() {
             "PUT /api/settings/weather" => &saved,
             "PUT /api/v1/settings/weather/place" => place,
             "POST /api/v1/apple-health/batches" => batch,
+            "POST /api/training-week" => press,
             _ => "{}",
         };
         (route.as_str(), body, &writer)
@@ -103,8 +105,10 @@ async fn every_route_says_that_it_can_be_tried_again() {
         let path = format!("{path}?start=2026-05-01&end=2026-05-07");
         let router = router.clone().layer(Extension(writer.clone()));
         let response = router.oneshot(request(method, &path, body)).await.unwrap();
-        // The routes of the server and of the other crates.
-        if response.status() == StatusCode::NOT_FOUND {
+        // The routes of the server and of the other crates. The server has the GET of one address
+        // of which this crate has the POST.
+        let other = [StatusCode::NOT_FOUND, StatusCode::METHOD_NOT_ALLOWED];
+        if other.contains(&response.status()) {
             continue;
         }
         assert_eq!(
@@ -127,6 +131,6 @@ async fn every_route_says_that_it_can_be_tried_again() {
     for route in PHONE {
         assert!(answered.contains(&route), "{route}");
     }
-    // Four of the weather on the website, two in the app, and the two above.
-    assert!(answered.len() >= PHONE.len() + 8, "{answered:#?}");
+    // Four of the weather on the website, two in the app, the two above, and the private log.
+    assert!(answered.len() >= PHONE.len() + 9, "{answered:#?}");
 }
