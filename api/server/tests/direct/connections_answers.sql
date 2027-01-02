@@ -67,7 +67,8 @@ INSERT INTO public.integration_sync_state(account_id,last_status,last_error,curs
 SELECT pg_temp.id(t.who,s.service,0),t.status,t.problem,t.cursor,now(),now()
 FROM clock c CROSS JOIN LATERAL (SELECT
   to_char(c.newest+interval '30 minutes','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS later,
-  floor(extract(epoch FROM c.newest+interval '40 minutes')*1000) AS retry) w
+  -- An answer says how long that still is, and a day at most. So it stays more than a day.
+  floor(extract(epoch FROM c.newest+interval '1 day')*1000) AS retry) w
 CROSS JOIN LATERAL (VALUES
  (1,'github','ok',NULL,'{"secret":"never-return"}'::jsonb),
  (1,'hardcover','ok',NULL,NULL),

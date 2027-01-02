@@ -488,7 +488,7 @@ The worker returns Ok(true)
   - integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","id":"<id>","started_at":"<start -10 min>","status":"running","updated_at":"<start -10 min>"}
   + integration_sync_runs {"account_id":"me at hardcover","created_at":"<start -10 min>","error":"Disconnected","finished_at":"<start +0 min>","id":"<id>","started_at":"<start -10 min>","status":"error","updated_at":"<start +0 min>"}
   - kamille_api_sync_jobs {"account_id":"me at hardcover","attempts":3,"available_at":"<start +20 min>","generation":"<id>","reason":"setup","requested_at":"<start -10 min>"}
-  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start -0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
+  + kamille_api_provider_jobs {"claimed":true,"created_at":"<start +0 min>","id":"<id>","operation":"unlink","outcome":{"result":"ok"},"provider":"hardcover","user_id":"me"}
 The worker returns Ok(true)
   {"authorization":"Basic dGVzdDp0ZXN0","body":{"token":"old access","token_type_hint":"access_token"},"request":"POST /api.todoist.com/api/v1/revoke","user-agent":"Kamille/1.0"}
   - integration_accounts {"created_at":"<start -10 min>","external_account_id":"7","id":"me at todoist","last_error":"Connect again","last_synced_at":"<start -10 min>","provider_slug":"todoist","scopes":["old"],"settings":{"kept":true},"status":"error","updated_at":"<start -10 min>","user_id":"me"}
