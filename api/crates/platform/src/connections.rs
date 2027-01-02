@@ -107,24 +107,6 @@ pub fn configured(slug: &str) -> bool {
     configured_with(slug, Key::load().is_some(), settings::read)
 }
 
-/// A service as the installation offers it.
-#[derive(FromRow)]
-pub struct Provider {
-    pub display_name: String,
-    pub enabled: bool,
-}
-
-/// Nothing if the service was taken away.
-pub async fn provider(pool: &PgPool, slug: &str) -> Result<Option<Provider>, Error> {
-    Ok(record(
-        "SELECT display_name, enabled FROM public.integration_providers
-          WHERE slug = $1 AND deleted_at IS NULL",
-    )
-    .bind(slug)
-    .fetch_optional(pool)
-    .await?)
-}
-
 fn iso(time: NaiveDateTime) -> String {
     time.and_utc().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
