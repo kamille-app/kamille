@@ -1,6 +1,5 @@
-//! One post, a profile and the posts on it, for the app. Rust decides what
-//! the viewer may see. The caller resolves pictures, GitHub totals and Whoop, and
-//! reads the counts of a post, so none of those are readable here.
+//! A profile for the app, and who may see a workout or the posts of a person.
+//! The caller resolves pictures.
 use crate::{ApiError, User, database::PREPARE, health_reads::app_origin, js_trim, not_found};
 use axum::{
     Extension, Json,
@@ -47,7 +46,6 @@ struct Person {
     username: Option<String>,
     display_name: Option<String>,
     trim_name: Option<bool>,
-    has_picture: Option<bool>,
     relationship: String,
     public: bool,
     bio: Option<String>,
@@ -91,7 +89,6 @@ async fn person(pool: &PgPool, viewer: &str, name: &str) -> Result<Option<Person
                 coalesce(u.display_name,CASE WHEN me.first_name<>'' AND me.last_name<>''
                       THEN me.first_name||' '||me.last_name ELSE me.name END) AS display_name,
                 coalesce(u.trim_name,me.first_name<>'' AND me.last_name<>'',false) AS trim_name,
-                coalesce(u.has_picture,me.has_picture) AS has_picture,
                 CASE WHEN t.id = $1 THEN 'self'
                      WHEN EXISTS (SELECT FROM public.kamille_api_friends f
                             WHERE f.owner_id = $1 AND f.user_id = t.id) THEN 'friends'
@@ -123,14 +120,6 @@ async fn person(pool: &PgPool, viewer: &str, name: &str) -> Result<Option<Person
     .map_err(ApiError::mobile)
 }
 
-fn card(p: &Person, origin: &str) -> Option<Value> {
-    // The owner and friends also get GitHub totals, which only the caller reads.
-    if p.is_close() || p.has_picture != Some(false) {
-        return None;
-    }
-    p.username.as_deref().filter(|n| !n.is_empty())?;
-    present(p, origin)
-}
 fn present(p: &Person, origin: &str) -> Option<Value> {
     let username = p.username.as_deref().filter(|n| !n.is_empty());
     let stored = p.display_name.as_deref()?;
@@ -171,7 +160,6 @@ pub(crate) async fn post_owner(pool: &PgPool, viewer: &str, name: &str) -> Resul
 }
 
 pub(crate) async fn profile(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(viewer): Extension<User>,
     Path(name): Path<String>,
@@ -179,34 +167,28 @@ pub(crate) async fn profile(
     let Some(p) = person(&pool, &viewer.id, &name).await? else {
         return Ok(not_found("Profile not found."));
     };
-    if direct.is_some() {
-        let Some(mut body) = present(&p, &app_origin()) else {
-            return Ok(not_found("Profile not found."));
-        };
-        if p.is_close()
-            && let Some(totals) = crate::public::social::github(&pool, &p.user_id).await?
-        {
-            let w = &totals["week"];
-            let sum = [
-                "commits",
-                "prsOpened",
-                "prsMerged",
-                "prsClosed",
-                "comments",
-                "reviews",
-                "issuesOpened",
-            ]
-            .iter()
-            .filter_map(|k| totals["last30Days"][*k].as_i64())
-            .sum::<i64>();
-            body["github"] = json!({"thisWeek":{"commits":w["commits"],"pullRequestsOpened":w["prsOpened"],"pullRequestsMerged":w["prsMerged"],"reviews":w["reviews"],"comments":w["comments"],"issuesOpened":w["issuesOpened"]},"contributionsLast30Days":sum});
-        }
-        return Ok(Json(body).into_response());
+    let Some(mut body) = present(&p, &app_origin()) else {
+        return Ok(not_found("Profile not found."));
+    };
+    if p.is_close()
+        && let Some(totals) = crate::public::social::github(&pool, &p.user_id).await?
+    {
+        let w = &totals["week"];
+        let sum = [
+            "commits",
+            "prsOpened",
+            "prsMerged",
+            "prsClosed",
+            "comments",
+            "reviews",
+            "issuesOpened",
+        ]
+        .iter()
+        .filter_map(|k| totals["last30Days"][*k].as_i64())
+        .sum::<i64>();
+        body["github"] = json!({"thisWeek":{"commits":w["commits"],"pullRequestsOpened":w["prsOpened"],"pullRequestsMerged":w["prsMerged"],"reviews":w["reviews"],"comments":w["comments"],"issuesOpened":w["issuesOpened"]},"contributionsLast30Days":sum});
     }
-    Ok(match card(&p, &app_origin()) {
-        Some(body) => Json(body).into_response(),
-        None => StatusCode::NO_CONTENT.into_response(),
-    })
+    Ok(Json(body).into_response())
 }
 
 #[cfg(test)]
@@ -219,7 +201,6 @@ mod tests {
             username: Some("Sam_1".into()),
             display_name: Some(" Sam Lee ".into()),
             trim_name: Some(true),
-            has_picture: Some(false),
             relationship: "none".into(),
             public: false,
             bio: None,
@@ -230,26 +211,25 @@ mod tests {
     }
 
     #[test]
-    fn only_a_stranger_without_a_picture_is_shown_from_here() {
+    fn a_stranger_sees_who_it_is_and_no_posts() {
         let origin = "https://site.example.test";
-        let body = card(&stranger(), origin).unwrap();
+        let body = present(&stranger(), origin).unwrap();
         assert_eq!(body["user"]["displayName"], "Sam Lee");
         assert_eq!(body["shareUrl"], "https://site.example.test/u/Sam_1");
         assert_eq!(body["visibility"], "friends");
-        assert_eq!(body["canViewPosts"], false);
-        for relationship in ["self", "friends"] {
+        for (relationship, public, posts) in [
+            ("none", false, false),
+            ("request_sent", false, false),
+            ("none", true, true),
+            ("self", false, true),
+            ("friends", false, true),
+        ] {
             let p = Person {
                 relationship: relationship.into(),
+                public,
                 ..stranger()
             };
-            assert!(card(&p, origin).is_none());
-        }
-        for has_picture in [None, Some(true)] {
-            let p = Person {
-                has_picture,
-                ..stranger()
-            };
-            assert!(card(&p, origin).is_none());
+            assert_eq!(present(&p, origin).unwrap()["canViewPosts"], posts);
         }
     }
 
@@ -265,7 +245,7 @@ mod tests {
                 trim_name: Some(trim),
                 ..stranger()
             };
-            assert_eq!(card(&p, "").unwrap()["user"]["displayName"], shown);
+            assert_eq!(present(&p, "").unwrap()["user"]["displayName"], shown);
         }
     }
 }

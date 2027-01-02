@@ -185,7 +185,7 @@ connects.
 | `IMG_MAX_DECODE_PIXELS` | `.env.integrations` | No | `40000000` | Largest picture in pixels. An invalid value means the default. Use it to lower the limit, because another fixed limit on the decoded size stays in place |
 | `KAMILLE_API_WRITER_CONNECTIONS` | `.env.integrations` | No | `5` | Database connections for changes, from 1 to 100. Another value stops the API |
 | `KAMILLE_API_WRITER_PAUSED` | `.env.integrations` | No | `0` | `1` starts an API that cannot save anything. Background jobs must be off for that, so it does not work with Compose. A value other than `0` or `1` stops the API |
-| `DATABASE_PREPARED_STATEMENTS` | `.env.integrations` | No | On | `off`, `0`, `false` or `no` for a connection pooler that cannot keep prepared statements. Anything else leaves them on |
+| `DATABASE_PREPARED_STATEMENTS` | `.env.integrations` | No | On | `off`, `0`, `false` or `no` for a connection pooler that cannot keep prepared statements. Anything else leaves them on. Only reading and saving data in the API follows this today, not yet the background jobs and sign-in. So a database behind such a pooler is not supported yet |
 | `TZ` | `.env.integrations` | No | UTC | Time zone for people whose own zone Kamille does not know, for example `Europe/Berlin`. Use a name from the time zone database |
 | `NODE_ENV` | `.env.integrations` | No | None | `production` only turns `PROBLEM_ALERTS_EMAIL` on by default |
 

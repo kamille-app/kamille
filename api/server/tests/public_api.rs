@@ -41,6 +41,8 @@ mod direct_connectors;
 mod direct_filters;
 #[path = "direct/fitness.rs"]
 mod direct_fitness;
+#[path = "direct/food_limits.rs"]
+mod direct_food_limits;
 #[path = "direct/limits.rs"]
 mod direct_limits;
 #[path = "direct/media.rs"]
@@ -188,12 +190,28 @@ async fn start(client: &Client, auth_url: &str, paused: bool) -> Server {
     start_behind(client, auth_url, paused, None).await
 }
 
-/// Start the server. With a `proxy`, its requests to other hosts go there.
+/// Start the server as another installation has it. An empty setting is not there.
+async fn start_set_up(client: &Client, auth_url: &str, settings: &[(&str, &str)]) -> Server {
+    start_with(client, auth_url, false, None, settings).await
+}
+
+/// Start the server. With a `proxy`, its requests to other hosts go there, and those to the
+/// services that have a stand-in do so directly.
 async fn start_behind(
     client: &Client,
     auth_url: &str,
     paused: bool,
     proxy: Option<&str>,
+) -> Server {
+    start_with(client, auth_url, paused, proxy, &[]).await
+}
+
+async fn start_with(
+    client: &Client,
+    auth_url: &str,
+    paused: bool,
+    proxy: Option<&str>,
+    settings: &[(&str, &str)],
 ) -> Server {
     // The sign-in windows are in the database, so a restart alone does not end
     // them. They count per address, and every group here has the same one.
@@ -211,6 +229,9 @@ async fn start_behind(
     command.env_clear().env("EMAIL_DELIVERY", "off");
     if let Some(proxy) = proxy {
         command.env("HTTP_PROXY", proxy).env("HTTPS_PROXY", proxy);
+        let stand_in = proxy.trim_start_matches("http://");
+        command.env("KAMILLE_REHEARSAL_STAND_IN", stand_in);
+        command.env("NO_PROXY", "127.0.0.1");
     }
     if !paused {
         command
@@ -288,6 +309,7 @@ async fn start_behind(
                 "BETTER_AUTH_SECRET",
                 "synthetic-direct-only-test-session-key",
             )
+            .envs(settings.iter().copied())
             .spawn()
             .unwrap(),
     );
@@ -596,6 +618,7 @@ async fn without_gateway() {
     let server = start(&client, &auth_url, false).await;
     direct_fitness::run(&client, cookie, token).await;
     direct_app_fitness::run(&client, cookie, token).await;
+    direct_app_fitness::refusals(&client, token).await;
     drop(server);
     let server = start(&client, &auth_url, false).await;
     direct_task_limits::run(&client, cookie, token).await;
@@ -857,6 +880,7 @@ async fn without_gateway() {
     check(web("/api/tasks?view=inbox"), 200).await;
     check(change().json(&json!({"fitnessRestSeconds":120})), 503).await;
     check(keyed().json(&body), 503).await;
+    direct_reads::imports_while_read_only(&client, &pool).await;
     assert_eq!(
         check(web(fitness), 200)
             .await

@@ -26,5 +26,7 @@ pub mod repeat;
 pub mod reply;
 pub mod request;
 pub mod settings;
+#[cfg(any(test, feature = "queue-rehearsal"))]
+pub mod stored;
 pub mod uploads;
 pub mod zones;

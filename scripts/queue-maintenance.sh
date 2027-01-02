@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Disposable cluster only. Ignore existing DATABASE_URL, PG* and REDIS_URL.
+# Usage: scripts/queue-maintenance.sh [1 | 2]
+# With a number only that part, so that CI can run both at the same time. Together they are
+# everything.
 set -euo pipefail
+part=${1:-}
+[[ $# -le 1 && $part =~ ^[12]?$ ]] || { echo "Usage: $0 [1 | 2]" >&2; exit 2; }
+# These jobs take as long as all others and the rest of this script. What is not named here
+# is in the first part.
+second=' spotify books whoop calendar '
 cd "$(dirname "$0")/.."
 source scripts/wait-ready.sh
 source scripts/ports.sh
@@ -88,6 +96,127 @@ CREATE ROLE km_test_worker LOGIN PASSWORD '$worker_password';
 CREATE ROLE km_test_push LOGIN PASSWORD '$push_password';
 SQL
 psql -X -v jobs_role=km_test_worker -v push_role=km_test_push -f api/grants/jobs.sql
+bun --no-env-file api/writer-grants.ts | psql -X -v ON_ERROR_STOP=1
+# What the jobs of each feature ask its services and leave in the database. Run a command on
+# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
+# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
+# service".
+# Usage: jobs_of NAME COMMAND...
+jobs_of() {
+ local name=km_$1_jobs prepared mine=1
+ [[ $second != *" $1 "* ]] || mine=2
+ [[ -z $part || $part == "$mine" ]] || return 0
+ createdb -T postgres "$name"
+ psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
+INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
+ SELECT slug,name,'test','oauth',now(),now()
+ FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
+  ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
+SQL
+ for prepared in on off; do
+  DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+   JOBS_OWNER_URL="${migration_url%/*}/$name" \
+   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
+ done
+}
+# Each feature has its place below its name. The names and the empty lines stay, so that two
+# people can add theirs at the same time.
+
+# music
+# The second run is also the one without insights.
+spotify_jobs() {
+ SPOTIFY_INSIGHTS=$DATABASE_PREPARED_STATEMENTS SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
+  scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
+}
+jobs_of spotify spotify_jobs
+
+# connections
+HARDCOVER_CLIENT_ID=test HARDCOVER_CLIENT_SECRET=test TODOIST_CLIENT_ID=test TODOIST_CLIENT_SECRET=test \
+ jobs_of connections scripts/fixture-test.sh kamille-api connections_jobs --features queue-rehearsal --lib
+
+# books
+# The real workers run these jobs, so they need a Redis of their own. Other requests than
+# those to the stand-in go to a port where the test only notes them.
+books_jobs() (
+ # These jobs do not follow the setting yet, so the second run would be the first one again.
+ [[ $DATABASE_PREPARED_STATEMENTS == on ]] || exit 0
+ password=$(bun --no-env-file -e 'console.log(crypto.randomUUID())')
+ redis_port=$(free_port)
+ proxy=http://127.0.0.1:$(free_port)
+ mkdir "$dir/books"
+ printf 'requirepass %s\n' "$password" > "$dir/books/redis.conf"
+ redis-server "$dir/books/redis.conf" --bind 127.0.0.1 --port "$redis_port" --dir "$dir/books" --save '' --appendonly no > "$dir/books/log" 2>&1 &
+ redis=$!
+ stop_redis() { kill "$redis" 2>/dev/null || true; }
+ at_exit stop_redis
+ redis_answers() { [[ $(REDISCLI_AUTH="$password" redis-cli -h 127.0.0.1 -p "$redis_port" PING 2>/dev/null) == PONG ]]; }
+ wait_ready Redis "$redis" "$dir/books/log" redis_answers
+ export KAMILLE_RUST_{JOBS,BOOK_IMPORTS,LETTERBOXD,TODOIST,HARDCOVER,HEVY_EXPORT,GITHUB_SYNC,PICTURES,PUSH}=1
+ KAMILLE_STANDALONE=1 KAMILLE_JOBS_DATABASE_URL="$JOBS_WORKER_URL" \
+  KAMILLE_PUSH_DATABASE_URL="postgres://km_test_push:$push_password@${JOBS_WORKER_URL#*@}" \
+  REDIS_URL="redis://:$password@127.0.0.1:$redis_port/0" HTTP_PROXY=$proxy HTTPS_PROXY=$proxy NO_PROXY=127.0.0.1 CARGO_NET_OFFLINE=true \
+  EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HARDCOVER_CLIENT_ID=fixture HARDCOVER_CLIENT_SECRET=fixture \
+  HARDCOVER_CATALOG_TOKEN=catalogue MEDIA_CATALOG_COVERS_DAILY=72 MEDIA_CATALOG_HARDCOVER_DAILY=72 \
+  scripts/fixture-test.sh kamille-api books_jobs_answer --features queue-rehearsal --lib
+ finished
+)
+jobs_of books books_jobs
+# Renewed tokens have a test of their own, as in health. Its stand-in is part of it.
+jobs_of hardcover_tokens env EMAIL_DELIVERY=off HARDCOVER_CLIENT_ID=id HARDCOVER_CLIENT_SECRET=secret \
+ scripts/fixture-test.sh kamille-api hardcover_keeps_renewed_tokens --features queue-rehearsal --lib
+
+# watching
+
+# imports
+
+# social
+
+# health
+# Each test takes the stand-in and the proxy for its whole process, so each runs alone. The
+# first run is followed by one without the services.
+health_jobs() {
+ local proxy
+ # A request that is for none of the stand-ins ends here.
+ proxy=$(free_port)
+ local -x EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off HTTPS_PROXY=http://127.0.0.1:$proxy
+ WHOOP_CLIENT_ID=test WHOOP_CLIENT_SECRET=secret \
+  GOOGLE_CALENDAR_CLIENT_ID=test GOOGLE_CALENDAR_CLIENT_SECRET=secret "$@"
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || "$@"
+}
+jobs_of whoop health_jobs scripts/fixture-test.sh kamille-api whoop_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of calendar health_jobs scripts/fixture-test.sh kamille-api calendar_asks_and_leaves_the_same --features queue-rehearsal --lib
+jobs_of weather health_jobs scripts/fixture-test.sh kamille-api weather_and_phone_ask_and_leave_the_same --features queue-rehearsal --lib
+# This one has its own provider, and its queries do not follow the setting either.
+whoop_tokens() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of whoop_tokens whoop_tokens scripts/fixture-test.sh kamille-api whoop_keeps_renewed_tokens --features queue-rehearsal --lib
+
+# fitness
+# These queries do not follow the setting, so a second run would be the same.
+strava_jobs() {
+ [[ $DATABASE_PREPARED_STATEMENTS == off ]] || EMAIL_DELIVERY=off "$@"
+}
+jobs_of strava strava_jobs scripts/fixture-test.sh kamille-api strava_keeps_renewed_tokens --features queue-rehearsal --lib
+
+# nutrition
+
+# productivity
+# The test starts a Redis of its own, for the jobs that add another one to the queue.
+productivity_jobs() {
+ EMAIL_DELIVERY=off PROBLEM_ALERTS_EMAIL=off \
+  KAMILLE_RUST_TODOIST=1 KAMILLE_RUST_GITHUB_SYNC=1 GITHUB_APP_SLUG=example \
+  TODOIST_CLIENT_ID=todoist-id TODOIST_CLIENT_SECRET=todoist-secret \
+  GITHUB_APP_CLIENT_ID=github-id GITHUB_APP_CLIENT_SECRET=github-secret \
+  scripts/fixture-test.sh kamille-api productivity_jobs --features queue-rehearsal --lib
+}
+jobs_of productivity productivity_jobs
+
+# identity
+
+# That was everything of the second part.
+if [[ $part == 2 ]]; then finished; exit 0; fi
+
 psql -X -v ON_ERROR_STOP=1 -f api/parity/catalog-work.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/letterboxd-work.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/book-imports.sql
@@ -95,7 +224,6 @@ psql -X -v ON_ERROR_STOP=1 -f api/parity/whoop.sql -f api/parity/strava.sql -f a
 psql -X -v ON_ERROR_STOP=1 -f api/parity/library-connections.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/shelf.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/todoist-worker.sql
-bun --no-env-file api/writer-grants.ts | psql -X -v ON_ERROR_STOP=1
 psql -X -v ON_ERROR_STOP=1 -f api/parity/import-dispatch.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/interactive-screen.sql
 psql -X -v ON_ERROR_STOP=1 -f api/parity/app-reading.sql
@@ -276,13 +404,19 @@ DO $verify$
 BEGIN
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='error');
  ASSERT (SELECT count(*)=1 FROM public.integration_sync_runs WHERE status='ok');
- ASSERT (SELECT count(*)=3 FROM public.todoist_links WHERE user_id='td-sync');
+ ASSERT (SELECT count(*)=4 FROM public.todoist_links WHERE user_id='td-sync');
  ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_time='12:30:00');
+ -- This zone is stored as a city, so that the time goes back to Todoist unchanged.
+ ASSERT (SELECT count(*)=1 FROM public.tasks WHERE user_id='td-sync' AND due_date='2026-07-02' AND due_time='00:30:00' AND due_timezone='Europe/Brussels');
  ASSERT (SELECT count(*)=1 FROM public.todoist_comments WHERE user_id='td-sync' AND content='note');
  ASSERT (SELECT count(*)=1 FROM public.task_view_options WHERE user_id='td-sync' AND sorted_by='priority');
  ASSERT (SELECT count(*)=1 FROM public.todoist_karma_days WHERE user_id='td-sync' AND karma=500);
 END $verify$;
 SQL
+createdb -T postgres km_todoist_old
+psql -X -v ON_ERROR_STOP=1 -d km_todoist_old -f api/parity/todoist-old-changes.sql
+INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
+ scripts/fixture-test.sh kamille-api todoist_old_changes --features queue-rehearsal --lib
 createdb -T postgres km_refresh
 psql -X -v ON_ERROR_STOP=1 -v password="$worker_password" -d km_refresh -f api/parity/todoist-refresh.sql
 # One test in the library, and the whole module of the API, whatever its tests are called.
@@ -341,61 +475,6 @@ BEGIN
  ASSERT (SELECT access='refused' FROM public.spotify_playlist_reads WHERE playlist_id='z');
 END $verify$;
 SQL
-# What the jobs of each feature ask its services and leave in the database. Run a command on
-# a copy of the database for NAME, and once more as behind a pooler that keeps no prepared
-# statements. docs/architecture.md says how to write such a test, under "Jobs that call a
-# service".
-# Usage: jobs_of NAME COMMAND...
-jobs_of() {
- local name=km_$1_jobs prepared
- createdb -T postgres "$name"
- psql -X -v ON_ERROR_STOP=1 -d "$name" <<'SQL'
-INSERT INTO public.integration_providers(slug,display_name,category,auth_type,created_at,updated_at)
- SELECT slug,name,'test','oauth',now(),now()
- FROM (VALUES('github','GitHub'),('google-calendar','Google Calendar'),('hardcover','Hardcover'),('hevy','Hevy'),
-  ('spotify','Spotify'),('strava','Strava'),('todoist','Todoist'),('whoop','WHOOP')) p(slug,name) ON CONFLICT DO NOTHING;
-SQL
- for prepared in on off; do
-  DATABASE_PREPARED_STATEMENTS=$prepared INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
-   JOBS_OWNER_URL="${migration_url%/*}/$name" \
-   JOBS_WORKER_URL="postgres://km_test_worker:$worker_password@127.0.0.1:$PGPORT/$name" "${@:2}"
- done
-}
-# Each feature has its place below its name. The names and the empty lines stay, so that two
-# people can add theirs at the same time.
-
-# music
-# The second run is also the one without insights.
-spotify_jobs() {
- SPOTIFY_INSIGHTS=$DATABASE_PREPARED_STATEMENTS SPOTIFY_CLIENT_ID=test SPOTIFY_CLIENT_SECRET=test \
-  scripts/fixture-test.sh kamille-music spotify_sync_answers --features queue-rehearsal --test jobs
-}
-jobs_of spotify spotify_jobs
-
-# connections
-
-# books
-
-# watching
-
-# imports
-
-# social
-
-# health
-
-# fitness
-
-# nutrition
-
-# productivity
-createdb -T postgres km_todoist_old
-psql -X -v ON_ERROR_STOP=1 -d km_todoist_old -f api/parity/todoist-old-changes.sql
-INTEGRATIONS_KMS_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= PROBE_PG_PASSWORD="$worker_password" PROBE_PG_PORT="$PGPORT" \
- scripts/fixture-test.sh kamille-api todoist_old_changes --features queue-rehearsal --lib
-
-# identity
-
 # The round trips of the single services
 createdb -T postgres km_strava
 psql -X -v ON_ERROR_STOP=1 -d km_strava <<'SQL'

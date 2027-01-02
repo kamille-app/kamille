@@ -1,7 +1,6 @@
 //! Only submit canonical fields understood by the restricted write functions.
 //! Other shapes are handled by the original domain validators before a change.
 use super::*;
-use chrono::{DateTime, Utc};
 
 pub(super) fn new_id(fields: &Value) -> Option<Uuid> {
     parse_uuid(fields["id"].as_str()?).filter(|id| id.get_version_num() == 4)
@@ -50,10 +49,6 @@ pub(super) fn exercise(op: Change, fields: &Value) -> Option<Value> {
 }
 
 pub(super) fn check(op: Change, fields: &Value) -> Option<Value> {
-    check_data(op, fields, false)
-}
-
-pub(super) fn check_data(op: Change, fields: &Value, native: bool) -> Option<Value> {
     if op == RemoveCheck {
         return Some(json!({}));
     }
@@ -66,19 +61,15 @@ pub(super) fn check_data(op: Change, fields: &Value, native: bool) -> Option<Val
     // Supplying an empty photo list on PATCH removes the current photos.
     if let Some(files) = fields.get("photoIds") {
         let files = files.as_array()?;
-        if native {
-            if files.len() > 6 {
-                return None;
-            }
-            data["photos"] = json!(
-                files
-                    .iter()
-                    .map(|item| parse_uuid(item.as_str()?))
-                    .collect::<Option<Vec<_>>>()?
-            );
-        } else if op != PostCheck || !files.is_empty() {
+        if files.len() > 6 {
             return None;
         }
+        data["photos"] = json!(
+            files
+                .iter()
+                .map(|item| parse_uuid(item.as_str()?))
+                .collect::<Option<Vec<_>>>()?
+        );
     }
     if let Some(day) = fields.get("date") {
         data["date"] = day.clone()
@@ -88,13 +79,13 @@ pub(super) fn check_data(op: Change, fields: &Value, native: bool) -> Option<Val
     }
     if let Some(rows) = fields.get("measurements") {
         let rows = rows.as_array()?;
-        if (!native && rows.is_empty()) || rows.len() > 20 {
+        if rows.len() > 20 {
             return None;
         }
         let mut values = Vec::new();
         let mut names = std::collections::HashSet::new();
         for row in rows {
-            if native && !names.insert(js_trim(row["name"].as_str()?).to_lowercase()) {
+            if !names.insert(js_trim(row["name"].as_str()?).to_lowercase()) {
                 return None;
             }
             let value = row["value"].as_f64()?;
@@ -106,24 +97,6 @@ pub(super) fn check_data(op: Change, fields: &Value, native: bool) -> Option<Val
         data["measurements"] = json!(values)
     }
     Some(data)
-}
-
-pub(super) fn start(fields: &Value) -> Option<Value> {
-    let raw = fields["startedAt"].as_str()?;
-    if !crate::workout_log::instant(raw) {
-        return None;
-    }
-    let start = DateTime::parse_from_rfc3339(raw).ok()?;
-    let age = Utc::now().timestamp_millis() - start.timestamp_millis();
-    if !(0..=48 * 3600 * 1000).contains(&age) {
-        return None;
-    }
-    let routine = if fields["routineId"].is_null() {
-        None
-    } else {
-        Some(parse_uuid(fields["routineId"].as_str()?)?)
-    };
-    Some(json!({"id":new_id(fields)?,"startedAt":raw,"routineId":routine}))
 }
 
 fn nullable<'a>(object: &'a Value, key: &str, create: bool) -> Option<&'a Value> {
@@ -210,10 +183,7 @@ pub(super) fn workout(op: Change, fields: &Value, params: &Value) -> Option<Valu
         parse_uuid(params["id"].as_str()?)?
     };
     let stamp = fields["startedAt"].as_str()?;
-    if !crate::workout_log::instant(stamp)
-        || DateTime::parse_from_rfc3339(stamp).ok()?.timestamp_millis()
-            > Utc::now().timestamp_millis()
-    {
+    if !crate::workout_log::instant(stamp) {
         return None;
     }
     let title = js_trim(fields["title"].as_str()?);
@@ -295,6 +265,44 @@ mod tests {
         assert!(workout(Log, &body, &json!({})).is_none());
     }
     #[test]
+    fn a_new_and_a_changed_workout_keep_the_limits_of_the_extras() {
+        let body = json!({"id":ID,"title":"Test","notes":null,"sport":"walk","visibility":"private",
+            "durationSeconds":120,"distanceMeters":null,"averageHeartRateBpm":null,"exercises":[],
+            "startedAt":"2025-12-01T12:00:00.123Z"});
+        for op in [Log, Edit] {
+            let with = |name: &str, value: Value| {
+                let mut body = body.clone();
+                body[name] = value;
+                workout(op, &body, &json!({"id":ID}))
+            };
+            for (name, stored, low, high) in [
+                ("elevationGainMeters", "elevationGainM", 0, 50_000),
+                ("caloriesKcal", "caloriesKcal", 0, 50_000),
+                ("maxHeartRateBpm", "maxHr", 1, 250),
+                ("perceivedExertion", "rpe", 1, 10),
+            ] {
+                for value in [json!(low), json!(high), Value::Null] {
+                    let saved = with(name, value.clone()).unwrap();
+                    assert_eq!(saved["extras"], json!({stored:value}));
+                }
+                for value in [json!(low - 1), json!(high + 1), json!(1.5), json!("1")] {
+                    assert!(with(name, value).is_none(), "{name}");
+                }
+            }
+            assert!(with("durationSeconds", Value::Null).is_none());
+        }
+    }
+    #[test]
+    fn new_things_take_only_random_ids() {
+        let new = |id: &str| new_id(&json!({"id":id}));
+        assert_eq!(new(ID), parse_uuid(ID));
+        let derived = ID.replace("-41e3", "-51e3");
+        for bad in [&*derived, "", &Uuid::nil().to_string()] {
+            assert!(new(bad).is_none());
+        }
+        assert!(new_id(&json!({})).is_none());
+    }
+    #[test]
     fn exercise_ownership_fields_are_never_forwarded() {
         let input = json!({"id":ID,"userId":"another","name":" Test ","trackingType":"duration",
             "primaryMuscles":["neck","neck"],"secondaryMuscles":["neck","back"],"instructions":"  "});
@@ -313,7 +321,13 @@ mod tests {
         assert_eq!(saved["measurements"][0]["value"], "64.13");
         assert_eq!(saved["notes"], Value::Null);
         assert!(saved.get("date").is_none());
-        assert!(check(PatchCheck, &json!({"photoIds":[]})).is_none());
+        assert_eq!(
+            check(PatchCheck, &json!({"photoIds":[]})),
+            Some(json!({"photos":[]}))
+        );
+        assert!(check(PatchCheck, &json!({"photoIds":vec![ID;7]})).is_none());
+        let twice = json!({"measurements":[data["measurements"][0],data["measurements"][0]]});
+        assert!(check(PatchCheck, &twice).is_none());
         assert!(check(PostCheck, &data).is_none());
     }
     #[test]

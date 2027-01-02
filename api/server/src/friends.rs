@@ -3,7 +3,7 @@
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::{StatusCode, Uri},
+    http::Uri,
     response::{IntoResponse, Response},
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -19,14 +19,12 @@ use crate::{
 type Params = Vec<(String, String)>;
 
 pub(crate) async fn own(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     uri: Uri,
     Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
     list(
-        direct.is_some(),
         &pool,
         &user.id,
         uri.path().starts_with("/api/v1/"),
@@ -37,7 +35,6 @@ pub(crate) async fn own(
 }
 
 pub(crate) async fn named(
-    direct: Option<Extension<crate::social_reads::Direct>>,
     State(pool): State<PgPool>,
     Extension(user): Extension<User>,
     Path(name): Path<String>,
@@ -45,7 +42,6 @@ pub(crate) async fn named(
     Query(params): Query<Params>,
 ) -> Result<Response, ApiError> {
     list(
-        direct.is_some(),
         &pool,
         &user.id,
         uri.path().starts_with("/api/v1/"),
@@ -108,7 +104,6 @@ struct Friend {
 }
 
 async fn list(
-    direct: bool,
     pool: &PgPool,
     viewer: &str,
     mobile: bool,
@@ -181,7 +176,6 @@ async fn list(
            )
            SELECT (SELECT count(*) FROM visible) AS total, coalesce(p.user_id,'') AS user_id,
                   p.username, coalesce(p.name,'') AS name, p.first_name, p.last_name,
-                  coalesce(p.has_picture,false) AS has_picture,
                   to_char(p.since,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS since,
                   to_char(p.since,'YYYY-MM-DD HH24:MI:SS.US') AS position,
                   CASE WHEN NOT $9::boolean THEN 'friends'
@@ -234,17 +228,6 @@ async fn list(
             .as_ref()
             .map(|at| encode_cursor("friends", at, &last.person.user_id))
     };
-    // loadFriendsOf resolves avatars before the mobile profile handler
-    // removes its lookahead row. The owner's own list slices first.
-    let avatar_count = if named { rows.len() } else { limit };
-    if !direct
-        && rows
-            .iter()
-            .take(avatar_count)
-            .any(|row| row.person.has_picture)
-    {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     rows.truncate(limit);
     let items: Vec<Value> = rows.into_iter().map(|row| {
         let p = row.person;

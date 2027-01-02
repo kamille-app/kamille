@@ -1,10 +1,8 @@
 use crate::{
-    User,
-    book_connection::HardcoverContext,
-    catalog_search,
+    User, catalog_search,
     database::PREPARE,
     parse_uuid,
-    public::{Contract, Repeat, Writer, account_day, input::Input, integrations},
+    public::{Contract, Repeat, Writer, account_day, input::Input},
 };
 use axum::{
     Extension, Json, Router,
@@ -23,7 +21,7 @@ use kamille_platform::{
         bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
         trimmed, unavailable, unread, version_conflict, visibility,
     },
-    media_jobs, settings,
+    media_jobs,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -41,13 +39,6 @@ pub(super) fn routes() -> Router<PgPool> {
         .route("/api/reading/sessions/{id}", patch(write).delete(write))
 }
 
-pub(in crate::public) fn context() -> HardcoverContext {
-    HardcoverContext {
-        configured: integrations::configured("hardcover"),
-        catalog: settings::hardcover_catalog().is_some(),
-    }
-}
-
 /// What a search asks for. No other read needs Hardcover.
 fn query(uri: &Uri) -> Result<Value, Response> {
     let Query(params) = Query::<Vec<(String, String)>>::try_from_uri(uri).map_err(|_| invalid())?;
@@ -60,35 +51,29 @@ fn query(uri: &Uri) -> Result<Value, Response> {
 /// Asks Hardcover where the stored catalogue is not enough.
 async fn handoff(
     Extension(reader): Extension<PgPool>,
-    Extension(writer): Extension<Writer>,
     Extension(user): Extension<User>,
-    mut req: Request,
+    req: Request,
     next: Next,
 ) -> Result<Response, Response> {
     let catalogue = req.extensions().get::<Catalogue>().cloned();
     let uri = req.uri().clone();
-    req.extensions_mut().insert(context());
     let response = next.run(req).await;
     if response.status() != StatusCode::NO_CONTENT {
         return Ok(response);
     }
     let payload = query(&uri)?;
-    if catalogue::enabled(true)
-        && let Some(catalogue) = catalogue
-    {
-        return catalog_search::provider_books(
-            &reader,
-            &catalogue,
-            &user.id,
-            payload["query"].as_str().ok_or_else(invalid)?,
-            payload["localFirst"] == true,
-        )
-        .await
-        .map_err(IntoResponse::into_response);
-    }
-    let writer = writer.0.as_ref().ok_or_else(unavailable)?;
-    let reply = media_jobs::run(writer, &user.id, "search-books", payload).await?;
-    Ok(Json(reply).into_response())
+    let catalogue = catalogue
+        .filter(|_| catalogue::enabled(true))
+        .ok_or_else(unavailable)?;
+    catalog_search::provider_books(
+        &reader,
+        &catalogue,
+        &user.id,
+        payload["query"].as_str().ok_or_else(invalid)?,
+        payload["localFirst"] == true,
+    )
+    .await
+    .map_err(IntoResponse::into_response)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -247,25 +232,15 @@ async fn write(
     let command = match action {
         Add => {
             let h = positive(&data["hardcoverBookId"]).ok_or_else(invalid)?;
-            let bid = if let Some(catalogue) = catalogue {
-                let (bid, url) = book_catalogue::book(&catalogue, &user.id, h)
-                    .await
-                    .map_err(|e| match e {
-                        catalogue::Error::Missing => missing("Book not found"),
-                        catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
-                        _ => unavailable(),
-                    })?;
-                copy_cover = url.map(|url| (catalogue, bid, url));
-                bid
-            } else {
-                let book =
-                    media_jobs::fetch(pool, &user.id, "catalog-book", json!({"hardcoverBookId":h}))
-                        .await?;
-                book["id"]
-                    .as_str()
-                    .and_then(parse_uuid)
-                    .ok_or_else(unavailable)?
-            };
+            let catalogue = catalogue.ok_or_else(unavailable)?;
+            let (bid, url) = book_catalogue::book(&catalogue, &user.id, h)
+                .await
+                .map_err(|e| match e {
+                    catalogue::Error::Missing => missing("Book not found"),
+                    catalogue::Error::Waited => Contract::Web.busy(Repeat::Safe),
+                    _ => unavailable(),
+                })?;
+            copy_cover = url.map(|url| (catalogue, bid, url));
             let status = data["status"].as_str().unwrap_or("want_to_read");
             let finished = if status == "read" && data.get("finishedOn").is_none() {
                 Some(today)

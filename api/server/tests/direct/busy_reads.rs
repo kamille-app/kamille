@@ -48,6 +48,7 @@ pub async fn run(person: &Person<'_>) {
         (Way::App, "profiles/sharing-owner/posts"),
         (Way::App, "settings/account-deletion"),
         (Way::App, "watching/search?q=test"),
+        (Way::Web, "watching/search?q=test"),
     ];
     reads(person, &auth, &tables, &paths).await;
 

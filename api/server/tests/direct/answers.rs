@@ -8,14 +8,17 @@
 use super::{
     Server, URL, client, database,
     direct_sharing::{Person, Way},
-    start,
+    start_behind,
 };
 use chrono::{DateTime, Utc};
 use regex::{Captures, Regex};
-use reqwest::{Client, Method, RequestBuilder};
+use reqwest::{Client, Method, RequestBuilder, Response};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::collections::{BTreeMap, HashMap};
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Mutex,
+};
 use uuid::Uuid;
 
 // One line for each feature, below its name. The names stay, so that two people can add
@@ -26,29 +29,53 @@ use uuid::Uuid;
 mod music;
 
 // connections
+#[path = "connections_answers.rs"]
+mod connections;
 
 // books
+#[path = "books_answers.rs"]
+mod books;
 
 // watching
 
 // imports
 
 // social
+#[path = "social_answers.rs"]
+mod social;
 
 // health
+#[path = "health_answers.rs"]
+mod health;
 
 // fitness
 
 // nutrition
+#[path = "nutrition_answers.rs"]
+mod nutrition;
+#[path = "nutrition_plan_answers.rs"]
+mod nutrition_plan;
+#[path = "recipes_answers.rs"]
+mod recipes;
 
 // productivity
+#[path = "github_answers.rs"]
+mod github;
+#[path = "productivity.rs"]
+mod productivity;
+#[path = "task_tools_answers.rs"]
+mod task_tools;
+#[path = "tasks_answers.rs"]
+mod tasks;
+#[path = "todoist_answers.rs"]
+mod todoist;
 
 // identity
 
 /// A fixture puts this text where no answer may show it.
 const SECRET: &str = "never-return";
 
-/// Headers that every answer has.
+/// Headers that nearly every answer has. Where one has another value, it is stored.
 const EVERYWHERE: [(&str, &str); 3] = [
     ("cache-control", "private, no-store"),
     ("referrer-policy", "no-referrer"),
@@ -63,9 +90,16 @@ pub struct Setup {
 }
 impl Setup {
     pub async fn new() -> Self {
+        Self::start(None).await
+    }
+    /// The same, whose requests to other hosts all go to this address.
+    pub async fn behind(proxy: &str) -> Self {
+        Self::start(Some(proxy)).await
+    }
+    async fn start(proxy: Option<&str>) -> Self {
         let client = client();
         let auth = database("auth", "AUTH_PARITY_DB_PASSWORD");
-        let server = start(&client, &auth, false).await;
+        let server = start_behind(&client, &auth, false, proxy).await;
         let auth = PgPool::connect(&auth).await.unwrap();
         Self {
             client,
@@ -212,7 +246,11 @@ impl<'a> Answers<'a> {
 
     /// One more answer, for a request that the lists cannot describe.
     pub async fn add(&mut self, name: String, request: RequestBuilder) {
-        let response = request.send().await.unwrap();
+        self.store(name, request.send().await.unwrap()).await;
+    }
+
+    /// The same for an answer that is there already.
+    async fn store(&mut self, name: String, response: Response) {
         let status = response.status().as_u16();
         let mut headers = BTreeMap::new();
         for (name, value) in response.headers() {
@@ -222,7 +260,10 @@ impl<'a> Answers<'a> {
             headers.remove(unimportant);
         }
         for (name, value) in EVERYWHERE {
-            assert_eq!(headers.remove(name).as_deref(), Some(value), "{name}");
+            let found = headers.remove(name).expect(name);
+            if found != value {
+                headers.insert(name.into(), found);
+            }
         }
         if let Some(timing) = headers.get_mut("server-timing") {
             *timing = timing.trim_end_matches(|c: char| !c.is_alphabetic()).into();
@@ -236,14 +277,68 @@ impl<'a> Answers<'a> {
             .push(json!({"request":name,"status":status,"headers":headers,"body":body}));
     }
 
+    /// What a server behind `trap` asked, and how often. `trap` stands in for the public
+    /// services too, and there the path begins with the name of the service.
+    pub fn outside(&mut self, asked: &Mutex<Vec<String>>) {
+        let mut lines = BTreeMap::<_, usize>::new();
+        for line in asked.lock().unwrap().iter() {
+            let store = line.starts_with("CONNECT storage.example.test:443 ");
+            assert!(store || line.contains(" /"), "{line}");
+            *lines.entry(line.replacen(" /", " ", 1)).or_default() += 1;
+        }
+        self.found
+            .push(json!({"request":"what left the server","asked":lines}));
+    }
+
     /// Compare with what is stored in `NAME_answers.json`.
     pub fn compare(self, name: &str, stored: &str) {
         let found = format!("{}\n", serde_json::to_string_pretty(&self.found).unwrap());
         if found != stored {
             let file = format!("{}/{name}_answers.json", env!("CARGO_TARGET_TMPDIR"));
-            std::fs::write(&file, found).unwrap();
-            panic!("{name} answers differently. Compare {file} with {name}_answers.json.");
+            std::fs::write(&file, &found).unwrap();
+            panic!(
+                "{name} answers differently. Compare {file} with {name}_answers.json.\n{}",
+                kamille_platform::stored::difference(stored, &found)
+            );
         }
+    }
+}
+
+/// A signed address without what depends on the time that it was signed at. An address for a
+/// whole day changes at midnight too. The path and the other fields stay, such as how long it
+/// is valid. Any other text stays as it is.
+pub fn signed_address(text: &str) -> String {
+    let Some((path, query)) = text
+        .split_once('?')
+        .filter(|(_, query)| query.contains("X-Amz-Signature="))
+    else {
+        return text.to_owned();
+    };
+    let fields = query.split('&').map(|field| match field.split_once('=') {
+        Some((name @ ("X-Amz-Credential" | "X-Amz-Date" | "X-Amz-Signature"), _)) => {
+            format!("{name}=<signed>")
+        }
+        _ => field.to_owned(),
+    });
+    format!("{path}?{}", fields.collect::<Vec<_>>().join("&"))
+}
+
+#[test]
+fn a_signed_address_is_the_same_on_every_day() {
+    let signed = |day: &str, seconds: u32, signature: &str| {
+        signed_address(&format!(
+            "https://files.test/a.jpg?response-content-type=image%2Fjpeg&X-Amz-Credential=key%2F{day}%2Fauto&X-Amz-Date={day}T000000Z&X-Amz-Expires={seconds}&X-Amz-Signature={signature}"
+        ))
+    };
+    let first = signed("20270101", 60, "ab12");
+    assert_eq!(
+        first,
+        "https://files.test/a.jpg?response-content-type=image%2Fjpeg&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=60&X-Amz-Signature=<signed>"
+    );
+    assert_eq!(first, signed("20270102", 60, "cd34"));
+    assert_ne!(first, signed("20270101", 61, "ab12"));
+    for other in ["What is X-Amz-Signature=1", "/api/files/1?size=small"] {
+        assert_eq!(signed_address(other), other);
     }
 }
 

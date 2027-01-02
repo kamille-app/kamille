@@ -2122,8 +2122,17 @@ name = "kamille-health"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "chrono",
  "kamille-platform",
+ "kamille-shared",
+ "reqwest",
+ "serde",
+ "serde_json",
  "sqlx",
+ "tokio",
+ "tower",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -2161,7 +2170,6 @@ dependencies = [
  "sqlx",
  "tokio",
  "tower",
- "tracing",
  "unicode-normalization",
  "url",
  "uuid",
@@ -2199,6 +2207,7 @@ dependencies = [
  "sqlx",
  "tokio",
  "tracing",
+ "tracing-subscriber",
  "unicode-normalization",
  "url",
  "uuid",

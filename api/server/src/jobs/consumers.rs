@@ -1,6 +1,10 @@
 //! Every background job, through the workers that a complete installation starts.
 //! One local server answers for the outside services. All other requests end at a
 //! proxy that notes them and answers nothing.
+
+// books
+mod books;
+
 use super::{schedules::JOBS, *};
 use crate::identity::Delivery;
 use axum::{
@@ -61,6 +65,8 @@ struct Outside {
     addresses: Mutex<Vec<String>>,
     unexpected: Mutex<Vec<String>>,
     failing: Mutex<Vec<(String, StatusCode, Value)>>,
+    /// Answers every request instead, in the test of the jobs of books.
+    books: Option<Arc<books::Hardcover>>,
 }
 impl Outside {
     /// The next request like this gets an error. The one after it does not.
@@ -105,6 +111,9 @@ async fn answer(State(outside): State<Arc<Outside>>, request: Request) -> Respon
     } else if what.ends_with("/api/v1/sync") {
         let commands = body["commands"].is_string();
         what += if commands { " commands" } else { " read" };
+    }
+    if let Some(books) = &outside.books {
+        return books.answer(&what, &parts.headers, &body).await;
     }
     let failing = {
         let mut failing = outside.failing.lock().unwrap();
@@ -257,7 +266,7 @@ fn reply(what: &str, body: &Value) -> Option<Value> {
 }
 
 /// Note the first line of every request that is not for this machine.
-async fn trap() -> Arc<Mutex<Vec<String>>> {
+pub(super) async fn trap() -> Arc<Mutex<Vec<String>>> {
     let proxy: url::Url = env::var("HTTPS_PROXY").unwrap().parse().unwrap();
     assert_eq!(proxy.host_str(), Some("127.0.0.1"));
     let listener = TcpListener::bind(("127.0.0.1", proxy.port().unwrap()))
@@ -1081,19 +1090,25 @@ impl Rehearsal {
     }
 }
 
+/// Every service of this process is from now on this one.
+async fn serve(outside: Arc<Outside>) -> tokio::task::JoinHandle<()> {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    kamille_platform::outside::stand_in_at(listener.local_addr().unwrap());
+    let app = Router::new().fallback(answer).with_state(outside);
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() })
+}
+
 /// Nothing is read or changed before every address is known to be disposable.
-fn only_here() {
+fn only_here(redis: &str, database: &str) {
     for (name, path) in [
-        ("REDIS_URL", "/2"),
-        ("KAMILLE_JOBS_DATABASE_URL", "/km_consumers"),
-        ("KAMILLE_PUSH_DATABASE_URL", "/km_consumers"),
+        ("REDIS_URL", redis),
+        ("KAMILLE_JOBS_DATABASE_URL", database),
+        ("KAMILLE_PUSH_DATABASE_URL", database),
     ] {
         let address: url::Url = env::var(name).unwrap().parse().unwrap();
         assert_eq!(address.host_str(), Some("127.0.0.1"), "{name}");
         assert_eq!(address.path(), path, "{name}");
     }
-    // The socket of the disposable cluster. No other server has this directory.
-    assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
 }
 
 #[tokio::test]
@@ -1108,13 +1123,12 @@ async fn every_job_has_a_consumer() {
         crate::identity::summary_email("a@example.invalid", "", String::new(), String::new());
     assert_eq!(real.await, Delivery::NotSent);
     assert!(schedules::standalone());
-    only_here();
+    only_here("/2", "/km_consumers");
+    // The socket of the disposable cluster. No other server has this directory.
+    assert!(env::var("PGHOST").unwrap().starts_with("/tmp/km-queue."));
     let caught = trap().await;
     let outside = Arc::new(Outside::default());
-    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    kamille_platform::outside::stand_in_at(listener.local_addr().unwrap());
-    let app = Router::new().fallback(answer).with_state(outside.clone());
-    let services = tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let services = serve(outside.clone()).await;
 
     let conn = RedisConnectionOptions::new().url(env::var("REDIS_URL").unwrap());
     postpone(&conn).await;

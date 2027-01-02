@@ -155,7 +155,7 @@ pub(crate) async fn list(
                      SELECT jsonb_build_object('recoveryPercent',recovery_score,'strain',nullif(strain,'NaN'::numeric))
                      FROM whoop_cycles WHERE user_id=$1 AND local_date=((a.start_time AT TIME ZONE 'UTC') AT TIME ZONE $11)::date
                      AND (recovery_score IS NOT NULL OR nullif(strain,'NaN'::numeric) IS NOT NULL)
-                     ORDER BY start_time DESC LIMIT 1) END) AS item
+                     ORDER BY start_time DESC,whoop_cycles.id LIMIT 1) END) AS item
         FROM page a
         CROSS JOIN LATERAL (
           SELECT count(*) AS n,nullif(coalesce(sum(weight_kg*reps),0),'NaN'::numeric) AS volume

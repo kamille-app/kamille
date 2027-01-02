@@ -5,7 +5,6 @@ use crate::{
 use axum::{
     Extension, Json,
     extract::{Path, Query, State},
-    http::StatusCode,
     response::{IntoResponse, Response},
 };
 use serde_json::{Value, json};
@@ -64,17 +63,16 @@ pub(crate) async fn list(
     let mut parts = key.split(':');
     let kind = parts.next().ok_or_else(missing)?;
     if matches!(kind, "spotify-playlist" | "github-week") {
-        return Ok(StatusCode::NO_CONTENT.into_response());
+        // The caller answers these itself.
+        return Err(missing());
     }
     let id = Uuid::parse_str(parts.next().ok_or_else(missing)?).map_err(|_| missing())?;
     let event = parts.next();
     let limit = page_value(&params, "limit", 20, 100);
     let offset = (page_value(&params, "page", 1, 1_000_000) - 1) * limit;
     let result=sqlx::query_scalar::<_,Value>(visible_update!(r#"
- SELECT (SELECT CASE WHEN bool_or(needs_bun) THEN 'null'::jsonb ELSE coalesce(jsonb_agg(item ORDER BY created_at DESC,id DESC),'[]'::jsonb) END
-    FROM (SELECT c.id,c.created_at,(c.has_picture AND NOT $8) OR
-      c.created_at NOT BETWEEN timestamp '0001-01-01' AND timestamp '9999-12-31 23:59:59.999999' OR
-      c.updated_at NOT BETWEEN timestamp '0001-01-01' AND timestamp '9999-12-31 23:59:59.999999' AS needs_bun,
+ SELECT (SELECT coalesce(jsonb_agg(item ORDER BY created_at DESC,id DESC),'[]'::jsonb)
+    FROM (SELECT c.id,c.created_at,
       jsonb_build_object('id',c.id,'updateKey',c.update_key,'userId',c.user_id,'body',c.body,
         'createdAt',to_char(c.created_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
         'updatedAt',to_char(c.updated_at,'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
@@ -86,10 +84,7 @@ pub(crate) async fn list(
      WHERE c.owner_id=s.user_id AND c.update_key=$5 AND c.user_id NOT IN (SELECT id FROM blocked)
      ORDER BY c.created_at DESC,c.id DESC LIMIT $6 OFFSET $7) visible)
  FROM visible_subject s
- "#)).bind(&user.id).bind(kind).bind(id).bind(event).bind(&key).bind(limit).bind(offset).bind(true).persistent(*PREPARE)
+ "#)).bind(&user.id).bind(kind).bind(id).bind(event).bind(&key).bind(limit).bind(offset).persistent(*PREPARE)
  .fetch_optional(&pool).await.map_err(|e|ApiError::database(e,"Failed to get comments"))?.ok_or_else(missing)?;
-    if result.is_null() {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     Ok(Json(json!({"comments":result})).into_response())
 }

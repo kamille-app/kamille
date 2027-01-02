@@ -68,6 +68,7 @@ Summaries and check-ins are due from 07:00 in the person's time zone, also acros
 
 - Polls and most maintenance jobs get one attempt per tick. Summaries and Spotify cleanup get three with exponential delays starting at 30 seconds. [APNs](../api/server/src/jobs/push.rs) allows six attempts with provider-directed delays or a 30-second fallback.
 - Todoist distinguishes edits, webhooks, retries and page opens. It keeps one follow-up during active work. GitHub and Hardcover also coalesce pending work. Badge updates use per-device delays.
+- When the API stops, it takes no new jobs and gives the running ones up to 26 seconds. Work that is cut off is usually done again later, but not always: new tokens of a connected service can be lost then, and the person has to connect again. Compose waits 40 seconds before it ends the API by force. Without Compose, give it the same time. Docker alone waits only 10.
 - Recheck eligibility, account deletion, running syncs, import generations, quotas and delivery windows before sending. A lease alone cannot prevent duplicate external requests after a lost response. Use provider idempotency keys where available and reconcile uncertain sends before resubmitting.
 
 ## Providers and maintenance
@@ -82,7 +83,7 @@ The [maintenance consumer](../api/server/src/jobs/mod.rs) runs the scheduled job
 
 [Spotify](../api/crates/music/src/inbound/jobs.rs) handles linking, half-hourly polls and manual sync. It needs `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` and `INTEGRATIONS_KMS_KEY`. `SPOTIFY_RETENTION_DAYS` is optional, from 1 to 183 and 30 by default. `SPOTIFY_INSIGHTS=off` turns the insights off. Private playlist reads stage pages separately from live tracks. Feed writes require a matching, current opt-in and playlist owner. Rehearse an account switch, token rotation, rate limits, refused playlists, Liked Songs and sharing with a controlled account.
 
-[Strava](../api/server/src/jobs/strava/mod.rs) uses `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `INTEGRATIONS_KMS_KEY` and private object storage. Rust handles scheduled and manual sync, individual workout refreshes, link and disconnect. The offline rehearsal covers refresh-token rotation, history checkpoints, repeated pages, private photos, comments, kudos and switching athletes. A local disconnect removes imported data and queues unreferenced photos for deletion. Remote deauthorization is best effort.
+[Strava](../api/server/src/jobs/strava/mod.rs) uses `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `INTEGRATIONS_KMS_KEY` and private object storage. Rust handles scheduled and manual sync, individual workout refreshes, link and disconnect. The offline rehearsal covers refresh-token rotation, new tokens whose save fails, history checkpoints, repeated pages, private photos, comments, kudos and switching athletes. A local disconnect removes imported data and queues unreferenced photos for deletion. Remote deauthorization is best effort.
 
 [Hevy](../api/server/src/jobs/hevy/import/mod.rs) handles connection checks, manual and scheduled sync. It needs `INTEGRATIONS_KMS_KEY` even when workout export is disabled. The offline rehearsal exercises pagination, incomplete reads, progress conflicts and recovery after a lost response.
 
@@ -145,7 +146,26 @@ The [GitHub poll](../api/server/src/jobs/github.rs) needs `GITHUB_APP_CLIENT_ID`
 
 A page and its resume position commit together under the current credential identity. The limits are 12 provider requests for a manual sync and 40 for a background job. The next job continues after two seconds or waits for the provider reset. Repository discovery saves the installation and page across budget interruptions. Only the latest 20 pull request titles are retained at run completion. The offline rehearsal forces a rejected access token, token rotation, a rate-limited private history page and a listing that spans multiple runs.
 
-[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull. Confirm a private book, a reading session, an edit and a delete against a test account before allowing live writes.
+[Hardcover library sync](../api/server/src/jobs/hardcover/library/mod.rs) uses the connected account for every personal query. New tokens are saved by a [task of their own](../api/server/src/jobs/hardcover/renewal.rs), which a sync or an import waits for before it ends. The worker handles manual and scheduled sync, including outbound writes after a pull and debounced edits. The sync checks local revisions before writes and again before saving provider responses. It skips changed provider snapshots until the next pull.
+
+One book never holds up the others:
+
+| Case | What the sync does |
+| --- | --- |
+| Removed here and gone at Hardcover | It is done. |
+| Changed here and gone at Hardcover | It is added there again, with all its reads. The same for a single read. |
+| Hardcover merged the book into another one | The change goes to the same entry of the shelf. The book here changes when the whole shelf is read, at least once a day. |
+| Hardcover refuses a change with an `error` of its own, answers with another entry, or does not have the book to add | The sync is done, and its history says how many could not be sent. A scheduled sync, or one that the person asks for, remembers this. Then the change is tried again after a day, after another change of it, or when the person asks for a sync. A push does not remember it, so the next push or sync tries it again. |
+| Hardcover refuses five or more in one sync | The rest is still tried, within the limits of one sync, and then the sync fails. |
+| No usable answer: no connection, a time limit, an error of the server, too many requests, a refused token, or `errors` instead of data, unless it is for adding a book that Hardcover does not have | The sync fails, and ends after the fifth. |
+| A book that this sync added does not show yet when its reads follow | The sync fails and does not add the book again. The next one sends the reads. If the book still does not show by then, that one adds it a second time. |
+| More than five books or reads are gone in one sync | The sync ends and fails after five, because such answers are rather wrong. The next scheduled sync goes on, and so does one that the person asks for. Changes here start no push until a scheduled sync has succeeded. |
+
+Hardcover answers an addition with the same errors when it has no such book and when it breaks. So after such an answer the worker asks for the book itself.
+
+Redis keeps the stop for pushes, in `<prefix>:kamille:hardcover-hold:<user ID>`, for a week at most. All replicas share it. The changes stay in PostgreSQL. If Redis loses the key, pushes start again early, and each can again take up to five changes for gone.
+
+Confirm a private book, a reading session, an edit and a delete against a test account before allowing live writes.
 
 [Goodreads and StoryGraph](../api/server/src/jobs/hardcover/imports.rs) use `KAMILLE_RUST_BOOK_IMPORTS=1` with `KAMILLE_RUST_JOBS=1`. Configure `HARDCOVER_CLIENT_ID`, `HARDCOVER_CLIENT_SECRET` and `INTEGRATIONS_KMS_KEY` for connected users and `HARDCOVER_CATALOG_TOKEN` for unconnected readers. Match 200 rows and import 250 rows per job, with only user and import IDs in Redis. The credential row stays locked through OAuth rotation. Preview and import batches commit their progress with their changes. Review any stranded running imports if Redis is unavailable during continuation dispatch.
 

@@ -1276,7 +1276,8 @@ As for the read routes, `idempotency_key_reused` and `id_taken` as for every wri
 | 503    | `unavailable`                                                   | The service, or the photo storage, did not answer. See [when a 503 says when](../api-v1.md#when-a-503-says-when)    |
 
 A 409 changes nothing. For 422, `path` leads to the field, such as
-`exercises.0.sets.2.reps`.
+`exercises.0.sets.2.reps`. For an exercise that the account can not pick it is
+`exercises.1.exerciseId`, and for a workout in which no set has an amount `exercises`.
 
 ### What goes into a workout or routine
 
@@ -2261,7 +2262,7 @@ and can have fewer than `limit`, even none, before the last: go on until `nextCu
       "status": "failed",
       "changes": null,
       "problems": null,
-      "error": "Hevy didn't respond. Kamille tries again on the next sync."
+      "error": "The sync failed. Kamille tries again on the next sync."
     }
   ],
   "nextCursor": null

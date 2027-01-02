@@ -96,8 +96,7 @@ The fields are those of an item in Fitness:
 | `canSyncAt`          | time       | yes  | `sync` does not work until then: it was just done, or Spotify asked Kamille to wait. `null`: it can be done now                |
 | `erasedOnDisconnect` | object     | yes  | What disconnecting would erase, [as in Fitness](fitness.md#get-apiv1fitnessconnections). Only for Strava while it is connected |
 
-On a server that is not set up for a service, Hardcover has the `state` `unavailable`: show it, but offer
-nothing. GitHub is left out instead, and the others say `not_connected`, all as on the website. Do not
+A service that this server is not set up for, or that is turned off on it, is left out of the list. Do not
 show a service that is not in the list.
 
 ## `POST /api/v1/connections/{service}/sync`
@@ -157,8 +156,26 @@ failed answers 200 with its `changes`, and a `state` such as `sync_failed` or `r
 | 404    | `not_found`                        | There is no such service                                                                                                                                       |
 | 409    | `not_connected`, `needs_reconnect` | Load the connections again and show `state`. `error.service` names the service                                                                                 |
 | 409    | `sync_in_progress`                 | Wait for `isSyncing` as above                                                                                                                                  |
-| 429    | `rate_limited`                     | Synced less than a minute ago. Wait `Retry-After` seconds                                                                                                      |
+| 429    | `rate_limited`                     | Synced less than a minute ago, or Spotify asked Kamille to wait. See below                                                                                     |
 | 503    | `unavailable`                      | The service did not answer, or asked Kamille to slow down. Kamille tries again by itself. Then [`Retry-After`](../api-v1.md#when-a-503-says-when) can be there |
+
+**When Spotify asked Kamille to wait,** no sync starts before that time. That can be up to a day. The 429 has
+the time as `canSyncAt` beside the `message`, the same as in `GET /connections`, and `Retry-After` in seconds.
+It also comes when Spotify refuses the very sync that was asked for. Show the `message` and turn the button off
+until `canSyncAt`, and do not try again by yourself: Kamille goes on by itself after that. A 429 without
+`canSyncAt` is the minute between two syncs.
+
+<!-- example: sync-waiting -->
+
+```json
+{
+  "error": {
+    "code": "rate_limited",
+    "message": "Spotify asked Kamille to wait. Try again in 42 minutes.",
+    "canSyncAt": "2026-12-22T19:14:00.000Z"
+  }
+}
+```
 
 ## `GET /api/v1/connections/syncs?service=&include=&limit=&cursor=`
 
@@ -196,7 +213,7 @@ The sync history, newest first. Finished syncs are kept for 30 days.
       "status": "failed",
       "changes": null,
       "problems": null,
-      "error": "Hevy didn't respond. Kamille tries again on the next sync."
+      "error": "The sync failed. Kamille tries again on the next sync."
     }
   ],
   "nextCursor": null

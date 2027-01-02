@@ -10,6 +10,7 @@ mod checkins;
 mod drafts;
 mod edit;
 mod live;
+mod refusal;
 mod services;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -198,36 +199,6 @@ async fn run<const KEY: bool, const BODY: bool>(
     let Some(writer) = writer else {
         return unavailable();
     };
-    if matches!(
-        op,
-        PostCheck | PatchCheck | RemoveCheck | Reserve | Complete
-    ) && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
-    {
-        return checkins::apply(
-            &reader,
-            &writer,
-            &user,
-            op,
-            params.get("id").map(String::as_str),
-            input,
-            &limits,
-        )
-        .await
-        .unwrap_or_else(|r| r);
-    }
-    if matches!(op, Save | Finish) && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        let Some(id) = params.get("id").and_then(|s| parse_uuid(s)) else {
-            return op.missing();
-        };
-        return live::apply(&reader, &writer, &user, op, id, input)
-            .await
-            .unwrap_or_else(|r| r);
-    }
-    if op == Preferences && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        return preferences(&reader, &writer, &user, input)
-            .await
-            .unwrap_or_else(|r| r);
-    }
     if op == Change::Sync {
         use super::super::app_connections::sync;
         return sync::run(
@@ -266,122 +237,103 @@ async fn run<const KEY: bool, const BODY: bool>(
         )
         .await;
     }
-    let params = json!(params);
-    if let Some((key, hash)) = &input.receipt {
-        let change = Command {
-            pool: &writer,
-            user: &user,
-            op,
-            key: *key,
-            hash,
-            method: input.method.clone(),
-            uri,
-        };
-        let reply = if matches!(op, Edit | Start | Delete | Duplicate | Convert)
-            && std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1")
-        {
-            let fields = json!(input.fields);
-            let result = if op == Edit {
-                change.edit(&fields, &params).await
-            } else {
-                change.workout_action(&fields, &params).await
+    // Only an installation that runs the workers can save anything else.
+    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
+        return unavailable();
+    }
+    match op {
+        PostCheck | PatchCheck | RemoveCheck | Reserve | Complete => {
+            let id = params.get("id").map(String::as_str);
+            return checkins::apply(&reader, &writer, &user, op, id, input, &limits)
+                .await
+                .unwrap_or_else(|r| r);
+        }
+        Save | Finish => {
+            let Some(id) = params.get("id").and_then(|s| parse_uuid(s)) else {
+                return op.missing();
             };
-            match result {
-                Ok(r) => Some(r),
-                Err(r) => return r,
-            }
-        } else {
-            change.execute(&json!(input.fields), &params).await
-        };
-        if let Some(reply) = reply {
-            // Never retry an ambiguous write. Only a confirmed "unexecuted"
-            // means that nothing was changed.
-            if !(reply.status() == StatusCode::NO_CONTENT
-                && reply
-                    .headers()
-                    .get("x-kamille-write")
-                    .is_some_and(|v| v == "unexecuted"))
-            {
-                let receipt = match decode(op, reply).await {
-                    Ok(v) => v,
-                    Err(e) => return e,
-                };
-                if receipt["hevyExport"] == true {
-                    // The export record is durable. This nudges the normal worker;
-                    // failure to schedule a prompt drain cannot undo the change.
-                    if let Some(id) = receipt["result"]["id"].as_str().and_then(parse_uuid)
-                        && let Ok(mut db) = writer.acquire().await
-                    {
-                        let _ = super::super::fitness::effects::job(
-                            &mut db,
-                            &user.id,
-                            Some(id),
-                            "hevy",
-                        )
-                        .await;
-                    }
-                }
-                let mut response = answer(op, &reader, &writer, &user, &receipt).await;
-                if response.status() == StatusCode::NO_CONTENT && receipt["status"] != 204 {
-                    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-                        return op.missing();
-                    }
-                    // The change is saved, but cannot be shown without the workers.
-                    return if matches!(
-                        op,
-                        CreateExercise
-                            | EditExercise
-                            | PostCheck
-                            | PatchCheck
-                            | Start
-                            | Log
-                            | Edit
-                            | Retry
-                    ) {
-                        unavailable()
-                    } else {
-                        failed()
-                    };
-                }
-                if response.status().is_success() {
-                    let Some(status) = receipt["status"].as_u64().and_then(|s| match s {
-                        200 => Some(StatusCode::OK),
-                        201 => Some(StatusCode::CREATED),
-                        204 => Some(StatusCode::NO_CONTENT),
-                        _ => None,
-                    }) else {
-                        return failed();
-                    };
-                    *response.status_mut() = status;
-                    if receipt["replayed"] == true {
-                        response
-                            .headers_mut()
-                            .insert("idempotency-replayed", HeaderValue::from_static("true"));
-                    }
-                }
-                return response;
-            }
+            return live::apply(&reader, &writer, &user, op, id, input)
+                .await
+                .unwrap_or_else(|r| r);
+        }
+        Preferences => {
+            return preferences(&reader, &writer, &user, input)
+                .await
+                .unwrap_or_else(|r| r);
+        }
+        _ => {}
+    }
+    let Some((key, hash)) = &input.receipt else {
+        return unavailable();
+    };
+    let params = json!(params);
+    let fields = json!(input.fields);
+    let change = Command {
+        pool: &writer,
+        reader: &reader,
+        user: &user,
+        op,
+        key: *key,
+        hash,
+        method: input.method.clone(),
+        uri,
+    };
+    let reply = match op {
+        Edit => change.edit(&fields, &params).await,
+        Start | Delete | Duplicate | Convert => change.workout_action(&fields, &params).await,
+        _ => change.submit(&fields, &params).await,
+    };
+    let receipt = match reply {
+        Ok(reply) => match decode(op, reply).await {
+            Ok(v) => v,
+            Err(e) => return e,
+        },
+        Err(e) => return e,
+    };
+    if receipt["hevyExport"] == true {
+        // The export record is durable. This nudges the normal worker;
+        // failure to schedule a prompt drain cannot undo the change.
+        if let Some(id) = receipt["result"]["id"].as_str().and_then(parse_uuid)
+            && let Ok(mut db) = writer.acquire().await
+        {
+            let _ = super::super::fitness::effects::job(&mut db, &user.id, Some(id), "hevy").await;
         }
     }
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1") {
-        if params.get("id").is_some() && params["id"].as_str().and_then(parse_uuid).is_none() {
-            return op.missing();
-        }
-        return if op == DeleteRoutine {
-            problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                "Hevy routines stay in sync. Duplicate this one to edit it.",
-            )
-        } else {
-            invalid(true, "", "Invalid fitness data")
-        };
+    let mut response = answer(op, &reader, &writer, &user, &receipt).await;
+    if response.status() == StatusCode::NO_CONTENT && receipt["status"] != 204 {
+        return op.missing();
     }
-    unavailable()
+    if response.status().is_success() {
+        let Some(status) = receipt["status"].as_u64().and_then(|s| match s {
+            200 => Some(StatusCode::OK),
+            201 => Some(StatusCode::CREATED),
+            204 => Some(StatusCode::NO_CONTENT),
+            _ => None,
+        }) else {
+            return failed();
+        };
+        *response.status_mut() = status;
+        if receipt["replayed"] == true {
+            response
+                .headers_mut()
+                .insert("idempotency-replayed", HeaderValue::from_static("true"));
+        }
+    }
+    response
+}
+
+/// PostgreSQL has confirmed that nothing was changed.
+fn unexecuted(reply: &Response) -> bool {
+    reply.status() == StatusCode::NO_CONTENT
+        && reply
+            .headers()
+            .get("x-kamille-write")
+            .is_some_and(|v| v == "unexecuted")
 }
 
 struct Command<'a> {
     pool: &'a PgPool,
+    reader: &'a PgPool,
     user: &'a User,
     op: Change,
     key: Uuid,
@@ -391,6 +343,22 @@ struct Command<'a> {
 }
 
 impl Command<'_> {
+    async fn submit(&self, fields: &Value, params: &Value) -> Result<Response, Response> {
+        let dated = match self.op {
+            Log => Some(refusal::dated(fields, refusal::clock(self.pool).await?)?),
+            _ => None,
+        };
+        let fields = dated.as_ref().unwrap_or(fields);
+        match self.execute(fields, params).await {
+            Some(reply) if !unexecuted(&reply) => Ok(reply),
+            Some(_) if matches!(self.op, Log | CreateRoutine | EditRoutine) => {
+                let target = params["id"].as_str().and_then(parse_uuid);
+                Err(self.exercises_refused(fields, target).await)
+            }
+            _ => Err(self.op.refused(params)),
+        }
+    }
+
     async fn execute(&self, fields: &Value, params: &Value) -> Option<Response> {
         let state = State(self.pool.clone());
         let verified = Extension(VerifiedWrite {
@@ -411,33 +379,6 @@ impl Command<'_> {
                 .into()
         };
         let reply = match self.op {
-            Preferences => {
-                if fields
-                    .get("sendWorkoutsToHevy")
-                    .is_some_and(|v| !v.is_null())
-                {
-                    return None;
-                }
-                let mut data = json!({});
-                if let Some(v) = fields.get("defaultRestSeconds") {
-                    let n = v.as_f64()?;
-                    if n.fract() != 0. || !(15.0..=900.0).contains(&n) {
-                        return None;
-                    }
-                    data["fitnessRestSeconds"] = json!(n as u32);
-                }
-                crate::preference_mutations::save_fitness::<true>(
-                    self.pool,
-                    verified.0,
-                    crate::preference_mutations::Command {
-                        data,
-                        key: Some(key),
-                        hash: Some(hash.into()),
-                    },
-                )
-                .await
-                .into_response()
-            }
             RemoveExercise | CreateExercise | EditExercise => {
                 let data = drafts::exercise(self.op, fields)?;
                 // Let the app schema report detailed field errors when a draft
@@ -448,13 +389,7 @@ impl Command<'_> {
                     .await
                     .into_response()
             }
-            PostCheck | PatchCheck | RemoveCheck => {
-                let data = drafts::check(self.op, fields)?;
-                let body: axum::body::Bytes = bytes(data);
-                let cmd = crate::body_mutations::command(&method, &uri, &body)?;
-                crate::body_mutations::execute(self.pool, verified.0, cmd).await
-            }
-            Discard | Delete => {
+            Discard => {
                 crate::workout_delete::write(
                     state,
                     verified,
@@ -463,32 +398,24 @@ impl Command<'_> {
                 )
                 .await
             }
-            DeleteRoutine | Duplicate => {
-                let mut envelope = json!({"key":key,"hash":hash});
-                if self.op == Duplicate {
-                    envelope["id"] = json!(drafts::new_id(fields)?);
-                }
+            DeleteRoutine => {
                 crate::routine_mutations::write(
                     state,
                     verified,
-                    method,
                     uri,
-                    envelope.to_string().into(),
+                    json!({"key":key,"hash":hash}).to_string().into(),
                 )
                 .await
             }
-            Start | Convert | CreateRoutine | EditRoutine | Log | Edit | Retry => {
+            CreateRoutine | EditRoutine | Log | Retry => {
                 let data = match self.op {
-                    Start => drafts::start(fields)?,
-                    Log | Edit => drafts::workout(self.op, fields, params)?,
+                    Log => drafts::workout(self.op, fields, params)?,
                     Retry => json!({}),
-                    Convert => json!({"id":drafts::new_id(fields)?}),
                     _ => drafts::routine(self.op, fields, params)?,
                 };
                 crate::app_fitness::write(state, verified, method, uri, bytes(data)).await
             }
-            // Provider operations, media validation and exercise-aware
-            // workout editors must retain their atomic hooks on the worker.
+            // The rest has functions of its own.
             _ => return None,
         };
         Some(reply)
@@ -511,11 +438,6 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
             code,
             "This Idempotency-Key belongs to another request.",
         ),
-        "already_in_progress" => problem(
-            StatusCode::CONFLICT,
-            code,
-            "Another workout is already in progress.",
-        ),
         "id_taken" => problem(StatusCode::CONFLICT, code, "That id is already in use."),
         "name_taken" => problem(
             StatusCode::CONFLICT,
@@ -533,7 +455,6 @@ async fn decode(op: Change, reply: Response) -> Result<Value, Response> {
             "Only the account's own exercises can be changed.",
         ),
         "not_found" => op.missing(),
-        "routine_not_found" => crate::not_found("Routine not found."),
         "bad_request" => invalid(true, "", "Invalid fitness data"),
         crate::database::BUSY => Contract::App.busy(Repeat::Safe),
         _ => failed(),
@@ -549,6 +470,20 @@ impl Change {
             _ => "Workout not found.",
         })
     }
+    /// The answer when nothing was changed.
+    fn refused(self, params: &Value) -> Response {
+        if params.get("id").is_some() && params["id"].as_str().and_then(parse_uuid).is_none() {
+            return self.missing();
+        }
+        if self == DeleteRoutine {
+            return problem(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "Hevy routines stay in sync. Duplicate this one to edit it.",
+            );
+        }
+        invalid(true, "", "Invalid fitness data")
+    }
 }
 
 async fn answer(
@@ -563,28 +498,17 @@ async fn answer(
     }
     let state = State(pool.clone());
     let viewer = Extension(user.clone());
-    if op == Preferences {
-        return crate::mobile::fitness_preferences(state, viewer)
-            .await
-            .into_response();
-    }
     let Some(id) = receipt["result"]["id"].as_str().and_then(parse_uuid) else {
         return failed();
     };
     let target = Path(id.to_string());
-    let native = (std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1"))
-        .then(|| Extension(crate::exercise_reads::NativeFitness(writer.clone())));
+    let writer = Extension(Writer(Some(writer.clone())));
     match op {
-        PostCheck | PatchCheck => crate::body_checks::detail(
-            Extension(Writer(Some(writer.clone()))),
-            state,
-            viewer,
-            target,
-        )
-        .await
-        .into_response(),
+        PostCheck | PatchCheck => crate::body_checks::detail(writer, state, viewer, target)
+            .await
+            .into_response(),
         CreateExercise | EditExercise => {
-            crate::exercise_reads::detail(native, state, viewer, target)
+            crate::exercise_reads::detail(writer, state, viewer, target)
                 .await
                 .into_response()
         }
@@ -599,7 +523,7 @@ async fn answer(
             };
             super::super::fitness::details::mobile(
                 state,
-                Extension(Writer(Some(writer.clone()))),
+                writer,
                 viewer,
                 target,
                 uri,
@@ -609,7 +533,7 @@ async fn answer(
             .into_response()
         }
         Start => {
-            let reply = crate::live_workout::mobile(native, state, viewer)
+            let reply = crate::live_workout::mobile(state, viewer)
                 .await
                 .into_response();
             if reply.status() != StatusCode::OK {

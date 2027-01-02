@@ -1,7 +1,7 @@
 //! Convert Hardcover's snapshots to the same representation used by existing
 //! reading_links. Sync timestamps alone don't identify a changed read.
 use super::super::{number, text};
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, NaiveDate, TimeDelta, Utc};
 use serde_json::{Value, json};
 
 const STATUS: [&str; 6] = [
@@ -113,6 +113,12 @@ pub(super) fn write(
         };
     }
     obj
+}
+pub(super) fn within_a_day(at: &Value, now: &Value) -> bool {
+    let time = |s: &Value| text(s).and_then(|x| x.parse::<DateTime<Utc>>().ok());
+    time(at)
+        .zip(time(now))
+        .is_some_and(|(at, now)| now - at < TimeDelta::days(1))
 }
 pub(super) fn later(remote: &Value, local: &Value) -> bool {
     let time = |s: &Value| text(s).and_then(|x| x.parse::<DateTime<Utc>>().ok());
