@@ -1,606 +1,157 @@
+//! What the changes of fitness in the app have in common. Each area has a file of its own,
+//! with its routes, what it checks, and what it answers.
 use super::super::fitness::decimal;
 use super::*;
 use crate::{
-    app_fitness, custom_exercise_write,
     fitness_receipt::{Receipt, Refused},
-    js_trim, routine_mutations, workout_delete,
+    js_trim,
 };
-use kamille_platform::{
-    connections::{self, ConnectionSwitch},
-    database::Error,
-};
+use axum::extract::{FromRequest, FromRequestParts, Request};
 
+mod action;
 mod checkins;
+mod connections;
 mod drafts;
-mod edit;
+mod exercises;
 mod fields;
 mod live;
+mod preferences;
 mod refusal;
-mod services;
+mod routines;
+mod workouts;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Change {
-    PostCheck,
-    PatchCheck,
-    RemoveCheck,
-    Reserve,
-    Complete,
-    Connect,
-    Disconnect,
-    Sync,
-    Preferences,
-    CreateExercise,
-    EditExercise,
-    RemoveExercise,
-    Start,
-    Save,
-    Finish,
-    Discard,
-    Log,
-    Edit,
-    Delete,
-    Refresh,
-    Retry,
-    CreateRoutine,
-    EditRoutine,
-    DeleteRoutine,
-    Duplicate,
-    Convert,
-}
-use Change::*;
-
-#[derive(Clone, Copy)]
-struct Operation(Change);
-
-// Bind command and receipt/body policy at the same route.
-// None of these values can be supplied through the app's JSON.
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .route(
-            "/api/v1/fitness/body-check-ins",
-            post(change::<true, true>).layer(Extension(Operation(PostCheck))),
-        )
-        .route(
-            "/api/v1/fitness/body-check-ins/{id}",
-            patch(change::<true, true>).layer(Extension(Operation(PatchCheck))),
-        )
-        .route(
-            "/api/v1/fitness/body-check-ins/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(RemoveCheck))),
-        )
-        .route(
-            "/api/v1/fitness/photo-uploads",
-            post(change::<true, true>).layer(Extension(Operation(Reserve))),
-        )
-        .route(
-            "/api/v1/fitness/photo-uploads/{id}/complete",
-            post(change::<true, false>).layer(Extension(Operation(Complete))),
-        )
-        .route(
-            "/api/v1/fitness/connections/{service}",
-            put(change::<false, true>).layer(Extension(Operation(Connect))),
-        )
-        .route(
-            "/api/v1/fitness/connections/{service}",
-            delete(change::<false, false>).layer(Extension(Operation(Disconnect))),
-        )
-        .route(
-            "/api/v1/fitness/connections/{service}/sync",
-            post(change::<false, false>).layer(Extension(Operation(Sync))),
-        )
-        .route(
-            "/api/v1/fitness/preferences",
-            patch(change::<true, true>).layer(Extension(Operation(Preferences))),
-        )
-        .route(
-            "/api/v1/fitness/exercises",
-            post(change::<true, true>).layer(Extension(Operation(CreateExercise))),
-        )
-        .route(
-            "/api/v1/fitness/exercises/{id}",
-            put(change::<true, true>).layer(Extension(Operation(EditExercise))),
-        )
-        .route(
-            "/api/v1/fitness/exercises/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(RemoveExercise))),
-        )
-        .route(
-            "/api/v1/fitness/live-workout",
-            post(change::<true, true>).layer(Extension(Operation(Start))),
-        )
-        .route(
-            "/api/v1/fitness/live-workout/{id}",
-            put(change::<true, true>).layer(Extension(Operation(Save))),
-        )
-        .route(
-            "/api/v1/fitness/live-workout/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(Discard))),
-        )
-        .route(
-            "/api/v1/fitness/live-workout/{id}/finish",
-            post(change::<true, true>).layer(Extension(Operation(Finish))),
-        )
-        .route(
-            "/api/v1/fitness/workouts",
-            post(change::<true, true>).layer(Extension(Operation(Log))),
-        )
-        .route(
-            "/api/v1/fitness/workouts/{id}",
-            put(change::<true, true>).layer(Extension(Operation(Edit))),
-        )
-        .route(
-            "/api/v1/fitness/workouts/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(Delete))),
-        )
-        .route(
-            "/api/v1/fitness/workouts/{id}/refresh",
-            post(change::<false, false>).layer(Extension(Operation(Refresh))),
-        )
-        .route(
-            "/api/v1/fitness/workouts/{id}/retry-hevy-export",
-            post(change::<true, false>).layer(Extension(Operation(Retry))),
-        )
-        .route(
-            "/api/v1/fitness/workouts/{id}/save-as-routine",
-            post(change::<true, true>).layer(Extension(Operation(Convert))),
-        )
-        .route(
-            "/api/v1/fitness/routines",
-            post(change::<true, true>).layer(Extension(Operation(CreateRoutine))),
-        )
-        .route(
-            "/api/v1/fitness/routines/{id}",
-            put(change::<true, true>).layer(Extension(Operation(EditRoutine))),
-        )
-        .route(
-            "/api/v1/fitness/routines/{id}",
-            delete(change::<true, false>).layer(Extension(Operation(DeleteRoutine))),
-        )
-        .route(
-            "/api/v1/fitness/routines/{id}/duplicate",
-            post(change::<true, true>).layer(Extension(Operation(Duplicate))),
-        )
+        .merge(checkins::routes())
+        .merge(connections::routes())
+        .merge(preferences::routes())
+        .merge(exercises::routes())
+        .merge(routines::routes())
+        .merge(workouts::routes())
+        .merge(live::routes())
 }
 
-/// A change has an `Idempotency-Key`, and connecting twice is the same as once.
-/// So a busy database means: send it again. Only a refresh and a sync say it
-/// themselves, because a repeat asks for another one.
-async fn change<const KEY: bool, const BODY: bool>(
-    reader: State<PgPool>,
-    writer: Extension<Writer>,
-    user: Extension<User>,
-    route: (
-        Extension<std::sync::Arc<crate::public::Limits>>,
-        Extension<Operation>,
-    ),
+/// A change as it was asked for. `KEY` and `BODY` say what its route needs, as in `AppInput`.
+struct Asked<const KEY: bool, const BODY: bool> {
+    reader: PgPool,
+    writer: PgPool,
+    user: User,
     uri: Uri,
-    params: Path<HashMap<String, String>>,
+    params: HashMap<String, String>,
+    /// It also holds the turn of its key, so it has to stay until the answer is there.
     input: AppInput<KEY, BODY>,
-) -> Response {
-    let op = route.1.0.0;
-    let reply = run(reader, writer, user, route, uri, params, input).await;
-    stated(op, reply)
 }
 
-fn stated(op: Change, reply: Response) -> Response {
-    if matches!(op, Change::Sync | Refresh) {
-        return reply;
+impl<const KEY: bool, const BODY: bool> FromRequest<PgPool> for Asked<KEY, BODY> {
+    type Rejection = Response;
+
+    async fn from_request(request: Request, reader: &PgPool) -> Result<Self, Response> {
+        let (mut parts, body) = request.into_parts();
+        let Extension(Writer(writer)) = Extension::from_request_parts(&mut parts, reader)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        let Extension(user) = Extension::from_request_parts(&mut parts, reader)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        let Path(params) = Path::from_request_parts(&mut parts, reader)
+            .await
+            .map_err(IntoResponse::into_response)?;
+        let uri = parts.uri.clone();
+        let input = AppInput::from_request(Request::from_parts(parts, body), reader).await?;
+        Ok(Self {
+            reader: reader.clone(),
+            writer: writer.ok_or_else(unavailable)?,
+            user,
+            uri,
+            params,
+            input,
+        })
     }
+}
+
+impl<const KEY: bool, const BODY: bool> Asked<KEY, BODY> {
+    fn id(&self) -> Option<Uuid> {
+        self.params.get("id").and_then(|id| parse_uuid(id))
+    }
+    /// The id, if the path has no escaped character.
+    fn plain_id(&self) -> Option<Uuid> {
+        self.id().filter(|_| !self.uri.path().contains('%'))
+    }
+    fn fields(&self) -> Value {
+        json!(self.input.fields)
+    }
+    fn key(&self) -> Result<(Uuid, &str), Response> {
+        let (key, hash) = self.input.receipt.as_ref().ok_or_else(unavailable)?;
+        Ok((*key, hash))
+    }
+    fn write(&self) -> VerifiedWrite {
+        VerifiedWrite {
+            user_id: self.user.id.clone(),
+            operation_id: Uuid::new_v4(),
+        }
+    }
+}
+
+/// A change has an `Idempotency-Key`, and connecting twice is the same as once. So a busy
+/// database means: send it again. Only a refresh and a sync do not come through here. They
+/// say it themselves, because a repeat asks for another one.
+fn again(reply: Response) -> Response {
     Contract::App.repeat(reply, Repeat::Safe)
 }
 
-async fn run<const KEY: bool, const BODY: bool>(
-    State(reader): State<PgPool>,
-    Extension(Writer(writer)): Extension<Writer>,
-    Extension(user): Extension<User>,
-    (Extension(limits), Extension(Operation(op))): (
-        Extension<std::sync::Arc<crate::public::Limits>>,
-        Extension<Operation>,
-    ),
-    uri: Uri,
-    Path(params): Path<HashMap<String, String>>,
-    input: AppInput<KEY, BODY>,
-) -> Response {
-    let Some(writer) = writer else {
-        return unavailable();
-    };
-    if op == Change::Sync {
-        use super::super::app_connections::sync;
-        return sync::run(
-            reader,
-            writer,
-            user,
-            params
-                .get("service")
-                .map(String::as_str)
-                .unwrap_or_default(),
-            sync::Surface::Fitness,
-        )
-        .await;
-    }
-    if op == Refresh {
-        return services::refresh(
-            reader,
-            writer,
-            user,
-            params.get("id").map(String::as_str).unwrap_or_default(),
-            uri,
-        )
-        .await;
-    }
-    if matches!(op, Connect | Disconnect) {
-        return services::connection(
-            &reader,
-            &writer,
-            &user.id,
-            params
-                .get("service")
-                .map(String::as_str)
-                .unwrap_or_default(),
-            op,
-            json!(input.fields),
-        )
-        .await;
-    }
-    match op {
-        PostCheck | PatchCheck | RemoveCheck | Reserve | Complete => {
-            let id = params.get("id").map(String::as_str);
-            return checkins::apply(&reader, &writer, &user, op, id, input, &limits)
-                .await
-                .unwrap_or_else(|r| r);
-        }
-        Save | Finish => {
-            let Some(id) = params.get("id").and_then(|s| parse_uuid(s)) else {
-                return op.missing();
-            };
-            return live::apply(&reader, &writer, &user, op, id, input)
-                .await
-                .unwrap_or_else(|r| r);
-        }
-        Preferences => {
-            return preferences(&reader, &writer, &user, input)
-                .await
-                .unwrap_or_else(|r| r);
-        }
-        _ => {}
-    }
-    let Some((key, hash)) = &input.receipt else {
-        return unavailable();
-    };
-    let params = json!(params);
-    let fields = json!(input.fields);
-    let change = Command {
-        pool: &writer,
-        reader: &reader,
-        user: &user,
-        op,
-        key: *key,
-        hash,
-        raw: !uri.path().contains('%'),
-    };
-    let reply = match op {
-        Edit => change.edit(&fields, &params).await,
-        Start | Delete | Duplicate | Convert => change.workout_action(&fields, &params).await,
-        _ => change.submit(&fields, &params).await,
-    };
-    let receipt = match reply {
-        Ok(receipt) => receipt,
-        Err(e) => return e,
-    };
-    if receipt.export {
-        // The export record is durable. This nudges the normal worker;
-        // failure to schedule a prompt drain cannot undo the change.
-        if let Some(id) = receipt.id
-            && let Ok(mut db) = writer.acquire().await
-        {
-            let _ = super::super::fitness::effects::job(&mut db, &user.id, Some(id), "hevy").await;
-        }
-    }
-    let status = match receipt.status {
-        200 => StatusCode::OK,
-        201 => StatusCode::CREATED,
-        204 => StatusCode::NO_CONTENT,
-        _ => return failed(),
-    };
-    let mut response = if status == StatusCode::NO_CONTENT {
-        status.into_response()
-    } else {
-        answer(op, &reader, &writer, &user, receipt.id).await
-    };
-    if response.status().is_success() {
-        *response.status_mut() = status;
+/// The answer after a change. `shown` is how the app reads what was saved.
+fn saved(receipt: &Receipt, mut shown: Response) -> Response {
+    if shown.status().is_success() {
+        let Ok(status) = StatusCode::from_u16(receipt.status) else {
+            return failed();
+        };
+        *shown.status_mut() = status;
         if receipt.replayed {
-            response
-                .headers_mut()
-                .insert("idempotency-replayed", HeaderValue::from_static("true"));
+            mark_replayed(&mut shown);
         }
     }
-    response
+    shown
 }
 
-struct Command<'a> {
-    pool: &'a PgPool,
-    reader: &'a PgPool,
-    user: &'a User,
-    op: Change,
-    key: Uuid,
-    hash: &'a str,
-    /// The path is as it was sent, without an escaped character.
-    raw: bool,
+fn mark_replayed(reply: &mut Response) {
+    reply
+        .headers_mut()
+        .insert("idempotency-replayed", HeaderValue::from_static("true"));
 }
 
-impl Command<'_> {
-    async fn submit(&self, fields: &Value, params: &Value) -> Result<Receipt, Response> {
-        let dated = match self.op {
-            Log => Some(refusal::dated(fields, refusal::clock(self.pool).await?)?),
-            _ => None,
-        };
-        let fields = dated.as_ref().unwrap_or(fields);
-        match self.execute(fields, params).await {
-            Some(Ok(receipt)) => Ok(receipt),
-            Some(Err(Refused::Unexplained))
-                if matches!(self.op, Log | CreateRoutine | EditRoutine) =>
-            {
-                let target = params["id"].as_str().and_then(parse_uuid);
-                Err(self.exercises_refused(fields, target).await)
-            }
-            None | Some(Err(Refused::Unexplained)) => Err(self.op.refused(fields, params)),
-            Some(Err(reason)) => Err(self.op.because(reason)),
+/// The answer when the database says why it changed nothing.
+fn because(reason: Refused, missing: fn() -> Response) -> Response {
+    let conflict = |code, message| problem(StatusCode::CONFLICT, code, message);
+    match reason {
+        Refused::KeyReused => key_reused(),
+        Refused::IdTaken => conflict("id_taken", "That id is already in use."),
+        Refused::NameTaken => {
+            conflict("name_taken", "You already have an exercise with that name.")
         }
-    }
-
-    /// Nothing for a change that cannot be made. The database was not asked then.
-    async fn execute(&self, fields: &Value, params: &Value) -> Option<Result<Receipt, Refused>> {
-        let write = VerifiedWrite {
-            user_id: self.user.id.clone(),
-            operation_id: Uuid::new_v4(),
-        };
-        let (pool, key, hash) = (self.pool, self.key, self.hash);
-        let target = match params.get("id") {
-            Some(id) => Some(parse_uuid(id.as_str()?).filter(|_| self.raw)?),
-            None => None,
-        };
-        Some(match self.op {
-            RemoveExercise | CreateExercise | EditExercise => {
-                use custom_exercise_write::{Action, command, execute};
-                // Let the app schema report detailed field errors when a draft
-                // cannot be validated. No transaction has begun at this point.
-                let data = drafts::exercise(self.op, fields)?;
-                let action = match self.op {
-                    CreateExercise => Action::Create(Some(drafts::new_id(fields)?)),
-                    EditExercise => Action::Update(target?),
-                    _ => Action::Delete(target?),
-                };
-                let cmd = command(action, data, true)?;
-                let saved = execute(pool, write, cmd, Some((key, hash))).await;
-                saved.and_then(|value| Receipt::read(&value).ok_or(Refused::Failed))
-            }
-            Discard => workout_delete::discard(pool, write, target?, key, hash).await,
-            DeleteRoutine => routine_mutations::remove(pool, write, target?, key, hash).await,
-            CreateRoutine | EditRoutine | Log | Retry => {
-                let change = match self.op {
-                    Log => {
-                        let (workout, extras) = drafts::workout(self.op, fields, params)?;
-                        app_fitness::Change::Log { workout, extras }
-                    }
-                    Retry => app_fitness::Change::Retry(target?),
-                    CreateRoutine => app_fitness::Change::CreateRoutine(drafts::routine(
-                        self.op, fields, params,
-                    )?),
-                    _ => app_fitness::Change::EditRoutine(
-                        target?,
-                        drafts::routine(self.op, fields, params)?,
-                    ),
-                };
-                app_fitness::write(pool, write, change, key, hash).await
-            }
-            // The rest has functions of its own.
-            _ => return None,
-        })
+        Refused::HevyLocked => routines::locked(),
+        Refused::ReadOnly => problem(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Only the account's own exercises can be changed.",
+        ),
+        Refused::NotFound => missing(),
+        Refused::Invalid => bad(),
+        Refused::Busy => Contract::App.busy(Repeat::Safe),
+        Refused::Unexplained | Refused::Repeated | Refused::Failed => failed(),
     }
 }
 
-impl Change {
-    fn missing(self) -> Response {
-        crate::not_found(match self {
-            CreateExercise | EditExercise | RemoveExercise => "Exercise not found.",
-            PostCheck | PatchCheck | RemoveCheck => "Check-in not found.",
-            CreateRoutine | EditRoutine | DeleteRoutine | Duplicate => "Routine not found.",
-            _ => "Workout not found.",
-        })
-    }
-    /// The answer when the database says why it changed nothing.
-    fn because(self, reason: Refused) -> Response {
-        let conflict = |code, message| problem(StatusCode::CONFLICT, code, message);
-        match reason {
-            Refused::KeyReused => conflict(
-                "idempotency_key_reused",
-                "This Idempotency-Key belongs to another request.",
-            ),
-            Refused::IdTaken => conflict("id_taken", "That id is already in use."),
-            Refused::NameTaken => {
-                conflict("name_taken", "You already have an exercise with that name.")
-            }
-            Refused::HevyLocked => hevy_locked(),
-            Refused::ReadOnly => problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                "Only the account's own exercises can be changed.",
-            ),
-            Refused::NotFound => self.missing(),
-            Refused::Invalid => invalid(true, "", "Invalid fitness data"),
-            Refused::Busy => Contract::App.busy(Repeat::Safe),
-            Refused::Unexplained | Refused::Repeated | Refused::Failed => failed(),
-        }
-    }
-    /// The answer when nothing was changed and nobody said why.
-    fn refused(self, fields: &Value, params: &Value) -> Response {
-        if params.get("id").is_some() && params["id"].as_str().and_then(parse_uuid).is_none() {
-            return self.missing();
-        }
-        if self == DeleteRoutine {
-            return hevy_locked();
-        }
-        fields::refused(self, fields, "Invalid fitness data")
-    }
-}
-
-fn hevy_locked() -> Response {
+fn key_reused() -> Response {
     problem(
-        StatusCode::FORBIDDEN,
-        "forbidden",
-        "Hevy routines stay in sync. Duplicate this one to edit it.",
+        StatusCode::CONFLICT,
+        "idempotency_key_reused",
+        "This Idempotency-Key belongs to another request.",
     )
 }
 
-/// What was saved, as the app reads it.
-async fn answer(
-    op: Change,
-    pool: &PgPool,
-    writer: &PgPool,
-    user: &User,
-    id: Option<Uuid>,
-) -> Response {
-    let state = State(pool.clone());
-    let viewer = Extension(user.clone());
-    let Some(id) = id else {
-        return failed();
-    };
-    let target = Path(id.to_string());
-    let writer = Extension(Writer(Some(writer.clone())));
-    match op {
-        PostCheck | PatchCheck => crate::body_checks::detail(writer, state, viewer, target)
-            .await
-            .into_response(),
-        CreateExercise | EditExercise => {
-            crate::exercise_reads::detail(writer, state, viewer, target)
-                .await
-                .into_response()
-        }
-        CreateRoutine | EditRoutine | Duplicate | Convert => {
-            crate::fitness_details::routine(state, viewer, target)
-                .await
-                .into_response()
-        }
-        Log | Edit | Retry => {
-            let Ok(uri) = format!("/api/v1/fitness/workouts/{id}").parse() else {
-                return failed();
-            };
-            super::super::fitness::details::mobile(
-                state,
-                writer,
-                viewer,
-                target,
-                uri,
-                axum::extract::Query(vec![]),
-            )
-            .await
-            .into_response()
-        }
-        Start => {
-            let reply = crate::live_workout::mobile(state, viewer)
-                .await
-                .into_response();
-            if reply.status() != StatusCode::OK {
-                return reply;
-            }
-            let Ok(bytes) = to_bytes(reply.into_body(), 4 * 1024 * 1024).await else {
-                return failed();
-            };
-            let Ok(value) = serde_json::from_slice::<Value>(&bytes) else {
-                return failed();
-            };
-            if value["workout"]["id"] != json!(id) {
-                return op.missing();
-            }
-            Json(value).into_response()
-        }
-        _ => failed(),
-    }
-}
-
-// A failed connection check rolls back both the rest setting and receipt.
-async fn preferences<const K: bool, const B: bool>(
-    reader: &PgPool,
-    writer: &PgPool,
-    user: &User,
-    input: AppInput<K, B>,
-) -> Result<Response, Response> {
-    use crate::database::PREPARE;
-    let (key, hash) = input.receipt.ok_or_else(unavailable)?;
-    let rest = input
-        .fields
-        .get("defaultRestSeconds")
-        .map(|v| {
-            v.as_i64()
-                .filter(|n| (15..=900).contains(n))
-                .map(|n| n as i32)
-                .ok_or_else(|| invalid(true, "defaultRestSeconds", "Expected 15 to 900 seconds"))
-        })
-        .transpose()?;
-    let hevy = input
-        .fields
-        .get("sendWorkoutsToHevy")
-        .filter(|v| !v.is_null())
-        .map(|v| {
-            v.as_bool()
-                .ok_or_else(|| invalid(true, "sendWorkoutsToHevy", "Expected a boolean"))
-        })
-        .transpose()?;
-    let mut tx = writer.begin().await.map_err(lost)?;
-    let r: Value = sqlx::query_scalar(
-        "SELECT public.kamille_api_write_fitness_preferences($1,$2,NULL,NULL,NULL,$3,$4,$5)",
-    )
-    .bind(&user.id)
-    .bind(Uuid::new_v4())
-    .bind(rest)
-    .bind(key)
-    .bind(hash)
-    .persistent(*PREPARE)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|e| {
-        if e.as_database_error().and_then(|db| db.code()).as_deref() == Some("K0002") {
-            problem(
-                StatusCode::CONFLICT,
-                "idempotency_key_reused",
-                "This Idempotency-Key belongs to another request.",
-            )
-        } else {
-            crate::ApiError::mobile(e).into_response()
-        }
-    })?;
-    let replayed = r["replayed"].as_bool().ok_or_else(failed)?;
-    if !replayed && let Some(enabled) = hevy {
-        match connections::switch(&mut *tx, &user.id, ConnectionSwitch::Hevy, enabled).await {
-            Ok(true) => {}
-            Ok(false) => {
-                return Err((StatusCode::CONFLICT,Json(json!({"error":{"code":"not_connected","message":"Hevy is not connected.","details":{"service":"hevy"}}}))).into_response());
-            }
-            Err(Error::Unusable) => return Err(failed()),
-            Err(e) => return Err(crate::ApiError::mobile(e).into_response()),
-        }
-    }
-    tx.commit().await.map_err(lost)?;
-    if !replayed
-        && hevy == Some(true)
-        && let Ok(redis) = std::env::var("REDIS_URL")
-        && kamille_api::jobs::effects::hevy_drain(&user.id, &redis)
-            .await
-            .is_err()
-    {
-        tracing::warn!("Hevy export deferred to the next scheduled sync");
-    }
-    let mut response =
-        crate::mobile::fitness_preferences(State(reader.clone()), Extension(user.clone()))
-            .await
-            .into_response();
-    if replayed && response.status().is_success() {
-        response
-            .headers_mut()
-            .insert("idempotency-replayed", HeaderValue::from_static("true"));
-    }
-    Ok(response)
+/// The answer to a body that no field of is named for.
+fn bad() -> Response {
+    invalid(true, "", "Invalid fitness data")
 }
 
 #[cfg(test)]
@@ -609,16 +160,31 @@ mod tests {
     use axum::http::header::RETRY_AFTER;
 
     #[test]
-    fn an_accepted_refresh_or_sync_does_not_ask_for_another() {
-        let accepted = || Contract::App.busy(Repeat::CheckFirst);
-        for op in [Refresh, Change::Sync] {
-            let told = stated(op, accepted());
+    fn a_busy_change_can_be_sent_again() {
+        for repeat in [Repeat::CheckFirst, Repeat::Safe] {
+            let told = again(Contract::App.busy(repeat));
             assert_eq!(told.status(), StatusCode::SERVICE_UNAVAILABLE);
-            assert!(!told.headers().contains_key(RETRY_AFTER));
+            assert_eq!(told.headers()[RETRY_AFTER], "5");
         }
-        // These have a key, or are the same when they are done twice.
-        for op in [Log, Connect] {
-            assert_eq!(stated(op, accepted()).headers()[RETRY_AFTER], "5");
+        assert!(!again(unavailable()).headers().contains_key(RETRY_AFTER));
+    }
+
+    #[test]
+    fn a_change_answers_with_the_status_of_its_receipt() {
+        let receipt = |status, replayed| Receipt {
+            status,
+            id: None,
+            replayed,
+            export: false,
+        };
+        for (status, again) in [(200, false), (201, true), (204, true)] {
+            let reply = saved(&receipt(status, again), StatusCode::OK.into_response());
+            assert_eq!(reply.status(), status);
+            assert_eq!(reply.headers().contains_key("idempotency-replayed"), again);
         }
+        // What was saved cannot be shown.
+        let reply = saved(&receipt(201, true), failed());
+        assert_eq!(reply.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert!(!reply.headers().contains_key("idempotency-replayed"));
     }
 }

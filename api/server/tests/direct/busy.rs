@@ -299,32 +299,39 @@ pub async fn run(person: &Person<'_>) {
     signed_in(person).await;
 }
 
-/// Changes of fitness in the app that wait for their key. Nothing has these ids, so that is
-/// the answer when they are sent again.
+/// Changes of fitness in the app that wait for their key, one for each function that saves
+/// them. Nothing has these ids, so that is the answer when they are sent again.
 async fn fitness(person: &Person<'_>, writer: &PgPool) {
-    let key = Uuid::new_v4();
     let changes = [
         (Method::DELETE, "routines", ""),
         (Method::DELETE, "live-workout", ""),
         (Method::DELETE, "exercises", ""),
         (Method::POST, "workouts", "/retry-hevy-export"),
     ]
-    .map(|(method, area, end)| (method, format!("fitness/{area}/{key}{end}")));
-    let send = |(method, path): &(Method, String)| {
+    .map(|(method, area, end)| {
+        let key = Uuid::new_v4();
+        (method, format!("fitness/{area}/{key}{end}"), key)
+    });
+    let send = |(method, path, key): &(Method, String, Uuid)| {
         let mut name = header::HeaderMap::new();
         name.insert("idempotency-key", key.to_string().parse().unwrap());
         let sent = person.send(Way::App, method.clone(), path, Value::Null);
         sent.headers(name)
     };
     let mut held = writer.begin().await.unwrap();
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||$2)::bigint)")
-        .bind(person.id)
-        .bind(key.to_string())
-        .execute(&mut *held)
-        .await
-        .unwrap();
+    sqlx::query(
+        "SELECT pg_advisory_xact_lock(hashtext('api-v1-key:'||$1||':'||k)::bigint) FROM unnest($2) k",
+    )
+    .bind(person.id)
+    .bind(changes.each_ref().map(|(_, _, key)| key.to_string()))
+    .execute(&mut *held)
+    .await
+    .unwrap();
     let asked = changes.each_ref().map(send);
     let asked = asked.map(|request| tokio::spawn(async { request.send().await.unwrap() }));
+    // All of them are in the database, and none was turned away before.
+    waiting(writer, 4, &asked[0]).await;
+    assert!(asked.iter().all(|reply| !reply.is_finished()));
     for reply in asked {
         come_back(reply.await.unwrap()).await;
     }

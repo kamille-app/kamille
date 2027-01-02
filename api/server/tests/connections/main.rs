@@ -225,6 +225,53 @@ async fn a_sync_is_one_job() {
     assert_eq!(*site.lost.lock().unwrap(), 0);
 }
 
+/// Something in the app was asked for and goes on, and only the answer cannot be read. A
+/// repeat would ask for it twice, so the app is not told to send it again.
+#[tokio::test]
+#[ignore = "requires the isolated PostgreSQL fixture in api/parity/ci.sh"]
+async fn a_busy_database_after_a_sync_or_refresh_asks_for_no_other() {
+    let site = Site::start().await;
+    site.hold_syncs().await;
+    site.hold_refreshes().await;
+    let workout: uuid::Uuid = sqlx::query_scalar(
+        "SELECT id FROM public.activities WHERE user_id='app' AND provider_slug='strava' AND deleted_at IS NULL",
+    )
+    .fetch_one(&site.owner)
+    .await
+    .unwrap();
+    let asked = [
+        "POST /api/v1/fitness/connections/strava/sync".to_owned(),
+        format!("POST /api/v1/fitness/workouts/{workout}/refresh"),
+    ]
+    .map(|route| tokio::spawn(site.request("app", &route).send()));
+    let until = Instant::now() + Duration::from_secs(5);
+    let accepted = "SELECT (SELECT count(*) FROM public.kamille_api_sync_jobs)
+                          +(SELECT count(*) FROM public.kamille_api_fitness_effects WHERE action='strava')";
+    while sqlx::query_scalar::<_, i64>(accepted)
+        .fetch_one(&site.owner)
+        .await
+        .unwrap()
+        < 2
+    {
+        assert!(Instant::now() < until, "not both are accepted");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let mut held = site.owner.begin().await.unwrap();
+    sqlx::query(
+        "LOCK TABLE public.integration_accounts, public.activities IN ACCESS EXCLUSIVE MODE",
+    )
+    .execute(&mut *held)
+    .await
+    .unwrap();
+    for reply in asked {
+        let reply = reply.await.unwrap().unwrap();
+        let path = reply.url().path().to_owned();
+        assert_eq!(reply.status(), 503, "{path}");
+        assert!(!reply.headers().contains_key("retry-after"), "{path}");
+    }
+    held.rollback().await.unwrap();
+}
+
 /// The database as a sync leaves it that Spotify told to wait, and until when.
 async fn told_to_wait(site: &Site, who: &str, minutes: i32) -> String {
     sqlx::query_scalar(
