@@ -1,0 +1,43 @@
+# What the files of the phone data still do in inbound, after they moved here from api/server.
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/phone.rs"
+to = "record"
+uses = 2
+until = "the phone data is sorted"
+reason = "The queries move to outbound when the phone data is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/phone.rs"
+to = "scalar"
+uses = 3
+until = "the phone data is sorted"
+reason = "The queries move to outbound when the phone data is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/app/phone.rs"
+to = "sqlx"
+uses = 2
+until = "the phone data is sorted"
+reason = "The row moves to outbound when the phone data is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/phone.rs"
+to = "record"
+uses = 2
+until = "the phone data is sorted"
+reason = "The queries move to outbound when the phone data is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/web/phone.rs"
+to = "scalar"
+uses = 2
+until = "the phone data is sorted"
+reason = "The queries move to outbound when the phone data is sorted."
+
+[[allow]]
+from = "api/crates/health/src/inbound/jobs/phone.rs"
+to = "record"
+uses = 2
+until = "the phone data is sorted"
+reason = "The query moves to outbound when the phone data is sorted."
