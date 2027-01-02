@@ -45,7 +45,7 @@ fn goodreads() -> String {
         (
             9,
             &[
-                "<b>Nice</b> <i>and</i><br/>short<p>one</p>",
+                "<b>Nice</b> <i>and</i><br/>short<p>one</p>two<br>",
                 "a &amp; b &lt;c&gt; &quot;d&quot; &#39;e&#39;&nbsp;f &hellip;",
                 "<!-- not seen -->seen <!-- open",
                 "<a href='https://x.test'>link</a> 1 < 2 <unknown>",
@@ -92,6 +92,7 @@ fn storygraph() -> String {
             "2023/01/01-2023/01/30",
             "2023/01/01-2023/01/30, 2024/05/01-2024/05/09",
             "2023-01-02-",
+            "2023-05-01-",
             "-2023/01/30",
             "2023/01/30",
             "2023/02/01-2023/01/30",
@@ -199,7 +200,8 @@ fn books(out: &mut String) {
             "a short row, empty ones and one that is too long",
             format!("{GR}\n1,a\n\n,,\n1,a,b,,,0,,,read,,,,0,more\r"),
         ),
-        ("201 columns", ",".repeat(200)),
+        ("200 columns", GR.to_owned() + &",".repeat(187)),
+        ("201 columns", GR.to_owned() + &",".repeat(188)),
         ("a zero byte", format!("{GR}\n1,a\0b,c,,,0,,,read,,,,0")),
         ("20,000 books", long(20_000, "1,a,b,,,0,,,read,,,,0\n")),
         ("20,001 books", long(20_001, "1,a,b,,,0,,,read,,,,0\n")),
