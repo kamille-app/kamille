@@ -5950,6 +5950,312 @@
     "status": 200
   },
   {
+    "step": "The history of Google Calendar"
+  },
+  {
+    "body": {
+      "error": "Unauthorized"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "nobody GET /api/integrations/sync-history",
+    "status": 401
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [
+        {
+          "changes": null,
+          "error": "The sync failed. Kamille tries again on the next sync.",
+          "finishedAt": "<newest -49 min>",
+          "id": "cc780000-0000-4000-8000-000000000001",
+          "problems": null,
+          "provider": "google-calendar",
+          "providerName": "Google Calendar",
+          "startedAt": "<newest -50 min>",
+          "status": "failed"
+        },
+        {
+          "changes": "1 event added, 2 removed, 1 calendar updated",
+          "error": null,
+          "finishedAt": "<newest -50 min>",
+          "id": "cc780000-0000-4000-8000-000000000002",
+          "problems": null,
+          "provider": "google-calendar",
+          "providerName": "Google Calendar",
+          "startedAt": "<newest -51 min>",
+          "status": "done"
+        },
+        {
+          "changes": "1 activity added",
+          "error": null,
+          "finishedAt": "<newest -51 min>",
+          "id": "cc750000-0000-4000-8000-000000000001",
+          "problems": null,
+          "provider": "strava",
+          "providerName": "Strava",
+          "startedAt": "<newest -52 min>",
+          "status": "done"
+        }
+      ],
+      "services": [
+        {
+          "name": "Google Calendar",
+          "slug": "google-calendar"
+        },
+        {
+          "name": "Strava",
+          "slug": "strava"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/integrations/sync-history",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/integrations/sync-history",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [
+        {
+          "changes": null,
+          "error": "The sync failed. Kamille tries again on the next sync.",
+          "finishedAt": "<newest -49 min>",
+          "id": "cc780000-0000-4000-8000-000000000001",
+          "problems": null,
+          "provider": "google-calendar",
+          "providerName": "Google Calendar",
+          "startedAt": "<newest -50 min>",
+          "status": "failed"
+        },
+        {
+          "changes": "1 event added, 2 removed, 1 calendar updated",
+          "error": null,
+          "finishedAt": "<newest -50 min>",
+          "id": "cc780000-0000-4000-8000-000000000002",
+          "problems": null,
+          "provider": "google-calendar",
+          "providerName": "Google Calendar",
+          "startedAt": "<newest -51 min>",
+          "status": "done"
+        }
+      ],
+      "services": [
+        {
+          "name": "Google Calendar",
+          "slug": "google-calendar"
+        },
+        {
+          "name": "Strava",
+          "slug": "strava"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/integrations/sync-history?provider=google-calendar",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": "Unknown service"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/integrations/sync-history?provider=google-calendar",
+    "status": 400
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": [
+        {
+          "name": "Google Calendar",
+          "slug": "google-calendar"
+        },
+        {
+          "name": "Strava",
+          "slug": "strava"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/integrations/sync-history?run=cc680000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/integrations/sync-history?run=cc680000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "changes": "1 activity added",
+          "error": null,
+          "finishedAt": "<newest -51 min>",
+          "id": "cc750000-0000-4000-8000-000000000001",
+          "name": "Strava",
+          "problems": null,
+          "service": "strava",
+          "startedAt": "<newest -52 min>",
+          "status": "done"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/v1/connections/syncs?include=all",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/v1/connections/syncs?include=all",
+    "status": 200
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Invalid sync history query",
+            "path": "service"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/v1/connections/syncs?service=google-calendar",
+    "status": 422
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Invalid sync history query",
+            "path": "service"
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/v1/connections/syncs?service=google-calendar",
+    "status": 422
+  },
+  {
+    "body": {
+      "items": [
+        {
+          "changes": "1 activity added",
+          "error": null,
+          "finishedAt": "<newest -51 min>",
+          "id": "cc750000-0000-4000-8000-000000000001",
+          "name": "Strava",
+          "problems": null,
+          "service": "strava",
+          "startedAt": "<newest -52 min>",
+          "status": "done"
+        }
+      ],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/v1/connections/syncs?include=all&limit=1",
+    "status": 200
+  },
+  {
+    "body": {
+      "items": [],
+      "nextCursor": null
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/v1/connections/syncs?include=all&limit=1",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": [
+        {
+          "name": "Google Calendar",
+          "slug": "google-calendar"
+        },
+        {
+          "name": "Strava",
+          "slug": "strava"
+        }
+      ]
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-calendar GET /api/integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
+    "body": {
+      "nextCursor": null,
+      "runs": [],
+      "services": []
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "connections-stranger GET /api/integrations/sync-history?run=cc790000-0000-4000-8000-000000000001",
+    "status": 200
+  },
+  {
     "step": "The switches"
   },
   {
