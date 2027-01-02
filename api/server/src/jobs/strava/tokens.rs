@@ -130,7 +130,7 @@ impl Service for Provider {
             _ => &["renew", "COMMIT"],
         }
     }
-    fn data(path: &str) -> Option<Value> {
+    fn data(path: &str, _: &str) -> Option<Value> {
         Some(match path {
             "athlete" => json!({"id":7}),
             "athlete/activities" => json!([]),
