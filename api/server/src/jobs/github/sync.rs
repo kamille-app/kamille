@@ -9,7 +9,7 @@ use kamille_platform::{
     database::scalar,
     jobs::{
         ends::{Recorded, record},
-        tokens::{Ended, Saved, Saves},
+        tokens::{Saved, Saves},
     },
 };
 use serde_json::{Value, json};
@@ -61,16 +61,6 @@ async fn step(
         .await
         .map_err(|_| Error::Failed)?
         .ok_or(Error::Replaced)
-}
-/// The last step of a run, with how it went. The database takes no tokens of the run after it.
-async fn end(
-    db: &PgPool,
-    credential: Option<Uuid>,
-    state: &str,
-    report: Value,
-    ended: &Ended,
-) -> Result<Value> {
-    step(db, ended.run(), credential, state, report).await
 }
 /// One try to save renewed tokens. The SQL function does not compare them with the old ones.
 /// That does no harm: an account has one open run, nothing else renews its tokens, and after an
@@ -639,7 +629,9 @@ impl Run<'_> {
     }
 }
 
-/// How long one run may take.
+/// How long one run may take. After it come an open save of tokens and the end of the run, with
+/// 66 seconds each. That makes 14:12, and the database gives a run 15 minutes. So there is no
+/// room for a third step of that kind.
 pub(super) const RUN: Duration = Duration::from_secs(12 * 60);
 pub(super) async fn execute(
     db: &PgPool,
@@ -733,11 +725,14 @@ pub(super) async fn once(
         Err(_) => ("failed", None),
     };
     let report = json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":added+updated});
-    let end = record("github", || async {
-        match end(db, credential, state, report.clone(), &ended).await {
-            Ok(answer) => Ok(Some(answer)),
-            Err(Error::Replaced) => Ok(None),
-            Err(error) => Err(error),
+    let end = record("GitHub", ended, |run| {
+        let answer = step(db, run, credential, state, report.clone());
+        async {
+            match answer.await {
+                Ok(answer) => Ok(Some(answer)),
+                Err(Error::Replaced) => Ok(None),
+                Err(error) => Err(error),
+            }
         }
     })
     .await;

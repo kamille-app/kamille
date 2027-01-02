@@ -1,7 +1,8 @@
 //! Recording that a run of a job is over.
-use super::tokens::{SAVING, TRY};
+use super::tokens::{Ended, SAVING, TRY};
 use std::time::Duration;
 use tokio::time::{Instant, sleep, timeout};
+use uuid::Uuid;
 
 /// What became of the end of a run.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -20,21 +21,30 @@ pub enum Recorded<T> {
 /// Records the end of a run, and tries again while the database gives errors. Otherwise people
 /// would see a run that goes on, and no other could begin, until the time of the run is over.
 ///
-/// `attempt` is one try. `None` means that the database knows no such run that goes on.
+/// `ended` says that no save of tokens of this run is open any more, because the database takes
+/// none after the end. [`Saves::close`](super::tokens::Saves::close) gives it, or
+/// [`Saves::none`](super::tokens::Saves::none) for a run that has asked for no tokens.
+///
+/// `attempt` is one try, and gets the id of the run from `ended`. `None` means that the database
+/// knows no such run that goes on.
 ///
 /// The tries take a bit more than a minute at most. So the time limit of the job has to leave
-/// that much of the time that the database gives the run, and this has to be outside of it.
-/// [`Saves`](super::tokens::Saves) of the same run come first: close them before this.
+/// that much of the time that the database gives the run, and this has to be outside of it. A
+/// save of tokens before it can take as long again.
 ///
 /// The log has a line when the end is lost, with the service and nothing else.
-pub async fn record<T, E, F>(service: &'static str, attempt: impl Fn() -> F) -> Recorded<T>
+pub async fn record<T, E, F>(
+    service: &'static str,
+    ended: Ended,
+    attempt: impl Fn(Uuid) -> F,
+) -> Recorded<T>
 where
     F: Future<Output = Result<Option<T>, E>>,
 {
     let end = Instant::now() + SAVING;
     let mut again = false;
     loop {
-        match timeout(TRY, attempt()).await {
+        match timeout(TRY, attempt(ended.run())).await {
             Ok(Ok(Some(answer))) => return Recorded::Done(answer),
             Ok(Ok(None)) if again => return Recorded::Perhaps,
             Ok(Ok(None)) => return Recorded::Over,
@@ -50,14 +60,17 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{super::tokens::Saves, *};
     use std::cell::Cell;
+
+    const RUN: Uuid = Uuid::from_u128(7);
 
     /// Runs the tries on a clock that does not wait. Says what became of the end, how many tries
     /// it took and after how many seconds.
     async fn run(attempt: impl AsyncFn(u64) -> Result<Option<u8>, ()>) -> (Recorded<u8>, u64, u64) {
         let (begin, tries) = (Instant::now(), Cell::new(0));
-        let recorded = record("Test", || {
+        let recorded = record("Test", Saves::none(RUN), |run| {
+            assert_eq!(run, RUN);
             tries.set(tries.get() + 1);
             attempt(tries.get())
         })
