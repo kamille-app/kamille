@@ -36,14 +36,13 @@ async fn connect(secret: &[u8]) -> Result<Identity, &'static str> {
         r#"SELECT NOT (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls OR rolreplication)
         AND pg_has_role('kamille_auth_service','USAGE')
         AND has_function_privilege('kamille_auth.lookup(text)','EXECUTE')
-        AND (NOT $1 OR coalesce(has_function_privilege(to_regprocedure('kamille_auth.erase_account(uuid,text)'),'EXECUTE'),false))
+        AND coalesce(has_function_privilege(to_regprocedure('kamille_auth.erase_account(uuid,text)'),'EXECUTE'),false)
         AND NOT has_column_privilege('public.session','token','SELECT')
         AND NOT has_column_privilege('public."user"','account_type','UPDATE')
         AND NOT has_column_privilege('public."user"','account_type','INSERT')
         AND NOT has_table_privilege('public."user"','DELETE')
         FROM pg_roles WHERE rolname=current_user"#,
     )
-    .bind(env::var("KAMILLE_RUST_JOBS").as_deref()==Ok("1"))
     .fetch_one(db)
     .await
     };

@@ -853,7 +853,6 @@ impl Stage {
 #[tokio::test]
 #[ignore = "isolated database, local Redis and local services only"]
 async fn books_jobs_answer() {
-    assert!(schedules::standalone());
     only_here("/0", "/km_books_jobs");
     let owner: url::Url = env::var("JOBS_OWNER_URL").unwrap().parse().unwrap();
     assert_eq!(
@@ -894,10 +893,7 @@ async fn books_jobs_answer() {
     for name in schedules::QUEUES {
         queues.insert(name, schedules::connect(name, &conn).await.unwrap());
     }
-    let runtime = start(Some(NoPlans), Storage(hardcover.clone()))
-        .await
-        .unwrap()
-        .expect("the workers are off");
+    let runtime = start(NoPlans, Storage(hardcover.clone())).await.unwrap();
     let mut stage = Stage {
         rehearsal: Rehearsal {
             queues,
