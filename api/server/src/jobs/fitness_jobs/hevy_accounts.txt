@@ -87,3 +87,21 @@ ExerciseLinks returns false
 ExerciseLinks returns true
   ~ activity_sets {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"#21"}
   ~ kamille_api_fitness_effects {"id":"<new 3>","status":"done"}
+
+# one link is refused, and then it is not
+ExerciseLinks returns "failed"
+  ~ kamille_api_fitness_effects {"id":"<new 1>","status":"failed"}
+ExerciseLinks returns false
+ExerciseLinks returns true
+  + exercises {"aliases":[],"created_at":"<now>","external_id":"auto:refused","id":"a2a6db00-b9d3-56bd-bbc6-bbe68cb213cf","name":"Refused","primary_muscles":[],"secondary_muscles":[],"source":"custom","tracking_type":"weight_reps","updated_at":"<now>","user_id":"me"}
+  ~ activity_sets {"exercise_id":"a2a6db00-b9d3-56bd-bbc6-bbe68cb213cf","id":"#22"}
+  ~ activity_sets {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"#21"}
+  ~ kamille_api_fitness_effects {"id":"<new 2>","status":"done"}
+
+# the time for a request ran out
+ExerciseLinks returns "failed"
+  ~ kamille_api_fitness_effects {"id":"<new 1>","lease":"<new 2>","lease_until":"<now>","status":"running"}
+ExerciseLinks returns false
+ExerciseLinks returns true
+  ~ activity_sets {"exercise_id":"ba45bddc-c326-5342-8113-9237fab0f4be","id":"#21"}
+  ~ kamille_api_fitness_effects {"id":"<new 3>","status":"done"}
