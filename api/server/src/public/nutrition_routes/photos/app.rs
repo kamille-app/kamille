@@ -2,7 +2,7 @@ use super::*;
 use crate::public::{app_nutrition::diary, effects::AppInput};
 use axum::body::to_bytes;
 
-pub(super) struct Receipt {
+pub(in crate::public) struct Receipt {
     key: Uuid,
     hash: String,
     kind: &'static str,
@@ -37,12 +37,9 @@ impl Receipt {
             })
     }
     async fn answer(&self, reader: &PgPool, pool: &Writer, user: &str, receipt: Value) -> Web {
-        let mut response = match self.kind {
+        let response = match self.kind {
             "remove" => StatusCode::NO_CONTENT.into_response(),
             "food" => diary::by_ids(reader, pool, user, &[self.id], false).await?,
-            "recipe" => direct::app_recipe(reader, pool, user, &self.id.to_string())
-                .await
-                .into_response(),
             _ => {
                 let result = &receipt["result"];
                 let id = result["photoId"]
@@ -64,14 +61,18 @@ impl Receipt {
                     .into_response()
             }
         };
-        if response.status().is_success() && receipt["replayed"] == true {
-            response.headers_mut().insert(
-                "idempotency-replayed",
-                axum::http::HeaderValue::from_static("true"),
-            );
-        }
-        Ok(response)
+        Ok(repeated(response, &receipt))
     }
+}
+/// Say so when the same request was answered before.
+pub(in crate::public) fn repeated(mut response: Response, receipt: &Value) -> Response {
+    if response.status().is_success() && receipt["replayed"] == true {
+        response.headers_mut().insert(
+            "idempotency-replayed",
+            axum::http::HeaderValue::from_static("true"),
+        );
+    }
+    response
 }
 
 pub(in crate::public) async fn apply<const K: bool, const B: bool>(
@@ -82,6 +83,18 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
     raw: &str,
     input: AppInput<K, B>,
 ) -> Web {
+    let (request, receipt) = save(&reader, &pool, &user, action, raw, input).await?;
+    request.answer(&reader, &pool, &user.id, receipt).await
+}
+/// Save it once. A recipe is then shown by whoever asked.
+pub(in crate::public) async fn save<const K: bool, const B: bool>(
+    reader: &PgPool,
+    pool: &Writer,
+    user: &User,
+    action: &str,
+    raw: &str,
+    input: AppInput<K, B>,
+) -> Result<(Receipt, Value), Response> {
     let writer = pool.0.as_ref().ok_or_else(unavailable)?;
     let (key, hash) = input.receipt.ok_or_else(invalid_photo)?;
     let kind = match action {
@@ -113,8 +126,8 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
         "meal" => Target::Meal(id),
         _ => {
             let row=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('foodName',food_name,'brand',brand) FROM nutrition_log_entries WHERE user_id=$1 AND id=$2 AND deleted_at IS NULL")
-              .bind(&user.id).bind(id).persistent(*PREPARE).fetch_optional(&reader).await.map_err(db)?.ok_or_else(||miss(kind))?;
-            Target::Food(day::names::view(&row).key)
+              .bind(&user.id).bind(id).persistent(*PREPARE).fetch_optional(reader).await.map_err(db)?.ok_or_else(||miss(kind))?;
+            Target::Food(food_names::view(&row).key)
         }
     };
     let food = if let Target::Food(k) = &target {
@@ -147,7 +160,8 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
         )
         .await;
         match result {
-            Ok(response) => {
+            Ok(done) => {
+                let response = done.answer()?;
                 let bytes = to_bytes(response.into_body(), 16384)
                     .await
                     .map_err(|_| failed())?;
@@ -177,7 +191,7 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
         let food = request.food.as_deref().ok_or_else(failed)?;
         let mut data = json!({"now":timestamp(Utc::now())});
         let op = if kind == "remove" {
-            ensure(&reader, &mut tx, &user.id, food, None).await?;
+            ensure(reader, &mut tx, &user.id, food, None).await?;
             "delete"
         } else {
             let code = product
@@ -186,7 +200,7 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
                 .ok_or_else(invalid_photo)?;
             require_product_pictures()
                 .map_err(|_| Contract::App.error(StatusCode::SERVICE_UNAVAILABLE))?;
-            let product = ensure(&reader, &mut tx, &user.id, food, Some(code))
+            let product = ensure(reader, &mut tx, &user.id, food, Some(code))
                 .await?
                 .ok_or_else(invalid_photo)?;
             data["pictureId"] = json!(product);
@@ -201,7 +215,7 @@ pub(in crate::public) async fn apply<const K: bool, const B: bool>(
         tx.commit().await.map_err(db)?;
         done
     };
-    request.answer(&reader, &pool, &user.id, receipt).await
+    Ok((request, receipt))
 }
 async fn translate(response: Response) -> Response {
     if contract::busy(&response).is_some() {

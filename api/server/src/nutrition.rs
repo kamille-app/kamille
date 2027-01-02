@@ -3,19 +3,17 @@ use std::collections::HashSet;
 
 use axum::{Extension, Json, Router, extract::State, routing::get};
 use serde::{Serialize, Serializer};
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::{FromRow, PgPool, Row, postgres::PgRow};
 use uuid::Uuid;
 
 use crate::{ApiError, User, js_trim};
-use kamille_platform::preferences::{self, Shared};
 
 pub fn routes() -> Router<PgPool> {
     Router::new()
         .route("/api/nutrition/foods/custom", get(custom))
         .route("/api/nutrition/foods/recipes", get(recipes))
         .route("/api/nutrition/foods/recents", get(recents))
-        .route("/api/recipes/sharing", get(sharing))
 }
 
 #[derive(Serialize)]
@@ -251,32 +249,6 @@ async fn recents(
         .take(25)
         .collect();
     Ok(Json(Recents { items }))
-}
-
-async fn sharing(
-    State(pool): State<PgPool>,
-    Extension(user): Extension<User>,
-) -> Result<Json<Value>, ApiError> {
-    let sharing = sharing_of(&pool, &user.id)
-        .await
-        .map_err(|e| ApiError::database(e, "Failed to load recipe sharing"))?;
-    Ok(Json(json!({ "sharing": sharing })))
-}
-
-pub(crate) async fn sharing_of(pool: &PgPool, user: &str) -> Result<Value, sqlx::Error> {
-    let default_visibility = preferences::default_visibility(pool, user, Shared::Recipes).await?;
-    let (followers, private): (i64, i64) = sqlx::query_as(
-        "SELECT count(*) FILTER (WHERE visibility = 'followers'),
-                count(*) FILTER (WHERE visibility = 'private')
-         FROM recipes WHERE user_id = $1",
-    )
-    .bind(user)
-    .persistent(*crate::database::PREPARE)
-    .fetch_one(pool)
-    .await?;
-    Ok(
-        json!({"defaultVisibility": default_visibility, "counts": {"followers": followers, "private": private}}),
-    )
 }
 
 #[cfg(test)]

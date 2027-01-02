@@ -62,7 +62,7 @@ mod tests {
         let cover = files::loadable(Some(&pool), "me", Some(id), None).await;
         assert_eq!(cover, None);
         let writer = Writer(Some(pool));
-        let photo = crate::public::app_nutrition::recipe_photo(&writer, "me", "other", id).await;
+        let photo = crate::recipe_reads::recipe_photo(&writer, "me", "other", id).await;
         assert_eq!(photo, (None, None));
         let text = logs.text();
         assert_eq!(text.matches("database read failed").count(), 3, "{text}");
