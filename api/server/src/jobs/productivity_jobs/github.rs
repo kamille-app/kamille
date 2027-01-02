@@ -436,6 +436,18 @@ pub(super) const SITUATIONS: &[Situation] = &[
         },
     },
     Situation {
+        // Nothing is saved between this answer and the end.
+        name: "a sync by hand that finds only at its end that the account is connected anew",
+        setup: ASKED,
+        jobs: &[(Job::GithubManual, "")],
+        answer: |ask| if ask.what() == "KamilleIssues" {
+            let anew = "UPDATE integration_credentials SET id=gen_random_uuid() WHERE account_id='#a2'";
+            Some(Beside("#a2", 0, anew, Box::new(Wait(429, vec![("retry-after", "300".into())]))))
+        } else {
+            account(ask)
+        },
+    },
+    Situation {
         name: "an account that is connected anew in the middle of a sync",
         setup: "",
         jobs: &[(QUEUED, "")],

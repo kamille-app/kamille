@@ -53,6 +53,22 @@ const SITUATIONS: &[Situation<Step>] = &[
         steps: &[Short, Later, Sync],
     },
     Situation {
+        name: "sync: the save works late, and then the end of the run",
+        fault: Fault::RefusingTheEnd,
+        steps: &[Sync, Sync],
+    },
+    Situation {
+        name: "sync: the save never works",
+        fault: Fault::Never,
+        steps: &[Sync, Later, Sync],
+    },
+    // The save needs more than one try, so the run may not renew again.
+    Situation {
+        name: "sync: the save works late, and GitHub does not take the new token",
+        fault: Fault::Rejected,
+        steps: &[Sync, Later, Sync],
+    },
+    Situation {
         name: "disconnect: interrupted, and the settings of GitHub are gone",
         fault: Fault::None,
         steps: &[Poll],

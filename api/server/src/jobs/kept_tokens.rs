@@ -46,6 +46,10 @@ pub(super) enum Fault {
     RefusingLonger,
     /// The same for as long as the situation lasts.
     Never,
+    /// As `Refusing`, and the database records no end of a run for six seconds.
+    RefusingTheEnd,
+    /// As `Refusing`, and the service does not take the first new token.
+    Rejected,
     /// As `RefusingLonger`, and the person connects again after the first job.
     ReconnectedAfter,
     /// The save takes a second, and the one who waits for the job is gone after half of it.
@@ -104,10 +108,14 @@ struct Provider {
     waiting: bool,
     /// The database refuses to save, from the next new tokens on.
     refusing: Option<&'static str>,
+    /// It records no end either.
+    refuses_ends: bool,
     /// The save takes long, and nobody waits for the job, from the next new tokens on.
     closes: bool,
     /// The person connects again, at the next new tokens.
     reconnects: bool,
+    /// An access token that it does not take, although it is new.
+    rejects: Option<&'static str>,
     /// Which token that process finds.
     found: Option<String>,
 }
@@ -157,6 +165,20 @@ impl World {
             "CREATE TABLE refusing AS SELECT clock_timestamp()+interval '{time}' AS until"
         ), "IF clock_timestamp()<(SELECT until FROM public.refusing) THEN RAISE EXCEPTION 'not now'; END IF;")
         .await;
+    }
+    /// The database does not record for a while how a run has ended.
+    async fn refuse_ends(&self) {
+        sqlx::raw_sql(
+            "CREATE FUNCTION refuse_end() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN
+               IF clock_timestamp()<(SELECT until+interval '3 seconds' FROM public.refusing) THEN RAISE EXCEPTION 'no end now'; END IF;
+               RETURN NEW;
+             END $$;
+             CREATE TRIGGER refuse_end BEFORE UPDATE ON integration_sync_runs FOR EACH ROW
+               WHEN (NEW.status<>OLD.status) EXECUTE FUNCTION refuse_end()",
+        )
+        .execute(&self.owner)
+        .await
+        .unwrap();
     }
     /// A save takes a second, and after half of it the job is dropped.
     async fn close(&self) {
@@ -234,7 +256,7 @@ async fn token<S: Service>(
     State(world): State<World>,
     Form(form): Form<HashMap<String, String>>,
 ) -> impl IntoResponse {
-    let (answer, busy, waiting, refusing, closes, reconnects) = {
+    let (answer, busy, waiting, refusing, closes, reconnects, refuses_ends) = {
         let mut provider = world.provider.lock().unwrap();
         let refresh = &form["refresh_token"];
         let known = *refresh == format!("refresh {}", provider.newest);
@@ -257,8 +279,17 @@ async fn token<S: Service>(
         let waiting = std::mem::take(&mut provider.waiting);
         let refusing = provider.refusing.take();
         let closes = std::mem::take(&mut provider.closes);
+        let refuses_ends = std::mem::take(&mut provider.refuses_ends);
         let busy = provider.busy.take();
-        (answer, busy, waiting, refusing, closes, reconnects)
+        (
+            answer,
+            busy,
+            waiting,
+            refusing,
+            closes,
+            reconnects,
+            refuses_ends,
+        )
     };
     if reconnects {
         world.store("of the new connection", 6).await;
@@ -269,6 +300,9 @@ async fn token<S: Service>(
     }
     if let Some(time) = refusing {
         world.refuse(time).await;
+    }
+    if refuses_ends {
+        world.refuse_ends().await;
     }
     if closes {
         world.close().await;
@@ -292,7 +326,9 @@ async fn data<S: Service>(
     let path = parts.uri.path().trim_start_matches(S::DATA);
     let mut provider = world.provider.lock().unwrap();
     provider.asked.push(format!("{path} with {token}"));
-    if token != format!("Bearer access {}", provider.newest) {
+    if token != format!("Bearer access {}", provider.newest)
+        || provider.rejects.is_some_and(|old| token.ends_with(old))
+    {
         return Err(StatusCode::UNAUTHORIZED);
     }
     S::data(path, body).map(Json).ok_or(StatusCode::NOT_FOUND)
@@ -305,6 +341,7 @@ pub(super) fn key() -> Key {
 async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
     let sql = format!(
         "DROP TABLE IF EXISTS refusing; DROP FUNCTION IF EXISTS refuse CASCADE;
+         DROP FUNCTION IF EXISTS refuse_end CASCADE;
          DELETE FROM \"user\" WHERE id='me';
          INSERT INTO \"user\"(id,name,email,created_at,updated_at) VALUES('me','Me','me@example.test',now(),now());
          WITH a AS (INSERT INTO integration_accounts(user_id,provider_slug,external_account_id,status,created_at,updated_at)
@@ -327,8 +364,10 @@ async fn prepare<S: Service>(world: &World, situation: &Situation<S::Step>) {
         busy: (situation.fault == Fault::Busy).then_some(Duration::from_secs(4)),
         waiting: situation.fault == Fault::Waiting,
         reconnects: situation.fault == Fault::Reconnected,
+        rejects: (situation.fault == Fault::Rejected).then_some("access 1"),
+        refuses_ends: situation.fault == Fault::RefusingTheEnd,
         refusing: match situation.fault {
-            Fault::Refusing => Some("3 seconds"),
+            Fault::Refusing | Fault::RefusingTheEnd | Fault::Rejected => Some("3 seconds"),
             Fault::RefusingLonger | Fault::ReconnectedAfter => Some("6 seconds"),
             Fault::Never => Some("1 day"),
             _ => None,
