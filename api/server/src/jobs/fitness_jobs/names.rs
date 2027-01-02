@@ -46,16 +46,23 @@ impl Clock {
         (whole && seconds.abs() < 400 * 86400).then(|| format!("<start{}>", apart(seconds)))
     }
     /// When the next sync goes on after the quarter of an hour or the day in which Strava
-    /// takes no more requests: with the first poll then, five minutes after an hour.
-    fn goes_on(&self, at: &str) -> Option<String> {
-        let at = at.parse::<DateTime<Utc>>().ok()?.timestamp();
-        [(QUARTER, "quarter of an hour"), (86400, "day")]
-            .iter()
-            .find(|(length, _)| {
-                let free = (self.0.timestamp() / length + 1) * length;
-                at == (free - 300 + 3599) / 3600 * 3600 + 300
-            })
-            .map(|(_, name)| format!("<after the {name}>"))
+    /// takes no more requests: with the first poll then, five minutes after an hour. In the last
+    /// hour of a day both are the same, and then what is used up more tells which one it is.
+    fn goes_on(&self, at: &Value, usage: &Value) -> Option<String> {
+        let at = at.as_str()?.parse::<DateTime<Utc>>().ok()?.timestamp();
+        let used = |window: &str| {
+            let number = |name| usage[window][name].as_f64();
+            Some(number("used")? / number("limit")?)
+        };
+        let mut windows = [(QUARTER, "quarter of an hour"), (86400, "day")];
+        if used("day") > used("short") {
+            windows.reverse();
+        }
+        let found = windows.iter().find(|(length, _)| {
+            let free = (self.0.timestamp() / length + 1) * length;
+            at == (free - 300 + 3599) / 3600 * 3600 + 300
+        })?;
+        Some(format!("<after the {}>", found.1))
     }
 }
 fn apart(seconds: i64) -> String {
@@ -203,7 +210,6 @@ impl Names {
                 let seconds = text.parse().ok();
                 let named = match (name, seconds) {
                     ("after" | "before", Some(seconds)) => self.second(seconds),
-                    ("continuesAt", _) => self.clock.goes_on(text),
                     _ => None,
                 };
                 *text = named.unwrap_or_else(|| self.text(text, new));
@@ -214,6 +220,11 @@ impl Names {
                 items.for_each(|item| self.walk(name, item, new));
             }
             Value::Object(fields) => {
+                let goes_on = fields.get("continuesAt");
+                let usage = fields.get("usage").unwrap_or(&Value::Null);
+                if let Some(name) = goes_on.and_then(|at| self.clock.goes_on(at, usage)) {
+                    fields.insert("continuesAt".into(), name.into());
+                }
                 // The keys can hold an id.
                 let all = std::mem::take(fields).into_iter();
                 *fields = all
