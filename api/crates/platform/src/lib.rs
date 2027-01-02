@@ -8,6 +8,7 @@ pub mod connections;
 pub mod contract;
 pub mod cover_store;
 pub mod database;
+pub mod effects;
 pub mod fetch;
 pub mod files;
 pub mod input;
