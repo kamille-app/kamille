@@ -1,16 +1,43 @@
 //! Check the real startup boundary with a clean environment and no database.
 //! Invalid origins must fail before opening a connection or echoing a URL.
-use std::process::Command;
+use std::{
+    io::ErrorKind,
+    net::TcpListener,
+    process::{Child, Command, Stdio},
+    thread::sleep,
+    time::{Duration, Instant},
+};
 
 const MAIL_OFF: &str = "outgoing mail: off";
 
-/// The log and the error of a server that stops for lack of a database.
-fn run(settings: &[(&str, &str)]) -> [String; 2] {
-    let output = Command::new(env!("CARGO_BIN_EXE_kamille-api"))
+fn start(settings: &[(&str, &str)]) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_kamille-api"))
         .env_clear()
         .envs(settings.iter().copied())
-        .output()
-        .unwrap();
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap()
+}
+
+/// Wait for something. The limit only ends a test that would hang. It says nothing about how
+/// long a start may take: macOS alone needs seconds before it runs a program that is new.
+fn wait_for(server: &mut Child, mut done: impl FnMut(&mut Child) -> bool) {
+    let limit = Instant::now() + Duration::from_secs(120);
+    while !done(server) {
+        if Instant::now() > limit {
+            server.kill().unwrap();
+            panic!("still waiting after two minutes");
+        }
+        sleep(Duration::from_millis(10));
+    }
+}
+
+/// The log and the error of a server that stops for lack of a database.
+fn run(settings: &[(&str, &str)]) -> [String; 2] {
+    let mut server = start(settings);
+    wait_for(&mut server, |server| server.try_wait().unwrap().is_some());
+    let output = server.wait_with_output().unwrap();
     assert!(!output.status.success());
     [output.stdout, output.stderr].map(|text| String::from_utf8(text).unwrap())
 }
@@ -80,7 +107,8 @@ fn only_the_public_mode_is_accepted() {
     }
 }
 
-/// Everything that a server that saves needs, with a database that nobody answers for.
+/// Everything that a server that saves needs. The databases and Redis are at `127.0.0.1:1`,
+/// which the test replaces.
 const COMPLETE: [(&str, &str); 14] = [
     ("KAMILLE_PUBLIC_ORIGIN", "https://home.example"),
     (
@@ -114,9 +142,28 @@ const COMPLETE: [(&str, &str); 14] = [
 ];
 
 /// The decision itself has its tests in `src/start.rs`. These show that the program makes it
-/// before it opens a connection, which would take ten seconds here.
+/// before it opens a connection.
 #[test]
 fn a_wrong_start_ends_before_the_first_connection() {
+    // In the place of every database and of Redis. It answers nothing, and the system keeps
+    // each connection until somebody asks for it.
+    let services = TcpListener::bind("127.0.0.1:0").unwrap();
+    services.set_nonblocking(true).unwrap();
+    let address = services.local_addr().unwrap().to_string();
+    let connected = || match services.accept() {
+        Ok(_) => true,
+        Err(e) if e.kind() == ErrorKind::WouldBlock => false,
+        Err(e) => panic!("{e}"),
+    };
+    let complete = COMPLETE.map(|(name, value)| (name, value.replace("127.0.0.1:1", &address)));
+    let complete = complete.each_ref().map(|(name, value)| (*name, &**value));
+    // With nothing wrong it does connect, so a connection would be noticed.
+    let mut server = start(&complete);
+    wait_for(&mut server, |_| connected());
+    server.kill().unwrap();
+    server.wait().unwrap();
+    while connected() {}
+
     for (name, value, says) in [
         (
             "KAMILLE_API_WRITE_DATABASE_URL",
@@ -147,14 +194,13 @@ fn a_wrong_start_ends_before_the_first_connection() {
         ),
         ("S3_BUCKET", "", "missing worker storage configuration"),
     ] {
-        let mut settings = COMPLETE.to_vec();
+        let mut settings = complete.to_vec();
         settings.retain(|(other, _)| *other != name);
         settings.push((name, value));
-        let began = std::time::Instant::now();
         let error = startup(&settings);
         assert!(error.contains(says), "{name}: {error}");
         assert!(!error.contains("do-not-print"));
-        assert!(began.elapsed().as_secs() < 5, "{name}");
+        assert!(!connected(), "{name}: it opened a connection first");
     }
 }
 

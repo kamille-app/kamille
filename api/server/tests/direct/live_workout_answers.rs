@@ -941,8 +941,12 @@ async fn in_the_app(
         .as_str()
         .unwrap()
         .to_owned();
-    for told in ["", "with the same key"] {
-        let path = format!("fitness/live-workout/{gone}");
+    for (told, path) in [
+        ("", gone.as_str()),
+        ("with the same key", &gone),
+        ("with the same key for another", "LIVE601"),
+    ] {
+        let path = format!("fitness/live-workout/{path}");
         let request = live
             .with_key(empty, app, Method::DELETE, &path, Value::Null, key)
             .await;
@@ -955,6 +959,9 @@ async fn in_the_app(
             )
             .await;
     }
+    let nil = "fitness/live-workout/00000000-0000-0000-0000-000000000000";
+    live.send(empty, app, Method::DELETE, nil, Value::Null, "")
+        .await;
 
     // A workout that nobody can read keeps others from a start, and a save replaces it.
     let (web, live_id) = (Way::Web, "fitness/live/LIVE602");

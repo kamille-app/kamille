@@ -7213,6 +7213,38 @@
   },
   {
     "body": {
+      "error": {
+        "code": "idempotency_key_reused",
+        "message": "This Idempotency-Key belongs to another request."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "live-empty DELETE /api/v1/fitness/live-workout/NOW with the same key for another",
+    "status": 409
+  },
+  {
+    "body": {
+      "error": {
+        "code": "invalid_request",
+        "issues": [
+          {
+            "message": "Invalid fitness data",
+            "path": ""
+          }
+        ],
+        "message": "The request is not valid."
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "live-empty DELETE /api/v1/fitness/live-workout/00000000-0000-0000-0000-000000000000",
+    "status": 422
+  },
+  {
+    "body": {
       "error": "Could not load this workout"
     },
     "headers": {

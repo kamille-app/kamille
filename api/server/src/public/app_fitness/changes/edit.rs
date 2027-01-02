@@ -75,10 +75,10 @@ pub(super) fn prepare(id: Uuid, fields: &Value, before: &Value) -> Result<Value,
         }
     }
     let change = || {
-        let data = drafts::workout(Edit, &input, &json!({"id":id}))?;
-        let workout = data["workout"].to_string();
+        let (workout, extras) = drafts::workout(Edit, &input, &json!({"id":id}))?;
+        let workout = workout.to_string();
         let (_, draft) = crate::workout_log::draft("update", Some(id), workout.as_bytes())?;
-        Some(json!({"draft":draft,"kept":kept,"extras":data["extras"]}))
+        Some(json!({"draft":draft,"kept":kept,"extras":extras}))
     };
     complete.then(change).flatten().ok_or(input)
 }
@@ -122,7 +122,7 @@ impl Command<'_> {
             _ => bad(),
         })
     }
-    pub(super) async fn edit(&self, fields: &Value, params: &Value) -> Result<Response, Response> {
+    pub(super) async fn edit(&self, fields: &Value, params: &Value) -> Result<Receipt, Response> {
         let id = params["id"]
             .as_str()
             .and_then(parse_uuid)
@@ -143,7 +143,7 @@ impl Command<'_> {
             self.edit_step(&mut tx, id, Some(d), fields).await?
         };
         tx.commit().await.map_err(lost)?;
-        Ok(Json(receipt).into_response())
+        Receipt::read(&receipt).ok_or_else(failed)
     }
 }
 
@@ -152,7 +152,7 @@ impl Command<'_> {
         &self,
         fields: &Value,
         params: &Value,
-    ) -> Result<Response, Response> {
+    ) -> Result<Receipt, Response> {
         let bad = || fields::refused(self.op, fields, "Invalid workout data");
         let path = || {
             params["id"]
@@ -241,7 +241,7 @@ impl Command<'_> {
             });
         }
         tx.commit().await.map_err(lost)?;
-        Ok(Json(reply).into_response())
+        Receipt::read(&reply).ok_or_else(failed)
     }
 }
 

@@ -3,77 +3,33 @@
 //! website's. The database function also keeps the app's Idempotency-Key, so
 //! that a repeat is answered from what the first request did.
 use crate::{
-    database::{BUSY, PREPARE, state},
+    database::PREPARE,
+    fitness_receipt::{Receipt, Refused, save},
     parse_uuid, routine_editor, workout_log,
     write_auth::VerifiedWrite,
 };
-use axum::{
-    Extension, Json,
-    body::Bytes,
-    extract::State,
-    http::{Method, StatusCode, Uri},
-    response::{IntoResponse, Response},
-};
-use serde::Deserialize;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Action {
-    Log,
-    Retry,
-    CreateRoutine,
-    EditRoutine,
+#[derive(Debug)]
+pub(crate) enum Change {
+    /// A workout in the form of the website, and what only the app sends of it.
+    Log {
+        workout: Value,
+        extras: Value,
+    },
+    Retry(Uuid),
+    CreateRoutine(Value),
+    EditRoutine(Uuid, Value),
 }
-use Action::*;
-
-/// The method and path. Never percent-decodes the ID.
-fn action(method: &Method, path: &str) -> Option<(Action, Option<Uuid>)> {
-    let mut parts = path.strip_prefix("/api/v1/fitness/")?.split('/');
-    let area = parts.next()?;
-    let id = match parts.next() {
-        None => None,
-        Some(raw) => Some(parse_uuid(raw)?),
-    };
-    let last = parts.next();
-    if parts.next().is_some() {
-        return None;
-    }
-    let post = method == Method::POST;
-    let put = method == Method::PUT;
-    let action = match (area, id.is_some(), last) {
-        ("workouts", false, None) if post => Log,
-        ("workouts", true, Some("retry-hevy-export")) if post => Retry,
-        ("routines", false, None) if post => CreateRoutine,
-        ("routines", true, None) if put => EditRoutine,
-        _ => return None,
-    };
-    Some((action, id))
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Keyed {
-    key: String,
-    hash: String,
-    data: Value,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WorkoutData {
-    workout: Value,
-    extras: Value,
-}
+use Change::*;
 
 #[derive(Debug)]
 struct Command {
-    action: Action,
+    action: &'static str,
     id: Uuid,
     data: Value,
-    key: Uuid,
-    hash: String,
 }
 
 /// IDs that are worked out from something else are not random ones, and
@@ -99,170 +55,88 @@ fn valid_extras(value: &Value) -> Option<()> {
     Some(())
 }
 
-fn command(method: &Method, uri: &Uri, bytes: &[u8]) -> Option<Command> {
-    let (action, path) = action(method, uri.path())?;
-    // Serde also takes positional arrays for structs.
-    if !bytes.trim_ascii_start().starts_with(b"{") {
-        return None;
-    }
-    let Keyed { key, hash, data } = serde_json::from_slice(bytes).ok()?;
-    if !data.is_object()
-        || hash.len() != 64
-        || !hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-    {
-        return None;
-    }
-    let (id, data) = match action {
-        Log => {
-            let WorkoutData { workout, extras } = serde_json::from_value(data).ok()?;
-            valid_extras(&extras)?;
+fn command(change: &Change) -> Option<Command> {
+    let routine = |data: &Value| routine_editor::draft(data.to_string().as_bytes());
+    let (action, id, data) = match change {
+        Log { workout, extras } => {
+            valid_extras(extras)?;
             new_id(workout["id"].as_str()?)?;
             let (id, draft) = workout_log::draft("create", None, workout.to_string().as_bytes())?;
             if draft["durationSec"].is_null() {
                 return None;
             }
-            (id, json!({"draft":draft,"extras":extras}))
+            ("log", id, json!({"draft":draft,"extras":extras}))
         }
-        Retry => {
-            if data != json!({}) {
-                return None;
-            }
-            (path?, data)
+        Retry(id) => ("retry", *id, json!({})),
+        CreateRoutine(data) => {
+            let (id, draft) = routine(data)?;
+            new_id(&id.to_string())?;
+            ("create_routine", id, draft)
         }
-        CreateRoutine | EditRoutine => {
-            let (id, draft) = routine_editor::draft(data.to_string().as_bytes())?;
-            if action == CreateRoutine {
-                new_id(&id.to_string())?;
-            } else if path != Some(id) {
-                return None;
-            }
-            (id, draft)
+        EditRoutine(target, data) => {
+            let (id, draft) = routine(data).filter(|(id, _)| id == target)?;
+            ("edit_routine", id, draft)
         }
     };
-    Some(Command {
-        action,
-        id,
-        data,
-        key: parse_uuid(&key)?,
-        hash,
-    })
+    Some(Command { action, id, data })
 }
 
-impl Action {
-    fn name(self) -> &'static str {
-        match self {
-            Log => "log",
-            Retry => "retry",
-            CreateRoutine => "create_routine",
-            EditRoutine => "edit_routine",
-        }
-    }
+impl Change {
     /// What a refusal can be, besides the workout or routine not being there.
-    fn refuses(self, code: &str) -> bool {
-        match code {
-            "id_taken" => matches!(self, Log | CreateRoutine),
-            "hevy_locked" => self == EditRoutine,
-            _ => false,
-        }
-    }
-}
-
-fn code(status: StatusCode, code: &str) -> Response {
-    (status, Json(json!({"code":code}))).into_response()
-}
-
-fn receipt(cmd: &Command, value: Value) -> Option<Response> {
-    let fields = value.as_object()?;
-    if let Some(reason) = fields.get("code") {
-        let reason = reason.as_str().filter(|_| fields.len() == 1)?;
-        return match reason {
-            "unexecuted" => {
-                Some((StatusCode::NO_CONTENT, [("x-kamille-write", "unexecuted")]).into_response())
-            }
-            "not_found" => Some(code(StatusCode::NOT_FOUND, reason)),
-            _ if cmd.action.refuses(reason) => Some(code(StatusCode::CONFLICT, reason)),
+    fn refuses(&self, code: &str) -> Option<Refused> {
+        match (code, self) {
+            ("id_taken", Log { .. } | CreateRoutine(_)) => Some(Refused::IdTaken),
+            ("hevy_locked", EditRoutine(..)) => Some(Refused::HevyLocked),
             _ => None,
-        };
-    }
-    let replayed = value["replayed"].as_bool()?;
-    let exported = value["hevyExport"].as_bool()?;
-    let status = match cmd.action {
-        Retry | EditRoutine => 200,
-        Log | CreateRoutine => 201,
-    };
-    let due = match cmd.action {
-        Log => !replayed || !exported,
-        Retry => exported != replayed,
-        _ => !exported,
-    };
-    (due && value
-        == json!({"status":status,"result":{"id":cmd.id},"replayed":replayed,"hevyExport":exported}))
-    .then(|| Json(value).into_response())
-}
-
-fn failure(state: Option<&str>) -> Response {
-    match state {
-        Some("K0001") => code(StatusCode::CONFLICT, "replay"),
-        Some("K0002") => code(StatusCode::CONFLICT, "idempotency_key_reused"),
-        Some("22023") => code(StatusCode::BAD_REQUEST, "bad_request"),
-        Some(BUSY) => code(StatusCode::SERVICE_UNAVAILABLE, BUSY),
-        _ => {
-            tracing::error!(
-                sql_state = state.unwrap_or("unavailable"),
-                "app fitness write failed"
-            );
-            code(StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
         }
+    }
+
+    /// Nothing for an answer that this change cannot have.
+    fn read(&self, id: Uuid, value: &Value) -> Option<Result<Receipt, Refused>> {
+        let fields = value.as_object()?;
+        if let Some(reason) = fields.get("code") {
+            let reason = reason.as_str().filter(|_| fields.len() == 1)?;
+            return Some(Err(match reason {
+                "unexecuted" => Refused::Unexplained,
+                "not_found" => Refused::NotFound,
+                _ => self.refuses(reason)?,
+            }));
+        }
+        let replayed = value["replayed"].as_bool()?;
+        let exported = value["hevyExport"].as_bool()?;
+        let status = match self {
+            Retry(_) | EditRoutine(..) => 200,
+            Log { .. } | CreateRoutine(_) => 201,
+        };
+        let due = match self {
+            Log { .. } => !replayed || !exported,
+            Retry(_) => exported != replayed,
+            _ => !exported,
+        };
+        let whole =
+            json!({"status":status,"result":{"id":id},"replayed":replayed,"hevyExport":exported});
+        (due && *value == whole).then(|| Receipt::read(value).map(Ok))?
     }
 }
 
 pub(crate) async fn write(
-    State(pool): State<PgPool>,
-    Extension(verified): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    body: Bytes,
-) -> Response {
-    let Some(cmd) = command(&method, &uri, &body) else {
-        return failure(Some("22023"));
-    };
-    let mut tx = match pool.begin().await {
-        Ok(tx) => tx,
-        Err(e) => return failure(state(&e).as_deref()),
-    };
-    let result = sqlx::query_scalar::<_, Value>(
-        "SELECT public.kamille_api_app_fitness($1,$2,$3,$4,$5,$6,$7)",
-    )
-    .bind(verified.user_id)
-    .bind(verified.operation_id)
-    .bind(cmd.action.name())
-    .bind(cmd.id)
-    .bind(&cmd.data)
-    .bind(cmd.key)
-    .bind(&cmd.hash)
-    .persistent(*PREPARE)
-    .fetch_one(&mut *tx)
-    .await;
-    let reply = match result {
-        Ok(value) => receipt(&cmd, value),
-        Err(error) => {
-            let state = state(&error);
-            if tx.rollback().await.is_err() {
-                return failure(None);
-            }
-            return failure(state.as_deref());
-        }
-    };
-    let Some(reply) = reply else {
-        let _ = tx.rollback().await;
-        return failure(None);
-    };
-    // "Nothing was changed" is committed too, so that this operation is used up. It is
-    // said only after the commit, because before nobody knows how that ends.
-    if let Err(e) = tx.commit().await {
-        return failure(state(&e).as_deref());
-    }
-    reply
+    pool: &PgPool,
+    write: VerifiedWrite,
+    change: Change,
+    key: Uuid,
+    hash: &str,
+) -> Result<Receipt, Refused> {
+    let cmd = command(&change).ok_or(Refused::Invalid)?;
+    let query = sqlx::query_scalar("SELECT public.kamille_api_app_fitness($1,$2,$3,$4,$5,$6,$7)")
+        .bind(write.user_id)
+        .bind(write.operation_id)
+        .bind(cmd.action)
+        .bind(cmd.id)
+        .bind(cmd.data)
+        .bind(key)
+        .bind(hash)
+        .persistent(*PREPARE);
+    save(pool, query, |value| change.read(cmd.id, &value)).await
 }
 
 #[cfg(test)]
@@ -271,101 +145,25 @@ mod tests {
     const ID: &str = "7b99e94a-e9fd-4412-a882-9719e66841ce";
     const OTHER: &str = "cdec5034-6d38-47f6-a4df-23dd9460eabc";
 
-    fn run(method: Method, path: &str, data: Value) -> Option<Command> {
-        let body = json!({"key":OTHER.to_uppercase(),"hash":"a9".repeat(32),"data":data});
-        raw(method, path, &body.to_string())
-    }
-    fn raw(method: Method, path: &str, body: &str) -> Option<Command> {
-        let uri = format!("/api/v1/fitness/{path}?id={OTHER}")
-            .parse()
-            .unwrap();
-        command(&method, &uri, body.as_bytes())
-    }
     fn workout(id: &str) -> Value {
         json!({"id":id,"title":"Session","notes":null,"visibility":"followers","sport":"strength",
             "durationSec":25,"startTime":"2026-07-05T00:00:00.000Z","avgHr":null,"distanceM":null,"live":null,
             "exercises":[{"exerciseId":ID,"sets":[{"reps":4,"weightKg":"45.00","durationSec":null,"distanceM":null,"setType":null}]}]})
     }
-    #[test]
-    fn the_signed_method_and_path_choose_the_action_and_target() {
-        let id = parse_uuid(ID).unwrap();
-        for (method, path, expected) in [
-            (Method::POST, "workouts", Some((Log, None))),
-            (
-                Method::POST,
-                &*format!("workouts/{ID}/retry-hevy-export"),
-                Some((Retry, Some(id))),
-            ),
-            (Method::POST, "routines", Some((CreateRoutine, None))),
-            (
-                Method::PUT,
-                &format!("routines/{ID}"),
-                Some((EditRoutine, Some(id))),
-            ),
-            (Method::POST, "live-workout", None),
-            (Method::POST, "photo-uploads", None),
-            (Method::PUT, &format!("workouts/{ID}"), None),
-            (Method::PUT, "workouts", None),
-            (Method::DELETE, &format!("workouts/{ID}"), None),
-            (Method::POST, &format!("workouts/{ID}/finish"), None),
-            (Method::POST, &format!("routines/{ID}/refresh"), None),
-            (
-                Method::POST,
-                &format!("workouts/{ID}/retry-hevy-export/x"),
-                None,
-            ),
-            (
-                Method::PUT,
-                &format!("workouts/{}", ID.replace("7b", "%37b")),
-                None,
-            ),
-        ] {
-            assert_eq!(
-                action(&method, &format!("/api/v1/fitness/{path}")),
-                expected,
-                "{method} {path}"
-            );
-        }
+    fn routine(id: &str) -> Value {
+        json!({"id":id,"name":"Session","notes":null,"exercises":[]})
     }
-
-    #[test]
-    fn every_keyed_action_needs_a_key_a_hash_and_no_other_owner() {
-        let path = format!("workouts/{ID}/retry-hevy-export");
-        let hash = "a9".repeat(32);
-        assert!(run(Method::POST, &path, json!({})).is_some());
-        for bad in [
-            json!({}),
-            json!({"key":OTHER,"data":{}}),
-            json!({"key":OTHER,"hash":"A9".repeat(32),"data":{}}),
-            json!({"key":"x","hash":hash,"data":{}}),
-            json!({"key":OTHER,"hash":hash,"data":[]}),
-            json!({"key":OTHER,"hash":hash,"data":{"userId":"other"}}),
-            json!({"key":OTHER,"hash":hash,"data":{},"userId":"other"}),
-            json!([OTHER, hash, {}]),
-        ] {
-            assert!(raw(Method::POST, &path, &bad.to_string()).is_none());
-        }
+    fn log(workout: Value, extras: Value) -> Option<Command> {
+        command(&Log { workout, extras })
     }
 
     #[test]
     fn new_things_take_only_random_ids() {
-        let log = |id: &str| {
-            run(
-                Method::POST,
-                "workouts",
-                json!({"workout":workout(id),"extras":{}}),
-            )
-        };
-        let routine = |id: &str| {
-            run(
-                Method::POST,
-                "routines",
-                json!({"id":id,"name":"Session","notes":null,"exercises":[]}),
-            )
-        };
+        let log = |id: &str| log(workout(id), json!({}));
+        let new = |id: &str| command(&CreateRoutine(routine(id)));
         let derived = ID.replace("4412", "5412");
-        for make in [&log as &dyn Fn(&str) -> _, &routine] {
-            assert!(make(ID).is_some());
+        for make in [&log as &dyn Fn(&str) -> _, &new] {
+            assert_eq!(make(ID).unwrap().id.to_string(), ID);
             for bad in [&derived, &ID.to_uppercase(), "", &Uuid::nil().to_string()] {
                 assert!(make(bad).is_none());
             }
@@ -373,14 +171,15 @@ mod tests {
     }
 
     #[test]
+    fn a_changed_routine_is_the_one_of_the_path() {
+        let id = parse_uuid(ID).unwrap();
+        let edit = |data: &str| command(&EditRoutine(id, routine(data)));
+        assert_eq!(edit(ID).unwrap().id, id);
+        assert!(edit(OTHER).is_none());
+    }
+
+    #[test]
     fn a_workout_has_a_duration_and_extras_within_their_limits() {
-        let log = |workout: Value, extras: Value| {
-            run(
-                Method::POST,
-                "workouts",
-                json!({"workout":workout,"extras":extras}),
-            )
-        };
         assert!(log(workout(ID), json!({})).is_some());
         assert!(log(workout(ID), json!({"rpe":10,"maxHr":null,"caloriesKcal":0})).is_some());
         for bad in [
@@ -399,28 +198,26 @@ mod tests {
         assert!(log(open, json!({})).is_none());
     }
 
-    #[tokio::test]
-    async fn only_exact_receipts_and_known_refusals_are_passed_on() {
-        let log = run(
-            Method::POST,
-            "workouts",
-            json!({"workout":workout(ID),"extras":{}}),
-        )
-        .unwrap();
-        let retry = run(
-            Method::POST,
-            &format!("workouts/{ID}/retry-hevy-export"),
-            json!({}),
-        )
-        .unwrap();
+    #[test]
+    fn only_exact_receipts_and_known_refusals_are_passed_on() {
+        let id = parse_uuid(ID).unwrap();
+        let log = Log {
+            workout: workout(ID),
+            extras: json!({}),
+        };
+        let retry = Retry(id);
+        let new = CreateRoutine(routine(ID));
+        let edit = EditRoutine(id, routine(ID));
         let done = json!({"status":201,"result":{"id":ID},"replayed":false,"hevyExport":true});
-        assert!(receipt(&log, done.clone()).is_some());
+        let receipt = log.read(id, &done).unwrap().unwrap();
+        assert_eq!((receipt.status, receipt.id), (201, Some(id)));
+        assert!(receipt.export && !receipt.replayed);
         // A repeat must never queue a second export.
         let mut again = done.clone();
         again["replayed"] = json!(true);
-        assert!(receipt(&log, again.clone()).is_none());
+        assert!(log.read(id, &again).is_none());
         again["hevyExport"] = json!(false);
-        assert!(receipt(&log, again).is_some());
+        assert!(log.read(id, &again).unwrap().unwrap().replayed);
         for (field, bad) in [
             ("status", json!(200)),
             ("userId", json!("other")),
@@ -429,36 +226,30 @@ mod tests {
         ] {
             let mut value = done.clone();
             value[field] = bad;
-            assert!(receipt(&log, value).is_none());
+            assert!(log.read(id, &value).is_none());
         }
         let reset = json!({"status":200,"result":{"id":ID},"replayed":false,"hevyExport":true});
-        assert!(receipt(&retry, reset.clone()).is_some());
+        assert!(retry.read(id, &reset).is_some());
+        assert!(edit.read(id, &reset).is_none());
         let mut other = reset;
         other["result"]["id"] = json!(OTHER);
-        assert!(receipt(&retry, other).is_none());
+        assert!(retry.read(id, &other).is_none());
 
-        let reply = receipt(&log, json!({"code":"unexecuted"})).unwrap();
-        assert_eq!(reply.status(), 204);
-        assert_eq!(reply.headers()["x-kamille-write"], "unexecuted");
-        assert!(receipt(&log, json!({"code":"unexecuted","id":ID})).is_none());
-        for (cmd, reason, status) in [
-            (&log, "not_found", Some(404)),
-            (&log, "id_taken", Some(409)),
+        for (change, reason, refused) in [
+            (&log, "unexecuted", Some(Refused::Unexplained)),
+            (&log, "not_found", Some(Refused::NotFound)),
+            (&log, "id_taken", Some(Refused::IdTaken)),
             (&log, "hevy_locked", None),
             (&retry, "id_taken", None),
             (&retry, "routine_not_found", None),
+            (&new, "id_taken", Some(Refused::IdTaken)),
+            (&new, "hevy_locked", None),
+            (&edit, "hevy_locked", Some(Refused::HevyLocked)),
+            (&edit, "id_taken", None),
         ] {
-            let reply = receipt(cmd, json!({"code":reason}));
-            assert_eq!(reply.map(|r| r.status().as_u16()), status, "{reason}");
-        }
-        for (state, status) in [
-            (Some("K0001"), 409),
-            (Some("K0002"), 409),
-            (Some("22023"), 400),
-            (Some("23505"), 500),
-            (None, 500),
-        ] {
-            assert_eq!(failure(state).status(), status);
+            let result = change.read(id, &json!({"code":reason}));
+            assert_eq!(result, refused.map(Err), "{reason}");
+            assert!(change.read(id, &json!({"code":reason,"id":ID})).is_none());
         }
     }
 }

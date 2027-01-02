@@ -412,7 +412,15 @@ fn routines_in_the_app() -> Vec<Change> {
         put(one, 42, json!({"name":"Changed day"})),
         put("fitness/routines/ROUTINE2", 43, changed.clone()),
         put("fitness/routines/ROUTINE4", 44, changed.clone()),
-        put("fitness/routines/one", 45, changed),
+        put("fitness/routines/one", 45, changed.clone()),
+        put(
+            one,
+            46,
+            with(
+                changed,
+                json!({"exercises":[{"exerciseId":"EXERCISE699","notes":null,"restSeconds":null,"supersetGroup":null,"sets":[set]}]}),
+            ),
+        ),
         copy("fitness/routines/ROUTINE1/duplicate", 51, "OWN14"),
         copy("fitness/routines/ROUTINE1/duplicate", 51, "OWN14"),
         copy("fitness/routines/ROUTINE2/duplicate", 52, "OWN15"),
@@ -422,6 +430,12 @@ fn routines_in_the_app() -> Vec<Change> {
         remove("fitness/routines/OWN13", 56),
         remove("fitness/routines/OWN13", 56),
         remove("fitness/routines/OWN13", 57),
+        // The key of another request, and the first routine with an escaped letter.
+        remove("fitness/routines/ROUTINE1", 56),
+        remove(
+            "fitness/routines/%627a10000-0000-4000-8000-000000000001",
+            60,
+        ),
         remove("fitness/routines/ROUTINE2", 58),
         remove("fitness/routines/one", 59),
     ]
@@ -605,6 +619,7 @@ fn on_the_website() -> Vec<Change> {
         ),
         delete("fitness/exercises/custom/EXERCISE5"),
         delete("fitness/exercises/custom/EXERCISE5"),
+        delete("fitness/exercises/custom/00000000-0000-0000-0000-000000000000"),
         web(post.clone(), "fitness/routines", routine.clone()),
         web(post.clone(), "fitness/routines", routine.clone()),
         web(
