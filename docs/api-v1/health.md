@@ -61,6 +61,7 @@ All routes answer 200 in all of these, with Whoop's `connection`. It is the entr
 | Whoop is not connected              | `connection.state` is `not_connected`. There are no days. Offer `manageUrl`                     |
 | It needs reconnecting               | `needs_reconnect`. The days up to then are still there. Show `connection.error` and `manageUrl` |
 | The last sync failed                | `sync_failed`. As above, but Kamille tries again by itself                                      |
+| Whoop can not be connected here     | `unavailable`. Days from before are still there. Do not offer `manageUrl`                       |
 | Connected, but nothing for that day | `connected`, and `day` is `null`                                                                |
 | The day is still being scored       | `recoveryState`, `sleepState` or `strainState` is `pending`, and its numbers are `null`         |
 

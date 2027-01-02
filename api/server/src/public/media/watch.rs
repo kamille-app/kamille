@@ -32,7 +32,6 @@ use uuid::Uuid;
 
 pub(super) fn routes() -> Router<PgPool> {
     Router::new()
-        .merge(crate::watching::routes())
         .merge(web_watching::routes())
         .merge(crate::film_credits::routes())
         .route("/api/watching/titles/{id}", get(title_page::title))
@@ -536,7 +535,7 @@ impl UserShelf {
             .await
             .map_err(db)?,
         )?;
-        let sharing = crate::watching::sharing_of(&self.reader, &self.user)
+        let sharing = kamille_watching::sharing_of(&self.reader, &self.user)
             .await
             .map_err(|e| unread(ApiError::database(e, "Failed to load sharing")))?;
         Ok(Json(json!({"sharing":sharing})).into_response())

@@ -72,6 +72,7 @@ async fn app_media_without_worker() {
                 crate::public::Limits::default(),
             ))),
         )
+        .merge(kamille_health::app_routes())
         .merge(crate::public::app_social::routes())
         .merge(crate::public::app_nutrition::routes())
         .layer(Extension(Writer(Some(db("km_media_writer").await))))

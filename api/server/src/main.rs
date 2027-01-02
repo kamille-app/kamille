@@ -35,16 +35,12 @@ mod reading;
 
 // watching
 mod film_credits;
-mod media_reads;
-mod mobile_watching;
 mod refreshes;
 mod screen_search;
 mod screen_titles;
 mod title_page;
 mod title_summary;
 mod top_picks;
-mod watch_stats;
-mod watching;
 mod web_watching;
 
 // imports
@@ -63,8 +59,6 @@ mod social_reads;
 
 // health
 mod calendar_selection;
-mod health_reads;
-mod web_health;
 
 // fitness
 mod app_fitness;
