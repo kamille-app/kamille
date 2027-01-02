@@ -24,7 +24,7 @@ use kamille_platform::{
         bad, database, date, deletion, fields, hidden, invalid, message, missing, positive, search,
         trimmed, unavailable, unread, version_conflict, visibility,
     },
-    media_jobs, settings,
+    settings,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -106,13 +106,10 @@ async fn handoff(
     }
     let (action, payload) = query(&uri)?;
     let writer = writer.0.as_ref().ok_or_else(unavailable)?;
-    if catalogue::enabled(false)
-        && let Some(native) = catalogue
-    {
-        return screens::read(&reader, writer, &native, &user.id, action, &payload).await;
-    }
-    let reply = media_jobs::run(writer, &user.id, action, payload).await?;
-    Ok(Json(reply).into_response())
+    let native = catalogue
+        .filter(|_| catalogue::enabled(false))
+        .ok_or_else(unavailable)?;
+    screens::read(&reader, writer, &native, &user.id, action, &payload).await
 }
 
 fn db(e: sqlx::Error) -> Response {
@@ -345,20 +342,12 @@ impl UserShelf {
                 .map_err(db)?;
                 if let Some(id) = current {
                     id
-                } else if let Some(native) = &self.native {
+                } else {
+                    let native = self.native.as_ref().ok_or_else(unavailable)?;
                     screens::check(&self.reader, &self.user).await?;
                     screen_catalogue::title(native, kind, tmdb, None)
                         .await
                         .map_err(screens::error)?
-                } else {
-                    let row = media_jobs::fetch(
-                        self.pool(),
-                        &self.user,
-                        "ensure-title",
-                        json!({"kind":kind,"tmdbId":tmdb}),
-                    )
-                    .await?;
-                    uuid(&row["id"]).ok_or_else(unavailable)?
                 }
             }
             _ => return Err(invalid()),
@@ -435,17 +424,8 @@ impl UserShelf {
             let available=sqlx::query_scalar::<_,i64>("SELECT count(*) FROM screen_seasons WHERE title_id=$1 AND season_number=ANY($2) AND episodes_fetched_at IS NOT NULL")
                .bind(title).bind(seasons.iter().map(|n| *n as i32).collect::<Vec<_>>()).persistent(*PREPARE).fetch_one(&self.reader).await.map_err(db)?;
             if !details || available != seasons.len() as i64 {
-                if let Some(native) = &self.native {
-                    screens::episodes(&self.reader, native, &self.user, title, &seasons).await?;
-                } else {
-                    media_jobs::fetch(
-                        self.pool(),
-                        &self.user,
-                        "ensure-episodes",
-                        json!({"id":title,"seasons":seasons}),
-                    )
-                    .await?;
-                }
+                let native = self.native.as_ref().ok_or_else(unavailable)?;
+                screens::episodes(&self.reader, native, &self.user, title, &seasons).await?;
             }
         }
         if data.get("watchedOn").is_none() {

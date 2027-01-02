@@ -23,7 +23,7 @@ use axum::{
 use kamille_platform::{
     catalogue, files,
     media_changes::{bad, database, invalid, message, missing, positive, unavailable},
-    media_jobs, settings,
+    settings,
 };
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -126,11 +126,10 @@ async fn handoff(
     }
     let (action, payload) = query(&uri)?;
     let pool = writer.0.as_ref().ok_or_else(unavailable)?;
-    let page = if catalogue::enabled(action.starts_with("goodreads-")) {
-        preview::page(&reader, pool, &user.id, action, payload).await?
-    } else {
-        media_jobs::run(pool, &user.id, action, payload).await?
-    };
+    if !catalogue::enabled(action.starts_with("goodreads-")) {
+        return Err(unavailable());
+    }
+    let page = preview::page(&reader, pool, &user.id, action, payload).await?;
     Ok(Json(page).into_response())
 }
 
@@ -219,7 +218,10 @@ async fn write(
         ("start", data)
     };
     let name = format!("{prefix}-{action}");
-    let result = if action == "start" && catalogue::enabled(books) {
+    if !catalogue::enabled(books) {
+        return Err(unavailable());
+    }
+    let result = if action == "start" {
         let upload_id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         staged::start(
             pool.clone(),
@@ -230,11 +232,9 @@ async fn write(
             d["fileName"].as_str().map(String::from),
         )
         .await?
-    } else if !books && action == "match" && catalogue::enabled(false) {
+    } else if !books && action == "match" {
         preview::page(&reader, pool, &user.id, &name, d).await?
-    } else if catalogue::enabled(books)
-        && (matches!(action, "discard" | "confirm") || (books && action == "match"))
-    {
+    } else {
         let id = parse_uuid(d["id"].as_str().ok_or_else(invalid)?).ok_or_else(invalid)?;
         let data = match action {
             "match" => json!({"rowNumber":d["row"],"hardcoverBookId":d["hardcoverBookId"]}),
@@ -242,8 +242,6 @@ async fn write(
             _ => json!({}),
         };
         command(&reader, pool, &user.id, &name, id, data).await?
-    } else {
-        media_jobs::run(pool, &user.id, &name, d).await?
     };
     Ok(Json(result).into_response())
 }

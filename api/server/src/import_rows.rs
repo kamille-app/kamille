@@ -71,8 +71,8 @@ fn page(params: &[(String, String)]) -> Result<Page<'_>, Vec<Value>> {
     })
 }
 
-// Goodreads sweeps all accounts before even checking ownership. Only expose
-// whether Bun has work to do, including for requests that would return 404.
+// The first answer is true for anybody's old import, and also for a request that ends in a 404.
+// The sweep that it starts cleans only the imports of the one who asks. The schedule does the rest.
 pub(crate) const BOOK_STATUS: &str = r#"
     SELECT EXISTS (
         SELECT 1 FROM public.kamille_api_reading_imports
@@ -137,7 +137,7 @@ pub(crate) async fn rows<const BOOKS: bool>(
     if BOOKS {
         books(&pool, &user.id, id, page, writer.as_ref()).await
     } else {
-        films(&pool, &user.id, id, page, writer.is_some()).await
+        films(&pool, &user.id, id, page).await
     }
 }
 
@@ -157,7 +157,6 @@ struct Book {
     book_title: Option<String>,
     authors: Option<Vec<String>>,
     year: Option<i32>,
-    stored_cover: bool,
     cover: Option<String>,
 }
 
@@ -200,7 +199,7 @@ pub(crate) async fn one(
     if is_book {
         books(pool, user, id, page, Some(writer)).await
     } else {
-        films(pool, user, id, page, true).await
+        films(pool, user, id, page).await
     }
 }
 
@@ -217,7 +216,6 @@ async fn books(
                CASE WHEN r.status = 'currently_reading' THEN 'reading' ELSE r.status END AS status,
                r.finished_on, r.rating, r.has_review, r.custom_shelf, r.invalid_reason,
                r.hardcover_book_id, b.title AS book_title, b.authors, b.first_publication_year AS year,
-               coalesce(b.cover_ready, false) AS stored_cover,
                CASE WHEN b.cover_ready THEN '/api/files/'||b.cover_file_id::text||'/view' WHEN starts_with(b.cover_source_url, 'https://') THEN b.cover_source_url END AS cover
           FROM public.kamille_api_reading_import_rows r
           JOIN (VALUES ('new','new'), ('already','already_added'), ('unmatched','needs_choice'),
@@ -236,28 +234,19 @@ async fn books(
     .fetch_all(pool)
     .await
     .map_err(ApiError::mobile)?;
-    if writer.is_none() && rows.iter().any(|row| row.stored_cover) {
-        return Ok(StatusCode::NO_CONTENT.into_response());
-    }
     let next = (rows.len() > page.limit).then(|| encode(rows[page.limit - 1].position));
     rows.truncate(page.limit);
-    let items: Vec<_> = rows.into_iter().map(Book::present).collect();
-    let items = if let Some(writer) = writer {
-        let mut items = items;
-        for row in &mut items {
-            if let Some(path) = row["match"]["imageUrl"]
-                .as_str()
-                .filter(|s| s.starts_with("/api/files/"))
-            {
-                let mut file = json!({"coverUrl":path});
-                files::book_cover(Some(writer), user, &mut file).await;
-                row["match"]["imageUrl"] = file["coverUrl"].take();
-            }
+    let mut items: Vec<_> = rows.into_iter().map(Book::present).collect();
+    for row in &mut items {
+        if let Some(path) = row["match"]["imageUrl"]
+            .as_str()
+            .filter(|s| s.starts_with("/api/files/"))
+        {
+            let mut file = json!({"coverUrl":path});
+            files::book_cover(writer, user, &mut file).await;
+            row["match"]["imageUrl"] = file["coverUrl"].take();
         }
-        items
-    } else {
-        items
-    };
+    }
     Ok(Json(json!({"items": items,"nextCursor": next})).into_response())
 }
 
@@ -340,13 +329,7 @@ impl Title {
     }
 }
 
-async fn films(
-    pool: &PgPool,
-    user: &str,
-    id: Uuid,
-    page: Page<'_>,
-    direct: bool,
-) -> Result<Response, ApiError> {
+async fn films(pool: &PgPool, user: &str, id: Uuid, page: Page<'_>) -> Result<Response, ApiError> {
     let mut rows = sqlx::query_as::<_, Film>(
         r#"
         SELECT f.position, f.name, f.year, f.decision, f.title_id, f.candidates,
@@ -376,16 +359,7 @@ async fn films(
         .collect();
     let mut titles = HashMap::new();
     if !ids.is_empty() {
-        // Without the worker here, another program stores a missing or old address first.
-        let posters = if direct {
-            Some(Posters::load(pool).await)
-        } else {
-            Posters::fresh(pool).await.transpose()
-        };
-        let Some(posters) = posters else {
-            return Ok(StatusCode::NO_CONTENT.into_response());
-        };
-        let posters = posters.map_err(ApiError::mobile)?;
+        let posters = Posters::load(pool).await.map_err(ApiError::mobile)?;
         let found = sqlx::query_as::<_, Title>(
             "SELECT id, title, kind, year, poster_path, credits
              FROM screen_titles WHERE id = ANY($1)",
