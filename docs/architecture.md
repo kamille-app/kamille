@@ -144,8 +144,8 @@ route then cannot change data or show a password hash.
 
 The owner of the schema is a sixth login. It sets up and migrates the database, and the
 `kamille` tool uses it. The API does not have it. Each API login has a small pool of its
-own, so slow reads cannot use up the connections for sign-in. Without background jobs, the
-API uses only the first three.
+own, so slow reads cannot use up the connections for sign-in. A server that
+[saves nothing](configuration.md#a-server-that-saves-nothing) uses only Reader and Identity.
 
 The reader sees most features' tables, such as tasks, workouts and food. It has no access
 to `user`, `session`, `activity_comments`, the tables named `spotify_*` and some others
