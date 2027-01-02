@@ -25817,16 +25817,104 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": 956.0,
+          "date": "2025-02-18",
+          "hrvMilliseconds": 24.5,
+          "inBedSeconds": 21600,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 24,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 54,
+          "sleepPerformancePercent": 44.0,
+          "sleepSeconds": 20400,
+          "sleepState": "scored",
+          "stepCount": 4400,
+          "strain": 4.5,
+          "strainState": "scored",
+          "workouts": []
+        }
+      ],
+      "nextCursor": null
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "friend,stranger GET /api/v1/health/days?limit=1 without saving",
-    "status": 503
+    "request": "friend GET /api/v1/health/days?limit=1 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": 717.0,
+          "date": "2025-02-19",
+          "hrvMilliseconds": 33.5,
+          "inBedSeconds": null,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 43,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 53,
+          "sleepPerformancePercent": null,
+          "sleepSeconds": null,
+          "sleepState": null,
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T10:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days?limit=1 without saving",
+    "status": 200
   },
   {
     "body": {
@@ -25849,16 +25937,93 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "items": [
+        {
+          "burnedKcal": 1912.0,
+          "date": "2025-02-17",
+          "hrvMilliseconds": 48.5,
+          "inBedSeconds": 25200,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 58,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 57,
+          "sleepPerformancePercent": 77.0,
+          "sleepSeconds": 24000,
+          "sleepState": "scored",
+          "stepCount": 4000,
+          "strain": 8.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "Ended walk",
+              "startedAt": "2025-02-17T14:00:00.000Z",
+              "strain": null
+            }
+          ]
+        }
+      ],
+      "nextCursor": null
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "ended,full GET /api/v1/health/days?limit=1 without saving",
-    "status": 503
+    "request": "ended GET /api/v1/health/days?limit=1 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -30 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": null,
+          "date": "2025-03-09",
+          "hrvMilliseconds": 120.1,
+          "inBedSeconds": 90,
+          "isInProgress": true,
+          "napCount": 0,
+          "recoveryPercent": 99,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 41,
+          "sleepPerformancePercent": 100.0,
+          "sleepSeconds": 120,
+          "sleepState": "scored",
+          "stepCount": 0,
+          "strain": 0.125,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "Full cycling",
+              "startedAt": "2025-03-09T14:00:00.500Z",
+              "strain": 21.0
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDMtMDkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/health/days?limit=1 without saving",
+    "status": 200
   },
   {
     "body": {
@@ -25881,16 +26046,21 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "day": null
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "friend GET /api/v1/health/days/2025-02-17 without saving",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -25953,16 +26123,148 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "day": {
+        "averageHeartRateBpm": 65,
+        "burnedKcal": 1912.0,
+        "date": "2025-02-17",
+        "endedAt": "2025-02-18T05:00:00.000Z",
+        "hrvMilliseconds": 48.5,
+        "inBedSeconds": 25200,
+        "isInProgress": false,
+        "maxHeartRateBpm": 150,
+        "napCount": 0,
+        "naps": [],
+        "recoveryPercent": 58,
+        "recoveryState": "scored",
+        "restingHeartRateBpm": 57,
+        "sleep": {
+          "awakeSeconds": 1200,
+          "breathsPerMinute": 16.0,
+          "consistencyPercent": 78.0,
+          "deepSeconds": 6000,
+          "disturbanceCount": 4,
+          "efficiencyPercent": 79.0,
+          "endedAt": "2025-02-17T12:00:00.000Z",
+          "lightSeconds": 12000,
+          "remSeconds": 6000,
+          "startedAt": "2025-02-17T05:10:00.000Z"
+        },
+        "sleepPerformancePercent": 77.0,
+        "sleepSeconds": 24000,
+        "sleepState": "scored",
+        "startedAt": "2025-02-17T05:00:00.000Z",
+        "stepCount": 4000,
+        "strain": 8.5,
+        "strainState": "scored",
+        "workouts": [
+          {
+            "endedAt": null,
+            "sport": "Ended walk",
+            "startedAt": "2025-02-17T14:00:00.000Z",
+            "strain": null
+          }
+        ]
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "ended,full GET /api/v1/health/days/2025-02-17 without saving",
-    "status": 503
+    "request": "ended GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -30 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "day": {
+        "averageHeartRateBpm": 71,
+        "burnedKcal": 2390.0,
+        "date": "2025-02-17",
+        "endedAt": "2025-02-18T04:00:00.000Z",
+        "hrvMilliseconds": 61.3,
+        "inBedSeconds": 28231,
+        "isInProgress": false,
+        "maxHeartRateBpm": 171,
+        "napCount": 2,
+        "naps": [
+          {
+            "endedAt": null,
+            "startedAt": "2025-02-17T18:00:00.000Z"
+          },
+          {
+            "endedAt": "2025-02-17T21:30:00.000Z",
+            "startedAt": "2025-02-17T21:00:00.000Z"
+          }
+        ],
+        "recoveryPercent": 66,
+        "recoveryState": "scored",
+        "restingHeartRateBpm": 52,
+        "sleep": {
+          "awakeSeconds": 1830,
+          "breathsPerMinute": 15.3,
+          "consistencyPercent": 71.5,
+          "deepSeconds": 5431,
+          "disturbanceCount": 7,
+          "efficiencyPercent": 93.7,
+          "endedAt": "2025-02-17T11:45:00.000Z",
+          "lightSeconds": 14431,
+          "remSeconds": 7231,
+          "startedAt": "2025-02-17T03:55:00.000Z"
+        },
+        "sleepPerformancePercent": 88.25,
+        "sleepSeconds": 26400,
+        "sleepState": "scored",
+        "startedAt": "2025-02-17T03:40:00.000Z",
+        "stepCount": 12345,
+        "strain": 14.1255,
+        "strainState": "scored",
+        "workouts": [
+          {
+            "endedAt": null,
+            "sport": "Full walking",
+            "startedAt": "2025-02-17T00:00:00.000Z",
+            "strain": null
+          },
+          {
+            "endedAt": "2025-02-17T13:30:00.000Z",
+            "sport": "workout",
+            "startedAt": "2025-02-17T13:00:00.000Z",
+            "strain": 3.34
+          },
+          {
+            "endedAt": "2025-02-17T22:45:00.000Z",
+            "sport": "Full rowing",
+            "startedAt": "2025-02-17T22:00:00.000Z",
+            "strain": 9.13
+          },
+          {
+            "endedAt": null,
+            "sport": "Full without an id",
+            "startedAt": "2025-02-17T23:00:00.000Z",
+            "strain": null
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/health/days/2025-02-17 without saving",
+    "status": 200
   },
   {
     "body": {
@@ -25985,16 +26287,50 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 24.5,
+          "averageRecoveryPercent": 24.0,
+          "averageRestingHeartRateBpm": 54.0,
+          "averageSleepSeconds": 20412.0,
+          "averageStepCount": 4400.0,
+          "averageStrain": 4.5,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": null,
+          "averageRecoveryPercent": null,
+          "averageRestingHeartRateBpm": null,
+          "averageSleepSeconds": null,
+          "averageStepCount": null,
+          "averageStrain": null,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 24.5,
+        "averageRecoveryPercent": 24.0,
+        "averageRestingHeartRateBpm": 54.0,
+        "averageSleepSeconds": 20412.0,
+        "averageStrain": 4.5
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "friend GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26073,16 +26409,50 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 48.5,
+          "averageRecoveryPercent": 58.0,
+          "averageRestingHeartRateBpm": 57.0,
+          "averageSleepSeconds": 24012.0,
+          "averageStepCount": 4000.0,
+          "averageStrain": 8.5,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": null,
+          "averageRecoveryPercent": null,
+          "averageRestingHeartRateBpm": null,
+          "averageSleepSeconds": null,
+          "averageStepCount": null,
+          "averageStrain": null,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 48.5,
+        "averageRecoveryPercent": 58.0,
+        "averageRestingHeartRateBpm": 57.0,
+        "averageSleepSeconds": 24012.0,
+        "averageStrain": 8.5
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "ended GET /api/v1/health/statistics?interval=month&to=2025-03-31 without saving",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26286,16 +26656,67 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "items": [
+        {
+          "date": "2025-01-20",
+          "id": "b5130000-0000-4000-8000-000000000007",
+          "measurements": [
+            {
+              "id": "b5140000-0000-4000-8000-000000000701",
+              "kind": "length",
+              "name": "Hips",
+              "unit": "cm",
+              "value": 99.25
+            },
+            {
+              "id": "b5140000-0000-4000-8000-000000000702",
+              "kind": "length",
+              "name": "Chest",
+              "unit": "cm",
+              "value": 100.05
+            }
+          ],
+          "notes": "Full of photos",
+          "photos": [
+            {
+              "id": "b5150000-0000-4000-8000-000000000001",
+              "thumbnailUrl": null,
+              "url": null
+            }
+          ],
+          "source": "manual"
+        },
+        {
+          "date": "2025-01-20",
+          "id": "b5130000-0000-4000-8000-000000000006",
+          "measurements": [
+            {
+              "id": "b5140000-0000-4000-8000-000000000601",
+              "kind": "length",
+              "name": "Height",
+              "unit": "cm",
+              "value": 180.0
+            },
+            {
+              "id": "b5140000-0000-4000-8000-000000000602",
+              "kind": "custom",
+              "name": "Max heart rate",
+              "unit": "bpm",
+              "value": 190.0
+            }
+          ],
+          "notes": null,
+          "photos": [],
+          "source": "whoop"
+        }
+      ],
+      "nextCursor": "WyJib2R5LWNoZWNrLWlucyIsIjIwMjUtMDEtMjAgMTI6MDA6MDAuMDAwMDAwIiwiYjUxMzAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDA2Il0"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "full GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without saving",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26331,16 +26752,39 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "date": "2025-01-20",
+      "id": "b5130000-0000-4000-8000-000000000007",
+      "measurements": [
+        {
+          "id": "b5140000-0000-4000-8000-000000000701",
+          "kind": "length",
+          "name": "Hips",
+          "unit": "cm",
+          "value": 99.25
+        },
+        {
+          "id": "b5140000-0000-4000-8000-000000000702",
+          "kind": "length",
+          "name": "Chest",
+          "unit": "cm",
+          "value": 100.05
+        }
+      ],
+      "notes": "Full of photos",
+      "photos": [
+        {
+          "id": "b5150000-0000-4000-8000-000000000001",
+          "thumbnailUrl": null,
+          "url": null
+        }
+      ],
+      "source": "manual"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "full GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000007 without saving",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26403,16 +26847,104 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": 956.0,
+          "date": "2025-02-18",
+          "hrvMilliseconds": 24.5,
+          "inBedSeconds": 21600,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 24,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 54,
+          "sleepPerformancePercent": 44.0,
+          "sleepSeconds": 20400,
+          "sleepState": "scored",
+          "stepCount": 4400,
+          "strain": 4.5,
+          "strainState": "scored",
+          "workouts": []
+        }
+      ],
+      "nextCursor": null
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "friend,stranger GET /api/v1/health/days?limit=1 without jobs",
-    "status": 503
+    "request": "friend GET /api/v1/health/days?limit=1 without jobs",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -33 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": 717.0,
+          "date": "2025-02-19",
+          "hrvMilliseconds": 33.5,
+          "inBedSeconds": null,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 43,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 53,
+          "sleepPerformancePercent": null,
+          "sleepSeconds": null,
+          "sleepState": null,
+          "stepCount": 3300,
+          "strain": 3.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T00:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "workout",
+              "startedAt": "2025-02-19T10:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": null,
+              "sport": "Stranger rowing",
+              "startedAt": "2025-02-19T11:00:00.000Z",
+              "strain": null
+            },
+            {
+              "endedAt": "2025-02-19T13:00:00.000Z",
+              "sport": "Stranger cycling",
+              "startedAt": "2025-02-19T12:00:00.000Z",
+              "strain": 5.5
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDItMTkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "stranger GET /api/v1/health/days?limit=1 without jobs",
+    "status": 200
   },
   {
     "body": {
@@ -26435,16 +26967,93 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "items": [
+        {
+          "burnedKcal": 1912.0,
+          "date": "2025-02-17",
+          "hrvMilliseconds": 48.5,
+          "inBedSeconds": 25200,
+          "isInProgress": false,
+          "napCount": 0,
+          "recoveryPercent": 58,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 57,
+          "sleepPerformancePercent": 77.0,
+          "sleepSeconds": 24000,
+          "sleepState": "scored",
+          "stepCount": 4000,
+          "strain": 8.5,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "Ended walk",
+              "startedAt": "2025-02-17T14:00:00.000Z",
+              "strain": null
+            }
+          ]
+        }
+      ],
+      "nextCursor": null
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "ended,full GET /api/v1/health/days?limit=1 without jobs",
-    "status": 503
+    "request": "ended GET /api/v1/health/days?limit=1 without jobs",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -30 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "items": [
+        {
+          "burnedKcal": null,
+          "date": "2025-03-09",
+          "hrvMilliseconds": 120.1,
+          "inBedSeconds": 90,
+          "isInProgress": true,
+          "napCount": 0,
+          "recoveryPercent": 99,
+          "recoveryState": "scored",
+          "restingHeartRateBpm": 41,
+          "sleepPerformancePercent": 100.0,
+          "sleepSeconds": 120,
+          "sleepState": "scored",
+          "stepCount": 0,
+          "strain": 0.125,
+          "strainState": "scored",
+          "workouts": [
+            {
+              "endedAt": null,
+              "sport": "Full cycling",
+              "startedAt": "2025-03-09T14:00:00.500Z",
+              "strain": 21.0
+            }
+          ]
+        }
+      ],
+      "nextCursor": "WyJoZWFsdGgtZGF5cyIsIjIwMjUtMDMtMDkiXQ"
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/health/days?limit=1 without jobs",
+    "status": 200
   },
   {
     "body": {
@@ -26467,16 +27076,21 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "day": null
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "friend GET /api/v1/health/days/2025-02-17 without jobs",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26539,16 +27153,148 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "day": {
+        "averageHeartRateBpm": 65,
+        "burnedKcal": 1912.0,
+        "date": "2025-02-17",
+        "endedAt": "2025-02-18T05:00:00.000Z",
+        "hrvMilliseconds": 48.5,
+        "inBedSeconds": 25200,
+        "isInProgress": false,
+        "maxHeartRateBpm": 150,
+        "napCount": 0,
+        "naps": [],
+        "recoveryPercent": 58,
+        "recoveryState": "scored",
+        "restingHeartRateBpm": 57,
+        "sleep": {
+          "awakeSeconds": 1200,
+          "breathsPerMinute": 16.0,
+          "consistencyPercent": 78.0,
+          "deepSeconds": 6000,
+          "disturbanceCount": 4,
+          "efficiencyPercent": 79.0,
+          "endedAt": "2025-02-17T12:00:00.000Z",
+          "lightSeconds": 12000,
+          "remSeconds": 6000,
+          "startedAt": "2025-02-17T05:10:00.000Z"
+        },
+        "sleepPerformancePercent": 77.0,
+        "sleepSeconds": 24000,
+        "sleepState": "scored",
+        "startedAt": "2025-02-17T05:00:00.000Z",
+        "stepCount": 4000,
+        "strain": 8.5,
+        "strainState": "scored",
+        "workouts": [
+          {
+            "endedAt": null,
+            "sport": "Ended walk",
+            "startedAt": "2025-02-17T14:00:00.000Z",
+            "strain": null
+          }
+        ]
       }
     },
     "headers": {
       "content-type": "application/json"
     },
-    "request": "ended,full GET /api/v1/health/days/2025-02-17 without jobs",
-    "status": 503
+    "request": "ended GET /api/v1/health/days/2025-02-17 without jobs",
+    "status": 200
+  },
+  {
+    "body": {
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -30 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "day": {
+        "averageHeartRateBpm": 71,
+        "burnedKcal": 2390.0,
+        "date": "2025-02-17",
+        "endedAt": "2025-02-18T04:00:00.000Z",
+        "hrvMilliseconds": 61.3,
+        "inBedSeconds": 28231,
+        "isInProgress": false,
+        "maxHeartRateBpm": 171,
+        "napCount": 2,
+        "naps": [
+          {
+            "endedAt": null,
+            "startedAt": "2025-02-17T18:00:00.000Z"
+          },
+          {
+            "endedAt": "2025-02-17T21:30:00.000Z",
+            "startedAt": "2025-02-17T21:00:00.000Z"
+          }
+        ],
+        "recoveryPercent": 66,
+        "recoveryState": "scored",
+        "restingHeartRateBpm": 52,
+        "sleep": {
+          "awakeSeconds": 1830,
+          "breathsPerMinute": 15.3,
+          "consistencyPercent": 71.5,
+          "deepSeconds": 5431,
+          "disturbanceCount": 7,
+          "efficiencyPercent": 93.7,
+          "endedAt": "2025-02-17T11:45:00.000Z",
+          "lightSeconds": 14431,
+          "remSeconds": 7231,
+          "startedAt": "2025-02-17T03:55:00.000Z"
+        },
+        "sleepPerformancePercent": 88.25,
+        "sleepSeconds": 26400,
+        "sleepState": "scored",
+        "startedAt": "2025-02-17T03:40:00.000Z",
+        "stepCount": 12345,
+        "strain": 14.1255,
+        "strainState": "scored",
+        "workouts": [
+          {
+            "endedAt": null,
+            "sport": "Full walking",
+            "startedAt": "2025-02-17T00:00:00.000Z",
+            "strain": null
+          },
+          {
+            "endedAt": "2025-02-17T13:30:00.000Z",
+            "sport": "workout",
+            "startedAt": "2025-02-17T13:00:00.000Z",
+            "strain": 3.34
+          },
+          {
+            "endedAt": "2025-02-17T22:45:00.000Z",
+            "sport": "Full rowing",
+            "startedAt": "2025-02-17T22:00:00.000Z",
+            "strain": 9.13
+          },
+          {
+            "endedAt": null,
+            "sport": "Full without an id",
+            "startedAt": "2025-02-17T23:00:00.000Z",
+            "strain": null
+          }
+        ]
+      }
+    },
+    "headers": {
+      "content-type": "application/json"
+    },
+    "request": "full GET /api/v1/health/days/2025-02-17 without jobs",
+    "status": 200
   },
   {
     "body": {
@@ -26571,16 +27317,50 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": null,
+        "lastSyncedAt": "<newest -32 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "connected"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 24.5,
+          "averageRecoveryPercent": 24.0,
+          "averageRestingHeartRateBpm": 54.0,
+          "averageSleepSeconds": 20412.0,
+          "averageStepCount": 4400.0,
+          "averageStrain": 4.5,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": null,
+          "averageRecoveryPercent": null,
+          "averageRestingHeartRateBpm": null,
+          "averageSleepSeconds": null,
+          "averageStepCount": null,
+          "averageStrain": null,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 24.5,
+        "averageRecoveryPercent": 24.0,
+        "averageRestingHeartRateBpm": 54.0,
+        "averageSleepSeconds": 20412.0,
+        "averageStrain": 4.5
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "friend GET /api/v1/health/statistics?interval=month&to=2025-03-31 without jobs",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26659,16 +27439,50 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
+      "connection": {
+        "error": "Whoop needs to be reconnected.",
+        "lastSyncedAt": "<newest -4320 min>",
+        "manageUrl": "https://kamille.app/dashboard/integrations#whoop",
+        "name": "Whoop",
+        "service": "whoop",
+        "state": "needs_reconnect"
+      },
+      "from": null,
+      "interval": "month",
+      "series": [
+        {
+          "averageHrvMilliseconds": 48.5,
+          "averageRecoveryPercent": 58.0,
+          "averageRestingHeartRateBpm": 57.0,
+          "averageSleepSeconds": 24012.0,
+          "averageStepCount": 4000.0,
+          "averageStrain": 8.5,
+          "date": "2025-02-01"
+        },
+        {
+          "averageHrvMilliseconds": null,
+          "averageRecoveryPercent": null,
+          "averageRestingHeartRateBpm": null,
+          "averageSleepSeconds": null,
+          "averageStepCount": null,
+          "averageStrain": null,
+          "date": "2025-03-01"
+        }
+      ],
+      "to": "2025-03-31",
+      "totals": {
+        "averageHrvMilliseconds": 48.5,
+        "averageRecoveryPercent": 58.0,
+        "averageRestingHeartRateBpm": 57.0,
+        "averageSleepSeconds": 24012.0,
+        "averageStrain": 8.5
       }
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "ended GET /api/v1/health/statistics?interval=month&to=2025-03-31 without jobs",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26872,16 +27686,67 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "items": [
+        {
+          "date": "2025-01-20",
+          "id": "b5130000-0000-4000-8000-000000000007",
+          "measurements": [
+            {
+              "id": "b5140000-0000-4000-8000-000000000701",
+              "kind": "length",
+              "name": "Hips",
+              "unit": "cm",
+              "value": 99.25
+            },
+            {
+              "id": "b5140000-0000-4000-8000-000000000702",
+              "kind": "length",
+              "name": "Chest",
+              "unit": "cm",
+              "value": 100.05
+            }
+          ],
+          "notes": "Full of photos",
+          "photos": [
+            {
+              "id": "b5150000-0000-4000-8000-000000000001",
+              "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+              "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
+            }
+          ],
+          "source": "manual"
+        },
+        {
+          "date": "2025-01-20",
+          "id": "b5130000-0000-4000-8000-000000000006",
+          "measurements": [
+            {
+              "id": "b5140000-0000-4000-8000-000000000601",
+              "kind": "length",
+              "name": "Height",
+              "unit": "cm",
+              "value": 180.0
+            },
+            {
+              "id": "b5140000-0000-4000-8000-000000000602",
+              "kind": "custom",
+              "name": "Max heart rate",
+              "unit": "bpm",
+              "value": 190.0
+            }
+          ],
+          "notes": null,
+          "photos": [],
+          "source": "whoop"
+        }
+      ],
+      "nextCursor": "WyJib2R5LWNoZWNrLWlucyIsIjIwMjUtMDEtMjAgMTI6MDA6MDAuMDAwMDAwIiwiYjUxMzAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDA2Il0"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "full GET /api/v1/fitness/body-check-ins?limit=2&cursor=CHECK without jobs",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
@@ -26917,16 +27782,39 @@
   },
   {
     "body": {
-      "error": {
-        "code": "unavailable",
-        "message": "Temporarily unavailable."
-      }
+      "date": "2025-01-20",
+      "id": "b5130000-0000-4000-8000-000000000007",
+      "measurements": [
+        {
+          "id": "b5140000-0000-4000-8000-000000000701",
+          "kind": "length",
+          "name": "Hips",
+          "unit": "cm",
+          "value": 99.25
+        },
+        {
+          "id": "b5140000-0000-4000-8000-000000000702",
+          "kind": "length",
+          "name": "Chest",
+          "unit": "cm",
+          "value": 100.05
+        }
+      ],
+      "notes": "Full of photos",
+      "photos": [
+        {
+          "id": "b5150000-0000-4000-8000-000000000001",
+          "thumbnailUrl": "https://storage.example.test/images/health/health-full/1-medium.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>",
+          "url": "https://storage.example.test/images/health/health-full/1.jpg?response-content-type=image%2Fjpeg&X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=<signed>&X-Amz-Date=<signed>&X-Amz-Expires=345600&X-Amz-SignedHeaders=host&X-Amz-Signature=<signed>"
+        }
+      ],
+      "source": "manual"
     },
     "headers": {
       "content-type": "application/json"
     },
     "request": "full GET /api/v1/fitness/body-check-ins/FULL30000-0000-4000-8000-000000000007 without jobs",
-    "status": 503
+    "status": 200
   },
   {
     "body": {
