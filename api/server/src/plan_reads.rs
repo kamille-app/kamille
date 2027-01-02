@@ -461,9 +461,10 @@ async fn calculate(
     .await
     .map_err(failed)?;
     let schedule = schedule(&mut snapshot, user).await.map_err(failed)?;
+    // A goal weight of zero is none.
     let goals = sqlx::query_as::<_, Goal>(
         "SELECT id, goal_type AS kind, coalesce(nullif(target_rate_pct_per_week,'NaN'::numeric),0)::float8 AS rate,
-                nullif(target_weight_kg,'NaN'::numeric)::float8 AS target, started_on AS start,
+                CASE WHEN target_weight_kg > 0 THEN nullif(target_weight_kg,'NaN'::numeric) END::float8 AS target, started_on AS start,
                 CASE WHEN NOT is_active THEN coalesce(ended_on, started_on) END AS \"end\",
                 count(*) OVER (PARTITION BY started_on, created_at) > 1 AS tied
            FROM nutrition_goals WHERE user_id = $1 ORDER BY started_on, created_at,id",
@@ -474,10 +475,7 @@ async fn calculate(
     .await
     .map_err(failed)?;
     snapshot.commit().await.map_err(failed)?;
-    if goals
-        .iter()
-        .any(|g| (g.tied && writer.is_none()) || g.target.is_some_and(|kg| kg <= 0.0))
-    {
+    if goals.iter().any(|g| g.tied && writer.is_none()) {
         return Ok(None);
     }
     let active = goals.iter().find(|g| g.end.is_none());

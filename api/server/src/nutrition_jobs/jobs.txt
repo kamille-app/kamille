@@ -405,4 +405,4 @@ plan-manual has none
 plan-none has none
 plan-heights has none
 plan-nowhere has none
-plan-zero has an error
+plan-zero has none
