@@ -59,6 +59,7 @@ fn answer(ask: &Ask) -> Option<Reply> {
             json!({"id":142,"media_type":"person","name":"No Year"}),
         ],
         ("search/movie", "Kept") => vec![film(150, "Kept", "2007-01-01")],
+        ("search/movie", "Both") => vec![film(170, "Both", "2010-01-01")],
         ("search/movie", "Renewed") => vec![film(160, "Renewed Now", "2008-01-01")],
         ("search/movie" | "search/tv", _) => vec![],
         _ => return None,
@@ -93,7 +94,8 @@ pub(super) const SITUATIONS: &[Situation] = &[
                   ('#b7','movie',7,'Kept',NULL,2007,'@-200d',NULL,NULL,'@-200d','@-200d'),
                   ('#b8','movie',8,'Kept',NULL,2007,'@-9d',NULL,'@-8d','@-9d','@-9d'),
                   ('#b9','movie',9,'Same Name',NULL,1993,'@-9d','@-9d',NULL,'@-9d','@-9d'),
-                  ('#b10','movie',10,'same name',NULL,1993,'@-9d','@-9d',NULL,'@-9d','@-9d');
+                  ('#b10','movie',10,'same name',NULL,1993,'@-9d','@-9d',NULL,'@-9d','@-9d'),
+                  ('#b11','movie',170,'Both!',NULL,2010,'@-9d','@-9d',NULL,'@-9d','@-9d');
                  INSERT INTO watch_entries(id,user_id,title_id,kind,status,import_source,created_at,updated_at) VALUES
                   ('#91','me','#b1','movie','watched',NULL,'@-9d','@-9d'),('#92','me','#b2','movie','watched','letterboxd','@-9d','@-9d'),
                   ('#93','other','#b3','movie','watched','letterboxd','@-9d','@-9d');
@@ -114,6 +116,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
                    {\"name\":\"Renewed\",\"year\":2008},
                    {\"name\":\"Same Name\",\"year\":1993},
                    {\"name\":\"Nothing\",\"year\":2009},
+                   {\"name\":\"Both\",\"year\":2010},
                    {\"name\":\"  \",\"year\":2009}]') WITH ORDINALITY a(r,n)",
             ),
             (Next, ""),

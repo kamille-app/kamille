@@ -152,7 +152,7 @@ pub(super) const SITUATIONS: &[Situation] = &[
                    {\"isbn13\":\"9780000000129\",\"isbn10\":\"0000000121\",\"exclusiveShelf\":\" \"},
                    {\"isbn13\":\"9780000000122\"},
                    {\"isbn13\":\"9780000000124\"},
-                   {\"bookId\":\"g1\",\"invalidReason\":\"No title\"},
+                   {\"bookId\":\"g16\",\"invalidReason\":\"No title\"},
                    {\"title\":\"Nothing to go by\",\"exclusiveShelf\":\"read\"}]'
                    ) WITH ORDINALITY a(r,n)))",
             ),

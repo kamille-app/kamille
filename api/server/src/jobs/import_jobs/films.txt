@@ -20,6 +20,8 @@ The next job returns {"finished":true}
   {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"1993","include_adult":"false","language":"en-US","page":"1","query":"Same Name"}}
   {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Nothing","year":"2009"}}
   {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2009","include_adult":"false","language":"en-US","page":"1","query":"Nothing"}}
+  {"ask":"search/movie","token":"Bearer films","with":{"include_adult":"false","language":"en-US","page":"1","query":"Both","year":"2010"}}
+  {"ask":"search/tv","token":"Bearer films","with":{"first_air_date_year":"2010","include_adult":"false","language":"en-US","page":"1","query":"Both"}}
   ~ screen_titles {"fetched_at":"<now>","id":"#b6","original_title":"Renewed Now","release_date":"2008-01-01","title":"Renewed Now","updated_at":"<now>","year":2008}
   + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 1>","kind":"movie","original_language":"de","original_title":"Eins","overview":"About one.","poster_path":"/one.jpg","release_date":"2001-02-03","title":"One","tmdb_id":101,"updated_at":"<now>","year":2001}
   + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 2>","kind":"movie","original_title":"Cafe and me!","release_date":"2003-01-01","title":"Cafe and me!","tmdb_id":110,"updated_at":"<now>","year":2003}
@@ -35,8 +37,9 @@ The next job returns {"finished":true}
   + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 12>","kind":"movie","title":"No Year","tmdb_id":140,"updated_at":"<now>"}
   + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 13>","kind":"tv","original_title":"Only a Show","release_date":"2005-01-01","title":"Only a Show","tmdb_id":130,"updated_at":"<now>","year":2005}
   + screen_titles {"created_at":"<now>","fetched_at":"<now>","id":"<new 14>","kind":"tv","release_date":"2006-01-01","title":"No Year","tmdb_id":141,"updated_at":"<now>","year":2006}
-  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":10,"updated_at":"<now>"}
+  ~ watching_imports {"id":"#e1","progressed_at":"<now>","status":"preview","tmdb_searches":11,"updated_at":"<now>"}
   ~ watching_import_films {"candidates":["#b1"],"decision":"matched","id":"#71","match_state":"done","payload":{"liked":false,"logs":[{"externalId":"new"},{"externalId":"diary-1"}],"name":"Another Title","searchFailed":false,"watchedOnly":true,"year":1900},"title_id":"#b1"}
+  ~ watching_import_films {"candidates":["#b11"],"decision":"matched","id":"#713","match_state":"done","payload":{"liked":false,"logs":[],"name":"Both","searchFailed":false,"watchedOnly":true,"year":2010},"title_id":"#b11"}
   ~ watching_import_films {"candidates":["#b2"],"decision":"matched","id":"#72","match_state":"done","payload":{"liked":false,"logs":[],"name":"on the shelf","searchFailed":false,"watchedOnly":true,"year":1991},"title_id":"#b2"}
   ~ watching_import_films {"candidates":["#b3"],"decision":"matched","id":"#73","match_state":"done","payload":{"liked":false,"logs":[],"name":"In The Catalogue","searchFailed":false,"watchedOnly":true,"year":1992},"title_id":"#b3"}
   ~ watching_import_films {"candidates":["#b4"],"decision":"matched","id":"#79","match_state":"done","payload":{"liked":false,"logs":[],"name":"Kept","searchFailed":false,"watchedOnly":true,"year":2007},"title_id":"#b4"}
@@ -48,7 +51,7 @@ The next job returns {"finished":true}
   ~ watching_import_films {"candidates":["<new 12>"],"decision":"review","id":"#78","match_state":"done","payload":{"liked":false,"logs":[],"name":"No Year","searchFailed":false,"watchedOnly":true}}
   ~ watching_import_films {"candidates":["<new 13>"],"decision":"review","id":"#77","match_state":"done","payload":{"liked":false,"logs":[],"name":"Only a Show","searchFailed":false,"watchedOnly":true,"year":2005}}
   ~ watching_import_films {"decision":"not_found","id":"#712","match_state":"done","payload":{"liked":false,"logs":[],"name":"Nothing","searchFailed":false,"watchedOnly":true,"year":2009}}
-  ~ watching_import_films {"decision":"not_found","id":"#713","match_state":"done","payload":{"liked":false,"logs":[],"name":"  ","searchFailed":false,"watchedOnly":true,"year":2009}}
+  ~ watching_import_films {"decision":"not_found","id":"#714","match_state":"done","payload":{"liked":false,"logs":[],"name":"  ","searchFailed":false,"watchedOnly":true,"year":2009}}
 The same try twice returns {"finished":true}
 
 # every way in which a film is imported
