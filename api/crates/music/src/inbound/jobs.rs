@@ -47,7 +47,7 @@ pub async fn drain_link(db: &PgPool) -> std::result::Result<bool, ()> {
     claim(db).await.map_err(|_| ())
 }
 async fn claim(db: &PgPool) -> Result<bool> {
-    let Some(ticket) = worker::claim_link(db).await? else {
+    let Some((ticket, until)) = worker::claim_link(db).await? else {
         return Ok(false);
     };
     let answer = if let Some((api, key)) = configured()? {
@@ -58,7 +58,7 @@ async fn claim(db: &PgPool) -> Result<bool> {
     } else {
         json!({})
     };
-    worker::finish_link(db, ticket.id, answer).await?;
+    worker::finish_link(db, ticket.id, until, &answer).await;
     Ok(true)
 }
 async fn link(spotify: &impl Spotify, key: &Key, ticket: &Ticket) -> Result<Value> {

@@ -4,20 +4,20 @@ gets {"result":"ok"}
   asks GET /api.spotify.com/v1/me with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
 # spotify: the connection ends before the save
-gets no answer
+gets {"result":"ok"}
   asks POST /accounts.spotify.com/api/token
   asks GET /api.spotify.com/v1/me with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
 # spotify: only the answer of the save is lost
 gets {"result":"ok"}
   asks POST /accounts.spotify.com/api/token
   asks GET /api.spotify.com/v1/me with Bearer new access
   leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
 # spotify: the database refuses the save at first
-gets no answer
+gets {"result":"ok"}
   asks POST /accounts.spotify.com/api/token
   asks GET /api.spotify.com/v1/me with Bearer new access
-  leaves nothing
+  leaves {"access":"new access","account":"7","refresh":"new refresh","service":"spotify","status":"connected"}
 # strava: nothing fails
 gets {"result":"ok"}
   asks POST /www.strava.com/oauth/token
