@@ -94,8 +94,9 @@ pub(crate) async fn own_picture(
     result: &mut Value,
 ) -> Result<(), ApiError> {
     let pool = writer.0.as_ref().ok_or(ApiError::Mobile)?;
-    let Some(url) = super::social::avatars(pool, user, &[user.to_owned()], false)
-        .await?
+    let Some(url) = files::avatars(pool, user, &[user.to_owned()], false)
+        .await
+        .map_err(|e| ApiError::database(e, "Failed to load avatars"))?
         .remove(user)
     else {
         return Ok(());
