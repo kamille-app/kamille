@@ -172,6 +172,19 @@ fn busy() -> Response {
     response
 }
 
+/// This server cannot look at a token. Nobody knows until when, so there is no `Retry-After`.
+/// The answer has the ID of the message, if it is one request.
+async fn unavailable(req: Request) -> Response {
+    let bytes = to_bytes(req.into_body(), MAX_BYTES)
+        .await
+        .unwrap_or_default();
+    let sent: Value = serde_json::from_slice(&bytes).unwrap_or_default();
+    let id = sent.get("id").filter(|id| id.is_string() || id.is_number());
+    let body = json!({"jsonrpc":"2.0","id":id,
+        "error":{"code":-32000,"message":"Temporarily unavailable."}});
+    (StatusCode::SERVICE_UNAVAILABLE, Json(body)).into_response()
+}
+
 pub(super) fn internal() -> Response {
     error(StatusCode::INTERNAL_SERVER_ERROR, -32603, "Internal error")
 }
@@ -222,15 +235,14 @@ async fn handle(
     let Some(hash) = digest(req.headers()) else {
         return unauthorized(false);
     };
+    // A token is checked with the writer, because its use is noted. The tools run in this
+    // process, next to the workers.
+    let works = std::env::var("KAMILLE_RUST_JOBS").as_deref() == Ok("1");
+    let Some(writer) = writer.filter(|_| works) else {
+        return unavailable(req).await;
+    };
     if let Some(wait) = limits.lock().unwrap().before(ip, &hash, Instant::now()) {
         return limited(wait);
-    }
-    let Some(writer) = writer else {
-        return internal();
-    };
-    // The tools run in this process, next to the workers.
-    if std::env::var("KAMILLE_RUST_JOBS").as_deref() != Ok("1") {
-        return internal();
     }
     let response = native::serve(reader.as_deref(), &writer, &limits, req, &hash)
         .await
@@ -288,6 +300,56 @@ mod tests {
                 .unwrap()
                 .contains(r#"error="invalid_token""#)
         );
+    }
+
+    #[tokio::test]
+    async fn a_server_that_cannot_look_at_a_token_says_so() {
+        let call = |id: Value, tool: &str| {
+            json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":tool}})
+                .to_string()
+        };
+        let ask = |method: &str| json!({"jsonrpc":"2.0","id":7,"method":method}).to_string();
+        for (sent, id) in [
+            (call(json!(7), "whoami"), json!(7)),
+            (call(json!("a"), "add_task"), json!("a")),
+            (ask("initialize"), json!(7)),
+            (ask("tools/list"), json!(7)),
+            (ask("ping"), json!(7)),
+            // Without the ID of one request: a notification, several messages, no message.
+            (
+                json!({"jsonrpc":"2.0","method":"notifications/initialized"}).to_string(),
+                Value::Null,
+            ),
+            (format!("[{}]", ask("ping")), Value::Null),
+            (call(json!({"no":"id"}), "whoami"), Value::Null),
+            ("{".into(), Value::Null),
+            (String::new(), Value::Null),
+        ] {
+            let req = Request::builder()
+                .method(Method::POST)
+                .header(header::AUTHORIZATION, "Bearer example")
+                .body(Body::from(sent.clone()))
+                .unwrap();
+            let limits = Arc::default();
+            let response = handle(
+                None,
+                Extension(Writer(None)),
+                Extension("192.0.2.1".parse().unwrap()),
+                Extension(Arc::clone(&limits)),
+                req,
+            )
+            .await;
+            assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+            assert!(!response.headers().contains_key(header::RETRY_AFTER));
+            assert!(!response.headers().contains_key(header::WWW_AUTHENTICATE));
+            assert!(limits.lock().unwrap().tokens.keys.is_empty());
+            let bytes = to_bytes(response.into_body(), 1024).await.unwrap();
+            assert_eq!(
+                serde_json::from_slice::<Value>(&bytes).unwrap(),
+                json!({"jsonrpc":"2.0","id":id,"error":{"code":-32000,"message":"Temporarily unavailable."}}),
+                "{sent}"
+            );
+        }
     }
 
     #[test]

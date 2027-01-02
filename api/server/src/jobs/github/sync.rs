@@ -5,10 +5,22 @@ use super::{
     pages::{Page, Time, bounds, fingerprint, quarter, start, time},
 };
 use chrono::{Months, TimeDelta, Utc};
-use kamille_platform::jobs::ends::{Recorded, record};
+use kamille_platform::{
+    database::scalar,
+    jobs::{
+        ends::{Recorded, record},
+        tokens::{Saved, Saves},
+    },
+};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use std::time::Duration;
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering::Relaxed},
+    },
+    time::Duration,
+};
 use uuid::Uuid;
 
 #[derive(Debug, PartialEq)]
@@ -24,6 +36,8 @@ pub(super) type Result<T> = std::result::Result<T, Error>;
 struct Run<'a> {
     db: &'a PgPool,
     app: &'a App,
+    run: Uuid,
+    credential: Option<Uuid>,
     ticket: Value,
     cursor: Value,
     requests: u32,
@@ -33,6 +47,47 @@ struct Run<'a> {
     added: u64,
     updated: u64,
     skipped: u64,
+    saves: &'a mut Saves,
+    /// A save needed more than one try. An earlier one could still reach the database.
+    late: bool,
+}
+const STEP: &str = "SELECT public.kamille_worker_github_step($1,$2,$3,$4)";
+/// One step of a run. `Replaced` when the run is over or the person has connected again.
+async fn step(
+    db: &PgPool,
+    run: Uuid,
+    credential: Option<Uuid>,
+    op: &str,
+    data: Value,
+) -> Result<Value> {
+    sqlx::query_scalar::<_, Option<Value>>(STEP)
+        .bind(run)
+        .bind(credential)
+        .bind(op)
+        .bind(data)
+        .fetch_one(db)
+        .await
+        .map_err(|_| Error::Failed)?
+        .ok_or(Error::Replaced)
+}
+/// One try to save renewed tokens. The SQL function does not compare them with the old ones.
+/// That does no harm: an account has one open run, nothing else renews its tokens, and after an
+/// answer that got lost this writes the same ones again. A run renews a second time only if no
+/// try of the first save can still come, see `late`.
+async fn renew(
+    db: PgPool,
+    run: Uuid,
+    credential: Option<Uuid>,
+    tokens: Value,
+) -> sqlx::Result<Saved> {
+    let saved: Option<Value> = scalar(STEP)
+        .bind(run)
+        .bind(credential)
+        .bind("renew")
+        .bind(tokens)
+        .fetch_one(&db)
+        .await?;
+    Ok(saved.map_or(Saved::Lost, |_| Saved::Done))
 }
 fn fresh(now: Time, viewer: &Value) -> Result<Value> {
     let created = time(&viewer["createdAt"])
@@ -81,34 +136,22 @@ fn header_number(h: &reqwest::header::HeaderMap, key: &str) -> Option<i64> {
 }
 
 impl Run<'_> {
-    async fn step(&self, op: &str, data: Value) -> Result<Value> {
-        let rid: Uuid =
-            serde_json::from_value(self.ticket["run"].clone()).map_err(|_| Error::Failed)?;
-        let cred: Option<Uuid> =
-            serde_json::from_value(self.ticket["credential"].clone()).map_err(|_| Error::Failed)?;
-        sqlx::query_scalar::<_, Option<Value>>(
-            "SELECT public.kamille_worker_github_step($1,$2,$3,$4)",
-        )
-        .bind(rid)
-        .bind(cred)
-        .bind(op)
-        .bind(data)
-        .fetch_one(self.db)
-        .await
-        .map_err(|_| Error::Failed)?
-        .ok_or(Error::Replaced)
-    }
     async fn save(&mut self, page: Option<Page>) -> Result<()> {
         let mut data = page.map(Page::body).unwrap_or_else(|| json!({}));
         data["cursor"] = self.cursor.clone();
         data["zone"] = self.ticket["zone"].clone();
-        let out = self.step("page", data).await?;
+        let out = step(self.db, self.run, self.credential, "page", data).await?;
         self.added += out["inserted"].as_u64().unwrap_or_default();
         self.updated += out["updated"].as_u64().unwrap_or_default();
         self.skipped += out["skipped"].as_u64().unwrap_or_default();
         Ok(())
     }
     async fn renew(&mut self) -> Result<()> {
+        // A try that was given up could write the tokens of then over those of now. The database
+        // takes nothing from a run that is over, so the next run can renew them.
+        if self.late {
+            return Err(Error::Failed);
+        }
         let key = &self.app.key;
         let token = key
             .open(
@@ -120,6 +163,8 @@ impl Run<'_> {
             self.app
                 .client
                 .post(self.app.token.clone())
+                // An answer after the limit loses the new tokens, and the old ones are used up.
+                .timeout(Duration::from_secs(15))
                 .header("Accept", "application/json")
                 .form(&[
                     ("client_id", &self.app.id[..]),
@@ -150,7 +195,19 @@ impl Run<'_> {
         let data = json!({"access":cipher,"iv":iv,"refresh":refresh.as_ref().map(|x|&x.0),"nonce":refresh.as_ref().map(|x|&x.1),
           "seconds":connection::seconds(&grant["expires_in"]),"refresh_seconds":connection::seconds(&grant["refresh_token_expires_in"]),
           "type":grant["token_type"].as_str().unwrap_or("bearer")});
-        self.step("renew", data.clone()).await?;
+        let (db, run, credential, tokens) =
+            (self.db.clone(), self.run, self.credential, data.clone());
+        let tries = Arc::new(AtomicUsize::new(0));
+        let count = tries.clone();
+        let attempt = move |_| {
+            count.fetch_add(1, Relaxed);
+            renew(db.clone(), run, credential, tokens.clone())
+        };
+        let saved = self.saves.save("GitHub", None, attempt).await;
+        self.late = tries.load(Relaxed) > 1;
+        if saved.map_err(|_| Error::Failed)? != Saved::Done {
+            return Err(Error::Failed);
+        }
         for field in ["refresh", "nonce"] {
             self.ticket[field] = data[field].clone();
         }
@@ -594,12 +651,34 @@ impl Run<'_> {
     }
 }
 
+/// How long one run may take. After it come an open save of tokens and the end of the run, with
+/// 66 seconds each. That makes 14:12, and the database gives a run 15 minutes. So there is no
+/// room for a third step of that kind. If no try can record the end, the run shows as running
+/// until the next start, which for a scheduled sync can take about an hour.
+pub(super) const RUN: Duration = Duration::from_secs(12 * 60);
 pub(super) async fn execute(
     db: &PgPool,
     q: &bullmq::Queue,
     actor: Option<&str>,
     app: &App,
 ) -> Result<Option<Value>> {
+    let Some((stats, next)) = once(db, actor, app, RUN).await? else {
+        return Ok(None);
+    };
+    if let Some((user, delay)) = next {
+        super::submit(q, &user, Some(delay))
+            .await
+            .map_err(|_| Error::Failed)?;
+    }
+    Ok(Some(stats))
+}
+/// One run, and after how many milliseconds the next one of this person goes on.
+pub(super) async fn once(
+    db: &PgPool,
+    actor: Option<&str>,
+    app: &App,
+    time: Duration,
+) -> Result<Option<(Value, Option<(String, u64)>)>> {
     let Some(ticket) =
         sqlx::query_scalar::<_, Option<Value>>("SELECT public.kamille_worker_github_start($1)")
             .bind(actor)
@@ -609,9 +688,14 @@ pub(super) async fn execute(
     else {
         return Ok(None);
     };
+    let ids = serde_json::from_value(json!([ticket["run"], ticket["credential"]]));
+    let (id, credential) = ids.map_err(|_| Error::Failed)?;
+    let mut saves = Saves::of(id);
     let mut run = Run {
         db,
         app,
+        run: id,
+        credential,
         cursor: ticket["cursor"].clone(),
         ticket,
         requests: 0,
@@ -621,22 +705,35 @@ pub(super) async fn execute(
         added: 0,
         updated: 0,
         skipped: 0,
+        saves: &mut saves,
+        late: false,
     };
-    let result = tokio::time::timeout(Duration::from_secs(12 * 60), run.run())
+    let result = tokio::time::timeout(time, run.run())
         .await
         .unwrap_or(Err(Error::Failed));
+    let Run {
+        ticket,
+        requests,
+        added,
+        updated,
+        skipped,
+        ..
+    } = run;
+    let ended = saves.close().await;
     let mut changes = vec![];
-    if run.added + run.updated > 0 {
+    if added + updated > 0 {
         let mut change = json!({"kind":"contribution"});
-        if run.added > 0 {
-            change["added"] = json!(run.added)
+        if added > 0 {
+            change["added"] = json!(added)
         }
-        if run.updated > 0 {
-            change["updated"] = json!(run.updated)
+        if updated > 0 {
+            change["updated"] = json!(updated)
         }
         changes.push(change);
     }
-    let mut stats = json!({"inserted":run.added,"updated":run.updated,"skipped":run.skipped,"requests":run.requests});
+    let mut stats =
+        json!({"inserted":added,"updated":updated,"skipped":skipped,"requests":requests});
+    let replaced = Ok(Some((json!({"skipped":"replaced"}), None)));
     let (state, retry) = match result {
         Ok(()) => ("ok", None),
         Err(Error::Budget) => ("ok", Some(2000)),
@@ -648,16 +745,18 @@ pub(super) async fn execute(
             )
         }
         Err(Error::Auth) => ("auth", None),
-        Err(Error::Replaced) => return Ok(Some(json!({"skipped":"replaced"}))),
+        Err(Error::Replaced) => return replaced,
         Err(_) => ("failed", None),
     };
-    let data =
-        json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":run.added+run.updated});
-    let end = record("GitHub", || async {
-        match run.step(state, data.clone()).await {
-            Ok(answer) => Ok(Some(answer)),
-            Err(Error::Replaced) => Ok(None),
-            Err(error) => Err(error),
+    let report = json!({"stats":stats,"summary":{"v":1,"changes":changes},"changes":added+updated});
+    let end = record("GitHub", ended, |run| {
+        let answer = step(db, run, credential, state, report.clone());
+        async {
+            match answer.await {
+                Ok(answer) => Ok(Some(answer)),
+                Err(Error::Replaced) => Ok(None),
+                Err(error) => Err(error),
+            }
         }
     })
     .await;
@@ -665,7 +764,7 @@ pub(super) async fn execute(
         Recorded::Done(answer) => answer,
         // What follows the end is still to do. Whom to write to is lost with the answer.
         Recorded::Perhaps => Value::Null,
-        Recorded::Over => return Err(Error::Replaced),
+        Recorded::Over => return replaced,
         Recorded::Lost => return Err(Error::Failed),
     };
     if let Some(to) = answer["to"].as_str() {
@@ -678,18 +777,16 @@ pub(super) async fn execute(
         )
         .await;
     }
-    if let Some(delay) = retry {
-        super::submit(
-            q,
-            run.ticket["user"].as_str().ok_or(Error::Failed)?,
-            Some(delay),
-        )
-        .await
-        .map_err(|_| Error::Failed)?;
-    }
     if matches!(state, "auth" | "failed") {
         return Err(Error::Failed);
     }
     stats["complete"] = json!(retry.is_none());
-    Ok(Some(stats))
+    let next = match retry {
+        Some(delay) => {
+            let user = ticket["user"].as_str().ok_or(Error::Failed)?;
+            Some((user.to_owned(), delay))
+        }
+        None => None,
+    };
+    Ok(Some((stats, next)))
 }
