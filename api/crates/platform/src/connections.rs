@@ -225,6 +225,15 @@ pub async fn connections(
     Ok(connections)
 }
 
+/// Whether an account has to connect Hardcover again before it can search there. Nothing
+/// without a connection.
+pub async fn needs_reconnect(pool: &PgPool, user: &str) -> sqlx::Result<Option<bool>> {
+    scalar("SELECT needs_reconnect FROM public.kamille_api_book_connection WHERE user_id=$1")
+        .bind(user)
+        .fetch_optional(pool)
+        .await
+}
+
 /// A service that got too many requests. The website knows the state by these words.
 pub fn slowed(name: &str) -> String {
     format!("{name} asked Kamille to slow down. Kamille tries again later.")
