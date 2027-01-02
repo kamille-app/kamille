@@ -6,6 +6,7 @@ mod scenarios;
 use super::*;
 use crate::{integration_key::Key, jobs::hardcover::account::clock};
 use chrono::{NaiveDateTime, Timelike, Utc};
+use kamille_platform::stored::difference;
 use regex::{Captures, Regex};
 use scenarios::SCENARIOS;
 use std::{collections::HashMap, fmt::Write, sync::LazyLock};
@@ -568,8 +569,18 @@ impl Stage {
                         !value.is_null() && !["id", "bucket", "region"].contains(&field.as_str())
                     }
                 });
-            let fields: serde_json::Map<_, _> =
+            let mut fields: serde_json::Map<_, _> =
                 fields.map(|(k, v)| (k.clone(), v.clone())).collect();
+            // With nothing to spare, the next turn is tomorrow. Less than 20 minutes before that
+            // it is later, because every turn waits for 20 minutes.
+            if TABLES[*at].0 == "media_catalog_progress" && row["quota_spare"] == 0 {
+                let next: NaiveDateTime = row["next_at"].as_str().unwrap().parse().unwrap();
+                let now = Utc::now().naive_utc();
+                let wait = (next - now).num_minutes();
+                if next.date() > now.date() && (19..=20).contains(&wait) {
+                    fields["next_at"] = json!(next.date().and_time(chrono::NaiveTime::MIN));
+                }
+            }
             if fields.is_empty() {
                 continue;
             }
@@ -916,12 +927,14 @@ async fn books_jobs_answer() {
     assert_eq!(*caught.lock().unwrap(), Vec::<String>::new());
     runtime.stop().await;
     services.abort();
-    if found != include_str!("books.txt") {
+    let stored = include_str!("books.txt");
+    if found != stored {
         let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../target/tmp");
         std::fs::create_dir_all(folder).unwrap();
-        std::fs::write(format!("{folder}/books-jobs.txt"), found).unwrap();
+        std::fs::write(format!("{folder}/books-jobs.txt"), &found).unwrap();
         panic!(
-            "The jobs ask or leave something else. Compare {folder}/books-jobs.txt with consumers/books.txt."
+            "The jobs ask or leave something else. Compare {folder}/books-jobs.txt with consumers/books.txt.\n{}",
+            difference(stored, &found)
         );
     }
 }

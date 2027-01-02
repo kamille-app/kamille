@@ -190,10 +190,11 @@ impl Edit<'_> {
         let ended = stamp(&v["endedAt"]).ok_or_else(bad)?;
         let at = DateTime::parse_from_rfc3339(ended.as_str().ok_or_else(bad)?)
             .map_err(|_| bad())?
-            .timestamp_millis();
-        if at > Utc::now().timestamp_millis()
-            || !(0..=172800000).contains(&(at - current["started"].as_i64().ok_or_else(failed)?))
-        {
+            .to_utc();
+        let at = refusal::past("endedAt", at, refusal::clock(&mut *db).await?)?;
+        let ended = at.to_rfc3339_opts(SecondsFormat::Millis, true);
+        let length = at.timestamp_millis() - current["started"].as_i64().ok_or_else(failed)?;
+        if !(0..=172800000).contains(&length) {
             return Err(invalid(
                 true,
                 "endedAt",

@@ -1,5 +1,5 @@
 //! Names for what differs from run to run: times, days, quarters and new ids.
-use chrono::{DateTime, Datelike, Days, Months, NaiveDate, NaiveTime, TimeDelta, Utc};
+use chrono::{DateTime, Datelike, Days, Months, NaiveDate, NaiveTime, TimeDelta, Timelike, Utc};
 use regex::{Captures, Regex};
 use serde_json::Value;
 use std::{collections::HashMap, sync::LazyLock};
@@ -15,10 +15,15 @@ pub(super) struct Clock {
 }
 impl Clock {
     pub(super) fn now() -> Self {
-        // Not on a whole minute, which would look like a time of the calendar.
-        let mut start = DateTime::from_timestamp_millis(Utc::now().timestamp_millis()).unwrap();
-        if start.timestamp_subsec_millis() == 0 {
-            start += TimeDelta::milliseconds(1);
+        Self::starting(Utc::now())
+    }
+    fn starting(now: DateTime<Utc>) -> Self {
+        let mut start = DateTime::from_timestamp_millis(now.timestamp_millis()).unwrap();
+        // A time on a whole minute looks like one of the calendar. GitHub says in whole seconds
+        // when it takes requests again, and the program adds one. So neither this second nor
+        // the next one may begin a minute.
+        while matches!(start.second(), 59 | 0) {
+            start -= TimeDelta::seconds(1);
         }
         let today = start.date_naive();
         let first = today.with_day(1).unwrap() - Months::new(today.month0() % 3);
@@ -117,6 +122,20 @@ impl Clock {
         [today, today + Days::new(1)]
             .contains(&day)
             .then(|| "<today>".into())
+    }
+}
+
+#[test]
+#[ignore = "runs with the others in scripts/queue-maintenance.sh"]
+fn a_reset_of_github_is_named_by_the_clock_in_every_second() {
+    let midnight: DateTime<Utc> = "2027-01-02T00:56:00Z".parse().unwrap();
+    for millis in (0..60_000).step_by(500) {
+        let clock = Clock::starting(midnight + TimeDelta::milliseconds(millis));
+        let reset: DateTime<Utc> = clock.at("now+10m").parse().unwrap();
+        // As the header has it, and as the program goes on with it.
+        let reset = DateTime::from_timestamp(reset.timestamp(), 0).unwrap();
+        let named = clock.time(reset + TimeDelta::seconds(1)).unwrap();
+        assert_eq!(named, "<now ~+10 min>", "{millis} ms after the minute");
     }
 }
 
