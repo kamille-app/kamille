@@ -1678,36 +1678,6 @@ The poll, while Redis does not say whose pushes wait
 A push
   hardcover-push {"userId":"me"} {} on try 1 returns {"held":true}
   problems so far {"hardcover-poll":1,"hardcover-push":2}
-# the library jobs are off
-A push, while the library jobs are off
-  hardcover-push {"userId":"me"} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 fails: unexpected maintenance job
-  problems so far {"hardcover-push":1}
-A change of the shelf, while the library jobs are off
-  hardcover-push {"userId":"me"} {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"de":{"extend":true,"id":"hardcover-push:me","replace":true,"ttl":15000},"delay":15000,"removeOnComplete":48,"removeOnFail":200} on try 0 waits for 15000 ms
-  problems so far {"hardcover-push":1}
-The hardcover-push that waits, while the library jobs are off
-  hardcover-push {"userId":"me"} {"attempts":1,"backoff":{"delay":30000,"type":"exponential"},"de":{"extend":true,"id":"hardcover-push:me","replace":true,"ttl":15000},"delay":15000,"removeOnComplete":48,"removeOnFail":200} on try 1 fails: unexpected maintenance job
-  problems so far {"hardcover-push":2}
-A sync that the person asks for, while the library jobs are off
-  asks KamilleLibrary {"after":0,"limit":25,"userId":29} Bearer me-access
-  asks KamilleBooksOnShelf … 150 times
-  asks KamilleInsertUserBook … 150 times
-  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
-  ~ integration_sync_state <state of account of me> {"cursor":{"complete":true,"fullAttemptAt":"<now>","refetchIds":[],"since":"2026-01-20T00:00:00Z|1"},"last_full_sync_at":"<now>","last_status":"ok","updated_at":"<now>"}
-  + integration_sync_runs <run 1> {"account_id":"<account of me>","change_count":150,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":150,"failed":0,"requests":301,"sent":150},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":150,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"manual","updated_at":"<now>"}
-  + reading_links … 150 times
-  problems so far {"hardcover-push":2}
-The poll, while the library jobs are off
-  asks GetLibraryChanges {"after":"2026-01-20T00:00:00Z","afterId":1,"limit":25,"userId":29} Bearer me-access
-  asks GetLibraryIds {"after":0,"limit":1000,"userId":29} Bearer me-access
-  asks KamilleBooksOnShelf {"bookIds":[451],"limit":2,"userId":29} Bearer me-access
-  asks KamilleInsertUserBook {"object":{"book_id":451,"date_added":"2026-01-01","imported":true,"privacy_setting_id":3,"status_id":3}} Bearer me-access
-  hardcover-poll {} {"attempts":2,"backoff":{"delay":60000,"type":"fixed"}} on try 1 returns {"busy":0,"checked":1,"deferred":0,"failed":0,"synced":1}
-  ~ integration_accounts <account of me> {"last_synced_at":"<now>","updated_at":"<now>"}
-  ~ integration_sync_state <state of account of me> {"last_incremental_sync_at":"<now>","mode":"polling","updated_at":"<now>"}
-  + integration_sync_runs <run 2> {"account_id":"<account of me>","change_count":1,"failed_count":0,"finished_at":"<now>","started_at":"<now>","stats":{"changes":1,"failed":0,"requests":4,"sent":1},"status":"ok","summary":{"changes":[{"added":0,"kind":"book","removed":0,"sent":1,"updated":0},{"added":0,"kind":"reading_session","removed":0,"sent":0,"updated":0}],"v":1},"trigger":"scheduled","updated_at":"<now>"}
-  + reading_links <link of book 451 of me> {"kind":"entry","local_id":"<book 451 of me>","local_version":3,"remote_id":"1451","remote_state":{"addedOn":"2026-01-01","owned":false,"privateNotes":null,"rating":null,"review":null,"reviewHasSpoilers":false,"status":"read","visibility":"private"},"remote_updated_at":"2026-01-10T00:00:00","synced_at":"<now>","user_id":"me"}
-  problems so far {"hardcover-push":2}
 # a person connects for the first time
 A new connection
   asks token {"code":"once","code_verifier":"vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv","grant_type":"authorization_code","redirect_uri":"https://kamille.app/api/integrations/hardcover/callback"} Basic Zml4dHVyZTpmaXh0dXJl

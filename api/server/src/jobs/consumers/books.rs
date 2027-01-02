@@ -76,8 +76,6 @@ enum Fault {
     Hold,
     /// The queue takes no new job.
     Queue,
-    /// The library jobs are switched off.
-    Off,
 }
 impl Fault {
     fn text(self) -> String {
@@ -95,7 +93,6 @@ impl Fault {
             }
             Self::Hold => "Redis does not say whose pushes wait".into(),
             Self::Queue => "the queue takes no job".into(),
-            Self::Off => "the library jobs are off".into(),
         }
     }
 }
@@ -134,8 +131,6 @@ pub(super) struct Hardcover {
     documents: Mutex<BTreeMap<String, String>>,
     owner: PgPool,
 }
-/// The switch of the library jobs. They look at it again for each job.
-const SWITCH: &str = "KAMILLE_RUST_HARDCOVER";
 /// Breaks one thing at a time, and repairs it after the step.
 struct Faults {
     line: Line,
@@ -150,7 +145,6 @@ enum Broken {
     Hold,
     /// With the number of the last job.
     Queue(String),
-    Off,
 }
 impl Faults {
     async fn begin(&self, fault: Fault) {
@@ -180,11 +174,6 @@ impl Faults {
                     .await
                     .unwrap();
                 Broken::Queue(last)
-            }
-            Fault::Off => {
-                // SAFETY: the test has one thread.
-                unsafe { env::set_var(SWITCH, "0") };
-                Broken::Off
             }
         };
         assert!(self.now.lock().unwrap().replace(broken).is_none());
@@ -224,8 +213,6 @@ impl Faults {
                     .await
                     .unwrap();
             }
-            // SAFETY: as above.
-            Some(Broken::Off) => unsafe { env::set_var(SWITCH, "1") },
         }
     }
 }
@@ -1069,7 +1056,6 @@ impl Stage {
 #[tokio::test]
 #[ignore = "isolated database, local Redis and local services only"]
 async fn books_jobs_answer() {
-    assert!(schedules::standalone());
     only_here("/0", "/km_books_jobs");
     let owner: url::Url = env::var("JOBS_OWNER_URL").unwrap().parse().unwrap();
     assert_eq!(
@@ -1129,10 +1115,7 @@ async fn books_jobs_answer() {
         ..Default::default()
     });
     let services = serve(outside.clone()).await;
-    let runtime = start(Some(NoPlans), Storage(hardcover.clone()))
-        .await
-        .unwrap()
-        .expect("the workers are off");
+    let runtime = start(NoPlans, Storage(hardcover.clone())).await.unwrap();
     let mut stage = Stage {
         rehearsal: Rehearsal {
             queues,

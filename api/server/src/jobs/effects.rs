@@ -307,14 +307,10 @@ struct Dispatch {
 type RecentlyOpened = std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>;
 
 impl Pump {
-    pub(super) fn dispatch(
-        db: PgPool,
-        q: std::sync::Arc<Queue>,
-        native: std::sync::Arc<Queue>,
-    ) -> Self {
+    pub(super) fn dispatch(db: PgPool, q: std::sync::Arc<Queue>) -> Self {
         let opened = std::sync::Arc::new(RecentlyOpened::default());
         Self::new("provider submissions", 2000, move || {
-            let (db, q, opened, native) = (db.clone(), q.clone(), opened.clone(), native.clone());
+            let (db, q, opened) = (db.clone(), q.clone(), opened.clone());
             async move {
                 let batch =
                     sqlx::query_as::<_, Dispatch>("SELECT * FROM public.kamille_worker_dispatch()")
@@ -330,22 +326,7 @@ impl Pump {
                         "hardcover-push" => 2,
                         _ => 3,
                     }] += 1;
-                    let target = if (job.kind == "github-sync" && super::github::enabled())
-                        // books
-                        || (job.kind == "hardcover-push" && super::hardcover::library::enabled())
-                        // productivity
-                        || (matches!(
-                            job.kind.as_str(),
-                            "todoist-hook" | "todoist-open" | "todoist-push"
-                        ) && super::todoist::enabled())
-                        // fitness
-                        || (job.kind == "hevy" && super::hevy::enabled())
-                    {
-                        &native
-                    } else {
-                        &q
-                    };
-                    let (db, q, opened) = (db.clone(), target.clone(), opened.clone());
+                    let (db, q, opened) = (db.clone(), q.clone(), opened.clone());
                     tasks.spawn(async move {
                         if job.eligible {
                             tokio::time::timeout(Duration::from_secs(3), job.submit(&q, &opened))
@@ -381,15 +362,7 @@ impl Pump {
 pub async fn hevy_drain(user: &str, url: &str) -> Result<(), &'static str> {
     tokio::time::timeout(Duration::from_millis(700), async {
         let conn = RedisConnectionOptions::new().url(url.to_owned());
-        let q = schedules::connect(
-            if super::hevy::enabled() {
-                schedules::primary()
-            } else {
-                "kamille"
-            },
-            &conn,
-        )
-        .await?;
+        let q = schedules::connect(schedules::PRIMARY, &conn).await?;
         q.add("hevy-export", json!({"userId": user}))
             .attempts(1)
             .backoff(BackoffStrategy::Exponential(30000))
@@ -504,18 +477,12 @@ impl Pump {
             let db = db.clone();
             let q = q.clone();
             async move {
-                let books = super::hardcover::imports::enabled();
-                // The import of films may move with watching.
-                let films = super::tmdb::letterboxd::enabled();
-                if !books && !films {
-                    return Ok(false);
-                }
                 let next = |lease: Option<Uuid>| {
                     sqlx::query_scalar::<_, Option<Value>>(
                         "SELECT public.kamille_worker_import_dispatch($1,$2,$3)",
                     )
-                    .bind(books)
-                    .bind(films)
+                    .bind(true)
+                    .bind(true)
                     .bind(lease)
                     .fetch_one(&db)
                 };

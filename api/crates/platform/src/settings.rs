@@ -10,22 +10,22 @@ pub fn read(name: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// Whether this server does the work of the whole installation, with every worker in it.
-pub fn standalone() -> bool {
-    env::var("KAMILLE_STANDALONE").as_deref() == Ok("1")
+/// Whether this server must not save anything. Sign-in has a database login of its own, so it
+/// has to ask.
+pub fn read_only() -> bool {
+    env::var("KAMILLE_API_WRITER_PAUSED").as_deref() == Ok("1")
 }
 
 /// Whether nobody looks for pictures of products.
 pub fn pictures_disabled() -> bool {
     no_pictures(
-        standalone(),
+        read_only(),
         env::var("KAMILLE_RUST_PICTURES").ok().as_deref(),
     )
 }
 
-/// Only a standalone server knows it. A split deployment can have a separate picture consumer.
-fn no_pictures(standalone: bool, pictures: Option<&str>) -> bool {
-    standalone && pictures == Some("0")
+fn no_pictures(read_only: bool, pictures: Option<&str>) -> bool {
+    read_only || pictures != Some("1")
 }
 
 /// The client ID and secret of a provider's app, if both are set.
@@ -99,15 +99,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_standalone_server_says_that_nobody_looks_for_pictures() {
-        for (standalone, pictures, none) in [
-            (true, Some("0"), true),
-            (true, Some("1"), false),
-            (true, None, false),
-            (false, Some("0"), false),
-            (false, None, false),
+    fn someone_looks_for_pictures_only_where_that_is_on() {
+        for (read_only, pictures, none) in [
+            (false, Some("1"), false),
+            (false, Some("0"), true),
+            (false, None, true),
+            (true, Some("1"), true),
+            (true, None, true),
         ] {
-            assert_eq!(no_pictures(standalone, pictures), none);
+            assert_eq!(no_pictures(read_only, pictures), none);
         }
     }
 

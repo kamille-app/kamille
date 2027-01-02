@@ -1210,23 +1210,6 @@ pub(super) const SCENARIOS: &[Scenario] = &[
         },
     },
     Scenario {
-        name: "the library jobs are off",
-        setup: IMPORTED,
-        steps: &[
-            (Without(Fault::Off, &Push(r#"{"userId":"me"}"#)), COMPLETE),
-            (Without(Fault::Off, &Changed), ""),
-            (Without(Fault::Off, &Hurry("hardcover-push")), ""),
-            // These two go on, without a push after them.
-            (Without(Fault::Off, &Sync), ""),
-            (Without(Fault::Off, &Poll), ""),
-        ],
-        shelf: |step| match step {
-            4 => (301..=450).map(|n| row(n, json!({}))).collect(),
-            _ => vec![],
-        },
-        other: plain,
-    },
-    Scenario {
         name: "a person connects for the first time",
         setup: "DELETE FROM integration_accounts WHERE user_id='me'; SELECT books_test.entry('me',102,'{\"rating\":4}')",
         steps: &[(Connect("{}"), "")],

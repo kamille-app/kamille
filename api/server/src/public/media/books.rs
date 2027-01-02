@@ -62,9 +62,7 @@ async fn handoff(
         return Ok(response);
     }
     let payload = query(&uri)?;
-    let catalogue = catalogue
-        .filter(|_| catalogue::enabled(true))
-        .ok_or_else(unavailable)?;
+    let catalogue = catalogue.ok_or_else(unavailable)?;
     catalog_search::provider_books(
         &reader,
         &catalogue,
@@ -174,11 +172,7 @@ async fn write(
     Extension(user): Extension<User>,
     req: Request,
 ) -> Result<Response, Response> {
-    let catalogue = req
-        .extensions()
-        .get::<Catalogue>()
-        .cloned()
-        .filter(|_| catalogue::enabled(true));
+    let catalogue = req.extensions().get::<Catalogue>().cloned();
     let mut copy_cover = None;
     let uri = req.uri().clone();
     let parts = uri

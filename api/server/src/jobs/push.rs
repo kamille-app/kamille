@@ -520,32 +520,27 @@ pub(super) async fn alert(push: &Queue, item: &Value) -> Result<(), ()> {
 pub fn configured() -> bool {
     Client::load().is_some()
 }
-pub async fn start(writable: bool) -> Result<Option<Runtime>, &'static str> {
-    match env::var("KAMILLE_RUST_PUSH").as_deref() {
-        Ok("0") if writable && super::schedules::standalone() => {
-            let url =
-                env::var("KAMILLE_PUSH_DATABASE_URL").map_err(|_| "missing push database URL")?;
-            let db = connect_database(&url, true).await?;
-            return Ok(Some(Runtime {
-                workers: vec![],
-                pumps: vec![super::effects::Pump::disabled_badges(db.clone())],
-                db,
-            }));
-        }
-        Ok("0") | Err(env::VarError::NotPresent) => return Ok(None),
-        Ok("1") if writable => {}
-        _ => return Err("invalid push configuration"),
+/// Sign in to the database. This comes before any job runs, so that a wrong login stops the
+/// start in time.
+pub async fn connect() -> Result<PgPool, &'static str> {
+    let url =
+        env::var("KAMILLE_PUSH_DATABASE_URL").map_err(|_| "missing KAMILLE_PUSH_DATABASE_URL")?;
+    connect_database(&url, true).await
+}
+/// With push off, only the numbers on the icons that wait to be sent are taken back.
+pub async fn start(db: PgPool, on: bool) -> Result<Runtime, &'static str> {
+    if !on {
+        return Ok(Runtime {
+            workers: vec![],
+            pumps: vec![super::effects::Pump::disabled_badges(db.clone())],
+            db,
+        });
     }
-    let url = env::var("REDIS_URL").map_err(|_| "missing Redis URL")?;
-    if !url.starts_with("redis://") && !url.starts_with("rediss://") {
-        return Err("invalid Redis URL");
-    }
-    let db_url = env::var("KAMILLE_PUSH_DATABASE_URL").map_err(|_| "missing push database URL")?;
+    let url = env::var("REDIS_URL").map_err(|_| "missing REDIS_URL")?;
     let client = Client::load().ok_or("invalid push credentials")?;
     #[cfg(all(test, feature = "queue-rehearsal"))]
     let client = client.rehearse();
     let client = Arc::new(client);
-    let db = connect_database(&db_url, true).await?;
     let conn = RedisConnectionOptions::new().url(url);
     let queue = tokio::time::timeout(
         Duration::from_secs(10),
@@ -583,7 +578,7 @@ pub async fn start(writable: bool) -> Result<Option<Runtime>, &'static str> {
     .map_err(|_| "push startup timeout")?
     .map_err(|_| "push unavailable")?;
     let pump = super::effects::Pump::badges(db.clone(), queue);
-    Ok(Some(Runtime::consume(worker, db, "push", vec![pump])))
+    Ok(Runtime::consume(worker, db, "push", vec![pump]))
 }
 
 #[cfg(test)]

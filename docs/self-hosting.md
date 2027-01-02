@@ -425,6 +425,50 @@ only on the [`front` network](#behind-a-tls-proxy). Check two things.
   web container's new address, so all visitors would share one address and
   its limits. Remove the line. Compose then sets the right value.
 
+### Updating to jobs that always run
+
+Background jobs had eight settings of their own. Now an API that can save
+always runs all of them. With the `compose.yaml` of this repository there is
+nothing to do. For another set-up:
+
+- **These settings have no effect any more:** `KAMILLE_STANDALONE`,
+  `KAMILLE_RUST_JOBS`, `KAMILLE_RUST_BOOK_IMPORTS`, `KAMILLE_RUST_LETTERBOXD`,
+  `KAMILLE_RUST_TODOIST`, `KAMILLE_RUST_HARDCOVER`, `KAMILLE_RUST_HEVY_EXPORT`
+  and `KAMILLE_RUST_GITHUB_SYNC`. The new version starts with them and without
+  them. The log names those that are set.
+- **Remove them only when you no longer want to go back.** An older version
+  needs all eight with the value `1`, see [below](#going-back-from-it).
+- **An API that ran without jobs** now needs the settings of the jobs too: both
+  database logins, Redis, the file storage, `INTEGRATIONS_KMS_KEY` and
+  `EMAIL_DELIVERY`. It stops with a message that names what is missing.
+- **An API without `KAMILLE_API_WRITE_DATABASE_URL`** stops. Set
+  `KAMILLE_API_WRITER_PAUSED=1` if it is meant to
+  [save nothing](configuration.md#a-server-that-saves-nothing).
+- **If `KAMILLE_STANDALONE` was not `1`,** clear
+  [the old queue](rust-jobs.md#the-old-queue) first.
+- **`KAMILLE_RUST_PUSH` and `KAMILLE_RUST_PICTURES` are still a choice.** A
+  missing one now means off. Keep both set, also to `0`: an older version stops
+  without them.
+
+An API that refuses to start does so before it runs a job or answers a
+request. A host that waits for `/readyz` keeps the old version running then.
+
+#### Going back from it
+
+With Compose, an older version comes with its own `compose.yaml`, which has all
+of these settings. For another set-up, change the settings before the version:
+
+1. Set all eight to `1` again. The new version ignores them, so it can keep
+   running.
+2. Check that `KAMILLE_RUST_PUSH` and `KAMILLE_RUST_PICTURES` are set to `0` or
+   `1`.
+3. Start the older version.
+
+In the other order, the older version does not work until you have done both.
+Without any of the eight it starts, but runs no job and never becomes ready.
+With only some of them, or without one of the other two, it stops. The jobs stay
+in the same queue, so nothing has to move.
+
 ### Update the database before a deploy
 
 A hosting platform that runs one command before it replaces the API can use
