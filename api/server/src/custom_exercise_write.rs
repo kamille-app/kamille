@@ -1,35 +1,16 @@
 //! The caller normalizes custom exercises. PostgreSQL claims the
 //! operation, checks ownership and saves or replays a mobile receipt atomically.
-use axum::{
-    Extension, Json,
-    body::Bytes,
-    extract::State,
-    http::{Method, StatusCode, Uri},
-};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use sqlx::PgPool;
 use std::collections::HashSet;
-use uuid::{Uuid, Version};
+use uuid::Uuid;
 
-use crate::{
-    database::{BUSY, PREPARE, state},
-    js_trim, parse_uuid,
-    write_auth::VerifiedWrite,
-};
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Envelope {
-    key: Option<String>,
-    hash: Option<String>,
-    data: Fields,
-}
+use crate::{database::PREPARE, fitness_receipt::Refused, js_trim, write_auth::VerifiedWrite};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 struct Fields {
-    id: Option<String>,
     name: Option<String>,
     tracking_type: Option<String>,
     equipment: Option<String>,
@@ -38,14 +19,19 @@ struct Fields {
     instructions: Option<String>,
 }
 
+pub(crate) enum Action {
+    /// The app chooses the ID of a new exercise, the database that of the website.
+    Create(Option<Uuid>),
+    Update(Uuid),
+    Delete(Uuid),
+}
+
 pub(crate) struct Command {
     action: &'static str,
     id: Option<Uuid>,
     data: Fields,
     has_equipment: bool,
     has_instructions: bool,
-    key: Option<Uuid>,
-    hash: Option<String>,
 }
 
 fn normalized(value: &str, limit: usize) -> bool {
@@ -130,66 +116,34 @@ fn valid_fields(data: &Fields) -> bool {
     true
 }
 
-pub(crate) fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command> {
-    // Read presence separately from the values. Only equipment and instructions
-    // can be cleared with null. Decode the original bytes to reject duplicate keys.
-    let raw: Value = serde_json::from_slice(body).ok()?;
-    let fields = raw.get("data")?.as_object()?;
-    if raw.as_object()?.values().any(Value::is_null)
-        || fields
-            .iter()
-            .any(|(k, v)| v.is_null() && !matches!(k.as_str(), "equipment" | "instructions"))
+/// Nothing for fields that cannot be saved. `whole` asks for all of them, as the app
+/// sends them, also in an update.
+pub(crate) fn command(action: Action, data: Value, whole: bool) -> Option<Command> {
+    // Only equipment and instructions can be cleared with null.
+    let fields = data.as_object()?;
+    if fields
+        .iter()
+        .any(|(k, v)| v.is_null() && !matches!(k.as_str(), "equipment" | "instructions"))
     {
         return None;
     }
-    let Envelope { key, hash, data } = serde_json::from_slice(body).ok()?;
-    let mobile = uri.path().starts_with("/api/v1/");
-    let key = match (mobile, key, &hash) {
-        (false, None, None) => None,
-        (true, Some(key), Some(hash))
-            if hash.len() == 64 && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
-        {
-            Some(parse_uuid(&key)?)
-        }
-        _ => return None,
-    };
+    let empty = fields.is_empty();
+    let has_equipment = fields.contains_key("equipment");
+    let has_instructions = fields.contains_key("instructions");
+    let data: Fields = serde_json::from_value(data).ok()?;
     if !valid_fields(&data) {
         return None;
     }
-    let has_equipment = fields.contains_key("equipment");
-    let has_instructions = fields.contains_key("instructions");
     let full = data.name.is_some()
         && data.tracking_type.is_some()
         && has_equipment
         && data.primary_muscles.is_some()
         && data.secondary_muscles.is_some()
         && has_instructions;
-    let (action, id) = match *method {
-        Method::POST if full && data.id.is_some() == mobile => {
-            let id = if mobile {
-                let id = parse_uuid(data.id.as_deref()?)?;
-                if id.get_version() != Some(Version::Random) {
-                    return None;
-                }
-                Some(id)
-            } else {
-                None
-            };
-            ("create", id)
-        }
-        Method::PATCH | Method::PUT | Method::DELETE if data.id.is_none() => {
-            let id = parse_uuid(uri.path().rsplit('/').next()?)?;
-            if !mobile && (id.is_nil() || id.is_max()) {
-                return None;
-            }
-            let action = match *method {
-                Method::PATCH if !mobile => "update",
-                Method::PUT if mobile && full => "update",
-                Method::DELETE if fields.is_empty() => "delete",
-                _ => return None,
-            };
-            (action, Some(id))
-        }
+    let (action, id) = match action {
+        Action::Create(id) if full => ("create", id),
+        Action::Update(id) if full || !whole => ("update", Some(id)),
+        Action::Delete(id) if empty => ("delete", Some(id)),
         _ => return None,
     };
     Some(Command {
@@ -198,55 +152,22 @@ pub(crate) fn command(method: &Method, uri: &Uri, body: &[u8]) -> Option<Command
         data,
         has_equipment,
         has_instructions,
-        key,
-        hash,
     })
 }
 
-type Failure = (StatusCode, Json<Value>);
-
-fn failure(code: Option<&str>) -> Failure {
-    let (status, reason) = match code {
-        Some("K0001") => (StatusCode::CONFLICT, "replay"),
-        Some("K0002") => (StatusCode::CONFLICT, "idempotency_key_reused"),
-        Some("K0003") => (StatusCode::CONFLICT, "id_taken"),
-        Some("K0004") => (StatusCode::NOT_FOUND, "not_found"),
-        Some("K0008") => (StatusCode::CONFLICT, "name_taken"),
-        Some("K0009") => (StatusCode::FORBIDDEN, "forbidden"),
-        Some("22023") => (StatusCode::BAD_REQUEST, "bad_request"),
-        Some(BUSY) => (StatusCode::SERVICE_UNAVAILABLE, BUSY),
-        _ => {
-            tracing::error!(
-                sql_state = code.unwrap_or("unavailable"),
-                "custom exercise write failed"
-            );
-            (StatusCode::INTERNAL_SERVER_ERROR, "internal_error")
-        }
-    };
-    (status, Json(json!({"code": reason})))
-}
-
-pub(crate) async fn write(
-    State(pool): State<PgPool>,
-    Extension(verified): Extension<VerifiedWrite>,
-    method: Method,
-    uri: Uri,
-    body: Bytes,
-) -> Result<Json<Value>, Failure> {
-    let cmd = command(&method, &uri, &body).ok_or_else(|| failure(Some("22023")))?;
-    execute(&pool, verified, cmd).await
-}
-
+/// The exercise, or the receipt of the app's request if there is a `key`.
 pub(crate) async fn execute(
     pool: &PgPool,
-    verified: VerifiedWrite,
+    write: VerifiedWrite,
     cmd: Command,
-) -> Result<Json<Value>, Failure> {
-    sqlx::query_scalar::<_, Value>(
+    key: Option<(Uuid, &str)>,
+) -> Result<Value, Refused> {
+    let (key, hash) = key.unzip();
+    Ok(sqlx::query_scalar(
         "SELECT public.kamille_api_write_exercise($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)",
     )
-    .bind(verified.user_id)
-    .bind(verified.operation_id)
+    .bind(write.user_id)
+    .bind(write.operation_id)
     .bind(cmd.action)
     .bind(cmd.id)
     .bind(cmd.data.name)
@@ -257,21 +178,21 @@ pub(crate) async fn execute(
     .bind(cmd.data.secondary_muscles)
     .bind(cmd.has_instructions)
     .bind(cmd.data.instructions)
-    .bind(cmd.key)
-    .bind(cmd.hash)
+    .bind(key)
+    .bind(hash)
     .persistent(*PREPARE)
     .fetch_one(pool)
-    .await
-    .map(Json)
-    .map_err(|err| failure(state(&err).as_deref()))
+    .await?)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
-    const ID: &str = "7B99E94A-E9FD-4412-A882-9719E66841CE";
-    const KEY: &str = "ff697a08-2161-509c-b385-eb8bd2b5d294";
+    fn id() -> Uuid {
+        crate::parse_uuid("7B99E94A-E9FD-4412-A882-9719E66841CE").unwrap()
+    }
 
     fn exercise() -> Value {
         json!({
@@ -280,64 +201,40 @@ mod tests {
         })
     }
 
-    fn mobile(data: Value) -> Value {
-        json!({"data":data,"key":KEY,"hash":"a9".repeat(32)})
-    }
-
-    fn parse(method: Method, app: bool, body: Value) -> Option<Command> {
-        let mut path = if app {
-            "/api/v1/fitness/exercises"
-        } else {
-            "/api/fitness/exercises"
-        }
-        .to_owned();
-        if method != Method::POST {
-            if !app {
-                path.push_str("/custom");
-            }
-            path.push_str(&format!("/{ID}?ignored=1"));
-        }
-        command(&method, &path.parse().unwrap(), body.to_string().as_bytes())
-    }
-
     #[test]
-    fn complete_writes_require_both_nullable_fields_and_only_mobile_create_supplies_id() {
-        let web = |data: &Value| parse(Method::POST, false, json!({"data":data}));
-        let create = |data: &Value| parse(Method::POST, true, mobile(data.clone()));
-        let put = |data: &Value| parse(Method::PUT, true, mobile(data.clone()));
+    fn complete_writes_require_both_nullable_fields() {
+        let web = |data: &Value| command(Action::Create(None), data.clone(), false);
+        let create = |data: &Value| command(Action::Create(Some(id())), data.clone(), true);
+        let put = |data: &Value| command(Action::Update(id()), data.clone(), true);
         let mut data = exercise();
-        let cmd = web(&data).unwrap();
-        assert_eq!(cmd.action, "create");
-        assert!(cmd.id.is_none() && cmd.key.is_none() && cmd.hash.is_none());
-        assert!(cmd.has_equipment && cmd.has_instructions);
-        assert!(create(&data).is_none());
-        let cmd = put(&data).unwrap();
-        assert_eq!(cmd.action, "update");
-        assert_eq!(cmd.id, parse_uuid(ID));
-        assert!(cmd.has_equipment && cmd.has_instructions);
+        for (cmd, action, target) in [
+            (web(&data), "create", None),
+            (create(&data), "create", Some(id())),
+            (put(&data), "update", Some(id())),
+        ] {
+            let cmd = cmd.unwrap();
+            assert_eq!((cmd.action, cmd.id), (action, target));
+            assert!(cmd.has_equipment && cmd.has_instructions);
+        }
         for field in data.as_object().unwrap().keys() {
             let mut partial = data.clone();
             partial.as_object_mut().unwrap().remove(field);
-            assert!(web(&partial).is_none() && put(&partial).is_none());
-            partial["id"] = json!(ID);
-            assert!(create(&partial).is_none());
+            for cmd in [web(&partial), create(&partial), put(&partial)] {
+                assert!(cmd.is_none(), "{field}");
+            }
         }
-        data["id"] = json!(KEY);
-        assert!(create(&data).is_none());
-        data["id"] = json!(ID);
-        assert!(web(&data).is_none() && put(&data).is_none());
-        let cmd = create(&data).unwrap();
-        assert_eq!(cmd.id, parse_uuid(ID));
-        assert_eq!(cmd.key, parse_uuid(KEY));
-        assert_eq!(cmd.hash, Some("a9".repeat(32)));
+        data["id"] = json!(id());
+        for cmd in [web(&data), create(&data), put(&data)] {
+            assert!(cmd.is_none());
+        }
     }
 
     #[test]
     fn web_patch_preserves_omissions_nulls_and_empty_lists() {
-        let patch = |data: Value| parse(Method::PATCH, false, json!({"data":data})).unwrap();
+        let patch = |data: Value| command(Action::Update(id()), data, false).unwrap();
         let empty = patch(json!({}));
         assert_eq!(empty.action, "update");
-        assert_eq!(empty.id, parse_uuid(ID));
+        assert_eq!(empty.id, Some(id()));
         assert!(!empty.has_equipment && !empty.has_instructions);
         let cmd = patch(json!({"equipment":null, "primaryMuscles":[]}));
         assert!(cmd.has_equipment && cmd.data.equipment.is_none());
@@ -355,61 +252,34 @@ mod tests {
     }
 
     #[test]
-    fn deletes_require_empty_data_and_the_correct_envelope() {
-        for app in [true, false] {
-            let body = |data: Value| {
-                if app {
-                    mobile(data)
-                } else {
-                    json!({"data":data})
-                }
-            };
-            let cmd = parse(Method::DELETE, app, body(json!({}))).unwrap();
+    fn deletes_have_no_fields() {
+        for whole in [true, false] {
+            let delete = |data: Value| command(Action::Delete(id()), data, whole);
+            let cmd = delete(json!({})).unwrap();
             assert_eq!(cmd.action, "delete");
-            assert_eq!(cmd.id, parse_uuid(ID));
+            assert_eq!(cmd.id, Some(id()));
             assert!(!cmd.has_equipment && !cmd.has_instructions);
             assert!(cmd.data.name.is_none() && cmd.data.tracking_type.is_none());
             assert!(cmd.data.equipment.is_none() && cmd.data.instructions.is_none());
             assert!(cmd.data.primary_muscles.is_none() && cmd.data.secondary_muscles.is_none());
-            assert!(parse(Method::DELETE, !app, body(json!({}))).is_none());
             for data in [
                 json!({"equipment":null}),
                 json!({"instructions":null}),
-                json!({"id":ID}),
+                json!({"id":id()}),
                 exercise(),
             ] {
-                assert!(parse(Method::DELETE, app, body(data)).is_none());
+                assert!(delete(data).is_none());
             }
-        }
-        for (field, invalid) in [
-            ("key", "bad".into()),
-            ("hash", "A".repeat(64)),
-            ("hash", "a".repeat(63)),
-        ] {
-            let mut body = mobile(json!({}));
-            body[field] = json!(invalid);
-            assert!(parse(Method::DELETE, true, body).is_none());
         }
     }
 
     #[test]
-    fn rejects_ambiguous_or_unnormalized_commands() {
-        let uri = format!("/api/fitness/exercises/custom/{ID}")
-            .parse()
-            .unwrap();
-        for raw in [
-            r#"{"data":{"equipment":null,"equipment":"none"}}"#,
-            r#"{"data":{},"data":{}}"#,
-            r#"{"data":[]}"#,
-            r#"{"data":{},"key":null}"#,
-            r#"{"userId":"other","data":{}}"#,
-        ] {
-            assert!(command(&Method::PATCH, &uri, raw.as_bytes()).is_none());
-        }
-        let patch = |data: Value| parse(Method::PATCH, false, json!({"data":data}));
+    fn rejects_unnormalized_commands() {
+        let patch = |data: Value| command(Action::Update(id()), data, false);
+        assert!(patch(json!([])).is_none());
         assert!(patch(json!({"name":"💪".repeat(80),"instructions":"💪".repeat(2000)})).is_some());
         for data in [
-            json!({"id":ID}),
+            json!({"id":id()}),
             json!({"id":null}),
             json!({"userId":"other"}),
             json!({"name":null}),
@@ -427,25 +297,6 @@ mod tests {
             json!({"primaryMuscles":["chest","neck","lats","cardio","traps","biceps","triceps","calves","glutes"]}),
         ] {
             assert!(patch(data.clone()).is_none(), "{data}");
-        }
-    }
-
-    #[test]
-    fn only_known_sql_states_have_specific_public_errors() {
-        for (state, status, code) in [
-            (Some("K0001"), 409, "replay"),
-            (Some("K0002"), 409, "idempotency_key_reused"),
-            (Some("K0003"), 409, "id_taken"),
-            (Some("K0004"), 404, "not_found"),
-            (Some("K0008"), 409, "name_taken"),
-            (Some("K0009"), 403, "forbidden"),
-            (Some("22023"), 400, "bad_request"),
-            (Some("23505"), 500, "internal_error"),
-            (None, 500, "internal_error"),
-        ] {
-            let (actual, Json(body)) = failure(state);
-            assert_eq!(actual.as_u16(), status);
-            assert_eq!(body, json!({"code":code}));
         }
     }
 }

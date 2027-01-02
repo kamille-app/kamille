@@ -185,8 +185,11 @@ pub(super) async fn apply<const K: bool, const B: bool>(
             return Err(unavailable());
         }
         Json(json!({"id":id})).into_response()
+    } else if receipt["status"] == 204 {
+        StatusCode::NO_CONTENT.into_response()
     } else {
-        answer(op, reader, writer, user, &receipt).await
+        let id = receipt["result"]["id"].as_str().and_then(parse_uuid);
+        answer(op, reader, writer, user, id).await
     };
     if response.status().is_success() {
         if op == PostCheck {

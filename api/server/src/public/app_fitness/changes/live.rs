@@ -357,15 +357,11 @@ pub(super) async fn apply<const K: bool, const B: bool>(
         reader,
         writer,
         user,
-        &receipt,
+        receipt["result"]["id"].as_str().and_then(parse_uuid),
     )
     .await;
     if reply.status() != StatusCode::OK {
-        return Err(if reply.status() == StatusCode::NO_CONTENT {
-            unavailable()
-        } else {
-            reply
-        });
+        return Err(reply);
     }
     let bytes = to_bytes(reply.into_body(), 4 * 1024 * 1024)
         .await
