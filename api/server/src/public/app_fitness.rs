@@ -1,14 +1,13 @@
 //! App fitness, health and training. Reads use the same scoped queries as
-//! the website. A health read that only the workers can complete is a 204, and
-//! the app gets a 503 for it here.
+//! the website.
 use super::{Contract, Repeat, Writer, effects::AppInput, input::invalid};
 use crate::{User, parse_uuid, write_auth::VerifiedWrite};
 use axum::{
     Extension, Json, Router,
     body::to_bytes,
-    extract::{MatchedPath, Path, Request, State},
+    extract::{Path, State},
     http::{HeaderValue, Method, StatusCode, Uri},
-    middleware::{self, Next},
+    middleware,
     response::{IntoResponse, Response},
     routing::{delete, get, patch, post, put},
 };
@@ -66,7 +65,6 @@ pub(super) fn routes() -> Router<PgPool> {
             "/api/v1/fitness/workouts/{id}",
             get(super::fitness::details::mobile),
         )
-        .route_layer(middleware::from_fn(complete_read))
         .route_layer(middleware::from_fn(super::reads::<true>))
         .route("/api/v1/fitness/connections", get(services))
         .route("/api/v1/fitness/connections/{service}/syncs", get(history))
@@ -89,41 +87,6 @@ fn failed() -> Response {
 /// A failed step of a change, which still tells when the database was only busy.
 fn lost(e: sqlx::Error) -> Response {
     crate::ApiError::mobile(e).into_response()
-}
-
-/// The reads of health that can answer 204 on a server that cannot save. The days and the
-/// statistics look for `NativeFitness`. The two for check-ins do not: `body_checks.rs` looks
-/// for the writer itself.
-fn completes(path: &str) -> bool {
-    matches!(
-        path,
-        "/api/v1/health/days"
-            | "/api/v1/health/days/{date}"
-            | "/api/v1/health/statistics"
-            | "/api/v1/fitness/body-check-ins"
-            | "/api/v1/fitness/body-check-ins/{id}"
-    )
-}
-
-async fn complete_read(
-    Extension(writer): Extension<Writer>,
-    route: MatchedPath,
-    mut req: Request,
-    next: Next,
-) -> Response {
-    if !completes(route.as_str()) {
-        return next.run(req).await;
-    }
-    if writer.0.is_some() {
-        req.extensions_mut()
-            .insert(crate::exercise_reads::NativeFitness);
-        return next.run(req).await;
-    }
-    let response = next.run(req).await;
-    if response.status() == StatusCode::NO_CONTENT {
-        return unavailable();
-    }
-    response
 }
 
 async fn history(
